@@ -4,7 +4,7 @@ import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { openResumeEditor } from '../../lib/resume-edit'
 import { downloadStoredFile, fromLine } from '../../lib/resume-file'
-import { accountUpdates, capWarning, groupLocalHistory, groupsFromApplications, historyDate, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from '../../lib/history'
+import { accountUpdates, capWarning, filterGroups, groupLocalHistory, groupsFromApplications, historyDate, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from '../../lib/history'
 import { getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts } from '../../lib/storage'
 import type { AuthSession, CoverLetter, CoverLetterEntry, ResumeSource, TailoredHistoryEntry } from '../../types'
 import DownloadMenu from '../components/DownloadMenu'
@@ -239,12 +239,10 @@ export default function HistoryPage() {
   }
 
   const totalJobs = groups.length - deleting.length
-  const words = filter.trim().toLowerCase().split(/s+/).filter(Boolean)
-  const shown = words.length === 0 ? groups : groups.filter((g) => {
-    const text = [g.title, g.company, g.url && formatHostname(g.url)].join(' ').toLowerCase()
-    return words.every((w) => text.includes(w))
-  })
-  const syncLabel = upload ? `Save ${upload.count} application${upload.count === 1 ? '' : 's'} from this browser to your account` : undefined
+  const filterShown = groups.length > 8
+  const filtering = filterShown && filter.trim() !== ''
+  const shown = filtering ? filterGroups(groups, filter, (g) => deleting.some((d) => d.key === g.key)) : groups
+  const syncLabel = upload ? `Sync ${upload.count}: save ${upload.count} application${upload.count === 1 ? '' : 's'} from this browser to your account` : undefined
 
   return (
     <div className="page">
@@ -296,7 +294,7 @@ export default function HistoryPage() {
         {deleteError && <div className="error-box">{deleteError}</div>}
       </div>
 
-      {groups.length > 8 && (
+      {filterShown && (
         <input
           type="search"
           className="form-input history-filter"
@@ -306,7 +304,7 @@ export default function HistoryPage() {
           onChange={(e) => setFilter(e.target.value)}
         />
       )}
-      {words.length > 0 && olderOnServer && (
+      {filtering && olderOnServer && (
         <p className="hint history-filter-note">
           Only your newest 30 are here. <a className="text-link" href={`${WEB_URL}/dashboard/applications`} target="_blank" rel="noreferrer">Search them all on the dashboard</a>
         </p>

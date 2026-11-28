@@ -45,8 +45,7 @@ interface ContextExpanderProps {
   setInitialContext: (v: string) => void
 }
 
-// Animates between the form, progress and result screens; the posting card moves into the progress preview (#342).
-// Callers await it so a quick failure can't be undone by the update landing late.
+// Callers await it so a quick failure can't be undone by the update landing late (#342).
 function swapScreen(update: () => void): Promise<void> {
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     update()
@@ -267,6 +266,14 @@ export default function GeneratePage({ onNavigate }: Props) {
   const [contextExpanded, setContextExpanded] = useState(false)
   const [letterEditing, setLetterEditing] = useState(false)
   const [regenerateExpanded, setRegenerateExpanded] = useState(false)
+  // Until the swap lands, the old screen's buttons still take clicks; a second one would start a second run (#342).
+  const starting = useRef(false)
+  async function startScreen(update: () => void): Promise<boolean> {
+    if (starting.current) return false
+    starting.current = true
+    try { await swapScreen(update) } finally { starting.current = false }
+    return true
+  }
   const letterNoteRef = useFocusWhenOpened<HTMLTextAreaElement>(regenerateExpanded)
   const [activeResultTab, setActiveResultTab] = useState<'letter' | 'resume'>('letter')
   const [reviewAt, setReviewAt] = useState<'letter' | 'resume' | null>(null)
@@ -490,13 +497,13 @@ export default function GeneratePage({ onNavigate }: Props) {
   }
 
   async function generate() {
-    await swapScreen(() => {
+    if (!await startScreen(() => {
       setScrapeFailure(null)
       setState('loading')
       setLoadingJob(posting ?? null)
       setError('')
       setErrorCode(undefined)
-    })
+    })) return
     let scrapedJob: JobData
     try {
       const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })) as ScrapeResponse
@@ -529,13 +536,13 @@ export default function GeneratePage({ onNavigate }: Props) {
       description: manualDescription.trim(),
       url: '',
     }
-    await swapScreen(() => {
+    if (!await startScreen(() => {
       setScrapeFailure(null)
       setState('loading')
       setLoadingJob(jobData)
       setError('')
       setErrorCode(undefined)
-    })
+    })) return
     const jobId = crypto.randomUUID()
     coverJobId.current = jobId
     try {
@@ -593,13 +600,13 @@ export default function GeneratePage({ onNavigate }: Props) {
 
   async function regenerateLetter() {
     if (!job) return
-    await swapScreen(() => {
+    if (!await startScreen(() => {
       setState('loading')
       setLoadingJob(job)
       setError('')
       setErrorCode(undefined)
       setRegenerateExpanded(false)
-    })
+    })) return
     const jobId = crypto.randomUUID()
     coverJobId.current = jobId
     try {
@@ -627,13 +634,13 @@ export default function GeneratePage({ onNavigate }: Props) {
   }
 
   async function tailor() {
-    await swapScreen(() => {
+    if (!await startScreen(() => {
       setScrapeFailure(null)
       setTailorState('loading')
       setTailorProgress('')
       setLoadingJob(posting ?? null)
       setTailorError('')
-    })
+    })) return
     let scrapedJob: JobData
     try {
       const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })) as ScrapeResponse
@@ -666,13 +673,13 @@ export default function GeneratePage({ onNavigate }: Props) {
       description: manualDescription.trim(),
       url: '',
     }
-    await swapScreen(() => {
+    if (!await startScreen(() => {
       setScrapeFailure(null)
       setTailorState('loading')
       setTailorProgress('')
       setLoadingJob(jobData)
       setTailorError('')
-    })
+    })) return
     const jobId = crypto.randomUUID()
     tailorJobId.current = jobId
     try {
@@ -722,13 +729,13 @@ export default function GeneratePage({ onNavigate }: Props) {
   async function regenerate() {
     if (!tailoredJob) return
     const previous = tailoredResume
-    await swapScreen(() => {
+    if (!await startScreen(() => {
       setTailorState('loading')
       setTailorProgress('')
       setLoadingJob(tailoredJob)
       setTailoredResume(null)
       setTailorError('')
-    })
+    })) return
     const jobId = crypto.randomUUID()
     tailorJobId.current = jobId
     try {

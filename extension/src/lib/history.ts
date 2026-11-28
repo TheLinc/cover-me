@@ -200,6 +200,17 @@ export function ownPending(letters: CoverLetter[], tailored: TailoredHistoryEntr
   return { letters: letters.filter(mine), tailored: tailored.filter(mine) }
 }
 
+export function filterGroups(groups: JobGroup[], filter: string, kept: (g: JobGroup) => boolean = () => false): JobGroup[] {
+  const words = filter.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return groups
+  return groups.filter((g) => {
+    if (kept(g)) return true
+    const site = URL.canParse(g.url) ? new URL(g.url).hostname.replace(/^www\./, '') : ''
+    const text = `${g.title} ${g.company} ${site}`.toLowerCase()
+    return words.every((w) => text.includes(w))
+  })
+}
+
 export function historyDate(iso: string, now = Date.now(), locale?: string): string {
   const d = new Date(iso)
   const secs = Math.floor((now - d.getTime()) / 1000)

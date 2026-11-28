@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { accountUpdates, capWarning, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources } from './history'
+import { accountUpdates, capWarning, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
 
 const job = (url: string, company = 'Northwind', title = 'Engineer') => ({ title, company, url, description: '' })
 const resume = { name: 'Pat', phone: '', email: '', website: '', experience: [], education: [] }
@@ -303,5 +303,28 @@ describe('historyDate', () => {
 
   test('shows the month and day for older entries', () => {
     expect(historyDate(new Date(2026, 10, 14, 9, 0).toISOString(), now, 'en-US')).toBe('Nov 14')
+  })
+})
+
+describe('filterGroups', () => {
+  const group = (title: string, company: string, url: string): JobGroup => ({ key: url, id: null, title, company, url, latestAt: '', coverLetters: [], tailoredResumes: [] })
+  const groups = [
+    group('Software Engineer', 'Acme', 'https://www.jobs.acme.example/1'),
+    group('Sales Lead', 'Wholesale Co', 'https://careers.wholesale.example/2'),
+    group('Data Engineer', 'Contoso', 'https://contoso.example/3'),
+  ]
+  const titles = (filter: string, kept?: (g: JobGroup) => boolean) => filterGroups(groups, filter, kept).map((g) => g.title)
+
+  test('every word must appear somewhere in the title, company or site', () => {
+    expect(titles('acme engineer')).toEqual(['Software Engineer'])
+    expect(titles('  ENGINEER  ')).toEqual(['Software Engineer', 'Data Engineer'])
+    expect(titles('sales')).toEqual(['Sales Lead'])
+    expect(titles('wholesale.example')).toEqual(['Sales Lead'])
+    expect(titles('zzz')).toEqual([])
+  })
+
+  test('a blank filter keeps everything, and kept rows show whatever the filter', () => {
+    expect(titles('   ')).toHaveLength(3)
+    expect(titles('zzz', (g) => g.company === 'Contoso')).toEqual(['Data Engineer'])
   })
 })

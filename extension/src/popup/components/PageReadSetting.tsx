@@ -5,8 +5,6 @@ import { ChevronIcon } from './icons'
 
 const OPEN_KEY = 'pageReadSettingOpen'
 
-// Open at load while the box is unticked, until the user opens or closes it
-// themselves; then it stays as they left it (#342).
 export default function PageReadSetting() {
   const [agreed, setAgreed] = useState<boolean | null>(null)
   const [startOpen, setStartOpen] = useState(true)

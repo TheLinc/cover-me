@@ -19,7 +19,6 @@ describe('splitGaps', () => {
   })
 })
 
-// The popup's wrapping, with the "+N more" button after the first `limit` chips (#19).
 function layout(widths: number[], limit: number, width = 230, button = 60): number[] {
   const items = limit < widths.length ? [...widths.slice(0, limit), button] : widths
   let x = 0, row = 0

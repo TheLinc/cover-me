@@ -21,7 +21,7 @@ export default function App() {
     })
   }, [])
 
-  // Opening the tab clears the dot; its notice stays until uploaded or "Not now" sets 'seen' (#401).
+  // 'opened' keeps the Resume tab's notice; only "Not now" or an upload ends it (#401).
   useEffect(() => {
     if (page !== 'resume' || !readerDot) return
     setReaderDot(false)
