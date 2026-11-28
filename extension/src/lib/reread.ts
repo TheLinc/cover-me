@@ -70,6 +70,11 @@ export async function refreshResume({ read = parseResume }: { read?: (file: File
 
 // The Resume tab's one-time note: an upload from before files were kept,
 // which can only improve by uploading it again (#401).
+// readerNote: unset until the Resume tab is first opened ('opened'), then 'seen' after "Not now" (#401).
+export function needsUploadDot(resume: ResumeData | null, readerNote: unknown): boolean {
+  return readerNote === undefined && needsUploadNote(resume, false)
+}
+
 export function needsUploadNote(resume: ResumeData | null, dismissed: boolean): boolean {
   return !!resume && !dismissed && !storedFile(resume) && isOld(resume) && fileType(resume.filename) !== null
 }

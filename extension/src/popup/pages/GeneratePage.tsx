@@ -45,7 +45,6 @@ interface ContextExpanderProps {
   setInitialContext: (v: string) => void
 }
 
-// Callers await it so a quick failure can't be undone by the update landing late (#342).
 function swapScreen(update: () => void): Promise<void> {
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     update()
@@ -266,7 +265,10 @@ export default function GeneratePage({ onNavigate }: Props) {
   const [contextExpanded, setContextExpanded] = useState(false)
   const [letterEditing, setLetterEditing] = useState(false)
   const [regenerateExpanded, setRegenerateExpanded] = useState(false)
-  // Until the swap lands, the old screen's buttons still take clicks; a second one would start a second run (#342).
+  // The preview shows the card's job at once, but the steps wait for the page's real read (#342).
+  const [reading, setReading] = useState(false)
+  // Until the swap lands, the old screen's buttons still take clicks; a second one would start a second run.
+  // Starters await it, so a quick failure can't be undone by the update landing late (#342).
   const starting = useRef(false)
   async function startScreen(update: () => void): Promise<boolean> {
     if (starting.current) return false
@@ -501,18 +503,21 @@ export default function GeneratePage({ onNavigate }: Props) {
       setScrapeFailure(null)
       setState('loading')
       setLoadingJob(posting ?? null)
+      setReading(true)
       setError('')
       setErrorCode(undefined)
     })) return
     let scrapedJob: JobData
     try {
       const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })) as ScrapeResponse
+      setReading(false)
       if (!scrape.success && scrape.failure) { await showScrapeFailure(scrape.failure, 'letter'); setState('idle'); return }
       if (!scrape.success) { setError(scrape.error); setState('error'); return }
       scrapedJob = scrape.job
       setLoadingJob(scrapedJob)
       setPosting(scrapedJob)
     } catch (err) {
+      setReading(false)
       setError(err instanceof Error ? err.message : 'Could not read this page.')
       setState('error')
       return
@@ -639,17 +644,20 @@ export default function GeneratePage({ onNavigate }: Props) {
       setTailorState('loading')
       setTailorProgress('')
       setLoadingJob(posting ?? null)
+      setReading(true)
       setTailorError('')
     })) return
     let scrapedJob: JobData
     try {
       const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })) as ScrapeResponse
+      setReading(false)
       if (!scrape.success && scrape.failure) { await showScrapeFailure(scrape.failure, 'tailor'); setTailorState('idle'); return }
       if (!scrape.success) { setTailorError(scrape.error); setTailorState('error'); return }
       scrapedJob = scrape.job
       setLoadingJob(scrapedJob)
       setPosting(scrapedJob)
     } catch (err) {
+      setReading(false)
       setTailorError(err instanceof Error ? err.message : 'Could not read this page.')
       setTailorState('error')
       return
@@ -821,8 +829,8 @@ export default function GeneratePage({ onNavigate }: Props) {
   const postingTitle = tailorState === 'done' && tailoredResume && tailoredJob ? postingTitleInSummary(tailoredResume, tailoredJob.title) : undefined
 
   const status = !setupComplete ? ''
-    : state === 'loading' ? (loadingJob ? 'Writing…' : 'Reading the posting…')
-    : tailorState === 'loading' ? (loadingJob ? 'Tailoring…' : 'Reading the posting…')
+    : state === 'loading' ? (loadingJob && !reading ? 'Writing…' : 'Reading the posting…')
+    : tailorState === 'loading' ? (loadingJob && !reading ? 'Tailoring…' : 'Reading the posting…')
     : state === 'error' ? 'Letter failed'
     : tailorState === 'error' ? 'Tailoring failed'
     : state === 'done' || tailorState === 'done' ? 'Done'
@@ -931,7 +939,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           {(state === 'loading' || tailorState === 'loading') && (
             <div className="loading">
               <ProgressSteps
-                steps={state === 'loading' ? letterSteps(!!loadingJob) : tailorSteps(tailorProgress, !!loadingJob, includeSummary && !(designOption?.yours && !designOption.summary))}
+                steps={state === 'loading' ? letterSteps(!!loadingJob && !reading) : tailorSteps(tailorProgress, !!loadingJob && !reading, includeSummary && !(designOption?.yours && !designOption.summary))}
               />
               {loadingJob && (
                 <div className="loading-job-preview">

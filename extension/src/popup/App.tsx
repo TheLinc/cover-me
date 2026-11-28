@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { needsUploadNote, refreshResume } from '../lib/reread'
+import { needsUploadDot, refreshResume } from '../lib/reread'
 import { getResume } from '../lib/storage'
 import Nav from './components/Nav'
 import GeneratePage from './pages/GeneratePage'
@@ -17,7 +17,7 @@ export default function App() {
     void refreshResume().catch(() => {})
     void Promise.all([chrome.storage.local.get(['activePage', 'readerNote']), getResume()]).then(([r, resume]) => {
       if (r.activePage) setPage(r.activePage as Page)
-      setReaderDot(!r.readerNote && needsUploadNote(resume, false))
+      setReaderDot(needsUploadDot(resume, r.readerNote))
     })
   }, [])
 

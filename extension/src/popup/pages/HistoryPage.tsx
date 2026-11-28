@@ -33,7 +33,7 @@ export default function HistoryPage() {
   const [olderOnServer, setOlderOnServer] = useState(false)
   const [filter, setFilter] = useState('')
   const [capText, setCapText] = useState<string | null>(null)
-  // asked: this account already answered the save prompt, so only the quiet link shows (#24).
+  // asked: this account already answered the save prompt, so only the Sync button shows (#24).
   const [upload, setUpload] = useState<{ count: number; asked: boolean } | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadNote, setUploadNote] = useState<{ text: string; error: boolean } | null>(null)
@@ -251,13 +251,13 @@ export default function HistoryPage() {
           <h1 className="page-title">Applications</h1>
           <div className="title-actions">
             {upload && upload.asked && (
-              <button className="btn btn-secondary btn-sm title-action" onClick={saveLocal} disabled={uploading} aria-label={syncLabel} title={syncLabel}>
+              <button className="btn btn-secondary btn-sm title-action" onClick={saveLocal} disabled={uploading || deleting.length > 0} aria-label={syncLabel} title={syncLabel}>
                 <SyncIcon spinning={uploading} />
                 Sync {upload.count}
               </button>
             )}
             {isProMode && (
-              <a className="btn btn-secondary btn-sm title-action" href={`${WEB_URL}/dashboard/applications`} target="_blank" rel="noreferrer" aria-label="Open your applications on the dashboard">
+              <a className="btn btn-secondary btn-sm title-action" href={`${WEB_URL}/dashboard/applications`} target="_blank" rel="noreferrer">
                 Dashboard ↗
               </a>
             )}
@@ -283,7 +283,7 @@ export default function HistoryPage() {
           <p className="upload-prompt-text">
             Save {upload.count} application{upload.count === 1 ? '' : 's'} from this browser to your account? They'll show on every device and on your dashboard, where you can search them.
           </p>
-          <button className="btn btn-primary" onClick={saveLocal} disabled={uploading}>
+          <button className="btn btn-primary" onClick={saveLocal} disabled={uploading || deleting.length > 0}>
             {uploading ? 'Saving…' : 'Save to my account'}
           </button>
           <button className="btn btn-ghost" onClick={notNow} disabled={uploading}>Not now</button>

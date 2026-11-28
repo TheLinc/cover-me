@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { sha256Hex, toBase64 } from './design'
-import { needsUploadNote, refreshResume } from './reread'
+import { needsUploadDot, needsUploadNote, refreshResume } from './reread'
 import { fileId } from './resume-file'
 import { READER_VERSION } from './resume-parser'
 import type { ResumeData } from '../types'
@@ -229,5 +229,16 @@ describe('needsUploadNote (#401)', () => {
     expect(needsUploadNote({ ...old, filename: 'a.txt' }, false)).toBe(false)
     expect(needsUploadNote(old, true)).toBe(false)
     expect(needsUploadNote(null, false)).toBe(false)
+  })
+})
+
+describe('needsUploadDot (#401)', () => {
+  const old: ResumeData = { text: 'x', filename: 'a.pdf', updatedAt: '2026-11-01T00:00:00Z' }
+  test('shows until the Resume tab is opened, and only while the note applies', () => {
+    expect(needsUploadDot(old, undefined)).toBe(true)
+    expect(needsUploadDot(old, 'opened')).toBe(false)
+    expect(needsUploadDot(old, 'seen')).toBe(false)
+    expect(needsUploadDot({ ...old, readerVersion: READER_VERSION }, undefined)).toBe(false)
+    expect(needsUploadDot(null, undefined)).toBe(false)
   })
 })
