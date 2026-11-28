@@ -70,6 +70,10 @@ function useFocusWhenOpened<T extends HTMLElement>(open: boolean) {
   return ref
 }
 
+// The account server cuts this plus a result-screen note at 10,000 characters (MAX_SUPPLEMENTAL),
+// so a long paste stops here instead of losing its end there (#342).
+const ABOUT_YOU_MAX = 8000
+
 function ContextExpander({ contextExpanded, setContextExpanded, initialContext, setInitialContext }: ContextExpanderProps) {
   const inputRef = useFocusWhenOpened<HTMLTextAreaElement>(contextExpanded)
   const preview = initialContext.trim().split('\n')[0]
@@ -87,10 +91,14 @@ function ContextExpander({ contextExpanded, setContextExpanded, initialContext, 
             className="form-input supplemental-input"
             aria-label="About you"
             placeholder={'Facts to use in every letter and resume…\ne.g. "4 years total experience, resume only shows 3" · "Referred by Jane Chen" · "2yr GraphQL from freelance"'}
+            maxLength={ABOUT_YOU_MAX}
             value={initialContext}
             onChange={e => setInitialContext(e.target.value)}
           />
-          <p className="context-hint">Saved automatically. Used in every cover letter and resume you make.</p>
+          <p className="context-hint">
+            Saved automatically. Used in every cover letter and resume you make.
+            {initialContext.length > ABOUT_YOU_MAX - 500 && <> {initialContext.length.toLocaleString('en-US')} of {ABOUT_YOU_MAX.toLocaleString('en-US')} characters.</>}
+          </p>
         </div>
       </div>
     </div>
