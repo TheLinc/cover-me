@@ -34,7 +34,6 @@ export type FrameScrape = { frameId: number; snapshot?: PageSnapshot | null } & 
   | { ok: false; error: Error; connection: boolean }
 )
 
-// snapshot: also copy each page for the server read (#29).
 export async function readFrames(tabId: number, frameIds: number[], snapshot: boolean): Promise<FrameScrape[]> {
   // A frame that can't be injected answers the message below with a connection
   // error (https://github.com/TheLinc/cover-me/commit/50badfd9)

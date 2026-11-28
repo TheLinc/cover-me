@@ -119,7 +119,6 @@ interface TailorOptionsProps {
 }
 
 function TailorOptions({ inputMode, manualReady, onTailor, compact, setCompact, trim, setTrim, includeSummary, setIncludeSummary, design, onChangeLayout, label = 'Tailor Resume to Job' }: TailorOptionsProps) {
-  // The user's file sets the page: no compacting, and a summary only where the file has one. (#131)
   const yours = !!design?.yours
   return (
     <div className="tailor-section">
