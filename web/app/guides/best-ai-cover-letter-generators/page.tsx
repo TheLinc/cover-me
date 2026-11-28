@@ -147,12 +147,12 @@ const ROWS = [
     tool: 'Cover Letter Copilot (not tested)',
     free: '1 cover letter a day',
     account: 'Yes. It asked me to sign in at the Generate button',
-    paid: '$8 a month',
+    paid: 'Active Seeker, $8 a month',
     source: src('https://coverlettercopilot.ai/pricing', 'Cover Letter Copilot pricing'),
   },
   {
     tool: 'Rezi (not tested)',
-    free: 'Its pricing page says unlimited letters, but its AI asked me to upgrade on November 26',
+    free: 'Its pricing page says you can "create unlimited cover and resignation letters", but its AI asked me to upgrade on November 26',
     account: 'Yes, a free account',
     paid: '$57 every 3 months, $29 a month, or $149 once',
     source: src('https://www.rezi.ai/pricing', 'Rezi pricing'),
@@ -318,7 +318,7 @@ export default function Page() {
           body: (
             <ul>
               <li>Cover Letter Copilot took the posting and the resume without an account, then asked me to sign in when I pressed Generate. Its free plan lists 1 letter a day.</li>
-              <li>Rezi&rsquo;s pricing page says the free plan includes unlimited cover letters, but on November 26 its AI answered &ldquo;Cover letter writing is available with a paid plan.&rdquo;</li>
+              <li>Rezi&rsquo;s pricing page says the free plan lets you &ldquo;create unlimited cover and resignation letters&rdquo;, but on November 26 its AI answered &ldquo;Cover letter writing is available with a paid plan.&rdquo;</li>
               <li>JobWizard lists 30 free cover letters a week. It works as a Chrome extension, which I didn&rsquo;t install for this test.</li>
               <li>Left out: cover letter builders that fill a template without reading the job posting, and tools whose letters need a paid plan with no free trial.</li>
             </ul>
