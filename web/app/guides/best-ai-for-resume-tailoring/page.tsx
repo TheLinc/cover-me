@@ -146,21 +146,21 @@ const LIMITS = [
   },
   {
     tool: 'Claude',
-    added: 'No. One bullet stretched the marketer’s email work',
+    added: 'No main requirement. It did borrow "lifecycle email programs in HubSpot" from the posting for the marketer',
     free: '"Limited usage every 5 hours and every week"',
     paid: 'Pro, $20 a month, or $17 a month billed yearly',
     source: src('https://claude.com/pricing', 'Claude pricing'),
   },
   {
     tool: 'ChatGPT',
-    added: 'One: an "Interdisciplinary collaboration" skill for the nurse, from the posting',
+    added: 'No main requirement. It did borrow an "Interdisciplinary collaboration" skill for the nurse and "high-traffic interfaces" for the developer from the postings',
     free: 'Unlimited text chats, "subject to abuse guardrails", and "Limited messages with uploads"',
     paid: 'Go, CA$11 a month',
     source: src('https://chatgpt.com/pricing', 'ChatGPT pricing'),
   },
   {
     tool: 'Rezi',
-    added: 'No. It declined to add WCAG, which the resume doesn’t show',
+    added: 'No, on the one resume its free plan allowed. It declined to add WCAG, which the resume doesn’t show, and listed 4 missing skills to tick, which I left unticked',
     free: '1 resume, "limited AI tools" and 3 PDF downloads',
     paid: 'Pro, $29 a month, $57 every 3 months, or Lifetime, $149 once',
     source: src('https://www.rezi.ai/pricing', 'Rezi pricing'),
@@ -309,7 +309,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                Of the six tools tested on November 26, 2026, only Cover Me, ChatGPT and Claude let you tailor more than one or two resumes for free. Rezi&rsquo;s free plan covers one resume, Teal&rsquo;s gives 2 AI summaries and 5 AI bullets, and Jobscan&rsquo;s AI Optimize needs a paid plan or its 7-day free trial. Prices are from each tool&rsquo;s pricing page on November 28, 2026.
+                Of the six tools tested on November 26, 2026, only Cover Me, ChatGPT and Claude let you tailor more than one or two resumes on a free plan. Rezi&rsquo;s free plan covers one resume, Teal&rsquo;s gives 2 AI summaries and 5 AI bullets, and Jobscan&rsquo;s AI Optimize needs a paid plan or its 7-day free trial. Prices are from each tool&rsquo;s pricing page on November 28, 2026.
               </p>
               <LimitsTable />
             </>
