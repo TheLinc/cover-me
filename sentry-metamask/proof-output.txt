@@ -1,0 +1,10 @@
+[before] http://localhost:3201  exceptions sent to Sentry:
+  Error: MetaMask extension not found
+  i: Failed to connect to MetaMask
+  Error: control cause
+  Error: Proof control error
+  => MetaMask error SENT, control error sent
+[after] http://localhost:3202  exceptions sent to Sentry:
+  Error: control cause
+  Error: Proof control error
+  => MetaMask error DROPPED, control error sent
