@@ -25,8 +25,6 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   // Signed in to the account: a copy added while signed out isn't in it yet (#16).
   const [accountMode, setAccountMode] = useState(false)
   const [pro, setPro] = useState(false)
-  // Existing users: the "New" notice the Resume tab's dot leads to (#131).
-  const [news, setNews] = useState(false)
   const [noteSeen, setNoteSeen] = useState(true)
 
   useEffect(() => {
@@ -40,21 +38,13 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
       })
     }
     getResume().then(show)
-    chrome.storage.local.get(['designNews', 'readerNote']).then((r) => {
-      setNews(r.designNews === 'pending' || r.designNews === 'opened')
-      setNoteSeen(r.readerNote === 'seen')
-    })
+    chrome.storage.local.get('readerNote').then((r) => setNoteSeen(r.readerNote === 'seen'))
     return watchResume(show)
   }, [])
 
   function dismissReaderNote() {
     setNoteSeen(true)
     void chrome.storage.local.set({ readerNote: 'seen' })
-  }
-
-  function dismissNews() {
-    setNews(false)
-    void chrome.storage.local.set({ designNews: 'seen' })
   }
 
   async function pickLayout(layout: 'yours' | 'cover-me') {
@@ -75,7 +65,6 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
       const text = await parseResume(file)
       const { resume: data, word, hosted } = await saveUpload(file, text)
       if (word) checkDesign(word)
-      dismissNews()
       setResume(data)
       setStatus('saved')
       setTimeout(() => setStatus('idle'), 2500)
@@ -162,29 +151,6 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
           <div className="page-read-notice-actions">
             <button className="btn btn-primary btn-sm" onClick={() => inputRef.current?.click()}>Upload again</button>
             <button className="btn btn-secondary btn-sm" onClick={dismissReaderNote}>Not now</button>
-          </div>
-        </section>
-      )}
-
-      {news && !readerNote && resume && !resume.design && (
-        <section className="page-read-notice" aria-labelledby="design-news-title">
-          <div className="news-heading">
-            <span className="news-icon" aria-hidden="true">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9" />
-                <path d="M10.3 21a1.94 1.94 0 003.4 0" />
-              </svg>
-            </span>
-            <p id="design-news-title" className="page-read-notice-title">New: tailor inside your own Word design</p>
-          </div>
-          <p>
-            {wordUpload
-              ? 'Upload your .docx again, and tailored resumes keep its fonts and layout instead of switching to the Cover Me layout.'
-              : 'Upload your resume as a Word file (.docx), and tailored resumes keep its fonts and layout instead of switching to the Cover Me layout.'}
-          </p>
-          <div className="page-read-notice-actions">
-            <button className="btn btn-primary btn-sm" onClick={() => inputRef.current?.click()}>Upload .docx</button>
-            <button className="btn btn-secondary btn-sm" onClick={dismissNews}>Not now</button>
           </div>
         </section>
       )}
