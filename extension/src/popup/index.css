@@ -372,7 +372,9 @@ html, body {
 .review-ask-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
 .review-ask-actions .btn { width: auto; text-decoration: none; }
 .review-ask-actions .btn-ghost { padding: 6px 8px; }
-.review-links-more { display: flex; gap: 6px; }
+.review-links { display: flex; gap: 6px; margin-top: 10px; }
+.review-links .btn { flex: 1; width: auto; text-decoration: none; white-space: nowrap; }
+.review-links .review-rate { flex: 0 0 auto; }
 .star-icon { color: var(--tip-fg); }
 .review-ask-dismiss {
   margin-left: auto;

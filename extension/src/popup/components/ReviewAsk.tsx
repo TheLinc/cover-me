@@ -72,12 +72,10 @@ export function ReviewLinksSetting() {
     <section className="page-read-setting" aria-labelledby="review-links-title">
       <h2 id="review-links-title" className="page-read-setting-title">Like Cover Me?</h2>
       <p className="page-read-setting-hint">A rating on the Chrome Web Store helps other job seekers find it.</p>
-      <div className="review-ask-actions">
-        <a className="btn btn-secondary btn-sm" href={tagged(RATE_URL, 'settings')} target="_blank" rel="noreferrer" onClick={endReviewAsk}><StarIcon />Rate Cover Me</a>
-        <span className="review-links-more">
-          <a className="btn btn-ghost btn-sm" href="https://github.com/TheLinc/cover-me" target="_blank" rel="noreferrer">Star on GitHub</a>
-          <a className="btn btn-ghost btn-sm" href={tagged(`${WEB_URL}/support`, 'settings')} target="_blank" rel="noreferrer">Send feedback</a>
-        </span>
+      <div className="review-links">
+        <a className="btn btn-secondary btn-sm review-rate" href={tagged(RATE_URL, 'settings')} target="_blank" rel="noreferrer" onClick={endReviewAsk}><StarIcon />Rate Cover Me</a>
+        <a className="btn btn-secondary btn-sm" href="https://github.com/TheLinc/cover-me" target="_blank" rel="noreferrer" aria-label="Star Cover Me on GitHub" title="Star Cover Me on GitHub">GitHub</a>
+        <a className="btn btn-secondary btn-sm" href={tagged(`${WEB_URL}/support`, 'settings')} target="_blank" rel="noreferrer">Feedback</a>
       </div>
     </section>
   )
