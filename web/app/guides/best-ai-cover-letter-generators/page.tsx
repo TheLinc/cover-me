@@ -225,14 +225,14 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          I gave eight AI cover letter generators the same nurse&rsquo;s resume and the same intensive care job posting, then checked every line they wrote against the resume. In my reading, Claude wrote the most persuasive letter. A separate AI that didn&rsquo;t know which tool wrote which found nothing the resume doesn&rsquo;t support only in the letter from Cover Me, which I build, and it was the plainest. Gemini, Grammarly and AIApply wrote a letter with no account. Jobscan, Teal and Grammarly understated the nurse&rsquo;s experience.
+          I gave eight AI cover letter generators the same nurse&rsquo;s resume and the same intensive care job posting, then checked every line they wrote against the resume. In my reading, Claude wrote the most persuasive letter. A separate AI that didn&rsquo;t know which tool wrote which found nothing the resume doesn&rsquo;t support only in the letter from Cover Me, the Chrome extension I build, and it was the plainest. Gemini, Grammarly and AIApply wrote a letter with no account. Jobscan, Teal and Grammarly understated the nurse&rsquo;s experience.
         </>
       }
       tldr={[
-        'No account needed: Gemini, ChatGPT, and the free generator pages from Grammarly and AIApply. Claude, Teal, Jobscan and Cover Me need one.',
+        'Best with no account: AIApply’s free generator page, with the fewest problems of the four that work signed out. Gemini, ChatGPT and Grammarly’s generator page work signed out too. Claude, Teal, Jobscan and Cover Me need an account.',
         'Best writing, in my opinion: Claude, with the AI its free plan uses. It also listed what to fix before sending, such as the certification the nurse lacks.',
+        'Fewest unsupported claims: Cover Me. Its letter was the only one with nothing the resume doesn’t support, but it was the plainest, and one of its letters in an earlier test had a small made-up detail.',
         'Understated experience: Jobscan said "two years" and Grammarly "over a year" for a nurse with four. Grammarly also wrote that the nurse was getting a certification the resume doesn’t show.',
-        'Cover Me’s letter was the only one with nothing the resume doesn’t support, but it was plain, and one of its letters in an earlier test had a small made-up detail.',
       ]}
       intro={
         <p>
@@ -242,7 +242,7 @@ export default function Page() {
       }
       sections={[
         {
-          title: 'Free limits and sign-up, compared',
+          title: 'Which AI cover letter generators are free with no sign-up?',
           body: (
             <>
               <p>
