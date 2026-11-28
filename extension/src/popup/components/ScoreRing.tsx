@@ -59,10 +59,7 @@ export default function ScoreRing({ score, from, grow = true, onGrow, size = 104
 }
 
 export function gainLine(score?: number, before?: number): string | null {
-  if (typeof score !== 'number' || typeof before !== 'number') return null
-  if (scoreRose(score, before)) return `Up from ${before} before tailoring.${before >= 80 ? ' Your resume already matched well.' : ''}`
-  if (score >= 80) return 'Your resume already matched this job well.'
-  return 'Your resume already used the keywords it can back up. Add real experience below to raise it.'
+  return scoreRose(score, before) ? `Up from ${before} before tailoring.` : null
 }
 
 export function ScoreGain({ score, before }: { score?: number; before?: number }) {
