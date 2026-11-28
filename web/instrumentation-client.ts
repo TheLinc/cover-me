@@ -48,9 +48,10 @@ Sentry.init({
     /__firefox__/,
   ],
 
-  // A browser extension's script throws "reading 'M_ID'" from executors/<n>.js.
-  // None of the site's own code lives at that path (#183).
-  denyUrls: [/\/executors\/\d+\.js/],
+  // Browser extensions throw from their own scripts: "reading 'M_ID'" from
+  // executors/<n>.js, MetaMask's "Failed to connect" from scripts/inpage.js.
+  // None of the site's own code lives at those paths (#183).
+  denyUrls: [/\/executors\/\d+\.js/, /\/scripts\/inpage\.js/],
 });
 
 // The opaque account id on signed-in events, as the privacy policy says (#183). Never
