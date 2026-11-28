@@ -262,6 +262,15 @@ describe('the free ATS resume checkers guide', () => {
     expect(t.absolute).toMatch(/free ATS resume checkers/i)
     expect(t.absolute).toContain('November 2026')
     expect(t.absolute.length).toBeLessThan(60)
+    expect((metadata.description as string).length).toBeLessThanOrEqual(155)
+  }, 20_000)
+
+  it('names the tools that found every gap in the lede and in the first FAQ answer', async () => {
+    const html = await render()
+    const lede = html.match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1]
+    expect(lede).toMatch(/Resume Worded, Rezi and Cover Me/)
+    const faq = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((j) => j['@type'] === 'FAQPage')
+    expect(faq.mainEntity[0].acceptedAnswer.text).toMatch(/^Resume Worded, Rezi and Cover Me/)
   }, 20_000)
 
   const figures = (html: string) => [...html.matchAll(/<figure[^>]*>(.*?)<\/figure>/g)].map((m) => m[1]).filter((f) => f.includes('<table'))

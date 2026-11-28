@@ -9,7 +9,7 @@ const CHECKED = 'November 27, 2026'
 
 export const metadata: Metadata = {
   title: { absolute: 'Best Free ATS Resume Checkers, Tested (November 2026)' },
-  description: 'Eight free ATS resume checkers run on the same made-up resume and posting, with 4 keywords missing on purpose. Which ones found them, what each free plan hid, and the free limits of eleven.',
+  description: 'Eight free ATS resume checkers tested on one resume with 4 keywords left out on purpose: which found them, what free plans hid, and the limits of eleven.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'Best free ATS resume checkers, compared | Cover Me',
@@ -87,7 +87,7 @@ const faqJsonLd = {
       name: 'What is the best free ATS resume checker?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "In a test on November 27, 2026, eight free checkers read the same made-up resume, which lacked 4 of the posting's keywords: Salesforce, Gainsight, SQL and Tableau. Resume Worded, Rezi and Cover Me's free checker found all 4 on their free plans. Jobscan, SkillSyncer and ResyMatch found 3 and missed Gainsight. Enhancv showed 2 before asking for Pro, and Teal's free view showed none of them. Cover Me's checker needs no account and allows 25 scans a day; SkillSyncer gives 2 scans a week and Jobscan 5 a month with a free account.",
+        text: "Resume Worded, Rezi and Cover Me's free checker found all 4 missing keywords on their free plans in a test on November 27, 2026. Eight free checkers read the same made-up resume, which lacked Salesforce, Gainsight, SQL and Tableau from the posting. Jobscan, SkillSyncer and ResyMatch found 3 and missed Gainsight. Enhancv showed 2 before asking for Pro, and Teal's free view showed none of them. Cover Me's checker needs no account and allows 25 scans a day; SkillSyncer gives 2 scans a week and Jobscan 5 a month with a free account.",
       },
     },
     {
@@ -127,7 +127,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          I ran the same made-up resume and job posting through eight free ATS resume checkers. The resume lacked 4 of the posting&rsquo;s keywords on purpose. Three checkers found all 4 on their free plans and three found 3. Enhancv showed 2 and Teal showed none without paying. Below are the results, plus the free limits of eleven checkers, from each tool&rsquo;s own pages on {CHECKED}.
+          I ran the same made-up resume and job posting through eight free ATS resume checkers. The resume lacked 4 of the posting&rsquo;s keywords on purpose. Resume Worded, Rezi and Cover Me found all 4 on their free plans. Jobscan, SkillSyncer and ResyMatch found 3. Enhancv showed 2 and Teal showed none without paying. Below are the results, plus the free limits of eleven checkers, from each tool&rsquo;s own pages on {CHECKED}.
         </>
       }
       tldr={[
@@ -155,7 +155,7 @@ export default function Page() {
           ),
         },
         {
-          title: 'Which checkers found the missing keywords',
+          title: 'Which free ATS checkers found the missing keywords?',
           body: (
             <>
               <GuideFigure caption={`Eight free checkers on the same resume and posting, run on ${CHECKED}. Scores measure different things in each tool, so compare the gaps found, not the numbers.`}>
