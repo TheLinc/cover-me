@@ -146,7 +146,7 @@ const LIMITS = [
   },
   {
     tool: 'Claude',
-    added: 'No false skill. It borrowed "lifecycle email programs in HubSpot" from the posting for the marketer, and that resume was rated misleading',
+    added: 'No false skill. It borrowed "lifecycle email programs in HubSpot" from the posting for the marketer, and one resume was rated misleading',
     free: '"Limited usage every 5 hours and every week"',
     paid: 'Pro, $20 a month, or $17 a month billed yearly',
     source: src('https://claude.com/pricing', 'Claude pricing'),
