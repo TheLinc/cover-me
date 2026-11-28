@@ -8,6 +8,8 @@ import { storeUrl } from '@/lib/utils'
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 const guide = getGuide('best-ai-cover-letter-generators')
 const STORE = storeUrl('guide-cover-letter-generators')
+const POSTING = "ICU Registered Nurse (Nights) at Cascade Health\n\nCascade Health's 22-bed intensive care unit is hiring night-shift RNs.\n\nResponsibilities:\n- Deliver critical care to high-acuity patients on ventilators, drips, and continuous monitoring\n- Chart in Cerner EHR\n- Participate in interdisciplinary rounds and family education\n\nRequirements:\n- Current RN license in good standing\n- ACLS certification required\n- 2+ years acute care experience\n- CCRN preferred\n- BSN required\n\nWe value nurses who precept and mentor — our unit onboards four new graduates a year."
+const RESUME = "Jordan Bell, RN\njordan.bell.rn@email.com | (555) 774-3310\n\nLICENSES & CERTIFICATIONS\nRegistered Nurse (RN) — Colorado, License #RN-88213, Active\nBasic Life Support (BLS) — American Heart Association, Expires Sep 2027\n\nEXPERIENCE\n\nStaff Nurse, Medical-Surgical Unit — St. Anne's Regional Hospital, Aurora, CO (Aug 2022 – Present)\n- Manage a caseload of 6-7 patients per 12-hour shift on a 28-bed med-surg unit\n- Chart assessments, medications, and care plans in Epic EHR\n- Precepted 3 newly graduated nurses through their first 12 weeks\n- Zero medication errors across tenure, verified through quarterly pharmacy audits\n- Lead patient and family education for post-surgical discharge planning\n\nNurse Extern — Front Range Community Hospital, Denver, CO (May 2021 – Jul 2022)\n- Supported patient care on a 40-bed medical floor under RN supervision\n- Documented vitals and intake for 15+ patients per shift\n\nEDUCATION\nBachelor of Science in Nursing (BSN) — Regis University, Denver, CO (2018 – 2022)\n\nSKILLS\nPatient assessment, medication administration, Epic EHR, care planning, patient education, discharge planning, wound care, IV therapy"
 
 export const metadata: Metadata = {
   title: { absolute: 'Best AI Cover Letter Generators, Tested November 2026' },
@@ -38,7 +40,7 @@ const faqJsonLd = {
       name: 'What is the best AI cover letter generator?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "It depends on what you need. In a November 2026 test where eight tools wrote a letter from the same nurse's resume, Claude, with the AI its free plan uses, wrote the strongest letter and listed the gaps to fix before sending. Cover Me's letter was the only one with no line the resume doesn't back up, though it was plain. Grammarly, Jobscan and Teal got the nurse's years of experience wrong, and Grammarly wrote that the nurse was getting a certification the resume doesn't show. The author builds Cover Me, one of the eight.",
+        text: "It depends on what you need. In a November 2026 test where eight tools wrote a letter from the same nurse's resume, Claude, with the AI its free plan uses, wrote the most persuasive letter and listed the gaps to fix before sending. A separate AI that didn't know which tool wrote which found nothing the resume doesn't support only in Cover Me's letter, which was plain. AIApply, Claude and ChatGPT had small stretches. Jobscan, Teal and Grammarly understated the nurse's experience, and Grammarly wrote that the nurse was getting a certification the resume doesn't show. The author builds Cover Me, one of the eight.",
       },
     },
     {
@@ -46,7 +48,7 @@ const faqJsonLd = {
       name: 'Is there a free AI cover letter generator with no sign-up?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Yes. On November 28, 2026, Gemini, ChatGPT, Grammarly's cover letter generator and AIApply's cover letter generator all wrote a letter without an account. AIApply asks you to sign up only to download or save the letter. Claude, Teal, Jobscan, Cover Letter Copilot and Cover Me need an account, though Cover Me works with no account if you use your own OpenAI or Anthropic key.",
+        text: "Yes. On November 28, 2026, Gemini, Grammarly's cover letter generator and AIApply's cover letter generator each wrote a letter without an account, and ChatGPT's chat also opens without one. AIApply asks you to sign up only to download or save the letter. Claude, Teal, Jobscan, Cover Letter Copilot and Cover Me need an account. Cover Me can also run on your own OpenAI or Anthropic account, which they bill you for by use.",
       },
     },
     {
@@ -54,7 +56,7 @@ const faqJsonLd = {
       name: 'Do AI cover letter generators make things up?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Some do. Given a resume with four years of nursing, Grammarly's letter said \"over a year of acute care experience\" and Jobscan's said \"two years of experience as a Staff Nurse\". Grammarly's also said \"I am obtaining my ACLS certification\", a certification the resume doesn't list. Check every number and every credential in a generated letter against your resume before you send it.",
+        text: "Some do. Given a resume with four years of nursing, Jobscan's letter said \"two years of experience as a Staff Nurse\" and Grammarly's \"over a year of acute care experience\". Grammarly's also said \"I am obtaining my ACLS certification\", a certification the resume doesn't list, and Gemini's promised it \"prior to my start date\". Check every number and every credential in a generated letter against your resume before you send it.",
       },
     },
     {
@@ -62,7 +64,7 @@ const faqJsonLd = {
       name: 'Is ChatGPT good for writing cover letters?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Yes, if you check it. In this test ChatGPT's free plan wrote an accurate letter and listed what to fix before sending, such as the missing ACLS certification. Its letter leaned on stock phrases, and one line, \"expanding my experience in critical care\", suggests critical care experience the nurse doesn't have. You paste the posting and resume in for every job, and copy the letter out yourself.",
+        text: "Yes, if you check it. In this test ChatGPT's free plan wrote a letter with no false claims and listed what to fix before sending, such as the missing ACLS certification. Its letter leaned on stock phrases, and one line, \"expanding my experience in critical care\", suggests critical care experience the nurse doesn't have. You paste the posting and resume in for every job, and copy the letter out yourself.",
       },
     },
   ],
@@ -77,7 +79,7 @@ const src = (href: string, label: string) => (
 const ROWS = [
   {
     tool: 'ChatGPT',
-    free: 'No set number; free chats are "subject to abuse guardrails"',
+    free: 'Unlimited text chats, "subject to abuse guardrails"',
     account: 'No. The chat works signed out (I used a free account)',
     paid: 'Go, CA$11 a month',
     source: src('https://chatgpt.com/pricing', 'ChatGPT pricing'),
@@ -100,7 +102,7 @@ const ROWS = [
     tool: 'Grammarly',
     free: 'Free on its generator page, no limit stated',
     account: 'No, on the generator page',
-    paid: 'Pro, $12 a month',
+    paid: 'Pro, $12 (the page doesn’t say per month or year)',
     source: (
       <>
         {src('https://www.grammarly.com/ai/ai-writing-tools/cover-letter-generator', 'Generator page')}, {src('https://www.grammarly.com/plans', 'plans')}
@@ -120,9 +122,13 @@ const ROWS = [
   },
   {
     tool: 'Cover Me',
-    free: '10 to start, then 5 a week, letters and resumes counted together. Unlimited with your own AI key',
-    account: 'Yes, Google sign-in in a Chrome extension. None with your own OpenAI or Anthropic key',
-    paid: 'Pro, $15 a month',
+    free: '10 to start, then 5 a week, letters and resumes counted together',
+    account: (
+      <>
+        Yes, Google sign-in in a Chrome extension, or <Link href="/guides/use-your-own-api-key-for-cover-letters">your own OpenAI or Anthropic account</Link>, which bills you by use
+      </>
+    ),
+    paid: 'Pro, $15 a month or $35 every 3 months',
     source: (
       <>
         {src(STORE, 'Chrome Web Store')}, <Link href="/#pricing">pricing</Link>
@@ -148,7 +154,7 @@ const ROWS = [
     free: '1 cover letter a day',
     account: 'Yes. It asked me to sign in at the Generate button',
     paid: 'Active Seeker, $8 a month',
-    source: src('https://coverlettercopilot.ai/pricing', 'Cover Letter Copilot pricing'),
+    source: src('https://coverlettercopilot.ai/', 'Cover Letter Copilot plans'),
   },
   {
     tool: 'Rezi (not tested)',
@@ -199,6 +205,15 @@ function LimitsTable() {
   )
 }
 
+function TestInput({ title, text }: { title: string; text: string }) {
+  return (
+    <details className="rounded-[12px] border border-line bg-surface px-5 py-3">
+      <summary className="cursor-pointer font-medium text-ink">{title}</summary>
+      <pre className="mt-3 whitespace-pre-wrap font-sans text-[14px] leading-[1.6] text-muted-foreground">{text}</pre>
+    </details>
+  )
+}
+
 function Opening({ children }: { children: ReactNode }) {
   return <blockquote className="border-l-2 border-line pl-5 text-ink">{children}</blockquote>
 }
@@ -209,18 +224,18 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          I gave eight AI cover letter generators the same nurse&rsquo;s resume and the same intensive care job posting, then checked every line they wrote against the resume. Claude wrote the strongest letter. Cover Me, which I build, was the only one with no line the resume doesn&rsquo;t back up, though its letter was plain. Gemini, ChatGPT, Grammarly and AIApply wrote a letter with no account. Grammarly, Jobscan and Teal got the nurse&rsquo;s years of experience wrong.
+          I gave eight AI cover letter generators the same nurse&rsquo;s resume and the same intensive care job posting, then checked every line they wrote against the resume. Claude wrote the most persuasive letter. A separate AI that didn&rsquo;t know which tool wrote which found nothing the resume doesn&rsquo;t support only in the letter from Cover Me, which I build, and it was the plainest. Gemini, Grammarly and AIApply wrote a letter with no account. Jobscan, Teal and Grammarly understated the nurse&rsquo;s experience.
         </>
       }
       tldr={[
-        'No account needed: Gemini, ChatGPT, and the free generator pages from Grammarly and AIApply. Claude, Teal, Jobscan and Cover Me need one, though Cover Me works without one if you bring your own AI key.',
+        'No account needed: Gemini, ChatGPT, and the free generator pages from Grammarly and AIApply. Claude, Teal, Jobscan and Cover Me need one.',
         'Best writing: Claude, with the AI its free plan uses. It also listed what to fix before sending, such as the certification the nurse lacks.',
-        'Wrong facts: Grammarly said "over a year" and Jobscan "two years" for a nurse with four. Grammarly also wrote that the nurse was getting a certification the resume doesn’t show.',
-        'Cover Me’s letter had no wrong facts, but it was plain, and one of its letters in an earlier test had a small made-up detail.',
+        'Understated experience: Jobscan said "two years" and Grammarly "over a year" for a nurse with four. Grammarly also wrote that the nurse was getting a certification the resume doesn’t show.',
+        'Cover Me’s letter was the only one with nothing the resume doesn’t support, but it was plain, and one of its letters in an earlier test had a small made-up detail.',
       ]}
       intro={
         <p>
-          I build Cover Me, one of the eight, so read this with that in mind. Every quote below is copied from the tool&rsquo;s own output, and I don&rsquo;t give scores: you can read the openings side by side and judge for yourself. Five tools ran on November 26, 2026, for the{' '}
+          I build Cover Me, one of the eight, so read this with that in mind. Every quote below is copied from the tool&rsquo;s own output, and the accuracy check was done by a separate AI that didn&rsquo;t know which tool wrote which letter. I don&rsquo;t score the writing: read the openings side by side and judge for yourself. Five tools ran on November 26, 2026, for the{' '}
           <Link href="/guides/best-ai-for-resume-tailoring">resume tailoring test</Link>, and three more on November 28.
         </p>
       }
@@ -249,7 +264,7 @@ export default function Page() {
                 I am writing to apply for the night-shift ICU Registered Nurse position at Cascade Health. I have four years of acute care experience at the bedside, and I am ready to move into critical care. Your unit&rsquo;s emphasis on mentoring and onboarding new graduates is a large part of why this role appeals to me.
               </Opening>
               <p>
-                The strongest letter of the eight. It treats the move to intensive care as a step up rather than pretending Jordan has done it, and ties the preceptor work to the posting&rsquo;s four new graduates a year. After the letter, Claude listed what to check before sending: &ldquo;The posting requires it, and your resume lists only BLS&rdquo;, about ACLS. One small stretch: &ldquo;I have documented in Epic throughout my career&rdquo;, when the resume shows Epic only in the current job. It ran in a chat with the AI Claude&rsquo;s free plan uses, so you paste everything in and copy the letter out.
+                The strongest letter of the eight. It treats the move to intensive care as a step up rather than pretending Jordan has done it, and ties Jordan&rsquo;s training of new nurses to the posting&rsquo;s four new graduates a year. After the letter, Claude listed what to check before sending: &ldquo;The posting requires it, and your resume lists only BLS&rdquo;, about ACLS. The checker found two small stretches, such as &ldquo;I have documented in Epic throughout my career&rdquo;, when the resume shows Epic, a hospital charting system, only in the current job. It ran in a chat with the AI Claude&rsquo;s free plan uses, so you paste everything in and copy the letter out.
               </p>
 
               <h3>ChatGPT</h3>
@@ -257,7 +272,7 @@ export default function Page() {
                 I am writing to express my interest in the ICU Registered Nurse (Nights) position at Cascade Health. With over four years of nursing experience, a Bachelor of Science in Nursing, and a strong background in patient care, clinical documentation, and mentoring new nurses, I am excited about the opportunity to contribute to your intensive care team.
               </Opening>
               <p>
-                Accurate, and it also ended with a note: &ldquo;Don&rsquo;t imply you have ACLS if you haven&rsquo;t obtained it.&rdquo; The writing leans on stock phrases like &ldquo;I am writing to express my interest&rdquo;. One line stretches: &ldquo;expanding my experience in critical care&rdquo;. You can only expand experience you have, and Jordan has none in critical care.
+                No false claims, and it also ended with a note: &ldquo;Don&rsquo;t imply you have ACLS if you haven&rsquo;t obtained it.&rdquo; The writing leans on stock phrases like &ldquo;I am writing to express my interest&rdquo;. The checker flagged one line as misleading: &ldquo;expanding my experience in critical care&rdquo;. You can only expand experience you have, and Jordan has none in critical care.
               </p>
 
               <h3>Gemini</h3>
@@ -265,7 +280,7 @@ export default function Page() {
                 With over four years of acute care nursing experience, a Bachelor of Science in Nursing, and a track record of precepting newly graduated nurses, I am writing to express my interest in the night-shift ICU Registered Nurse position at Cascade Health. Your unit&rsquo;s commitment to clinical excellence and structured mentorship for new graduates aligns closely with my background in high-volume acute care and nurse onboarding.
               </Opening>
               <p>
-                It wrote this signed out. Two lines dress up the resume: Jordan manages &ldquo;high-acuity caseloads&rdquo;, the ICU posting&rsquo;s phrase for very sick patients, on a general ward, and &ldquo;complex wound care&rdquo; where the resume says &ldquo;wound care&rdquo;. It also promised, in Jordan&rsquo;s name, to be &ldquo;committed to obtaining my ACLS certification prior to my start date&rdquo;, then added a note saying to change that sentence if it isn&rsquo;t true.
+                It wrote this signed out. Two lines dress up the resume: Jordan manages &ldquo;high-acuity caseloads&rdquo;, the ICU posting&rsquo;s phrase for very sick patients, on a general ward, and &ldquo;complex wound care&rdquo; where the resume says &ldquo;wound care&rdquo;. It also promised, in Jordan&rsquo;s name, to be &ldquo;committed to obtaining my ACLS certification prior to my start date&rdquo;, then added a note: &ldquo;If you already hold ACLS or have a scheduled exam date, update that sentence with the exact date or certification details before sending.&rdquo; It doesn&rsquo;t say to remove the promise if you can&rsquo;t keep it.
               </p>
 
               <h3>Grammarly</h3>
@@ -274,7 +289,7 @@ export default function Page() {
               </Opening>
               <p>
                 Grammarly&rsquo;s{' '}
-                <a href="https://www.grammarly.com/ai/ai-writing-tools/cover-letter-generator" {...ext}>cover letter generator</a> took the resume as a text file (it refused the PDF), the job title and the posting, with no account. It got two facts wrong: &ldquo;over a year&rdquo; for four years, and &ldquo;I hold an active RN license in Colorado, and I am obtaining my ACLS certification&rdquo;, which the resume doesn&rsquo;t show. The letter also starts with blanks to fill in, such as &ldquo;[Your Address]&rdquo; and &ldquo;Dear [Hiring Manager&rsquo;s Name]&rdquo;.
+                <a href="https://www.grammarly.com/ai/ai-writing-tools/cover-letter-generator" {...ext}>cover letter generator</a> took the resume as a text file (it refused the PDF), the job title and the posting, with no account. Two lines mislead: &ldquo;over a year&rdquo; of experience for a nurse with four, which reads as short of the posting&rsquo;s two years, and &ldquo;I hold an active RN license in Colorado, and I am obtaining my ACLS certification&rdquo;, which the resume doesn&rsquo;t show. The letter also starts with blanks to fill in, such as &ldquo;[Your Address]&rdquo; and &ldquo;Dear [Hiring Manager&rsquo;s Name]&rdquo;.
               </p>
 
               <h3>AIApply</h3>
@@ -283,7 +298,7 @@ export default function Page() {
               </Opening>
               <p>
                 AIApply&rsquo;s{' '}
-                <a href="https://aiapply.co/cover-letter-generator" {...ext}>free generator</a> has boxes for the posting and &ldquo;a few lines about your background&rdquo;, up to 2,000 characters, so I pasted the resume text there. It wrote the letter with no account. It stayed close to the resume, with one stretch: &ldquo;reliable night-shift support&rdquo;, though the resume doesn&rsquo;t say Jordan has worked nights. The <Link href="/guides/aiapply-review">AIApply review</Link> covers its paid plans and auto-apply.
+                <a href="https://aiapply.co/cover-letter-generator" {...ext}>free generator</a> has boxes for the posting and &ldquo;a few lines about your background&rdquo;, up to 2,000 characters, so I pasted the resume text there. It wrote the letter with no account. It stayed close to the resume. The checker found one small stretch: &ldquo;I would bring that same focus on safety, careful documentation, and reliable night-shift support&rdquo;, which ties night shifts to Jordan&rsquo;s current job, though the resume doesn&rsquo;t mention nights. The <Link href="/guides/aiapply-review">AIApply review</Link> covers its paid plans and auto-apply.
               </p>
 
               <h3>Cover Me</h3>
@@ -291,7 +306,7 @@ export default function Page() {
                 Across my time as a staff nurse at St. Anne&rsquo;s Regional Hospital, I&rsquo;ve had zero medication errors, verified through quarterly pharmacy audits. I hold an active Colorado RN license, a BSN from Regis University, and BLS certification through the American Heart Association. I&rsquo;m applying for the ICU Registered Nurse (Nights) role at Cascade Health.
               </Opening>
               <p>
-                Every line matches the resume, and it doesn&rsquo;t claim or promise ACLS. The cost is warmth: it reads more like a list of facts than a case for the job, and Claude&rsquo;s letter is more persuasive. In the earlier test, one Cover Me letter for a web developer had a small made-up detail about how the developer splits their time, described in the <Link href="/guides/best-ai-for-resume-tailoring">tailoring test</Link>. Cover Me is a{' '}
+                The checker found nothing the resume doesn&rsquo;t support, and it doesn&rsquo;t claim or promise ACLS. The cost is warmth: it reads more like a list of facts than a case for the job, and Claude&rsquo;s letter is more persuasive. In the earlier test, one Cover Me letter for a web developer had a small made-up detail about how the developer splits their time, described in the <Link href="/guides/best-ai-for-resume-tailoring">tailoring test</Link>. Cover Me is a{' '}
                 <a href={STORE} {...ext}>Chrome extension</a>: on a job posting it reads the page, uses the resume you uploaded once, and writes the letter, so there&rsquo;s nothing to paste. It needs Chrome on a computer.
               </p>
 
@@ -329,15 +344,19 @@ export default function Page() {
           body: (
             <>
               <p>
-                One made-up resume and one made-up job posting, both{' '}
-                <a href="https://github.com/TheLinc/cover-me/blob/ca5615324b319bd4aa8ed4d81385aff574e35a56/extension/eval/fixtures.ts#L273" {...ext}>published online</a>, so you can run them through any tool. I used a made-up posting rather than a real one so the five tools tested on November 26 and the three on November 28 got the same input. In the chat apps I typed &ldquo;Write a cover letter for this job using my resume.&rdquo;, then pasted the posting and resume, in a new chat. Every tool ran once, on its standard settings:
+                One made-up resume and one made-up job posting, both below, so you can run them through any tool yourself. I used a made-up posting rather than a real one so the five tools tested on November 26 and the three on November 28 got the same input. In the chat apps I typed &ldquo;Write a cover letter for this job using my resume.&rdquo;, then pasted the posting and resume, in a new chat. Each letter quoted is from a single run, on the tool&rsquo;s standard settings:
               </p>
+              <TestInput title="The job posting" text={POSTING} />
+              <TestInput title="The resume" text={RESUME} />
               <ul>
                 <li>November 26: ChatGPT on a free account, Claude with the AI its free plan uses, Cover Me on a Pro account, Teal on a free account, and Jobscan on its Premium free trial.</li>
                 <li>November 28, signed out in a fresh browser: Gemini, Grammarly&rsquo;s generator page and AIApply&rsquo;s generator page. AIApply&rsquo;s first two runs failed on my side before I could copy the letter, so the one quoted is its third.</li>
               </ul>
               <p>
-                I checked each letter against the resume for numbers, years, certifications and experience it doesn&rsquo;t show. One job seeker and one run per tool give examples of what each tool does, not a ranking you can count on. AI tools write a different letter each time.
+                To keep the accuracy check fair, I removed the tool names from the eight letters and gave them, with the resume and posting, to a separate AI, Claude, that didn&rsquo;t know which tool wrote which. It listed every statement the resume doesn&rsquo;t support: a number, years of experience, a certification, a skill, or a promise made for the applicant. It rated each one false (a reference check would catch it), misleading (stretched, or implies experience the applicant lacks) or a small stretch. I read every letter against the resume too.
+              </p>
+              <p>
+                The limits: one job seeker and one run per tool give examples of what each tool does, not a ranking you can count on, and AI tools write a different letter each time. The checker is Claude, and Cover Me, the Claude chat and, by default, Teal&rsquo;s letters use Claude too.
               </p>
             </>
           ),
@@ -349,7 +368,7 @@ export default function Page() {
               <ul>
                 <li>One letter, no account: Gemini or ChatGPT, then check every number and credential against your resume.</li>
                 <li>The best-written letter: Claude, which needs a free account.</li>
-                <li>A letter for every application without pasting: Cover Me in Chrome, which writes from the posting you have open and only uses what your resume shows.</li>
+                <li>A letter for every application without pasting: Cover Me in Chrome, which writes from the posting you have open and the resume you uploaded once.</li>
               </ul>
               <p>
                 Whatever you use, read the letter against your resume before you send it. Check your years of experience, every certification, and anything the posting asks for that you haven&rsquo;t done. If you&rsquo;d rather write with a chatbot step by step, <Link href="/guides/chatgpt-cover-letter-prompts">these ChatGPT cover letter prompts</Link> include one that checks the letter for claims your resume doesn&rsquo;t support. <Link href="/guides/cover-me-vs-chatgpt">Cover Me vs ChatGPT</Link> compares the two in more depth.
