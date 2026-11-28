@@ -125,7 +125,7 @@ const ROWS = [
     free: '10 to start, then 5 a week, letters and resumes counted together',
     account: (
       <>
-        Yes, Google sign-in in a Chrome extension. Or none with <Link href="/guides/use-your-own-api-key-for-cover-letters">your own key from OpenAI&rsquo;s or Anthropic&rsquo;s developer site</Link>, billed by them separately from a ChatGPT or Claude subscription
+        Yes, a free account, in a Chrome extension. Or none with <Link href="/guides/use-your-own-api-key-for-cover-letters">your own key from OpenAI&rsquo;s or Anthropic&rsquo;s developer site</Link>, billed by them separately from a ChatGPT or Claude subscription
       </>
     ),
     paid: 'Pro, $15 a month or $35 every 3 months',
@@ -167,7 +167,7 @@ const ROWS = [
     tool: 'JobWizard (not tested)',
     free: '30 cover letters a week',
     account: 'Not stated on its pricing page. It’s a Chrome extension',
-    paid: 'Plus, $19.99 for a 30-day pass. It also sells 7-day passes and monthly renewal',
+    paid: 'Plus, $19.99 for a 30-day pass. It also sells 7-day passes and a monthly plan, but the page didn’t show their prices',
     source: src('https://jobwizard.ai/pricing', 'JobWizard pricing'),
   },
 ]
@@ -349,7 +349,7 @@ export default function Page() {
               <TestInput title="The job posting" text={POSTING} />
               <TestInput title="The resume" text={RESUME} />
               <ul>
-                <li>November 26: ChatGPT on a free account, Claude with the AI its free plan uses, Cover Me on a Pro account, Teal on a free account, and Jobscan on its Premium free trial.</li>
+                <li>November 26: ChatGPT on a free account, Claude with the AI its free plan uses, Cover Me on a Pro account (every Cover Me plan uses the same AI), Teal on a free account, and Jobscan on its Premium free trial.</li>
                 <li>November 28, signed out in a fresh browser: Gemini, Grammarly&rsquo;s generator page and AIApply&rsquo;s generator page. My copy of AIApply&rsquo;s first letter failed and its second run stopped partway, so the one quoted is its third.</li>
               </ul>
               <p>

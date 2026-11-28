@@ -198,7 +198,7 @@ export const GUIDES: Guide[] = [
     date: '2026-11-28',
     image: '/guides/best-ai-cover-letter-generators.png',
     imageAlt:
-      "Eight AI cover letter generators, given the same nurse's resume and ICU job posting in November 2026. No account needed: Gemini, ChatGPT, Grammarly and AIApply. Account needed: Claude, Cover Me, Teal and Jobscan. Understated the nurse's years of experience: Grammarly, Teal and Jobscan.",
+      "Eight AI cover letter generators, given the same nurse's resume and ICU job posting in November 2026. No account needed: Gemini, ChatGPT, Grammarly and AIApply. Account needed: Claude, Cover Me, Teal and Jobscan. Years of experience right: Gemini, ChatGPT and Claude. Not stated: AIApply and Cover Me. Understated: Grammarly, Teal and Jobscan.",
   },
 ]
 
