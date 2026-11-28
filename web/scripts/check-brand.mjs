@@ -17,8 +17,8 @@ const TIMELINE = /animation-?[tT]imeline/
 const SPEED = /\b(in|under|about|around|within|just)\s+(5|five|10|ten)\s*(s\b|secs?\b|seconds)|\b(5|five|10|ten)\s+seconds\b/i
 
 // Relaunch pricing (#10): no "$8", per-day free limits, or "no daily limit".
-// A competitor's $8.99 is allowed (#350).
-const RETIRED_PRICING = /\$8\b(?!\.\d)|\b5(?: [A-Za-z-]+){0,2} (?:generations|letters)(?: per day| a day|\/day)|\b5\/day\b|no daily limit/i
+// A competitor's $8.99 (#350) and Cover Letter Copilot's "Active Seeker, $8" (#424) are allowed.
+const RETIRED_PRICING = /(?<!Active Seeker, )\$8\b(?!\.\d)|\b5(?: [A-Za-z-]+){0,2} (?:generations|letters)(?: per day| a day|\/day)|\b5\/day\b|no daily limit/i
 
 // Hosted Pro has a 25-a-day cap, so "unlimited" may appear only on a line naming the API key (#10).
 const UNLIMITED = /\bunlimited (?:cover letters|letters|generations|hosted)\b/i
