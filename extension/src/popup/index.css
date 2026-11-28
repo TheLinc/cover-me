@@ -1089,6 +1089,9 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
   line-height: 1.6;
 }
 .history-empty-icon { margin-bottom: 12px; opacity: 0.35; }
+.history-filter { margin-bottom: 12px; }
+.history-filter-note { margin: -4px 0 12px; }
+.history-filter-clear { width: auto; margin-top: 12px; }
 
 /* ── Nav ──────────────────────────────────────── */
 

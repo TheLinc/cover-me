@@ -34,7 +34,7 @@ async function openResume(id: string): Promise<Opened | null> {
   if (entry) return { scored: entry.resume, jobTitle: entry.job.title, company: entry.job.company }
   const session = await proSession()
   if (!session) return null
-  for (const app of await fetchApplicationsFromBackend(session.access_token)) {
+  for (const app of (await fetchApplicationsFromBackend(session.access_token)).applications) {
     const tr = app.tailoredResumes.find((t) => t.id === id)
     if (tr) return { scored: tr.resume, jobTitle: app.title, company: app.company }
   }

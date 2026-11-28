@@ -30,6 +30,8 @@ export default function HistoryPage() {
   const [reviewFor, setReviewFor] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
   const [isProMode, setIsProMode] = useState(false)
+  const [olderOnServer, setOlderOnServer] = useState(false)
+  const [filter, setFilter] = useState('')
   const [capText, setCapText] = useState<string | null>(null)
   // asked: this account already answered the save prompt, so only the quiet link shows (#24).
   const [upload, setUpload] = useState<{ count: number; asked: boolean } | null>(null)
@@ -138,12 +140,18 @@ export default function HistoryPage() {
     setSyncing(true)
     try {
       const [allLetters, allTailored] = await Promise.all([getHistory(), getTailoredHistory()])
-      let server = withSources(groupsFromApplications(await fetchApplicationsFromBackend(session.access_token)), allLetters, allTailored)
+      const fetched = await fetchApplicationsFromBackend(session.access_token)
+      setOlderOnServer(fetched.hasMore)
+      let server = withSources(groupsFromApplications(fetched.applications), allLetters, allTailored)
       setGroups(server)
       const checked = await localOnlyAfterCheck(session)
       if (checked) {
         const local = await retryOwn(session, checked)
-        if (local.saved) server = withSources(groupsFromApplications(await fetchApplicationsFromBackend(session.access_token)), allLetters, allTailored)
+        if (local.saved) {
+          const again = await fetchApplicationsFromBackend(session.access_token)
+          setOlderOnServer(again.hasMore)
+          server = withSources(groupsFromApplications(again.applications), allLetters, allTailored)
+        }
         setGroups(withLocalOnly(server, local.letters, local.tailored, session.user.id))
         const count = groupLocalHistory(local.letters, local.tailored).length
         setUpload(count > 0 ? { count, asked: (await getUploadAsked()).includes(session.user.id) } : null)
@@ -231,6 +239,11 @@ export default function HistoryPage() {
   }
 
   const totalJobs = groups.length - deleting.length
+  const words = filter.trim().toLowerCase().split(/s+/).filter(Boolean)
+  const shown = words.length === 0 ? groups : groups.filter((g) => {
+    const text = [g.title, g.company, g.url && formatHostname(g.url)].join(' ').toLowerCase()
+    return words.every((w) => text.includes(w))
+  })
   const syncLabel = upload ? `Save ${upload.count} application${upload.count === 1 ? '' : 's'} from this browser to your account` : undefined
 
   return (
@@ -246,8 +259,8 @@ export default function HistoryPage() {
               </button>
             )}
             {isProMode && (
-              <a className="btn btn-secondary btn-sm title-action" href={`${WEB_URL}/dashboard/applications`} target="_blank" rel="noreferrer" aria-label="Search all applications on the dashboard">
-                Search ↗
+              <a className="btn btn-secondary btn-sm title-action" href={`${WEB_URL}/dashboard/applications`} target="_blank" rel="noreferrer" aria-label="Open your applications on the dashboard">
+                Dashboard ↗
               </a>
             )}
           </div>
@@ -283,7 +296,29 @@ export default function HistoryPage() {
         {deleteError && <div className="error-box">{deleteError}</div>}
       </div>
 
-      {groups.length === 0 ? (
+      {groups.length > 8 && (
+        <input
+          type="search"
+          className="form-input history-filter"
+          aria-label="Filter applications"
+          placeholder="Filter by job, company or site"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        />
+      )}
+      {words.length > 0 && olderOnServer && (
+        <p className="hint history-filter-note">
+          Only your newest 30 are here. <a className="text-link" href={`${WEB_URL}/dashboard/applications`} target="_blank" rel="noreferrer">Search them all on the dashboard</a>
+        </p>
+      )}
+
+      {groups.length > 0 && shown.length === 0 ? (
+        <div className="history-empty">
+          No applications match “{filter.trim()}”.
+          <br />
+          <button type="button" className="btn btn-secondary btn-sm history-filter-clear" onClick={() => setFilter('')}>Clear filter</button>
+        </div>
+      ) : groups.length === 0 ? (
         <div className="history-empty">
           <div className="history-empty-icon">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -295,7 +330,7 @@ export default function HistoryPage() {
         </div>
       ) : (
         <div className="history-list">
-          {groups.map((group) => {
+          {shown.map((group) => {
             const isExpanded = expandedKey === group.key
             if (isExpanded) opened.add(group.key)
             const pending = deleting.find((x) => x.key === group.key)

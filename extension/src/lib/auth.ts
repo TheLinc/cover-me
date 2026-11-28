@@ -683,13 +683,13 @@ export async function fetchLettersFromBackend(accessToken: string): Promise<Cove
   return data.letters ?? []
 }
 
-export async function fetchApplicationsFromBackend(accessToken: string): Promise<ApplicationRecord[]> {
+export async function fetchApplicationsFromBackend(accessToken: string): Promise<{ applications: ApplicationRecord[]; hasMore: boolean }> {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/applications`, {
     headers: { Authorization: `Bearer ${accessToken}`, ...RESUME_FIELDS },
   })
   if (!res.ok) throw new Error('Failed to fetch applications')
-  const data = await res.json() as { applications: ApplicationRecord[] }
-  return data.applications ?? []
+  const data = await res.json() as { applications?: ApplicationRecord[]; hasMore?: boolean }
+  return { applications: data.applications ?? [], hasMore: !!data.hasMore }
 }
 
 // Overwrites the account's copy of a tailored resume edited in the editor tab
