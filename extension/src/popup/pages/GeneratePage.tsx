@@ -22,7 +22,7 @@ import ProgressSteps from '../components/ProgressSteps'
 import ReviewAsk from '../components/ReviewAsk'
 import ScrapeFailurePanel, { type ShownFailure } from '../components/ScrapeFailure'
 import ScoreRing, { ScoreGain, scoreRose } from '../components/ScoreRing'
-import TemplatePicker, { useCachedPro, useTemplatesUnlocked } from '../components/TemplatePicker'
+import TemplatePicker, { Reveal, useCachedPro, useTemplatesUnlocked } from '../components/TemplatePicker'
 import UpgradePrompt from '../components/UpgradePrompt'
 import { GenerateOffer } from '../components/FirstMonthOffer'
 import { WhatsNewLink } from '../components/WhatsNew'
@@ -48,8 +48,13 @@ function useFocusWhenOpened<T extends HTMLElement>(open: boolean) {
   const ref = useRef<T>(null)
   const mounted = useRef(false)
   useEffect(() => {
-    if (mounted.current && open) ref.current?.focus()
+    const el = mounted.current && open ? ref.current : null
     mounted.current = true
+    if (!el) return
+    el.focus({ preventScroll: true })
+    // Scrolled once it has grown, or it stops at its closed height, under the sticky actions (#342).
+    const t = setTimeout(() => el.parentElement?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 240)
+    return () => clearTimeout(t)
   }, [open])
   return ref
 }
@@ -167,7 +172,7 @@ function AddExperience({ value, onChange, onRegenerate, hasGaps }: { value: stri
         <ChevronIcon />
         {hasGaps ? 'Have experience with any of these? Add it' : 'Missing something? Add it'}
       </button>
-      {open && (
+      <Reveal shown={open}>
         <div className="composer">
           <textarea
             ref={inputRef}
@@ -186,7 +191,7 @@ function AddExperience({ value, onChange, onRegenerate, hasGaps }: { value: stri
             </button>
           </div>
         </div>
-      )}
+      </Reveal>
     </div>
   )
 }
@@ -243,6 +248,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   const [contextExpanded, setContextExpanded] = useState(false)
   const [letterEditing, setLetterEditing] = useState(false)
   const [regenerateExpanded, setRegenerateExpanded] = useState(false)
+  const letterNoteRef = useFocusWhenOpened<HTMLTextAreaElement>(regenerateExpanded)
   const [activeResultTab, setActiveResultTab] = useState<'letter' | 'resume'>('letter')
   const [reviewAt, setReviewAt] = useState<'letter' | 'resume' | null>(null)
 
@@ -1077,6 +1083,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                   <div className="regen-expander">
                     <button
                       className="regen-toggle"
+                      aria-expanded={regenerateExpanded}
                       onClick={() => setRegenerateExpanded(v => !v)}
                     >
                       <svg
@@ -1088,15 +1095,15 @@ export default function GeneratePage({ onNavigate }: Props) {
                       </svg>
                       Want a different version?
                     </button>
-                    {regenerateExpanded && (
+                    <Reveal shown={regenerateExpanded}>
                       <div className="composer">
                         <textarea
+                          ref={letterNoteRef}
                           className="composer-input"
                           aria-label="What to change"
                           placeholder={'What to change? (optional)\ne.g. "Referred by Jane Chen" · "emphasize leadership" · "Open to relocating"'}
                           value={letterSupplemental}
                           onChange={e => setLetterSupplemental(e.target.value)}
-                          autoFocus
                         />
                         <div className="composer-foot">
                           <button className="btn btn-secondary btn-sm" onClick={regenerateLetter}>
@@ -1105,7 +1112,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                           </button>
                         </div>
                       </div>
-                    )}
+                    </Reveal>
                   </div>
                   <div className="letter-actions">
                     <button className="btn btn-primary" onClick={copy}>

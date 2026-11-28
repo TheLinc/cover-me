@@ -1385,7 +1385,10 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 
 /* ── Regenerate expander ──────────────────────── */
 
-.regen-expander { display: flex; flex-direction: column; gap: 8px; }
+.regen-expander { display: flex; flex-direction: column; }
+/* Inset so the clipped reveal still shows the composer's focus ring (#342). */
+.regen-expander > .template-reveal { margin: 0 -2px; }
+.regen-expander .composer { margin: 8px 2px 2px; scroll-margin-bottom: 72px; }
 
 .regen-toggle {
   display: inline-flex;
