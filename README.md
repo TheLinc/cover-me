@@ -1,10 +1,12 @@
 # Cover Me
 
-**AI cover letters and ATS-tailored resumes, generated from any job posting in seconds.**
+**Tailor your resume and write a matching cover letter for any job posting, with an ATS match score.**
+
+Cover Me is a Chrome extension for job seekers. It reads the job posting you have open, rewrites your resume around it, writes a cover letter from your real experience, and answers the written questions on the application. It shows an ATS match score with the keywords you're missing, and a check removes any skill or claim your original resume doesn't support. There's a free plan to start.
+
+Cover Me is open source under the MIT license. You can also use your own Claude or OpenAI API key for unlimited use with no account, and your resume then goes only to that AI provider.
 
 <a href="https://www.opensourcealternatives.to/item/cover-me"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives" width="270" height="20"></a>
-
-Cover Me is an open-source Chrome extension that reads job descriptions and, using your stored resume, generates tailored cover letters and ATS-optimized resumes — complete with a match score and gap analysis. Bring your own API key for unlimited use, with your resume going only to your AI provider — or use the hosted tier for a no-configuration experience.
 
 ---
 
