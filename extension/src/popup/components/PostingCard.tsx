@@ -20,6 +20,19 @@ function Logo({ job }: { job: JobData }) {
   return <span className="posting-logo" aria-hidden="true">{job.company.trim().charAt(0).toUpperCase()}</span>
 }
 
+export function PostingMain({ job }: { job: JobData }) {
+  const site = siteOf(job.url)
+  return (
+    <div className="posting-main">
+      <Logo job={job} />
+      <div className="posting-text">
+        <div className="posting-title" title={job.title}>{job.title}</div>
+        <div className="posting-meta">{[job.company, site].filter(Boolean).join(' · ')}</div>
+      </div>
+    </div>
+  )
+}
+
 // posting: undefined while the tab is read, null when no posting was found (#346).
 export default function PostingCard({ posting, onPaste }: { posting: JobData | null | undefined; onPaste: () => void }) {
   if (posting === undefined) {
@@ -61,17 +74,10 @@ export default function PostingCard({ posting, onPaste }: { posting: JobData | n
     )
   }
 
-  const site = siteOf(posting.url)
   return (
     <div className="posting-card">
       <div className="posting-kicker">This posting</div>
-      <div className="posting-main">
-        <Logo job={posting} />
-        <div className="posting-text">
-          <div className="posting-title" title={posting.title}>{posting.title}</div>
-          <div className="posting-meta">{[posting.company, site].filter(Boolean).join(' · ')}</div>
-        </div>
-      </div>
+      <PostingMain job={posting} />
       <div className="posting-foot">
         <span>Read from this tab</span>
         <button className="upload-link" onClick={onPaste}>Wrong job? Paste it</button>

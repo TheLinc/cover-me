@@ -14,7 +14,7 @@ import DownloadMenu from '../components/DownloadMenu'
 import GapChips from '../components/GapChips'
 import { ChevronIcon, EditIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
-import PostingCard from '../components/PostingCard'
+import PostingCard, { PostingMain } from '../components/PostingCard'
 import AnswersNews from '../components/AnswersNews'
 import UpdateReady from '../components/UpdateReady'
 import PostingTitleTip from '../components/PostingTitleTip'
@@ -878,8 +878,7 @@ export default function GeneratePage({ onNavigate }: Props) {
               />
               {loadingJob && (
                 <div className="loading-job-preview">
-                  <div className="loading-job-title">{loadingJob.title}</div>
-                  <div className="loading-job-org">{loadingJob.company}</div>
+                  <PostingMain job={loadingJob} />
                   <p className="loading-job-snippet">{loadingJob.description.slice(0, 160).trim()}…</p>
                 </div>
               )}
@@ -889,7 +888,7 @@ export default function GeneratePage({ onNavigate }: Props) {
               </button>
               <p className="generate-hint">
                 {state === 'loading'
-                  ? 'This still counts as a generation — when it finishes, the letter is saved to your History.'
+                  ? 'This still counts as a generation. When it finishes, the letter is saved to your History.'
                   : 'This still counts as a generation, even if you cancel.'
                 }
               </p>
