@@ -146,22 +146,22 @@ const LIMITS = [
   },
   {
     tool: 'Claude',
-    added: 'No false skill. It borrowed "lifecycle email programs in HubSpot" from the posting for the marketer, and that line was rated misleading',
-    free: '"Limited usage every 5 hours and every week"',
+    added: 'No false skill. It borrowed “lifecycle email programs in HubSpot” from the posting for the marketer, and that line was rated misleading',
+    free: '“Limited usage every 5 hours and every week”',
     paid: 'Pro, $20 a month, or $17 a month billed yearly',
     source: src('https://claude.com/pricing', 'Claude pricing'),
   },
   {
     tool: 'ChatGPT',
-    added: 'No false skill. It borrowed an "Interdisciplinary collaboration" skill for the nurse and "high-traffic interfaces" for the developer from the postings. The developer’s line was rated misleading',
-    free: 'Unlimited text chats, "subject to abuse guardrails", and "Limited messages with uploads"',
+    added: 'No false skill. It borrowed an “Interdisciplinary collaboration” skill for the nurse and “high-traffic interfaces” for the developer from the postings. The developer’s line was rated misleading',
+    free: 'Unlimited text chats, “subject to abuse guardrails”, and “Limited messages with uploads”',
     paid: 'Go, CA$11 a month',
     source: src('https://chatgpt.com/pricing', 'ChatGPT pricing'),
   },
   {
     tool: 'Rezi',
     added: 'No, on the one resume its free plan allowed. It declined to add WCAG, which the resume doesn’t show, and listed 4 missing skills to tick, which I left unticked',
-    free: '1 resume, "limited AI tools" and 3 PDF downloads',
+    free: '1 resume, “limited AI tools” and 3 PDF downloads',
     paid: '$57 every 3 months, $29 a month, or $149 once',
     source: src('https://www.rezi.ai/pricing', 'Rezi pricing'),
   },
@@ -187,7 +187,7 @@ function LimitsTable() {
   return (
     <GuideFigure caption="Whether each tool added a skill the resume lacks, from the November 26, 2026 test. Free plans and prices as each tool's own pricing page showed them on November 28, 2026. ChatGPT showed prices in Canadian dollars, where I checked from. Plans change often, so check the linked page before you pay.">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] overflow-hidden rounded-[8px] border border-line bg-white text-[14px] [&_a]:text-brand-strong [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-brand-deep" style={{ borderCollapse: 'collapse' }}>
+        <table className="w-full min-w-[600px] overflow-hidden rounded-[8px] border border-line bg-white text-[14px] [&_a]:text-brand-strong [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-brand-deep" style={{ borderCollapse: 'collapse' }}>
           <thead>
             <tr className="bg-paper">
               <th className={th}>Tool and source</th>
