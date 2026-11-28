@@ -372,6 +372,7 @@ html, body {
 .review-ask-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
 .review-ask-actions .btn { width: auto; text-decoration: none; }
 .review-ask-actions .btn-ghost { padding: 6px 8px; }
+.review-links-more { display: flex; gap: 6px; }
 .star-icon { color: var(--tip-fg); }
 .review-ask-dismiss {
   margin-left: auto;

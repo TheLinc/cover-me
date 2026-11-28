@@ -1,9 +1,14 @@
+import { useEffect, useState } from 'react'
+import { getPageReadChoice } from '../../lib/storage'
 import PageReadSetting from '../components/PageReadSetting'
 import AccountPanel from '../components/AccountPanel'
 import { ReviewLinksSetting } from '../components/ReviewAsk'
 import { WhatsNewSetting } from '../components/WhatsNew'
 
 export default function SettingsPage() {
+  // Read once, so ticking the box doesn't move the section under the cursor (#342).
+  const [readingFirst, setReadingFirst] = useState<boolean | null>(null)
+  useEffect(() => { void getPageReadChoice().then((choice) => setReadingFirst(choice !== true)) }, [])
   return (
     <div className="page">
       <div className="page-header">
@@ -11,9 +16,12 @@ export default function SettingsPage() {
         <p className="page-subtitle">Your account</p>
       </div>
       <AccountPanel />
-      <ReviewLinksSetting />
-      <PageReadSetting />
-      <WhatsNewSetting />
+      {readingFirst !== null && <>
+        {readingFirst && <PageReadSetting />}
+        <ReviewLinksSetting />
+        {!readingFirst && <PageReadSetting />}
+        <WhatsNewSetting />
+      </>}
     </div>
   )
 }
