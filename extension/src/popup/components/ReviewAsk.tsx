@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { WEB_URL } from '../../lib/config'
 import { countShowingWhenSeen, nextShowing, type ReviewAsk as Asked } from '../../lib/review-ask'
 import { getGenerationCount, getHistory, getReviewAsk, getTailoredHistory, saveReviewAsk } from '../../lib/storage'
+import { StarIcon } from './icons'
 
 const RATE_URL = 'https://chromewebstore.google.com/detail/bpbnopjgjbimdjjdolhkgimllbgamgpi/reviews'
 
@@ -45,8 +46,8 @@ export default function ReviewAsk({ onClose }: { onClose: () => void }) {
       <p id="review-ask-title" className="review-ask-title">Is Cover Me saving you time?</p>
       <p>A rating on the Chrome Web Store helps other job seekers find it.</p>
       <div className="review-ask-actions">
-        <a className="btn btn-primary btn-sm" href={tagged(RATE_URL, 'card')} target="_blank" rel="noreferrer" onClick={() => { endReviewAsk(); onClose() }}>Rate Cover Me</a>
-        <a className="text-link" href={tagged(`${WEB_URL}/support`, 'card')} target="_blank" rel="noreferrer" onClick={close}>Send feedback</a>
+        <a className="btn btn-primary btn-sm" href={tagged(RATE_URL, 'card')} target="_blank" rel="noreferrer" onClick={() => { endReviewAsk(); onClose() }}><StarIcon />Rate Cover Me</a>
+        <a className="btn btn-ghost btn-sm" href={tagged(`${WEB_URL}/support`, 'card')} target="_blank" rel="noreferrer" onClick={close}>Send feedback</a>
         <button
           className="review-ask-dismiss"
           onClick={() => {
@@ -72,9 +73,9 @@ export function ReviewLinksSetting() {
       <h2 id="review-links-title" className="page-read-setting-title">Like Cover Me?</h2>
       <p className="page-read-setting-hint">A rating on the Chrome Web Store helps other job seekers find it.</p>
       <div className="review-ask-actions">
-        <a className="text-link" href={tagged(RATE_URL, 'settings')} target="_blank" rel="noreferrer" onClick={endReviewAsk}>Rate Cover Me</a>
-        <a className="text-link" href="https://github.com/TheLinc/cover-me" target="_blank" rel="noreferrer">Star on GitHub</a>
-        <a className="text-link" href={tagged(`${WEB_URL}/support`, 'settings')} target="_blank" rel="noreferrer">Send feedback</a>
+        <a className="btn btn-secondary btn-sm" href={tagged(RATE_URL, 'settings')} target="_blank" rel="noreferrer" onClick={endReviewAsk}><StarIcon />Rate Cover Me</a>
+        <a className="btn btn-ghost btn-sm" href="https://github.com/TheLinc/cover-me" target="_blank" rel="noreferrer">Star on GitHub</a>
+        <a className="btn btn-ghost btn-sm" href={tagged(`${WEB_URL}/support`, 'settings')} target="_blank" rel="noreferrer">Send feedback</a>
       </div>
     </section>
   )

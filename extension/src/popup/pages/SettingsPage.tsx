@@ -11,9 +11,9 @@ export default function SettingsPage() {
         <p className="page-subtitle">Your account</p>
       </div>
       <AccountPanel />
+      <ReviewLinksSetting />
       <PageReadSetting />
       <WhatsNewSetting />
-      <ReviewLinksSetting />
     </div>
   )
 }
