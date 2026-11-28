@@ -138,7 +138,7 @@ const LIMITS = [
     added: 'No. Each result listed the missing skills instead',
     free: (
       <>
-        {L.free_starter} to start, then {L.free_weekly} a week, letters and tailored resumes counted together. Unlimited with <Link href="/guides/use-your-own-api-key-for-cover-letters">your own OpenAI or Anthropic key</Link>, which they bill you for
+        {L.free_starter} to start, then {L.free_weekly} a week, letters and tailored resumes counted together. Unlimited with <Link href="/guides/use-your-own-api-key-for-cover-letters">your own OpenAI or Anthropic key</Link>, billed by them apart from any ChatGPT or Claude plan
       </>
     ),
     paid: `Pro, $15 a month or $35 every 3 months, up to ${L.pro_daily} a day`,
@@ -146,14 +146,14 @@ const LIMITS = [
   },
   {
     tool: 'Claude',
-    added: 'No false skill. It borrowed "lifecycle email programs in HubSpot" from the posting for the marketer, and one resume was rated misleading',
+    added: 'No false skill. It borrowed "lifecycle email programs in HubSpot" from the posting for the marketer, and that line was rated misleading',
     free: '"Limited usage every 5 hours and every week"',
     paid: 'Pro, $20 a month, or $17 a month billed yearly',
     source: src('https://claude.com/pricing', 'Claude pricing'),
   },
   {
     tool: 'ChatGPT',
-    added: 'No false skill. It borrowed an "Interdisciplinary collaboration" skill for the nurse and "high-traffic interfaces" for the developer from the postings, and one resume was rated misleading',
+    added: 'No false skill. It borrowed an "Interdisciplinary collaboration" skill for the nurse and "high-traffic interfaces" for the developer from the postings. The developer’s line was rated misleading',
     free: 'Unlimited text chats, "subject to abuse guardrails", and "Limited messages with uploads"',
     paid: 'Go, CA$11 a month',
     source: src('https://chatgpt.com/pricing', 'ChatGPT pricing'),
