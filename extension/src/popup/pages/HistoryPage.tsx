@@ -9,7 +9,7 @@ import { getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAske
 import type { AuthSession, CoverLetter, CoverLetterEntry, ResumeSource, TailoredHistoryEntry } from '../../types'
 import DownloadMenu from '../components/DownloadMenu'
 import ReviewAsk from '../components/ReviewAsk'
-import { EditIcon } from '../components/icons'
+import { EditIcon, SyncIcon } from '../components/icons'
 import UpgradePrompt from '../components/UpgradePrompt'
 import { WEB_URL } from '../../lib/config'
 import { downloadResumeWord, uploadDesignIfPro } from '../../lib/design'
@@ -231,17 +231,26 @@ export default function HistoryPage() {
   }
 
   const totalJobs = groups.length - deleting.length
+  const syncLabel = upload ? `Save ${upload.count} application${upload.count === 1 ? '' : 's'} from this browser to your account` : undefined
 
   return (
     <div className="page">
       <div className="page-header">
         <div className="page-title-row">
           <h1 className="page-title">Applications</h1>
-          {isProMode && (
-            <a className="btn btn-secondary btn-sm title-action" href={`${WEB_URL}/dashboard/applications`} target="_blank" rel="noreferrer" aria-label="Search all applications on the dashboard">
-              Search ↗
-            </a>
-          )}
+          <div className="title-actions">
+            {upload && upload.asked && (
+              <button className="btn btn-secondary btn-sm title-action" onClick={saveLocal} disabled={uploading} aria-label={syncLabel} title={syncLabel}>
+                <SyncIcon spinning={uploading} />
+                Sync {upload.count}
+              </button>
+            )}
+            {isProMode && (
+              <a className="btn btn-secondary btn-sm title-action" href={`${WEB_URL}/dashboard/applications`} target="_blank" rel="noreferrer" aria-label="Search all applications on the dashboard">
+                Search ↗
+              </a>
+            )}
+          </div>
         </div>
         <p className="page-subtitle">
           {syncing
@@ -268,11 +277,6 @@ export default function HistoryPage() {
           </button>
           <button className="btn btn-ghost" onClick={notNow} disabled={uploading}>Not now</button>
         </div>
-      )}
-      {upload && upload.asked && (
-        <button className="upload-link" onClick={saveLocal} disabled={uploading}>
-          {uploading ? 'Saving…' : `Save ${upload.count} application${upload.count === 1 ? '' : 's'} from this browser`}
-        </button>
       )}
       <div aria-live="polite">
         {uploadNote && <div className={uploadNote.error ? 'error-box' : 'notice-box'}>{uploadNote.text}</div>}
@@ -305,7 +309,7 @@ export default function HistoryPage() {
               <div key={group.key} className="job-card">
                 <div className="job-card-header">
                   <div className="job-card-title">{group.title || 'Unknown Role'}</div>
-                  <div className="job-card-company">{group.company || 'Unknown Company'}</div>
+                  {group.company && group.company !== 'Unknown Company' && <div className="job-card-company">{group.company}</div>}
                   {group.url && (
                     <a className="history-item-url" href={group.url} target="_blank" rel="noreferrer" title={group.url}>
                       <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -331,7 +335,7 @@ export default function HistoryPage() {
                     >
                       {isExpanded ? 'Collapse' : 'View'}
                     </button>
-                    <button className="btn btn-danger btn-sm" onClick={() => startDelete(group)}>
+                    <button className="btn btn-ghost btn-sm job-card-delete" onClick={() => startDelete(group)}>
                       Delete
                     </button>
                   </div>

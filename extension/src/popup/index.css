@@ -103,6 +103,8 @@ html, body {
 
 .page-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .page-title-row .title-action { width: auto; text-decoration: none; padding: 5px 10px; }
+.title-actions { display: flex; gap: 6px; }
+.spin { animation: spin 0.9s linear infinite; }
 
 .page-subtitle {
   font-size: 12px;
@@ -1029,6 +1031,8 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .job-card-date { font-size: 11px; color: var(--text-3); white-space: nowrap; }
 
 .job-card-actions { display: flex; gap: 6px; margin-top: 10px; }
+.job-card-delete { flex-shrink: 0; }
+.job-card-delete:hover { color: var(--error); background: var(--error-dim); }
 
 /* Expanded artifact section */
 .job-card-reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.2s ease; }
@@ -1480,7 +1484,7 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 
 /* Reduced motion: spinners hold still (the arc still marks the active step). */
 @media (prefers-reduced-motion: reduce) {
-  .spinner, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo { animation: none; }
+  .spinner, .spin, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo { animation: none; }
   .context-panel, .nav-bar, .job-card-reveal, .job-card-reveal > div, .chevron, .step-thought, .tailor-details::details-content, .setting-details::details-content, .setting-summary { transition: none; }
   .tailor-details[open]::details-content, .setting-details[open]::details-content { transition: none; }
 }
