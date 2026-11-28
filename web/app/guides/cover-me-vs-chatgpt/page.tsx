@@ -127,7 +127,7 @@ export default function Page() {
                 If you apply to one or two roles a month and like working on the letter in conversation, a chatbot is more flexible than an extension. You can ask follow-up questions, try different angles, and rewrite one paragraph at a time. If you already pay for Plus, it costs you nothing extra.
               </p>
               <p>
-                To do it in ChatGPT or Claude, start with tested prompts: the <Link href="/guides/chatgpt-resume-prompts">ChatGPT resume prompts</Link> and the <Link href="/guides/chatgpt-cover-letter-prompts">ChatGPT cover letter prompts</Link> show each prompt with the answer it gave on a real posting.
+                To do it in ChatGPT or Claude, start with tested prompts: the <Link href="/guides/chatgpt-resume-prompts">ChatGPT resume prompts</Link> and the <Link href="/guides/chatgpt-cover-letter-prompts">ChatGPT cover letter prompts</Link> show each prompt with the answer it gave on a real posting. To see ChatGPT's letter next to seven other tools' from the same resume, read <Link href="/guides/best-ai-cover-letter-generators">the best AI cover letter generators, tested</Link>.
               </p>
             </>
           ),
