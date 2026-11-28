@@ -68,15 +68,13 @@ const faqJsonLd = {
   ],
 }
 
-type Row = { tool: string; free: ReactNode; account: ReactNode; paid: ReactNode; source: ReactNode }
-
 const src = (href: string, label: string) => (
   <a href={href} {...ext}>
     {label}
   </a>
 )
 
-const ROWS: Row[] = [
+const ROWS = [
   {
     tool: 'ChatGPT',
     free: 'No set number; free chats are "subject to abuse guardrails"',
