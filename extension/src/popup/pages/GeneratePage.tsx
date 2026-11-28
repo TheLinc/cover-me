@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { ensureValidSession, saveResumeEditToBackend } from '../../lib/auth'
 import { GOOGLE_SIGNIN } from '../../lib/config'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
@@ -42,6 +43,16 @@ interface ContextExpanderProps {
   setContextExpanded: (fn: (v: boolean) => boolean) => void
   initialContext: string
   setInitialContext: (v: string) => void
+}
+
+// Animates between the form, progress and result screens; the posting card moves into the progress preview (#342).
+// Callers await it so a quick failure can't be undone by the update landing late.
+function swapScreen(update: () => void): Promise<void> {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    update()
+    return Promise.resolve()
+  }
+  return document.startViewTransition(() => flushSync(update)).updateCallbackDone
 }
 
 function useFocusWhenOpened<T extends HTMLElement>(open: boolean) {
@@ -375,15 +386,19 @@ export default function GeneratePage({ onNavigate }: Props) {
             setLoadingJob(cj.job)
             setState('loading')
           } else if (cj.status === 'error') {
-            setError(cj.error ?? 'Generation failed.')
-            setErrorCode(cj.errorCode)
-            setState('error')
+            void swapScreen(() => {
+              setError(cj.error ?? 'Generation failed.')
+              setErrorCode(cj.errorCode)
+              setState('error')
+            })
           } else if (cj.status === 'done') {
-            setLetter(cj.letter ?? '')
-            setJob(cj.job)
-            setCreatedAt(cj.createdAt ?? new Date().toISOString())
-            setState('done')
-            setActiveResultTab('letter')
+            void swapScreen(() => {
+              setLetter(cj.letter ?? '')
+              setJob(cj.job)
+              setCreatedAt(cj.createdAt ?? new Date().toISOString())
+              setState('done')
+              setActiveResultTab('letter')
+            })
           }
         }
       }
@@ -396,18 +411,23 @@ export default function GeneratePage({ onNavigate }: Props) {
             setTailorProgress(tj.progress ?? '')
             setTailorState('loading')
           } else if (tj.status === 'error') {
-            setTailorProgress('')
-            setTailorError(tj.error ?? 'Resume tailoring failed.')
-            setTailorErrorCode(tj.errorCode)
-            setTailorState('error')
+            void swapScreen(() => {
+              setTailorProgress('')
+              setTailorError(tj.error ?? 'Resume tailoring failed.')
+              setTailorErrorCode(tj.errorCode)
+              setTailorState('error')
+            })
           } else if (tj.status === 'done' && tj.resume) {
-            setTailorProgress('')
-            setTailoredResume(tj.resume)
-            setTailoredJob(tj.job)
-            setTailoredEntryId(tj.entryId ?? null)
-            setSupplemental((cur) => noteAfterRun(cur, tj.note))
-            setTailorState('done')
-            setActiveResultTab('resume')
+            const resume = tj.resume
+            void swapScreen(() => {
+              setTailorProgress('')
+              setTailoredResume(resume)
+              setTailoredJob(tj.job)
+              setTailoredEntryId(tj.entryId ?? null)
+              setSupplemental((cur) => noteAfterRun(cur, tj.note))
+              setTailorState('done')
+              setActiveResultTab('resume')
+            })
           }
         }
       }
@@ -462,11 +482,13 @@ export default function GeneratePage({ onNavigate }: Props) {
   }
 
   async function generate() {
-    setScrapeFailure(null)
-    setState('loading')
-    setLoadingJob(null)
-    setError('')
-    setErrorCode(undefined)
+    await swapScreen(() => {
+      setScrapeFailure(null)
+      setState('loading')
+      setLoadingJob(posting ?? null)
+      setError('')
+      setErrorCode(undefined)
+    })
     let scrapedJob: JobData
     try {
       const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })) as ScrapeResponse
@@ -499,11 +521,13 @@ export default function GeneratePage({ onNavigate }: Props) {
       description: manualDescription.trim(),
       url: '',
     }
-    setScrapeFailure(null)
-    setState('loading')
-    setLoadingJob(jobData)
-    setError('')
-    setErrorCode(undefined)
+    await swapScreen(() => {
+      setScrapeFailure(null)
+      setState('loading')
+      setLoadingJob(jobData)
+      setError('')
+      setErrorCode(undefined)
+    })
     const jobId = crypto.randomUUID()
     coverJobId.current = jobId
     try {
@@ -561,11 +585,13 @@ export default function GeneratePage({ onNavigate }: Props) {
 
   async function regenerateLetter() {
     if (!job) return
-    setState('loading')
-    setLoadingJob(job)
-    setError('')
-    setErrorCode(undefined)
-    setRegenerateExpanded(false)
+    await swapScreen(() => {
+      setState('loading')
+      setLoadingJob(job)
+      setError('')
+      setErrorCode(undefined)
+      setRegenerateExpanded(false)
+    })
     const jobId = crypto.randomUUID()
     coverJobId.current = jobId
     try {
@@ -586,16 +612,20 @@ export default function GeneratePage({ onNavigate }: Props) {
   function cancelLetter() {
     if (coverJobId.current) coverDismissedId.current = coverJobId.current
     // A cancelled regenerate returns to the letter it would have replaced. (#19)
-    setState(letter && job ? 'done' : 'idle')
-    setLoadingJob(null)
+    void swapScreen(() => {
+      setState(letter && job ? 'done' : 'idle')
+      setLoadingJob(null)
+    })
   }
 
   async function tailor() {
-    setScrapeFailure(null)
-    setTailorState('loading')
-    setTailorProgress('')
-    setLoadingJob(null)
-    setTailorError('')
+    await swapScreen(() => {
+      setScrapeFailure(null)
+      setTailorState('loading')
+      setTailorProgress('')
+      setLoadingJob(posting ?? null)
+      setTailorError('')
+    })
     let scrapedJob: JobData
     try {
       const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })) as ScrapeResponse
@@ -628,11 +658,13 @@ export default function GeneratePage({ onNavigate }: Props) {
       description: manualDescription.trim(),
       url: '',
     }
-    setScrapeFailure(null)
-    setTailorState('loading')
-    setTailorProgress('')
-    setLoadingJob(jobData)
-    setTailorError('')
+    await swapScreen(() => {
+      setScrapeFailure(null)
+      setTailorState('loading')
+      setTailorProgress('')
+      setLoadingJob(jobData)
+      setTailorError('')
+    })
     const jobId = crypto.randomUUID()
     tailorJobId.current = jobId
     try {
@@ -673,18 +705,22 @@ export default function GeneratePage({ onNavigate }: Props) {
 
   function cancelTailor() {
     if (tailorJobId.current) tailorDismissedId.current = tailorJobId.current
-    setTailorState('idle')
-    setLoadingJob(null)
+    void swapScreen(() => {
+      setTailorState('idle')
+      setLoadingJob(null)
+    })
   }
 
   async function regenerate() {
     if (!tailoredJob) return
     const previous = tailoredResume
-    setTailorState('loading')
-    setTailorProgress('')
-    setLoadingJob(tailoredJob)
-    setTailoredResume(null)
-    setTailorError('')
+    await swapScreen(() => {
+      setTailorState('loading')
+      setTailorProgress('')
+      setLoadingJob(tailoredJob)
+      setTailoredResume(null)
+      setTailorError('')
+    })
     const jobId = crypto.randomUUID()
     tailorJobId.current = jobId
     try {

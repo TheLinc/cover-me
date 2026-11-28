@@ -239,7 +239,16 @@ html, body {
 .loading .generate-hint { margin-top: -6px; }
 
 .steps { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.step { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 13px; }
+.step { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 13px; animation: step-in 0.2s ease both; }
+.step:nth-child(2) { animation-delay: 40ms; }
+.step:nth-child(3) { animation-delay: 80ms; }
+.step:nth-child(4) { animation-delay: 120ms; }
+.step:nth-child(5) { animation-delay: 160ms; }
+@keyframes step-in { from { opacity: 0; transform: translateY(4px); } }
+.posting-card, .loading-job-preview { view-transition-name: posting; }
+.posting-card .posting-main, .loading-job-preview .posting-main { view-transition-name: posting-row; }
+::view-transition-old(posting), ::view-transition-new(posting) { height: 100%; object-fit: none; object-position: top; }
+::view-transition-group(*) { animation-duration: 0.25s; }
 .step-done { color: var(--text-2); }
 .step-active { color: var(--text); font-weight: 500; }
 .step-todo { color: var(--text-3); }
@@ -1491,7 +1500,7 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 
 /* Reduced motion: spinners hold still (the arc still marks the active step). */
 @media (prefers-reduced-motion: reduce) {
-  .spinner, .spin, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo { animation: none; }
+  .spinner, .spin, .step, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo { animation: none; }
   .context-panel, .nav-bar, .job-card-reveal, .job-card-reveal > div, .chevron, .step-thought, .tailor-details::details-content, .setting-details::details-content, .setting-summary { transition: none; }
   .tailor-details[open]::details-content, .setting-details[open]::details-content { transition: none; }
 }
