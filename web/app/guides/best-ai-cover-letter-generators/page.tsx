@@ -125,7 +125,7 @@ const ROWS = [
     free: '10 to start, then 5 a week, letters and resumes counted together',
     account: (
       <>
-        Yes, a free account, in a Chrome extension. Or none with <Link href="/guides/use-your-own-api-key-for-cover-letters">your own key from OpenAI&rsquo;s or Anthropic&rsquo;s developer site</Link>, billed by them separately from a ChatGPT or Claude subscription
+        Yes, a free account. Or none with <Link href="/guides/use-your-own-api-key-for-cover-letters">your own OpenAI or Anthropic key</Link>, billed by them apart from any ChatGPT or Claude plan
       </>
     ),
     paid: 'Pro, $15 a month or $35 every 3 months',
@@ -178,24 +178,25 @@ function LimitsTable() {
   return (
     <GuideFigure caption="Free plans and prices as each tool's own page showed them on November 28, 2026, except AIApply's price, from its help center on November 19. ChatGPT and Gemini showed prices in Canadian dollars, where I checked from. Plans change often, so check the linked page before you pay.">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] overflow-hidden rounded-[8px] border border-line bg-white text-[14px]" style={{ borderCollapse: 'collapse' }}>
+        <table className="w-full min-w-[600px] overflow-hidden rounded-[8px] border border-line bg-white text-[14px] [&_a]:text-brand-strong [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-brand-deep" style={{ borderCollapse: 'collapse' }}>
           <thead>
             <tr className="bg-paper">
-              <th className={th}>Tool</th>
+              <th className={th}>Tool and source</th>
               <th className={th}>Free cover letters</th>
               <th className={th}>Account needed to write one?</th>
               <th className={th}>Cheapest paid plan</th>
-              <th className={th}>Source</th>
             </tr>
           </thead>
           <tbody>
             {ROWS.map((r, i) => (
               <tr key={r.tool} className={i % 2 === 0 ? 'bg-surface' : 'bg-paper'}>
-                <td className={`${td} font-medium text-foreground`}>{r.tool}</td>
+                <td className={td}>
+                  <div className="font-medium text-foreground">{r.tool}</div>
+                  <div className="mt-1 text-[13px]">{r.source}</div>
+                </td>
                 <td className={td}>{r.free}</td>
                 <td className={td}>{r.account}</td>
                 <td className={td}>{r.paid}</td>
-                <td className={td}>{r.source}</td>
               </tr>
             ))}
           </tbody>

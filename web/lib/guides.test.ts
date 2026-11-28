@@ -210,7 +210,7 @@ describe('the AI cover letter generators guide', () => {
     const rows = table.split('<tbody>')[1].split('</tr>').filter((r) => r.includes('<td'))
     expect(rows.length).toBeGreaterThanOrEqual(8)
     for (const row of rows) {
-      expect(row.match(/<td/g)).toHaveLength(5)
+      expect(row.match(/<td/g)).toHaveLength(4)
       expect(row).toMatch(/<a href="https:\/\/(?!www\.cover-me\.dev)[^"]+"/)
     }
     expect(html).toMatch(/<figcaption[^>]*>[^<]*November 28, 2026/)
