@@ -52,6 +52,15 @@ async function launch(phase) {
   return { ctx, p, id }
 }
 const store = (p, keys) => p.evaluate((k) => chrome.storage.local.get(k), keys)
+async function waitStore(p, key, test, ms = 60000) {
+  const end = Date.now() + ms
+  for (;;) {
+    const v = (await store(p, key))[key]
+    if (test(v)) return v
+    if (Date.now() > end) throw new Error('timed out waiting for ' + key)
+    await new Promise((r) => setTimeout(r, 500))
+  }
+}
 const tab = (p, name) => p.locator('nav button, .nav button, .nav-item').filter({ hasText: name }).first().click()
 const shot = (p, name) => p.screenshot({ path: join(out, `${kind}-${name}.png`) })
 
@@ -68,7 +77,7 @@ const shot = (p, name) => p.screenshot({ path: join(out, `${kind}-${name}.png`) 
   if (await readBox.count()) await readBox.check()
   await tab(p, 'Resume'); await p.waitForTimeout(500)
   await p.locator('input[type=file]').setInputFiles(FIXTURE)
-  await p.waitForFunction(() => chrome.storage.local.get('resume').then((r) => !!r.resume?.text), null, { timeout: 30000 })
+  await waitStore(p, 'resume', (v) => !!v?.text, 30000)
   await p.waitForTimeout(1500)
   await tab(p, 'Generate'); await p.waitForTimeout(500)
   await p.getByText('Candidate context').click()
@@ -150,7 +159,7 @@ rmSync(join(profile, 'Default', 'Service Worker'), { recursive: true, force: tru
     check('re-upload notice shows', (await p.getByText('Re-upload your resume').count()) === 1)
     check('dot gone once the tab is opened', (await p.locator('.nav-dot').count()) === 0)
     await p.locator('input[type=file]').setInputFiles(FIXTURE)
-    await p.waitForFunction(() => chrome.storage.local.get('resume').then((r) => !!r.resume?.file), null, { timeout: 30000 })
+    await waitStore(p, 'resume', (v) => !!v?.file, 30000)
     await p.waitForTimeout(1500)
     const r = (await store(p, 'resume')).resume
     check('uploading again stores the file and the reader version', r.file?.type === 'pdf' && r.readerVersion === 2 && !!(await store(p, `designFile:${r.file.id}`))[`designFile:${r.file.id}`])
