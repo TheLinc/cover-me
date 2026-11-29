@@ -601,6 +601,14 @@ New job board scrapers follow the pattern in `extension/src/content/scrapers/`. 
 
 ---
 
+## Like Cover Me?
+
+- [Rate it on the Chrome Web Store](https://chromewebstore.google.com/detail/cover-me-ai-resume-tailor/bpbnopjgjbimdjjdolhkgimllbgamgpi/reviews?utm_source=github&utm_medium=readme)
+- Review it on [AlternativeTo](https://alternativeto.net/software/cover-me/about/) or [SaaSHub](https://www.saashub.com/cover-me-dev)
+- Star this repo
+
+---
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
