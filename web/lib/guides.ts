@@ -183,6 +183,15 @@ export const GUIDES: Guide[] = [
       "The top of the free ATS resume template in Word: Your Name centered over a contact line, then Summary, Experience and Education headings with placeholder text and bullets. Below it, checks for Lever, Workday, Ashby and SmartRecruiters. Free .docx, no sign-up, tested November 24, 2026.",
   },
   {
+    slug: 'best-free-ats-resume-checkers',
+    title: 'Best free ATS resume checkers (2026), compared',
+    description: "Eight free ATS resume checkers run on the same made-up resume, which lacked 4 of the posting's keywords. Which ones found them, what each free plan hid, and the free limits of eleven, checked November 27, 2026.",
+    date: '2026-11-27',
+    image: '/guides/best-free-ats-resume-checkers.png',
+    imageAlt:
+      "How many of the 4 missing keywords each free ATS checker found on the same made-up resume, tested November 27, 2026. Resume Worded, Rezi and Cover Me: 4 of 4. Jobscan, SkillSyncer and ResyMatch: 3 of 4, all missing Gainsight. Enhancv: 2 shown on the free plan. Teal: 0 shown on the free plan.",
+  },
+  {
     slug: 'best-chrome-extensions-for-job-applications',
     title: 'Best Chrome extensions for job applications, sorted by what they do',
     description: 'Nine Chrome extensions for job applications: autofill, tracking, resume tailoring, cover letters and keyword checks. Free limits and prices, November 2026.',
@@ -196,6 +205,7 @@ export const GUIDES: Guide[] = [
     title: 'Best AI for resume tailoring: 6 tools tested for made-up claims',
     description: 'Six AI tools got three resumes that lacked what the job asked for. Which ones made up skills, years or results? Tested November 2026.',
     date: '2026-11-27',
+    updated: '2026-11-28',
     image: '/guides/best-ai-for-resume-tailoring.png',
     imageAlt:
       "Results for tailored resumes from six AI tools, tested November 26, 2026 with three resumes that lacked what the posting asked for, and scored by a checker that didn't know which tool wrote them. Cover Me: 3 of 3 sendable, no false or misleading claims. Claude: 2 of 3 sendable, 1 misleading claim. ChatGPT: 2 of 3 sendable, 1 misleading claim. Rezi: 1 of 1 sendable on its free plan. Jobscan, with every suggestion accepted: 0 of 3 sendable, 7 false or misleading claims. Teal: 0 of 2 sendable, 4 false or misleading claims.",

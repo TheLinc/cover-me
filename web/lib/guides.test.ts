@@ -119,7 +119,7 @@ describe('internal links', () => {
     expect(broken).toEqual([])
   })
 
-  it.each(['aiapply-review', 'free-jobscan-alternatives', 'use-your-own-api-key-for-cover-letters', 'jobright-review', 'how-to-answer-job-application-questions', 'careerflow-review', 'best-chrome-extensions-for-job-applications', 'best-ai-for-resume-tailoring', 'best-ai-cover-letter-generators'])(
+  it.each(['aiapply-review', 'free-jobscan-alternatives', 'use-your-own-api-key-for-cover-letters', 'jobright-review', 'how-to-answer-job-application-questions', 'careerflow-review', 'best-chrome-extensions-for-job-applications', 'best-ai-for-resume-tailoring', 'best-ai-cover-letter-generators', 'best-free-ats-resume-checkers'])(
     '%s is linked from at least two other pages, besides the /guides index',
     (slug) => {
       const own = join('app', 'guides', slug, 'page.tsx')
@@ -284,6 +284,62 @@ describe('the ATS resume template guide', () => {
   it('is linked from the ATS format guide', () => {
     expect(readFileSync(join(__dirname, '../app/guides/ats-friendly-resume-format/page.tsx'), 'utf8')).toContain(`href="/guides/${slug}"`)
   })
+})
+
+describe('the free ATS resume checkers guide', () => {
+  const slug = 'best-free-ats-resume-checkers'
+  const render = async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page } = await import(`../app/guides/${slug}/page.tsx`)
+    return renderToStaticMarkup(h(Page))
+  }
+
+  it('has a page title naming free ATS resume checkers and the month they were checked, under 60 characters', async () => {
+    const { metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { metadata: Metadata }
+    const t = metadata.title as { absolute: string }
+    expect(t.absolute).toMatch(/free ATS resume checkers/i)
+    expect(t.absolute).toContain('November 2026')
+    expect(t.absolute.length).toBeLessThan(60)
+    expect((metadata.description as string).length).toBeLessThanOrEqual(155)
+  }, 20_000)
+
+  it('names the tools that found every gap in the lede and in the first FAQ answer', async () => {
+    const html = await render()
+    const lede = html.match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1]
+    expect(lede).toMatch(/Resume Worded, Rezi and Cover Me/)
+    const faq = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((j) => j['@type'] === 'FAQPage')
+    expect(faq.mainEntity[0].acceptedAnswer.text).toMatch(/^Resume Worded, Rezi and Cover Me/)
+  }, 20_000)
+
+  const figures = (html: string) => [...html.matchAll(/<figure[^>]*>(.*?)<\/figure>/g)].map((m) => m[1]).filter((f) => f.includes('<table'))
+  const rowsOf = (figure: string) => figure.split('<tbody>')[1].split('</tr>').filter((r) => r.includes('<tr'))
+
+  it('links a source on every row of the limits table, with the check date in its caption', async () => {
+    const limits = figures(await render()).find((f) => f.includes('Tool and source'))!
+    expect(limits).toContain('checked November 27, 2026')
+    const rows = rowsOf(limits)
+    expect(rows.length).toBeGreaterThanOrEqual(10)
+    for (const row of rows) expect(row).toMatch(/<a href="https:\/\//)
+  }, 20_000)
+
+  it('reports the test run for each tool, and links the test resume and posting it used', async () => {
+    const html = await render()
+    const results = figures(html).find((f) => f.includes('Real gaps found'))!
+    expect(results).toContain('November 27, 2026')
+    expect(rowsOf(results)).toHaveLength(8)
+    for (const file of ['test-resume.pdf', 'test-resume.txt', 'test-posting.txt']) {
+      const href = `/guides/${slug}/${file}`
+      expect(html).toContain(`href="${href}"`)
+      expect(existsSync(join(__dirname, '../public', href))).toBe(true)
+    }
+  }, 20_000)
+
+  it('links to the free ATS checker, and the checker links back', async () => {
+    expect(await render()).toContain('href="/ats-checker"')
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Checker } = await import('../app/ats-checker/page')
+    expect(renderToStaticMarkup(h(Checker))).toContain(`href="/guides/${slug}"`)
+  }, 20_000)
 })
 
 describe('the Chrome extensions for job applications guide', () => {
