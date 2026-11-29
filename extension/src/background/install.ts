@@ -28,7 +28,6 @@ export async function handleInstalled(details: { reason: string; previousVersion
       await saveResume(rest)
     }
   }
-  await decideDesignNews(details.reason)
   if (details.reason === 'update') await sendSkippedDesign()
 }
 
@@ -42,17 +41,6 @@ async function sendSkippedDesign(): Promise<void> {
     const session = await ensureValidSession()
     if (session) await uploadDesignIfPro(session, true)
   } catch { /* a failed send waits for the next tailor in the design, not a retry here (#181) */ }
-}
-
-// The dot on the Resume tab telling existing users their Word file can now
-// keep its design (#131). Decided once, on the first install or update that
-// has this code: shown only to someone with a resume saved before then.
-async function decideDesignNews(reason: string): Promise<void> {
-  if (reason !== 'install' && reason !== 'update') return
-  const { designNews } = await chrome.storage.local.get('designNews')
-  if (designNews) return
-  const resume = reason === 'update' ? await getResume() : null
-  await chrome.storage.local.set({ designNews: resume && !resume.design ? 'pending' : 'seen' })
 }
 
 // Nothing that identifies the user beyond the account id goes in the uninstall survey's URL (#106).

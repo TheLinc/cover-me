@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { refreshResume } from '../lib/reread'
+import { needsUploadDot, refreshResume } from '../lib/reread'
+import { getResume } from '../lib/storage'
 import Nav from './components/Nav'
 import GeneratePage from './pages/GeneratePage'
 import HistoryPage from './pages/HistoryPage'
@@ -10,23 +11,22 @@ export type Page = 'generate' | 'resume' | 'settings' | 'history'
 
 export default function App() {
   const [page, setPage] = useState<Page>('generate')
-  // Existing users: a dot on the Resume tab until they open it (#131). The
-  // page's notice stays ('opened') until dismissed or a resume is uploaded.
-  const [designNews, setDesignNews] = useState(false)
+  const [readerDot, setReaderDot] = useState(false)
 
   useEffect(() => {
     void refreshResume().catch(() => {})
-    chrome.storage.local.get(['activePage', 'designNews']).then((r) => {
+    void Promise.all([chrome.storage.local.get(['activePage', 'readerNote']), getResume()]).then(([r, resume]) => {
       if (r.activePage) setPage(r.activePage as Page)
-      setDesignNews(r.designNews === 'pending')
+      setReaderDot(needsUploadDot(resume, r.readerNote))
     })
   }, [])
 
+  // 'opened' keeps the Resume tab's notice; only "Not now" or an upload ends it (#401).
   useEffect(() => {
-    if (page !== 'resume' || !designNews) return
-    setDesignNews(false)
-    void chrome.storage.local.set({ designNews: 'opened' })
-  }, [page, designNews])
+    if (page !== 'resume' || !readerDot) return
+    setReaderDot(false)
+    void chrome.storage.local.set({ readerNote: 'opened' })
+  }, [page, readerDot])
 
   function navigate(p: Page) {
     setPage(p)
@@ -41,7 +41,7 @@ export default function App() {
         {page === 'settings' && <SettingsPage />}
         {page === 'history' && <HistoryPage />}
       </div>
-      <Nav current={page} onChange={navigate} dot={designNews ? 'resume' : undefined} />
+      <Nav current={page} onChange={navigate} dot={readerDot ? 'resume' : undefined} />
     </div>
   )
 }

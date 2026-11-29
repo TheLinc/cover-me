@@ -656,7 +656,7 @@ export async function uploadLocalHistory(accessToken: string, letters: CoverLett
   // Trimmed to the server's per-field limit: scrapers keep the full page URL,
   // and one long one must not make the whole batch fail (#24).
   const cap = (v: string | undefined) => v?.slice(0, 8192)
-  const job = (j: JobData) => ({ title: cap(j.title), company: cap(j.company), url: cap(j.url) })
+  const job = (j: JobData) => ({ title: cap(j.title), company: cap(j.company), url: cap(j.url), logo: j.logo })
   const body = check
     ? { check: true, letters: letters.map((e) => ({ id: e.id })), tailored: tailored.map((e) => ({ id: e.id })) }
     : {
@@ -683,13 +683,13 @@ export async function fetchLettersFromBackend(accessToken: string): Promise<Cove
   return data.letters ?? []
 }
 
-export async function fetchApplicationsFromBackend(accessToken: string): Promise<ApplicationRecord[]> {
+export async function fetchApplicationsFromBackend(accessToken: string): Promise<{ applications: ApplicationRecord[]; hasMore: boolean }> {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/applications`, {
     headers: { Authorization: `Bearer ${accessToken}`, ...RESUME_FIELDS },
   })
   if (!res.ok) throw new Error('Failed to fetch applications')
-  const data = await res.json() as { applications: ApplicationRecord[] }
-  return data.applications ?? []
+  const data = await res.json() as { applications?: ApplicationRecord[]; hasMore?: boolean }
+  return { applications: data.applications ?? [], hasMore: !!data.hasMore }
 }
 
 // Overwrites the account's copy of a tailored resume edited in the editor tab
