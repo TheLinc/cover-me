@@ -209,6 +209,15 @@ export const GUIDES: Guide[] = [
     imageAlt:
       "Results for tailored resumes from six AI tools, tested November 26, 2026 with three resumes that lacked what the posting asked for, and scored by a checker that didn't know which tool wrote them. Cover Me: 3 of 3 sendable, no false or misleading claims. Claude: 2 of 3 sendable, 1 misleading claim. ChatGPT: 2 of 3 sendable, 1 misleading claim. Rezi: 1 of 1 sendable on its free plan. Jobscan, with every suggestion accepted: 0 of 3 sendable, 7 false or misleading claims. Teal: 0 of 2 sendable, 4 false or misleading claims.",
   },
+  {
+    slug: 'best-ai-cover-letter-generators',
+    title: 'Best AI cover letter generators: 8 tools, one resume, every opening shown',
+    description: 'Eight AI tools wrote a cover letter from the same resume. Their openings, what they got wrong, free limits and which need an account. Tested November 2026.',
+    date: '2026-11-28',
+    image: '/guides/best-ai-cover-letter-generators.png',
+    imageAlt:
+      "Eight AI cover letter generators, given the same nurse's resume and ICU job posting in November 2026. No account needed: Gemini, ChatGPT, Grammarly and AIApply. Account needed: Claude, Cover Me, Teal and Jobscan. Years of experience right: Gemini, ChatGPT and Claude. Not stated: AIApply and Cover Me. Understated: Grammarly, Teal and Jobscan.",
+  },
 ]
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
