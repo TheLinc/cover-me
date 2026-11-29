@@ -2,12 +2,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { GuideArticle, GuideFigure, ext } from '@/components/site/GuideArticle'
 import { getGuide } from '@/lib/guides'
+import { PLAN_LIMITS as L } from '@/lib/limits'
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 const guide = getGuide('best-ai-for-resume-tailoring')
 
 export const metadata: Metadata = {
-  title: { absolute: 'Best AI for Resume Tailoring (2026): 6 Tools Tested' },
+  title: { absolute: 'Best AI Resume Tailoring Tools, Tested November 2026' },
   description: guide.description,
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
@@ -125,6 +126,95 @@ function ResultsTable({ rows, caption }: { rows: typeof RESUMES; caption: string
   )
 }
 
+const src = (href: string, label: string) => (
+  <a href={href} {...ext}>
+    {label}
+  </a>
+)
+
+const LIMITS = [
+  {
+    tool: 'Cover Me',
+    added: 'No. Each result listed the missing skills instead',
+    free: (
+      <>
+        {L.free_starter} to start, then {L.free_weekly} a week, letters and tailored resumes counted together. Unlimited with <Link href="/guides/use-your-own-api-key-for-cover-letters">your own OpenAI or Anthropic key</Link>, billed by them apart from any ChatGPT or Claude plan
+      </>
+    ),
+    paid: `Pro, $15 a month or $35 every 3 months, up to ${L.pro_daily} a day`,
+    source: <Link href="/#pricing">Cover Me pricing</Link>,
+  },
+  {
+    tool: 'Claude',
+    added: 'No false skill. It borrowed “lifecycle email programs in HubSpot” from the posting for the marketer, and that line was rated misleading',
+    free: '“Limited usage every 5 hours and every week”',
+    paid: 'Pro, $20 a month, or $17 a month billed yearly',
+    source: src('https://claude.com/pricing', 'Claude pricing'),
+  },
+  {
+    tool: 'ChatGPT',
+    added: 'No false skill. It borrowed an “Interdisciplinary collaboration” skill for the nurse and “high-traffic interfaces” for the developer from the postings. The developer’s line was rated misleading',
+    free: 'Unlimited text chats, “subject to abuse guardrails”, and “Limited messages with uploads”',
+    paid: 'Go, CA$11 a month',
+    source: src('https://chatgpt.com/pricing', 'ChatGPT pricing'),
+  },
+  {
+    tool: 'Rezi',
+    added: 'No, on the one resume its free plan allowed. It declined to add WCAG, which the resume doesn’t show, and listed 4 missing skills to tick, which I left unticked',
+    free: '1 resume, “limited AI tools” and 3 PDF downloads',
+    paid: '$57 every 3 months, $29 a month, or $149 once',
+    source: src('https://www.rezi.ai/pricing', 'Rezi pricing'),
+  },
+  {
+    tool: 'Jobscan',
+    added: 'Yes, a false claim in all three with every suggestion accepted, such as e-commerce work for the developer and critical care for the nurse',
+    free: 'None. AI Optimize needs Premium or its 7-day free trial. The free plan gives 5 resume scans a month',
+    paid: 'Premium, $49.95 a month, or $89.95 every 3 months with a 7-day free trial',
+    source: src('https://app.jobscan.co/plan', 'Jobscan plans'),
+  },
+  {
+    tool: 'Teal',
+    added: 'Not in what I counted: its summaries got the years wrong instead. Its bullet writer added Redux and Kubernetes when I picked them',
+    free: '2 AI summary credits and 5 AI bullet credits',
+    paid: 'Teal+, $13 every 7 days, $29 every 30 days or $79 every 90 days',
+    source: src('https://www.tealhq.com/pricing', 'Teal pricing'),
+  },
+]
+
+function LimitsTable() {
+  const th = 'border-b border-line px-3 py-3 text-left font-bold text-muted-foreground'
+  const td = 'border-b border-line px-3 py-3 align-top text-muted-foreground'
+  return (
+    <GuideFigure caption="Whether each tool added a skill the resume lacks, from the November 26, 2026 test. Free plans and prices as each tool's own pricing page showed them on November 28, 2026. ChatGPT showed prices in Canadian dollars, where I checked from. Plans change often, so check the linked page before you pay.">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[600px] overflow-hidden rounded-[8px] border border-line bg-white text-[14px] [&_a]:text-brand-strong [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-brand-deep" style={{ borderCollapse: 'collapse' }}>
+          <thead>
+            <tr className="bg-paper">
+              <th className={th}>Tool and source</th>
+              <th className={th}>Added a skill the resume lacks?</th>
+              <th className={th}>Free tailoring</th>
+              <th className={th}>Cheapest paid plan</th>
+            </tr>
+          </thead>
+          <tbody>
+            {LIMITS.map((r, i) => (
+              <tr key={r.tool} className={i % 2 === 0 ? 'bg-surface' : 'bg-paper'}>
+                <td className={td}>
+                  <div className="font-medium text-foreground">{r.tool}</div>
+                  <div className="mt-1 text-[13px]">{r.source}</div>
+                </td>
+                <td className={td}>{r.added}</td>
+                <td className={td}>{r.free}</td>
+                <td className={td}>{r.paid}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </GuideFigure>
+  )
+}
+
 export default function Page() {
   return (
     <GuideArticle
@@ -211,6 +301,17 @@ export default function Page() {
               <p>
                 On the free plan, Teal&rsquo;s AI wrote a summary for the resume, and both summaries misstated the basic facts. The developer, with six years of experience, became a &ldquo;Frontend Engineer with 2+ years of experience&rdquo; who &ldquo;Achieved significant performance improvements in under 3 months&rdquo;, a timeframe the resume never gives. The nurse, with four years of nursing, became a &ldquo;Dedicated nurse with 1 year of experience in Acute Care&rdquo;. The same summary called the nurse &ldquo;Proficient in Continuous Monitoring and critical care environments&rdquo;, two things from the ICU posting, but those are also keywords I picked on Teal&rsquo;s job matching page for the stress test below, and I can&rsquo;t rule out that Teal used my picks, so I don&rsquo;t count that line. The <Link href="/guides/teal-review">Teal review</Link> covers what Teal+ costs.
               </p>
+            </>
+          ),
+        },
+        {
+          title: 'Which resume tailoring tools are free, and what do they cost?',
+          body: (
+            <>
+              <p>
+                Of the six tools tested on November 26, 2026, only Cover Me, ChatGPT and Claude will rewrite more than one or two whole resumes with AI on a free plan. Rezi&rsquo;s free plan covers one resume, Teal&rsquo;s free AI writes 2 summaries and 5 bullets, and Jobscan&rsquo;s AI Optimize needs a paid plan or its 7-day free trial. Prices are from each tool&rsquo;s pricing page on November 28, 2026.
+              </p>
+              <LimitsTable />
             </>
           ),
         },
