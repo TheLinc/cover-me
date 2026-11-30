@@ -2,20 +2,16 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Card, CardContent } from '@/components/ui/card'
-import { SendToComputer } from '@/components/site/SendToComputer'
+import { InstallCta } from '@/components/site/InstallCta'
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { SiteNav } from '@/components/site/SiteNav'
 import { SUPPORTED_SITES } from '@/lib/boards'
-import { PLAN_LIMITS as L } from '@/lib/limits'
 import { BASE, OG_IMAGE } from '@/lib/structured-data'
-import { cn, storeUrl } from '@/lib/utils'
 
 const PAGE_URL = `${BASE}/for`
 const TITLE = 'Job Sites Cover Me Works On'
 const DESCRIPTION =
   'Cover Me reads job postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR and Workable. On any other site, paste the job description.'
-
-const INSTALL = 'inline-flex items-center gap-2 bg-brand-strong text-white font-semibold text-[14px] px-5 py-2.5 rounded-[8px] hover:bg-brand-deep transition-colors'
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -60,11 +56,11 @@ export default function SupportedSitesPage() {
         <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 mb-16">
           {SUPPORTED_SITES.map(({ name, logo, href }) => {
             const body = (
-              <Card className={cn('h-full rounded-[16px] transition-colors', href && 'group-hover:border-brand')}>
+              <Card className="h-full rounded-[16px] transition-colors group-hover:border-brand">
                 <CardContent className="flex items-center gap-4 p-6 max-sm:p-5">
                   <Image src={logo} width={32} height={32} alt="" className="rounded-[7px] object-contain" />
                   <div>
-                    <h2 className={cn('text-[20px] text-ink', href && 'group-hover:text-brand-strong transition-colors')}>{name}</h2>
+                    <h2 className="text-[20px] text-ink transition-colors group-hover:text-brand-strong">{name}</h2>
                     <p className="text-[14px] text-ink-2">{href ? `How Cover Me works on ${name}` : 'Reads postings when you click'}</p>
                   </div>
                 </CardContent>
@@ -82,20 +78,7 @@ export default function SupportedSitesPage() {
           })}
         </ul>
 
-        <div className="soft-card p-10 text-center">
-          <h2 className="text-[22px] text-foreground mb-3">Try it on your next application</h2>
-          <p className="text-[15px] text-muted-foreground mb-6 max-w-[460px] mx-auto leading-[1.7]">
-            Free forever with your own API key, or {L.free_starter} hosted generations to start, then {L.free_weekly} a week. No credit card required.
-          </p>
-          <div className="flex gap-3 justify-center flex-wrap">
-            <a href={storeUrl('for-index')} target="_blank" rel="noreferrer" className={cn(INSTALL, '[@media(pointer:coarse)]:hidden')}>
-              Install free · Chrome
-            </a>
-            <SendToComputer placement="for-index" className={cn(INSTALL, '[@media(pointer:fine)]:hidden')}>
-              Send this to my computer
-            </SendToComputer>
-          </div>
-        </div>
+        <InstallCta heading="Try it on your next application" placement="for-index" />
       </main>
 
       <SiteFooter />
