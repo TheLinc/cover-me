@@ -57,6 +57,15 @@ const TAILORED = [
   'Hired and led a team of 3: two campaign marketers and a designer',
 ]
 
+const COMPARE = [
+  ['What it holds', 'Every job, bullet, project, certification and skill', 'The bullets and skills one posting asks for'],
+  ['Length', 'No limit', 'Usually one or two pages'],
+  ['Who reads it', 'Only you', 'Recruiters and application systems'],
+  ['When it changes', 'Whenever you finish a project or get a result', 'A new copy for each application'],
+]
+const th = 'border-b border-line px-4 py-3 text-left font-bold'
+const td = 'border-b border-line px-4 py-3 align-top'
+
 const faqJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
@@ -66,7 +75,7 @@ const faqJsonLd = {
       name: 'What is a master resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'A master resume is one private file with every job, bullet, project, certification and skill you have, written out in full. You never send it as it is. For each application you make a copy and cut it down to what that job asks for.',
+        text: 'A master resume is one private file with every job, bullet, project, certification and skill you have, written out with the numbers. You never send it as it is. For each application you make a copy and cut it down to what that job asks for.',
       },
     },
     {
@@ -74,7 +83,7 @@ const faqJsonLd = {
       name: 'How long should a master resume be?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "As long as it needs to be. Nobody reads it but you, so it has no page limit. If you tailor it with a tool, check how much the tool reads: Cover Me reads the first 20,000 characters, about 4,000 words, and tells you when a resume is longer.",
+        text: "A master resume can be as long as it needs to be. Nobody reads it but you, so it has no page limit. If you tailor it with a tool, check how much the tool reads: Cover Me reads the first 20,000 characters, about 4,000 words, and tells you when a resume is longer.",
       },
     },
     {
@@ -83,6 +92,14 @@ const faqJsonLd = {
       acceptedAnswer: {
         '@type': 'Answer',
         text: 'The master resume holds everything and stays with you. A targeted resume, also called a tailored resume, is a copy cut from it for one job: the bullets that job asks about, a skills list in its words, and usually one or two pages. You keep one master resume and make a new targeted resume for each application.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Is a master resume the same as a CV?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. A CV is a document you send. In the US and Canada, a CV is the long academic record used for research, teaching and medical jobs. In the UK and much of Europe, CV is the usual word for a resume. A master resume is never sent. It is the private file you cut a resume or a CV from.',
       },
     },
     {
@@ -102,7 +119,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          A master resume is one long file with every role, bullet, project and skill you have, written out with the numbers. You never send it. For each job you make a copy and cut it down to what that posting asks for. I built a made-up master resume and tailored it to a sample posting with Cover Me: the newest role went from 14 bullets to 6.
+          A master resume is one private file with every job, bullet, project, certification and skill you have, written out with the numbers. You never send it. For each job you make a copy and cut it down to what that posting asks for. I built a made-up master resume and tailored it to a sample posting with Cover Me: the newest role went from 14 bullets to 6.
         </>
       }
       tldr={[
@@ -122,11 +139,33 @@ export default function Page() {
           body: (
             <>
               <p>
-                It&rsquo;s the full record of your work, kept in one file that only you read. A normal resume has to fit one or two pages, so you&rsquo;ve probably cut bullets over the years that would matter for some other job. The master resume keeps all of them.
+                A master resume is one private file with every job, bullet, project, certification and skill you have, written out with the numbers. A normal resume has to fit one or two pages, so you&rsquo;ve probably cut bullets over the years that would matter for some other job. The master resume keeps all of them.
               </p>
               <p>
                 Each application then gets a targeted resume, also called a tailored resume: a copy of the master with the bullets that job asks about, the skills in the posting&rsquo;s words, and the rest taken out. Starting from the master means you only ever delete. You don&rsquo;t have to remember, at 11pm before a deadline, what you did in 2019.
               </p>
+              <GuideFigure caption="A master resume compared with the targeted resume you cut from it for each job.">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[440px] overflow-hidden rounded-[8px] border border-line bg-white text-[14px]" style={{ borderCollapse: 'collapse' }}>
+                    <thead>
+                      <tr className="bg-paper">
+                        <th className={th} />
+                        <th className={th}>Master resume</th>
+                        <th className={th}>Targeted resume</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {COMPARE.map(([row, master, targeted], i) => (
+                        <tr key={row} className={i % 2 === 0 ? 'bg-surface' : 'bg-paper'}>
+                          <td className={cn(td, 'font-medium text-foreground')}>{row}</td>
+                          <td className={cn(td, 'text-muted-foreground')}>{master}</td>
+                          <td className={cn(td, 'text-muted-foreground')}>{targeted}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </GuideFigure>
             </>
           ),
         },
@@ -158,7 +197,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                As long as your experience needs. Nobody reads it but you, so the one-page rule doesn&rsquo;t apply.
+                A master resume can be as long as your experience needs. Nobody reads it but you, so the one-page rule doesn&rsquo;t apply.
               </p>
               <p>
                 If a tool reads it, check its limit. Cover Me reads the first 20,000 characters of a resume, about 4,000 words. That&rsquo;s roughly eight pages of text. The sample resume in this guide, with 22 bullets, is about 2,600 characters. Past the limit, the Resume tab shows a note that only the first 20,000 characters are used, and whatever comes after is left out. If your file is that long, cut the oldest roles down first, so the end of the file, often skills and education, still gets read.

@@ -432,6 +432,23 @@ describe('the master resume guide', () => {
     }
   }, 20_000)
 
+  it('uses one definition in the lede, the first section, the FAQ answer and the FAQ markup', async () => {
+    const definition = 'A master resume is one private file with every job, bullet, project, certification and skill you have, written out with the numbers.'
+    expect((await render()).split(definition)).toHaveLength(5)
+  }, 20_000)
+
+  it('opens each section with a sentence that names the master resume', async () => {
+    const page = await text()
+    expect(page).toContain('What is a master resume? A master resume is')
+    expect(page).toContain('How long can a master resume be? A master resume can be as long as')
+  }, 20_000)
+
+  it('compares a master resume with a targeted resume in a table and says whether it is a CV', async () => {
+    const html = await render()
+    expect(html).toMatch(/<th[^>]*>Master resume<\/th><th[^>]*>Targeted resume<\/th>/)
+    expect(html).toContain('Is a master resume the same as a CV?')
+  }, 20_000)
+
   it.each([
     ['the homepage FAQ', () => import('../components/landing/Faq').then((m) => h(m.Faq))],
     ['the homepage features block', () => import('../components/landing/Features').then((m) => h(m.Features))],
