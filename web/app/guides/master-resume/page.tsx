@@ -63,8 +63,8 @@ const COMPARE = [
   ['Who reads it', 'Only you', 'Recruiters and application systems'],
   ['When it changes', 'Whenever you finish a project or get a result', 'A new copy for each application'],
 ]
-const th = 'border-b border-line px-4 py-3 text-left font-bold'
-const td = 'border-b border-line px-4 py-3 align-top'
+const th = 'border-b border-line px-4 py-3 text-left font-bold max-sm:px-2.5'
+const td = 'border-b border-line px-4 py-3 align-top max-sm:px-2.5'
 
 const faqJsonLd = {
   '@context': 'https://schema.org',
@@ -146,7 +146,7 @@ export default function Page() {
               </p>
               <GuideFigure caption="A master resume compared with the targeted resume you cut from it for each job.">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[440px] overflow-hidden rounded-[8px] border border-line bg-white text-[14px]" style={{ borderCollapse: 'collapse' }}>
+                  <table className="w-full overflow-hidden rounded-[8px] border border-line bg-white text-[14px] max-sm:text-[13px]" style={{ borderCollapse: 'collapse' }}>
                     <thead>
                       <tr className="bg-paper">
                         <th className={th} />
