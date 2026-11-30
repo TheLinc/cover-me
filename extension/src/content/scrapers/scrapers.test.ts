@@ -563,14 +563,16 @@ describe.runIf(import.meta.env.MODE === 'smoke')('scrapers on live postings', as
   test("snapshot keeps only the employer's name from Rippling's page data (#365)", async () => {
     const page = await browser.headless.newPage()
     const url = 'https://ats.rippling.com/acme/jobs/00000000-0000-0000-0000-000000000000'
-    const data = { props: { pageProps: { apiData: { jobPost: { companyName: 'Acme', secret: 'abc123' } }, session: 'tok321' } } }
+    const company = 'Acme </script><h1>Injected</h1>'
+    const data = { props: { pageProps: { apiData: { jobPost: { companyName: company, secret: 'abc123' } }, session: 'tok321' } } }
     await page.route(url, (route) => route.fulfill({ contentType: 'text/html', body: `<html><body><h1>Data Analyst</h1>
-      <script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data)}</script></body></html>` }))
+      <script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script></body></html>` }))
     await page.goto(url)
     const { html } = await takeSnapshot(page)
     await page.close()
     for (const secret of ['abc123', 'tok321']) expect(html).not.toContain(secret)
-    expect(html).toContain('"companyName":"Acme"')
+    expect(html).not.toContain('Injected</h1>')
+    expect(html).toMatch(/<script id="__NEXT_DATA__" type="application\/json">\{"props":\{"pageProps":\{"apiData":\{"jobPost":\{"companyName":"Acme \\u003c\/script>\\u003ch1>Injected\\u003c\/h1>"\}\}\}\}\}<\/script>/)
   })
 
   // Retried: LinkedIn sometimes serves a runner's IP an empty page, and a real

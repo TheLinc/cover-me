@@ -293,7 +293,7 @@ export default function PrivacyPage() {
                 server reads the job title, company name, and job description from it and sends those
                 back; the page itself is discarded as soon as it is read and is never logged or
                 stored. The copy covers the page and any frames in it from the same site or from the six
-                job-board services listed below. Scripts (except the posting&apos;s structured data), form
+                job-board services listed below. Scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name from the page&apos;s data), form
                 fields, images and the data sites embed in them are removed in your browser before
                 anything is sent, and so is LinkedIn&apos;s messaging panel where the extension
                 recognises it. The rest of the page is sent as is: its text, including parts not on
@@ -539,10 +539,10 @@ export default function PrivacyPage() {
               service worker injects the reader (a file inside the extension&apos;s own package,{' '}
               <code className="text-brand-light font-mono text-[12px]">content.js</code>) into the
               active tab. If that fails, it injects a smaller self-contained scraper function from
-              the same bundle. No code is fetched from any remote source. Both read only DOM text
-              and JSON-LD structured data to extract job title, company name, and description. From
+              the same bundle. No code is fetched from any remote source. Both read only DOM text,
+              JSON-LD structured data and, on Rippling, the employer&apos;s name from the page&apos;s data to extract job title, company name, and description. From
               version 1.3.0, once you agree, the reader also returns the page&apos;s address and a copy of the page with
-              scripts (except the posting&apos;s structured data), form fields, images and link query
+              scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name), form fields, images and link query
               strings removed, which our server reads with
               the latest version of the reader. They do not access cookies or localStorage or persist
               anything, and the only change they make to a page is the answer you ask for: typed into the

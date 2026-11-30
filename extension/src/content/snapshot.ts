@@ -42,7 +42,6 @@ function ripplingCompany(): string | undefined {
   }
 }
 
-// Null before Chrome 125, which lacks getHTML and parseHTMLUnsafe (#3)
 export function snapshotPage(): PageSnapshot | null {
   const root = document.documentElement as unknown as Partial<HtmlSerializable>
   const parser = Document as unknown as Partial<HtmlParsing>
@@ -64,7 +63,7 @@ export function snapshotPage(): PageSnapshot | null {
   const company = ripplingCompany()
   if (company) {
     copy.body.append(Object.assign(copy.createElement('script'), {
-      id: '__NEXT_DATA__', type: 'application/json', textContent: JSON.stringify({ props: { pageProps: { apiData: { jobPost: { companyName: company } } } } }),
+      id: '__NEXT_DATA__', type: 'application/json', textContent: JSON.stringify({ props: { pageProps: { apiData: { jobPost: { companyName: company } } } } }).replace(/</g, '\\u003c'),
     }))
   }
   // getHTML is the inner HTML; linkedom needs the <html> wrapper to find

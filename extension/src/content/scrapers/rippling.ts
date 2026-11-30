@@ -17,7 +17,7 @@ function textBetween(start: Element, end: Element): string | undefined {
   for (let el: Element | null = end; el && !el.contains(start); el = el.parentElement) {
     const parts: string[] = []
     for (let s = el.previousElementSibling; s && !s.contains(start); s = s.previousElementSibling) {
-      parts.unshift((s as HTMLElement).innerText.trim())
+      parts.unshift((s as HTMLElement).innerText?.trim() ?? '')
     }
     if (parts.length) return parts.join('\n\n').replace(/\n{3,}/g, '\n\n').trim()
   }
