@@ -35,6 +35,8 @@ export const BOARDS: Board[] = [
   { name: 'workable', listing: 'https://apply.workable.com/huggingface/', posting: /apply\.workable\.com\/huggingface\/j\/[0-9A-F]+\/?$/ },
   { name: 'workday', listing: 'https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite', posting: /myworkdayjobs\.com\/(en-US\/)?NVIDIAExternalCareerSite\/job\// },
   { name: 'bamboohr', listing: 'https://pictonmahoney.bamboohr.com/careers', posting: /bamboohr\.com\/careers\/\d+/ },
+  // Loxo's own postings, so the fixture carries no agency client's name or text (#192)
+  { name: 'loxo', listing: 'https://app.loxo.co/loxo', posting: /app\.loxo\.co\/job\/[A-Za-z0-9_-]+$/ },
   { name: 'linkedin', listing: 'https://www.linkedin.com/jobs/search?keywords=registered%20nurse&location=United%20States', posting: /linkedin\.com\/jobs\/view\/[^?]+/ },
   // Terminal's public posting pages: its app's job list is behind sign-in (#5)
   { name: 'terminal', listing: 'https://www.terminal.io/engineers/job-openings/canada', posting: /terminal\.io\/engineers\/job-openings\/canada\/[a-z]+\/[^/]+\/\d+\// },
