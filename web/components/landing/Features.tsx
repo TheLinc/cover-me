@@ -34,7 +34,7 @@ function usePlayOnView<T extends HTMLElement>() {
         io.disconnect()
         setOn(true)
       },
-      { threshold: 0.5 },
+      { rootMargin: '0px 0px -30% 0px' },
     )
     io.observe(el)
     return () => io.disconnect()
@@ -100,30 +100,23 @@ function TailorVisual({ on }: { on: boolean }) {
 
 function ScoreVisual() {
   return (
-    <div className="flex h-full items-center justify-center gap-5 bg-ext-bg p-4">
+    <div className="flex h-full items-center justify-center gap-6 bg-ext-bg p-4">
       <ScoreRing to={SCORE} size={112} />
-      <div className="flex max-w-[150px] flex-wrap gap-1.5">
-        {EXAMPLE.mustHave.map((k) => (
-          <span
-            key={k}
-            className={cn(
-              'rounded-full px-2 py-0.5 text-[11px]',
-              EXAMPLE.gaps.includes(k) ? 'bg-gap-tint text-gap-ink' : 'bg-ext-elevated text-ext-text-2',
-            )}
-          >
-            {k}
-          </span>
-        ))}
+      <div>
+        <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ext-muted">The posting also mentions</div>
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {EXAMPLE.gaps.map((k) => <li key={k} className="rounded-full bg-ext-elevated px-2.5 py-0.5 text-[11.5px] text-ext-text-2">{k}</li>)}
+        </ul>
       </div>
     </div>
   )
 }
 
-// The Shorter chip's rewrite of real answer prompt output, Sonnet 5.5, 2026-11-17 (#242).
-// Regenerate it if the prompt changes how answers read.
+// Real output of the answer prompt on Sonnet 5.5, 2026-11-17 (#242). Regenerate it if the
+// prompt changes how answers read.
 const QUESTION = 'Why do you want to work here?'
 const ANSWER =
-  'At Brightline I rebuilt the email nurture program into three segment tracks and moved social spend to the two best-converting channels, with no added budget. Deciding who gets which message and where the money goes is the work I want more of, and this role puts those decisions with me.'
+  'I want to bring the email and paid social work I do on B2B software at Brightline to a scheduling product for independent clinics, and to lead the team that runs it. At Brightline I rebuilt the email nurture program into three tracks by customer segment and moved social spend to the two channels that converted best, with no added budget. Deciding which message reaches which customer and where the money goes is the work I want more of, and this role puts those decisions with me.'
 
 type AnswerPhase = 'menu' | 'writing' | 'done'
 const CHANGES = ['Shorter', 'More specific', 'Another example']
@@ -148,8 +141,8 @@ function AnswersVisual({ on }: { on: boolean }) {
       <div className="w-full max-w-[560px] rounded-[14px] bg-white p-4 pb-[218px] max-sm:pb-[250px]">
         <div className="relative">
           <span className="text-[12px] font-medium text-ink-2">{QUESTION}</span>
-          <div className={cn('mt-1.5 h-[96px] overflow-hidden rounded-[8px] border px-3 py-2 text-[12px] leading-[1.5] text-body transition-colors duration-300 max-sm:h-[168px]', phase === 'menu' ? 'border-brand' : 'border-line')}>
-            <span className={cn('block transition-[clip-path] duration-[1200ms] ease-linear', phase === 'done' ? '[clip-path:inset(0)]' : '[clip-path:inset(0_0_100%_0)]')}>
+          <div className={cn('mt-1.5 h-[106px] overflow-hidden rounded-[8px] border px-3 py-2 text-[12px] leading-[1.5] text-body transition-colors duration-300 max-sm:h-[178px]', phase === 'menu' ? 'border-brand' : 'border-line')}>
+            <span className={cn('block h-full transition-[clip-path] duration-[1200ms] ease-linear [mask-image:linear-gradient(to_bottom,black_70%,transparent)]', phase === 'done' ? '[clip-path:inset(0)]' : '[clip-path:inset(0_0_100%_0)]')}>
               {ANSWER}
             </span>
           </div>
