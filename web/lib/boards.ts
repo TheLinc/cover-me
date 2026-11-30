@@ -361,7 +361,8 @@ export const SUPPORTED_SITES = [
   { name: 'Ashby', logo: '/boards/ashby.png' },
   { name: 'BambooHR', logo: '/boards/bamboohr.png' },
   { name: 'Workable', logo: '/boards/workable.png' },
-  { name: 'Loxo', logo: '/boards/loxo.png' },
+  // Recruiting agencies' software, a name few job seekers know: listed on /for, left off the homepage strip (#192)
+  { name: 'Loxo', logo: '/boards/loxo.png', onHomepage: false },
 ].map((site) => {
   const board = BOARDS.find((b) => b.name === site.name)
   return { ...site, href: board && `/for/${board.slug}` }

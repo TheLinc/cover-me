@@ -80,6 +80,14 @@ describe('/for, the page listing every supported job site', () => {
     const { BoardsStrip } = await import('../components/landing/BoardsStrip')
     expect(renderToStaticMarkup(BoardsStrip())).toMatch(/<a [^>]*href="\/for"[^>]*>See all supported job sites<\/a>/)
   })
+
+  it('lists Loxo, which the homepage strip leaves out', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { BoardsStrip } = await import('../components/landing/BoardsStrip')
+    const strip = renderToStaticMarkup(BoardsStrip())
+    expect(strip).toContain('Workable')
+    expect(strip).not.toContain('Loxo')
+  })
 })
 
 // These lists are typed by hand, so adding a site to SUPPORTED_SITES doesn't update them (#192)
