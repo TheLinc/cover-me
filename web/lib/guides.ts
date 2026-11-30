@@ -219,6 +219,15 @@ export const GUIDES: Guide[] = [
     imageAlt:
       "Eight AI cover letter generators, given the same nurse's resume and ICU job posting in November 2026. No account needed: Gemini, ChatGPT, Grammarly and AIApply. Account needed: Claude, Cover Me, Teal and Jobscan. Years of experience right: Gemini, ChatGPT and Claude. Not stated: AIApply and Cover Me. Understated: Grammarly, Teal and Jobscan.",
   },
+  {
+    slug: 'master-resume',
+    title: 'What is a master resume, and how do you build one?',
+    description: 'A master resume is one file with every role, bullet, skill and result you have, cut down for each job. What to put in it, how long it can be, and a tested run with Cover Me.',
+    date: '2026-11-30',
+    image: '/guides/master-resume.png',
+    imageAlt:
+      "A made-up master resume role, Marketing Lead at Brightline, has 14 bullets. Tailored to a sample Marketing Manager posting at Northwind with Cut what doesn't fit this job on, it keeps 6: campaign strategy with 38% more qualified leads, the $1.2M budget, 64% more organic traffic, lead scoring, A/B tests and the team of 3. The other 8, including the webinars, trade shows, conference, case studies and website copy, are cut.",
+  },
 ]
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
