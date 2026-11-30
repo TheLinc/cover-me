@@ -219,6 +219,15 @@ export const GUIDES: Guide[] = [
     imageAlt:
       "Eight AI cover letter generators, given the same nurse's resume and ICU job posting in November 2026. No account needed: Gemini, ChatGPT, Grammarly and AIApply. Account needed: Claude, Cover Me, Teal and Jobscan. Years of experience right: Gemini, ChatGPT and Claude. Not stated: AIApply and Cover Me. Understated: Grammarly, Teal and Jobscan.",
   },
+  {
+    slug: 'greenhouse-application-status',
+    title: 'What your Greenhouse application status means',
+    description: "What Active, Inactive and Not sharing updates mean on a Greenhouse application, what stages like In review mean, and why Inactive can arrive with no email. From Greenhouse's own help pages.",
+    date: '2026-11-30',
+    image: '/guides/greenhouse-application-status.png',
+    imageAlt:
+      "Greenhouse application statuses and what they mean in MyGreenhouse. Active: MyGreenhouse doesn't show your application as closed, and every application starts there. Inactive: the company closed it, usually because they're no longer considering you, and Greenhouse doesn't notify you of the change. Not sharing updates: the company doesn't share statuses, so it won't change. From Greenhouse's help pages, November 2026.",
+  },
 ]
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
