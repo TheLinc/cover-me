@@ -24,7 +24,7 @@ Site features under the names a visitor would use, with the route and how to rea
 ## Home
 
 - Homepage: `/`. The hero's install button, the "How it works" story with its bottom dock, Pricing (`#pricing`) and the closing section (`#get-started`).
-- Features: the block after the real recordings (`#features`, nav Features). Five picture cards that each play a short animation once on scroll, then a list of the other features (`components/landing/Features.tsx`). The application questions tile is `#answers`, linked from the footer and the extension's "New" banner.
+- Features: the block after the real recordings (`#features`, nav Features). Five picture cards, most of which play a short animation once on scroll, then a list of the other features (`components/landing/Features.tsx`). The application questions tile is `#answers`, linked from the footer and the extension's "New" banner.
 - Hero line: the small line under the hero's install button, with the free plan's limits (`components/landing/Hero.tsx`).
 - Questions: the homepage FAQ above the closing section, each answer folded open on click (`components/landing/Faq.tsx`, questions and answers in `content.ts`).
 - Privacy panel: the dark "Your resume stays yours" band above Pricing, with its own key / account switch and the "For developers" note (`components/landing/PrivacyBand.tsx`, facts in `privacy-modes.ts`).

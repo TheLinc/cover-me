@@ -56,7 +56,7 @@ function MasterVisual({ on }: { on: boolean }) {
         {Array.from({ length: 11 }, (_, i) => (
           <div
             key={i}
-            style={{ width: PAGE_LINES[i % PAGE_LINES.length], transitionDelay: on ? `${MASTER_PICKED.indexOf(i) * 220}ms` : '0ms' }}
+            style={{ width: PAGE_LINES[i % PAGE_LINES.length], transitionDelay: on && MASTER_PICKED.includes(i) ? `${MASTER_PICKED.indexOf(i) * 220}ms` : '0ms' }}
             className={cn(
               'h-[7px] shrink-0 rounded-full transition-colors duration-500',
               on && MASTER_PICKED.includes(i) ? 'bg-white' : 'bg-white/25',
@@ -71,7 +71,7 @@ function MasterVisual({ on }: { on: boolean }) {
           <div
             key={i}
             style={{ transitionDelay: on ? `${900 + i * 220}ms` : '0ms' }}
-            className={cn('transition-[opacity,translate] duration-500', EASE, on ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0')}
+            className={cn('transition-[opacity,transform] duration-500', EASE, on ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0')}
           >
             <Line w={['92%', '80%', '88%', '70%'][i]} className="bg-brand-tint" />
           </div>
@@ -90,7 +90,7 @@ function TailorVisual({ on }: { on: boolean }) {
       </p>
       <p
         style={{ transitionDelay: on ? '500ms' : '0ms' }}
-        className={cn('rounded-[10px] bg-white px-3 py-2 text-[12px] leading-[1.45] text-body shadow-[0_0_0_2px_var(--brand)] transition-[opacity,translate] duration-500', EASE, on ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0')}
+        className={cn('rounded-[10px] bg-white px-3 py-2 text-[12px] leading-[1.45] text-body shadow-[0_0_0_2px_var(--brand)] transition-[opacity,transform] duration-500', EASE, on ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0')}
       >
         {before}<Hl>{k}</Hl>{after}
       </p>
@@ -119,8 +119,8 @@ function ScoreVisual() {
   )
 }
 
-// Real output of the answer prompt on Sonnet 5.5, 2026-11-17 (#242). Regenerate
-// it if the prompt changes how answers read.
+// The Shorter chip's rewrite of real answer prompt output, Sonnet 5.5, 2026-11-17 (#242).
+// Regenerate it if the prompt changes how answers read.
 const QUESTION = 'Why do you want to work here?'
 const ANSWER =
   'At Brightline I rebuilt the email nurture program into three segment tracks and moved social spend to the two best-converting channels, with no added budget. Deciding who gets which message and where the money goes is the work I want more of, and this role puts those decisions with me.'
@@ -254,9 +254,9 @@ const ANSWERS: Tile = {
 const MORE: { icon: Icon; title: string; body: string; option?: boolean }[] = [
   { icon: ScissorsIcon, title: 'Cut what doesn’t fit, or keep it all', body: 'Off by default. Turn it on to drop bullets and skills the posting never asks about.', option: true },
   { icon: ArrowsDownUpIcon, title: 'Puts the best bullets first', body: 'Bullets that match the posting move to the top of each role.' },
-  { icon: ArrowsInLineVerticalIcon, title: 'One page, or full length', body: 'Off by default. Keeps 3 bullets per role and the top 10 skills. Cover Me template only.', option: true },
+  { icon: ArrowsInLineVerticalIcon, title: 'One page, or full length', body: 'Off by default. Keeps up to 3 bullets per role and the top 10 skills. Cover Me template only.', option: true },
   { icon: LayoutIcon, title: 'An ATS-ready template, or your own design', body: 'Use the clean one-column Cover Me template as PDF or Word, or upload a Word file to keep your fonts and layout (beta).' },
-  { icon: KanbanIcon, title: 'Tracks every application', body: 'Every job you generate for lands on your dashboard board. Pro keeps the documents too.' },
+  { icon: KanbanIcon, title: 'Tracks every application', body: 'With an account, every job you generate for lands on your dashboard board. Pro keeps the documents too.' },
 ]
 
 function FeatureTile({ tile, half }: { tile: Tile; half?: boolean }) {
