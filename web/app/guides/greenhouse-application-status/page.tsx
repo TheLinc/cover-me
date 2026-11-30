@@ -102,7 +102,7 @@ const faqJsonLd = {
       name: 'Does Greenhouse tell you when you are rejected?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Not always. Greenhouse marks an application Inactive after the company sends a rejection email, or 4 days after the rejection if no email is scheduled or sent. Greenhouse's guide for employers says \"Candidates are not notified about the change, but will see their status when they view their applications in MyGreenhouse.\" So Inactive can be the only answer you get.",
+        text: "Not always. At companies that share statuses, Greenhouse marks an application Inactive after the company sends a rejection email, or 4 days after the rejection if no email is scheduled or sent. Greenhouse's guide for employers says \"Candidates are not notified about the change, but will see their status when they view their applications in MyGreenhouse.\" So Inactive can be the only answer you get.",
       },
     },
     {
@@ -110,7 +110,7 @@ const faqJsonLd = {
       name: 'What does "Active" mean on Greenhouse?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "It means MyGreenhouse doesn't show your application as closed. Greenhouse's FAQ for candidates says \"Your applications are Active by default\", so Active is where every application starts. It doesn't mean anyone has reviewed it, and a rejection can take a few days to turn it Inactive.",
+        text: "It means MyGreenhouse doesn't show your application as closed. Greenhouse's FAQ for candidates says \"Your applications are Active by default\", so Active is where every application starts. It doesn't mean anyone has reviewed it, and a rejection can take days to turn it Inactive.",
       },
     },
     {
@@ -118,7 +118,7 @@ const faqJsonLd = {
       name: 'What does "In review" mean on Greenhouse?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "It's a stage companies can show you in MyGreenhouse, and Greenhouse says every standard stage setup starts with it. Greenhouse's default description for it is \"Our hiring team is reviewing your application.\" The company can replace that description with its own, and it only appears if the company has set up MyGreenhouse Stages.",
+        text: "It's a stage companies can show you in MyGreenhouse, and Greenhouse says every standard stage setup starts with it. Greenhouse's default description for it is \"Our hiring team is reviewing your application.\" It's the first stage after Applied, so it doesn't tell you anyone has read your application yet. The company can replace that description with its own, and it only appears if the company has set up MyGreenhouse Stages.",
       },
     },
     {
@@ -149,7 +149,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          A Greenhouse application shows Active or Inactive in your MyGreenhouse account, and some companies also show a stage such as In review or Interviewing. Inactive usually means you weren&rsquo;t selected, and Greenhouse doesn&rsquo;t email you when it changes. Here is what each status and stage means, and what to do next.
+          A Greenhouse application can show Active or Inactive in your MyGreenhouse account, and some companies also show a stage such as In review or Interviewing. The company chooses what you see. Inactive usually means you weren&rsquo;t selected, and Greenhouse doesn&rsquo;t email you when it changes. Here is what each status and stage means, and what to do next.
         </>
       }
       tldr={[
@@ -203,7 +203,7 @@ export default function Page() {
                 </div>
               </GuideFigure>
               <p>
-                Greenhouse&rsquo;s FAQ for candidates puts it plainly: &ldquo;Your applications are Active by default. An application moves to Inactive when the company closes it, for example when they&rsquo;re no longer considering you for the role&rdquo; (<Cite source="faq" />). Active is the starting point, so it means only that MyGreenhouse doesn&rsquo;t show a rejection yet. As the next section shows, a rejection can take a few days to appear.
+                Greenhouse&rsquo;s FAQ for candidates puts it plainly: &ldquo;Your applications are Active by default. An application moves to Inactive when the company closes it, for example when they&rsquo;re no longer considering you for the role&rdquo; (<Cite source="faq" />). Active is the starting point, so it means only that MyGreenhouse doesn&rsquo;t show a rejection yet. As the next section shows, a rejection can take days to appear.
               </p>
               <p>
                 You can also move an application to Inactive yourself to tidy your list. That doesn&rsquo;t withdraw it: &ldquo;It doesn&rsquo;t change your application with the company, and you can&rsquo;t undo it&rdquo; (<Cite source="faq" />).
@@ -225,7 +225,7 @@ export default function Page() {
               </ul>
               <h3>Why you might see Inactive with no email</h3>
               <p>
-                The last case is the one with no email at all. The same guide says &ldquo;Candidates are not notified about the change, but will see their status when they view their applications in MyGreenhouse&rdquo; (<Cite source="updates" />). So if a company rejects you without sending an email, your application turns Inactive 4 days later, and that may be the only answer you get.
+                The last case is the one with no email at all. The same guide says &ldquo;Candidates are not notified about the change, but will see their status when they view their applications in MyGreenhouse&rdquo; (<Cite source="updates" />). So if a company that shares statuses rejects you without sending an email, your application turns Inactive 4 days later, and that may be the only answer you get.
               </p>
             </>
           ),
@@ -235,7 +235,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                Some companies also show you a stage. Greenhouse calls these MyGreenhouse Stages, and the company decides which ones to use. Each stage name comes from a fixed list, with a short description that &ldquo;you can use as-is or replace&rdquo; (<Cite source="stages" />). Greenhouse adds Applied, Hired and Application closed by itself.
+                Some companies also show you a stage. Greenhouse calls these MyGreenhouse Stages, and the company decides which ones to use. Each stage name comes from a fixed list, with a short description that &ldquo;you can use as-is or replace&rdquo; (<Cite source="stages" />). Greenhouse adds Applied, Hired and Application closed by itself. Every standard setup starts with In review, so it&rsquo;s the first stage after Applied, and like Active it doesn&rsquo;t tell you anyone has read your application yet.
               </p>
               <GuideFigure
                 caption={
@@ -267,7 +267,7 @@ export default function Page() {
                 Greenhouse says candidates see &ldquo;the stages for the job they applied to and the description for the stage they&rsquo;re currently in&rdquo;, and that stages &ldquo;update automatically as you move candidates through your internal process&rdquo; (<Cite source="stages" />). Of the three Greenhouse adds itself, you see Applied once you submit an application, Hired once you accept an offer, and Application closed once the company rejects your application.
               </p>
               <p>
-                Two things can make yours look different. The company may have written its own description for a stage. And companies that set up stages before Greenhouse fixed the list can keep their own stage names: &ldquo;Legacy stage setups keep showing their current names to candidates&rdquo; (<Cite source="stages" />). Companies turn stages on department by department, so if you see no stage at all, the company hasn&rsquo;t turned them on for that job.
+                Two things can make yours look different. The company may have written its own description for a stage. And companies that set up stages before Greenhouse fixed the list can keep their own stage names: &ldquo;Legacy stage setups keep showing their current names to candidates&rdquo; (<Cite source="stages" />). Companies turn stages on department by department, so if you see no stage at all, the company probably hasn&rsquo;t turned them on for that job.
               </p>
             </>
           ),
