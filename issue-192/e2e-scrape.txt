@@ -1,0 +1,8 @@
+[before build] $ pnpm e2e:scrape https://app.loxo.co/job/MjU4Mi14dnd2YnZ0eXMxamk0bDJh
+{"ms":101,"success":true,"title":"Business Development Representative","company":"Loxo","chars":2740}
+[before build] $ pnpm e2e:scrape https://geosearch.app.loxo.co/job/OTAzOC1wcDA3ZHN2ajEycjF1bjdh
+{"ms":85,"success":true,"title":"Territory Account Manager - Northeastern U.S.","company":"GeoSearch","chars":2484}
+[after build] $ pnpm e2e:scrape https://app.loxo.co/job/MjU4Mi14dnd2YnZ0eXMxamk0bDJh
+{"ms":84,"success":true,"title":"Business Development Representative","company":"Loxo","chars":2740}
+[after build] $ pnpm e2e:scrape https://geosearch.app.loxo.co/job/OTAzOC1wcDA3ZHN2ajEycjF1bjdh
+{"ms":88,"success":true,"title":"Territory Account Manager - Northeastern U.S.","company":"GeoSearch","chars":2484}

@@ -1,0 +1,4 @@
+[before build] $ pnpm e2e:scrape https://app.loxo.co/loxo   (a listing page, not a posting)
+{"ms":96,"success":false,"error":"Could not find job details on this page. Make sure you are on a specific job posting, not a listings page.","failure":"unsupported"}
+[after build] $ pnpm e2e:scrape https://app.loxo.co/loxo   (a listing page, not a posting)
+{"ms":90,"success":false,"error":"Could not find job details on this page. Make sure you are on a specific job posting, not a listings page.","failure":"failed"}
