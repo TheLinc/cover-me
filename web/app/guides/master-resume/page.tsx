@@ -161,7 +161,7 @@ export default function Page() {
                 As long as your experience needs. Nobody reads it but you, so the one-page rule doesn&rsquo;t apply.
               </p>
               <p>
-                If a tool reads it, check its limit. Cover Me reads the first 20,000 characters of a resume, about 4,000 words. That&rsquo;s roughly eight pages of text. The sample resume below, with 22 bullets, is about 2,600. Past the limit, the Resume tab shows a note that only the first 20,000 characters are used, and whatever comes after is left out. If your file is that long, cut the oldest roles down first, so the end of the file, often skills and education, still gets read.
+                If a tool reads it, check its limit. Cover Me reads the first 20,000 characters of a resume, about 4,000 words. That&rsquo;s roughly eight pages of text. The sample resume below, with 22 bullets, is about 2,600 characters. Past the limit, the Resume tab shows a note that only the first 20,000 characters are used, and whatever comes after is left out. If your file is that long, cut the oldest roles down first, so the end of the file, often skills and education, still gets read.
               </p>
             </>
           ),
@@ -174,9 +174,9 @@ export default function Page() {
                 Keep it plain, since a master resume is a source file, not a design piece.
               </p>
               <ul>
-                <li>One column. Two columns, tables and text boxes get a warning in Cover Me, because some application systems read them out of order.</li>
+                <li>One column. In a Word upload, Cover Me warns about two columns, tables and text boxes, because some application systems read them out of order.</li>
                 <li>Each bullet in its own paragraph. In Word, press Enter between bullets, not Shift+Enter.</li>
-                <li>No bullets inside text boxes or tables. A Word upload with bullets in text boxes gets a message asking you to move them into normal paragraphs, and Cover Me uses its own layout until you do.</li>
+                <li>No bullets inside text boxes or tables. In a Word upload, a bullet in a text box stays as written. If too many are, Cover Me asks you to move them into normal paragraphs and uses its own layout until you do.</li>
                 <li>Word or PDF both work. Upload Word if you want the tailored copy to keep your own fonts and layout, as the <Link href="/guides/tailor-resume-in-word">Word tailoring guide</Link> shows.</li>
               </ul>
               <p>
@@ -199,7 +199,7 @@ export default function Page() {
                 <li>Check the missing keywords. If one names something you&rsquo;ve really done, click &ldquo;Have experience with any of these? Add it&rdquo;, describe it and tailor again. Then add it to your master resume too.</li>
               </ol>
               <p>
-                With the option on, a long master resume, meaning more than 36 bullets, or a role with more than 12, is cut hardest in the oldest roles. Cover Me keeps at most 6 bullets for your latest role, 4 for each of the next two and 3 for older roles, plus 3 for each project. It ranks the bullets against the posting, keeps up to two bullets with measured results in each role, and cuts the skills list to about 15 to 18. A shorter resume loses less: a role with 8 or more bullets keeps up to 7.
+                With the option on, a long master resume, meaning more than 36 bullets across your jobs, or a role with more than 12, is cut hardest in the oldest roles. Cover Me keeps at most 6 bullets for your latest role, 4 for each of the next two and 3 for older roles, plus 3 for each project. It ranks the bullets against the posting, keeps up to two bullets with measured results in each role, and cuts the skills list to about 15 to 18. A shorter resume loses less: a role with 8 or more bullets keeps up to 7.
               </p>
               <p>
                 &ldquo;Compact to one page&rdquo; cuts further, to 3 bullets per role and the 10 most relevant skills. It shows only for the Cover Me layout, not for your own Word design.
@@ -212,7 +212,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                The sample master resume belongs to Alex Rivera, a marketing lead with two jobs: 14 bullets at Brightline, 8 at Juniper Labs, and 21 skills. I tailored it to a sample Marketing Manager, Demand Generation posting at a company called Northwind, with &ldquo;Cut what doesn&rsquo;t fit this job&rdquo; on, using Cover Me&rsquo;s own tailoring prompt and code on Claude Sonnet 5.5, the model it uses with a Claude key. Here is the Brightline role, as written in the master:
+                The sample master resume belongs to Alex Rivera, a marketing lead with two jobs: 14 bullets at Brightline, 8 at Juniper Labs, and 21 skills. I tailored it to a sample Marketing Manager, Demand Generation posting at a company called Northwind, with &ldquo;Cut what doesn&rsquo;t fit this job&rdquo; on, running Cover Me&rsquo;s own tailoring prompt and code through Claude Code on Claude Sonnet 5.5, the model Cover Me uses with a Claude key. Here is the Brightline role, as written in the master:
               </p>
               <GuideFigure caption="The Brightline role in the master resume. Six of the 14 bullets were kept for the Northwind posting. Run on November 30, 2026.">
                 <ol className="!my-0 !pl-0 list-none space-y-2.5 text-[14.5px] leading-[1.5]">
@@ -236,7 +236,7 @@ export default function Page() {
               </GuideFigure>
               <p>What else changed:</p>
               <ul>
-                <li>Every kept Brightline bullet has a number in it. The webinars, trade shows, conference and case studies went, since the posting never asks about events or content.</li>
+                <li>Every kept Brightline bullet has a number in it. The webinars, trade shows, conference and case studies were cut. The posting doesn&rsquo;t mention events, and lists copywriting only as a plus.</li>
                 <li>Juniper Labs went from 8 bullets to 4: the newsletter, paid search, LinkedIn and Google Analytics dashboard bullets.</li>
                 <li>The skills list went from 21 to 16. Event planning, trade shows, Canva, Figma, video editing, Spanish and the rest were cut. Email marketing, social media, landing pages and cost per lead were added, each backed by a bullet.</li>
                 <li>HubSpot stayed off. The posting asks for it, Alex&rsquo;s resume doesn&rsquo;t mention it, and Cover Me listed it as missing instead, along with lifecycle email, nurture programs and display advertising. The ATS match was 81.</li>

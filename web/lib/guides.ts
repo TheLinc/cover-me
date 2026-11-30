@@ -226,7 +226,7 @@ export const GUIDES: Guide[] = [
     date: '2026-11-30',
     image: '/guides/master-resume.png',
     imageAlt:
-      "A made-up master resume role, Marketing Lead at Brightline, has 14 bullets. Tailored to a sample Marketing Manager posting at Northwind with Cut what doesn't fit this job on, it keeps 6: campaign strategy with 38% more qualified leads, the $1.2M budget, 64% more organic traffic, lead scoring, A/B tests and the team of 3. The webinars, trade shows, conference, case studies and newsletter are cut.",
+      "A made-up master resume role, Marketing Lead at Brightline, has 14 bullets. Tailored to a sample Marketing Manager posting at Northwind with Cut what doesn't fit this job on, it keeps 6: campaign strategy with 38% more qualified leads, the $1.2M budget, 64% more organic traffic, lead scoring, A/B tests and the team of 3. The other 8, including the webinars, trade shows, conference, case studies and website copy, are cut.",
   },
 ]
 

@@ -388,7 +388,7 @@ describe('the master resume guide', () => {
     const { default: Page } = await import(`../app/guides/${slug}/page.tsx`)
     return renderToStaticMarkup(h(Page))
   }
-  const text = async () => (await render()).replace(/<[^>]+>/g, ' ').replace(/&#x27;|&rsquo;/g, "'").replace(/\s+/g, ' ')
+  const text = async () => (await render()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
   it('has one H1 naming a master resume and a full page title under 60 characters', async () => {
     const h1s = [...(await render()).matchAll(/<h1[^>]*>(.*?)<\/h1>/g)].map((m) => m[1])
@@ -410,7 +410,7 @@ describe('the master resume guide', () => {
     expect(tailor).toContain('maximum of 3 bullets per role')
     expect(tailor).toContain('the 10 most relevant skills')
     const page = await text()
-    expect(page).toContain('more than 36 bullets, or a role with more than 12')
+    expect(page).toContain('more than 36 bullets across your jobs, or a role with more than 12')
     expect(page).toContain('6 bullets for your latest role, 4 for each of the next two and 3 for older roles')
     expect(page).toContain('3 bullets per role and the 10 most relevant skills')
   }, 20_000)
