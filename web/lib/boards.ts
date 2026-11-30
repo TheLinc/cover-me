@@ -314,7 +314,7 @@ export const BOARDS: Board[] = [
       "To write a cover letter for a job posted on Loxo, open the posting's app.loxo.co page and click the Cover Me icon. Cover Me (cover-me.dev) is a free Chrome extension that reads the job title, the name on the posting and the full description, then writes a cover letter and a tailored resume from your own resume.",
     intro: [
       "Loxo is software that recruiting agencies and staffing firms use to post jobs and track applicants. If a recruiter sent you a job link with app.loxo.co in the address, the job is on Loxo. Some agencies use their own address, like acme.app.loxo.co, and Cover Me reads those too.",
-      "Agencies often leave the hiring company's name off the posting. When they do, the name Cover Me reads is the agency's, so the letter is written to the recruiter. If you know the employer, change the name in the letter before you send it.",
+      "Agencies often leave the hiring company's name off the posting. When they do, the name Cover Me reads is the agency's, so the letter names the agency as the employer. If you know the employer, change the agency's name everywhere it appears in the letter before you send it.",
     ],
     steps: [
       {
@@ -323,7 +323,7 @@ export const BOARDS: Board[] = [
       },
       {
         title: 'Click Generate or Tailor',
-        body: "Cover Me reads the title, the name on the posting and the full description. If the posting names only the agency, the letter goes to the recruiter.",
+        body: "Cover Me reads the title, the name on the posting and the full description. If the posting names only the agency, the letter names the agency as the employer.",
       },
       {
         title: 'Apply',
@@ -333,7 +333,7 @@ export const BOARDS: Board[] = [
     faqs: [
       {
         q: 'Why is my cover letter addressed to a recruiting agency?',
-        a: "Because the posting names only the agency. Recruiting agencies often keep their client's name private until you talk to them, so Cover Me can only use the name on the page. A letter to the recruiter still works: they decide whether to put you forward. If you know the employer, change the name in the letter before you send it.",
+        a: "Because the posting names only the agency. Recruiting agencies often keep their client's name private until you talk to them, so Cover Me can only use the name on the page. The recruiter reads your letter first and decides whether to put you forward. If you know the employer, change the agency's name everywhere it appears in the letter before you send it.",
       },
       {
         q: 'Does Cover Me fill in the Loxo application form?',

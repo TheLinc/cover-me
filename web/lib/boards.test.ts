@@ -45,7 +45,7 @@ describe('board pages', () => {
     const { html } = await renderBoard('loxo')
     expect(html).toContain('<h1')
     expect(html).toMatch(/recruiting agenc/i)
-    expect(html).toContain('change the name in the letter before you send it')
+    expect(html).toContain('change the agency&#x27;s name everywhere it appears in the letter')
   }, 20_000)
 })
 
