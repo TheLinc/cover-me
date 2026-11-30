@@ -239,7 +239,7 @@ const LETTER: Tile = {
 }
 const ANSWERS: Tile = {
   title: 'Answers application questions',
-  body: 'Right-click a question box on the application. Cover Me writes an answer from your resume and the posting and types it in. You edit it and submit the form yourself.',
+  body: 'Right-click a question box on the application. Cover Me writes an answer from your resume and the posting and types it in. You edit it and submit the form yourself. Desktop Chrome only.',
   visual: (on) => <AnswersVisual on={on} />,
   id: 'answers',
 }
