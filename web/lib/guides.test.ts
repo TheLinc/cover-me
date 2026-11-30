@@ -415,6 +415,15 @@ describe('the master resume guide', () => {
     expect(page).toContain('3 bullets per role and the 10 most relevant skills')
   }, 20_000)
 
+  it('links the sample master resume and posting it tailored', async () => {
+    const html = await render()
+    for (const file of ['sample-master-resume.txt', 'sample-posting.txt']) {
+      const href = `/guides/${slug}/${file}`
+      expect(html).toContain(`href="${href}"`)
+      expect(existsSync(join(__dirname, '../public', href))).toBe(true)
+    }
+  }, 20_000)
+
   it.each([
     ['the homepage FAQ', () => import('../components/landing/Faq').then((m) => h(m.Faq))],
     ['the homepage features block', () => import('../components/landing/Features').then((m) => h(m.Features))],
