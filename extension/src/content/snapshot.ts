@@ -63,11 +63,9 @@ export function snapshotPage(): PageSnapshot | null {
   }
   const company = ripplingCompany()
   if (company) {
-    const data = copy.createElement('script')
-    data.id = '__NEXT_DATA__'
-    data.type = 'application/json'
-    data.textContent = JSON.stringify({ props: { pageProps: { apiData: { jobPost: { companyName: company } } } } })
-    copy.body.append(data)
+    copy.body.append(Object.assign(copy.createElement('script'), {
+      id: '__NEXT_DATA__', type: 'application/json', textContent: JSON.stringify({ props: { pageProps: { apiData: { jobPost: { companyName: company } } } } }),
+    }))
   }
   // getHTML is the inner HTML; linkedom needs the <html> wrapper to find
   // <head> and its <title> (#3)
