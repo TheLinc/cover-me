@@ -10,7 +10,7 @@ export const AUTHOR = { '@type': 'Person', name: 'Lincoln Laylor', url: 'https:/
 
 export const ORG_ID = `${BASE}/#organization`
 
-const SITE_DESCRIPTION = 'Cover Me is a Chrome extension that tailors your resume and writes a cover letter for the job posting you have open, with an ATS match score and answers to application questions. It reads postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR and Workable, and has a free plan to start.'
+const SITE_DESCRIPTION = 'Cover Me is a Chrome extension that tailors your resume and writes a cover letter for the job posting you have open, with an ATS match score and answers to application questions. It reads postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable and Loxo, and has a free plan to start.'
 
 export const jsonLdOrg = {
   '@context': 'https://schema.org',
@@ -99,7 +99,7 @@ export const jsonLdApp = (version: string | null) => ({
     'AI resume tailoring with ATS keyword matching',
     'ATS match score and gap analysis',
     'Reads the job posting when you click',
-    'Works on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable',
+    'Works on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo',
     'Cover letter and tailored resume download as PDF, the resume also as Word; a Word upload keeps its own design in the Word download (beta)',
     "Removes skills and claims the original resume doesn't support",
     'Writes answers to the written questions on job applications, from a right-click on the question box',
@@ -126,7 +126,7 @@ export const jsonLdHowTo = {
     {
       '@type': 'HowToStep',
       name: 'Open a job posting',
-      text: 'Open any job on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR or Workable, click the Cover Me icon and choose Generate. Cover Me reads the posting when you click. If it can\'t read it, paste the description.',
+      text: 'Open any job on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable or Loxo, click the Cover Me icon and choose Generate. Cover Me reads the posting when you click. If it can\'t read it, paste the description.',
       position: 2,
     },
     {

@@ -11,7 +11,7 @@ import { scrapeWorkday } from './workday.ts'
 // A failure on one of these hosts is a bug the user can report; anywhere else,
 // they can ask for the site (#130). Each board web/lib/boards.ts advertises is
 // here under its slug, Rippling isn't advertised yet (#365), and Greenhouse,
-// Ashby and Workable are read by the generic scraper.
+// Ashby, Workable and Loxo (#192) are read by the generic scraper.
 export const SUPPORTED_SITES = {
   linkedin: 'linkedin.com',
   indeed: 'indeed.com',
@@ -23,6 +23,7 @@ export const SUPPORTED_SITES = {
   terminal: 'terminal.io',
   workable: 'workable.com',
   rippling: 'ats.rippling.com',
+  loxo: 'loxo.co',
 } as const
 
 const SCRAPERS = {
@@ -38,6 +39,7 @@ const SCRAPERS = {
 export type ScraperName = keyof typeof SCRAPERS
 export const SCRAPER_NAMES = Object.keys(SCRAPERS) as ScraperName[]
 
+// A suffix match takes in subdomains like acme.app.loxo.co, never notlinkedin.com (#130, #192)
 const onHost = (hostname: string, host: string) => hostname === host || hostname.endsWith('.' + host)
 
 export function isSupportedHost(hostname: string): boolean {

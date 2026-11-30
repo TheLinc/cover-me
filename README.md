@@ -97,6 +97,7 @@ If the extension can't detect the job description automatically, use **"Paste a 
 | Greenhouse | Generic scraper (JSON-LD + ATS selectors) |
 | Ashby | Generic scraper |
 | Workable | Generic scraper |
+| Loxo | Generic scraper (JSON-LD) |
 | Any careers page | Generic scraper (heuristic fallback) |
 
 The generic scraper tries these strategies in order: JSON-LD structured data, schema.org microdata, python.org's job board markup, known ATS CSS selectors, then a heuristic that finds the largest heading and text block on the page. If all else fails, use the manual paste option.

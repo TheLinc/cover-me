@@ -22,6 +22,8 @@ export const FIXTURE_CASES = [
   // The employer is named only in the Next.js page data (#365)
   { board: 'rippling', title: 'Technical Recruiter', company: 'gaiia', ends: '#LI-DNI' },
   { board: 'bamboohr', title: 'Senior Business Analyst', company: 'Picton Mahoney Asset Management', ends: 'All decisions are made by our hiring team.' },
+  // No dedicated scraper: the generic one reads Loxo's JSON-LD (#192)
+  { board: 'loxo', title: 'Business Development Representative', company: 'Loxo', ends: 'Visit Loxo.co to learn more.' },
   // Signed-out /jobs/view/ page: read from its JSON-LD (#2)
   { board: 'linkedin', title: 'RN - SAU', company: 'INTEGRIS Health', ends: 'including protected veteran or disability status.' },
   // Signed-in /jobs/view/ page for a posting already applied to, cut down to the
