@@ -306,3 +306,18 @@ export const BOARDS: Board[] = [
 export function getBoard(slug: string): Board | undefined {
   return BOARDS.find((b) => b.slug === slug)
 }
+
+// Only sites the extension reads on its own (extension/src/content/scrapers, EMBEDDED_ATS_HOSTS), never "any job page" (#154).
+export const SUPPORTED_SITES = [
+  { name: 'LinkedIn', logo: '/boards/linkedin.svg' },
+  { name: 'Indeed', logo: '/boards/indeed.svg' },
+  { name: 'Greenhouse', logo: '/boards/greenhouse.svg' },
+  { name: 'Lever', logo: '/boards/lever.png' },
+  { name: 'Workday', logo: '/boards/workday.png' },
+  { name: 'Ashby', logo: '/boards/ashby.png' },
+  { name: 'BambooHR', logo: '/boards/bamboohr.png' },
+  { name: 'Workable', logo: '/boards/workable.png' },
+].map((site) => {
+  const board = BOARDS.find((b) => b.name === site.name)
+  return { ...site, href: board && `/for/${board.slug}` }
+})
