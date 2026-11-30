@@ -27,11 +27,12 @@ Site features under the names a visitor would use, with the route and how to rea
 - Hero line: the small line under the hero's install button, with the free plan's limits (`components/landing/Hero.tsx`).
 - Questions: the homepage FAQ above the closing section, each answer folded open on click (`components/landing/Faq.tsx`, questions and answers in `content.ts`).
 - Privacy panel: the dark "Your resume stays yours" band above Pricing, with its own key / account switch and the "For developers" note (`components/landing/PrivacyBand.tsx`, facts in `privacy-modes.ts`).
-- Job board pages: `/for/<board>` (such as `/for/linkedin`). Linked from the guides and from search. One page per board in `lib/boards.ts`.
+- Supported job sites: `/for`. Every site the extension reads, from `SUPPORTED_SITES` in `lib/boards.ts`, linking the ones with a page. Homepage job-site strip, "See all supported job sites".
+- Job board pages: `/for/<board>` (such as `/for/linkedin`). Linked from `/for`, the guides and search. One page per board in `lib/boards.ts`.
 
 ## Install from a phone
 
-- Send to computer: on a touch screen, the hero, nav, dock, pricing, closing, guide and `/for/<board>` install buttons, and the ATS checker's, become a send button ("Send this to my computer", or "Send to computer" in the nav and dock) (`components/site/SendToComputer.tsx`). It opens the share sheet, or an email when there's none, with a link back to the same page tagged `utm_campaign=<placement>-phone-send`.
+- Send to computer: on a touch screen, the hero, nav, dock, pricing, closing, guide, `/for` and `/for/<board>` install buttons, and the ATS checker's, become a send button ("Send this to my computer", or "Send to computer" in the nav and dock) (`components/site/SendToComputer.tsx`). It opens the share sheet, or an email when there's none, with a link back to the same page tagged `utm_campaign=<placement>-phone-send`.
 - Return banner: that link opened on a computer shows "Sent from your phone?" under the header of any marketing page, with an install button.
 
 ## Site header

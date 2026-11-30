@@ -13,6 +13,7 @@ const LAST_MODIFIED = {
   legal: '2026-11-11',
   support: '2026-10-29',
   atsChecker: '2026-11-18',
+  supportedSites: '2026-11-30',
 } as const
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -34,6 +35,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: LAST_MODIFIED.about,
       changeFrequency: 'monthly',
       priority: 0.7,
+    },
+    {
+      url: `${BASE}/for`,
+      lastModified: LAST_MODIFIED.supportedSites,
+      changeFrequency: 'monthly',
+      priority: 0.8,
     },
     ...BOARDS.map((b) => ({
       url: `${BASE}/for/${b.slug}`,

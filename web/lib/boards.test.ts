@@ -38,3 +38,36 @@ describe('board pages', () => {
     expect(link).toContain('rel="noopener noreferrer"')
   }, 20_000)
 })
+
+describe('/for, the page listing every supported job site', () => {
+  async function renderIndex() {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: SupportedSitesPage } = await import('../app/for/page')
+    return renderToStaticMarkup(SupportedSitesPage())
+  }
+
+  it('shows all eight sites, linking the six that have their own page', async () => {
+    const html = await renderIndex()
+    for (const name of ['LinkedIn', 'Indeed', 'Greenhouse', 'Lever', 'Workday', 'Ashby', 'BambooHR', 'Workable']) {
+      expect(html).toMatch(new RegExp(`<h2[^>]*>${name}</h2>`))
+    }
+    const links = [...html.matchAll(/href="\/for\/([a-z]+)"/g)].map((m) => m[1])
+    expect(new Set(links)).toEqual(new Set(['linkedin', 'indeed', 'greenhouse', 'lever', 'workday', 'ashby']))
+  }, 20_000)
+
+  it('lists every site that has its own page', async () => {
+    const links = [...(await renderIndex()).matchAll(/href="\/for\/([a-z]+)"/g)].map((m) => m[1])
+    expect(new Set(links)).toEqual(new Set(BOARDS.map((b) => b.slug)))
+  }, 20_000)
+
+  it('is in the sitemap', async () => {
+    const { default: sitemap } = await import('../app/sitemap')
+    expect(sitemap().map((e) => e.url)).toContain('https://www.cover-me.dev/for')
+  })
+
+  it('is linked from the homepage job-site strip', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { BoardsStrip } = await import('../components/landing/BoardsStrip')
+    expect(renderToStaticMarkup(BoardsStrip())).toMatch(/<a [^>]*href="\/for"[^>]*>See all supported job sites<\/a>/)
+  })
+})
