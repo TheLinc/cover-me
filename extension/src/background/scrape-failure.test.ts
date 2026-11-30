@@ -4,8 +4,7 @@ import { SUPPORTED_SITES, isSupportedHost } from '../content/scrapers/index.ts'
 import { scrapeFailure } from './scrape-failure.ts'
 
 describe('supported sites', () => {
-  // The website advertises these boards; a board missing here would get the
-  // "we can't read it yet" screen instead of a bug report.
+  // A board the website advertises but this list lacks gets "we can't read it yet" instead of a bug report (#130)
   test.each(BOARDS.map((b) => b.slug))('lists %s, advertised on the website', (slug) => {
     expect(SUPPORTED_SITES).toHaveProperty(slug)
   })
@@ -33,6 +32,11 @@ describe('scrapeFailure', () => {
       .toEqual({ reason: 'failed', host: 'linkedin.com', url, scraper: 'linkedin', error })
   })
 
+  // Agencies post on app.loxo.co or their own subdomain of it; the generic scraper reads both (#192)
+  test.each(['https://app.loxo.co/job/MjU4Mi1hdjZl', 'https://acme.app.loxo.co/job/MjU4Mi1hdjZl'])('a Loxo posting that failed is a bug: %s', (url) => {
+    expect(scrapeFailure(url, [url], error)).toMatchObject({ reason: 'failed', scraper: 'generic' })
+  })
+
   test('an embedded board frame that failed is a bug about that frame', () => {
     const frame = 'https://job-boards.greenhouse.io/embed/job_app?token=9'
     expect(scrapeFailure('https://acme.com/careers', ['https://acme.com/careers', frame], error))
@@ -51,7 +55,7 @@ describe('scrapeFailure', () => {
     ['chrome://newtab/', []],
     ['file:///C:/jobs/posting.html', ['file:///C:/jobs/posting.html']],
     ['https://acme.com/posting.pdf', ['https://acme.com/posting.pdf']],
-    // Pages Chrome won't let an extension script (the PDF viewer, the Web Store)
+    // Chrome won't let an extension script the PDF viewer or the Web Store (#130)
     ['https://chromewebstore.google.com/detail/x', []],
     [undefined, []],
   ])('%s is not a web page', (tab, frames) => {
