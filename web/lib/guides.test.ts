@@ -215,6 +215,40 @@ describe('the Greenhouse application status guide', () => {
     const { metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { metadata: Metadata }
     expect(`${metadata.title} | Cover Me`.length).toBeLessThan(60)
   }, 20_000)
+
+  it('cites a Greenhouse help page on every status row and on the stage table', async () => {
+    const html = await render()
+    const source = /<a href="https:\/\/support\.greenhouse\.io\/hc\/en-us\/articles\/\d+-[^"]+"/
+    const [statusTable, stageTable] = [...html.matchAll(/<figure.*?<\/figure>/g)].map((m) => m[0])
+    const rows = statusTable.split('<tbody>')[1].split('</tr>').filter((r) => r.includes('<td'))
+    expect(rows.map((r) => r.match(/<td[^>]*>(.*?)<\/td>/)?.[1])).toEqual(['Active', 'Inactive', 'Not sharing updates'])
+    for (const row of rows) expect(row).toMatch(source)
+    expect(stageTable).toContain('In review')
+    expect(stageTable.split('<figcaption')[1]).toMatch(source)
+  }, 20_000)
+
+  it('links to /for/greenhouse, and /for/greenhouse and the Workday status guide link back', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    expect(await render()).toContain('href="/for/greenhouse"')
+    const { default: BoardPage } = await import('../app/for/[board]/page')
+    const board = renderToStaticMarkup(await BoardPage({ params: Promise.resolve({ board: 'greenhouse' }) }))
+    expect(board).toContain(`href="/guides/${slug}"`)
+    const { default: Workday } = await import('../app/guides/workday-application-status/page')
+    expect(renderToStaticMarkup(h(Workday))).toContain(`href="/guides/${slug}"`)
+  }, 20_000)
+
+  it('answers the status questions people search for in its FAQ markup', async () => {
+    const html = await render()
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]))
+    const faq = blocks.find((b) => b['@type'] === 'FAQPage')
+    expect(faq.mainEntity.map((q: { name: string }) => q.name)).toEqual([
+      'What does "Inactive" mean on a Greenhouse application?',
+      'Does Greenhouse tell you when you are rejected?',
+      'What does "Active" mean on Greenhouse?',
+      'What does "In review" mean on Greenhouse?',
+      'What does "Not sharing updates" mean on MyGreenhouse?',
+    ])
+  }, 20_000)
 })
 
 describe('the AI cover letter generators guide', () => {
