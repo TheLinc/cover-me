@@ -379,3 +379,82 @@ describe('the Chrome extensions for job applications guide', () => {
     for (const b of BOARDS) expect(html).toContain(`href="/for/${b.slug}"`)
   }, 20_000)
 })
+
+describe('the master resume guide', () => {
+  const slug = 'master-resume'
+  const ext = (file: string) => readFileSync(join(__dirname, '../../extension/src', file), 'utf8')
+  const render = async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page } = await import(`../app/guides/${slug}/page.tsx`)
+    return renderToStaticMarkup(h(Page))
+  }
+  const text = async () => (await render()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+
+  it('has one H1 naming a master resume and a full page title under 60 characters', async () => {
+    const h1s = [...(await render()).matchAll(/<h1[^>]*>(.*?)<\/h1>/g)].map((m) => m[1])
+    expect(h1s).toHaveLength(1)
+    expect(h1s[0]).toMatch(/master resume/i)
+    const { metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { metadata: Metadata }
+    expect(`${metadata.title} | Cover Me`.length).toBeLessThan(60)
+  }, 20_000)
+
+  it('gives the character limit the extension reads', async () => {
+    const limit = Number(ext('lib/ai/resume-parse.ts').match(/MAX_RESUME_CHARS = (\d+)/)![1])
+    expect(await text()).toContain(`${limit.toLocaleString('en-US')} characters`)
+  }, 20_000)
+
+  it('gives the bullet budgets "Cut what doesn\'t fit this job" and "Compact to one page" use', async () => {
+    const tailor = ext('lib/ai/resume-tailor.ts')
+    expect(tailor).toContain('> 36 || counts.some((n) => n > 12)')
+    expect(tailor).toContain('i === 0 ? 6 : i <= 2 ? 4 : 3')
+    expect(tailor).toContain('maximum of 3 bullets per role')
+    expect(tailor).toContain('the 10 most relevant skills')
+    expect(tailor).toContain('n >= 8 ? 7')
+    expect(tailor).toContain('long ? 3 : Infinity')
+    expect(tailor).toContain('orig.filter(isResultBullet).slice(0, Math.min(2, max))')
+    expect(tailor).toContain('Aim for ~15–18 focused skills')
+    const page = await text()
+    expect(page).toContain('a role with 8 or more bullets keeps up to 7')
+    expect(page).toContain('plus 3 for each project')
+    expect(page).toContain('keeps up to two bullets with measured results in each role')
+    expect(page).toContain('cuts the skills list to about 15 to 18')
+    expect(page).toContain('more than 36 bullets across your jobs, or a role with more than 12')
+    expect(page).toContain('6 bullets for your latest role, 4 for each of the next two and 3 for older roles')
+    expect(page).toContain('3 bullets per role and the 10 most relevant skills')
+  }, 20_000)
+
+  it('links the sample master resume and posting it tailored', async () => {
+    const html = await render()
+    for (const file of ['sample-master-resume.txt', 'sample-posting.txt']) {
+      const href = `/guides/${slug}/${file}`
+      expect(html).toContain(`href="${href}"`)
+      expect(existsSync(join(__dirname, '../public', href))).toBe(true)
+    }
+  }, 20_000)
+
+  it('uses one definition in the lede, the first section, the FAQ answer and the FAQ markup', async () => {
+    const definition = 'A master resume is one private file with every job, bullet, project, certification and skill you have, written out with the numbers.'
+    expect((await render()).split(definition)).toHaveLength(5)
+  }, 20_000)
+
+  it('opens each section with a sentence that names the master resume', async () => {
+    const page = await text()
+    expect(page).toContain('What is a master resume? A master resume is')
+    expect(page).toContain('How long can a master resume be? A master resume can be as long as')
+  }, 20_000)
+
+  it('compares a master resume with a targeted resume in a table and says whether it is a CV', async () => {
+    const html = await render()
+    expect(html).toMatch(/<th[^>]*>Master resume<\/th><th[^>]*>Targeted resume<\/th>/)
+    expect(html).toContain('Is a master resume the same as a CV?')
+  }, 20_000)
+
+  it.each([
+    ['the homepage FAQ', () => import('../components/landing/Faq').then((m) => h(m.Faq))],
+    ['the homepage features block', () => import('../components/landing/Features').then((m) => h(m.Features))],
+    ['the tailoring guide', () => import('../app/guides/tailor-resume-to-job-description/page').then((m) => h(m.default))],
+  ])('is linked from %s', async (_, element) => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    expect(renderToStaticMarkup(await element())).toContain(`href="/guides/${slug}"`)
+  }, 20_000)
+})

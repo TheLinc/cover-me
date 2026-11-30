@@ -34,6 +34,7 @@ export const BOARDS: Board[] = [
   { name: 'ashby', listing: 'https://jobs.ashbyhq.com/openai', posting: /jobs\.ashbyhq\.com\/openai\/[0-9a-f-]{36}$/ },
   { name: 'workable', listing: 'https://apply.workable.com/huggingface/', posting: /apply\.workable\.com\/huggingface\/j\/[0-9A-F]+\/?$/ },
   { name: 'workday', listing: 'https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite', posting: /myworkdayjobs\.com\/(en-US\/)?NVIDIAExternalCareerSite\/job\// },
+  { name: 'rippling', listing: 'https://ats.rippling.com/gaiias-open-positions/jobs', posting: /ats\.rippling\.com\/(?:[a-z]{2}-[A-Z]{2}\/)?gaiias-open-positions\/jobs\/[0-9a-f-]{36}$/ },
   { name: 'bamboohr', listing: 'https://pictonmahoney.bamboohr.com/careers', posting: /bamboohr\.com\/careers\/\d+/ },
   // Loxo's own postings, so the fixture carries no agency client's name or text (#192)
   { name: 'loxo', listing: 'https://app.loxo.co/loxo', posting: /app\.loxo\.co\/job\/[A-Za-z0-9_-]+$/ },

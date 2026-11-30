@@ -13,4 +13,13 @@ export default defineConfig(
   },
   // page.ts also runs in the Deno scrape function, which has no DOM types to replace its any with (#261).
   { files: ['src/content/scrapers/page.ts'], rules: { '@typescript-eslint/no-explicit-any': 'off' } },
+  {
+    files: ['src/content/scrapers/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', {
+        selector: "MemberExpression[optional=false][object.type='MemberExpression'][object.property.name='innerText'][object.object.type='TSAsExpression']",
+        message: 'An element cast to HTMLElement can be an SVG, whose innerText is undefined in Chrome, so this throws there (#365). Write (el as HTMLElement).innerText?.trim() ?? \'\' and handle the empty text.',
+      }],
+    },
+  },
 )

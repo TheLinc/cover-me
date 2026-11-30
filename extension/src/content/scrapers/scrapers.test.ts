@@ -516,6 +516,38 @@ describe('JSON-LD', () => {
   })
 })
 
+describe('Rippling (#365)', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'rippling.html'), 'utf8')
+  const url = fixtureUrl(html)
+
+  test('the description starts at the posting, after the breadcrumb and title', () => {
+    expect(scrape(url, html).description).toMatch(/^🤙🏼 About gaiia\n/)
+  })
+
+  test('a snapshot without the page data, from an older extension, still reads the posting', () => {
+    const job = scrape(url, html.replace(/<script id="__NEXT_DATA__"[\s\S]*?<\/script>/, ''))
+    expect(job).toMatchObject({ title: 'Technical Recruiter', company: 'Unknown Company' })
+    expect(job.description.trim().endsWith('#LI-DNI')).toBe(true)
+  })
+
+  test('page data of another shape falls back to the tab title', () => {
+    const job = scrape(url, html.replace(/"jobPost":\{[^}]*\}/, '"jobPost":{"company":{"name":"gaiia"}}'))
+    expect(job.company).toBe('Unknown Company')
+  })
+
+  test("a posting opened from the board's listing names the employer in the listing's data", () => {
+    const listing = '{"page":"/[jobBoardSlug]/jobs","props":{"pageProps":{"apiData":{"jobBoard":{"companyName":"gaiia"}}}}}'
+    const job = scrape(url, html.replace(/(<script id="__NEXT_DATA__"[^>]*>)[\s\S]*?<\/script>/, `$1${listing}</script>`))
+    expect(job.company).toBe('gaiia')
+  })
+
+  test('without an Apply button, the generic scraper reads the page', () => {
+    const job = scrape(url, html.replaceAll('data-testid="Apply now"', ''))
+    expect(job).toMatchObject({ title: 'Technical Recruiter', company: 'gaiia' })
+    expect(job.description).toContain('About gaiia')
+  })
+})
+
 describe.runIf(import.meta.env.MODE === 'smoke')('scrapers on live postings', async () => {
   const { BOARDS, fetchPosting, launchBrowsers, takeSnapshot } = await import('../../../scripts/scraper-fixtures')
   // The describe body runs even when the suite is skipped, so browsers launch in beforeAll (#2)
@@ -540,6 +572,21 @@ describe.runIf(import.meta.env.MODE === 'smoke')('scrapers on live postings', as
     for (const secret of ['abc123', 'csrf456', 'csrf789', 'tok321', 'me@example.com']) expect(html).not.toContain(secret)
     const job = scrape('https://www.linkedin.com/jobs/view/1', html)
     expect(job).toMatchObject({ title: 'Senior Data Analyst', company: 'Acme Corp', description: description.trim() })
+  })
+
+  test("snapshot keeps only the employer's name from Rippling's page data (#365)", async () => {
+    const page = await browser.headless.newPage()
+    const url = 'https://ats.rippling.com/acme/jobs/00000000-0000-0000-0000-000000000000'
+    const company = 'Acme </script><h1>Injected</h1>'
+    const listingData = { props: { pageProps: { apiData: { jobBoard: { companyName: company, secret: 'abc123' } }, session: 'tok321' } } }
+    await page.route(url, (route) => route.fulfill({ contentType: 'text/html', body: `<html><body><h1>Data Analyst</h1>
+      <script id="__NEXT_DATA__" type="application/json">${JSON.stringify(listingData).replace(/</g, '\\u003c')}</script></body></html>` }))
+    await page.goto(url)
+    const { html } = await takeSnapshot(page)
+    await page.close()
+    for (const secret of ['abc123', 'tok321']) expect(html).not.toContain(secret)
+    expect(html).not.toContain('Injected</h1>')
+    expect(html).toMatch(/<script id="__NEXT_DATA__" type="application\/json">\{"props":\{"pageProps":\{"apiData":\{"jobPost":\{"companyName":"Acme \\u003c\/script>\\u003ch1>Injected\\u003c\/h1>"\}\}\}\}\}<\/script>/)
   })
 
   // Retried: LinkedIn sometimes serves a runner's IP an empty page, and a real
