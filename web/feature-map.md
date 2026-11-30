@@ -15,6 +15,7 @@ Site features under the names a visitor would use, with the route and how to rea
 - ChatGPT prompt guides: `/guides/chatgpt-resume-prompts`, `/guides/chatgpt-cover-letter-prompts`. Linked from the footer, the tailoring guide, the ATS score guide and the ATS resume checker.
 - Application questions guide: `/guides/how-to-answer-job-application-questions`. Five common written questions with a sample answer each, and a section on drafting answers with the right-click menu. Linked from the tailoring guide and the ChatGPT cover letter prompts guide.
 - Workday application status guide: `/guides/workday-application-status`. What Submitted, In Progress, Completed and Withdrew mean, sourced from HR guides and Workday's manual. Linked from `/for/workday` through the board's `related` field in `lib/boards.ts`.
+- Master resume guide: `/guides/master-resume`. What to put in a master resume, how long it can be, and how "Cut what doesn't fit this job" and "Compact to one page" cut it, with a tested run of a made-up resume. Linked from the homepage FAQ, the "Upload everything you've done" card in the features block, and the tailoring guide. `lib/guides.test.ts` fails when the limits it states drift from the extension code.
 
 ## Tools
 

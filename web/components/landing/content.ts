@@ -32,6 +32,7 @@ export const FAQ_ITEMS = [
   {
     q: "Should I give Cover Me a long master resume?",
     a: "Yes, if you have one. Cover Me only uses what's in your resume and removes any skill or claim your resume doesn't support, so more material gives it more to choose from. Put every role, project and skill in one file, then turn on \"Cut what doesn't fit this job\" and it keeps the bullets and skills that fit each job. It reads the first 20,000 characters, about 4,000 words.",
+    link: { href: "/guides/master-resume", label: "How to build a master resume" },
   },
   {
     q: "Do I need an account to use Cover Me?",

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import {
   ArrowRightIcon,
   ArrowsDownUpIcon,
@@ -214,6 +215,7 @@ type Tile = {
   visual: (on: boolean) => ReactNode
   lead?: boolean
   id?: string
+  link?: { href: string; label: string }
 }
 
 const MASTER: Tile = {
@@ -221,6 +223,7 @@ const MASTER: Tile = {
   body: 'Cover Me never makes up experience, so give it every role, project and skill you have. Turn on “Cut what doesn’t fit this job” and each copy keeps what that job needs.',
   visual: (on) => <MasterVisual on={on} />,
   lead: true,
+  link: { href: '/guides/master-resume', label: 'How to build a master resume' },
 }
 const SCORE_TILE: Tile = {
   title: 'Scores the match',
@@ -263,6 +266,12 @@ function FeatureTile({ tile, half }: { tile: Tile; half?: boolean }) {
       <div className="px-7 pt-7 max-sm:px-5 max-sm:pt-6">
         <h3 className={cn('text-[24px] font-medium tracking-[-0.02em]', tile.lead && 'text-[30px] text-white', 'leading-[1.1]')}>{tile.title}</h3>
         <p className={cn('mt-2.5 text-[15px] leading-[1.55]', tile.lead ? 'text-white/85' : 'text-ink-2')}>{tile.body}</p>
+        {tile.link && (
+          <Link href={tile.link.href} className={cn('mt-3 inline-flex items-center gap-1.5 text-[15px] font-medium underline underline-offset-2', tile.lead ? 'text-white hover:text-white/80' : 'text-brand-strong hover:text-brand-deep')}>
+            {tile.link.label}
+            <ArrowRightIcon size={14} aria-hidden="true" />
+          </Link>
+        )}
       </div>
       <div
         inert
