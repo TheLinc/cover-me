@@ -4,6 +4,7 @@ import { scrapeGeneric } from './generic.ts'
 import { scrapeIndeed } from './indeed.ts'
 import { scrapeLever } from './lever.ts'
 import { scrapeLinkedIn } from './linkedin.ts'
+import { scrapeRippling } from './rippling.ts'
 import { scrapeTerminal } from './terminal.ts'
 import { scrapeWorkday } from './workday.ts'
 
@@ -21,6 +22,7 @@ export const SUPPORTED_SITES = {
   bamboohr: 'bamboohr.com',
   terminal: 'terminal.io',
   workable: 'workable.com',
+  rippling: 'ats.rippling.com',
 } as const
 
 const SCRAPERS = {
@@ -30,19 +32,18 @@ const SCRAPERS = {
   workday: scrapeWorkday,
   bamboohr: scrapeBambooHR,
   terminal: scrapeTerminal,
+  rippling: scrapeRippling,
   generic: scrapeGeneric,
 }
 export type ScraperName = keyof typeof SCRAPERS
 export const SCRAPER_NAMES = Object.keys(SCRAPERS) as ScraperName[]
 
-// By suffix, so ca.linkedin.com and acme.wd5.myworkdayjobs.com match.
 const onHost = (hostname: string, host: string) => hostname === host || hostname.endsWith('.' + host)
 
 export function isSupportedHost(hostname: string): boolean {
   return Object.values(SUPPORTED_SITES).some((host) => onHost(hostname, host))
 }
 
-// Which scraper reads a page on this host.
 export function scraperFor(hostname: string): ScraperName {
   return SCRAPER_NAMES.find((name) => name !== 'generic' && onHost(hostname, SUPPORTED_SITES[name])) ?? 'generic'
 }

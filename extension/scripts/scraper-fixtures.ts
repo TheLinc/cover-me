@@ -34,6 +34,7 @@ export const BOARDS: Board[] = [
   { name: 'ashby', listing: 'https://jobs.ashbyhq.com/openai', posting: /jobs\.ashbyhq\.com\/openai\/[0-9a-f-]{36}$/ },
   { name: 'workable', listing: 'https://apply.workable.com/huggingface/', posting: /apply\.workable\.com\/huggingface\/j\/[0-9A-F]+\/?$/ },
   { name: 'workday', listing: 'https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite', posting: /myworkdayjobs\.com\/(en-US\/)?NVIDIAExternalCareerSite\/job\// },
+  { name: 'rippling', listing: 'https://ats.rippling.com/gaiias-open-positions/jobs', posting: /ats\.rippling\.com\/(?:[a-z]{2}-[A-Z]{2}\/)?gaiias-open-positions\/jobs\/[0-9a-f-]{36}$/ },
   { name: 'bamboohr', listing: 'https://pictonmahoney.bamboohr.com/careers', posting: /bamboohr\.com\/careers\/\d+/ },
   { name: 'linkedin', listing: 'https://www.linkedin.com/jobs/search?keywords=registered%20nurse&location=United%20States', posting: /linkedin\.com\/jobs\/view\/[^?]+/ },
   // Terminal's public posting pages: its app's job list is behind sign-in (#5)

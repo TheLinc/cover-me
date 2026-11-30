@@ -1,14 +1,8 @@
-// The page as the scrape Edge Function reads it: rendered HTML with open
-// shadow roots serialized as <template shadowrootmode> (LinkedIn renders its
-// job pane in one), minus everything the scrapers never read. Stripping
-// happens here so what carries the signed-in user's details or tokens never
-// leaves the browser: scripts and embedded data blobs, form fields (hidden
-// inputs hold CSRF tokens and prefilled emails), <meta> (CSRF tokens; the
-// schema.org microdata ones, meta[itemprop], are kept: they're the posting's),
-// leftover <template>s, rich-text boxes (an application form's answers), long attribute values (sites stash JSON state in
-// data-* attributes), link query strings (tokens ride in them), and LinkedIn's
-// messaging dock (a signed-in page can show conversation previews in it). The
-// scrapers read only short attributes and link paths.
+// Stripped here, so the signed-in user's details and tokens never leave the
+// browser: data blobs in scripts and long attributes, CSRF tokens in hidden
+// inputs, <meta> and link queries, an application's answers in rich-text
+// boxes, and LinkedIn's messaging previews. Schema.org microdata <meta> is the
+// posting's own, so it stays (#3, #29, #232).
 export const STRIP_SELECTOR =
   'script:not([type="application/ld+json"]), code[id^="bpr-guid"], style, link, meta:not([itemprop]), noscript, template, input, textarea, select, ' +
   '[contenteditable]:not([contenteditable="false"]), ' +
@@ -17,7 +11,6 @@ export const STRIP_SELECTOR =
 const MAX_ATTRIBUTE_CHARS = 300
 const LONG_ATTRIBUTES_KEPT = new Set(['class', 'style'])
 
-// Pages above this aren't sent; the bundled scrapers handle them.
 export const MAX_SNAPSHOT_CHARS = 3_000_000
 
 type HtmlSerializable = { getHTML(options: { shadowRoots: ShadowRoot[] }): string }
@@ -35,15 +28,28 @@ function openShadowRoots(root: Document | ShadowRoot, acc: ShadowRoot[] = []): S
 
 export interface PageSnapshot { url: string; html: string }
 
-// Null when the browser lacks getHTML/parseHTMLUnsafe (Chrome before 125) or
-// the page is too big.
+// Rippling names the employer only in its Next.js page data, which is
+// stripped with the other scripts, so only that name is kept. This file is
+// compiled on its own for the fixtures, so it can't import the scraper's
+// reader (#365).
+function ripplingCompany(): string | undefined {
+  if (location.hostname !== 'ats.rippling.com') return
+  try {
+    const name: unknown = JSON.parse(document.getElementById('__NEXT_DATA__')?.textContent ?? '').props.pageProps.apiData.jobPost.companyName
+    return typeof name === 'string' && name.trim() ? name.trim().slice(0, 200) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+// Null before Chrome 125, which lacks getHTML and parseHTMLUnsafe (#3)
 export function snapshotPage(): PageSnapshot | null {
   const root = document.documentElement as unknown as Partial<HtmlSerializable>
   const parser = Document as unknown as Partial<HtmlParsing>
   if (typeof root.getHTML !== 'function' || typeof parser.parseHTMLUnsafe !== 'function') return null
 
-  // Serialize with shadow roots, then strip in an inert copy (parsing attaches
-  // the declarative roots again; nothing in it runs or loads).
+  // Stripped in an inert copy: parsing attaches the declarative shadow roots
+  // again, and nothing in it runs or loads (#3)
   const copy = parser.parseHTMLUnsafe(root.getHTML({ shadowRoots: openShadowRoots(document) }))
   const roots = [copy, ...openShadowRoots(copy)]
   for (const r of roots) {
@@ -55,8 +61,16 @@ export function snapshotPage(): PageSnapshot | null {
       }
     }
   }
-  // getHTML is the element's inner HTML; linkedom needs the <html> wrapper back
-  // to find <head> (and with it <title>).
+  const company = ripplingCompany()
+  if (company) {
+    const data = copy.createElement('script')
+    data.id = '__NEXT_DATA__'
+    data.type = 'application/json'
+    data.textContent = JSON.stringify({ props: { pageProps: { apiData: { jobPost: { companyName: company } } } } })
+    copy.body.append(data)
+  }
+  // getHTML is the inner HTML; linkedom needs the <html> wrapper to find
+  // <head> and its <title> (#3)
   const inner = (copy.documentElement as unknown as HtmlSerializable).getHTML({ shadowRoots: roots.slice(1) as ShadowRoot[] })
   const html = `<!doctype html>\n<html>${inner}</html>`
   return html.length <= MAX_SNAPSHOT_CHARS ? { url: location.href, html } : null
