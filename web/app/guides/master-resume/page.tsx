@@ -161,7 +161,7 @@ export default function Page() {
                 As long as your experience needs. Nobody reads it but you, so the one-page rule doesn&rsquo;t apply.
               </p>
               <p>
-                If a tool reads it, check its limit. Cover Me reads the first 20,000 characters of a resume, about 4,000 words. That&rsquo;s roughly eight pages of text. The sample resume below, with 22 bullets, is about 2,600 characters. Past the limit, the Resume tab shows a note that only the first 20,000 characters are used, and whatever comes after is left out. If your file is that long, cut the oldest roles down first, so the end of the file, often skills and education, still gets read.
+                If a tool reads it, check its limit. Cover Me reads the first 20,000 characters of a resume, about 4,000 words. That&rsquo;s roughly eight pages of text. The sample resume in this guide, with 22 bullets, is about 2,600 characters. Past the limit, the Resume tab shows a note that only the first 20,000 characters are used, and whatever comes after is left out. If your file is that long, cut the oldest roles down first, so the end of the file, often skills and education, still gets read.
               </p>
             </>
           ),
