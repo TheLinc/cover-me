@@ -82,8 +82,8 @@ describe('/for, the page listing every supported job site', () => {
   })
 })
 
-// Adding Loxo first missed the homepage FAQ and the About page, which list the sites by hand (#192)
-describe('every hand-written list of supported sites names all of them', () => {
+// These lists are typed by hand, so adding a site to SUPPORTED_SITES doesn't update them (#192)
+describe('the homepage FAQ, structured data, About page and llms.txt name every supported site', () => {
   const names = SUPPORTED_SITES.map((s) => s.name)
   const expectAll = (where: string, text: string) => {
     const missing = names.filter((n) => !text.includes(n))
@@ -92,7 +92,7 @@ describe('every hand-written list of supported sites names all of them', () => {
 
   it('the homepage FAQ', async () => {
     const { FAQ_ITEMS } = await import('../components/landing/content')
-    expectAll('The homepage FAQ "What job boards does Cover Me support?"', FAQ_ITEMS.find((f) => f.q === 'What job boards does Cover Me support?')!.a.split(', including')[0])
+    expectAll('The homepage FAQ "What job boards does Cover Me support?"', FAQ_ITEMS.find((f) => f.q === 'What job boards does Cover Me support?')!.a.split('.')[0])
   })
 
   it('the structured data', async () => {

@@ -21,7 +21,7 @@ export function BoardsStrip() {
         <p className="text-[14px] text-subtle">
           Reads postings on these sites. Anywhere else, <span className="font-medium text-ink">paste it in</span>.
         </p>
-        <div className="grid grid-cols-3 gap-x-6 gap-y-3 max-sm:grid-cols-2 lg:flex lg:justify-between">
+        <div className="grid grid-cols-3 gap-x-6 gap-y-3 max-sm:grid-cols-2 xl:flex xl:justify-between">
           {SUPPORTED_SITES.map((b) => <Board key={b.name} {...b} />)}
         </div>
         <Link href="/for" className="self-start text-[14px] font-medium text-brand-strong underline underline-offset-2 hover:text-brand-deep">See all supported job sites</Link>
