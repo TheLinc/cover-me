@@ -13,7 +13,7 @@ function Board({ name, logo, href }: (typeof SUPPORTED_SITES)[number]) {
   return href ? <Link href={href} className={cls}>{body}</Link> : <span className={cls}>{body}</span>
 }
 
-// No marquee, so a visitor sees all eight sites at once with LinkedIn and Indeed first (#154).
+// No marquee, so a visitor sees every site at once with LinkedIn and Indeed first (#154).
 export function BoardsStrip() {
   return (
     <section aria-label="Supported job sites" className="container py-6">

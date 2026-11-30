@@ -49,10 +49,15 @@ describe('/for, the page listing every supported job site', () => {
   it('shows all eight sites, linking the six that have their own page', async () => {
     const html = await renderIndex()
     for (const name of ['LinkedIn', 'Indeed', 'Greenhouse', 'Lever', 'Workday', 'Ashby', 'BambooHR', 'Workable']) {
-      expect(html).toContain(name)
+      expect(html).toMatch(new RegExp(`<h2[^>]*>${name}</h2>`))
     }
     const links = [...html.matchAll(/href="\/for\/([a-z]+)"/g)].map((m) => m[1])
     expect(new Set(links)).toEqual(new Set(['linkedin', 'indeed', 'greenhouse', 'lever', 'workday', 'ashby']))
+  }, 20_000)
+
+  it('lists every site that has its own page', async () => {
+    const links = [...(await renderIndex()).matchAll(/href="\/for\/([a-z]+)"/g)].map((m) => m[1])
+    expect(new Set(links)).toEqual(new Set(BOARDS.map((b) => b.slug)))
   }, 20_000)
 
   it('is in the sitemap', async () => {

@@ -10,8 +10,9 @@ import { BASE, OG_IMAGE } from '@/lib/structured-data'
 
 const PAGE_URL = `${BASE}/for`
 const TITLE = 'Job Sites Cover Me Works On'
-const DESCRIPTION =
-  'Cover Me reads job postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR and Workable. On any other site, paste the job description.'
+const names = SUPPORTED_SITES.map((s) => s.name)
+const nameList = `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+const DESCRIPTION = `Cover Me reads job postings on ${nameList}. On any other site, paste the job description.`
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -29,9 +30,6 @@ const breadcrumbJsonLd = {
     { '@type': 'ListItem', position: 2, name: 'Supported job sites', item: PAGE_URL },
   ],
 }
-
-const names = SUPPORTED_SITES.map((s) => s.name)
-const nameList = `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 
 export default function SupportedSitesPage() {
   return (
