@@ -8,10 +8,10 @@ import { scrapeRippling } from './rippling.ts'
 import { scrapeTerminal } from './terminal.ts'
 import { scrapeWorkday } from './workday.ts'
 
-// The boards Cover Me supports, by the slug web/lib/boards.ts uses, with the
-// host each one's pages are on. A failure on one of these is a bug the user
-// can report; anywhere else, they can ask for the site (#130). Greenhouse,
-// Ashby and Workable have no scraper of their own: the generic one reads them.
+// A failure on one of these hosts is a bug the user can report; anywhere else,
+// they can ask for the site (#130). Each board web/lib/boards.ts advertises is
+// here under its slug, Rippling isn't advertised yet (#365), and Greenhouse,
+// Ashby and Workable are read by the generic scraper.
 export const SUPPORTED_SITES = {
   linkedin: 'linkedin.com',
   indeed: 'indeed.com',
