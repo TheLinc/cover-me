@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BOARDS } from './boards'
+import { BOARDS, SUPPORTED_SITES } from './boards'
 
 async function renderBoard(slug: string) {
   const { renderToStaticMarkup } = await import('react-dom/server')
@@ -43,7 +45,7 @@ describe('board pages', () => {
     const { html } = await renderBoard('loxo')
     expect(html).toContain('<h1')
     expect(html).toMatch(/recruiting agenc/i)
-    expect(html).toMatch(/Want a different version\?/)
+    expect(html).toContain('change the name in the letter before you send it')
   }, 20_000)
 })
 
@@ -77,5 +79,38 @@ describe('/for, the page listing every supported job site', () => {
     const { renderToStaticMarkup } = await import('react-dom/server')
     const { BoardsStrip } = await import('../components/landing/BoardsStrip')
     expect(renderToStaticMarkup(BoardsStrip())).toMatch(/<a [^>]*href="\/for"[^>]*>See all supported job sites<\/a>/)
+  })
+})
+
+// Adding Loxo first missed the homepage FAQ and the About page, which list the sites by hand (#192)
+describe('every hand-written list of supported sites names all of them', () => {
+  const names = SUPPORTED_SITES.map((s) => s.name)
+  const expectAll = (where: string, text: string) => {
+    const missing = names.filter((n) => !text.includes(n))
+    expect(missing, `${where} doesn't name ${missing.join(', ')}. Add them, or every site in SUPPORTED_SITES (web/lib/boards.ts) if you added one there`).toEqual([])
+  }
+
+  it('the homepage FAQ', async () => {
+    const { FAQ_ITEMS } = await import('../components/landing/content')
+    expectAll('The homepage FAQ "What job boards does Cover Me support?"', FAQ_ITEMS.find((f) => f.q === 'What job boards does Cover Me support?')!.a.split(', including')[0])
+  })
+
+  it('the structured data', async () => {
+    const { jsonLdWebSite, jsonLdApp, jsonLdHowTo } = await import('./structured-data')
+    expectAll('jsonLdWebSite in web/lib/structured-data.ts', JSON.stringify(jsonLdWebSite))
+    expectAll('jsonLdApp in web/lib/structured-data.ts', JSON.stringify(jsonLdApp(null)))
+    expectAll('jsonLdHowTo in web/lib/structured-data.ts', JSON.stringify(jsonLdHowTo))
+  })
+
+  it('the About page, with its site count', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: AboutPage } = await import('../app/about/page')
+    const html = renderToStaticMarkup(AboutPage())
+    expectAll('web/app/about/page.tsx', html)
+    expect(html, `web/app/about/page.tsx should say "${names.length} job sites"`).toContain(`${names.length} job sites`)
+  }, 20_000)
+
+  it('llms.txt', () => {
+    expectAll('web/public/llms.txt', readFileSync(join(__dirname, '../public/llms.txt'), 'utf8'))
   })
 })

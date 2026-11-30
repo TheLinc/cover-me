@@ -11,7 +11,7 @@ import { scrapeWorkday } from './workday.ts'
 // host each one's pages are on. A failure on one of these is a bug the user
 // can report; anywhere else, they can ask for the site (#130). Greenhouse,
 // Ashby, Workable and Loxo (#192) have no scraper of their own: the generic one
-// reads their JSON-LD.
+// reads them.
 export const SUPPORTED_SITES = {
   linkedin: 'linkedin.com',
   indeed: 'indeed.com',

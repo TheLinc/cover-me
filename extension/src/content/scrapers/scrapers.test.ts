@@ -26,6 +26,14 @@ describe('scrapers on saved postings', () => {
   })
 })
 
+// og:site_name reads "Loxo" on every agency's posting; the JSON-LD names the agency (#192)
+test('a Loxo posting from a recruiting agency names the agency, not Loxo', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'loxo.html'), 'utf8')
+    .replace('"hiringOrganization":{"@type":"Organization","name":"Loxo"}', '"hiringOrganization":{"@type":"Organization","name":"Northwind Staffing"}')
+  expect(html).toContain('Northwind Staffing')
+  expect(scrape('https://northwind.app.loxo.co/job/MjU4Mi14dnd2', html).company).toBe('Northwind Staffing')
+})
+
 describe('company and title when the page doesn\'t name them (#200)', () => {
   // An Ashby posting reached from the board's listing has no JSON-LD (only the
   // first page load renders it), so the company comes from the tab title "<job> @ OpenAI" (#208)
