@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium, type Page } from 'playwright'
-import type { AuthSession, TailoredHistoryEntry } from '../src/types'
+import type { AuthSession, ScrapeResponse, TailoredHistoryEntry } from '../src/types'
 
 export async function launchExtension(opts: { dist?: string; headless?: boolean } = {}) {
   const dist = resolve(opts.dist ?? 'dist')
@@ -57,6 +57,19 @@ export async function showUnreadSite(popup: Page, host: string) {
     })
   }, host)
   await popup.reload()
+}
+
+// The worker reads the active tab of the focused window, so the job's tab
+// moves to its own focused window first, as clicking the toolbar icon would.
+// Matching a tab by URL needs host permission for its site (#365).
+export async function readTab(popup: Page, job: Page, opts: { pageReadAgreed: boolean }): Promise<ScrapeResponse> {
+  return popup.evaluate(async ({ jobUrl, agreed }) => {
+    const [tab] = await chrome.tabs.query({ url: jobUrl.split('#')[0] + '*' })
+    if (!tab) throw new Error(`No tab matches ${jobUrl}: add its site to the build's host_permissions`)
+    await chrome.windows.create({ tabId: tab.id, focused: true })
+    await chrome.storage.local.set({ pageReadAgreed: agreed })
+    return chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })
+  }, { jobUrl: job.url(), agreed: opts.pageReadAgreed })
 }
 
 export async function generateFromPastedJob(popup: Page, job: { title: string; company: string; description: string }) {
