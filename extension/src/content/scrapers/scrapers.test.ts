@@ -527,9 +527,15 @@ describe('Rippling (#365)', () => {
     expect(job.company).toBe('Unknown Company')
   })
 
+  test("a posting opened from the board's listing names the employer in the listing's data", () => {
+    const listing = '{"page":"/[jobBoardSlug]/jobs","props":{"pageProps":{"apiData":{"jobBoard":{"companyName":"gaiia"}}}}}'
+    const job = scrape(url, html.replace(/(<script id="__NEXT_DATA__"[^>]*>)[\s\S]*?<\/script>/, `$1${listing}</script>`))
+    expect(job.company).toBe('gaiia')
+  })
+
   test('without an Apply button, the generic scraper reads the page', () => {
     const job = scrape(url, html.replaceAll('data-testid="Apply now"', ''))
-    expect(job.title).toBe('Technical Recruiter')
+    expect(job).toMatchObject({ title: 'Technical Recruiter', company: 'gaiia' })
     expect(job.description).toContain('About gaiia')
   })
 })
@@ -564,9 +570,9 @@ describe.runIf(import.meta.env.MODE === 'smoke')('scrapers on live postings', as
     const page = await browser.headless.newPage()
     const url = 'https://ats.rippling.com/acme/jobs/00000000-0000-0000-0000-000000000000'
     const company = 'Acme </script><h1>Injected</h1>'
-    const data = { props: { pageProps: { apiData: { jobPost: { companyName: company, secret: 'abc123' } }, session: 'tok321' } } }
+    const listingData = { props: { pageProps: { apiData: { jobBoard: { companyName: company, secret: 'abc123' } }, session: 'tok321' } } }
     await page.route(url, (route) => route.fulfill({ contentType: 'text/html', body: `<html><body><h1>Data Analyst</h1>
-      <script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script></body></html>` }))
+      <script id="__NEXT_DATA__" type="application/json">${JSON.stringify(listingData).replace(/</g, '\\u003c')}</script></body></html>` }))
     await page.goto(url)
     const { html } = await takeSnapshot(page)
     await page.close()

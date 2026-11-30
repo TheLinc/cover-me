@@ -35,7 +35,8 @@ export interface PageSnapshot { url: string; html: string }
 function ripplingCompany(): string | undefined {
   if (location.hostname !== 'ats.rippling.com') return
   try {
-    const name: unknown = JSON.parse(document.getElementById('__NEXT_DATA__')?.textContent ?? '').props.pageProps.apiData.jobPost.companyName
+    const { jobPost, jobBoard } = JSON.parse(document.getElementById('__NEXT_DATA__')?.textContent ?? '').props.pageProps.apiData
+    const name: unknown = jobPost?.companyName ?? jobBoard?.companyName
     return typeof name === 'string' && name.trim() ? name.trim().slice(0, 200) : undefined
   } catch {
     return undefined

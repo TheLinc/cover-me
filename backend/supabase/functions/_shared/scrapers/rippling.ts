@@ -9,8 +9,12 @@ export function scrapeRippling(): JobData {
   const apply = document.querySelector('[data-testid="Apply now"]')
   const title = h1?.innerText.trim()
   const description = h1 && apply ? textBetween(h1, apply) : undefined
-  if (!title || !description || description.length < 200) return scrapeGeneric()
-  return { title, company: nextDataCompany() ?? fromTabTitle().company, description, url: window.location.href }
+  const company = nextDataCompany()
+  if (!title || !description || description.length < 200) {
+    const job = scrapeGeneric()
+    return { ...job, company: company ?? job.company }
+  }
+  return { title, company: company ?? fromTabTitle().company, description, url: window.location.href }
 }
 
 function textBetween(start: Element, end: Element): string | undefined {
@@ -23,11 +27,13 @@ function textBetween(start: Element, end: Element): string | undefined {
   }
 }
 
-// The page names the employer only in its Next.js data. The snapshot sent to
-// the scrape function keeps just this name (#365).
+// The page names the employer only in its Next.js data. A posting opened from
+// the board's listing keeps the listing's data, which names it on the board.
+// The snapshot sent to the scrape function keeps just this name (#365).
 function nextDataCompany(): string | undefined {
   try {
-    const name: unknown = JSON.parse(document.getElementById('__NEXT_DATA__')?.textContent ?? '').props.pageProps.apiData.jobPost.companyName
+    const { jobPost, jobBoard } = JSON.parse(document.getElementById('__NEXT_DATA__')?.textContent ?? '').props.pageProps.apiData
+    const name: unknown = jobPost?.companyName ?? jobBoard?.companyName
     return typeof name === 'string' && name.trim() ? name.trim() : undefined
   } catch {
     return undefined
