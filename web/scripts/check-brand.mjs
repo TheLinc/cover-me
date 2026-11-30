@@ -105,7 +105,7 @@ if (base) {
   for (const v of ['2.1', '97.4', '7.4', '30']) {
     if (!new RegExp(`data-stat[^>]*>${v.replace('.', '\\.')}<`).test(home)) errors.push(`/ stats row is missing ${v} in server HTML`)
   }
-  for (const board of ['LinkedIn', 'Indeed', 'Greenhouse', 'Lever', 'Workday', 'Ashby', 'BambooHR', 'Workable']) {
+  for (const board of ['LinkedIn', 'Indeed', 'Greenhouse', 'Lever', 'Workday', 'Ashby', 'BambooHR', 'Workable', 'Loxo']) {
     if (!home.includes(board)) errors.push(`/ boards strip is missing ${board}`)
   }
   if (/Any job (board|page)/i.test(home)) errors.push('/ claims automatic reading on any job page')

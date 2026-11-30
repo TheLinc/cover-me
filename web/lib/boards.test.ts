@@ -37,6 +37,14 @@ describe('board pages', () => {
     expect(link).toContain('target="_blank"')
     expect(link).toContain('rel="noopener noreferrer"')
   }, 20_000)
+
+  // Agencies often leave their client's name off a Loxo posting (#192)
+  it('tells Loxo applicants the letter goes to the agency when the posting names only the agency', async () => {
+    const { html } = await renderBoard('loxo')
+    expect(html).toContain('<h1')
+    expect(html).toMatch(/recruiting agenc/i)
+    expect(html).toMatch(/Want a different version\?/)
+  }, 20_000)
 })
 
 describe('/for, the page listing every supported job site', () => {
@@ -46,13 +54,13 @@ describe('/for, the page listing every supported job site', () => {
     return renderToStaticMarkup(SupportedSitesPage())
   }
 
-  it('shows all eight sites, linking the six that have their own page', async () => {
+  it('shows all nine sites, linking the seven that have their own page', async () => {
     const html = await renderIndex()
-    for (const name of ['LinkedIn', 'Indeed', 'Greenhouse', 'Lever', 'Workday', 'Ashby', 'BambooHR', 'Workable']) {
+    for (const name of ['LinkedIn', 'Indeed', 'Greenhouse', 'Lever', 'Workday', 'Ashby', 'BambooHR', 'Workable', 'Loxo']) {
       expect(html).toMatch(new RegExp(`<h2[^>]*>${name}</h2>`))
     }
     const links = [...html.matchAll(/href="\/for\/([a-z]+)"/g)].map((m) => m[1])
-    expect(new Set(links)).toEqual(new Set(['linkedin', 'indeed', 'greenhouse', 'lever', 'workday', 'ashby']))
+    expect(new Set(links)).toEqual(new Set(['linkedin', 'indeed', 'greenhouse', 'lever', 'workday', 'ashby', 'loxo']))
   }, 20_000)
 
   it('lists every site that has its own page', async () => {

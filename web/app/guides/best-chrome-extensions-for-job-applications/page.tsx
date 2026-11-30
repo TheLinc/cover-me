@@ -171,7 +171,7 @@ const TOOLS: Tool[] = [
     job: 'Tailoring and cover letters',
     free: '10 tailored resumes or cover letters to start, then 5 a week; ATS score',
     paid: 'Pro $15 a month or $35 every 3 months',
-    sites: 'LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable; paste from any site',
+    sites: 'LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo; paste from any site',
     users: '354 users, 5.0 from 5 ratings',
     source: '/#pricing',
     sourceLabel: 'Pricing',
@@ -299,7 +299,7 @@ export default function Page() {
                 When AI tools rewrite a resume, they can make things up, because the easy way to raise a match score is to copy the job&rsquo;s requirements into your past. On November 26, 2026, I gave six AI tools up to three resumes each that lacked what the job asked for, and a separate AI that didn&rsquo;t know which tool wrote what checked every claim. With every suggestion accepted, Jobscan&rsquo;s AI Optimize put a false claim into all three resumes, such as &ldquo;Developed E-Commerce marketing sites&rdquo; for a developer who builds analytics dashboards. On its free plan, Teal&rsquo;s AI summaries got the years of experience wrong: a nurse with four years on a hospital ward became a &ldquo;Dedicated nurse with 1 year of experience in Acute Care&rdquo;. Jobscan and Teal do this writing on their websites, not in their Chrome extensions. Of the tools tried on all three resumes, Cover Me, which I build, was the only one whose tailored resumes had no false or misleading claim. The <Link href="/guides/best-ai-for-resume-tailoring">full test</Link> has the resumes, the quotes, and where Cover Me fell short, including a made-up detail in one of its cover letters.
               </p>
               <p>
-                It reads postings on <Link href="/for/linkedin">LinkedIn</Link>, <Link href="/for/indeed">Indeed</Link>, <Link href="/for/greenhouse">Greenhouse</Link>, <Link href="/for/lever">Lever</Link>, <Link href="/for/workday">Workday</Link> and <Link href="/for/ashby">Ashby</Link>, plus BambooHR and Workable, and you can paste a posting from any other site. Its readers are tested against live LinkedIn postings every week.
+                It reads postings on <Link href="/for/linkedin">LinkedIn</Link>, <Link href="/for/indeed">Indeed</Link>, <Link href="/for/greenhouse">Greenhouse</Link>, <Link href="/for/lever">Lever</Link>, <Link href="/for/workday">Workday</Link>, <Link href="/for/ashby">Ashby</Link> and <Link href="/for/loxo">Loxo</Link>, plus BambooHR and Workable, and you can paste a posting from any other site. Its readers are tested against live LinkedIn postings every week.
               </p>
               <p>
                 The free account gives 10 tailored resumes or cover letters to start, then 5 a week, plus 5 answers to application questions to start, then 5 a week, with no credit card. Pro is $15 a month or $35 every 3 months, for up to 25 a day. With your own OpenAI or Claude API key it&rsquo;s unlimited and needs no account. It&rsquo;s the smallest extension here, with 354 users and a 5.0 rating from 5 ratings on its <a href={STORE} {...ext}>Chrome Web Store listing</a>. Cover Me doesn&rsquo;t autofill or submit application forms, so pair it with an autofill tool if you want both.
