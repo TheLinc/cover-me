@@ -267,7 +267,7 @@ function FeatureTile({ tile, half }: { tile: Tile; half?: boolean }) {
         <h3 className={cn('text-[24px] font-medium tracking-[-0.02em]', tile.lead && 'text-[30px] text-white', 'leading-[1.1]')}>{tile.title}</h3>
         <p className={cn('mt-2.5 text-[15px] leading-[1.55]', tile.lead ? 'text-white/85' : 'text-ink-2')}>{tile.body}</p>
         {tile.link && (
-          <Link href={tile.link.href} className={cn('mt-3 inline-flex items-center gap-1.5 text-[15px] font-medium underline underline-offset-2', tile.lead ? 'text-white hover:text-white/80' : 'text-brand-strong hover:text-brand-deep')}>
+          <Link href={tile.link.href} className="mt-3 inline-flex items-center gap-1.5 text-[15px] font-medium text-white underline underline-offset-2 hover:text-white/80">
             {tile.link.label}
             <ArrowRightIcon size={14} aria-hidden="true" />
           </Link>

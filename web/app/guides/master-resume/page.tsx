@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { GuideArticle, GuideFigure } from '@/components/site/GuideArticle'
 import { getGuide } from '@/lib/guides'
 import { PLAN_LIMITS as L } from '@/lib/limits'
+import { cn } from '@/lib/utils'
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 const guide = getGuide('master-resume')
@@ -217,7 +218,7 @@ export default function Page() {
                 <ol className="!my-0 !pl-0 list-none space-y-2.5 text-[14.5px] leading-[1.5]">
                   {BRIGHTLINE.map(({ bullet, kept }) => (
                     <li key={bullet} className="flex gap-3">
-                      <span className={kept ? 'w-11 shrink-0 font-mono text-[11px] uppercase leading-[22px] tracking-[0.06em] text-brand-strong' : 'w-11 shrink-0 font-mono text-[11px] uppercase leading-[22px] tracking-[0.06em] text-subtle'}>
+                      <span className={cn('w-11 shrink-0 font-mono text-[11px] uppercase leading-[22px] tracking-[0.06em]', kept ? 'text-brand-strong' : 'text-subtle')}>
                         {kept ? 'Kept' : 'Cut'}
                       </span>
                       <span className={kept ? 'text-ink' : 'text-subtle line-through'}>{bullet}</span>
