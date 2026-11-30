@@ -14,7 +14,7 @@ import { PhoneReturnBanner, SendToComputer } from './SendToComputer'
 
 const MARKETING_LINKS: NavLink[] = [
   { href: '/#how-it-works', label: 'How it works' },
-  { href: '/#answers', label: 'Application questions' },
+  { href: '/#features', label: 'Features' },
   { href: '/ats-checker', label: 'ATS checker' },
   { href: '/#pricing', label: 'Pricing' },
 ]

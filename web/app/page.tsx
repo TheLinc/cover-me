@@ -6,7 +6,6 @@ import { Hero } from '@/components/landing/Hero'
 import { BoardsStrip } from '@/components/landing/BoardsStrip'
 import { RunStory } from '@/components/landing/RunStory'
 import { RealRecordings } from '@/components/landing/RealRecordings'
-import { Answers } from '@/components/landing/Answers'
 import { FoundInSearch } from '@/components/landing/FoundInSearch'
 import { NoFakes } from '@/components/landing/NoFakes'
 import { JourneyDock } from '@/components/landing/JourneyDock'
@@ -18,7 +17,7 @@ import { RoadmapStrip } from '@/components/landing/RoadmapStrip'
 import { Faq } from '@/components/landing/Faq'
 import { ClosingCta } from '@/components/landing/ClosingCta'
 
-// Revalidated hourly so softwareVersion follows a new release.
+// JSON-LD softwareVersion is the latest extension version; revalidating hourly picks up a release without a deploy (#154).
 export const revalidate = 3600
 
 export default async function Home() {
@@ -34,11 +33,10 @@ export default async function Home() {
         <BoardsStrip />
         <RunStory />
         <RealRecordings />
-        <Answers />
+        <Features />
         <FoundInSearch />
         <Stats />
         <NoFakes />
-        <Features />
         <PrivacyBand />
         <Pricing />
         <RoadmapStrip />
