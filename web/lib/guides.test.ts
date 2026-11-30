@@ -199,6 +199,24 @@ describe('the Workday application status guide', () => {
   }, 20_000)
 })
 
+describe('the Greenhouse application status guide', () => {
+  const slug = 'greenhouse-application-status'
+  const render = async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page } = await import(`../app/guides/${slug}/page.tsx`)
+    return renderToStaticMarkup(h(Page))
+  }
+
+  it('has one H1 naming "Greenhouse application status" and a full page title under 60 characters', async () => {
+    const html = await render()
+    const h1s = [...html.matchAll(/<h1[^>]*>(.*?)<\/h1>/g)].map((m) => m[1])
+    expect(h1s).toHaveLength(1)
+    expect(h1s[0]).toMatch(/Greenhouse application status/i)
+    const { metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { metadata: Metadata }
+    expect(`${metadata.title} | Cover Me`.length).toBeLessThan(60)
+  }, 20_000)
+})
+
 describe('the AI cover letter generators guide', () => {
   const slug = 'best-ai-cover-letter-generators'
   const render = async () => {
