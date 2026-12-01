@@ -9,17 +9,29 @@ export default function PageReadNotice({ prominent = false }: { prominent?: bool
   const [answer, setAnswer] = useState<'allowed' | 'later' | null>(null)
   const [expanded, setExpanded] = useState(false)
   const ref = useRef<HTMLElement>(null)
+  const status = useRef<HTMLParagraphElement>(null)
+  const answered = useRef(false)
 
   useEffect(() => {
     if (!SUPABASE_URL) return
     Promise.all([getPageReadChoice(), isPageReadNoticeSnoozed()]).then(([choice, snoozed]) => setShow(choice === undefined && !snoozed))
-    return watchPageReadChoice((choice) => { if (choice !== undefined) setShow(false) })
+    return watchPageReadChoice((choice) => {
+      if (choice === undefined) return
+      setShow(false)
+      setAnswer((given) => given && (choice ? 'allowed' : null))
+    })
   }, [])
+
+  useEffect(() => {
+    if (!answered.current) return
+    answered.current = false
+    status.current?.focus()
+  }, [answer])
 
   if (!show) {
     if (!prominent || !answer) return null
     return (
-      <p ref={(el) => el?.focus()} tabIndex={-1} role="status" className="page-read-ask-done">
+      <p ref={status} tabIndex={-1} role="status" className="page-read-ask-done">
         {answer === 'allowed' ? 'Allowed. You can turn this off in Settings.' : 'Cover Me will ask again later. You can also turn this on in Settings.'}
       </p>
     )
@@ -29,6 +41,7 @@ export default function PageReadNotice({ prominent = false }: { prominent?: bool
     const self = ref.current
     setShow(false)
     setAnswer(given)
+    answered.current = prominent
     void save()
     if (prominent) return
     // Its buttons are about to unmount, so hand keyboard focus to the control above it, not <body> (#459).

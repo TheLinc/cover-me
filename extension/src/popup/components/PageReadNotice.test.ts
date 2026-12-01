@@ -3,7 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const state = vi.hoisted(() => ({ choice: undefined as boolean | undefined, snoozed: false }))
+const state = vi.hoisted(() => ({ choice: undefined as boolean | undefined, snoozed: false, watch: (_: boolean | undefined) => {} }))
 const setPageReadChoice = vi.hoisted(() => vi.fn(async (agreed: boolean) => { state.choice = agreed }))
 const snoozePageReadNotice = vi.hoisted(() => vi.fn(async () => { state.snoozed = true }))
 
@@ -13,13 +13,14 @@ vi.mock('../../lib/storage', () => ({
   isPageReadNoticeSnoozed: () => Promise.resolve(state.snoozed),
   setPageReadChoice,
   snoozePageReadNotice,
-  watchPageReadChoice: () => () => {},
+  watchPageReadChoice: (cb: (agreed: boolean | undefined) => void) => { state.watch = cb; return () => {} },
 }))
 
 const { default: PageReadNotice } = await import('./PageReadNotice')
 
 let container: HTMLElement
 let unmount: () => void
+let rerender: () => Promise<void>
 
 beforeEach(() => {
   const { window, document } = parseHTML('<!doctype html><html><body><div class="page"><a href="#top">Top</a><button>Tailor</button><details><input></details><div id="root"></div></div></body></html>')
@@ -37,7 +38,8 @@ afterEach(() => {
 async function render(props: { prominent?: boolean } = {}) {
   const root = createRoot(container)
   unmount = () => root.unmount()
-  await act(async () => { root.render(createElement(PageReadNotice, props)) })
+  rerender = async () => { await act(async () => { root.render(createElement(PageReadNotice, props)) }) }
+  await rerender()
   return container
 }
 
@@ -95,6 +97,23 @@ describe('PageReadNotice', () => {
     const el = await render({ prominent: true })
     await click(button(el, 'Not now'))
     expect(el.querySelector('[role="status"]')?.textContent).toBe('Cover Me will ask again later. You can also turn this on in Settings.')
+  })
+
+  it('focuses the confirmation once, not on every render', async () => {
+    const focus = vi.spyOn(window.HTMLElement.prototype, 'focus')
+    const el = await render({ prominent: true })
+    await click(button(el, 'Allow'))
+    await rerender()
+    await rerender()
+    expect(focus).toHaveBeenCalledTimes(1)
+    focus.mockRestore()
+  })
+
+  it('updates the confirmation when Settings turns reading on later', async () => {
+    const el = await render({ prominent: true })
+    await click(button(el, 'Not now'))
+    await act(async () => { state.watch(true) })
+    expect(el.querySelector('[role="status"]')?.textContent).toBe('Allowed. You can turn this off in Settings.')
   })
 
   it('stays hidden once the user has chosen or snoozed', async () => {

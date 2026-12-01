@@ -102,11 +102,13 @@ export default function Welcome() {
             Pin Cover Me: click the puzzle icon <PuzzleIcon /> in Chrome&apos;s toolbar, then the pin <PinIcon /> next to Cover Me.
             On any posting (LinkedIn, Indeed, Greenhouse, Lever, Workday and more), click Cover Me, then Generate.
           </p>
+          <Reveal open={postingState === 'current'}>
+            <div className="welcome-page-read"><PageReadNotice prominent /></div>
+          </Reveal>
           {/* Hidden until set up, as earlier they'd invite skipping steps 1 and 2. Only
               LinkedIn and Indeed: the other sites are each company's own hiring
               system, with no job search to link to (#108). */}
           <Reveal open={postingState === 'current'}>
-            <div className="welcome-page-read"><PageReadNotice prominent /></div>
             <div className="welcome-links">
               {JOB_SITES.map(({ name, url, icon }) => (
                 <a key={name} className="btn btn-secondary" href={url} target="_blank" rel="noreferrer">
