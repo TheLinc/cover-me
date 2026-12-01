@@ -15,9 +15,10 @@ type AuthView = 'signin' | 'signup'
 
 const MASKED = '••••••••••••••••'
 
-// The welcome tab leaves out the upgrade and dashboard links so onboarding
-// stays on the first letter (#25).
-export default function AccountPanel({ initialView = 'signin', links = true }: { initialView?: AuthView; links?: boolean }) {
+export default function AccountPanel({ initialView = 'signin', onWelcomeTab = false }: { initialView?: AuthView; onWelcomeTab?: boolean }) {
+  // The welcome tab leaves out the upgrade and dashboard links so onboarding
+  // stays on the first letter (#25).
+  const links = !onWelcomeTab
   const [mode, setMode] = useState<AppMode>('hosted')
   const [loaded, setLoaded] = useState(false)
 
@@ -88,15 +89,15 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
   useEffect(() => {
     if (!pending) return
     let done = false
-    const finish = (sess: AuthSession | null) => {
+    const finish = (sess: AuthSession | null, notice = "Once you've clicked the link in your email, sign in.") => {
       if (done) return
       done = true
       setPending(null)
       if (sess) void finishSignIn(sess).catch((err) => setAuthError(err instanceof Error ? err.message : 'Authentication failed'))
-      else setAuthNotice("Once you've clicked the link in your email, sign in.")
+      else setAuthNotice(notice)
     }
     // An address that was already confirmed under another password never signs in (#458).
-    const tryNow = () => { signIn(pending.email, pending.password).then(finish, (err) => { if (/invalid login credentials/i.test(String(err?.message))) finish(null) }) }
+    const tryNow = () => { signIn(pending.email, pending.password).then(finish, (err) => { if (/invalid login credentials/i.test(String(err?.message))) finish(null, "Couldn't sign in with this password. If this email already had an account, sign in with that account's password.") }) }
     const poll = setInterval(tryNow, 15_000)
     const giveUp = setTimeout(() => finish(null), 30 * 60_000)
     // Back from the email: try now rather than on the next tick (#458).
@@ -182,7 +183,7 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
     } catch (err) {
       if (err instanceof EmailConfirmationRequiredError) {
         // The popup closes when the user leaves for their email, which ends the wait (#458).
-        setAuthNotice(links ? err.message : "Check your email and click the link to confirm your account. This tab moves on by itself once you do.")
+        setAuthNotice(onWelcomeTab ? "Check your email and click the link to confirm your account. This tab moves on by itself once you do." : err.message)
         // Sign In, so a click before the link resends nothing (#458).
         setAuthView('signin')
         setPending({ email, password })

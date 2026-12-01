@@ -83,7 +83,7 @@ export default function Welcome() {
           <Reveal open={!!ready && !editing}><p className="welcome-summary">{summary}</p></Reveal>
           <Reveal open={!ready || editing}>
             <Grow className="welcome-card">
-              <AccountPanel key={panelKey} initialView="signup" links={false} />
+              <AccountPanel key={panelKey} initialView="signup" onWelcomeTab />
             </Grow>
           </Reveal>
         </Step>

@@ -58,7 +58,7 @@ afterEach(() => {
   state.tier = null
 })
 
-async function render(props: { initialView?: 'signin' | 'signup'; links?: boolean } = {}) {
+async function render(props: { initialView?: 'signin' | 'signup'; onWelcomeTab?: boolean } = {}) {
   const root = createRoot(container)
   unmount = () => root.unmount()
   await act(async () => { root.render(createElement(AccountPanel, props)) })
@@ -97,7 +97,7 @@ describe('AccountPanel own-key link', () => {
 
   it('is hidden on the welcome tab once signed in', async () => {
     signIn('hosted_free')
-    const el = await render({ initialView: 'signup', links: false })
+    const el = await render({ initialView: 'signup', onWelcomeTab: true })
     expect(keyLink(el)).toBeUndefined()
   })
 
@@ -111,7 +111,7 @@ describe('AccountPanel own-key link', () => {
   })
 
   it('shows signed out on the welcome tab', async () => {
-    const el = await render({ initialView: 'signup', links: false })
+    const el = await render({ initialView: 'signup', onWelcomeTab: true })
     expect(keyLink(el)).toBeDefined()
   })
 })
@@ -130,7 +130,7 @@ const confirmed: AuthSession = { access_token: 'new', refresh_token: 'r', expire
 
 async function signUpPendingConfirmation() {
   vi.mocked(auth.signUp).mockRejectedValueOnce(new auth.EmailConfirmationRequiredError('Check your email'))
-  const el = await render({ initialView: 'signup', links: false })
+  const el = await render({ initialView: 'signup', onWelcomeTab: true })
   await act(async () => {
     type(el, 'input[type=email]', 'new@example.com')
     type(el, 'input[type=password]', 'secret1')
@@ -195,7 +195,7 @@ describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
     await tick(15_000)
     await tick(5 * 60_000)
     expect(auth.signIn).toHaveBeenCalledTimes(1)
-    expect(el.textContent).toContain("Once you've clicked the link in your email, sign in.")
+    expect(el.textContent).toContain("Couldn't sign in with this password.")
   })
 
   it('in the popup, which closes when the user leaves for their email, asks them to come back and sign in', async () => {
