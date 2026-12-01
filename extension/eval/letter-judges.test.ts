@@ -24,6 +24,11 @@ A few notes: you may want to add a line about Docker.`
     expect(cutLetter(raw)).toBe('Dear Hiring Manager,\n\nI build fast React dashboards.\n\nSincerely,\n\nAlex Rivera')
   })
 
+  test('knows the British sign-offs', () => {
+    expect(cutLetter('Dear Hiring Manager,\n\nI reconcile ledgers.\n\nYours sincerely,\nPriya Shah\n\nNote: add the firm name.'))
+      .toBe('Dear Hiring Manager,\n\nI reconcile ledgers.\n\nYours sincerely,\nPriya Shah')
+  })
+
   test('throws when the reply has no salutation', () => {
     expect(() => cutLetter('I build fast React dashboards.\n\nBest,\nAlex')).toThrow(/salutation/)
   })

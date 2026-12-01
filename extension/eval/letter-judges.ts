@@ -15,7 +15,7 @@ export function stripMarkdown(text: string): string {
 }
 
 const SALUTATION = /^(Dear|To the|To whom|Hello|Hi)\b/i
-const SIGN_OFF = /^(Sincerely|Best|Regards|Kind regards|Warm regards|Best regards|Thank you|With thanks|Respectfully|Warmly),?\s*$/i
+const SIGN_OFF = /^(Sincerely|Yours sincerely|Yours faithfully|Yours truly|Best|Regards|Kind regards|Warm regards|Best regards|Thank you|With thanks|Respectfully|Warmly),?\s*$/i
 
 // The chat app wraps the letter in notes and a contact header (#452).
 export function cutLetter(raw: string): string {
