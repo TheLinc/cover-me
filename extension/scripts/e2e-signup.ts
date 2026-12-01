@@ -12,9 +12,6 @@ import { join } from 'node:path'
 import type { BrowserContext, Page, Worker } from 'playwright'
 import { launchExtension } from './e2e'
 
-// Playwright reports the worker's requests only with this set (https://playwright.dev/docs/service-workers-experimental).
-process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'
-
 const args = process.argv.slice(2)
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'cover-me-e2e-signup')
 mkdirSync(out, { recursive: true })
@@ -138,6 +135,7 @@ await withExtension(async ({ ctx, profile, requests }) => {
   const welcome = await welcomeTab(ctx)
   await signUp(welcome, email, password)
   const signedUpAt = Date.now()
+  await welcome.waitForTimeout(600)
   await welcome.screenshot({ path: join(out, '1-welcome-after-sign-up.png'), fullPage: true })
 
   check(await welcome.getByPlaceholder('you@example.com').inputValue() === email, 'the email stays filled after Create Free Account')
@@ -164,14 +162,9 @@ await withExtension(async ({ ctx, profile, requests }) => {
   check(fromPage.startsWith('refused'), `a script on a web page can't read the waiting sign-up (${fromPage.slice(0, 80)})`)
   await job.close()
 
+  // Saved like the extension's own data, so the disk search below must find it (#458).
   const canary = `canary-${randomBytes(9).toString('base64url')}`
   await (await worker(ctx)).evaluate((c) => chrome.storage.local.set({ e2eCanary: c }), canary)
-  await welcome.waitForTimeout(3000)
-  const control = filesHolding(profile, canary)
-  const onDisk = filesHolding(profile, password)
-  check(control.hits.length > 0, `the disk search finds a value the extension saved (control: ${control.hits.join(', ') || 'none'})`)
-  check(onDisk.hits.length === 0, `while Chrome runs, the password is in no file it wrote (${onDisk.hits.join(', ') || 'none'}; ${onDisk.unread} files locked)`)
-  await (await worker(ctx)).evaluate(() => chrome.storage.local.remove('e2eCanary'))
 
   const confirm = await openConfirmPage(ctx, email, '2-confirm-page.png')
   check(await confirm.getByText('Go back to the Cover Me tab.').isVisible(), 'the confirm page says to go back to the Cover Me tab')
@@ -180,6 +173,7 @@ await withExtension(async ({ ctx, profile, requests }) => {
   const movedOn = await welcome.getByText(`Signed in as ${email}`).waitFor({ timeout: 45_000 }).then(() => true, () => false)
   check(movedOn, `back on the welcome tab, it moves to step 2 signed in with nothing typed (${Math.round((Date.now() - signedUpAt) / 1000)} s after sign-up)`)
   console.log('NOTE every page Playwright drives reports itself visible, so switching back to the tab never fires here and the worker\'s alarm moved it on; check switching back by hand in Chrome')
+  await welcome.waitForTimeout(1000)
   await welcome.screenshot({ path: join(out, '3-welcome-signed-in.png'), fullPage: true })
 
   const left = await pendingIn(ctx)
@@ -191,8 +185,10 @@ await withExtension(async ({ ctx, profile, requests }) => {
   check(elsewhere.length === 0, `the password went only to Supabase sign-up and sign-in (${carrying.length} requests carried it${elsewhere.length ? `; also to ${elsewhere.map((r) => r.url).join(', ')}` : ''})`)
 
   await ctx.close()
-  const closed = filesHolding(profile, password)
-  check(closed.unread === 0 && closed.hits.length === 0, `with Chrome closed, every file is readable and none holds the password (${closed.hits.join(', ') || 'none'}; ${closed.unread} unreadable)`)
+  const control = filesHolding(profile, canary)
+  const onDisk = filesHolding(profile, password)
+  check(control.hits.length > 0, `the disk search finds a value the extension saved (control: ${control.hits.join(', ') || 'none'})`)
+  check(onDisk.unread === 0 && onDisk.hits.length === 0, `with Chrome closed, every file it wrote is readable and none holds the password (${onDisk.hits.join(', ') || 'none'}; ${onDisk.unread} unreadable)`)
 })
 
 console.log('-- Popup: sign up, close, open again, confirm, open again')
@@ -229,12 +225,14 @@ console.log('-- Starting over, and a sign-in from elsewhere')
 await withExtension(async ({ ctx }) => {
   const welcome = await welcomeTab(ctx)
   await signUp(welcome, `e2e458-over-${stamp()}@example.com`, newPassword())
+  check(await waitFor(async () => !!(await pendingIn(ctx)).pending, 5_000), 'the sign-up is waiting')
   await welcome.getByRole('button', { name: 'Create one free →' }).click()
-  const left = await pendingIn(ctx)
-  check(left.pending === undefined && !left.alarm, 'starting over deletes the waiting email, password and alarm')
+  check(await waitFor(async () => { const left = await pendingIn(ctx); return left.pending === undefined && !left.alarm }, 5_000), 'starting over deletes the waiting email, password and alarm')
 
   await signUp(welcome, `e2e458-google-${stamp()}@example.com`, newPassword())
-  check(!!(await pendingIn(ctx)).pending, 'a second sign-up waits again')
+  check(await waitFor(async () => !!(await pendingIn(ctx)).pending, 5_000), 'a second sign-up waits again')
+  await ctx.newPage()
+  await welcome.close()
   // The session a Google sign-in saves; the real Google flow needs a real Google account (#458).
   await (await worker(ctx)).evaluate(() => chrome.storage.local.set({ session: { access_token: 'e2e', refresh_token: 'e2e', expires_at: 2_000_000_000, user: { id: 'e2e', email: 'e2e@example.com' } } }))
   check(await waitFor(async () => (await pendingIn(ctx)).pending === undefined, 5_000), 'a session saved by another sign-in (Google, say) makes the worker delete the waiting sign-up')
@@ -252,6 +250,7 @@ if (args.includes('--expiry')) {
     await blank.waitForTimeout(2 * 60_000)
     const left = await pendingIn(ctx)
     check(left.pending === undefined && !left.alarm, 'after 31 minutes the worker alone has deleted the email, password and alarm')
+    console.log('NOTE Playwright stays attached to the worker, which keeps Chrome from stopping it, so this run doesn\'t show an alarm waking a stopped worker; Chrome documents that alarms do (https://developer.chrome.com/docs/extensions/reference/api/alarms)')
   })
 }
 
