@@ -13,7 +13,7 @@ import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateCont
 import { tailorSummary } from '../../lib/tailor-options'
 import DownloadMenu from '../components/DownloadMenu'
 import GapChips from '../components/GapChips'
-import LetterGapNotice from '../components/LetterGapNotice'
+import LetterGapNotice, { unaddedGaps } from '../components/LetterGapNotice'
 import { ChevronIcon, EditIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
 import PostingCard, { PostingMain } from '../components/PostingCard'
@@ -53,6 +53,10 @@ function swapScreen(update: () => void): Promise<void> {
   }
   return document.startViewTransition(() => flushSync(update)).updateCallbackDone
 }
+
+// An item added from the gap notice but not regenerated yet keeps the note
+// open, or its chip is gone and its line hidden. (#397)
+const noteAwaitsRegenerate = (gaps: string[] | undefined, note: string) => !!gaps && unaddedGaps(gaps, note).length < gaps.length
 
 function useFocusWhenOpened<T extends HTMLElement>(open: boolean) {
   const ref = useRef<T>(null)
@@ -329,6 +333,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           setJob(s.job as JobData)
           setCreatedAt(s.createdAt as string)
           setLetterSupplemental((s.letterSupplemental as string) ?? '')
+          setRegenerateExpanded(noteAwaitsRegenerate(s.gaps as string[] | undefined, (s.letterSupplemental as string) ?? ''))
           setState('done')
           restoredCoverDone = true
         }
@@ -358,6 +363,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           setJob(cj.job)
           setCreatedAt(cj.createdAt ?? new Date().toISOString())
           setLetterSupplemental((s?.letterSupplemental as string) ?? '')
+          setRegenerateExpanded(noteAwaitsRegenerate(cj.gaps, (s?.letterSupplemental as string) ?? ''))
           setState('done')
           setActiveResultTab('letter')
         }
@@ -607,8 +613,8 @@ export default function GeneratePage({ onNavigate }: Props) {
     askForReview('resume')
   }
 
-  function addToLetterNote(line?: string) {
-    if (line) setLetterSupplemental((cur) => (cur.trim() ? `${cur.trimEnd()}\n${line} ` : `${line} `))
+  function addToLetterNote(line: string) {
+    setLetterSupplemental((cur) => (cur.trim() ? `${cur.trimEnd()}\n${line} ` : `${line} `))
     setRegenerateExpanded(true)
     setTimeout(() => {
       const el = letterNoteRef.current
@@ -649,6 +655,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     if (coverJobId.current) coverDismissedId.current = coverJobId.current
     // A cancelled regenerate returns to the letter it would have replaced. (#19)
     void swapScreen(() => {
+      setRegenerateExpanded(noteAwaitsRegenerate(letterGaps.gaps, letterSupplemental))
       setState(letter && job ? 'done' : 'idle')
       setLoadingJob(null)
     })
@@ -1157,7 +1164,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                       <p className="letter-text">{letter}</p>
                     )}
                   </div>
-                  <LetterGapNotice gaps={letterGaps.gaps ?? []} thinResume={!!letterGaps.thinResume} note={letterSupplemental} onAdd={addToLetterNote} />
+                  <LetterGapNotice gaps={letterGaps.gaps ?? []} thinResume={!!letterGaps.thinResume} note={letterSupplemental} onAdd={addToLetterNote} onOpenResume={() => onNavigate('resume')} />
                   <div className="regen-expander">
                     <button
                       className="regen-toggle"
