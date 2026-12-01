@@ -1,0 +1,86 @@
+import { parseHTML } from 'linkedom'
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const state = vi.hoisted(() => ({ choice: undefined as boolean | undefined, snoozed: false }))
+const setPageReadChoice = vi.hoisted(() => vi.fn(async (agreed: boolean) => { state.choice = agreed }))
+const snoozePageReadNotice = vi.hoisted(() => vi.fn(async () => { state.snoozed = true }))
+
+vi.mock('../../lib/config', () => ({ SUPABASE_URL: 'https://example.supabase.co', WEB_URL: 'https://www.cover-me.dev' }))
+vi.mock('../../lib/storage', () => ({
+  getPageReadChoice: () => Promise.resolve(state.choice),
+  isPageReadNoticeSnoozed: () => Promise.resolve(state.snoozed),
+  setPageReadChoice,
+  snoozePageReadNotice,
+  watchPageReadChoice: () => () => {},
+}))
+
+const { default: PageReadNotice } = await import('./PageReadNotice')
+
+let container: HTMLElement
+let unmount: () => void
+
+beforeEach(() => {
+  const { window, document } = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>')
+  Object.assign(globalThis, { window, document, IS_REACT_ACT_ENVIRONMENT: true })
+  container = document.getElementById('root') as unknown as HTMLElement
+})
+
+afterEach(() => {
+  act(() => unmount())
+  state.choice = undefined
+  state.snoozed = false
+  vi.clearAllMocks()
+})
+
+async function render() {
+  const root = createRoot(container)
+  unmount = () => root.unmount()
+  await act(async () => { root.render(createElement(PageReadNotice)) })
+  return container
+}
+
+const button = (el: HTMLElement, text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent === text)
+
+async function click(el: HTMLElement | undefined) {
+  await act(async () => { el?.dispatchEvent(new window.Event('click', { bubbles: true })) })
+}
+
+describe('PageReadNotice', () => {
+  it('asks in one line, with the disclosure behind Details', async () => {
+    const el = await render()
+    expect(el.querySelector('.page-read-ask-title')?.textContent).toBe('Allow Cover Me to read job pages for more accurate job details?')
+    expect(button(el, 'Allow')).toBeDefined()
+    expect(button(el, 'Not now')).toBeDefined()
+    expect(el.textContent).not.toContain('your name')
+
+    await click(button(el, 'Details'))
+    expect(el.textContent).toContain('your name')
+    expect(el.textContent).toContain('whether you use a Cover Me account or your own API key')
+  })
+
+  it('saves the agreement on Allow and goes away', async () => {
+    const el = await render()
+    await click(button(el, 'Allow'))
+    expect(setPageReadChoice).toHaveBeenCalledWith(true)
+    expect(el.querySelector('.page-read-ask')).toBeNull()
+  })
+
+  it('snoozes on Not now without saving a choice', async () => {
+    const el = await render()
+    await click(button(el, 'Not now'))
+    expect(snoozePageReadNotice).toHaveBeenCalled()
+    expect(setPageReadChoice).not.toHaveBeenCalled()
+    expect(el.querySelector('.page-read-ask')).toBeNull()
+  })
+
+  it('stays hidden once the user has chosen or snoozed', async () => {
+    state.choice = false
+    expect((await render()).querySelector('.page-read-ask')).toBeNull()
+    act(() => unmount())
+    state.choice = undefined
+    state.snoozed = true
+    expect((await render()).querySelector('.page-read-ask')).toBeNull()
+  })
+})

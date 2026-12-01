@@ -856,7 +856,6 @@ export default function GeneratePage({ onNavigate }: Props) {
         <UpdateReady />
       </header>
 
-      <PageReadNotice />
       {/* After setup, so a new user's first screen stays the checklist. (#242) */}
       {setupLoaded && setupComplete && <AnswersNews />}
 
@@ -1000,6 +999,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                     design={designOption}
                     onChangeLayout={() => onNavigate('resume')}
                   />
+                  <PageReadNotice />
                   <GenerateOffer hosted={appMode === 'hosted'} />
                 </div>
               )}
