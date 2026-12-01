@@ -106,6 +106,7 @@ describe('PageReadNotice', () => {
     await rerender()
     await rerender()
     expect(focus).toHaveBeenCalledTimes(1)
+    expect(focus.mock.contexts[0]).toBe(el.querySelector('[role="status"]'))
     focus.mockRestore()
   })
 
@@ -114,6 +115,13 @@ describe('PageReadNotice', () => {
     await click(button(el, 'Not now'))
     await act(async () => { state.watch(true) })
     expect(el.querySelector('[role="status"]')?.textContent).toBe('Allowed. You can turn this off in Settings.')
+  })
+
+  it('drops the confirmation when Settings turns reading off later', async () => {
+    const el = await render({ prominent: true })
+    await click(button(el, 'Allow'))
+    await act(async () => { state.watch(false) })
+    expect(el.querySelector('[role="status"]')).toBeNull()
   })
 
   it('stays hidden once the user has chosen or snoozed', async () => {
