@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getResume, getSession, getSettings, resolveMode, setupState, watchSetup } from '../lib/storage'
 import AccountPanel from '../popup/components/AccountPanel'
+import { PinIcon, PuzzleIcon } from '../popup/components/icons'
 import ResumePage from '../popup/pages/ResumePage'
 import logoIcon from '../public/icon/48.png'
 import indeedIcon from './indeed.png'
@@ -114,23 +115,6 @@ export default function Welcome() {
         </Step>
       </ol>}
     </main>
-  )
-}
-
-// Shapes of Chrome's own toolbar icons, from Material Icons' "extension" and "push_pin" (https://fonts.google.com/icons) (#460).
-function PuzzleIcon() {
-  return (
-    <svg className="welcome-glyph" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z" />
-    </svg>
-  )
-}
-
-function PinIcon() {
-  return (
-    <svg className="welcome-glyph" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z" />
-    </svg>
   )
 }
 
