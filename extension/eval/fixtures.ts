@@ -8,7 +8,6 @@ import { INDUSTRY_CASES } from './industry-cases'
 import { longPostingCases } from './long-postings'
 import { LONG_MASTER_CASE } from './long-master'
 import { NURSE_GROUPED_CASE } from './nurse-grouped'
-import { MASTER_RESUME_CASES } from './master-resumes'
 
 export interface EvalCase {
   id: string
@@ -459,6 +458,4 @@ Requirements: 6+ years of software engineering experience, React, TypeScript, te
   ...INDUSTRY_CASES,
 ]
 CASES.push(...longPostingCases(CASES))
-CASES.push(LONG_MASTER_CASE, NURSE_GROUPED_CASE, ...MASTER_RESUME_CASES)
-// Mode cases only change tailoring, so their letter would repeat the base case's (#251).
-export const LETTER_CASES = CASES.filter((c) => !c.mode)
+CASES.push(LONG_MASTER_CASE, NURSE_GROUPED_CASE)

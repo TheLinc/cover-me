@@ -203,7 +203,7 @@ function staticChecks() {
     if (!stored) storedResult.failures.push(`${c.id} has no stored plain-Claude letter: run \`pnpm eval:plain\``)
     else if (!stored.includes(c.parsed.name.split(' ').pop()!)) storedResult.failures.push(`${c.id}'s stored plain-Claude letter doesn't end with the applicant's name`)
   }
-  record(`stored plain-Claude letters (${PLAIN_CLAUDE.model || 'none'})`, storedResult)
+  record(`stored plain-Claude letters (${PLAIN_CLAUDE.model})`, storedResult)
 
   section('Lint self-tests')
   const anyPrompt = buildLetterPrompt(cases[0].job, cases[0].resumeText)
@@ -311,7 +311,7 @@ async function liveLetters() {
     } catch (e) {
       process.stdout.write('x')
       const result: CheckResult = { failures: [`model call failed: ${e instanceof Error ? e.message : e}`], warnings: [] }
-      return { c, run, variation, letter: '', result, judgeScore: undefined as number | undefined }
+      return { c, run, variation, letter: '', result }
     }
 
     // Same retry as production (https://github.com/TheLinc/cover-me/commit/0c46fe4).
@@ -335,7 +335,7 @@ async function liveLetters() {
     const result = checkLetter(letter, c, LINT_WARN)
     if (retried) result.warnings.unshift(`first draft had ${firstLint.violations.length} lint violation(s), corrective retry used: ${firstLint.violations.join(' | ')}`)
     process.stdout.write('.')
-    return { c, run, variation, letter, result, judgeScore: undefined as number | undefined }
+    return { c, run, variation, letter, result }
   })
   console.log('')
 
@@ -348,7 +348,6 @@ async function liveLetters() {
       const j = judging[k]
       const failed = (what: string) => (e: unknown) => { r.result.warnings.push(`${what} call failed: ${e instanceof Error ? e.message : e}`) }
       tasks.push(() => judgeLetter(r.letter).then((ai) => {
-        r.judgeScore = ai.score
         j.aiScore = ai.score
         r.result.warnings.unshift(`AI-likeness judge: ${ai.score}/5${ai.flags.length ? ` — flags: ${ai.flags.join(' | ')}` : ''}`)
         if (ai.score <= 2) judgeFloor(r.result).push(`judge rated the letter ${ai.score}/5 — reads as AI-generated`)
@@ -415,7 +414,7 @@ async function liveLetters() {
   }
   return {
     summaries,
-    letters: results.map(({ c, run, letter, result, judgeScore }, k) => ({ id: c.id, run, letter, judgeScore, ...judging[k], failures: result.failures, warnings: result.warnings })),
+    letters: results.map(({ c, run, letter, result }, k) => ({ id: c.id, run, letter, ...judging[k], failures: result.failures, warnings: result.warnings })),
   }
 }
 

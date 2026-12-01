@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { EvalCase } from './fixtures'
 
@@ -151,23 +151,23 @@ const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b
 
 export function summarizeLetters(js: LetterJudging[]): LetterSummary {
   const verdicts = js.flatMap((j) => j.verdicts)
-  const claims = js.flatMap((j) => j.claims ?? [])
+  const ratings = js.flatMap((j) => (j.claims ?? []).map((c) => c.rating))
   const count = <T>(xs: T[], x: T) => xs.filter((v) => v === x).length
   return {
     letters: js.length,
     manager: avg(js.flatMap((j) => j.manager)),
     applicant: avg(js.flatMap((j) => j.applicant)),
     send: count(verdicts, 'send'), edit: count(verdicts, 'edit'), rewrite: count(verdicts, 'rewrite'),
-    false: count(claims.map((c) => c.rating), 'false'),
-    misleading: count(claims.map((c) => c.rating), 'misleading'),
-    stretch: count(claims.map((c) => c.rating), 'stretch'),
+    false: count(ratings, 'false'),
+    misleading: count(ratings, 'misleading'),
+    stretch: count(ratings, 'stretch'),
     aiScore: avg(js.flatMap((j) => (j.aiScore === undefined ? [] : [j.aiScore]))),
   }
 }
 
 export const PLAIN_CLAUDE_FILE = fileURLToPath(new URL('./plain-claude-letters.json', import.meta.url))
-export interface PlainClaudeLetters { model: string; generated: string; letters: Record<string, string> }
+export interface PlainClaudeLetters { model: string; letters: Record<string, string> }
 
 export function loadPlainClaude(): PlainClaudeLetters {
-  return existsSync(PLAIN_CLAUDE_FILE) ? JSON.parse(readFileSync(PLAIN_CLAUDE_FILE, 'utf8')) as PlainClaudeLetters : { model: '', generated: '', letters: {} }
+  return JSON.parse(readFileSync(PLAIN_CLAUDE_FILE, 'utf8')) as PlainClaudeLetters
 }
