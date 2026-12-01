@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SUPABASE_URL, WEB_URL } from '../../lib/config'
 import { getPageReadChoice, isPageReadNoticeSnoozed, setPageReadChoice, snoozePageReadNotice, watchPageReadChoice } from '../../lib/storage'
 
@@ -7,6 +7,7 @@ import { getPageReadChoice, isPageReadNoticeSnoozed, setPageReadChoice, snoozePa
 export default function PageReadNotice() {
   const [show, setShow] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const ref = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!SUPABASE_URL) return
@@ -17,15 +18,17 @@ export default function PageReadNotice() {
   if (!show) return null
 
   function close(save: () => Promise<void>) {
+    const self = ref.current
     setShow(false)
     void save()
-    // Its buttons are about to unmount, so keep keyboard focus off <body> (#29).
-    const controls = document.querySelectorAll<HTMLElement>('.page button, .page a[href], .page input')
-    Array.from(controls).find((el) => !el.closest('.page-read-ask'))?.focus()
+    // Its buttons are about to unmount, so keep keyboard focus off <body> and where the user was (#459).
+    const controls = Array.from(document.querySelectorAll<HTMLElement>('.page button, .page a[href], .page input'))
+    const above = controls.slice(0, controls.findIndex((el) => self?.contains(el))).filter((el) => !el.closest('details:not([open])'))
+    above.pop()?.focus({ preventScroll: true })
   }
 
   return (
-    <section className="page-read-ask" aria-labelledby="page-read-ask-title">
+    <section ref={ref} className="page-read-ask" aria-labelledby="page-read-ask-title">
       <p id="page-read-ask-title" className="page-read-ask-title">Allow Cover Me to read job pages for more accurate job details?</p>
       <div className="page-read-ask-actions">
         <button className="btn btn-secondary btn-sm" onClick={() => close(() => setPageReadChoice(true))}>Allow</button>

@@ -22,7 +22,7 @@ let container: HTMLElement
 let unmount: () => void
 
 beforeEach(() => {
-  const { window, document } = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>')
+  const { window, document } = parseHTML('<!doctype html><html><body><div class="page"><a href="#top">Top</a><button>Tailor</button><div id="root"></div></div></body></html>')
   Object.assign(globalThis, { window, document, IS_REACT_ACT_ENVIRONMENT: true })
   container = document.getElementById('root') as unknown as HTMLElement
 })
@@ -65,6 +65,14 @@ describe('PageReadNotice', () => {
     await click(button(el, 'Allow'))
     expect(setPageReadChoice).toHaveBeenCalledWith(true)
     expect(el.querySelector('.page-read-ask')).toBeNull()
+  })
+
+  it('hands keyboard focus to the control just above it', async () => {
+    const el = await render()
+    const tailor = document.querySelector('.page > button') as HTMLElement
+    tailor.focus = vi.fn()
+    await click(button(el, 'Allow'))
+    expect(tailor.focus).toHaveBeenCalledWith({ preventScroll: true })
   })
 
   it('snoozes on Not now without saving a choice', async () => {
