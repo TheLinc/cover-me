@@ -1,4 +1,4 @@
-// Mirrored byte for byte in backend/supabase/functions/_shared/letter-lint.ts, so no imports;
+// Mirrored byte for byte in backend/supabase/functions/_shared/letter-lint.ts;
 // scripts/check-prompt-sync.mjs fails the build on drift (https://github.com/TheLinc/cover-me/commit/46f809a).
 
 export interface LetterLintResult {
@@ -86,7 +86,7 @@ const LABEL_LINE_RE = /[.!?][ \t]+((?:That|This)(?:['’]s| is) [^.!?]{0,40}?\bI
 const REACTION_RE = /^I (?:like|know) (?:that|this)(?: [\w'’-]+){0,4}[.!]$/
 
 // A lesson the resume doesn't state: "That taught me…" was in 19 of 72 letters
-// on the #206 full eval. Why a result matters is the write step's job now (#453).
+// on the #206 full eval. Why a result matters to the employer is allowed: the write prompt asks for it (#453).
 const COMMENTARY_RE = /\b(?:taught|showed) me (?:early )?(?:that|to|how|what|when)\b|\bI learned (?:early )?(?:that|how|what|to)\b|\bso I(?:['’]m| am) used to\b|\b(?:which|that|this|it) gave me (?:a |an )?(?:grounding|feel|habit|eye|sense|instinct)\b/i
 
 // A question about the employer's team or work in the close: 42 of 72 letters

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { lintLetter } from './letter-lint'
 import { recentLines, writeLetter, yearsOfWork, type LetterStep, type TextBlock } from './letter'
 
 const JOB = { title: 'Backend Engineer', company: 'Acme Payments', description: 'Build billing pipelines in TypeScript. Own the nightly export.' }
@@ -109,6 +110,15 @@ describe('writeLetter', () => {
     await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(leveraged)
   })
 
+  test('keeps the draft when a claim fix comes back with a note to the user', async () => {
+    const check = JSON.stringify({ unsupported: [{ quote: 'almost two years', problem: 'June 2019 to February 2021', rating: 'stretch' }], missing: [] })
+    const noted = `Note: I removed the unsupported claim.
+
+${CLEAN.replace('almost two years', 'a year and a half')}`
+    const { send } = fakeSend({ write: CLEAN, check, fix: noted })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(CLEAN)
+  })
+
   test('keeps the draft when the fix fails or comes back empty', async () => {
     const leveraged = CLEAN.replace('I rebuilt', 'I leveraged TypeScript and rebuilt')
     for (const fix of [new Error('overloaded'), '']) {
@@ -131,10 +141,10 @@ describe('yearsOfWork', () => {
     const resume = `${RESUME}\n\nEDUCATION\nB.S. Computer Science, State University, 2015 – 2019`
     expect(yearsOfWork(resume, now)).toEqual({
       jobs: [
-        { label: 'Software Engineer, Initech', years: 'about 5.5 years' },
-        { label: 'Junior Developer, Globex', years: 'about 1.5 years' },
+        { label: 'Software Engineer, Initech', years: 'about 5 and a half years' },
+        { label: 'Junior Developer, Globex', years: 'about 1 and a half years' },
       ],
-      total: 'about 7.5 years',
+      total: 'about 7 and a half years',
     })
   })
 
@@ -156,14 +166,29 @@ CERTIFICATIONS
 Basic Life Support
 American Heart Association, 2022 – 2026`
     expect(yearsOfWork(resume, now)).toEqual({
-      jobs: [{ label: 'Registered Nurse, Mercy General', years: 'about 4.5 years' }],
-      total: 'about 4.5 years',
+      jobs: [{ label: 'Registered Nurse, Mercy General', years: 'about 4 and a half years' }],
+      total: 'about 4 and a half years',
     })
   })
 
   test('counts jobs again after an experience heading that follows education', () => {
     const resume = `EDUCATION\nBachelor of Arts\nState University, 2015 – 2019\n\nWORK EXPERIENCE\nAnalyst, Initech, June 2022 – Present`
-    expect(yearsOfWork(resume, now)?.jobs).toEqual([{ label: 'Analyst, Initech', years: 'about 4.5 years' }])
+    expect(yearsOfWork(resume, now)?.jobs).toEqual([{ label: 'Analyst, Initech', years: 'about 4 and a half years' }])
+  })
+
+  test('skips a degree on an unfamiliar heading or an Education line', () => {
+    const job = 'Lab Technician, Initech, June 2022 – Present'
+    expect(yearsOfWork(`${job}\n\nACADEMIC BACKGROUND\nB.S. Biology, State University, 2015 – 2019`, now)?.total).toBe('about 4 and a half years')
+    expect(yearsOfWork(`${job}\nEducation: B.S. Biology, State University, 2015 – 2019`, now)?.total).toBe('about 4 and a half years')
+  })
+
+  // A decimal like "12.5" reads to the lint as an invented figure (#453).
+  test('writes a long tenure so the lint accepts it in a letter', () => {
+    const resume = 'Operations Manager, Northwind, March 2014 – Present'
+    const total = yearsOfWork(resume, now)!.total
+    expect(total).toBe('about 12 and a half years')
+    const letter = `Dear Hiring Manager,\n\nI have run operations at Northwind for ${total.replace('about ', '')}.\n\nKind regards,\nAlex Doe`
+    expect(lintLetter(letter, { resumeText: resume, numberSources: [resume] }).violations.filter((v) => v.startsWith('Uses the number'))).toEqual([])
   })
 
   test('gives nothing for a resume without date ranges', () => {
@@ -172,8 +197,10 @@ American Heart Association, 2022 – 2026`
 })
 
 test('recentLines takes the first sentence and the close of each letter', () => {
-  expect(recentLines([CLEAN, 'Dear Hiring Manager,\n\nToo short.\n\nKind regards,\n\nSam Lee'])).toEqual([
+  expect(recentLines([CLEAN, 'Dear Hiring Manager,\n\nToo short.\n\nKind regards,\n\nSam Lee', 'Dear Jo,\n\nI ran the desk.\n\nCould we talk?\n\nBest,\nJo Park'])).toEqual([
     'At Initech I rebuilt the billing export in TypeScript, and the nightly run dropped from 40 minutes to 6.',
     "I'd welcome an interview for the backend role.",
+    'I ran the desk.',
+    'Could we talk?',
   ])
 })

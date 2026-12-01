@@ -5,7 +5,7 @@ const echoes = (sentence: string) =>
   lintLetter(sentence).violations.some((v) => v.startsWith('Restates the job posting'))
 
 // Naming what the posting asks for is how a letter links a fact to the need it
-// answers; the write prompt says so, so the lint no longer blocks it (#453).
+// answers, which the write prompt asks for (#453).
 describe('posting echo', () => {
   test.each([
     'What stood out in the Beacon Retail Group posting is that the analysis goes straight to merchandising teams and supports A/B test analysis.',
@@ -161,7 +161,7 @@ describe('templated sentence shapes', () => {
     expect(flagged('Tells', opener, 'Weekly data reviews became a habit the whole team kept.')).toBe(false)
   })
 
-  // The letter uses every relevant fact with its numbers now; the cap fired on 9 of 42 plain-Claude letters that beat ours (#453).
+  // The write prompt asks for every relevant fact with its numbers; the cap fired on 9 of 42 plain-Claude letters that beat ours (#453).
   test('numbers: a paragraph of five figures passes', () => {
     const stacked = 'I grew riders from 150 to 1,100 across 3 regions, cut churn 30% and onboarded 12 cities.'
     expect(flagged('Paragraph 2 has', opener, stacked)).toBe(false)
@@ -343,7 +343,7 @@ describe('commentary and framing', () => {
   test.each([
     'I checked every feed by hand. That taught me to check the data before trusting any report.',
   ])('commentary: %s', (s) => expect(flagged('Explains what a fact means', opener, s, close)).toBe(true))
-  // Saying why a result matters to this employer is the write prompt's step 4 (#453).
+  // Saying why a result matters to this employer is part of the write prompt's point 2 (#453).
   test.each([
     'My first manager taught me SQL in my first month.',
     'I tracked which matters were billable for each client.',

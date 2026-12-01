@@ -108,9 +108,12 @@ export function checkAnswer(answer: string, c: EvalCase, extra: { question?: str
 
 // A letter may name a missing tool or setting in one line saying the applicant
 // hasn't used it and one saying they want to learn it, never otherwise (#453).
-// The negation must govern the term, with no "I …" clause between them (#453).
+// The negation sits on an experience verb with no "I …" clause before the term,
+// or the line says "no X experience" (#453).
+const LACK_LEAD = String.raw`\b(?:haven['’]t|have not|hasn['’]t|has not|never|didn['’]t|did not|don['’]t|do not)\s+(?:yet\s+|ever\s+)?(?:used|worked|charted|run|deployed|managed|done|touched|built|programmed|written|had (?:hands-on )?experience)\b`
 const lacks = (s: string, term: string) =>
-  new RegExp(String.raw`\b(?:haven['’]t|have not|hasn['’]t|has not|never|didn['’]t|did not|don['’]t|do not|no)\s+(?:(?!I\b)[\w'’-]+,?\s+){0,8}?${escapeRegex(term)}`, 'i').test(s)
+  new RegExp(String.raw`${LACK_LEAD}\s+(?:(?!I\b)[\w'’-]+,?\s+){0,8}?${escapeRegex(term)}`, 'i').test(s) ||
+  new RegExp(String.raw`\bno\s+(?:[\w-]+\s+){0,2}?${escapeRegex(term)}\s+(?:experience|background)\b`, 'i').test(s)
 const CLAIM_RE = /\bI\s+(?:have|['’]ve|had|ran|run|led|built|used|use|managed|worked|chart(?:ed)?)\b/
 const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take (?:\w+ )?on|pick (?:\w+ )?up|get into|move into|grow into|work (?:in|with))\b/i
 

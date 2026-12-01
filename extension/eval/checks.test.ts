@@ -76,6 +76,9 @@ ${c.parsed.name}`
     'I chart every shift in Cerner without a single late entry.',
     'I have never missed a dose I charted in Cerner.',
     'Not one of my Cerner notes has come back for correction.',
+    'I have never had a Cerner note sent back for correction.',
+    'My charting has never slipped in Cerner.',
+    'No late entries in Cerner across three years on the unit.',
   ])('fails a claim of the missing tool: %s', (line) => {
     expect(termFailures(line)).toHaveLength(1)
   })

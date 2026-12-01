@@ -51,8 +51,12 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
 
   const fixed = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(input, draft, findings, lint) }], 'fix').catch(() => ''))
   if (!fixed) return draft
-  // A fix with no claim to correct must not leave the letter worse than it found it (#453).
-  return !findings.unsupported.length && lintOf(fixed).length > lint.length ? draft : fixed
+  // The fix sees the check's reply, so it can come back with a note to the user
+  // or a broken letter; a claim fix may cost style, never those (#453).
+  const after = lintOf(fixed)
+  const broken = (v: string[]) => v.some((x) => /^(?:Contains a note to the user|Missing the salutation)/.test(x))
+  if (broken(after) && !broken(lint)) return draft
+  return !findings.unsupported.length && after.length > lint.length ? draft : fixed
 }
 
 export function writeBlocks(input: LetterInput): TextBlock[] {
@@ -225,7 +229,9 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 const DATE = String.raw`(?:(?:${MONTHS.join('|')})[a-z]*\.?\s+|(?:0?[1-9]|1[0-2])\/)?(?:19|20)\d\d`
 const RANGE_RE = new RegExp(String.raw`(${DATE})\s*(?:-|–|—|to)\s*(${DATE}|present|current|now|today)`, 'gi')
 // Whole-line headings only: a degree or certificate named on its own line must not end its section (#453).
-const NOT_WORK_HEADING = /^\s*(?:education(?: (?:and|&) (?:training|certifications?))?|certifications?|licen[cs]es?(?: (?:and|&) certifications?)?|training|courses|projects|personal projects|volunteer(?:ing| work| experience)?|awards|skills)\s*:?\s*$/i
+const NOT_WORK_HEADING = /^\s*(?:education(?: (?:and|&) (?:training|certifications?))?|academic background|academics|qualifications|certifications?|licen[cs]es?(?: (?:and|&) certifications?)?|training|courses|projects|personal projects|volunteer(?:ing| work| experience)?|awards|skills)\s*:?\s*$/i
+// A degree line under any heading is schooling, not a job (#453).
+const DEGREE_RE = /\b(?:bachelor|master|associate['’]?s? degree|diploma|B\.?S\.?c?|B\.?A\.?|BSN|M\.?S\.?|M\.?A\.?|MBA|Ph\.?D\.?)(?=\s|,|$)|^\s*education\s*:/i
 const WORK_HEADING = /^\s*(?:(?:professional |work |relevant |employment |career )?experience|employment(?: history)?|work history|career history)\s*:?\s*$/i
 
 function monthOf(token: string, now: Date): number {
@@ -237,8 +243,10 @@ function monthOf(token: string, now: Date): number {
 }
 
 const yearsText = (months: number) => {
-  const halves = Math.floor(months / 6) / 2
-  return halves < 1 ? 'under a year' : `about ${halves} year${halves === 1 ? '' : 's'}`
+  // In words, not 12.5: the lint reads a decimal as an invented figure (#453).
+  const years = Math.floor(months / 12)
+  const half = months % 12 >= 6 ? ' and a half' : ''
+  return years < 1 ? 'under a year' : `about ${years}${half} year${years === 1 && !half ? '' : 's'}`
 }
 
 /**
@@ -254,7 +262,7 @@ export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array
   lines.forEach((line, i) => {
     if (NOT_WORK_HEADING.test(line)) skip = true
     else if (WORK_HEADING.test(line)) skip = false
-    if (skip) return
+    if (skip || DEGREE_RE.test(line)) return
     for (const m of line.matchAll(RANGE_RE)) {
       const start = monthOf(m[1], now)
       const end = monthOf(m[2], now) + 1
@@ -277,7 +285,7 @@ export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array
   }
 }
 
-const SIGN_OFF_LINE = /^(?:sincerely|best regards|kind regards|regards|respectfully)[,.]?$/i
+const SIGN_OFF_LINE = /^(?:(?:yours )?sincerely|yours truly|(?:all the )?best(?: regards)?|kind regards|warm regards|regards|respectfully|thank you|thanks|cheers)[,.!]?$/i
 
 export function recentLines(letters: string[]): string[] {
   return letters.flatMap((letter) => {
