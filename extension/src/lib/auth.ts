@@ -57,7 +57,7 @@ export async function signUp(email: string, password: string, productUpdates = f
     )
   }
   if (!data.access_token) {
-    throw new EmailConfirmationRequiredError("Check your email and click the link to confirm your account. You'll be signed in here once you do.")
+    throw new EmailConfirmationRequiredError('Check your email to confirm your account, then sign in.')
   }
   return parseSession(data)
 }

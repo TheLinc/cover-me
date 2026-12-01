@@ -95,7 +95,8 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
       if (sess) void finishSignIn(sess).catch((err) => setAuthError(err instanceof Error ? err.message : 'Authentication failed'))
       else setAuthNotice("Once you've clicked the link in your email, sign in.")
     }
-    const tryNow = () => { signIn(pending.email, pending.password).then(finish, () => {}) }
+    // An address that was already confirmed under another password never signs in (#458).
+    const tryNow = () => { signIn(pending.email, pending.password).then(finish, (err) => { if (/invalid login credentials/i.test(String(err?.message))) finish(null) }) }
     const poll = setInterval(tryNow, 15_000)
     const giveUp = setTimeout(() => finish(null), 30 * 60_000)
     // Back from the email: try now rather than on the next tick (#458).
@@ -180,7 +181,8 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
       await finishSignIn(sess)
     } catch (err) {
       if (err instanceof EmailConfirmationRequiredError) {
-        setAuthNotice(err.message)
+        // The popup closes when the user leaves for their email, which ends the wait (#458).
+        setAuthNotice(links ? err.message : "Check your email and click the link to confirm your account. This tab moves on by itself once you do.")
         // Sign In, so a click before the link resends nothing (#458).
         setAuthView('signin')
         setPending({ email, password })

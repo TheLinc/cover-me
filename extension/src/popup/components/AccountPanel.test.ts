@@ -6,7 +6,7 @@ import type { AuthSession } from '../../types'
 
 // react-dom decides once, as it loads, whether the page has input events, and
 // linkedom's document says no, so typed text never reached onChange (#458).
-vi.hoisted(async () => {
+await vi.hoisted(async () => {
   const { parseHTML } = await import('linkedom')
   const { window, document } = parseHTML('<!doctype html><html><body></body></html>')
   Object.assign(document, { oninput: null })
@@ -158,7 +158,7 @@ describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
     expect((el.querySelector('input[type=email]') as HTMLInputElement).value).toBe('new@example.com')
     expect((el.querySelector('input[type=password]') as HTMLInputElement).value).toBe('secret1')
     expect(button(el, 'Sign In')).toBeDefined()
-    expect(el.textContent).toContain('Check your email')
+    expect(el.textContent).toContain('This tab moves on by itself once you do.')
 
     await tick(15_000)
     expect(auth.signIn).toHaveBeenCalledTimes(1)
@@ -185,6 +185,31 @@ describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
 
     await tick(5 * 60_000)
     expect(auth.signIn).toHaveBeenCalledTimes(calls)
+    expect(button(el, 'Sign In')).toBeDefined()
+  })
+
+  it('stops when the password can never work, say a sign-up for an address confirmed under another one', async () => {
+    vi.mocked(auth.signIn).mockRejectedValue(new Error('Invalid login credentials'))
+    const el = await signUpPendingConfirmation()
+
+    await tick(15_000)
+    await tick(5 * 60_000)
+    expect(auth.signIn).toHaveBeenCalledTimes(1)
+    expect(el.textContent).toContain("Once you've clicked the link in your email, sign in.")
+  })
+
+  it('in the popup, which closes when the user leaves for their email, asks them to come back and sign in', async () => {
+    vi.mocked(auth.signUp).mockRejectedValueOnce(new auth.EmailConfirmationRequiredError('Check your email to confirm your account, then sign in.'))
+    const el = await render()
+    await act(async () => { [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Create one free'))!.click() })
+    await act(async () => {
+      type(el, 'input[type=email]', 'new@example.com')
+      type(el, 'input[type=password]', 'secret1')
+    })
+    await act(async () => { button(el, 'Create Free Account')!.click() })
+
+    expect(el.textContent).toContain('Check your email to confirm your account, then sign in.')
+    expect(el.textContent).not.toContain('by itself')
     expect(button(el, 'Sign In')).toBeDefined()
   })
 

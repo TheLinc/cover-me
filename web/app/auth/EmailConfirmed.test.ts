@@ -9,14 +9,14 @@ const buttons = (html: string) => [...html.matchAll(/<button[^>]*>(.*?)<\/button
 describe('EmailConfirmed', () => {
   it('sends someone who signed up in the extension back to it (#458)', () => {
     const html = renderToStaticMarkup(h(EmailConfirmed, { accountEmail: 'a@b.co', next: null, fromExtension: true }))
-    expect(text(html)).toContain('Go back to the Cover Me tab to continue.')
+    expect(text(html)).toContain('Go back to Cover Me to continue.')
     expect(buttons(html)).toEqual(['Go to dashboard'])
   })
 
   it('offers the dashboard to someone who signed up on the site', () => {
     const html = renderToStaticMarkup(h(EmailConfirmed, { accountEmail: 'a@b.co', next: null, fromExtension: false }))
     expect(text(html)).toContain("You're signed in as a@b.co")
-    expect(text(html)).not.toContain('Cover Me tab')
+    expect(text(html)).not.toContain('Go back to Cover Me')
     expect(buttons(html)).toEqual(['Go to dashboard'])
   })
 
