@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { completeSignIn, EmailConfirmationRequiredError, ensureValidSession, fetchTier, signIn, signOut, signUp } from '../../lib/auth'
+import { completeSignIn, EmailConfirmationRequiredError, ensureValidSession, fetchTier, signIn, signOut, signUp, waitForConfirmation } from '../../lib/auth'
 import type { GoogleSignInResponse } from '../../lib/auth'
 import { GOOGLE_SIGNIN, WEB_URL } from '../../lib/config'
 import { encryptApiKey } from '../../lib/crypto'
@@ -41,6 +41,8 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
   const [googleBusy, setGoogleBusy] = useState(false)
   const [authError, setAuthError] = useState('')
   const [authNotice, setAuthNotice] = useState('')
+  // A sign-up waiting on its confirmation link, kept in memory only (#458).
+  const [pending, setPending] = useState<{ email: string; password: string } | null>(null)
   const [avatarFailed, setAvatarFailed] = useState(false) // offline, or Google's link expired (#16)
   // The load, the sign-in handlers and the session watcher can all report the
   // same session; fetch the tier once per session (#16).
@@ -80,6 +82,23 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
     return () => { stopSession(); stopError() }
   }, [])
 
+  useEffect(() => {
+    if (!pending) return
+    const ctrl = new AbortController()
+    const finish = (sess: AuthSession | null) => {
+      if (ctrl.signal.aborted) return
+      ctrl.abort()
+      setPending(null)
+      if (sess) void finishSignIn(sess).catch((err) => setAuthError(err instanceof Error ? err.message : 'Authentication failed'))
+      else setAuthNotice("Once you've clicked the link in your email, sign in.")
+    }
+    waitForConfirmation(pending.email, pending.password, ctrl.signal).then(finish)
+    // Back from the email: try now rather than on the next 15 s tick (#458).
+    const onVisible = () => { if (!document.hidden) signIn(pending.email, pending.password).then(finish, () => {}) }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { ctrl.abort(); document.removeEventListener('visibilitychange', onVisible) }
+  }, [pending])
+
   async function switchMode(next: AppMode) {
     setMode(next)
     const existing = await getSettings()
@@ -113,6 +132,7 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
 
   function signedIn(sess: AuthSession) {
     setSession(sess)
+    setPending(null)
     setAuthError('') // an old failure would reappear on the form after sign-out (#16)
     if (shownToken.current === sess.access_token) return
     shownToken.current = sess.access_token
@@ -147,21 +167,27 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
       const sess = authView === 'signin'
         ? await signIn(email, password)
         : await signUp(email, password, productUpdates)
-      await completeSignIn(sess)
-      setEmail('')
-      setPassword('')
-      signedIn(sess)
+      await finishSignIn(sess)
     } catch (err) {
       if (err instanceof EmailConfirmationRequiredError) {
         setAuthNotice(err.message)
-        setEmail('')
-        setPassword('')
+        // Sign In, so a click before the link resends nothing (#458).
+        setAuthView('signin')
+        setPending({ email, password })
       } else {
         setAuthError(err instanceof Error ? err.message : 'Authentication failed')
       }
     } finally {
       setAuthStatus('idle')
     }
+  }
+
+  async function finishSignIn(sess: AuthSession) {
+    await completeSignIn(sess)
+    setEmail('')
+    setPassword('')
+    setAuthNotice('')
+    signedIn(sess)
   }
 
   // The worker runs the flow (see handleGoogleSignIn). In the popup this
@@ -195,6 +221,7 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
     setAuthError('')
     setAuthNotice('')
     setShowPassword(false)
+    setPending(null)
     if (v === 'signup') {
       setEmail('')
       setPassword('')

@@ -4,6 +4,15 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthSession } from '../../types'
 
+// react-dom decides once, as it loads, whether the page has input events, and
+// linkedom's document says no, so typed text never reached onChange (#458).
+vi.hoisted(async () => {
+  const { parseHTML } = await import('linkedom')
+  const { window, document } = parseHTML('<!doctype html><html><body></body></html>')
+  Object.assign(document, { oninput: null })
+  Object.assign(globalThis, { window, document })
+})
+
 const state = vi.hoisted(() => ({ session: null as AuthSession | null, tier: null as string | null }))
 
 vi.mock('../../lib/auth', () => ({
@@ -14,6 +23,7 @@ vi.mock('../../lib/auth', () => ({
   signIn: vi.fn(),
   signOut: vi.fn(),
   signUp: vi.fn(),
+  waitForConfirmation: vi.fn(),
 }))
 
 vi.mock('../../lib/storage', () => ({
@@ -32,6 +42,7 @@ vi.mock('../../lib/storage', () => ({
 vi.mock('./UpgradePrompt', () => ({ default: () => null }))
 
 const { default: AccountPanel } = await import('./AccountPanel')
+const auth = await import('../../lib/auth')
 
 let container: HTMLElement
 let unmount: () => void
@@ -103,5 +114,61 @@ describe('AccountPanel own-key link', () => {
   it('shows signed out on the welcome tab', async () => {
     const el = await render({ initialView: 'signup', links: false })
     expect(keyLink(el)).toBeDefined()
+  })
+})
+
+function type(el: HTMLElement, selector: string, value: string) {
+  const input = el.querySelector(selector) as HTMLInputElement
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')!.set!.call(input, value)
+  input.dispatchEvent(new (window as unknown as typeof globalThis).Event('input', { bubbles: true }))
+}
+
+function button(el: HTMLElement, text: string) {
+  return [...el.querySelectorAll('button')].find((b) => b.textContent === text)
+}
+
+const confirmed: AuthSession = { access_token: 'new', refresh_token: 'r', expires_at: 0, user: { id: 'user-2', email: 'new@example.com' } }
+
+async function signUpPendingConfirmation() {
+  vi.mocked(auth.signUp).mockRejectedValueOnce(new auth.EmailConfirmationRequiredError('Check your email'))
+  const el = await render({ initialView: 'signup', links: false })
+  await act(async () => {
+    type(el, 'input[type=email]', 'new@example.com')
+    type(el, 'input[type=password]', 'secret1')
+  })
+  await act(async () => { button(el, 'Create Free Account')!.click() })
+  return el
+}
+
+describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
+  it('keeps the fields, offers Sign In, and signs in by itself once the link is clicked', async () => {
+    let confirm!: (s: AuthSession | null) => void
+    vi.mocked(auth.waitForConfirmation).mockReturnValueOnce(new Promise((r) => { confirm = r }))
+
+    const el = await signUpPendingConfirmation()
+
+    expect((el.querySelector('input[type=email]') as HTMLInputElement).value).toBe('new@example.com')
+    expect((el.querySelector('input[type=password]') as HTMLInputElement).value).toBe('secret1')
+    expect(button(el, 'Sign In')).toBeDefined()
+    expect(el.textContent).toContain('Check your email')
+    expect(auth.waitForConfirmation).toHaveBeenCalledWith('new@example.com', 'secret1', expect.anything())
+
+    await act(async () => { confirm(confirmed) })
+
+    expect(auth.completeSignIn).toHaveBeenCalledWith(confirmed)
+    expect(el.textContent).toContain('new@example.com')
+    expect(el.querySelector('input[type=password]')).toBeNull()
+  })
+
+  it('tries at once when the user comes back to the tab', async () => {
+    vi.mocked(auth.waitForConfirmation).mockReturnValueOnce(new Promise(() => {}))
+    const el = await signUpPendingConfirmation()
+    vi.mocked(auth.signIn).mockResolvedValueOnce(confirmed)
+
+    await act(async () => { document.dispatchEvent(new (window as unknown as typeof globalThis).Event('visibilitychange')) })
+
+    expect(auth.signIn).toHaveBeenCalledWith('new@example.com', 'secret1')
+    expect(auth.completeSignIn).toHaveBeenCalledWith(confirmed)
+    expect(el.querySelector('input[type=password]')).toBeNull()
   })
 })

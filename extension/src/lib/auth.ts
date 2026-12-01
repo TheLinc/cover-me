@@ -44,7 +44,7 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
 // productUpdates: the signup box (#114), sent as user metadata so the signup
 // trigger records it (migration 022). Unticked sends nothing.
 export async function signUp(email: string, password: string, productUpdates = false): Promise<AuthSession> {
-  const redirectTo = encodeURIComponent(`${WEB_URL}/auth`)
+  const redirectTo = encodeURIComponent(`${WEB_URL}/auth?from=extension`)
   const res = await fetch(`${SUPABASE_URL}/auth/v1/signup?redirect_to=${redirectTo}`, {
     method: 'POST',
     headers: authHeaders(),
@@ -57,9 +57,27 @@ export async function signUp(email: string, password: string, productUpdates = f
     )
   }
   if (!data.access_token) {
-    throw new EmailConfirmationRequiredError('Check your email to confirm your account, then sign in.')
+    throw new EmailConfirmationRequiredError("Check your email and click the link to confirm your account. You'll be signed in here once you do.")
   }
   return parseSession(data)
+}
+
+// Supabase refuses the sign-in until the address is confirmed, so after signUp
+// this signs in as soon as the link is clicked (#458). 15 s keeps one panel to
+// 20 of Supabase's 30 sign-ins per 5 minutes per IP (backend/supabase/config.toml).
+export async function waitForConfirmation(email: string, password: string, signal: AbortSignal): Promise<AuthSession | null> {
+  const end = Date.now() + 30 * 60_000
+  while (Date.now() < end && !signal.aborted) {
+    await new Promise<void>((resolve) => {
+      const done = () => { clearTimeout(timer); signal.removeEventListener('abort', done); resolve() }
+      const timer = setTimeout(done, 15_000)
+      signal.addEventListener('abort', done)
+    })
+    if (signal.aborted) return null
+    const sess = await signIn(email, password).catch(() => null)
+    if (sess) return sess
+  }
+  return null
 }
 
 // Closing the Google window rejects launchWebAuthFlow; callers treat this as
