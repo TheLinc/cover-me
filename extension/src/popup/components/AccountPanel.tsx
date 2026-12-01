@@ -3,7 +3,8 @@ import { completeSignIn, EmailConfirmationRequiredError, ensureValidSession, fet
 import type { GoogleSignInResponse } from '../../lib/auth'
 import { GOOGLE_SIGNIN, WEB_URL } from '../../lib/config'
 import { encryptApiKey } from '../../lib/crypto'
-import { clearSession, getCachedTier, getMode, getSettings, resolveMode, saveCachedTier, saveSettings, takeGoogleSignInError, watchGoogleSignInError, watchSession } from '../../lib/storage'
+import { clearPendingSignUp, clearSession, getCachedTier, getPendingSignUp, getMode, getSettings, resolveMode, saveCachedTier, savePendingSignUp, saveSettings, takeGoogleSignInError, watchGoogleSignInError, watchSession } from '../../lib/storage'
+import type { PendingSignUp } from '../../lib/storage'
 import type { AIProvider, AppMode, AuthSession } from '../../types'
 import GoogleIcon from './GoogleIcon'
 import { ArrowUpRightIcon, ClaudeIcon, OpenAIIcon } from './icons'
@@ -42,21 +43,30 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   const [googleBusy, setGoogleBusy] = useState(false)
   const [authError, setAuthError] = useState('')
   const [authNotice, setAuthNotice] = useState('')
-  // A sign-up waiting on its confirmation link, kept in memory only (#458).
-  const [pending, setPending] = useState<{ email: string; password: string } | null>(null)
+  const [pending, setPending] = useState<PendingSignUp | null>(null)
+  const confirmNotice = onWelcomeTab
+    ? 'Click the link in your email. This tab moves on once you do.'
+    : 'Click the link in your email to finish signing in.'
   const [avatarFailed, setAvatarFailed] = useState(false) // offline, or Google's link expired (#16)
   // The load, the sign-in handlers and the session watcher can all report the
   // same session; fetch the tier once per session (#16).
   const shownToken = useRef<string | null>(null)
 
   useEffect(() => {
-    Promise.all([getSettings(), ensureValidSession()]).then(async ([s, sess]) => {
+    Promise.all([getSettings(), ensureValidSession(), getPendingSignUp()]).then(async ([s, sess, waiting]) => {
       setMode(resolveMode(s))
       if (s) {
         setProvider(s.provider)
         if (s.apiKey) setApiKey(MASKED)
       }
       if (sess) signedIn(sess)
+      else if (waiting && waiting.until > Date.now()) {
+        setEmail(waiting.email)
+        setPassword(waiting.password)
+        setAuthView('signin')
+        setAuthNotice(confirmNotice)
+        setPending(waiting)
+      } else if (waiting) void clearPendingSignUp()
       setLoaded(true)
     })
     // A Google sign-in started from the popup fails after the popup closed (#16).
@@ -92,14 +102,15 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     const finish = (sess: AuthSession | null, notice = "Once you've clicked the link in your email, sign in.") => {
       if (done) return
       done = true
-      setPending(null)
+      stopWaiting()
       if (sess) void finishSignIn(sess).catch((err) => setAuthError(err instanceof Error ? err.message : 'Authentication failed'))
       else setAuthNotice(notice)
     }
     // An address that was already confirmed under another password never signs in (#458).
     const tryNow = () => { signIn(pending.email, pending.password).then(finish, (err) => { if (/invalid login credentials/i.test(String(err?.message))) finish(null, "Couldn't sign in with this password. If this email already had an account, sign in with that account's password.") }) }
+    tryNow()
     const poll = setInterval(tryNow, 15_000)
-    const giveUp = setTimeout(() => finish(null), 30 * 60_000)
+    const giveUp = setTimeout(() => finish(null), pending.until - Date.now())
     // Back from the email: try now rather than on the next tick (#458).
     const onVisible = () => { if (!document.hidden) tryNow() }
     document.addEventListener('visibilitychange', onVisible)
@@ -112,6 +123,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   }, [pending])
 
   async function switchMode(next: AppMode) {
+    stopWaiting()
     setMode(next)
     const existing = await getSettings()
     await saveSettings({ provider: existing?.provider ?? 'claude', apiKey: existing?.apiKey ?? '', mode: next })
@@ -142,9 +154,14 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     }
   }
 
+  function stopWaiting() {
+    setPending(null)
+    void clearPendingSignUp()
+  }
+
   function signedIn(sess: AuthSession) {
     setSession(sess)
-    setPending(null)
+    stopWaiting()
     setAuthError('') // an old failure would reappear on the form after sign-out (#16)
     if (shownToken.current === sess.access_token) return
     shownToken.current = sess.access_token
@@ -182,11 +199,12 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
       await finishSignIn(sess)
     } catch (err) {
       if (err instanceof EmailConfirmationRequiredError) {
-        // The popup closes when the user leaves for their email, which ends the wait (#458).
-        setAuthNotice(onWelcomeTab ? "Click the link in your email. This tab moves on once you do." : err.message)
+        setAuthNotice(confirmNotice)
         // Sign In, so a click before the link resends nothing (#458).
         setAuthView('signin')
-        setPending({ email, password })
+        const waiting = { email, password, until: Date.now() + 30 * 60_000 }
+        setPending(waiting)
+        void savePendingSignUp(waiting)
       } else {
         setAuthError(err instanceof Error ? err.message : 'Authentication failed')
       }
@@ -234,7 +252,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     setAuthError('')
     setAuthNotice('')
     setShowPassword(false)
-    setPending(null)
+    stopWaiting()
     if (v === 'signup') {
       setEmail('')
       setPassword('')

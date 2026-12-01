@@ -308,6 +308,24 @@ export async function snoozePageReadNotice(): Promise<void> {
   await chrome.storage.session.set({ pageReadNotNow: true })
 }
 
+// A sign-up waiting on its confirmation link. Session storage is held in memory,
+// gone when Chrome closes and out of content scripts' reach, so the password
+// never reaches disk (#458).
+export type PendingSignUp = { email: string; password: string; until: number }
+
+export async function getPendingSignUp(): Promise<PendingSignUp | null> {
+  const { pendingSignUp } = await chrome.storage.session.get('pendingSignUp')
+  return (pendingSignUp as PendingSignUp) ?? null
+}
+
+export async function savePendingSignUp(pending: PendingSignUp): Promise<void> {
+  await chrome.storage.session.set({ pendingSignUp: pending })
+}
+
+export async function clearPendingSignUp(): Promise<void> {
+  await chrome.storage.session.remove('pendingSignUp')
+}
+
 export async function getCachedTier(): Promise<string | null> {
   const { cachedTier } = await chrome.storage.local.get('cachedTier')
   return (cachedTier as string) ?? null
