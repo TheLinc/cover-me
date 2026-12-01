@@ -19,6 +19,7 @@ export default function Welcome() {
   const [ready, setReady] = useState<boolean | null>(null)
   const [hasResume, setHasResume] = useState(false)
   const [summary, setSummary] = useState('')
+  const [ownKey, setOwnKey] = useState(false)
   const [editing, setEditing] = useState(false)
   // A new key remounts the panel while step 1 is shut, so the next Change
   // shows what's saved rather than stale or half-typed input (#108).
@@ -32,6 +33,7 @@ export default function Welcome() {
       const state = setupState(settings, session, resume)
       setReady(state.ready)
       setHasResume(state.hasResume)
+      setOwnKey(resolveMode(settings) !== 'hosted')
       setSummary(resolveMode(settings) === 'hosted'
         ? `Signed in as ${session?.user.email ?? 'your account'}`
         : `Using your ${settings?.provider === 'openai' ? 'OpenAI' : 'Claude'} API key`)
@@ -79,7 +81,7 @@ export default function Welcome() {
       <p className="welcome-sub">Do these in order.</p>
 
       {ready !== null && <ol className="welcome-steps">
-        <Step n={1} state={accountState} title="Create a free account"
+        <Step n={1} state={accountState} title={ready && ownKey ? 'Add your own API key' : 'Create a free account'}
           action={ready ? { label: editing ? 'Done' : 'Change', ariaLabel: editing ? undefined : 'Change your account or API key', expanded: editing, onClick: () => { if (editing) setPanelKey((k) => k + 1); setEditing(!editing) } } : undefined}>
           <Reveal open={!!ready && !editing}><p className="welcome-summary">{summary}</p></Reveal>
           <Reveal open={!ready || editing}>
