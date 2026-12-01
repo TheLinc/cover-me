@@ -14,7 +14,6 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import type { ParsedResume, TailoredResume } from '../src/types'
 import { buildPrompt as buildLetterPrompt, CLOSE_PATTERNS, type LetterVariation } from '../src/lib/ai/index'
@@ -24,7 +23,7 @@ import { lintLetter, buildLintRetryMessage, letterLength } from '../src/lib/ai/l
 import { buildAnswerPrompt, finishAnswer } from '../src/lib/ai/answer'
 import { HAIKU_PARSE_FIELDS } from '../src/lib/ai/claude'
 import { CASES, type EvalCase } from './fixtures'
-import { buildApplicantPrompt, buildLetterClaimPrompt, buildManagerPrompt, loadPlainClaude, oursScore, parseHeadToHead, parseLetterClaims, stripMarkdown, summarizeLetters, type LetterJudging, type LetterSummary } from './letter-judges'
+import { buildApplicantPrompt, buildLetterClaimPrompt, compareHeadToHead, letterHash, buildManagerPrompt, loadPlainClaude, oursScore, parseHeadToHead, parseLetterClaims, stripMarkdown, summarizeLetters, type LetterJudging, type LetterSummary } from './letter-judges'
 import { ANSWER_CASES } from './answer-cases'
 import { checkAnswer, checkFixture, checkLetter, checkParse, checkTailored, type CheckResult } from './checks'
 import { buildResumeJudgePrompt, DIMENSIONS, FAIL_AT, parseJudgment, type Dimension, type ResumeJudgment } from './judge'
@@ -62,7 +61,6 @@ const ONLY_INDUSTRY = opt('industry')?.toLowerCase()
 const BASELINE_FILE = join(HERE, QUICK ? 'baseline.json' : 'baseline-full.json')
 
 const PLAIN_CLAUDE = loadPlainClaude()
-const OPPONENT = createHash('sha256').update(JSON.stringify(PLAIN_CLAUDE)).digest('hex').slice(0, 12)
 const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
 const HOOKS = ['Achievement-first', 'Bold specific claim']
 
@@ -343,7 +341,7 @@ async function liveLetters() {
 
   const judging = results.map((): LetterJudging => ({ manager: [], applicant: [], verdicts: [] }))
   if (JUDGE) {
-    // One pool keeps the process count at --concurrency; it catches parse errors too, so one bad reply can't end the run (#452).
+    // One pool keeps the process count at --concurrency (#452).
     const tasks: Array<{ what: string; result: CheckResult; run: () => Promise<void> }> = []
     results.forEach((r, k) => {
       if (!r.letter) return
@@ -409,7 +407,8 @@ async function liveLetters() {
     const table = ['| Industry | Case | Result | Manager win | Applicant win | Send / edit / rewrite | False / misleading / stretch | AI-likeness |', '|---|---|---|---|---|---|---|---|']
     for (const c of [...new Set(results.map((r) => r.c))]) {
       const ks = results.flatMap((r, k) => (r.c === c ? [k] : []))
-      summaries[c.id] = summarizeLetters(ks.map((k) => judging[k]))
+      const theirs = PLAIN_CLAUDE.letters[c.id]
+      summaries[c.id] = { ...summarizeLetters(ks.map((k) => judging[k])), opponent: theirs && letterHash(theirs) }
       const ok = ks.every((k) => results[k].result.failures.length === 0)
       const unchecked = ks.filter((k) => !judging[k].claims).length
       table.push(`| ${c.industry} | ${c.id} | ${ok ? 'pass' : '**FAIL**'} | ${row(summaries[c.id])}${unchecked ? ` (${unchecked} unchecked)` : ''} |`)
@@ -611,7 +610,6 @@ interface Baseline {
   connectionRate?: number
   letters?: Record<string, number>
   headToHead?: Record<string, LetterSummary>
-  opponent?: string
   answers?: Record<string, number>
   model?: string
   judge?: string
@@ -734,18 +732,9 @@ function baselineStep(letterScores: Record<string, number>, runs: TailorRun[], a
             if (was![id] - now[id] >= 2) result.warnings.push(`${id}: ${kind} score fell ${was![id]} → ${now[id]}`)
           }
         }
-        // About 26 head-to-heads per judge on the quick set, so a smaller drop is noise (#452).
-        const sameOpponent = !base.opponent || base.opponent === OPPONENT
-        if (!sameOpponent && Object.keys(headToHead).length) result.failures.push(`eval/${name}'s win rates were judged against other plain-Claude letters (${base.opponent}, now ${OPPONENT}); re-run with --update-baseline.`)
-        for (const judge of sameOpponent ? (['manager', 'applicant'] as const) : []) {
-          const shared = Object.keys(headToHead).filter((id) => headToHead[id][judge] !== undefined && base.headToHead?.[id]?.[judge] !== undefined)
-          if (!shared.length) continue
-          const before = mean(shared.map((id) => base.headToHead![id][judge]!))
-          const after = mean(shared.map((id) => headToHead[id][judge]!))
-          const line = `average ${judge} win rate against plain Claude fell ${before.toFixed(2)} → ${after.toFixed(2)}`
-          if (before - after >= 0.25) result.failures.push(line)
-          else if (before - after >= 0.15) result.warnings.push(line)
-        }
+        const h2h = compareHeadToHead(base.headToHead ?? {}, headToHead)
+        result.failures.push(...h2h.failures)
+        result.warnings.push(...h2h.warnings)
       }
       record('judge scores and skill connections vs baseline', result)
     }
@@ -758,7 +747,6 @@ function baselineStep(letterScores: Record<string, number>, runs: TailorRun[], a
       letters: { ...existing.letters, ...letterScores },
       answers: { ...existing.answers, ...answerScores },
       headToHead: { ...existing.headToHead, ...headToHead },
-      opponent: Object.keys(headToHead).length ? OPPONENT : existing.opponent,
       scores: { ...existing.scores, ...avgs },
     }, null, 2) + '\n')
     console.log(`\nBaseline updated: ${BASELINE_FILE}`)

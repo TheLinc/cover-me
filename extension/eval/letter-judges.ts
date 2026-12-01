@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { EvalCase } from './fixtures'
@@ -145,6 +146,7 @@ export interface LetterSummary {
   misleading: number
   stretch: number
   aiScore?: number
+  opponent?: string
 }
 
 const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 100) / 100 : undefined)
@@ -170,4 +172,27 @@ export interface PlainClaudeLetters { model: string; letters: Record<string, str
 
 export function loadPlainClaude(): PlainClaudeLetters {
   return JSON.parse(readFileSync(PLAIN_CLAUDE_FILE, 'utf8')) as PlainClaudeLetters
+}
+
+export const letterHash = (letter: string) => createHash('sha256').update(letter).digest('hex').slice(0, 12)
+
+export function compareHeadToHead(before: Record<string, LetterSummary>, now: Record<string, LetterSummary>): { failures: string[]; warnings: string[] } {
+  const out = { failures: [] as string[], warnings: [] as string[] }
+  const shared = Object.keys(now).filter((id) => before[id])
+  for (const id of shared.filter((x) => before[x].opponent !== now[x].opponent)) {
+    out.warnings.push(`${id}: stored plain-Claude letter changed since the baseline, so its win rates are left out`)
+  }
+  const same = shared.filter((id) => before[id].opponent === now[id].opponent)
+  for (const judge of ['manager', 'applicant'] as const) {
+    const ids = same.filter((id) => before[id][judge] !== undefined && now[id][judge] !== undefined)
+    if (!ids.length) continue
+    const was = ids.reduce((n, id) => n + before[id][judge]!, 0) / ids.length
+    const is = ids.reduce((n, id) => n + now[id][judge]!, 0) / ids.length
+    const drop = Math.round((was - is) * 100) / 100
+    const line = `average ${judge} win rate against plain Claude fell ${was.toFixed(2)} → ${is.toFixed(2)}`
+    // About 26 head-to-heads per judge on the quick set, so a smaller drop is noise (#452).
+    if (drop >= 0.25) out.failures.push(line)
+    else if (drop >= 0.15) out.warnings.push(line)
+  }
+  return out
 }

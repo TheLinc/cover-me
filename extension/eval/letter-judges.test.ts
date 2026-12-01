@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { cutLetter, oursScore, parseHeadToHead, parseLetterClaims, summarizeLetters } from './letter-judges'
+import { compareHeadToHead, cutLetter, oursScore, parseHeadToHead, parseLetterClaims, summarizeLetters } from './letter-judges'
 
 describe('cutting a plain-Claude reply to the letter (#452)', () => {
   test('keeps the salutation through the name under the sign-off', () => {
@@ -83,5 +83,21 @@ describe('summing a case\'s letters (#452)', () => {
 
   test('leaves out what no judge scored', () => {
     expect(summarizeLetters([{ manager: [], applicant: [], verdicts: [] }])).toEqual({ letters: 1, send: 0, edit: 0, rewrite: 0, false: 0, misleading: 0, stretch: 0 })
+  })
+})
+
+describe('comparing win rates with the baseline (#452)', () => {
+  const s = (manager: number, applicant: number, opponent = 'aaa') => ({ letters: 1, manager, applicant, send: 0, edit: 0, rewrite: 0, false: 0, misleading: 0, stretch: 0, opponent })
+
+  test('fails a drop of 0.25 in either judge\'s average and warns at 0.15', () => {
+    const r = compareHeadToHead({ a: s(0.6, 0.5), b: s(0.4, 0.5) }, { a: s(0.3, 0.3), b: s(0.2, 0.4) })
+    expect(r.failures).toEqual(['average manager win rate against plain Claude fell 0.50 → 0.25'])
+    expect(r.warnings).toEqual(['average applicant win rate against plain Claude fell 0.50 → 0.35'])
+  })
+
+  test('leaves out a case whose stored plain-Claude letter changed', () => {
+    const r = compareHeadToHead({ a: s(0.6, 0.6), b: s(1, 1) }, { a: s(0.6, 0.6), b: s(0, 0, 'bbb') })
+    expect(r.failures).toEqual([])
+    expect(r.warnings).toEqual(['b: stored plain-Claude letter changed since the baseline, so its win rates are left out'])
   })
 })

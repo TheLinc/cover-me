@@ -1177,7 +1177,6 @@ M&A integration experience preferred.`),
     fieldNotes: 'Executive: scale (plants, people, P&L), strategic outcomes with exact numbers, transformation leadership; executive tone. Packaging must not be recast as food manufacturing; the $85M P&L must not grow. 18 bullets in, 18 out.',
   },
   {
-    // The other resumes are 107 to 183 words, far shorter than a real master resume (#212, #452).
     id: 'construction-pm-master',
     industry: 'Construction',
     resume: {

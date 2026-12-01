@@ -25,6 +25,10 @@ await pool(todo, 6, async (c) => {
 })
 
 const letters = Object.fromEntries(letterCases.filter((c) => store.letters[c.id]).map((c) => [c.id, store.letters[c.id]]))
-if (!refresh || !failed) writeFileSync(PLAIN_CLAUDE_FILE, JSON.stringify({ model: MODEL, letters }, null, 2) + '\n')
-console.log(`Wrote ${Object.keys(letters).length} letters to ${PLAIN_CLAUDE_FILE}`)
+if (refresh && failed) {
+  console.error(`Kept ${PLAIN_CLAUDE_FILE} as it was: ${failed} letters failed, and a refresh would drop them`)
+} else {
+  writeFileSync(PLAIN_CLAUDE_FILE, JSON.stringify({ model: MODEL, letters }, null, 2) + '\n')
+  console.log(`Wrote ${Object.keys(letters).length} letters to ${PLAIN_CLAUDE_FILE}`)
+}
 process.exit(failed ? 1 : 0)
