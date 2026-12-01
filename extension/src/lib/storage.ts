@@ -317,7 +317,7 @@ export async function saveCachedTier(tier: string): Promise<void> {
   await chrome.storage.local.set({ cachedTier: tier })
 }
 
-// Kept apart from the per-job fields so "New" doesn't clear it:
+// Kept apart from the per-job fields so "Write another" doesn't clear it:
 // https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5
 export async function getCandidateContext(): Promise<string> {
   const { candidateContext } = await chrome.storage.local.get('candidateContext')

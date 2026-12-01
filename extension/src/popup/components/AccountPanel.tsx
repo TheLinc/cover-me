@@ -214,7 +214,7 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
       {!(mode === 'hosted' && session) && (
         <p className="hint hint-intro">
           {mode === 'hosted'
-            ? 'Free: 10 generations to start, then 5 a week. No API key needed.'
+            ? 'Free: 10 letters or resumes to start, then 5 a week.'
             : 'Claude or OpenAI, unlimited. Your key stays on this device.'}
         </p>
       )}

@@ -482,7 +482,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     })
   }, [tailoredEntryId])
 
-  // Its own storage key, so it survives New and applies to every later generation
+  // Its own storage key, so it survives "Write another" and applies to every later generation
   // (https://github.com/TheLinc/cover-me/commit/46f809a).
   useEffect(() => {
     if (!loaded.current) return
@@ -1201,7 +1201,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                       PDF
                     </button>
                     <button className="btn btn-ghost" onClick={bothDone ? resetAll : resetToNew}>
-                      New
+                      {bothDone ? 'Next job' : 'Write another'}
                     </button>
                   </div>
                   {/* Under the row, so "Copied!" stays in view on a long letter. (#266) */}
@@ -1272,7 +1272,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                       </button>
                     )}
                     <button className="btn btn-ghost" onClick={bothDone ? resetAll : resetTailor}>
-                      New
+                      {bothDone ? 'Next job' : 'Tailor another'}
                     </button>
                   </div>
                 </div>
