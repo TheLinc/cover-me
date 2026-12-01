@@ -77,6 +77,7 @@ async function letterDone(popup: Page) {
 }
 
 async function shot(popup: Page, name: string) {
+  await popup.waitForTimeout(500)
   await popup.evaluate(() => {
     for (const el of document.querySelectorAll<HTMLElement>('*')) {
       if (!el.closest('.letter-box') && el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY)) el.scrollTop = el.scrollHeight
@@ -95,6 +96,7 @@ const { ctx, popupUrl } = await launchExtension({ dist })
 await ctx.route('https://api.anthropic.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse(LETTER) }))
 const popup = await ctx.newPage()
 await popup.setViewportSize({ width: 380, height: 560 })
+await popup.emulateMedia({ reducedMotion: 'reduce' })
 await popup.goto(popupUrl)
 
 if (sessionFile) {
@@ -114,15 +116,23 @@ if (sessionFile) {
   } else {
     assert.match(await notice(popup).innerText(), /doesn't mention AWS or Kafka, which this posting asks for/)
 
-    await popup.getByRole('button', { name: 'Want a different version?' }).click()
-    await popup.getByLabel('What to change').fill('I hold an AWS certification and ran Kafka at Initech.')
+    await popup.getByRole('button', { name: 'Add "I have AWS." to the note below' }).click()
+    await popup.getByRole('button', { name: 'Add "I have Kafka." to the note below' }).click()
+    await popup.waitForTimeout(300)
+    await popup.keyboard.type('Ran event streams at Initech.')
+    assert.equal(await popup.getByLabel('What to change').inputValue(), 'I have AWS.\nI have Kafka. Ran event streams at Initech.')
+    assert.equal(await notice(popup).locator('.chip').count(), 0)
+    await shot(popup, '2-added-to-note')
+    await popup.reload()
+    await popup.getByLabel('What to change').waitFor()
+    assert.equal(await popup.getByLabel('What to change').inputValue(), 'I have AWS.\nI have Kafka. Ran event streams at Initech.')
+    await shot(popup, '2b-reopened-note-stays-open')
+
     await popup.getByRole('button', { name: 'Regenerate' }).click()
     await notice(popup).filter({ hasText: 'Your resume is short' }).waitFor({ timeout: 60_000 })
-    await shot(popup, '2-regenerated-with-note')
-
-    await popup.getByRole('button', { name: 'Edit your resume' }).click()
+    await shot(popup, '3-regenerated')
+    await popup.getByRole('button', { name: 'Replace your resume' }).click()
     await popup.getByRole('heading', { name: 'Resume' }).waitFor()
-    await shot(popup, '3-edit-your-resume-link')
   }
 
   await popup.evaluate((text) => chrome.storage.local.set({ resume: { text, filename: 'resume.pdf', updatedAt: new Date().toISOString() } }), FULL)
