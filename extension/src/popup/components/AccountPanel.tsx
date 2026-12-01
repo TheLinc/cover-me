@@ -183,7 +183,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     } catch (err) {
       if (err instanceof EmailConfirmationRequiredError) {
         // The popup closes when the user leaves for their email, which ends the wait (#458).
-        setAuthNotice(onWelcomeTab ? "Check your email and click the link to confirm your account. This tab moves on by itself once you do." : err.message)
+        setAuthNotice(onWelcomeTab ? "Click the link in your email. This tab moves on once you do." : err.message)
         // Sign In, so a click before the link resends nothing (#458).
         setAuthView('signin')
         setPending({ email, password })

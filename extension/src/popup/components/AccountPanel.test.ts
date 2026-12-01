@@ -158,7 +158,7 @@ describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
     expect((el.querySelector('input[type=email]') as HTMLInputElement).value).toBe('new@example.com')
     expect((el.querySelector('input[type=password]') as HTMLInputElement).value).toBe('secret1')
     expect(button(el, 'Sign In')).toBeDefined()
-    expect(el.textContent).toContain('This tab moves on by itself once you do.')
+    expect(el.textContent).toContain('Click the link in your email. This tab moves on once you do.')
 
     await tick(15_000)
     expect(auth.signIn).toHaveBeenCalledTimes(1)
@@ -209,7 +209,7 @@ describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
     await act(async () => { button(el, 'Create Free Account')!.click() })
 
     expect(el.textContent).toContain('Check your email to confirm your account, then sign in.')
-    expect(el.textContent).not.toContain('by itself')
+    expect(el.textContent).not.toContain('This tab moves on')
     expect(button(el, 'Sign In')).toBeDefined()
   })
 

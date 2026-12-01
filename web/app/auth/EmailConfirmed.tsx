@@ -14,7 +14,7 @@ export function EmailConfirmed({ accountEmail, next, fromExtension }: { accountE
       </h2>
       <p className="text-[13.5px] text-muted-foreground leading-[1.6] mb-7">
         Your account is active.{fromExtension
-          ? <> <strong className="text-foreground">Go back to the Cover Me tab to continue. Started from the Cover Me button in Chrome's toolbar? Click it and sign in.</strong></>
+          ? <> <strong className="text-foreground">Go back to the Cover Me tab.</strong></>
           : accountEmail && <> You&apos;re signed in as <strong className="text-foreground">{accountEmail}</strong>.</>}
       </p>
       <Button onClick={() => { window.location.href = next ?? "/dashboard"; }} size="lg" variant={fromExtension ? "outline" : "default"} className="w-full">

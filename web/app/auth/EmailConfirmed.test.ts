@@ -9,7 +9,7 @@ const buttons = (html: string) => [...html.matchAll(/<button[^>]*>(.*?)<\/button
 describe('EmailConfirmed', () => {
   it('sends someone who signed up in the extension back to it (#458)', () => {
     const html = renderToStaticMarkup(h(EmailConfirmed, { accountEmail: 'a@b.co', next: null, fromExtension: true }))
-    expect(text(html)).toContain('Go back to the Cover Me tab to continue.')
+    expect(text(html)).toContain('Go back to the Cover Me tab.')
     expect(buttons(html)).toEqual(['Go to dashboard'])
   })
 
