@@ -67,11 +67,14 @@ function useFocusWhenOpened<T extends HTMLElement>(open: boolean) {
     if (!el) return
     el.focus({ preventScroll: true })
     // Scrolled once it has grown, or it stops at its closed height, under the sticky actions (#342).
-    const t = setTimeout(() => el.parentElement?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 240)
+    const t = setTimeout(() => scrollToComposer(el), 240)
     return () => clearTimeout(t)
   }, [open])
   return ref
 }
+
+const scrollToComposer = (el: HTMLElement) =>
+  el.parentElement?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 
 // The account server cuts this plus a result-screen note at 10,000 characters (MAX_SUPPLEMENTAL),
 // so a long paste stops here instead of losing its end there (#342).
@@ -615,13 +618,14 @@ export default function GeneratePage({ onNavigate }: Props) {
 
   function addToLetterNote(line: string) {
     setLetterSupplemental((cur) => (cur.trim() ? `${cur.trimEnd()}\n${line} ` : `${line} `))
+    const wasOpen = regenerateExpanded
     setRegenerateExpanded(true)
     setTimeout(() => {
       const el = letterNoteRef.current
       if (!el) return
       el.focus({ preventScroll: true })
       el.setSelectionRange(el.value.length, el.value.length)
-      el.parentElement?.scrollIntoView({ block: 'nearest' })
+      if (wasOpen) scrollToComposer(el)
     })
   }
 
@@ -1178,15 +1182,15 @@ export default function GeneratePage({ onNavigate }: Props) {
                       >
                         <polyline points="6 9 12 15 18 9" />
                       </svg>
-                      Want a different version?
+                      Anything to add?
                     </button>
                     <Reveal shown={regenerateExpanded}>
                       <div className="composer">
                         <textarea
                           ref={letterNoteRef}
                           className="composer-input"
-                          aria-label="What to change"
-                          placeholder={'What to change? (optional)\ne.g. "Referred by Jane Chen" · "emphasize leadership" · "Open to relocating"'}
+                          aria-label="Anything to add"
+                          placeholder={'Experience your resume leaves out, or what to change (optional)\ne.g. "Referred by Jane Chen" · "emphasize leadership" · "Open to relocating"'}
                           value={letterSupplemental}
                           onChange={e => setLetterSupplemental(e.target.value)}
                         />
