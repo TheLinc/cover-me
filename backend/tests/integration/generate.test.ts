@@ -33,8 +33,9 @@ describe('generate', () => {
     user = await createUser()
     await uploadResume(user)
 
-    const res = await callFunction('generate', { token: user.token, body: { job: JOB, supplemental: 'I run Kafka at home.' } })
-    expect(await res.json()).toMatchObject({ thinResume: true, gaps: ['TypeScript', 'Postgres'] })
+    const job = { ...JOB, description: `${JOB.description} You will run our deploys on AWS and our queues on Kafka.` }
+    const res = await callFunction('generate', { token: user.token, body: { job, supplemental: 'I ran Kafka at Initech.' } })
+    expect(await res.json()).toMatchObject({ thinResume: true, gaps: ['AWS'] })
   })
 
   // Every account's generation is tracked on the board; the letter itself
