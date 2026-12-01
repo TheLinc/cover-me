@@ -11,7 +11,7 @@ const SKIP = [/^I{2,3}$/, /^(B2B|B2C|SaaS|PTO|EOE|EEO)$/, /^\d[\d,.]*[KMB]?\+?$/
 
 const initials = (title: string) => {
   const first = title.split(/[^A-Za-z]+/).filter(Boolean).map((w) => w[0].toLowerCase())
-  return first.flatMap((_, i) => first.slice(i + 1).map((_, j) => first.slice(i, i + j + 2).join('')))
+  return first.flatMap((_, i) => first.slice(i + 1, i + 5).map((_, j) => first.slice(i, i + j + 2).join('')))
 }
 
 // jobOnlyTerms splits a name into words ("Six", "Sigma"); rejoin neighbours the
