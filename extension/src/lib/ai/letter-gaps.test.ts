@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { parseHTML } from 'linkedom'
 import { describe, expect, test } from 'vitest'
+import { FIXTURE_CASES, fixtureUrl } from '../../content/scrapers/fixtures/cases.ts'
+import { scrapeHtml } from '../../content/scrapers/page.ts'
 import { letterGaps } from './letter-gaps'
 
 const nurseJob = {
@@ -49,6 +54,32 @@ describe('letterGaps', () => {
   test('skips title initials, benefits and shift times', () => {
     const job = { title: 'Senior .NET Developer, Registered Nurse Liaison', company: 'Mercy', description: 'As our RN liaison you will keep our NET services up.\nWe offer PTO and a 401k. Mercy is an EOE and EEO employer.\nWork 3rd shift, 7pm-7am, using Kubernetes.' }
     expect(letterGaps(fullResume, job).gaps).toEqual(['Kubernetes'])
+  })
+
+  test('keeps list items on separate lines apart and acronyms side by side apart', () => {
+    const job = { title: 'Nurse', company: 'Mercy', description: 'Certifications required:\nTNCC\nCCRN\nYou chart in Cerner.\nCertifications: BLS PALS' }
+    expect(letterGaps(fullResume, job).gaps).toEqual(['TNCC', 'CCRN', 'PALS'])
+  })
+
+  test('keeps a product name that starts with a place word', () => {
+    const job = { title: 'SRE', company: 'Acme', description: 'You will monitor services with New Relic in West Texas.' }
+    expect(letterGaps(fullResume, job).gaps).toEqual(['New Relic'])
+  })
+
+  test('skips boilerplate, perks, pay and provinces', () => {
+    const job = {
+      title: 'Analyst',
+      company: 'Acme',
+      description: 'BENEFITS\nPay is 3,850 USD or 4,300 CAD with an RRSP match and WFH Fridays.\nShifts run 30a-1900p in Ontario. Submit your Resume online.\nAcme is an Equal Opportunity Employer and welcomes every Veteran.\nYou know Tableau.',
+    }
+    expect(letterGaps(fullResume, job).gaps).toEqual(['Tableau'])
+  })
+
+  test.each(FIXTURE_CASES)('names no boilerplate on the saved $board posting', ({ board }) => {
+    const html = readFileSync(join(__dirname, '../../content/scrapers/fixtures', `${board}.html`), 'utf8')
+    const job = scrapeHtml(parseHTML, fixtureUrl(html), html)
+    const noise = ['USD', 'GBP', 'CAD', 'BENEFITS', '30a-1900p', 'Resume', 'WFH', 'Privacy Notice', 'We', 'Equal Opportunity Employer', 'Veteran']
+    for (const gap of letterGaps(fullResume, job).gaps) expect(noise).not.toContain(gap)
   })
 
   test('names at most three items', () => {
