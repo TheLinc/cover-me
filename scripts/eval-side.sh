@@ -21,6 +21,8 @@ while IFS= read -r f; do
     extension/src/lib/ai/index.ts | extension/src/lib/ai/letter-lint* | \
     backend/supabase/functions/generate/* | backend/supabase/functions/_shared/letter-lint.ts)
       letters=true; letter_files=true ;;
+    extension/eval/letter-judges* | extension/eval/plain-claude*)
+      letters=true ;;
     extension/src/lib/ai/resume-* | extension/src/lib/ai/ats-score* | extension/src/lib/ai/tailor-progress* | \
     extension/src/lib/ai/parse-delta* | backend/supabase/functions/tailor/* | \
     backend/supabase/functions/_shared/resume-parse.ts | backend/supabase/functions/_shared/resume-grounding.ts | \

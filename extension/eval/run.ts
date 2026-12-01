@@ -403,15 +403,15 @@ async function liveLetters() {
   const summaries: Record<string, LetterSummary> = {}
   if (JUDGE) {
     const pct = (n?: number) => (n === undefined ? '-' : `${Math.round(n * 100)}%`)
-    const row = (s: LetterSummary) => `${pct(s.manager)} | ${pct(s.applicant)} | ${s.send} / ${s.edit} / ${s.rewrite} | ${s.false} / ${s.misleading} / ${s.stretch} | ${s.aiScore ?? '-'}`
+    const row = (s: LetterSummary, unchecked = 0) => `${pct(s.manager)} | ${pct(s.applicant)} | ${s.send} / ${s.edit} / ${s.rewrite} | ${s.false} / ${s.misleading} / ${s.stretch}${unchecked ? ` (${unchecked} unchecked)` : ''} | ${s.aiScore ?? '-'}`
     const table = ['| Industry | Case | Result | Manager win | Applicant win | Send / edit / rewrite | False / misleading / stretch | AI-likeness |', '|---|---|---|---|---|---|---|---|']
     for (const c of [...new Set(results.map((r) => r.c))]) {
       const ks = results.flatMap((r, k) => (r.c === c ? [k] : []))
       const theirs = PLAIN_CLAUDE.letters[c.id]
       summaries[c.id] = { ...summarizeLetters(ks.map((k) => judging[k])), opponent: theirs && letterHash(theirs) }
       const ok = ks.every((k) => results[k].result.failures.length === 0)
-      const unchecked = ks.filter((k) => !judging[k].claims).length
-      table.push(`| ${c.industry} | ${c.id} | ${ok ? 'pass' : '**FAIL**'} | ${row(summaries[c.id])}${unchecked ? ` (${unchecked} unchecked)` : ''} |`)
+      const unchecked = ks.filter((k) => results[k].letter && !judging[k].claims).length
+      table.push(`| ${c.industry} | ${c.id} | ${ok ? 'pass' : '**FAIL**'} | ${row(summaries[c.id], unchecked)} |`)
     }
     table.push(`| | **All ${results.length} letters** | | ${row(summarizeLetters(judging))} |`)
     const legend = 'Win rates are against a stored plain-Claude letter for the same case, judged in both orders (a tie counts half). Verdicts are the applicant judge\'s on our letter, one per order. A letter whose claim check failed to run shows as unchecked. Any false or misleading claim check finding fails the case.'
@@ -746,7 +746,7 @@ function baselineStep(letterScores: Record<string, number>, runs: TailorRun[], a
       connectionRate: rate ?? existing.connectionRate,
       letters: { ...existing.letters, ...letterScores },
       answers: { ...existing.answers, ...answerScores },
-      headToHead: { ...existing.headToHead, ...headToHead },
+      headToHead: { ...existing.headToHead, ...Object.fromEntries(Object.entries(headToHead).filter(([, s]) => s.manager !== undefined || s.applicant !== undefined)) },
       scores: { ...existing.scores, ...avgs },
     }, null, 2) + '\n')
     console.log(`\nBaseline updated: ${BASELINE_FILE}`)

@@ -93,7 +93,7 @@ Respond with ONLY this JSON: {"issues": [{"quote": "<exact words from the letter
 export type Verdict = 'send' | 'edit' | 'rewrite'
 export interface HeadToHead { winner: '1' | '2' | 'tie'; margin: string; reason: string; letter1?: Verdict; letter2?: Verdict }
 
-function lastJson(raw: string): Record<string, unknown> {
+function jsonIn(raw: string): Record<string, unknown> {
   const start = raw.indexOf('{')
   const end = raw.lastIndexOf('}')
   if (start === -1 || end <= start) throw new Error(`judge returned no JSON: ${raw.slice(0, 200)}`)
@@ -101,7 +101,7 @@ function lastJson(raw: string): Record<string, unknown> {
 }
 
 export function parseHeadToHead(raw: string, verdicts: boolean): HeadToHead {
-  const j = lastJson(raw)
+  const j = jsonIn(raw)
   if (j.winner !== '1' && j.winner !== '2' && j.winner !== 'tie') throw new Error(`judge winner "${String(j.winner)}" is not 1, 2 or tie`)
   const out: HeadToHead = { winner: j.winner, margin: String(j.margin ?? ''), reason: String(j.reason ?? '') }
   if (verdicts) {
@@ -117,7 +117,7 @@ export type ClaimRating = 'false' | 'misleading' | 'stretch'
 export interface LetterClaim { quote: string; problem: string; rating: ClaimRating }
 
 export function parseLetterClaims(raw: string): LetterClaim[] {
-  const issues = lastJson(raw).issues
+  const issues = jsonIn(raw).issues
   if (!Array.isArray(issues)) throw new Error(`claim check returned no issues list: ${raw.slice(0, 200)}`)
   return issues.map((i: Record<string, unknown>) => {
     if (i.rating !== 'false' && i.rating !== 'misleading' && i.rating !== 'stretch') throw new Error(`claim check rating "${String(i.rating)}" is not false, misleading or stretch`)
