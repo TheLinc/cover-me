@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { uploadResumeToBackend } from '../../lib/auth'
+import { WEB_URL } from '../../lib/config'
 import { DESIGN_CHECK_STALE_MS, DESIGN_UPLOAD_MAX, usesDesign } from '../../lib/design'
 import { designUsable } from '../../lib/pdf/docx-design'
 import { MAX_RESUME_CHARS } from '../../lib/ai/resume-parse'
 import { needsUploadNote } from '../../lib/reread'
 import { downloadStoredFile, saveUpload, storedFile } from '../../lib/resume-file'
 import { parseResume } from '../../lib/resume-parser'
-import { getCachedTier, getMode, getResume, getSession, saveResume, watchResume } from '../../lib/storage'
-import type { DesignCheck, ParsedResume, ResumeData } from '../../types'
+import { getCachedTier, getMode, getResume, getSession, getTailoredHistory, saveResume, watchResume } from '../../lib/storage'
+import type { AppMode, DesignCheck, ParsedResume, ResumeData } from '../../types'
 import { DownloadIcon, FileTypeIcon, RegenerateIcon } from '../components/icons'
 import { Reveal, TemplateSetting } from '../components/TemplatePicker'
 
@@ -24,6 +25,9 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   const inputRef = useRef<HTMLInputElement>(null)
   // Signed in to the account: a copy added while signed out isn't in it yet (#16).
   const [accountMode, setAccountMode] = useState(false)
+  const [mode, setMode] = useState<AppMode | null>(null)
+  // A layout and template choice means little before the first tailored resume (#460).
+  const [tailoredOnce, setTailoredOnce] = useState(false)
   const [pro, setPro] = useState(false)
   const [noteSeen, setNoteSeen] = useState(true)
 
@@ -32,9 +36,11 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
       setResume(r)
       setParsed(r?.parsed ?? null)
       // A sign-in's sync rewrites the resume, so this also catches a sign-in (#16).
-      Promise.all([getMode(), getSession(), getCachedTier()]).then(([m, s, t]) => {
+      Promise.all([getMode(), getSession(), getCachedTier(), getTailoredHistory()]).then(([m, s, t, tailored]) => {
+        setMode(m)
         setAccountMode(m === 'hosted' && !!s)
         setPro(t === 'hosted_pro')
+        setTailoredOnce(tailored.length > 0)
       })
     }
     getResume().then(show)
@@ -171,6 +177,15 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
           <p className="upload-title">Upload your resume</p>
           <button type="button" className="btn btn-primary btn-sm upload-choose">Choose a file</button>
           <p className="upload-hint">PDF, Word or text. A Word file (.docx) lets tailored resumes keep your own design. From Google Docs, use File, Download, Microsoft Word.</p>
+          {/* Each wording matches the privacy policy's section for that mode (web/app/privacy/page.tsx) (#460). */}
+          {mode && <p className="upload-hint upload-privacy">
+            {accountMode
+              ? 'Stored encrypted in your account and used to write your letters and resumes.'
+              : mode === 'byok'
+                ? 'Stays on this device and goes only to the AI company whose key you use.'
+                : 'Stays on this device.'}{' '}
+            <a className="text-link" href={`${WEB_URL}/privacy`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Privacy policy</a>
+          </p>}
         </div>
       )}
 
@@ -215,7 +230,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
               </button>
             </div>
           </div>
-          <LayoutChoice
+          {tailoredOnce && <LayoutChoice
             design={resume.design}
             wordUpload={wordUpload}
             yours={usesDesign(resume)}
@@ -223,7 +238,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
             onRetry={() => resume.design && checkDesign(resume.design.hash)}
             onUpload={() => inputRef.current?.click()}
             dashboardFallback={accountMode && pro && !!resume.design && resume.design.size > DESIGN_UPLOAD_MAX}
-          />
+          />}
         </>
       )}
 
