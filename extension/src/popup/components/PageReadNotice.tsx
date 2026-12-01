@@ -40,7 +40,7 @@ export default function PageReadNotice() {
       {expanded && (
         <div id="page-read-ask-details" className="page-read-ask-details">
           <p>
-            When you click Generate or Tailor, the page and its URL go to Cover Me's server, which pulls out the job
+            When you click Generate or Tailor, or ask for an answer, the page and its URL go to Cover Me's server, which pulls out the job
             title, company and description, then deletes the page. Most scripts, form fields and images are removed
             first. The rest is sent, even parts not on screen, and can include your name. This is the same whether you
             use a Cover Me account or your own API key.
