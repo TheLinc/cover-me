@@ -35,7 +35,7 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
   const data = await res.json() as Record<string, unknown>
   if (!res.ok) {
     throw new Error(
-      (data.error_description as string) ?? (data.message as string) ?? 'Sign in failed',
+      (data.error_description as string) ?? (data.message as string) ?? (data.msg as string) ?? 'Sign in failed',
     )
   }
   return parseSession(data)
@@ -53,7 +53,7 @@ export async function signUp(email: string, password: string, productUpdates = f
   const data = await res.json() as Record<string, unknown>
   if (!res.ok) {
     throw new Error(
-      (data.error_description as string) ?? (data.message as string) ?? 'Sign up failed',
+      (data.error_description as string) ?? (data.message as string) ?? (data.msg as string) ?? 'Sign up failed',
     )
   }
   if (!data.access_token) {
