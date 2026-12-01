@@ -1183,6 +1183,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                         <polyline points="6 9 12 15 18 9" />
                       </svg>
                       Anything to add?
+                      {!regenerateExpanded && letterSupplemental.trim() && <><span className="context-preview">“{letterSupplemental.trim().split('\n')[0]}”</span><span className="context-edit">Edit</span></>}
                     </button>
                     <Reveal shown={regenerateExpanded}>
                       <div className="composer">
