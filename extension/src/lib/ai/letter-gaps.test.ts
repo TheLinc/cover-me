@@ -36,6 +36,21 @@ describe('letterGaps', () => {
     expect(letterGaps(fullResume, job).gaps).toEqual(['Tableau'])
   })
 
+  test('keeps IV but skips a level or phase numeral', () => {
+    const job = { title: 'LPN', company: 'Mercy', description: 'Our level II trauma center opened phase III last year.\nYou hold an IV certification.' }
+    expect(letterGaps(fullResume, job).gaps).toEqual(['IV'])
+  })
+
+  test('skips words an all-caps heading or a shouted line puts in capitals', () => {
+    const job = { title: 'Nurse', company: 'Mercy', description: 'MINIMUM QUALIFICATIONS\n- Current CCRN\nApply online. NO PHONE CALLS OR AGENCIES PLEASE.' }
+    expect(letterGaps(fullResume, job).gaps).toEqual(['CCRN'])
+  })
+
+  test('skips title initials, benefits and shift times', () => {
+    const job = { title: 'Senior .NET Developer, Registered Nurse Liaison', company: 'Mercy', description: 'As our RN liaison you will keep our NET services up.\nWe offer PTO and a 401k. Mercy is an EOE and EEO employer.\nWork 3rd shift, 7pm-7am, using Kubernetes.' }
+    expect(letterGaps(fullResume, job).gaps).toEqual(['Kubernetes'])
+  })
+
   test('names at most three items', () => {
     const job = { title: 'Engineer', company: 'Acme', description: 'You know AWS, GCP, Terraform, Docker and Kubernetes.' }
     expect(letterGaps(fullResume, job).gaps).toHaveLength(3)
