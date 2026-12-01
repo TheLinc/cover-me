@@ -1,0 +1,4 @@
+### letter: nurse-missing-certs (Bold specific claim, I'd welcome an interview for the [short name of the role]. close, "Best regards,") — PASS
+- warn: judge score: 3/5 — flags: Opens with a metric-first claim ('zero medication errors, verified through quarterly pharmacy audits') that reads like a résumé bullet turned into a hook | Credentials listed in one 
+- warn: letter contains "ICU" — verify it describes the employer, not the candidate
+

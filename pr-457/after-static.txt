@@ -1,0 +1,5 @@
+  [PASS] prompt invariants: construction-pm-master — 0 failures, 0 warnings
+  [PASS] prompt invariants: hotel-front-office-master — 0 failures, 0 warnings
+  [PASS] stored plain-Claude letters (claude-sonnet-5-5) — 0 failures, 0 warnings
+RESULT: all checks passed
+ASSERT OK (after)
