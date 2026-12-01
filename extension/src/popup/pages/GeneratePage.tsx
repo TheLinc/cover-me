@@ -13,6 +13,7 @@ import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateCont
 import { tailorSummary } from '../../lib/tailor-options'
 import DownloadMenu from '../components/DownloadMenu'
 import GapChips from '../components/GapChips'
+import LetterGapNotice from '../components/LetterGapNotice'
 import { ChevronIcon, EditIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
 import PostingCard, { PostingMain } from '../components/PostingCard'
@@ -222,6 +223,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   const [state, setState] = useState<State>('idle')
   const [inputMode, setInputMode] = useState<InputMode>('auto')
   const [letter, setLetter] = useState('')
+  const [letterGaps, setLetterGaps] = useState<Pick<CoverJob, 'thinResume' | 'gaps'>>({})
   const [job, setJob] = useState<JobData | null>(null)
   const [createdAt, setCreatedAt] = useState('')
   const [error, setError] = useState('')
@@ -323,6 +325,7 @@ export default function GeneratePage({ onNavigate }: Props) {
         tailorDismissedId.current = (s.tailorDismissedId as string) ?? null
         if (s.state === 'done' && s.letter && s.job && s.createdAt) {
           setLetter(s.letter as string)
+          setLetterGaps({ thinResume: s.thinResume as boolean | undefined, gaps: s.gaps as string[] | undefined })
           setJob(s.job as JobData)
           setCreatedAt(s.createdAt as string)
           setLetterSupplemental((s.letterSupplemental as string) ?? '')
@@ -351,6 +354,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           setState('error')
         } else if (cj.status === 'done' && !restoredCoverDone) {
           setLetter(cj.letter ?? '')
+          setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps })
           setJob(cj.job)
           setCreatedAt(cj.createdAt ?? new Date().toISOString())
           setLetterSupplemental((s?.letterSupplemental as string) ?? '')
@@ -410,6 +414,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           } else if (cj.status === 'done') {
             void swapScreen(() => {
               setLetter(cj.letter ?? '')
+              setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps })
               setJob(cj.job)
               setCreatedAt(cj.createdAt ?? new Date().toISOString())
               setState('done')
@@ -458,7 +463,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     if (tailorState === 'loading') return
     chrome.storage.local.set({
       generatePage: {
-        state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, job, createdAt,
+        state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, ...letterGaps, job, createdAt,
         compact, trim, includeSummary,
         tailorState: tailorState === 'done' ? 'done' : 'idle',
         tailoredResume: tailorState === 'done' ? tailoredResume : null,
@@ -471,7 +476,7 @@ export default function GeneratePage({ onNavigate }: Props) {
         tailorDismissedId: tailorDismissedId.current,
       },
     })
-  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, job, createdAt, compact, trim, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab])
+  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, letterGaps, job, createdAt, compact, trim, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab])
 
   // History holds what the editor tab saved since this page did: an edit (#118) or a template (#119).
   useEffect(() => {
@@ -769,6 +774,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     setInputMode('auto')
     setScrapeFailure(null)
     setLetter('')
+    setLetterGaps({})
     setJob(null)
     setCreatedAt('')
     setManualTitle('')
@@ -786,6 +792,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     setInputMode('auto')
     setScrapeFailure(null)
     setLetter('')
+    setLetterGaps({})
     setJob(null)
     setCreatedAt('')
     setManualTitle('')
@@ -1138,6 +1145,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                       <p className="letter-text">{letter}</p>
                     )}
                   </div>
+                  <LetterGapNotice gaps={letterGaps.gaps ?? []} thinResume={!!letterGaps.thinResume} onOpenResume={() => onNavigate('resume')} />
                   <div className="regen-expander">
                     <button
                       className="regen-toggle"

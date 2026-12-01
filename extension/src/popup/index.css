@@ -510,6 +510,8 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 }
 
 .letter-box::-webkit-scrollbar { width: 3px; }
+.letter-gap-notice { margin: 0; font-size: 12px; line-height: 1.55; color: var(--text-2); }
+.letter-gap-notice .upload-link { margin: 0; }
 .letter-box::-webkit-scrollbar-thumb { background: var(--border); }
 
 .letter-text {
