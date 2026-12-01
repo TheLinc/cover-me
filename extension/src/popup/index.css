@@ -339,6 +339,7 @@ html, body {
 .page-read-notice-actions .btn { flex: 1; width: auto; }
 .page-read-ask { font-size: 12px; color: var(--text-2); }
 .page-read-ask-title { color: var(--text); }
+.page-read-ask-sub { margin-top: 2px; }
 .page-read-ask-actions { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
 .page-read-ask-actions .btn { width: auto; }
 .page-read-ask-details p { margin-top: 6px; }

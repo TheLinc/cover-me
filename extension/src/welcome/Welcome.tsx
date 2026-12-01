@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getResume, getSession, getSettings, resolveMode, setupState, watchSetup } from '../lib/storage'
 import AccountPanel from '../popup/components/AccountPanel'
+import PageReadNotice from '../popup/components/PageReadNotice'
 import { PinIcon, PuzzleIcon } from '../popup/components/icons'
 import ResumePage from '../popup/pages/ResumePage'
 import logoIcon from '../public/icon/48.png'
@@ -105,6 +106,7 @@ export default function Welcome() {
               LinkedIn and Indeed: the other sites are each company's own hiring
               system, with no job search to link to (#108). */}
           <Reveal open={postingState === 'current'}>
+            <div className="welcome-page-read"><PageReadNotice prominent /></div>
             <div className="welcome-links">
               {JOB_SITES.map(({ name, url, icon }) => (
                 <a key={name} className="btn btn-secondary" href={url} target="_blank" rel="noreferrer">

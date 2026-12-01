@@ -34,10 +34,10 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-async function render() {
+async function render(props: { prominent?: boolean } = {}) {
   const root = createRoot(container)
   unmount = () => root.unmount()
-  await act(async () => { root.render(createElement(PageReadNotice)) })
+  await act(async () => { root.render(createElement(PageReadNotice, props)) })
   return container
 }
 
@@ -48,9 +48,10 @@ async function click(el: HTMLElement | undefined) {
 }
 
 describe('PageReadNotice', () => {
-  it('asks in one line, with the disclosure behind Details', async () => {
+  it('asks one question with a reassurance, the disclosure behind Details', async () => {
     const el = await render()
     expect(el.querySelector('.page-read-ask-title')?.textContent).toBe('Allow Cover Me to read job pages on its server for more accurate job details?')
+    expect(el.querySelector('.page-read-ask-sub')?.textContent).toBe('Pages are deleted right after reading and never linked to your account.')
     expect(button(el, 'Allow')).toBeDefined()
     expect(button(el, 'Not now')).toBeDefined()
     expect(el.textContent).not.toContain('your name')
@@ -81,6 +82,19 @@ describe('PageReadNotice', () => {
     expect(snoozePageReadNotice).toHaveBeenCalled()
     expect(setPageReadChoice).not.toHaveBeenCalled()
     expect(el.querySelector('.page-read-ask')).toBeNull()
+  })
+
+  it('says where to change an Allow on the welcome tab', async () => {
+    const el = await render({ prominent: true })
+    await click(button(el, 'Allow'))
+    expect(el.querySelector('.page-read-ask')).toBeNull()
+    expect(el.querySelector('[role="status"]')?.textContent).toBe('Allowed. You can turn this off in Settings.')
+  })
+
+  it('says it will ask again after Not now on the welcome tab', async () => {
+    const el = await render({ prominent: true })
+    await click(button(el, 'Not now'))
+    expect(el.querySelector('[role="status"]')?.textContent).toBe('Cover Me will ask again later. You can also turn this on in Settings.')
   })
 
   it('stays hidden once the user has chosen or snoozed', async () => {
