@@ -263,6 +263,8 @@ export default function GeneratePage({ onNavigate }: Props) {
 
   const [contextExpanded, setContextExpanded] = useState(false)
   const [letterEditing, setLetterEditing] = useState(false)
+  // Edits here stay on this page; History keeps the letter as written (#460).
+  const [letterEdited, setLetterEdited] = useState(false)
   const [regenerateExpanded, setRegenerateExpanded] = useState(false)
   // The preview shows the card's job at once, but the steps wait for the page's real read (#342).
   const [reading, setReading] = useState(false)
@@ -323,6 +325,7 @@ export default function GeneratePage({ onNavigate }: Props) {
         tailorDismissedId.current = (s.tailorDismissedId as string) ?? null
         if (s.state === 'done' && s.letter && s.job && s.createdAt) {
           setLetter(s.letter as string)
+          setLetterEdited(!!s.letterEdited)
           setJob(s.job as JobData)
           setCreatedAt(s.createdAt as string)
           setLetterSupplemental((s.letterSupplemental as string) ?? '')
@@ -351,6 +354,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           setState('error')
         } else if (cj.status === 'done' && !restoredCoverDone) {
           setLetter(cj.letter ?? '')
+          setLetterEdited(false)
           setJob(cj.job)
           setCreatedAt(cj.createdAt ?? new Date().toISOString())
           setLetterSupplemental((s?.letterSupplemental as string) ?? '')
@@ -410,6 +414,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           } else if (cj.status === 'done') {
             void swapScreen(() => {
               setLetter(cj.letter ?? '')
+              setLetterEdited(false)
               setJob(cj.job)
               setCreatedAt(cj.createdAt ?? new Date().toISOString())
               setState('done')
@@ -458,7 +463,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     if (tailorState === 'loading') return
     chrome.storage.local.set({
       generatePage: {
-        state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, job, createdAt,
+        state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, letterEdited, job, createdAt,
         compact, trim, includeSummary,
         tailorState: tailorState === 'done' ? 'done' : 'idle',
         tailoredResume: tailorState === 'done' ? tailoredResume : null,
@@ -471,7 +476,7 @@ export default function GeneratePage({ onNavigate }: Props) {
         tailorDismissedId: tailorDismissedId.current,
       },
     })
-  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, job, createdAt, compact, trim, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab])
+  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, letterEdited, job, createdAt, compact, trim, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab])
 
   // History holds what the editor tab saved since this page did: an edit (#118) or a template (#119).
   useEffect(() => {
@@ -482,7 +487,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     })
   }, [tailoredEntryId])
 
-  // Its own storage key, so it survives New and applies to every later generation
+  // Its own storage key, so it survives "Write another" and applies to every later generation
   // (https://github.com/TheLinc/cover-me/commit/46f809a).
   useEffect(() => {
     if (!loaded.current) return
@@ -769,6 +774,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     setInputMode('auto')
     setScrapeFailure(null)
     setLetter('')
+    setLetterEdited(false)
     setJob(null)
     setCreatedAt('')
     setManualTitle('')
@@ -786,6 +792,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     setInputMode('auto')
     setScrapeFailure(null)
     setLetter('')
+    setLetterEdited(false)
     setJob(null)
     setCreatedAt('')
     setManualTitle('')
@@ -1131,7 +1138,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                       <textarea
                         className="letter-textarea"
                         value={letter}
-                        onChange={e => setLetter(e.target.value)}
+                        onChange={e => { setLetter(e.target.value); setLetterEdited(true) }}
                         spellCheck={false}
                       />
                     ) : (
@@ -1202,7 +1209,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                     <button className="btn btn-ghost" onClick={bothDone ? resetAll : resetToNew}>
                       Write another
                     </button>
-                    <p className="saved-note">Saved in History</p>
+                    {!letterEdited && <p className="saved-note">Saved in History</p>}
                   </div>
                   {/* Under the row, so "Copied!" stays in view on a long letter. (#266) */}
                   {reviewAt === 'letter' && <ReviewAsk onClose={() => setReviewAt(null)} />}

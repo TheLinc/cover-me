@@ -26,7 +26,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   // Signed in to the account: a copy added while signed out isn't in it yet (#16).
   const [accountMode, setAccountMode] = useState(false)
   const [mode, setMode] = useState<AppMode | null>(null)
-  // A layout and template choice means little before the first tailored resume (#460).
+  // A template choice means little before the first tailored resume, and without a Word file there's no other choice (#460).
   const [tailoredOnce, setTailoredOnce] = useState(false)
   const [pro, setPro] = useState(false)
   const [noteSeen, setNoteSeen] = useState(true)
@@ -183,7 +183,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
               ? 'Stored encrypted in your account and used to write your letters and resumes.'
               : mode === 'byok'
                 ? 'Stays on this device and goes only to the AI company whose key you use.'
-                : 'Stays on this device.'}{' '}
+                : "Stays on this device while you're signed out."}{' '}
             <a className="text-link" href={`${WEB_URL}/privacy`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Privacy policy</a>
           </p>}
         </div>
@@ -230,7 +230,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
               </button>
             </div>
           </div>
-          {tailoredOnce && <LayoutChoice
+          {(tailoredOnce || wordUpload) && <LayoutChoice
             design={resume.design}
             wordUpload={wordUpload}
             yours={usesDesign(resume)}
@@ -238,6 +238,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
             onRetry={() => resume.design && checkDesign(resume.design.hash)}
             onUpload={() => inputRef.current?.click()}
             dashboardFallback={accountMode && pro && !!resume.design && resume.design.size > DESIGN_UPLOAD_MAX}
+            templates={tailoredOnce}
           />}
         </>
       )}
@@ -265,7 +266,7 @@ function designReasons(c: DesignCheck): string[] {
   return reasons
 }
 
-function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, dashboardFallback }: {
+function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, dashboardFallback, templates }: {
   design: ResumeData['design']
   wordUpload: boolean
   yours: boolean
@@ -273,6 +274,7 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, da
   onRetry: () => void
   onUpload: () => void
   dashboardFallback: boolean
+  templates: boolean
 }) {
   // Re-renders once the check would count as stale, for a popup left open (#131).
   const [, setNow] = useState(0)
@@ -291,7 +293,7 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, da
           <span className="design-option-desc">Clean ATS layout. Adds a summary, compact to one page, Word or PDF.</span>
         </span>
       </label>
-      <Reveal shown={!yours}><TemplateSetting /></Reveal>
+      {templates && <Reveal shown={!yours}><TemplateSetting /></Reveal>}
     </div>
   )
   const waiting = (status: ReactNode) => (

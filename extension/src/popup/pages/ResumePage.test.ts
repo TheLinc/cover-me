@@ -24,7 +24,7 @@ vi.mock('../../lib/storage', () => ({
 }))
 vi.mock('../components/TemplatePicker', () => ({
   Reveal: ({ children }: { children: unknown }) => children,
-  TemplateSetting: () => null,
+  TemplateSetting: () => 'Template picker',
 }))
 
 const { default: ResumePage } = await import('./ResumePage')
@@ -81,7 +81,7 @@ describe('ResumePage upload privacy line', () => {
 
   it('tells a signed-out user the resume stays on the device', async () => {
     const line = privacyLine(await render())
-    expect(line?.textContent).toBe('Stays on this device. Privacy policy')
+    expect(line?.textContent).toBe("Stays on this device while you're signed out. Privacy policy")
   })
 })
 
@@ -100,5 +100,15 @@ describe('ResumePage layout choice', () => {
     state.tailored = [tailoredEntry]
     const el = await render()
     expect(el.textContent).toContain('Tailored resumes use')
+    expect(el.textContent).toContain('Template picker')
+  })
+
+  it('shows for a Word resume before the first tailored resume, without the template picker', async () => {
+    signIn()
+    state.resume = { ...resume, filename: 'resume.docx' }
+    const el = await render()
+    expect(el.textContent).toContain('Tailored resumes use')
+    expect(el.textContent).toContain("This browser doesn't have your Word file")
+    expect(el.textContent).not.toContain('Template picker')
   })
 })
