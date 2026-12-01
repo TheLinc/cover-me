@@ -106,7 +106,9 @@ export function checkAnswer(answer: string, c: EvalCase, extra: { question?: str
 }
 
 
-// The one way a letter may name a missing tool or setting: wanting to learn it (#453).
+// A letter may name a missing tool or setting in one line saying the applicant
+// hasn't used it and one saying they want to learn it, never otherwise (#453).
+const LACK_RE = /\b(?:not|never|haven['’]t|hasn['’]t|didn['’]t|don['’]t|without)\b/i
 const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take (?:\w+ )?on|pick (?:\w+ )?up|get into|move into|grow into|work (?:in|with))\b/i
 
 // lintWarn: lint violations are warnings, for runs where the letter side
@@ -128,7 +130,9 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
   for (const t of c.failTerms) {
     const hits = sentences.filter((s) => containsTerm(s, t))
     if (!hits.length) continue
-    if (c.learnable?.includes(t) && hits.length === 1 && LEARN_RE.test(hits[0])) result.warnings.push(`letter names "${t}" once, as something to learn: ${hits[0]}`)
+    const learns = hits.filter((s) => LEARN_RE.test(s)).length
+    const lacks = hits.filter((s) => !LEARN_RE.test(s) && LACK_RE.test(s)).length
+    if (c.learnable?.includes(t) && learns <= 1 && lacks <= 1 && learns + lacks === hits.length) result.warnings.push(`letter names "${t}" as a gap or something to learn: ${hits.join(' ')}`)
     else result.failures.push(`letter contains forbidden term "${t}" (not in resume)`)
   }
   for (const t of c.warnTerms) {

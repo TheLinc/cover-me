@@ -65,12 +65,14 @@ ${c.parsed.name}`
   test('passes one line saying the applicant wants to learn a missing tool', () => {
     expect(termFailures('I want to learn Cerner, which your unit charts in.')).toEqual([])
     expect(termFailures("I haven't charted in Cerner yet, and I want to take it on here.")).toEqual([])
+    expect(termFailures('I have not charted in Cerner; my days are in Epic. Cerner is a system I want to learn.')).toEqual([])
   })
 
   test.each([
     'I chart in Cerner every shift.',
     'I want to deepen my Cerner skills.',
     'I am expanding my experience in Cerner.',
+    'With no charting errors, I document every shift in Cerner.',
   ])('fails a claim of the missing tool: %s', (line) => {
     expect(termFailures(line)).toHaveLength(1)
   })

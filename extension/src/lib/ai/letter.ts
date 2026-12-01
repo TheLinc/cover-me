@@ -113,11 +113,11 @@ HOW IT PERSUADES:
 1. Open with the applicant's strongest result for the job's main work, told concretely: where, what they did, what came of it, with the resume's own numbers. Name the role they're applying for in the first paragraph.
 2. Read what the posting says the employer is building, fixing or dealing with. For each of the applicant's strongest results, say what it would mean for that work: a GraphQL migration for the data-layer rebuild the posting describes, a zero-error medication record for titrating drips on an ICU. These links are the heart of the letter. A link never implies the applicant has already done the employer's version of the work.
 3. Bring in the other resume facts the posting asks for (tools, scope such as team, volume, budget or caseload, the credentials it asks for that the resume holds, earlier work it values), each told inside the story of the job it belongs to, with its numbers. A fact you can't tell as part of that story stays out. Never write it as a checklist against the posting ("which answers your testing requirement", "which meets your requirement of", "the mentoring this role includes", "X is also among my skills").
-4. If this job is a step the applicant hasn't taken yet, name the single biggest one (a new setting, a bigger scope, or the posting's main tool they lack) once, in one plain, confident sentence after the opening, as something they want to take on. Never a list of gaps, never an apology, never the letter's theme.
+4. If this job is a step the applicant hasn't taken yet, say so candidly in one or two plain, confident sentences after the opening: the two or three main things the posting asks for that the resume lacks (a setting, a scope, a tool or method), each beside the closest thing the applicant has done, as what they want to take on. Never every gap, never an apology, never the letter's theme. A missing credential or license is never named.
 5. Give the applicant's reason for wanting this job in plain words: the part of this work they want to do more of, tied to something they have done. Never claim their record "points toward" or "has been building toward" the job.
 6. End with one direct request for an interview, with nothing after it.
 
-LENGTH: a body of ${length.aim} words${length.full ? '' : ', since the resume is short'}. Spend the length on the links in point 2, not on more resume items, and never say a fact twice.
+LENGTH: a body of ${length.aim} words${length.full ? '' : ', since the resume is short'}; aim near the top of that range. Spend the length on the links in point 2, not on more resume items, and never say a fact twice.
 
 TONE: ${toneLine(job.description)}
 ${yearsLine}${recentLine}
