@@ -73,8 +73,15 @@ ${c.parsed.name}`
     'I want to deepen my Cerner skills.',
     'I am expanding my experience in Cerner.',
     'With no charting errors, I document every shift in Cerner.',
+    'I chart every shift in Cerner without a single late entry.',
+    'I have never missed a dose I charted in Cerner.',
+    'Not one of my Cerner notes has come back for correction.',
   ])('fails a claim of the missing tool: %s', (line) => {
     expect(termFailures(line)).toHaveLength(1)
+  })
+
+  test('fails a learn line that also claims the setting', () => {
+    expect(termFailures('I want to work in critical care, where I have run codes as charge nurse.')).toHaveLength(1)
   })
 
   test('fails the same learn line said twice', () => {

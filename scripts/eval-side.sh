@@ -18,8 +18,9 @@ answers=false
 while IFS= read -r f; do
   [ -z "$f" ] && continue
   case "$f" in
-    extension/src/lib/ai/index.ts | extension/src/lib/ai/letter-lint* | \
-    backend/supabase/functions/generate/* | backend/supabase/functions/_shared/letter-lint.ts)
+    extension/src/lib/ai/index.ts | extension/src/lib/ai/letter.ts | extension/src/lib/ai/letter.test.ts | \
+    extension/src/lib/ai/letter-lint* | backend/supabase/functions/generate/* | \
+    backend/supabase/functions/_shared/letter-lint.ts | backend/supabase/functions/_shared/letter.ts)
       letters=true; letter_files=true ;;
     extension/eval/letter-judges* | extension/eval/plain-claude*)
       letters=true ;;

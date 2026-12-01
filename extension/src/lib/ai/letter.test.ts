@@ -102,6 +102,13 @@ describe('writeLetter', () => {
     }
   })
 
+  test('keeps the draft when a lint-only fix comes back with more lint problems', async () => {
+    const leveraged = CLEAN.replace('I rebuilt', 'I leveraged TypeScript and rebuilt')
+    const worse = `Note: I removed the word you flagged.\n\n${leveraged.replace('Billing work', 'Moreover, billing work')}`
+    const { send } = fakeSend({ write: leveraged, check: NO_FINDINGS, fix: worse })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(leveraged)
+  })
+
   test('keeps the draft when the fix fails or comes back empty', async () => {
     const leveraged = CLEAN.replace('I rebuilt', 'I leveraged TypeScript and rebuilt')
     for (const fix of [new Error('overloaded'), '']) {
@@ -136,6 +143,27 @@ describe('yearsOfWork', () => {
       jobs: [{ label: 'Holloway Bistro', years: 'under a year' }],
       total: 'under a year',
     })
+  })
+
+  test('skips a degree or certification named on its own line under its heading', () => {
+    const resume = `Registered Nurse, Mercy General, June 2022 – Present
+
+EDUCATION
+Bachelor of Science in Nursing
+State University, 2016 – 2020
+
+CERTIFICATIONS
+Basic Life Support
+American Heart Association, 2022 – 2026`
+    expect(yearsOfWork(resume, now)).toEqual({
+      jobs: [{ label: 'Registered Nurse, Mercy General', years: 'about 4.5 years' }],
+      total: 'about 4.5 years',
+    })
+  })
+
+  test('counts jobs again after an experience heading that follows education', () => {
+    const resume = `EDUCATION\nBachelor of Arts\nState University, 2015 – 2019\n\nWORK EXPERIENCE\nAnalyst, Initech, June 2022 – Present`
+    expect(yearsOfWork(resume, now)?.jobs).toEqual([{ label: 'Analyst, Initech', years: 'about 4.5 years' }])
   })
 
   test('gives nothing for a resume without date ranges', () => {

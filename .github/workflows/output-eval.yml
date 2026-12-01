@@ -20,6 +20,7 @@ on:
       - backend/supabase/functions/_shared/answer.ts
       - backend/supabase/functions/_shared/anthropic.ts
       - backend/supabase/functions/_shared/letter-lint.ts
+      - backend/supabase/functions/_shared/letter.ts
       - backend/supabase/functions/_shared/resume-parse.ts
       - backend/supabase/functions/_shared/resume-grounding.ts
       - scripts/check-prompt-sync.mjs

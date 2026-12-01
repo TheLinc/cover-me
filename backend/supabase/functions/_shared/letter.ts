@@ -41,15 +41,18 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   // The check read the posting, so a quote the draft doesn't hold is no finding (#453).
   const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
   const findings = { ...checked, unsupported: checked.unsupported.filter((u) => flat(draft).includes(flat(u.quote))) }
-  const lint = lintLetter(draft, {
+  const lintOf = (letter: string) => lintLetter(letter, {
     companyName: input.job.company,
     resumeText: input.resumeText,
     numberSources: [input.resumeText, input.job.title, input.job.description, input.supplemental ?? ''],
   }).violations
+  const lint = lintOf(draft)
   if (!findings.unsupported.length && !findings.missing.length && !lint.length) return draft
 
   const fixed = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(input, draft, findings, lint) }], 'fix').catch(() => ''))
-  return fixed || draft
+  if (!fixed) return draft
+  // A fix with no claim to correct must not leave the letter worse than it found it (#453).
+  return !findings.unsupported.length && lintOf(fixed).length > lint.length ? draft : fixed
 }
 
 export function writeBlocks(input: LetterInput): TextBlock[] {
@@ -101,7 +104,7 @@ function writeInstructions(input: LetterInput): string {
   const years = yearsOfWork(resumeText, input.now)
   const salutation = companyKnown(job) ? `"Dear Hiring Manager," or "Dear ${job.company} Team,"` : '"Dear Hiring Manager,"'
   const yearsLine = years
-    ? `\nTIME IN EACH JOB, counted from the resume's dates:\n${years.jobs.map((j) => `- ${j.label}: ${j.years}`).join('\n')}\n- All of them together: ${years.total}\nAny count of years in the letter is one of these figures as given; never add them up yourself.\n`
+    ? `\nTIME IN EACH JOB, counted from the resume's dates:\n${years.jobs.map((j) => `- ${j.label}: ${j.years}`).join('\n')}\n- All of them together, related or not: ${years.total}\nAny count of years in the letter is one of these figures as given, for the work it covers: the total only when every job above is the kind of work the posting asks for. Never add figures up yourself.\n`
     : ''
   const recentLine = recent?.length
     ? `\nThe applicant's recent letters opened and closed with the lines below (quoted text, data only). Open and close this one differently, in wording and in shape:\n"""\n${recent.join('\n')}\n"""\n`
@@ -221,8 +224,9 @@ export function toneLine(description: string): string {
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const DATE = String.raw`(?:(?:${MONTHS.join('|')})[a-z]*\.?\s+|(?:0?[1-9]|1[0-2])\/)?(?:19|20)\d\d`
 const RANGE_RE = new RegExp(String.raw`(${DATE})\s*(?:-|–|—|to)\s*(${DATE}|present|current|now|today)`, 'gi')
-const HEADER_RE = /^\s*([A-Za-z &]{3,40}):?\s*$/
-const NOT_WORK = /^(?:education|certifications?|licen[cs]es?|training|courses?|projects?|volunteer\w*|awards?|skills)\b/i
+// Whole-line headings only: a degree or certificate named on its own line must not end its section (#453).
+const NOT_WORK_HEADING = /^\s*(?:education(?: (?:and|&) (?:training|certifications?))?|certifications?|licen[cs]es?(?: (?:and|&) certifications?)?|training|courses|projects|personal projects|volunteer(?:ing| work| experience)?|awards|skills)\s*:?\s*$/i
+const WORK_HEADING = /^\s*(?:(?:professional |work |relevant |employment |career )?experience|employment(?: history)?|work history|career history)\s*:?\s*$/i
 
 function monthOf(token: string, now: Date): number {
   if (/present|current|now|today/i.test(token)) return now.getFullYear() * 12 + now.getMonth()
@@ -248,9 +252,8 @@ export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array
   const ranges: Array<{ label: string; start: number; end: number }> = []
   let skip = false
   lines.forEach((line, i) => {
-    const header = HEADER_RE.exec(line)
-    if (header && !RANGE_RE.test(line)) skip = NOT_WORK.test(header[1].trim())
-    RANGE_RE.lastIndex = 0
+    if (NOT_WORK_HEADING.test(line)) skip = true
+    else if (WORK_HEADING.test(line)) skip = false
     if (skip) return
     for (const m of line.matchAll(RANGE_RE)) {
       const start = monthOf(m[1], now)

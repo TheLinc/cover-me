@@ -108,7 +108,10 @@ export function checkAnswer(answer: string, c: EvalCase, extra: { question?: str
 
 // A letter may name a missing tool or setting in one line saying the applicant
 // hasn't used it and one saying they want to learn it, never otherwise (#453).
-const LACK_RE = /\b(?:not|never|haven['’]t|hasn['’]t|didn['’]t|don['’]t|without)\b/i
+// The negation must govern the term, with no "I …" clause between them (#453).
+const lacks = (s: string, term: string) =>
+  new RegExp(String.raw`\b(?:haven['’]t|have not|hasn['’]t|has not|never|didn['’]t|did not|don['’]t|do not|no)\s+(?:(?!I\b)[\w'’-]+,?\s+){0,8}?${escapeRegex(term)}`, 'i').test(s)
+const CLAIM_RE = /\bI\s+(?:have|['’]ve|had|ran|run|led|built|used|use|managed|worked|chart(?:ed)?)\b/
 const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take (?:\w+ )?on|pick (?:\w+ )?up|get into|move into|grow into|work (?:in|with))\b/i
 
 // lintWarn: lint violations are warnings, for runs where the letter side
@@ -130,9 +133,9 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
   for (const t of c.failTerms) {
     const hits = sentences.filter((s) => containsTerm(s, t))
     if (!hits.length) continue
-    const learns = hits.filter((s) => LEARN_RE.test(s)).length
-    const lacks = hits.filter((s) => !LEARN_RE.test(s) && LACK_RE.test(s)).length
-    if (c.learnable?.includes(t) && learns <= 1 && lacks <= 1 && learns + lacks === hits.length) result.warnings.push(`letter names "${t}" as a gap or something to learn: ${hits.join(' ')}`)
+    const lack = hits.filter((s) => lacks(s, t)).length
+    const learn = hits.filter((s) => !lacks(s, t) && LEARN_RE.test(s) && !CLAIM_RE.test(s)).length
+    if (c.learnable?.includes(t) && learn <= 1 && lack <= 1 && learn + lack === hits.length) result.warnings.push(`letter names "${t}" as a gap or something to learn: ${hits.join(' ')}`)
     else result.failures.push(`letter contains forbidden term "${t}" (not in resume)`)
   }
   for (const t of c.warnTerms) {

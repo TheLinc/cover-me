@@ -556,5 +556,7 @@ Alex Doe`)
   test.each([
     'I want to take on the API side in Express.',
     'I want to learn NetSuite.',
+    'I deepened donor retention by 20% at Hartley.',
+    'I enrolled 300 benefits-eligible employees each spring.',
   ])('allows: %s', (line) => expect(flagged(line)).toBe(false))
 })

@@ -473,7 +473,6 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
 
     const candidateContext = (await getCandidateContext()).trim()
     const merged = [candidateContext, supplemental?.trim()].filter(Boolean).join('\n\n') || undefined
-    // The write step opens and closes differently from these (#453).
     const recent = recentLines((await getHistory()).slice(0, 5).map((e) => e.letter))
 
     await debugGroup('Cover letter — scraped job', {
