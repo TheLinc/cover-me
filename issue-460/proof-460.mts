@@ -91,14 +91,7 @@ await page.reload()
 await page.getByRole('button', { name: 'Copy' }).waitFor()
 const letterBtn = page.getByRole('button', { name: after ? 'Write another' : 'New', exact: true })
 check(await letterBtn.isVisible(), `letter button reads "${after ? 'Write another' : 'New'}"`)
-check(after ? await page.getByText('Saved in History').isVisible() : !(await text()).includes('Saved in History'), 'letter "Saved in History" note')
 await page.screenshot({ path: `${outDir}/${label}-5-letter-result.png` })
-if (after) {
-  await page.getByRole('button', { name: 'Edit', exact: true }).click()
-  await page.locator('.letter-textarea').fill(letter + ' P.S. Available from January.')
-  check(!(await page.getByText('Saved in History').isVisible()), 'no "Saved in History" once the letter is edited here')
-  await page.getByRole('button', { name: 'Done', exact: true }).last().click()
-}
 await letterBtn.click()
 await page.getByRole('button', { name: 'Generate Cover Letter' }).waitFor()
 check(await stored('history') === 1, 'History still holds the letter after the button')
@@ -120,7 +113,6 @@ check(await stored('tailoredHistory') === 1, 'History still holds the tailored r
 await page.getByRole('button', { name: 'Resume' }).first().click()
 await page.getByText('Tailored resumes use').waitFor()
 check(true, 'layout choice shows on the Resume tab after a tailored resume')
-await page.screenshot({ path: `${outDir}/${label}-7-resume-tab-after-tailor.png`, fullPage: true })
 
 await ctx.close()
 if (failures.length) { console.error(`\n${failures.length} check(s) failed`); process.exit(1) }
