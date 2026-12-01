@@ -248,20 +248,22 @@ Signed-in users can tick "Email me when it's supported" when they request a site
 
 ### Resume quality eval
 
-`extension/eval/` checks the cover letter and resume tailoring prompts against 32 synthetic resumes across 16 industries (business, finance, legal, education, trades, hospitality, retail, logistics, healthcare, engineering, design, government, nonprofit, science, technology, manufacturing). Every job posting asks for something its resume lacks, so the checks can confirm the output never claims it.
+`extension/eval/` checks the cover letter and resume tailoring prompts against 38 synthetic resumes across 18 industries (business, finance, legal, education, trades, construction, hospitality, retail, logistics, healthcare, engineering, design, government, nonprofit, science, technology, manufacturing, marketing). Every job posting asks for something its resume lacks, so the checks can confirm the output never claims it.
 
 From `extension/`:
 
 ```bash
 pnpm eval                                   # free: prompt invariants, lint self-tests, fixture integrity
 pnpm eval --live --tailor --judge           # resumes only: parse, tailor, integrity checks, and an industry-fit judge
-pnpm eval --live --letters --judge          # cover letters only: generate, lint and retry, and a judge
+pnpm eval --live --letters --judge          # cover letters only: generate, lint and retry, then judge against plain Claude
 pnpm eval --live --tailor --judge --industry Trades --runs 2
 ```
 
-Run only the side you changed (`--letters`, `--tailor`, or `--answers` for application-question answers). Letters and resume tailoring share no prompt code, and tailoring is about 70% of a full run's model calls (390 of 570). A letters-only full run is about 180 calls. `scripts/eval-side.sh <base-ref>` prints which side a diff needs.
+Run only the side you changed (`--letters`, `--tailor`, or `--answers` for application-question answers). Letters and resume tailoring share no prompt code. With `--judge`, a letters-only full run is about 610 calls, most of them Opus judge calls, and the quick set's letters are about 95. `scripts/eval-side.sh <base-ref>` prints which side a diff needs.
 
 Live runs go through `claude -p` on your Claude plan, never API credits. For clean outputs, put a token from `claude setup-token` in `extension/eval/.env` as `CLAUDE_CODE_OAUTH_TOKEN=...`. The harness then uses an empty Claude Code config, so your own `CLAUDE.md`, hooks and rules never reach the model. Every output is saved to `eval/reports/results-*.json`.
+
+Each letter is judged against a stored plain-Claude letter for the same case (`eval/plain-claude-letters.json`, from the prompt "Write a cover letter for this job using my resume."). A hiring manager judge and an applicant judge each pick the better letter in both orders, so position bias cancels out, and the applicant also says whether they'd send ours as is, edit it, or write their own. A blind claim check lists every statement the resume doesn't support, and any false or misleading one fails the case. The AI-likeness score stays as a secondary signal. The report opens with a per-case table of these. `--baseline` fails a drop of 0.25 or more in either judge's average win rate. After a model change, regenerate the stored letters with `pnpm eval:plain --refresh`, commit them, and update both baselines. Until then `--baseline` leaves out the win rates of every case whose stored letter changed. `pnpm eval:plain` alone fills in new cases.
 
 A resume fails when the parse doesn't match its answer key, when an integrity check fails (invented skills or numbers, changed titles or dates, dropped certifications, wrong bullet counts), or when the judge scores faithfulness, field fit, relevance or readability at 2/5 or lower. `--baseline` also fails a case whose judge scores drop by a full point against `eval/baseline.json`. Refresh that file with `--update-baseline` after an intended change.
 

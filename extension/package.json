@@ -10,6 +10,7 @@
     "package:store": "node scripts/package-store.mjs",
     "preview": "vite preview",
     "eval": "tsx --env-file-if-exists=.env --env-file-if-exists=eval/.env eval/run.ts",
+    "eval:plain": "tsx --env-file-if-exists=eval/.env eval/plain-claude.ts",
     "check:prompts": "node ../scripts/check-prompt-sync.mjs",
     "test": "vitest run",
     "lint": "eslint . && node ../scripts/check-comments.mjs",
