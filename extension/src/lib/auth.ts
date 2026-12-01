@@ -126,17 +126,16 @@ export async function signInWithGoogle(): Promise<AuthSession> {
 }
 
 let pendingTry: Promise<void> | null = null
-let lastPendingTry = 0
 
 // Pages try whenever they open or come back into view, on top of the worker's
-// alarm. 10 s apart keeps a user flipping between tabs inside Supabase's 30
-// sign-ins per 5 minutes per IP (backend/supabase/config.toml) (#458).
+// alarm. One shared 15 s spacing holds them all to 20 of Supabase's 30 sign-ins
+// per 5 minutes per IP (backend/supabase/config.toml) (#458).
 export function tryPendingSignUp(): Promise<void> {
-  if (Date.now() - lastPendingTry < 10_000) return pendingTry ?? Promise.resolve()
   pendingTry ??= (async () => {
     const pending = await getPendingSignUp()
     if (!pending || pending.until <= Date.now()) return clearPendingSignUp()
-    lastPendingTry = Date.now()
+    if (pending.triedAt && Date.now() - pending.triedAt < 15_000) return
+    await chrome.storage.session.set({ pendingSignUp: { ...pending, triedAt: Date.now() } })
     try {
       await completeSignIn(await signIn(pending.email, pending.password))
       await clearPendingSignUp()

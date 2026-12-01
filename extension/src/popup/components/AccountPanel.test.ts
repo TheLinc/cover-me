@@ -13,7 +13,7 @@ await vi.hoisted(async () => {
   Object.assign(globalThis, { window, document })
 })
 
-const state = vi.hoisted(() => ({ session: null as AuthSession | null, tier: null as string | null, pending: null as { email: string; password: string; until: number } | null, onPending: null as ((p: unknown) => void) | null }))
+const state = vi.hoisted(() => ({ session: null as AuthSession | null, tier: null as string | null, pending: null as { email: string; password: string; until: number } | null, onPending: null as ((p: unknown) => void) | null, onSession: null as ((s: AuthSession | null) => void) | null }))
 
 vi.mock('../../lib/auth', () => ({
   EmailConfirmationRequiredError: class extends Error {},
@@ -40,7 +40,7 @@ vi.mock('../../lib/storage', () => ({
   takeGoogleSignInError: () => Promise.resolve(''),
   watchGoogleSignInError: () => () => {},
   watchPendingSignUp: (cb: (p: unknown) => void) => { state.onPending = cb; return () => { state.onPending = null } },
-  watchSession: () => () => {},
+  watchSession: (cb: (s: AuthSession | null) => void) => { state.onSession = cb; return () => { state.onSession = null } },
 }))
 
 vi.mock('./UpgradePrompt', () => ({ default: () => null }))
@@ -215,13 +215,32 @@ describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
     expect(button(el, 'Sign In')).toBeDefined()
   })
 
-  it('forgets the password when the user switches to their own API key, or starts over', async () => {
+  it('forgets the password when the user switches to their own API key', async () => {
     const el = await signUpPendingConfirmation()
     await act(async () => { keyLink(el)!.click() })
     expect(storage.clearPendingSignUp).toHaveBeenCalledTimes(1)
+  })
 
-    const again = await signUpPendingConfirmation()
-    await act(async () => { [...again.querySelectorAll('button')].find((b) => b.textContent?.includes('Create one free'))!.click() })
-    expect(storage.clearPendingSignUp).toHaveBeenCalledTimes(2)
+  it('forgets the password when the user starts over, but leaves alone a wait it never showed', async () => {
+    const idle = await render()
+    await act(async () => { [...idle.querySelectorAll('button')].find((b) => b.textContent?.includes('Create one free'))!.click() })
+    expect(storage.clearPendingSignUp).not.toHaveBeenCalled()
+    act(() => unmount())
+
+    const el = await signUpPendingConfirmation()
+    await act(async () => { [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Create one free'))!.click() })
+    expect(storage.clearPendingSignUp).toHaveBeenCalledTimes(1)
+  })
+
+  it('signed in by the worker, keeps no password in the form, so signing out shows an empty one', async () => {
+    const el = await signUpPendingConfirmation()
+    const session: AuthSession = { access_token: 'new', refresh_token: 'r', expires_at: 0, user: { id: 'user-2', email: 'new@example.com' } }
+
+    await act(async () => { state.onSession!(session) })
+    expect(el.querySelector('input[type=password]')).toBeNull()
+    vi.mocked(auth.signOut).mockResolvedValueOnce(undefined)
+    await act(async () => { button(el, 'Sign out')!.click() })
+
+    expect((el.querySelector('input[type=password]') as HTMLInputElement).value).toBe('')
   })
 })

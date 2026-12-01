@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   },
 }
 
-const EFFECTIVE_DATE = 'November 26, 2026'
+const EFFECTIVE_DATE = 'December 1, 2026'
 const CONTACT_EMAIL  = 'support@cover-me.dev'
 
 
@@ -258,8 +258,9 @@ export default function PrivacyPage() {
                 From version 1.12.0, when you create an account with an email and password, the
                 extension keeps them in Chrome&apos;s memory until you click the link that confirms your
                 address, so it can sign you in by itself. They are never written to disk, web pages
-                can&apos;t read them, and they are deleted as soon as you&apos;re signed in, after 30
-                minutes, or when Chrome closes, whichever comes first.
+                can&apos;t read them, and they are deleted as soon as you&apos;re signed in, after about
+                30 minutes, or when Chrome closes, whichever comes first. If a Cover Me window is still
+                open when the 30 minutes end, its sign-in form keeps them until you close it.
               </Li>
               <Li>
                 <strong className="text-foreground">API keys (BYOK mode only).</strong>{' '}
@@ -581,8 +582,8 @@ export default function PrivacyPage() {
               warning for it when you install or update the extension.
               <br /><br />
               <strong className="text-foreground">Exactly how it is used:</strong> Only while a new
-              account waits for its confirmation link, and for at most 30 minutes. Every 30 seconds the
-              extension tries to sign in to that account with Supabase Auth. Once it&apos;s signed in, or
+              account waits for its confirmation link, for about 30 minutes at most. About every 30
+              seconds the extension tries to sign in to that account with Supabase Auth. Once it&apos;s signed in, or
               the 30 minutes pass, the checks stop and the email and password are deleted.
             </PermissionCard>
 

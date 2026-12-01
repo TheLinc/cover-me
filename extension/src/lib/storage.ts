@@ -312,7 +312,7 @@ export async function snoozePageReadNotice(): Promise<void> {
 // gone when Chrome closes and out of content scripts' reach, so the password
 // never reaches disk. The worker's alarm retries it and enforces `until` with
 // every Cover Me page closed; 0.5 minutes is Chrome's shortest alarm (#458).
-export type PendingSignUp = { email: string; password: string; until: number }
+export type PendingSignUp = { email: string; password: string; until: number; triedAt?: number }
 export const PENDING_SIGN_UP_ALARM = 'pending-sign-up'
 
 export async function getPendingSignUp(): Promise<PendingSignUp | null> {

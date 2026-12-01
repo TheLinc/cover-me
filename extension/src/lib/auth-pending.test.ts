@@ -46,10 +46,8 @@ function fakeSupabase(signIn: () => Response) {
 const refused = (msg: string) => () => new Response(JSON.stringify({ code: 400, msg }), { status: 400 })
 const waiting = (until = Date.now() + 10 * 60_000) => ({ email: 'new@example.com', password: 'secret1', until })
 
-// tryPendingSignUp skips a try within 10 s of the last one (#458), so each test starts a minute on.
-let clock = Date.now()
+const clock = Date.now()
 beforeEach(() => {
-  clock += 60_000
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(clock)
 })
@@ -73,7 +71,7 @@ describe('tryPendingSignUp (#458)', () => {
 
     await tryPendingSignUp()
 
-    expect(chrome.order).toEqual(['forget after sign-in'])
+    expect(chrome.order).toEqual(['save', 'forget after sign-in'])
     expect(chrome.local.session).toEqual(session)
     expect(chrome.session.pendingSignUp).toBeUndefined()
     expect(chrome.alarms.has(PENDING_SIGN_UP_ALARM)).toBe(false)
@@ -111,19 +109,18 @@ describe('tryPendingSignUp (#458)', () => {
     expect(chrome.alarms.has(PENDING_SIGN_UP_ALARM)).toBe(false)
   })
 
-  test("a page opened within 10 seconds of the last try sends no request, so tries stay inside Supabase's sign-in limit", async () => {
-    fakeChrome(waiting())
+  test("tries at most once every 15 seconds across the worker and every page, so they stay inside Supabase's sign-in limit", async () => {
+    const chrome = fakeChrome({ ...waiting(), triedAt: clock - 14_000 })
     const fetchMock = fakeSupabase(refused('Email not confirmed'))
     const tokenCalls = () => fetchMock.mock.calls.filter(([url]) => url.includes('/auth/v1/token')).length
 
     await tryPendingSignUp()
-    vi.setSystemTime(clock + 9_000)
+    expect(tokenCalls()).toBe(0)
+
+    vi.setSystemTime(clock + 2_000)
     await tryPendingSignUp()
     expect(tokenCalls()).toBe(1)
-
-    vi.setSystemTime(clock + 11_000)
-    await tryPendingSignUp()
-    expect(tokenCalls()).toBe(2)
+    expect((chrome.session.pendingSignUp as { triedAt: number }).triedAt).toBe(clock + 2_000)
   })
 
   test('calls that overlap share one sign-in request', async () => {

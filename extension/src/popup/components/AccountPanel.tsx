@@ -147,6 +147,8 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     setSession(sess)
     setWaiting(false)
     setAuthNotice('')
+    setEmail('')
+    setPassword('')
     setAuthError('') // an old failure would reappear on the form after sign-out (#16)
     if (shownToken.current === sess.access_token) return
     shownToken.current = sess.access_token
@@ -236,7 +238,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     setAuthError('')
     setAuthNotice('')
     setShowPassword(false)
-    stopWaiting()
+    if (waiting) stopWaiting()
     if (v === 'signup') {
       setEmail('')
       setPassword('')
