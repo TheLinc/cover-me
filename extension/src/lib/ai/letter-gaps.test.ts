@@ -78,8 +78,18 @@ describe('letterGaps', () => {
   test.each(FIXTURE_CASES)('names no boilerplate on the saved $board posting', ({ board }) => {
     const html = readFileSync(join(__dirname, '../../content/scrapers/fixtures', `${board}.html`), 'utf8')
     const job = scrapeHtml(parseHTML, fixtureUrl(html), html)
-    const noise = ['USD', 'GBP', 'CAD', 'BENEFITS', '30a-1900p', 'Resume', 'WFH', 'Privacy Notice', 'We', 'Equal Opportunity Employer', 'Veteran']
+    const noise = ['USD', 'GBP', 'CAD', 'BENEFITS', '30a-1900p', 'Resume', 'WFH', 'Privacy Notice', 'We', 'Equal Opportunity Employer', 'Veteran', 'U.S', 'B.S', 'Walmart+', 'Sohl-Dickstein']
     for (const gap of letterGaps(fullResume, job).gaps) expect(noise).not.toContain(gap)
+  })
+
+  test('never names a longer form of the company name', () => {
+    const job = { title: 'Engineer', company: 'Walmart', description: 'Join Walmart Global Tech and our Walmart+ team to build on EC2.' }
+    expect(letterGaps(fullResume, job).gaps).toEqual(['EC2'])
+  })
+
+  test('skips dotted abbreviations and ranks hyphenated names with plain words', () => {
+    const job = { title: 'Nurse', company: 'Mercy', description: 'Requires a B.S. in nursing and U.S. work authorization. Train with Sohl-Dickstein on Git-based charts. You hold ACLS.' }
+    expect(letterGaps(fullResume, job).gaps).toEqual(['ACLS', 'Sohl-Dickstein', 'Git-based'])
   })
 
   test('names at most three items', () => {

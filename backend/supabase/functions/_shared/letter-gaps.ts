@@ -7,7 +7,7 @@ const PLACES = 'alabama alaska arizona arkansas california colorado connecticut 
 
 const DATES = 'monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december'.split(' ')
 
-const COMMON = new Set('a an and are as at be by do for from in is it no of on or our please the this to we with you your'.split(' '))
+const COMMON = new Set('a an and are as at be by do for from in is it no not of on or our please the this to we with you your'.split(' '))
 
 const NOISE = [
   /^I{2,3}$/,
@@ -16,6 +16,7 @@ const NOISE = [
   /^\d+(st|nd|rd|th)$/i,
   /\d(a|p|am|pm)\b/i,
   /^\d+-(minute|hour|day|week|month|year)s?$/i,
+  /^([A-Z][a-z]?\.)+[A-Z]$/,
 ]
 
 // Equal-opportunity, privacy and accommodation paragraphs name no requirement. (#397)
@@ -47,7 +48,7 @@ const initials = (title: string) => {
 
 // An acronym or a name with digits or inner capitals (ACLS, 6G, NetSuite) is a
 // requirement more often than a plain capitalized word, which is often a place. (#397)
-const named = (term: string) => term.split(/\s|\//).some((w) => !/^[A-Z][a-z]+('s)?$/.test(w))
+const named = (term: string) => term.split(/[\s/-]/).some((w) => !/^[A-Za-z][a-z]+('s)?$/.test(w))
 
 export function letterGaps(resumeText: string, job: { title: string; company: string; description: string }, supplemental?: string): { thinResume: boolean; gaps: string[] } {
   const description = job.description.split('\n').filter((line) => !BOILERPLATE.test(line)).join('\n')
@@ -58,9 +59,10 @@ export function letterGaps(resumeText: string, job: { title: string; company: st
   const heading = (t: string) => /^[A-Z]{6,}$/.test(t) && new RegExp(`^[ \\t]*${t}[ \\t]*:?[ \\t]*$`, 'm').test(description)
   const found = jobOnlyTerms(description, candidateText(resumeText, supplemental)).filter((t) =>
     description.includes(t) && !shouted.has(t) && !COMMON.has(t.toLowerCase()) && !heading(t) && !NOISE.some((re) => re.test(t)))
-  const skip = new Set([...words(job.company), ...words(job.title), ...initials(job.title), ...PLACES, ...DATES])
+  const company = new Set(words(job.company))
+  const skip = new Set([...company, ...words(job.title), ...initials(job.title), ...PLACES, ...DATES])
   const skipped = (w: string) => skip.has(w) || skip.has(w.replace(/s$/, ''))
-  const terms = joinNames(found, description).filter((t) => !words(t).every(skipped))
+  const terms = joinNames(found, description).filter((t) => !words(t).every(skipped) && !company.has(words(t)[0].replace(/\+$/, '')))
   const gaps = [...terms.filter(named), ...terms.filter((t) => !named(t))].slice(0, 3)
   return { thinResume: !letterLength(resumeText).full, gaps }
 }
