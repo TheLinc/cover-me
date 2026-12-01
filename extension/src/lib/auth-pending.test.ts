@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { tryPendingSignUp } from './auth'
-import { PENDING_SIGN_UP_ALARM } from './storage'
+import { PENDING_SIGN_UP_ALARM, savePendingSignUp, watchPendingSignUp } from './storage'
 
 const session = { access_token: 'at', refresh_token: 'rt', expires_at: 2_000_000_000, user: { id: 'u1', email: 'new@example.com' } }
 
@@ -13,15 +13,23 @@ function area(data: Record<string, unknown>) {
   }
 }
 
+type Listener = (changes: Record<string, { newValue?: unknown }>, area: string) => void
+
 function fakeChrome(pending: unknown) {
   const local = area({})
   const session = area(pending ? { pendingSignUp: pending } : {})
   const alarms = new Set<string>(pending ? [PENDING_SIGN_UP_ALARM] : [])
+  const order: string[] = []
+  const listeners: Listener[] = []
+  const set = session.set
+  session.set = async (items) => { order.push('save'); await set(items) }
+  const remove = session.remove
+  session.remove = async (key) => { order.push(local.data.session ? 'forget after sign-in' : 'forget'); await remove(key) }
   vi.stubGlobal('chrome', {
-    storage: { local, session },
-    alarms: { create: async (name: string) => { alarms.add(name) }, clear: async (name: string) => alarms.delete(name) },
+    storage: { local, session, onChanged: { addListener: (l: Listener) => listeners.push(l), removeListener: () => {} } },
+    alarms: { create: async (name: string) => { order.push('alarm'); alarms.add(name) }, clear: async (name: string) => alarms.delete(name) },
   })
-  return { local: local.data, session: session.data, alarms }
+  return { local: local.data, session: session.data, alarms, order, fire: (changes: Record<string, { newValue?: unknown }>, where: string) => listeners.forEach((l) => l(changes, where)) }
 }
 
 function fakeSupabase(signIn: () => Response) {
@@ -38,7 +46,14 @@ function fakeSupabase(signIn: () => Response) {
 const refused = (msg: string) => () => new Response(JSON.stringify({ code: 400, msg }), { status: 400 })
 const waiting = (until = Date.now() + 10 * 60_000) => ({ email: 'new@example.com', password: 'secret1', until })
 
-afterEach(() => vi.unstubAllGlobals())
+// tryPendingSignUp skips a try within 10 s of the last one (#458), so each test starts a minute on.
+let clock = Date.now()
+beforeEach(() => {
+  clock += 60_000
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(clock)
+})
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
 describe('tryPendingSignUp (#458)', () => {
   test('before the link is clicked, keeps the sign-up and the alarm', async () => {
@@ -52,12 +67,13 @@ describe('tryPendingSignUp (#458)', () => {
     expect(chrome.local.session).toBeUndefined()
   })
 
-  test('once the link is clicked, signs in and forgets the password and the alarm', async () => {
+  test('once the link is clicked, signs in, then forgets the password and the alarm', async () => {
     const chrome = fakeChrome(waiting())
     fakeSupabase(() => new Response(JSON.stringify(session), { status: 200 }))
 
     await tryPendingSignUp()
 
+    expect(chrome.order).toEqual(['forget after sign-in'])
     expect(chrome.local.session).toEqual(session)
     expect(chrome.session.pendingSignUp).toBeUndefined()
     expect(chrome.alarms.has(PENDING_SIGN_UP_ALARM)).toBe(false)
@@ -95,6 +111,21 @@ describe('tryPendingSignUp (#458)', () => {
     expect(chrome.alarms.has(PENDING_SIGN_UP_ALARM)).toBe(false)
   })
 
+  test("a page opened within 10 seconds of the last try sends no request, so tries stay inside Supabase's sign-in limit", async () => {
+    fakeChrome(waiting())
+    const fetchMock = fakeSupabase(refused('Email not confirmed'))
+    const tokenCalls = () => fetchMock.mock.calls.filter(([url]) => url.includes('/auth/v1/token')).length
+
+    await tryPendingSignUp()
+    vi.setSystemTime(clock + 9_000)
+    await tryPendingSignUp()
+    expect(tokenCalls()).toBe(1)
+
+    vi.setSystemTime(clock + 11_000)
+    await tryPendingSignUp()
+    expect(tokenCalls()).toBe(2)
+  })
+
   test('calls that overlap share one sign-in request', async () => {
     fakeChrome(waiting())
     const fetchMock = fakeSupabase(refused('Email not confirmed'))
@@ -102,5 +133,24 @@ describe('tryPendingSignUp (#458)', () => {
     await Promise.all([tryPendingSignUp(), tryPendingSignUp()])
 
     expect(fetchMock.mock.calls.filter(([url]) => url.includes('/auth/v1/token'))).toHaveLength(1)
+  })
+})
+
+describe('pending sign-up storage (#458)', () => {
+  test('sets the alarm before saving the password, so a saved password always has something to clear it', async () => {
+    const chrome = fakeChrome(null)
+    await savePendingSignUp(waiting())
+    expect(chrome.order).toEqual(['alarm', 'save'])
+    expect(chrome.alarms.has(PENDING_SIGN_UP_ALARM)).toBe(true)
+  })
+
+  test('the watcher reports only the waiting sign-up in session storage', () => {
+    const chrome = fakeChrome(null)
+    const seen: unknown[] = []
+    watchPendingSignUp((p) => seen.push(p))
+    chrome.fire({ pendingSignUp: {} }, 'local')
+    chrome.fire({ other: { newValue: 1 } }, 'session')
+    chrome.fire({ pendingSignUp: {} }, 'session')
+    expect(seen).toEqual([null])
   })
 })

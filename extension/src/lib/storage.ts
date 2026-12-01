@@ -321,8 +321,8 @@ export async function getPendingSignUp(): Promise<PendingSignUp | null> {
 }
 
 export async function savePendingSignUp(pending: PendingSignUp): Promise<void> {
-  await chrome.storage.session.set({ pendingSignUp: pending })
   await chrome.alarms.create(PENDING_SIGN_UP_ALARM, { periodInMinutes: 0.5 })
+  await chrome.storage.session.set({ pendingSignUp: pending })
 }
 
 export async function clearPendingSignUp(): Promise<void> {

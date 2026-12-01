@@ -177,6 +177,7 @@ describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
 
     expect(el.textContent).toContain('Click the link in your email to finish signing in.')
     expect(el.textContent).not.toContain('This tab moves on')
+    expect(auth.signUp).toHaveBeenLastCalledWith('new@example.com', 'secret1', false, 'popup')
   })
 
   it('tries at once when it opens and when the user comes back to the tab', async () => {

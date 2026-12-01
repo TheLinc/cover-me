@@ -52,7 +52,7 @@ function AuthForm() {
   const plan = params.get("plan");
   const next = safeNext(params.get("next"));
   // Read once: the link handling below strips the query (#458).
-  const [fromExtension] = useState(() => params.get("from") === "extension");
+  const [from] = useState(() => params.get("from"));
 
   // An email link with the token in the hash starts on its own view, not the form.
   // `next dev` also renders /auth on the server, hence the window check (#43).
@@ -472,7 +472,7 @@ function AuthForm() {
             </div>
           ) :
           view === "confirmed" ? (
-            <EmailConfirmed accountEmail={accountEmail} next={next} fromExtension={fromExtension} />
+            <EmailConfirmed accountEmail={accountEmail} next={next} from={from} />
           ) :
           status === "success" ? (
             <>

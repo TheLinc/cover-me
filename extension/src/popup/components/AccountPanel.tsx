@@ -180,7 +180,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     try {
       const sess = authView === 'signin'
         ? await signIn(email, password)
-        : await signUp(email, password, productUpdates)
+        : await signUp(email, password, productUpdates, onWelcomeTab ? 'extension' : 'popup')
       await finishSignIn(sess)
     } catch (err) {
       if (err instanceof EmailConfirmationRequiredError) {

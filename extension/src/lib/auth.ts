@@ -43,8 +43,10 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
 
 // productUpdates: the signup box (#114), sent as user metadata so the signup
 // trigger records it (migration 022). Unticked sends nothing.
-export async function signUp(email: string, password: string, productUpdates = false): Promise<AuthSession> {
-  const redirectTo = encodeURIComponent(`${WEB_URL}/auth?from=extension`)
+// from: the confirm page sends a welcome-tab sign-up back to its tab, and a
+// popup one, whose popup has closed, to the toolbar button (#458).
+export async function signUp(email: string, password: string, productUpdates = false, from: 'extension' | 'popup' = 'extension'): Promise<AuthSession> {
+  const redirectTo = encodeURIComponent(`${WEB_URL}/auth?from=${from}`)
   const res = await fetch(`${SUPABASE_URL}/auth/v1/signup?redirect_to=${redirectTo}`, {
     method: 'POST',
     headers: authHeaders(),
@@ -124,17 +126,20 @@ export async function signInWithGoogle(): Promise<AuthSession> {
 }
 
 let pendingTry: Promise<void> | null = null
+let lastPendingTry = 0
 
-// Signs in a sign-up waiting on its confirmation link: from the worker's alarm,
-// and at once when a Cover Me page opens or comes back into view (#458).
+// Pages try whenever they open or come back into view, on top of the worker's
+// alarm. 10 s apart keeps a user flipping between tabs inside Supabase's 30
+// sign-ins per 5 minutes per IP (backend/supabase/config.toml) (#458).
 export function tryPendingSignUp(): Promise<void> {
+  if (Date.now() - lastPendingTry < 10_000) return pendingTry ?? Promise.resolve()
   pendingTry ??= (async () => {
     const pending = await getPendingSignUp()
     if (!pending || pending.until <= Date.now()) return clearPendingSignUp()
+    lastPendingTry = Date.now()
     try {
-      const sess = await signIn(pending.email, pending.password)
+      await completeSignIn(await signIn(pending.email, pending.password))
       await clearPendingSignUp()
-      await completeSignIn(sess)
     } catch (err) {
       // An address already confirmed under another password never signs in (#458).
       if (/invalid login credentials/i.test(err instanceof Error ? err.message : '')) await clearPendingSignUp()
