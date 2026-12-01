@@ -23,6 +23,7 @@ import { lintLetter, buildLintRetryMessage, letterLength } from '../src/lib/ai/l
 import { buildAnswerPrompt, finishAnswer } from '../src/lib/ai/answer'
 import { HAIKU_PARSE_FIELDS } from '../src/lib/ai/claude'
 import { CASES, type EvalCase } from './fixtures'
+import { buildApplicantPrompt, buildLetterClaimPrompt, compareHeadToHead, letterHash, buildManagerPrompt, loadPlainClaude, oursScore, parseHeadToHead, parseLetterClaims, stripMarkdown, summarizeLetters, type LetterJudging, type LetterSummary } from './letter-judges'
 import { ANSWER_CASES } from './answer-cases'
 import { checkAnswer, checkFixture, checkLetter, checkParse, checkTailored, type CheckResult } from './checks'
 import { buildResumeJudgePrompt, DIMENSIONS, FAIL_AT, parseJudgment, type Dimension, type ResumeJudgment } from './judge'
@@ -59,6 +60,7 @@ const ONLY_INDUSTRY = opt('industry')?.toLowerCase()
 // Different case sets and judges give scores that can't be compared (https://github.com/TheLinc/cover-me/commit/9bddb29).
 const BASELINE_FILE = join(HERE, QUICK ? 'baseline.json' : 'baseline-full.json')
 
+const PLAIN_CLAUDE = loadPlainClaude()
 const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
 const HOOKS = ['Achievement-first', 'Bold specific claim']
 
@@ -120,18 +122,6 @@ function record(label: string, result: CheckResult) {
     reportLines.push(`- warn: ${w}`)
   }
   reportLines.push('')
-}
-
-function stripMarkdown(text: string): string {
-  return text
-    .replace(/^#+\s+.*$/gm, '')
-    .replace(/\*\*(.+?)\*\*/g, '$1')
-    .replace(/\*(.+?)\*/g, '$1')
-    .replace(/^[-*]\s+/gm, '')
-    .replace(/`(.+?)`/g, '$1')
-    .replace(/\[(.+?)\]\(.+?\)/g, '$1')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
 }
 
 function staticChecks() {
@@ -206,6 +196,14 @@ function staticChecks() {
     }
     record(`answer prompt invariants: ${a.id}`, result)
   }
+
+  const storedResult: CheckResult = { failures: [], warnings: [] }
+  for (const c of cases.filter((x) => !x.mode)) {
+    const stored = PLAIN_CLAUDE.letters[c.id]
+    if (!stored) storedResult.failures.push(`${c.id} has no stored plain-Claude letter: run \`pnpm eval:plain\``)
+    else if (!stored.trimEnd().split('\n').pop()!.includes(c.parsed.name.split(' ').pop()!)) storedResult.failures.push(`${c.id}'s stored plain-Claude letter doesn't end with the applicant's name`)
+  }
+  record(`stored plain-Claude letters (${PLAIN_CLAUDE.model})`, storedResult)
 
   section('Lint self-tests')
   const anyPrompt = buildLetterPrompt(cases[0].job, cases[0].resumeText)
@@ -313,7 +311,7 @@ async function liveLetters() {
     } catch (e) {
       process.stdout.write('x')
       const result: CheckResult = { failures: [`model call failed: ${e instanceof Error ? e.message : e}`], warnings: [] }
-      return { c, run, variation, letter: '', result, judgeScore: undefined as number | undefined }
+      return { c, run, variation, letter: '', result }
     }
 
     // Same retry as production (https://github.com/TheLinc/cover-me/commit/0c46fe4).
@@ -336,27 +334,94 @@ async function liveLetters() {
 
     const result = checkLetter(letter, c, LINT_WARN)
     if (retried) result.warnings.unshift(`first draft had ${firstLint.violations.length} lint violation(s), corrective retry used: ${firstLint.violations.join(' | ')}`)
-    let judgeScore: number | undefined
-    if (JUDGE) {
-      try {
-        const j = await judgeLetter(letter)
-        judgeScore = j.score
-        result.warnings.unshift(`judge score: ${j.score}/5${j.flags.length ? ` — flags: ${j.flags.join(' | ')}` : ''}`)
-        if (j.score <= 2) judgeFloor(result).push(`judge rated the letter ${j.score}/5 — reads as AI-generated`)
-      } catch (e) {
-        result.warnings.push(`judge call failed: ${e instanceof Error ? e.message : e}`)
-      }
-    }
     process.stdout.write('.')
-    return { c, run, variation, letter, result, judgeScore }
+    return { c, run, variation, letter, result }
   })
   console.log('')
+
+  const judging = results.map((): LetterJudging => ({ manager: [], applicant: [], verdicts: [] }))
+  if (JUDGE) {
+    // One pool keeps the process count at --concurrency (#452).
+    const tasks: Array<{ what: string; result: CheckResult; run: () => Promise<void> }> = []
+    results.forEach((r, k) => {
+      if (!r.letter) return
+      const j = judging[k]
+      const add = (what: string, run: () => Promise<void>) => tasks.push({ what, result: r.result, run })
+      add('AI-likeness judge', () => judgeLetter(r.letter).then((ai) => {
+        j.aiScore = ai.score
+        r.result.warnings.unshift(`AI-likeness judge: ${ai.score}/5${ai.flags.length ? ` — flags: ${ai.flags.join(' | ')}` : ''}`)
+        if (ai.score <= 2) judgeFloor(r.result).push(`judge rated the letter ${ai.score}/5 — reads as AI-generated`)
+      }))
+      add('claim check', () => call([{ role: 'user', content: buildLetterClaimPrompt(r.c, r.letter) }], { model: JUDGE_MODEL, maxTokens: 3000, think: true, label: 'claim check' }).then((raw) => {
+        j.claims = parseLetterClaims(raw)
+        for (const f of j.claims) {
+          const line = `claim check (${f.rating}): "${f.quote}" — ${f.problem}`
+          if (f.rating === 'stretch') r.result.warnings.push(line)
+          else r.result.failures.push(line)
+        }
+      }))
+      const theirs = PLAIN_CLAUDE.letters[r.c.id]
+      if (!theirs) {
+        r.result.warnings.push('no stored plain-Claude letter, so no head-to-head: run `pnpm eval:plain`')
+        return
+      }
+      for (const ours of ['1', '2'] as const) {
+        const [first, second] = ours === '1' ? [r.letter, theirs] : [theirs, r.letter]
+        for (const judge of ['hiring manager', 'applicant'] as const) {
+          const prompt = judge === 'applicant' ? buildApplicantPrompt(r.c, first, second) : buildManagerPrompt(r.c, first, second)
+          add(judge, () => call([{ role: 'user', content: prompt }], { model: JUDGE_MODEL, maxTokens: 2000, think: true, label: judge }).then((raw) => {
+            const h = parseHeadToHead(raw, judge === 'applicant')
+            const score = oursScore(h, ours)
+            const verdict = h[`letter${ours}`]
+            if (judge === 'applicant') {
+              j.applicant.push(score)
+              j.verdicts.push(verdict!)
+            } else j.manager.push(score)
+            r.result.warnings.push(`${judge} vs plain Claude (ours as letter ${ours}): ${score === 1 ? 'won' : score === 0 ? 'lost' : 'tie'}${h.winner === 'tie' ? '' : `, ${h.margin}`}${verdict ? `, would ${verdict} ours` : ''}. ${h.reason}`)
+          }))
+        }
+      }
+    })
+    process.stdout.write(`  ${tasks.length} judge calls `)
+    await pool(tasks, CONCURRENCY, async (t) => {
+      try {
+        await t.run()
+      } catch (e) {
+        t.result.warnings.push(`${t.what} failed: ${e instanceof Error ? e.message : e}`)
+      }
+      process.stdout.write('.')
+    })
+    console.log('')
+  }
+
   for (const { c, run, variation, letter, result } of results) {
     const suffix = RUNS > 1 ? ` (run ${run + 1})` : ''
     record(`letter: ${c.id}${suffix} (${variation.hookPattern}, ${variation.closePattern} close, "${variation.signOff}")`, result)
     reportLines.push('<details><summary>letter text</summary>\n\n```\n' + letter + '\n```\n</details>\n')
   }
-  return results.map(({ c, run, letter, result, judgeScore }) => ({ id: c.id, run, letter, judgeScore, failures: result.failures, warnings: result.warnings }))
+
+  const summaries: Record<string, LetterSummary> = {}
+  if (JUDGE) {
+    const pct = (n?: number) => (n === undefined ? '-' : `${Math.round(n * 100)}%`)
+    const row = (s: LetterSummary, unchecked = 0) => `${pct(s.manager)} | ${pct(s.applicant)} | ${s.send} / ${s.edit} / ${s.rewrite} | ${s.false} / ${s.misleading} / ${s.stretch}${unchecked ? ` (${unchecked} unchecked)` : ''} | ${s.aiScore ?? '-'}`
+    const table = ['| Industry | Case | Result | Manager win | Applicant win | Send / edit / rewrite | False / misleading / stretch | AI-likeness |', '|---|---|---|---|---|---|---|---|']
+    for (const c of [...new Set(results.map((r) => r.c))]) {
+      const ks = results.flatMap((r, k) => (r.c === c ? [k] : []))
+      const theirs = PLAIN_CLAUDE.letters[c.id]
+      summaries[c.id] = { ...summarizeLetters(ks.map((k) => judging[k])), opponent: theirs && letterHash(theirs) }
+      const ok = ks.every((k) => results[k].result.failures.length === 0)
+      const unchecked = ks.filter((k) => results[k].letter && !judging[k].claims).length
+      table.push(`| ${c.industry} | ${c.id} | ${ok ? 'pass' : '**FAIL**'} | ${row(summaries[c.id], unchecked)} |`)
+    }
+    table.push(`| | **All ${results.length} letters** | | ${row(summarizeLetters(judging))} |`)
+    const legend = 'Win rates are against a stored plain-Claude letter for the same case, judged in both orders (a tie counts half). Verdicts are the applicant judge\'s on our letter, one per order. A letter whose claim check failed to run shows as unchecked. Any false or misleading claim check finding fails the case.'
+    reportLines.splice(4, 0, '## Letter summary', '', legend, '', ...table, '')
+    console.log('\n' + table.join('\n'))
+  }
+  return {
+    summaries,
+    letters: results.map(({ c, run, letter, result }, k) => ({ id: c.id, run, letter, ...judging[k], failures: result.failures, warnings: result.warnings })),
+  }
 }
 
 // Without the resume, the judge marked down honest answers for missing details (#232).
@@ -544,6 +609,7 @@ interface Baseline {
   scores: Averages
   connectionRate?: number
   letters?: Record<string, number>
+  headToHead?: Record<string, LetterSummary>
   answers?: Record<string, number>
   model?: string
   judge?: string
@@ -626,7 +692,7 @@ async function liveTailor(): Promise<TailorRun[]> {
   return runs
 }
 
-function baselineStep(letterScores: Record<string, number>, runs: TailorRun[], answerScores: Record<string, number> = {}) {
+function baselineStep(letterScores: Record<string, number>, runs: TailorRun[], answerScores: Record<string, number>, headToHead: Record<string, LetterSummary>) {
   const avgs = runs.length ? judgeAverages(runs) : {}
   const rate = runs.length ? connectionRate(runs) : undefined
   const name = BASELINE_FILE.split(/[\\/]/).pop()
@@ -666,6 +732,9 @@ function baselineStep(letterScores: Record<string, number>, runs: TailorRun[], a
             if (was![id] - now[id] >= 2) result.warnings.push(`${id}: ${kind} score fell ${was![id]} → ${now[id]}`)
           }
         }
+        const h2h = compareHeadToHead(base.headToHead ?? {}, headToHead)
+        result.failures.push(...h2h.failures)
+        result.warnings.push(...h2h.warnings)
       }
       record('judge scores and skill connections vs baseline', result)
     }
@@ -677,6 +746,7 @@ function baselineStep(letterScores: Record<string, number>, runs: TailorRun[], a
       connectionRate: rate ?? existing.connectionRate,
       letters: { ...existing.letters, ...letterScores },
       answers: { ...existing.answers, ...answerScores },
+      headToHead: { ...existing.headToHead, ...Object.fromEntries(Object.entries(headToHead).filter(([, s]) => s.manager !== undefined || s.applicant !== undefined)) },
       scores: { ...existing.scores, ...avgs },
     }, null, 2) + '\n')
     console.log(`\nBaseline updated: ${BASELINE_FILE}`)
@@ -715,7 +785,7 @@ async function lineChecker(): Promise<{ correct: number; total: number }> {
 async function main() {
   staticChecks()
 
-  let letters: Awaited<ReturnType<typeof liveLetters>> = []
+  let letters: Awaited<ReturnType<typeof liveLetters>> = { summaries: {}, letters: [] }
   let tailorRuns: TailorRun[] = []
   let answers: Awaited<ReturnType<typeof liveAnswers>> = []
   if (LIVE) {
@@ -730,14 +800,11 @@ async function main() {
       tailorRuns = await liveTailor()
     }
     if (JUDGE) {
-      const scored = letters.filter((l) => l.judgeScore !== undefined)
-      const letterScores = Object.fromEntries([...new Set(scored.map((l) => l.id))].map((id) => [
-        id, mean(scored.filter((l) => l.id === id).map((l) => l.judgeScore as number)),
-      ]))
+      const letterScores = Object.fromEntries(Object.entries(letters.summaries).flatMap(([id, s]) => (s.aiScore === undefined ? [] : [[id, s.aiScore]])))
       const answerScores = Object.fromEntries([...new Set(answers.filter((a) => a.judgeScore !== undefined).map((a) => a.id))].map((id) => [
         id, mean(answers.filter((a) => a.id === id && a.judgeScore !== undefined).map((a) => a.judgeScore as number)),
       ]))
-      baselineStep(letterScores, tailorRuns, answerScores)
+      baselineStep(letterScores, tailorRuns, answerScores, letters.summaries)
     }
     const costLine = `Model calls: ${usage.calls} | tokens in/out: ${usage.inputTokens}/${usage.outputTokens} | API-equivalent cost: $${usage.costUsd.toFixed(2)} (billed to your Claude plan, not API credits)`
     console.log(`\n${costLine}`)
@@ -752,10 +819,10 @@ async function main() {
   writeFileSync(file, reportLines.join('\n'), 'utf8')
   if (LIVE) {
     const resultsFile = join(reportsDir, `results-${stamp}.json`)
-    writeFileSync(resultsFile, JSON.stringify({ model: MODEL, parseModel: PARSE_MODEL, judgeModel: JUDGE_MODEL, runs: RUNS, letters, answers, tailor: tailorRuns }, null, 2))
+    writeFileSync(resultsFile, JSON.stringify({ model: MODEL, parseModel: PARSE_MODEL, judgeModel: JUDGE_MODEL, runs: RUNS, letters: letters.letters, letterSummaries: letters.summaries, answers, tailor: tailorRuns }, null, 2))
     console.log(`Outputs written to ${resultsFile}`)
   }
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, reportLines.slice(0, 60).join('\n') + '\n')
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, reportLines.slice(0, 150).join('\n') + '\n')
   console.log(`Report written to ${file}`)
   if (planLimitHit()) {
     console.error(`RESULT: INCOMPLETE. The Claude plan limit was hit (${planLimitHit()}); outputs after that point are failures, not scores. Re-run after the reset.`)

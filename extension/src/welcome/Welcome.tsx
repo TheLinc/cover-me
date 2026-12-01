@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getResume, getSession, getSettings, resolveMode, setupState, watchSetup } from '../lib/storage'
 import AccountPanel from '../popup/components/AccountPanel'
+import { PinIcon, PuzzleIcon } from '../popup/components/icons'
 import ResumePage from '../popup/pages/ResumePage'
 import logoIcon from '../public/icon/48.png'
 import indeedIcon from './indeed.png'
@@ -18,6 +19,7 @@ export default function Welcome() {
   const [ready, setReady] = useState<boolean | null>(null)
   const [hasResume, setHasResume] = useState(false)
   const [summary, setSummary] = useState('')
+  const [ownKey, setOwnKey] = useState(false)
   const [editing, setEditing] = useState(false)
   // A new key remounts the panel while step 1 is shut, so the next Change
   // shows what's saved rather than stale or half-typed input (#108).
@@ -31,6 +33,7 @@ export default function Welcome() {
       const state = setupState(settings, session, resume)
       setReady(state.ready)
       setHasResume(state.hasResume)
+      setOwnKey(resolveMode(settings) !== 'hosted')
       setSummary(resolveMode(settings) === 'hosted'
         ? `Signed in as ${session?.user.email ?? 'your account'}`
         : `Using your ${settings?.provider === 'openai' ? 'OpenAI' : 'Claude'} API key`)
@@ -78,7 +81,7 @@ export default function Welcome() {
       <p className="welcome-sub">Do these in order.</p>
 
       {ready !== null && <ol className="welcome-steps">
-        <Step n={1} state={accountState} title="Create a free account, or add your own API key"
+        <Step n={1} state={accountState} title={ready && ownKey ? 'Add your own API key' : 'Create a free account'}
           action={ready ? { label: editing ? 'Done' : 'Change', ariaLabel: editing ? undefined : 'Change your account or API key', expanded: editing, onClick: () => { if (editing) setPanelKey((k) => k + 1); setEditing(!editing) } } : undefined}>
           <Reveal open={!!ready && !editing}><p className="welcome-summary">{summary}</p></Reveal>
           <Reveal open={!ready || editing}>
@@ -95,7 +98,7 @@ export default function Welcome() {
 
         <Step n={3} state={postingState} title="Open a job posting">
           <p className="hint">
-            Pin Cover Me: click the puzzle icon in Chrome's toolbar, then the pin next to Cover Me.
+            Pin Cover Me: click the puzzle icon <PuzzleIcon /> in Chrome&apos;s toolbar, then the pin <PinIcon /> next to Cover Me.
             On any posting (LinkedIn, Indeed, Greenhouse, Lever, Workday and more), click Cover Me, then Generate.
           </p>
           {/* Hidden until set up, as earlier they'd invite skipping steps 1 and 2. Only

@@ -49,3 +49,5 @@ html, body { width: auto; height: auto; overflow: auto; }
    filename would widen the step instead of ending in an ellipsis. */
 .welcome-reveal > div { min-height: 0; min-width: 0; overflow: clip; overflow-clip-margin: 4px; }
 @media (prefers-reduced-motion: reduce) { .welcome-reveal { transition: none; } }
+
+.welcome-glyph { display: inline-block; vertical-align: -3px; padding: 2px; box-sizing: content-box; border-radius: 4px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); }

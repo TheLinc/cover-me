@@ -244,3 +244,11 @@ describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
     expect((el.querySelector('input[type=password]') as HTMLInputElement).value).toBe('')
   })
 })
+
+describe('AccountPanel plan line', () => {
+  it('counts the free plan in letters or resumes, with no API key wording', async () => {
+    const el = await render({ initialView: 'signup', onWelcomeTab: true })
+    const intro = el.querySelector('.hint-intro')?.textContent
+    expect(intro).toBe('Free: 10 letters or resumes to start, then 5 a week.')
+  })
+})
