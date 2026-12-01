@@ -31,6 +31,7 @@ export const jsonLdOrg = {
     'https://www.saashub.com/cover-me-dev',
     'https://www.rankmyai.com/tools/7d6bc99e-7a27-420c-bc04-03329ea46349/cover-me',
     'https://peerlist.io/plainstackops/project/cover-me',
+    'https://saasearch.io/product/cover-me',
   ],
   founder: AUTHOR,
   contactPoint: {
