@@ -558,5 +558,6 @@ Alex Doe`)
     'I want to learn NetSuite.',
     'I deepened donor retention by 20% at Hartley.',
     'I enrolled 300 benefits-eligible employees each spring.',
+    "I cut the bank's exposure to bad debt by 12%.",
   ])('allows: %s', (line) => expect(flagged(line)).toBe(false))
 })

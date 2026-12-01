@@ -62,7 +62,7 @@ const AI_PATTERN_PHRASES = [
 
 // Words that imply experience the resume doesn't show: "deepen my NetSuite
 // work", "CPA-eligible" (#453).
-const IMPLIED_RE = /\b(?:deepen(?:ing)? my|expanding my (?:experience|skills|knowledge)|familiar with|exposure to)\b|\b(?:I am|I['’]m|am) [\w-]+-eligible\b/i
+const IMPLIED_RE = /\b(?:deepen(?:ing)? my|expanding my (?:experience|skills|knowledge)|familiar with|(?:had|have|some|limited) exposure to)\b|\b(?:I am|I['’]m|am) [\w-]+-eligible\b/i
 
 // "Acme needs X, and that is the work I do": the posting's sentence turned
 // around and claimed (judge, 27 of 72 letters, #206). The need alone is a fair

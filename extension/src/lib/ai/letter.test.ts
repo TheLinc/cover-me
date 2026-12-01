@@ -119,6 +119,13 @@ ${CLEAN.replace('almost two years', 'a year and a half')}`
     await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(CLEAN)
   })
 
+  test('keeps the draft when a claim fix adds implied experience', async () => {
+    const check = JSON.stringify({ unsupported: [{ quote: 'almost two years', problem: 'June 2019 to February 2021', rating: 'stretch' }], missing: [] })
+    const fix = CLEAN.replace('almost two years', 'a year and a half').replace('Billing work is', "I'm familiar with Kafka. Billing work is")
+    const { send } = fakeSend({ write: CLEAN, check, fix })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(CLEAN)
+  })
+
   test('keeps the draft when the fix fails or comes back empty', async () => {
     const leveraged = CLEAN.replace('I rebuilt', 'I leveraged TypeScript and rebuilt')
     for (const fix of [new Error('overloaded'), '']) {
@@ -180,6 +187,14 @@ American Heart Association, 2022 – 2026`
     const job = 'Lab Technician, Initech, June 2022 – Present'
     expect(yearsOfWork(`${job}\n\nACADEMIC BACKGROUND\nB.S. Biology, State University, 2015 – 2019`, now)?.total).toBe('about 4 and a half years')
     expect(yearsOfWork(`${job}\nEducation: B.S. Biology, State University, 2015 – 2019`, now)?.total).toBe('about 4 and a half years')
+  })
+
+  test('keeps jobs in MA or MS, a Scrum Master, and any kind of experience heading', () => {
+    expect(yearsOfWork('Senior Engineer, Acme, Boston, MA, Jan 2016 – Present\nJunior Developer, Foo, Jan 2013 – Dec 2015', now)?.total).toBe('about 14 years')
+    expect(yearsOfWork('Office Manager | Jackson, MS | 2017 – Present', now)?.total).toBe('about 10 years')
+    expect(yearsOfWork('Scrum Master, Initech, 2018 – Present', now)?.total).toBe('about 9 years')
+    const nurse = 'EDUCATION\nBSN, State University, 2018 – 2022\n\nCLINICAL EXPERIENCE\nRegistered Nurse, Mercy, June 2022 – Present\n\nVOLUNTEER EXPERIENCE\nFood bank, 2015 – 2016'
+    expect(yearsOfWork(nurse, now)?.jobs).toEqual([{ label: 'Registered Nurse, Mercy', years: 'about 4 and a half years' }])
   })
 
   // A decimal like "12.5" reads to the lint as an invented figure (#453).

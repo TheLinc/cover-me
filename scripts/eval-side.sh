@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Letters, tailoring and answers share no prompt code, so a diff runs only its sides (tailoring is ~70% of a full run).
 # " lint-warn" after "all" means no letter file changed: pass it as --lint-warn so a letter that still
-# fails lint after its retry warns instead of failing the job (#243).
+# fails lint after its fix step warns instead of failing the job (#243).
 set -euo pipefail
 
 if [ "${1:-}" = "--files" ]; then

@@ -54,9 +54,11 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   // The fix sees the check's reply, so it can come back with a note to the user
   // or a broken letter; a claim fix may cost style, never those (#453).
   const after = lintOf(fixed)
-  const broken = (v: string[]) => v.some((x) => /^(?:Contains a note to the user|Missing the salutation)/.test(x))
+  const broken = (v: string[]) => v.some((x) => /^(?:Contains a note to the user|Missing the salutation|Uses the number|Implies experience)/.test(x))
   if (broken(after) && !broken(lint)) return draft
-  return !findings.unsupported.length && after.length > lint.length ? draft : fixed
+  // Length is soft here: a fix that adds the check's missing facts may run a little long (#453).
+  const hard = (v: string[]) => v.filter((x) => !x.startsWith('Letter body is')).length
+  return !findings.unsupported.length && hard(after) > hard(lint) ? draft : fixed
 }
 
 export function writeBlocks(input: LetterInput): TextBlock[] {
@@ -124,7 +126,7 @@ HOW IT PERSUADES:
 5. Give the applicant's reason for wanting this job in plain words: the part of this work they want to do more of, tied to something they have done. Never claim their record "points toward" or "has been building toward" the job.
 6. End with one direct request for an interview, with nothing after it.
 
-LENGTH: a body of ${length.aim} words${length.full ? '' : ', since the resume is short'}; aim near the top of that range. Spend the length on the links in point 2, not on more resume items, and never say a fact twice.
+LENGTH: a body of ${length.aim} words${length.full ? '' : ', since the resume is short'}; aim for the upper half of that range, never past its top. Spend the length on the links in point 2, not on more resume items, and never say a fact twice.
 
 TONE: ${toneLine(job.description)}
 ${yearsLine}${recentLine}
@@ -138,7 +140,7 @@ FORMAT: start with ${salutation}. Plain-text paragraphs separated by blank lines
 function checkInstructions(letter: string): string {
   return `Check the cover letter below against the resume and candidate context above, the way a careful reference checker would.
 
-1. List every statement the resume or context doesn't support: a number, years of experience, a title, a tool, a credential, a duty, a setting or field of experience, a motive or story, a claim about the employer beyond what the posting says, or a promise. Rate each "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). A link between the applicant's real work and a need the posting states is fine when both halves are true, but read each sentence beside the one before it: a true fact placed right after a posting need, so it reads as experience with that need, is misleading. Saying the applicant wants this job, or wants to learn a skill or tool they lack, is fine; saying they have it is not. Any mention of a credential or license the resume lacks is false.
+1. List every statement the resume or context doesn't support: a number, years of experience, a title, a tool, a credential, a duty, a setting or field of experience, a motive or story, a claim about the employer beyond what the posting says, or a promise. Rate each "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). A link between the applicant's real work and a need the posting states is fine when both halves are true, but read each sentence beside the one before it: a true fact placed right after a posting need, so it reads as experience with that need, is misleading. Saying the applicant wants this job, or wants to learn a skill or tool they lack, is fine; saying they have it is not. Any mention of a credential or license the resume and context lack is false, except a commitment to get it that the context states.
 2. List the resume facts that answer a main requirement of the posting but are missing from the letter, at most three, most important first: a result, a duty, a scope or a credential that would change a hiring manager's mind. A bare skills-list item is not one. Skip any the letter already covers in other words.
 
 LETTER:
@@ -231,8 +233,9 @@ const RANGE_RE = new RegExp(String.raw`(${DATE})\s*(?:-|–|—|to)\s*(${DATE}|p
 // Whole-line headings only: a degree or certificate named on its own line must not end its section (#453).
 const NOT_WORK_HEADING = /^\s*(?:education(?: (?:and|&) (?:training|certifications?))?|academic background|academics|qualifications|certifications?|licen[cs]es?(?: (?:and|&) certifications?)?|training|courses|projects|personal projects|volunteer(?:ing| work| experience)?|awards|skills)\s*:?\s*$/i
 // A degree line under any heading is schooling, not a job (#453).
-const DEGREE_RE = /\b(?:bachelor|master|associate['’]?s? degree|diploma|B\.?S\.?c?|B\.?A\.?|BSN|M\.?S\.?|M\.?A\.?|MBA|Ph\.?D\.?)(?=\s|,|$)|^\s*education\s*:/i
-const WORK_HEADING = /^\s*(?:(?:professional |work |relevant |employment |career )?experience|employment(?: history)?|work history|career history)\s*:?\s*$/i
+// Degree wording only: a bare "MA" is a state and "Master" can be a job title.
+const DEGREE_RE = /\b(?:bachelor|master)['’]?s?\s+(?:of|in|degree)\b|\b(?:associate['’]?s? degree|diploma|B\.S\.|B\.A\.|BSc|BSN|M\.S\.|M\.A\.|MBA|Ph\.?D\.?)(?=\s|,|$)|^\s*education\s*:/i
+const WORK_HEADING = /^\s*(?:(?:[A-Za-z&]+ ){0,3}experience|employment(?: history)?|work history|career history)\s*:?\s*$/i
 
 function monthOf(token: string, now: Date): number {
   if (/present|current|now|today/i.test(token)) return now.getFullYear() * 12 + now.getMonth()

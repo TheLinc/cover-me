@@ -7,7 +7,7 @@
 //   --runs <n>                      samples per case (default 1)
 //   --concurrency <n>               parallel cases (default 6)
 //   --no-parse                      tailor from the fixture's answer key, not the model's parse
-//   --lint-warn                     a letter failing lint after its retry only warns (#243)
+//   --lint-warn                     a letter failing lint after its fix step only warns (#243)
 //   --baseline                      fail on judge score drops (baseline.json with --quick, else baseline-full.json)
 //   --update-baseline               write this run's scores to that baseline
 //   --model / --parse-model / --judge-model <id>
@@ -62,7 +62,7 @@ const BASELINE_FILE = join(HERE, QUICK ? 'baseline.json' : 'baseline-full.json')
 
 const PLAIN_CLAUDE = loadPlainClaude()
 
-// The old prompt's style exemplar, kept as a letter the lint must pass (#453).
+// A letter the lint must pass (#453).
 const GOOD_LETTER = `Dear Northlight Team,
 
 Last year our checkout pages at Ferris Retail were loading every product's full record before they could render. Working with our designer, I listed the fields each page actually showed and rebuilt the product-listing pipeline in TypeScript and GraphQL to fetch only those, which cut checkout latency from 900ms to 210ms. I'm applying for the Senior Frontend Engineer role at Northlight.
