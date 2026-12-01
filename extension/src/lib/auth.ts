@@ -132,7 +132,12 @@ let pendingTry: Promise<void> | null = null
 // per 5 minutes per IP (backend/supabase/config.toml) (#458).
 export function tryPendingSignUp(): Promise<void> {
   pendingTry ??= (async () => {
-    const pending = await getPendingSignUp()
+    let pending = await getPendingSignUp()
+    const wait = (pending?.triedAt ?? 0) + 15_000 - Date.now()
+    if (wait > 0) {
+      await new Promise((resolve) => setTimeout(resolve, wait))
+      pending = await getPendingSignUp()
+    }
     if (!pending || pending.until <= Date.now()) return clearPendingSignUp()
     if (pending.triedAt && Date.now() - pending.triedAt < 15_000) return
     await chrome.storage.session.set({ pendingSignUp: { ...pending, triedAt: Date.now() } })

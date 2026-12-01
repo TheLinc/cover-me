@@ -109,18 +109,22 @@ describe('tryPendingSignUp (#458)', () => {
     expect(chrome.alarms.has(PENDING_SIGN_UP_ALARM)).toBe(false)
   })
 
-  test("tries at most once every 15 seconds across the worker and every page, so they stay inside Supabase's sign-in limit", async () => {
-    const chrome = fakeChrome({ ...waiting(), triedAt: clock - 14_000 })
+  test("tries at most once every 15 seconds across the worker and every page, waiting out the rest rather than skipping", async () => {
+    vi.useRealTimers()
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    vi.setSystemTime(clock)
+    const chrome = fakeChrome({ ...waiting(), triedAt: clock - 5_000 })
     const fetchMock = fakeSupabase(refused('Email not confirmed'))
     const tokenCalls = () => fetchMock.mock.calls.filter(([url]) => url.includes('/auth/v1/token')).length
 
-    await tryPendingSignUp()
+    const done = tryPendingSignUp()
+    await vi.advanceTimersByTimeAsync(9_000)
     expect(tokenCalls()).toBe(0)
 
-    vi.setSystemTime(clock + 2_000)
-    await tryPendingSignUp()
+    await vi.advanceTimersByTimeAsync(1_000)
+    await done
     expect(tokenCalls()).toBe(1)
-    expect((chrome.session.pendingSignUp as { triedAt: number }).triedAt).toBe(clock + 2_000)
+    expect((chrome.session.pendingSignUp as { triedAt: number }).triedAt).toBe(clock + 10_000)
   })
 
   test('calls that overlap share one sign-in request', async () => {
