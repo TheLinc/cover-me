@@ -1200,8 +1200,9 @@ export default function GeneratePage({ onNavigate }: Props) {
                       PDF
                     </button>
                     <button className="btn btn-ghost" onClick={bothDone ? resetAll : resetToNew}>
-                      New
+                      Write another
                     </button>
+                    <p className="saved-note">Saved in History</p>
                   </div>
                   {/* Under the row, so "Copied!" stays in view on a long letter. (#266) */}
                   {reviewAt === 'letter' && <ReviewAsk onClose={() => setReviewAt(null)} />}
@@ -1271,8 +1272,9 @@ export default function GeneratePage({ onNavigate }: Props) {
                       </button>
                     )}
                     <button className="btn btn-ghost" onClick={bothDone ? resetAll : resetTailor}>
-                      New
+                      Tailor another
                     </button>
+                    {tailoredEntryId && <p className="saved-note">Saved in History</p>}
                   </div>
                 </div>
               )}

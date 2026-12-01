@@ -522,6 +522,8 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 }
 
 .letter-actions { display: flex; gap: 8px; }
+.letter-actions:has(.saved-note) { flex-wrap: wrap; }
+.saved-note { flex-basis: 100%; margin: -2px 0 0; font-size: 11px; color: var(--text-3); text-align: right; }
 .letter-container > .letter-actions {
   position: sticky;
   bottom: 0;
