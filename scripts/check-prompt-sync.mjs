@@ -188,6 +188,7 @@ for (const c of checks) {
 
 for (const [name, extPath, bePath] of [
   ['letter-lint', EXT_LINT, BE_LINT],
+  ['letter-gaps', 'extension/src/lib/ai/letter-gaps.ts', 'backend/supabase/functions/_shared/letter-gaps.ts'],
   ['resume-grounding', 'extension/src/lib/ai/resume-grounding.ts', 'backend/supabase/functions/_shared/resume-grounding.ts'],
   ['ats-score', 'extension/src/lib/ai/ats-score.ts', 'backend/supabase/functions/_shared/ats-score.ts'],
   ['keyword rules', 'extension/src/lib/ai/keyword-rules.ts', 'backend/supabase/functions/_shared/keyword-rules.ts'],
