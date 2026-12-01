@@ -107,7 +107,7 @@ export function checkAnswer(answer: string, c: EvalCase, extra: { question?: str
 
 
 // The one way a letter may name a missing tool or setting: wanting to learn it (#453).
-const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take on|pick up|get into|move into|grow into|work (?:in|with))\b/i
+const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take (?:\w+ )?on|pick (?:\w+ )?up|get into|move into|grow into|work (?:in|with))\b/i
 
 // lintWarn: lint violations are warnings, for runs where the letter side
 // didn't change (#243). Every other letter check still fails.

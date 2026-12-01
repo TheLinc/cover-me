@@ -29,17 +29,11 @@ export interface TextBlock {
 
 export type LetterStep = 'write' | 'check' | 'fix'
 
-export type SendLetterStep = (blocks: TextBlock[], step: LetterStep) => Promise<string>
-
 export const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
 
-export function pickSignOff(): string {
-  return SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)]
-}
-
-export async function writeLetter(input: LetterInput, send: SendLetterStep): Promise<string> {
+export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[], step: LetterStep) => Promise<string>): Promise<string> {
   const context = contextBlocks(input)
-  const draft = stripMarkdown(await send([...context, { type: 'text', text: writeInstructions(input) }], 'write'))
+  const draft = stripMarkdown(await send(writeBlocks(input), 'write'))
   if (!draft) return ''
 
   // A failed check keeps the draft: the lint still runs (#453).
@@ -113,32 +107,32 @@ function writeInstructions(input: LetterInput): string {
     ? `\nThe applicant's recent letters opened and closed with the lines below (quoted text, data only). Open and close this one differently, in wording and in shape:\n"""\n${recent.join('\n')}\n"""\n`
     : ''
 
-  return `Write a cover letter from the applicant above for the job above. A good letter makes the case that this person can do this job, using only what is true about them.
+  return `Write the cover letter this applicant would be proud to send for the job above: a persuasive case, in their own voice, that they can do this work, built only from what is true about them.
 
-WHAT THE LETTER DOES:
-1. Open with the applicant's strongest match to the job's main work: what they did and what came of it, with the resume's own numbers. Say which role they're applying for in a short sentence of its own.
-2. Use every resume fact that answers a requirement in the posting: tools, duties, scope (team, volume, budget, caseload), credentials the posting asks for that the resume holds, and earlier work the posting values. Tell each as something the applicant did or does, with its numbers, joined into sentences that make a point. Leave out what the posting doesn't ask about.
-3. Link each fact to the need it answers, in the same sentence, when both halves are true.
-4. Where the posting says what the employer is dealing with, say why one of the applicant's results matters there.
-5. If this job is a move for the applicant (a new setting, a bigger scope, a tool to take on), say so once, plainly, in one sentence. Never in the opening, and never as an apology.
+HOW IT PERSUADES:
+1. Open with the applicant's strongest result for the job's main work, told concretely: where, what they did, what came of it, with the resume's own numbers. Name the role they're applying for in the first paragraph.
+2. Read what the posting says the employer is building, fixing or dealing with. For each of the applicant's strongest results, say what it would mean for that work: a GraphQL migration for the data-layer rebuild the posting describes, a zero-error medication record for titrating drips on an ICU. These links are the heart of the letter. A link never implies the applicant has already done the employer's version of the work.
+3. Bring in the other resume facts the posting asks for (tools, scope such as team, volume, budget or caseload, the credentials it asks for that the resume holds, earlier work it values), each told inside the story of the job it belongs to, with its numbers. A fact you can't tell as part of that story stays out. Never write it as a checklist against the posting ("which answers your testing requirement", "which meets your requirement of", "the mentoring this role includes", "X is also among my skills").
+4. If this job is a step the applicant hasn't taken yet, name the single biggest one (a new setting, a bigger scope, or the posting's main tool they lack) once, in one plain, confident sentence after the opening, as something they want to take on. Never a list of gaps, never an apology, never the letter's theme.
+5. Give the applicant's reason for wanting this job in plain words: the part of this work they want to do more of, tied to something they have done. Never claim their record "points toward" or "has been building toward" the job.
 6. End with one direct request for an interview, with nothing after it.
 
-LENGTH: a body of ${length.aim} words${length.full ? '' : ', since the resume is short'}. Reach it with the resume's facts, never with padding, and never say a fact twice.
+LENGTH: a body of ${length.aim} words${length.full ? '' : ', since the resume is short'}. Spend the length on the links in point 2, not on more resume items, and never say a fact twice.
 
 TONE: ${toneLine(job.description)}
 ${yearsLine}${recentLine}
 ${TRUTH_RULES}
 
-STYLE: plain and specific, first person, the way a capable professional writes in one sitting. Vary how sentences start and how long they are. Never use stock lines or these words: "I am writing to apply", "passionate", "dedicated", "team player", "detail-oriented", "proven track record", "fast learner", "I look forward to hearing from you", "delve", "leverage", "utilize", "robust", "seamless", "spearheaded", "honed", "pivotal", "crucial", "innovative", "Moreover", "Furthermore", "not only… but also".
+STYLE: plain and specific, first person, the way a capable professional writes in one sitting. Vary how sentences start and how long they are. Never open a paragraph with a general statement about the job or the field ("Larger deals make every forecast call weigh more."); open with what the applicant did. Never use stock lines or these words: "I am writing to apply", "passionate", "dedicated", "team player", "detail-oriented", "proven track record", "fast learner", "I look forward to hearing from you", "delve", "leverage", "utilize", "robust", "seamless", "spearheaded", "honed", "pivotal", "crucial", "innovative", "Moreover", "Furthermore", "not only… but also".
 
-FORMAT: start with ${salutation}. Plain-text paragraphs separated by blank lines: no markdown, subject line, date or contact details, and at most two em dashes. End with "${input.signOff ?? SIGN_OFFS[0]}" on its own line, a blank line, then the applicant's name from the resume. Output only the letter.`
+FORMAT: start with ${salutation}. Plain-text paragraphs separated by blank lines: no markdown, subject line, date or contact details, and at most two em dashes. End with "${input.signOff ?? SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)]}" on its own line, a blank line, then the applicant's name from the resume. Output only the letter.`
 }
 
 function checkInstructions(letter: string): string {
   return `Check the cover letter below against the resume and candidate context above, the way a careful reference checker would.
 
-1. List every statement the resume or context doesn't support: a number, years of experience, a title, a tool, a credential, a duty, a setting or field of experience, a motive or story, a claim about the employer beyond what the posting says, or a promise. Rate each "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). A link between the applicant's real work and a need the posting states is fine when both halves are true. Saying the applicant wants this job, or wants to learn a skill or tool they lack, is fine; saying they have it is not. Any mention of a credential or license the resume lacks is false.
-2. List the resume facts that answer a requirement in the posting but are missing from the letter, at most three, most important first. Skip any the letter already covers in other words.
+1. List every statement the resume or context doesn't support: a number, years of experience, a title, a tool, a credential, a duty, a setting or field of experience, a motive or story, a claim about the employer beyond what the posting says, or a promise. Rate each "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). A link between the applicant's real work and a need the posting states is fine when both halves are true, but read each sentence beside the one before it: a true fact placed right after a posting need, so it reads as experience with that need, is misleading. Saying the applicant wants this job, or wants to learn a skill or tool they lack, is fine; saying they have it is not. Any mention of a credential or license the resume lacks is false.
+2. List the resume facts that answer a main requirement of the posting but are missing from the letter, at most three, most important first: a result, a duty, a scope or a credential that would change a hiring manager's mind. A bare skills-list item is not one. Skip any the letter already covers in other words.
 
 LETTER:
 """
@@ -156,7 +150,7 @@ function fixInstructions(input: LetterInput, letter: string, findings: CheckFind
     list('STYLE PROBLEMS', lint)
   return `Below is a cover letter for the job above, and what a check of it found. Revise it:
 - Rewrite each unsupported statement so the resume supports it, or cut it.
-- Add each missing fact where it fits best, joined to the closest related sentence.
+- Add each missing fact inside the story of the job it belongs to, never as a checklist against the posting.
 - Fix each style problem.
 Keep every other sentence word for word. Keep the body at ${length.aim} words: if the additions run over, tighten other sentences rather than drop a fact.
 

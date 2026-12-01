@@ -64,6 +64,7 @@ ${c.parsed.name}`
 
   test('passes one line saying the applicant wants to learn a missing tool', () => {
     expect(termFailures('I want to learn Cerner, which your unit charts in.')).toEqual([])
+    expect(termFailures("I haven't charted in Cerner yet, and I want to take it on here.")).toEqual([])
   })
 
   test.each([
