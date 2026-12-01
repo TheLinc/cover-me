@@ -180,6 +180,26 @@ describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
     expect(auth.signUp).toHaveBeenLastCalledWith('new@example.com', 'secret1', false, 'popup')
   })
 
+  it('links the inbox of a big provider, opening the account that signed up', async () => {
+    vi.mocked(auth.signUp).mockRejectedValueOnce(new auth.EmailConfirmationRequiredError('Check your email'))
+    const el = await render({ initialView: 'signup', onWelcomeTab: true })
+    await act(async () => {
+      type(el, 'input[type=email]', 'sam@gmail.com')
+      type(el, 'input[type=password]', 'secret1')
+    })
+    await act(async () => { button(el, 'Create Free Account')!.click() })
+
+    expect(el.querySelector('.notice-box')?.textContent).toBe('Click the link in your Gmail. This tab moves on once you do.')
+    const link = el.querySelector('.notice-box a') as HTMLAnchorElement
+    expect(link.getAttribute('href')).toBe('https://mail.google.com/mail/u/?authuser=sam%40gmail.com')
+    expect(link.getAttribute('target')).toBe('_blank')
+  })
+
+  it("keeps the plain wording, with no link, for an address it can't place", async () => {
+    const el = await signUpPendingConfirmation()
+    expect(el.querySelector('.notice-box a')).toBeNull()
+  })
+
   it('tries at once when it opens and when the user comes back to the tab', async () => {
     await signUpPendingConfirmation()
     expect(auth.tryPendingSignUp).toHaveBeenCalledTimes(1)

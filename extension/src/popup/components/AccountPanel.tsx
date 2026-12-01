@@ -3,6 +3,7 @@ import { completeSignIn, EmailConfirmationRequiredError, ensureValidSession, fet
 import type { GoogleSignInResponse } from '../../lib/auth'
 import { GOOGLE_SIGNIN, WEB_URL } from '../../lib/config'
 import { encryptApiKey } from '../../lib/crypto'
+import { inboxFor } from '../../lib/inbox'
 import { clearPendingSignUp, clearSession, getCachedTier, getPendingSignUp, getMode, getSettings, resolveMode, saveCachedTier, savePendingSignUp, saveSettings, takeGoogleSignInError, watchGoogleSignInError, watchPendingSignUp, watchSession } from '../../lib/storage'
 import type { AIProvider, AppMode, AuthSession } from '../../types'
 import GoogleIcon from './GoogleIcon'
@@ -42,10 +43,8 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   const [googleBusy, setGoogleBusy] = useState(false)
   const [authError, setAuthError] = useState('')
   const [authNotice, setAuthNotice] = useState('')
-  const [waiting, setWaiting] = useState(false)
-  const confirmNotice = onWelcomeTab
-    ? 'Click the link in your email. This tab moves on once you do.'
-    : 'Click the link in your email to finish signing in.'
+  // The address of a sign-up waiting on its confirmation link (#458).
+  const [waitingFor, setWaitingFor] = useState<string | null>(null)
   const [avatarFailed, setAvatarFailed] = useState(false) // offline, or Google's link expired (#16)
   // The load, the sign-in handlers and the session watcher can all report the
   // same session; fetch the tier once per session (#16).
@@ -63,8 +62,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
         setEmail(pending.email)
         setPassword(pending.password)
         setAuthView('signin')
-        setAuthNotice(confirmNotice)
-        setWaiting(true)
+        setWaitingFor(pending.email)
       }
       setLoaded(true)
     })
@@ -94,17 +92,17 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   }, [])
 
   useEffect(() => {
-    if (!waiting) return
+    if (!waitingFor) return
     // Back from the email: try now rather than on the worker's next alarm (#458).
     const onVisible = () => { if (!document.hidden) void tryPendingSignUp() }
     document.addEventListener('visibilitychange', onVisible)
     const stopWatch = watchPendingSignUp((pending) => {
       if (pending) return
-      setWaiting(false)
+      setWaitingFor(null)
       if (!shownToken.current) setAuthNotice("Once you've clicked the link in your email, sign in.")
     })
     return () => { document.removeEventListener('visibilitychange', onVisible); stopWatch() }
-  }, [waiting])
+  }, [waitingFor])
 
   async function switchMode(next: AppMode) {
     stopWaiting()
@@ -139,13 +137,13 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   }
 
   function stopWaiting() {
-    setWaiting(false)
+    setWaitingFor(null)
     void clearPendingSignUp()
   }
 
   function signedIn(sess: AuthSession) {
     setSession(sess)
-    setWaiting(false)
+    setWaitingFor(null)
     setAuthNotice('')
     setEmail('')
     setPassword('')
@@ -186,10 +184,9 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
       await finishSignIn(sess)
     } catch (err) {
       if (err instanceof EmailConfirmationRequiredError) {
-        setAuthNotice(confirmNotice)
         // Sign In, so a click before the link resends nothing (#458).
         setAuthView('signin')
-        setWaiting(true)
+        setWaitingFor(email)
         void savePendingSignUp({ email, password, until: Date.now() + 30 * 60_000 })
       } else {
         setAuthError(err instanceof Error ? err.message : 'Authentication failed')
@@ -238,7 +235,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     setAuthError('')
     setAuthNotice('')
     setShowPassword(false)
-    if (waiting) stopWaiting()
+    if (waitingFor) stopWaiting()
     if (v === 'signup') {
       setEmail('')
       setPassword('')
@@ -247,6 +244,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   }
 
   const emailInitial = session?.user.email?.[0]?.toUpperCase() ?? '?'
+  const inbox = waitingFor ? inboxFor(waitingFor) : null
   const isPro = tier === 'hosted_pro'
 
   // Until the first read, a signed-in user would see the sign-in form for a frame (#342).
@@ -417,7 +415,12 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
               </div>
 
               {authError && <div className="error-box">{authError}</div>}
-              {authNotice && <div className="notice-box">{authNotice}</div>}
+              {waitingFor ? (
+                <div className="notice-box">
+                  Click the link in your {inbox ? <a href={inbox.url} target="_blank" rel="noreferrer">{inbox.name}</a> : 'email'}
+                  {onWelcomeTab ? '. This tab moves on once you do.' : ' to finish signing in.'}
+                </div>
+              ) : authNotice && <div className="notice-box">{authNotice}</div>}
 
               <button
                 className={GOOGLE_SIGNIN ? 'btn btn-secondary' : 'btn btn-primary'}
