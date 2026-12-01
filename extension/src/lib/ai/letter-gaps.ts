@@ -1,9 +1,9 @@
 import { letterLength } from './letter-lint.ts'
-import { candidateText, escapeRe, jobOnlyTerms } from './resume-grounding.ts'
+import { candidateText, escapeRe, jobOnlyTerms, mentions } from './resume-grounding.ts'
 
 // ponytail: US states, Canadian provinces and regions only; a city ("Spokane")
 // still passes, ranked after named requirements. Add a place list if users report one.
-const PLACES = 'alabama alaska arizona arkansas california colorado connecticut delaware florida georgia hawaii idaho illinois indiana iowa kansas kentucky louisiana maine maryland massachusetts michigan minnesota mississippi missouri montana nebraska nevada new hampshire jersey mexico york north carolina dakota ohio oklahoma oregon pennsylvania rhode island south tennessee texas utah vermont virginia washington west wisconsin wyoming alberta british columbia manitoba brunswick newfoundland labrador nova scotia ontario prince edward quebec saskatchewan yukon nunavut territories east northern southern eastern western central midwest canada united states america'.split(' ')
+const PLACES = 'alabama alaska arizona arkansas california colorado connecticut delaware florida georgia hawaii idaho illinois indiana iowa kansas kentucky louisiana maine maryland massachusetts michigan minnesota mississippi missouri montana nebraska nevada new hampshire jersey mexico york north carolina dakota ohio oklahoma oregon pennsylvania rhode island south tennessee texas utah vermont virginia washington west wisconsin wyoming dc alberta british columbia manitoba brunswick newfoundland labrador nova scotia ontario prince edward quebec saskatchewan yukon nunavut territories east northern southern eastern western central midwest canada united states america'.split(' ')
 
 const DATES = 'monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december'.split(' ')
 
@@ -39,6 +39,39 @@ function joinNames(terms: string[], description: string): string[] {
   return out
 }
 
+// A one-word leftover of a name the resume half has ("Manager" from "ServSafe
+// Manager") goes back to the whole name, and a standard keeps its number ("ISO 13485"). (#397)
+function wholeNames(terms: string[], description: string, candidate: string): string[] {
+  const out = terms.map((t) => {
+    if (/^[A-Z]{2,}$/.test(t)) {
+      const n = description.match(new RegExp(`(?<![A-Za-z0-9])${escapeRe(t)}[ \\t]+(\\d{2,}[A-Z]?)(?![\\w+])`))
+      return n ? `${t} ${n[1]}` : t
+    }
+    if (/\s/.test(t) || named(t)) return t
+    const m = description.match(new RegExp(`((?:[A-Z][\\w&+#.'-]*[ \\t]+)+)${escapeRe(t)}(?!\\w)`))
+    const left = m ? m[1].trim().split(/[ \t]+/) : []
+    let k = left.length
+    while (k > 0 && (mentions(candidate, left[k - 1]) || terms.includes(left[k - 1]))) k--
+    return [...left.slice(k), t].join(' ')
+  })
+  return out.filter((t, i) => !out.some((o, j) => j !== i && o !== t && mentions(o, t)))
+}
+
+// Items under a requirements heading, or on a line that says required, come
+// before what the posting only mentions ("preparing for an IPO"). (#397)
+const REQUIRED = /requir|qualif|must|certif|licen|minimum/i
+const REQUIRED_HEADING = /^\W*(requirements|qualifications|what (you|we)('|’)?(ll)? need|must[- ]haves?|minimum|you have)\b/i
+const OTHER_HEADING = /^\W*(benefits|perks|nice to have|preferred|bonus|responsibilities|what you('|’)ll do|about (us|the role))\b/i
+function requiredText(description: string): string {
+  let section = false
+  return description.split('\n').filter((line) => {
+    if (/:\s*$/.test(line) || REQUIRED_HEADING.test(line) || OTHER_HEADING.test(line)) {
+      section = !OTHER_HEADING.test(line) && (REQUIRED_HEADING.test(line) || REQUIRED.test(line))
+    }
+    return section || REQUIRED.test(line)
+  }).join('\n')
+}
+
 const words = (s: string) => s.toLowerCase().split(/[^a-z0-9&+#.'-]+/).map((w) => w.replace(/^\.+|\.+$/g, '')).filter(Boolean)
 
 const initials = (title: string) => {
@@ -57,12 +90,16 @@ export function letterGaps(resumeText: string, job: { title: string; company: st
   const shouted = new Set(description.match(/\b[A-Z]{2,}(?:[ \t]+[A-Z]{2,}){2,}\b/g)
     ?.map((run) => run.split(/[ \t]+/)).filter((run) => run.some((w) => COMMON.has(w.toLowerCase()))).flat())
   const heading = (t: string) => /^[A-Z]{6,}$/.test(t) && new RegExp(`^[ \\t]*${t}[ \\t]*:?[ \\t]*$`, 'm').test(description)
-  const found = jobOnlyTerms(description, candidateText(resumeText, supplemental)).filter((t) =>
+  const candidate = candidateText(resumeText, supplemental)
+  const found = jobOnlyTerms(description, candidate).filter((t) =>
     description.includes(t) && !shouted.has(t) && !COMMON.has(t.toLowerCase()) && !heading(t) && !NOISE.some((re) => re.test(t)))
   const company = new Set(words(job.company))
   const skip = new Set([...company, ...words(job.title), ...initials(job.title), ...PLACES, ...DATES])
   const skipped = (w: string) => skip.has(w) || skip.has(w.replace(/s$/, ''))
-  const terms = joinNames(found, description).filter((t) => !words(t).every(skipped) && !company.has(words(t)[0].replace(/\+$/, '')))
-  const gaps = [...terms.filter(named), ...terms.filter((t) => !named(t))].slice(0, 3)
+  const terms = wholeNames(joinNames(found, description), description, candidate)
+    .filter((t) => !words(t).every(skipped) && !company.has(words(t)[0].replace(/\+$/, '')))
+  const required = requiredText(description)
+  const rank = (t: string) => (mentions(required, t) ? 0 : 2) + (named(t) ? 0 : 1)
+  const gaps = terms.sort((a, b) => rank(a) - rank(b)).slice(0, 3)
   return { thinResume: !letterLength(resumeText).full, gaps }
 }

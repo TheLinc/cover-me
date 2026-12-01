@@ -61,6 +61,16 @@ describe('letterGaps', () => {
     expect(letterGaps(fullResume, job).gaps).toEqual(['TNCC', 'CCRN', 'PALS'])
   })
 
+  test('names the whole item when the resume has part of it, and keeps a standard\'s number', () => {
+    const job = { title: 'Sous Chef', company: 'Vine', description: 'Track food cost in QuickBooks Online.\nRequirements: ServSafe Manager certification and ISO 22000 audits.' }
+    expect(letterGaps('Line cook. ServSafe Food Handler. QuickBooks.', job).gaps).toEqual(['ServSafe Manager', 'ISO 22000', 'QuickBooks Online'])
+  })
+
+  test('ranks what the posting requires ahead of what it mentions', () => {
+    const job = { title: 'Senior Accountant', company: 'Arcadia', description: 'Arcadia is preparing for an IPO.\nYou will work in NetSuite.\n\nRequirements:\nCPA\nSOX testing' }
+    expect(letterGaps(fullResume, job).gaps).toEqual(['CPA', 'SOX', 'IPO'])
+  })
+
   test('keeps a product name that starts with a place word', () => {
     const job = { title: 'SRE', company: 'Acme', description: 'You will monitor services with New Relic in West Texas.' }
     expect(letterGaps(fullResume, job).gaps).toEqual(['New Relic'])

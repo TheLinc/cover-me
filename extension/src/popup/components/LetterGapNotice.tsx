@@ -9,7 +9,7 @@ export function gapNotice(gaps: string[], thinResume: boolean): string | null {
   return thinResume ? 'Your resume is short, so this letter has less to work with. A resume with more detail on scope and results gets a fuller letter.' : null
 }
 
-export const noteLine = (gap: string) => `I have ${gap}.`
+export const noteLine = (gap: string) => `${gap}: I have this.`
 
 export const unaddedGaps = (gaps: string[], note: string) => gaps.filter((g) => !mentions(note, g))
 
