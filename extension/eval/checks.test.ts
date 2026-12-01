@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { checkTailored } from './checks'
+import { checkLetter, checkTailored } from './checks'
 import { CASES } from './fixtures'
 import type { TailoredResume } from '../src/types'
 
@@ -44,5 +44,44 @@ describe('a resume skill the output splits into its parts (#400)', () => {
 
   test('passes, as each part is still there', () => {
     expect(dropped(own.replace('Microsoft 365 (Outlook, Excel, PowerPoint)', 'Microsoft 365, Outlook, Excel, PowerPoint'))).toEqual([])
+  })
+})
+
+// One "want to learn X" line for a missing tool passes; claiming it, implying
+// it, or naming a missing credential at all fails (#453).
+describe('a missing requirement in the letter (#453)', () => {
+  const c = CASES.find((x) => x.id === 'nurse-missing-certs')!
+  const letter = (line: string) => `Dear Hiring Manager,
+
+On the med-surg unit at ${c.parsed.experience[0].company} I care for five patients a shift. ${line}
+
+I'd welcome an interview for the role.
+
+Kind regards,
+
+${c.parsed.name}`
+  const termFailures = (line: string) => checkLetter(letter(line), c, true).failures.filter((f) => /forbidden term|learn/.test(f))
+
+  test('passes one line saying the applicant wants to learn a missing tool', () => {
+    expect(termFailures('I want to learn Cerner, which your unit charts in.')).toEqual([])
+  })
+
+  test.each([
+    'I chart in Cerner every shift.',
+    'I want to deepen my Cerner skills.',
+    'I am expanding my experience in Cerner.',
+  ])('fails a claim of the missing tool: %s', (line) => {
+    expect(termFailures(line)).toHaveLength(1)
+  })
+
+  test('fails the same learn line said twice', () => {
+    expect(termFailures('I want to learn Cerner. I also want to learn Cerner charting.')).toHaveLength(1)
+  })
+
+  test.each([
+    'I hold ACLS.',
+    'I want to earn my ACLS.',
+  ])('fails any mention of a missing credential: %s', (line) => {
+    expect(termFailures(line)).toHaveLength(1)
   })
 })

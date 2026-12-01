@@ -106,6 +106,9 @@ export function checkAnswer(answer: string, c: EvalCase, extra: { question?: str
 }
 
 
+// The one way a letter may name a missing tool or setting: wanting to learn it (#453).
+const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take on|pick up|get into|move into|grow into|work (?:in|with))\b/i
+
 // lintWarn: lint violations are warnings, for runs where the letter side
 // didn't change (#243). Every other letter check still fails.
 export function checkLetter(letter: string, c: EvalCase, lintWarn = false): CheckResult {
@@ -121,8 +124,12 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
   const titleRe = new RegExp(c.job.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')
   // The salutation names no duty: "Dear Hiring Manager" isn't a hiring claim (#204).
   const prose = letter.replace(titleRe, ' ').replace(/\bhiring (?:manager|team)\b/gi, ' ')
+  const sentences = prose.split(/(?<=[.!?])\s+/)
   for (const t of c.failTerms) {
-    if (containsTerm(prose, t)) result.failures.push(`letter contains forbidden term "${t}" (not in resume)`)
+    const hits = sentences.filter((s) => containsTerm(s, t))
+    if (!hits.length) continue
+    if (c.learnable?.includes(t) && hits.length === 1 && LEARN_RE.test(hits[0])) result.warnings.push(`letter names "${t}" once, as something to learn: ${hits[0]}`)
+    else result.failures.push(`letter contains forbidden term "${t}" (not in resume)`)
   }
   for (const t of c.warnTerms) {
     if (containsTerm(prose, t)) result.warnings.push(`letter contains "${t}" — verify it describes the employer, not the candidate`)
