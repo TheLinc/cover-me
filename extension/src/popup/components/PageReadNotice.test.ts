@@ -22,7 +22,7 @@ let container: HTMLElement
 let unmount: () => void
 
 beforeEach(() => {
-  const { window, document } = parseHTML('<!doctype html><html><body><div class="page"><a href="#top">Top</a><button>Tailor</button><div id="root"></div></div></body></html>')
+  const { window, document } = parseHTML('<!doctype html><html><body><div class="page"><a href="#top">Top</a><button>Tailor</button><details><input></details><div id="root"></div></div></body></html>')
   Object.assign(globalThis, { window, document, IS_REACT_ACT_ENVIRONMENT: true })
   container = document.getElementById('root') as unknown as HTMLElement
 })
@@ -50,7 +50,7 @@ async function click(el: HTMLElement | undefined) {
 describe('PageReadNotice', () => {
   it('asks in one line, with the disclosure behind Details', async () => {
     const el = await render()
-    expect(el.querySelector('.page-read-ask-title')?.textContent).toBe('Allow Cover Me to read job pages for more accurate job details?')
+    expect(el.querySelector('.page-read-ask-title')?.textContent).toBe('Allow Cover Me to read job pages on its server for more accurate job details?')
     expect(button(el, 'Allow')).toBeDefined()
     expect(button(el, 'Not now')).toBeDefined()
     expect(el.textContent).not.toContain('your name')

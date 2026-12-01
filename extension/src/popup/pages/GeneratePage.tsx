@@ -968,6 +968,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                   onRetry={scrapeFailure.flow === 'letter' ? generate : tailor}
                 />
               )}
+              {state === 'idle' && tailorState === 'idle' && inputMode === 'auto' && scrapeFailure && <PageReadNotice />}
 
               {showStart && (
                 <div className="generate-cta">

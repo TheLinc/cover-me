@@ -287,7 +287,7 @@ export default function PrivacyPage() {
                 <strong className="text-foreground">Job posting data.</strong> From version 1.3.0,
                 when you click Generate or Tailor Resume on a job posting, the extension copies the page
                 you are looking at and sends it, with the full address of the page (and of each frame copied), including any query string, to our server over HTTPS,
-                in every mode including BYOK, once you agree. The extension asks under its Generate and Tailor Resume buttons until
+                in every mode including BYOK, once you agree. The extension asks in its popup until
                 you choose, and reads postings on your device only until you agree. You can turn this on or off at
                 any time in the extension&apos;s Settings. The
                 server reads the job title, company name, and job description from it and sends those

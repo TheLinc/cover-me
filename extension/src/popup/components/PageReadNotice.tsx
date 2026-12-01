@@ -21,7 +21,7 @@ export default function PageReadNotice() {
     const self = ref.current
     setShow(false)
     void save()
-    // Its buttons are about to unmount, so keep keyboard focus off <body> and where the user was (#459).
+    // Its buttons are about to unmount, so hand keyboard focus to the control above it, not <body> (#459).
     const controls = Array.from(document.querySelectorAll<HTMLElement>('.page button, .page a[href], .page input'))
     const above = controls.slice(0, controls.findIndex((el) => self?.contains(el))).filter((el) => !el.closest('details:not([open])'))
     above.pop()?.focus({ preventScroll: true })
@@ -29,7 +29,7 @@ export default function PageReadNotice() {
 
   return (
     <section ref={ref} className="page-read-ask" aria-labelledby="page-read-ask-title">
-      <p id="page-read-ask-title" className="page-read-ask-title">Allow Cover Me to read job pages for more accurate job details?</p>
+      <p id="page-read-ask-title" className="page-read-ask-title">Allow Cover Me to read job pages on its server for more accurate job details?</p>
       <div className="page-read-ask-actions">
         <button className="btn btn-secondary btn-sm" onClick={() => close(() => setPageReadChoice(true))}>Allow</button>
         <button className="btn btn-ghost btn-sm" onClick={() => close(snoozePageReadNotice)}>Not now</button>
