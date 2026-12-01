@@ -607,6 +607,18 @@ export default function GeneratePage({ onNavigate }: Props) {
     askForReview('resume')
   }
 
+  function addToLetterNote(line?: string) {
+    if (line) setLetterSupplemental((cur) => (cur.trim() ? `${cur.trimEnd()}\n${line} ` : `${line} `))
+    setRegenerateExpanded(true)
+    setTimeout(() => {
+      const el = letterNoteRef.current
+      if (!el) return
+      el.focus({ preventScroll: true })
+      el.setSelectionRange(el.value.length, el.value.length)
+      el.parentElement?.scrollIntoView({ block: 'nearest' })
+    })
+  }
+
   async function regenerateLetter() {
     if (!job) return
     if (!await startScreen(() => {
@@ -1145,7 +1157,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                       <p className="letter-text">{letter}</p>
                     )}
                   </div>
-                  <LetterGapNotice gaps={letterGaps.gaps ?? []} thinResume={!!letterGaps.thinResume} onOpenResume={() => onNavigate('resume')} />
+                  <LetterGapNotice gaps={letterGaps.gaps ?? []} thinResume={!!letterGaps.thinResume} note={letterSupplemental} onAdd={addToLetterNote} />
                   <div className="regen-expander">
                     <button
                       className="regen-toggle"

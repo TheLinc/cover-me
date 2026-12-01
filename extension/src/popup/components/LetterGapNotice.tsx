@@ -1,19 +1,34 @@
 export function gapNotice(gaps: string[], thinResume: boolean): string | null {
   if (gaps.length > 0) {
     const list = new Intl.ListFormat('en-CA', { type: 'disjunction' }).format(gaps)
-    const them = gaps.length === 1 ? 'it if you have it' : 'them if you have them'
-    return `Your resume doesn't mention ${list}, which this posting asks for. Add ${them} to get a stronger letter.`
+    const ask = gaps.length === 1 ? 'Have it? Add it' : 'Have any of them? Add them'
+    return `Your resume doesn't mention ${list}, which this posting asks for. ${ask} to your note and regenerate.`
   }
-  return thinResume ? 'Your resume is short, so this letter has less to work with. More detail on scope and results gets a fuller letter.' : null
+  return thinResume ? 'Your resume is short, so this letter has less to work with. Add detail on scope and results to your note and regenerate.' : null
 }
 
-export default function LetterGapNotice({ gaps, thinResume, onOpenResume }: { gaps: string[]; thinResume: boolean; onOpenResume: () => void }) {
+export const noteLine = (gap: string) => `I have ${gap}.`
+
+export const unaddedGaps = (gaps: string[], note: string) => gaps.filter((g) => !note.includes(noteLine(g)))
+
+export default function LetterGapNotice({ gaps, thinResume, note, onAdd }: { gaps: string[]; thinResume: boolean; note: string; onAdd: (line?: string) => void }) {
   const text = gapNotice(gaps, thinResume)
   if (!text) return null
+  const open = unaddedGaps(gaps, note)
   return (
-    <p className="letter-gap-notice">
-      {text}{' '}
-      <button type="button" className="upload-link" onClick={onOpenResume}>Edit your resume</button>
-    </p>
+    <div className="letter-gap-notice">
+      <p>{text}</p>
+      {gaps.length === 0 ? (
+        <button type="button" className="upload-link" onClick={() => onAdd()}>Add details</button>
+      ) : open.length > 0 && (
+        <ul className="chips">
+          {open.map((g) => (
+            <li key={g}>
+              <button type="button" className="chip chip-more" aria-label={`Add "${noteLine(g)}" to your note`} onClick={() => onAdd(noteLine(g))}>+ {g}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
