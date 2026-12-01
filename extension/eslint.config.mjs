@@ -11,6 +11,15 @@ export default defineConfig(
       '@typescript-eslint/no-explicit-any': 'error',
     },
   },
+  {
+    files: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': ['error', {
+        selector: "ExpressionStatement > CallExpression[callee.object.name='vi'][callee.property.name='hoisted'] > :function[async=true]",
+        message: 'vi.hoisted(async ...) returns a promise, and without await the imports below it run before it finishes, so its setup races them (#458). Write await vi.hoisted(async () => { ... }).',
+      }],
+    },
+  },
   // page.ts also runs in the Deno scrape function, which has no DOM types to replace its any with (#261).
   { files: ['src/content/scrapers/page.ts'], rules: { '@typescript-eslint/no-explicit-any': 'off' } },
   {
