@@ -23,7 +23,6 @@ vi.mock('../../lib/auth', () => ({
   signIn: vi.fn(),
   signOut: vi.fn(),
   signUp: vi.fn(),
-  waitForConfirmation: vi.fn(),
 }))
 
 vi.mock('../../lib/storage', () => ({
@@ -140,30 +139,58 @@ async function signUpPendingConfirmation() {
   return el
 }
 
-describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
-  it('keeps the fields, offers Sign In, and signs in by itself once the link is clicked', async () => {
-    let confirm!: (s: AuthSession | null) => void
-    vi.mocked(auth.waitForConfirmation).mockReturnValueOnce(new Promise((r) => { confirm = r }))
+const notConfirmed = () => Promise.reject(new Error('Email not confirmed'))
 
+describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    vi.mocked(auth.signIn).mockReset()
+    vi.mocked(auth.completeSignIn).mockReset()
+  })
+  afterEach(() => vi.useRealTimers())
+
+  const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+
+  it('keeps the fields, offers Sign In, signs in by itself once the link is clicked, then stops trying', async () => {
+    vi.mocked(auth.signIn).mockImplementationOnce(notConfirmed).mockResolvedValueOnce(confirmed)
     const el = await signUpPendingConfirmation()
 
     expect((el.querySelector('input[type=email]') as HTMLInputElement).value).toBe('new@example.com')
     expect((el.querySelector('input[type=password]') as HTMLInputElement).value).toBe('secret1')
     expect(button(el, 'Sign In')).toBeDefined()
     expect(el.textContent).toContain('Check your email')
-    expect(auth.waitForConfirmation).toHaveBeenCalledWith('new@example.com', 'secret1', expect.anything())
 
-    await act(async () => { confirm(confirmed) })
+    await tick(15_000)
+    expect(auth.signIn).toHaveBeenCalledTimes(1)
+    expect(el.querySelector('input[type=password]')).not.toBeNull()
 
+    await tick(15_000)
+    expect(auth.signIn).toHaveBeenLastCalledWith('new@example.com', 'secret1')
     expect(auth.completeSignIn).toHaveBeenCalledWith(confirmed)
     expect(el.textContent).toContain('new@example.com')
     expect(el.querySelector('input[type=password]')).toBeNull()
+
+    await tick(5 * 60_000)
+    expect(auth.signIn).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives up after 30 minutes and asks the user to sign in', async () => {
+    vi.mocked(auth.signIn).mockImplementation(notConfirmed)
+    const el = await signUpPendingConfirmation()
+
+    await tick(30 * 60_000)
+    const calls = vi.mocked(auth.signIn).mock.calls.length
+    expect(calls).toBe(120)
+    expect(el.textContent).toContain("Once you've clicked the link in your email, sign in.")
+
+    await tick(5 * 60_000)
+    expect(auth.signIn).toHaveBeenCalledTimes(calls)
+    expect(button(el, 'Sign In')).toBeDefined()
   })
 
   it('tries at once when the user comes back to the tab', async () => {
-    vi.mocked(auth.waitForConfirmation).mockReturnValueOnce(new Promise(() => {}))
-    const el = await signUpPendingConfirmation()
     vi.mocked(auth.signIn).mockResolvedValueOnce(confirmed)
+    const el = await signUpPendingConfirmation()
 
     await act(async () => { document.dispatchEvent(new (window as unknown as typeof globalThis).Event('visibilitychange')) })
 

@@ -62,24 +62,6 @@ export async function signUp(email: string, password: string, productUpdates = f
   return parseSession(data)
 }
 
-// Supabase refuses the sign-in until the address is confirmed, so after signUp
-// this signs in as soon as the link is clicked (#458). 15 s keeps one panel to
-// 20 of Supabase's 30 sign-ins per 5 minutes per IP (backend/supabase/config.toml).
-export async function waitForConfirmation(email: string, password: string, signal: AbortSignal): Promise<AuthSession | null> {
-  const end = Date.now() + 30 * 60_000
-  while (Date.now() < end && !signal.aborted) {
-    await new Promise<void>((resolve) => {
-      const done = () => { clearTimeout(timer); signal.removeEventListener('abort', done); resolve() }
-      const timer = setTimeout(done, 15_000)
-      signal.addEventListener('abort', done)
-    })
-    if (signal.aborted) return null
-    const sess = await signIn(email, password).catch(() => null)
-    if (sess) return sess
-  }
-  return null
-}
-
 // Closing the Google window rejects launchWebAuthFlow; callers treat this as
 // "nothing happened" and show no error (#16).
 export class GoogleSignInCancelledError extends Error {}

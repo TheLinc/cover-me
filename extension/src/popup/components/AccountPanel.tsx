@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { completeSignIn, EmailConfirmationRequiredError, ensureValidSession, fetchTier, signIn, signOut, signUp, waitForConfirmation } from '../../lib/auth'
+import { completeSignIn, EmailConfirmationRequiredError, ensureValidSession, fetchTier, signIn, signOut, signUp } from '../../lib/auth'
 import type { GoogleSignInResponse } from '../../lib/auth'
 import { GOOGLE_SIGNIN, WEB_URL } from '../../lib/config'
 import { encryptApiKey } from '../../lib/crypto'
@@ -82,21 +82,31 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
     return () => { stopSession(); stopError() }
   }, [])
 
+  // Supabase refuses the sign-in until the address is confirmed, so this signs
+  // in once the link is clicked (#458). 15 s keeps a panel to 20 of Supabase's
+  // 30 sign-ins per 5 minutes per IP (backend/supabase/config.toml).
   useEffect(() => {
     if (!pending) return
-    const ctrl = new AbortController()
+    let done = false
     const finish = (sess: AuthSession | null) => {
-      if (ctrl.signal.aborted) return
-      ctrl.abort()
+      if (done) return
+      done = true
       setPending(null)
       if (sess) void finishSignIn(sess).catch((err) => setAuthError(err instanceof Error ? err.message : 'Authentication failed'))
       else setAuthNotice("Once you've clicked the link in your email, sign in.")
     }
-    waitForConfirmation(pending.email, pending.password, ctrl.signal).then(finish)
-    // Back from the email: try now rather than on the next 15 s tick (#458).
-    const onVisible = () => { if (!document.hidden) signIn(pending.email, pending.password).then(finish, () => {}) }
+    const tryNow = () => { signIn(pending.email, pending.password).then(finish, () => {}) }
+    const poll = setInterval(tryNow, 15_000)
+    const giveUp = setTimeout(() => finish(null), 30 * 60_000)
+    // Back from the email: try now rather than on the next tick (#458).
+    const onVisible = () => { if (!document.hidden) tryNow() }
     document.addEventListener('visibilitychange', onVisible)
-    return () => { ctrl.abort(); document.removeEventListener('visibilitychange', onVisible) }
+    return () => {
+      done = true
+      clearInterval(poll)
+      clearTimeout(giveUp)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [pending])
 
   async function switchMode(next: AppMode) {
