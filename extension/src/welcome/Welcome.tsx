@@ -78,7 +78,7 @@ export default function Welcome() {
       <p className="welcome-sub">Do these in order.</p>
 
       {ready !== null && <ol className="welcome-steps">
-        <Step n={1} state={accountState} title="Create a free account, or add your own API key"
+        <Step n={1} state={accountState} title="Create a free account"
           action={ready ? { label: editing ? 'Done' : 'Change', ariaLabel: editing ? undefined : 'Change your account or API key', expanded: editing, onClick: () => { if (editing) setPanelKey((k) => k + 1); setEditing(!editing) } } : undefined}>
           <Reveal open={!!ready && !editing}><p className="welcome-summary">{summary}</p></Reveal>
           <Reveal open={!ready || editing}>
