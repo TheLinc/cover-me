@@ -1,17 +1,18 @@
 import { describe, expect, test } from 'vitest'
-import { buildLintRetryMessage, extractNumbers, letterLength, lintLetter } from './letter-lint'
+import { extractNumbers, letterLength, lintLetter } from './letter-lint'
 
 const echoes = (sentence: string) =>
   lintLetter(sentence).violations.some((v) => v.startsWith('Restates the job posting'))
 
+// Naming what the posting asks for is how a letter links a fact to the need it
+// answers; the write prompt says so, so the lint no longer blocks it (#453).
 describe('posting echo', () => {
-  // The two letters that named a missing requirement in the 2026-10-09 full eval
   test.each([
     'What stood out in the Beacon Retail Group posting is that the analysis goes straight to merchandising teams and supports A/B test analysis.',
     'Your posting pairs major gifts stewardship with proposal writing, which tells me the job depends on staying close to donors.',
     "Riverbend's posting asks for a nurse who can carry a full caseload on nights.",
     'The posting for this role asks for someone who owns the close.',
-  ])('flags: %s', (s) => expect(echoes(s)).toBe(true))
+  ])('allows: %s', (s) => expect(echoes(s)).toBe(false))
 
   test.each([
     'Riverbend needs a nurse who can carry a full caseload on nights without dropping details.',
@@ -110,20 +111,20 @@ describe('templated sentence shapes', () => {
   test.each([
     'I put that plan into practice across three warehouses.',
     'This is my eighth year in practice as a family physician.',
-    // A line that adds a new fact is not a label.
+    // A past-tense line says something the example didn't, so it isn't a label (#206).
     "I ran the vendor bid in 2022. That's how I met the plant manager who later hired me.",
     'I audited the stockroom. That is what I learned there: the counts were off by a shelf.',
     "I spent two years on structural steel. That's where I learned that most bad welds are decided before the arc starts.",
-    // Mid-paragraph, it leads into what follows: a close asking a question.
+    // Mid-paragraph the line leads into what follows, here a question in the close (#206).
     'I can bring the cutover plan. That is the part I would want to hear about first. Could we talk next week?',
   ])('label leaves alone: %s', (s) => expect(flagged('Labels', opener, s, close)).toBe(false))
-  // The close names what the applicant wants to talk about; that is its job.
+  // Naming what to talk about is the close's job (https://github.com/TheLinc/cover-me/commit/9dbe964).
   test.each([
     'Could we talk next week about the Halcyon cutover? That is exactly the conversation I want to have.',
     'Could we set up a short call? The Halcyon cutover is the first thing I would raise. That is the project I would bring to a first conversation.',
   ])('label leaves the close alone: %s', (s) => expect(flagged('Labels', opener, s)).toBe(false))
   test('label message quotes the line, so the retry can find it', () => {
-    // The full eval's welder retry kept the line when the message only gave stock examples.
+    // Quoting matters: given only stock examples, the full eval's welder retry kept the line (#206).
     const v = lintLetter(letter(opener, "I kept zero rework on both jobs. That's the standard I'd bring to Gulf Coast Energy Services.", close)).violations
     expect(v.find((x) => x.startsWith('Labels'))).toContain("That's the standard I'd bring to Gulf Coast Energy Services.")
   })
@@ -160,9 +161,10 @@ describe('templated sentence shapes', () => {
     expect(flagged('Tells', opener, 'Weekly data reviews became a habit the whole team kept.')).toBe(false)
   })
 
-  test('numbers: flags a paragraph stacking five figures', () => {
+  // The letter uses every relevant fact with its numbers now; the cap fired on 9 of 42 plain-Claude letters that beat ours (#453).
+  test('numbers: a paragraph of five figures passes', () => {
     const stacked = 'I grew riders from 150 to 1,100 across 3 regions, cut churn 30% and onboarded 12 cities.'
-    expect(flagged('Paragraph 2 has 5 figures', opener, stacked)).toBe(true)
+    expect(flagged('Paragraph 2 has', opener, stacked)).toBe(false)
   })
   test('numbers: two achievements with a from-to each pass', () => {
     const two = 'I grew riders from 150 to 1,100. Later I cut page load from 1.2s to 400ms.'
@@ -207,15 +209,15 @@ describe('templated sentence shapes', () => {
   ])('closing recap leaves alone: %s', (close) => expect(flagged('The closing', opener, close)).toBe(false))
 })
 
-// The judge flagged the full name repeated in 22 of 72 letters (#206). The
-// short name counts toward the two-mention minimum; the full name is capped.
+// The judge flagged the full name repeated in 22 of 72 letters (#206), so the
+// full name is capped and a short name counts as a mention.
 describe('company name', () => {
   const letter = (...paragraphs: string[]) => `Dear Hiring Manager,\n\n${paragraphs.join('\n\n')}\n\nKind regards,\nAlex Doe`
   const nameViolations = (companyName: string, ...paragraphs: string[]) =>
     lintLetter(letter(...paragraphs), { companyName }).violations.filter((v) => /company|full name/i.test(v))
 
-  // The full eval's "Beacon" letters: the short form tripped the "beacon" rule,
-  // and the retry dropped the name to one mention.
+  // In the full eval "Beacon" for Beacon Retail Group tripped the "beacon" rule, and the
+  // retry dropped the name to one mention (#206).
   test('the short name is the employer, not an AI-flagged word', () => {
     const v = lintLetter(letter('I want to join Beacon Retail Group.', 'Beacon ships weekly, and so did I.'), { companyName: 'Beacon Retail Group' }).violations
     expect(v.filter((x) => x.includes('"beacon"'))).toEqual([])
@@ -228,8 +230,10 @@ describe('company name', () => {
   test('counts the short name toward the two mentions', () => {
     expect(nameViolations('Acme Software', 'I want to join Acme Software.', 'Acme ships weekly, and so did I.')).toEqual([])
   })
-  test('flags a single mention', () => {
-    expect(nameViolations('Acme Software', 'I want to join Acme Software.')).toHaveLength(1)
+  // One mention, or none, is fine: the floor of two made letters name the employer for its own sake (#453).
+  test('allows a single mention, or none', () => {
+    expect(nameViolations('Acme Software', 'I want to join Acme Software.')).toEqual([])
+    expect(nameViolations('Acme Software', 'I want to join the team.')).toEqual([])
   })
   test('flags a letter that never uses the full name', () => {
     expect(nameViolations('Acme Software', 'I want to join Acme.', 'Acme ships weekly.')).toHaveLength(1)
@@ -238,18 +242,13 @@ describe('company name', () => {
     expect(nameViolations('Meridian Logistics UK',
       'Meridian Logistics UK runs 40 depots.', 'At Meridian Logistics UK I would own routing.', 'Could Meridian Logistics UK talk next week?')).toHaveLength(1)
   })
-  // Full eval run 43274484966: "the Department" didn't count, because the short
-  // name came out as "U.S".
+  // "the Department" didn't count when the short name came out as "U.S"
+  // (https://github.com/TheLinc/cover-me/commit/8d9b7df).
   test('skips an abbreviation when picking the short name', () => {
     expect(nameViolations('U.S. Department of Labor', 'I want to join the U.S. Department of Labor.', 'The Department enforces wage rules.')).toEqual([])
   })
-  test('steers the retry away from adding a label line for the second mention', () => {
-    // The same run's retry added "That's the habit I'd bring to Aurelia's design team."
-    const v = nameViolations('Aurelia Medical', 'I want to join Aurelia Medical.')
-    expect(v[0]).toContain('not a line about what the applicant would bring')
-  })
   test('does not tell the retry which short form to use', () => {
-    // The first word is often the wrong short form: "Valley" for Valley Medical Center.
+    // A suggested short form would often be wrong: "Valley" for Valley Medical Center (#206).
     const v = nameViolations('Valley Medical Center',
       'Valley Medical Center runs 40 beds.', 'At Valley Medical Center I would own intake.', 'Could Valley Medical Center talk next week?')
     expect(v).toHaveLength(1)
@@ -264,7 +263,7 @@ describe('company name', () => {
     expect(nameViolations('Northlight', 'Northlight runs 40 depots.', 'At Northlight I would own routing.', 'Could Northlight talk next week?')).toEqual([])
   })
   test('does not count a common word that only matches in lower case', () => {
-    expect(nameViolations('General Mills', 'I want to join General Mills.', 'In general, I ship weekly.')).toHaveLength(1)
+    expect(nameViolations('General Mills', 'In general, I ship weekly.')).toEqual([])
   })
 })
 
@@ -277,7 +276,8 @@ describe('posting restatement pivot', () => {
   const pivots = (companyName: string, sentence: string) =>
     lintPivot(companyName, `At Halcyon I cut page load from 1.2s to 400ms. ${sentence}`, 'Could we talk next week?')
 
-  // The Question and Next step closes name an employer detail and what to raise first.
+  // The Question and Next step closes are meant to name an employer detail and what to raise
+  // first, so the pivot rule must not fire there (https://github.com/TheLinc/cover-me/commit/d87c586).
   test.each([
     'Acme wants the close cut to five days by spring, and that is the first thing I would ask about. Could we talk next week?',
     "Your team needs the migration done by June; that's the part I would want to hear about first.",
@@ -305,7 +305,7 @@ describe('posting restatement pivot', () => {
     ['Acme', 'When Acme needed a new vendor in 2022, I ran the bid, and that is how I met the team.'],
     ['Acme', 'If you need weekend cover, I can start on Saturdays.'],
     ['Acme Software', "You need someone on nights at Acme Software, and that's a shift my family can support."],
-    // The need is not the sentence's subject, or the turn is a reason or a time.
+    // The need isn't the subject, or the turn is a reason or a time (https://github.com/TheLinc/cover-me/commit/9dbe964).
     ['Acme', 'I would like to hear what your team needs most in the first quarter, and that is where I would start our conversation.'],
     ['Acme', 'You want the close in five days, which is why I would start with the reconciliations.'],
     ['Acme', "Acme's needs shifted in 2023, and that is when I joined the vendor team."],
@@ -342,12 +342,13 @@ describe('commentary and framing', () => {
 
   test.each([
     'I checked every feed by hand. That taught me to check the data before trusting any report.',
-    'It gave us a safer way to change shared components, which matters on a team that edits the same files.',
-    'A slow first paint gets noticed at that volume, so the fix mattered.',
   ])('commentary: %s', (s) => expect(flagged('Explains what a fact means', opener, s, close)).toBe(true))
+  // Saying why a result matters to this employer is the write prompt's step 4 (#453).
   test.each([
     'My first manager taught me SQL in my first month.',
     'I tracked which matters were billable for each client.',
+    'It gave us a safer way to change shared components, which matters on a team that edits the same files.',
+    'A slow first paint gets noticed at that volume, so the fix mattered.',
   ])('commentary leaves a fact alone: %s', (s) => expect(flagged('Explains what a fact means', opener, s, close)).toBe(false))
 
   // The pivot split in two, from a real letter after the #206 changes.
@@ -361,11 +362,6 @@ describe('commentary and framing', () => {
   })
 })
 
-test('the retry asks for detail, not more figures, when it must add words', () => {
-  // A retry that padded with more resume items turned paragraph 3 into a list.
-  expect(buildLintRetryMessage(['x'])).toContain('not more figures or a list of other resume items')
-})
-
 // A proof paragraph that lists the whole resume: 8 sentences in a letter
 // generated after the #206 changes. The prompt asks for 4–6 and two accomplishments.
 describe('long proof paragraph', () => {
@@ -377,7 +373,8 @@ describe('long proof paragraph', () => {
   test('leaves six alone', () => expect(flagged(s(6))).toBe(false))
 })
 
-// A close that introduced a side project with "more than 400 GitHub stars".
+// A test letter's close introduced a side project with "more than 400 GitHub stars"
+// (https://github.com/TheLinc/cover-me/commit/6f99413).
 describe('new figure in the close', () => {
   const letter = (...paragraphs: string[]) => `Dear Hiring Manager,\n\n${paragraphs.join('\n\n')}\n\nKind regards,\nAlex Doe`
   const flagged = (close: string) =>
@@ -408,7 +405,7 @@ describe('stock lines', () => {
   ])('flags: %s', (s) => expect(flagged('Ends on a stock line', s)).toBe(true))
   test.each([
     'The night shift is where I learned to triage fast.',
-    // A field the applicant wants is a reason, not a stock line.
+    // Wanting a field is the applicant's own reason, so it isn't a stock line (#206).
     'Fundraising is where I want to spend my working days.',
     'I\'d bring my own laptop.',
   ])('leaves alone: %s', (s) => expect(flagged('Ends on a stock line', s)).toBe(false))
@@ -501,7 +498,8 @@ test.each([
   expect(lintLetter(letter).violations.some((v) => v.startsWith('Explains what a fact means'))).toBe(true)
 })
 
-// "The role calls for X, and I've done X" read as the ad played back (#206).
+// The write prompt links each fact to the need it answers, so a sentence may
+// start with the need (#453).
 describe('sentences led by the role or the employer', () => {
   const letter = (p3: string) => `Dear Hiring Manager,\n\nAt Hartley I process 600 invoices a month. I'm applying for the clerk role.\n\nI also run the weekly payment runs.\n\n${p3}\n\nI'd welcome an interview to talk about the payment runs.\n\nKind regards,\nAlex Doe`
   const flagged = (p3: string) => lintLetter(letter(p3), { companyName: 'Meridian Logistics' }).violations.some((v) => v.startsWith('Starts a sentence with the role'))
@@ -509,7 +507,7 @@ describe('sentences led by the role or the employer', () => {
     'The role calls for weekly payment runs, and I run them now.',
     'Meridian needs a clerk for the ledger, and I keep one.',
     "Meridian's team wants weekly runs, and I run them.",
-  ])('flags: %s', (s) => expect(flagged(s)).toBe(true))
+  ])('allows: %s', (s) => expect(flagged(s)).toBe(false))
   test.each([
     'I run weekly payment runs at Hartley, much like the cycle this job includes.',
     'At Meridian I would work on the purchase ledger alone.',
@@ -532,4 +530,31 @@ I'd welcome an interview for the RN role.
 Kind regards,
 Alex Doe`
   expect(lintLetter(letter).violations.some((v) => v.startsWith('Maps the letter onto the ad'))).toBe(true)
+})
+
+// Words that imply experience the resume doesn't show (#453).
+describe('implied experience', () => {
+  const flagged = (line: string) =>
+    lintLetter(`Dear Hiring Manager,
+
+At Hartley I process 600 invoices a month.
+
+${line}
+
+I'd welcome an interview for the clerk role.
+
+Kind regards,
+Alex Doe`)
+      .violations.some((v) => v.startsWith('Implies experience'))
+  test.each([
+    'I want to deepen my work in NetSuite.',
+    'I am expanding my experience in month-end close.',
+    "I'm familiar with Express.",
+    'I am CPA-eligible.',
+    'I have had exposure to SOX testing.',
+  ])('flags: %s', (line) => expect(flagged(line)).toBe(true))
+  test.each([
+    'I want to take on the API side in Express.',
+    'I want to learn NetSuite.',
+  ])('allows: %s', (line) => expect(flagged(line)).toBe(false))
 })

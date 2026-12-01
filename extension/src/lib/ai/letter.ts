@@ -3,7 +3,7 @@
 // scripts/check-prompt-sync.mjs fails the build if the copies drift. BYOK,
 // Hosted and the eval all run writeLetter, each with its own `send`.
 
-import { buildLintRetryMessage, letterLength, lintLetter } from './letter-lint.ts'
+import { letterLength, lintLetter } from './letter-lint.ts'
 import { MAX_RESUME_CHARS } from './resume-parse.ts'
 
 export interface LetterJob {
@@ -123,7 +123,7 @@ WHAT THE LETTER DOES:
 5. If this job is a move for the applicant (a new setting, a bigger scope, a tool to take on), say so once, plainly, in one sentence. Never in the opening, and never as an apology.
 6. End with one direct request for an interview, with nothing after it.
 
-LENGTH: a body of ${length.full ? '220 to 320' : 'about 150 to 220'} words${length.full ? '' : ', since the resume is short'}. Reach it with the resume's facts, never with padding, and never say a fact twice.
+LENGTH: a body of ${length.aim} words${length.full ? '' : ', since the resume is short'}. Reach it with the resume's facts, never with padding, and never say a fact twice.
 
 TONE: ${toneLine(job.description)}
 ${yearsLine}${recentLine}
@@ -151,15 +151,14 @@ Respond with ONLY this JSON: {"unsupported": [{"quote": "<exact words from the l
 function fixInstructions(input: LetterInput, letter: string, findings: CheckFindings, lint: string[]): string {
   const length = letterLength(input.resumeText)
   const list = (title: string, lines: string[]) => (lines.length ? `${title}:\n${lines.map((l) => `- ${l}`).join('\n')}\n` : '')
-  const style = buildLintRetryMessage(lint).split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2))
   const found = list('UNSUPPORTED', findings.unsupported.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`)) +
     list('MISSING', findings.missing.map((m) => `${m.fact} (answers: ${m.requirement})`)) +
-    list('STYLE PROBLEMS', lint.length ? style : [])
+    list('STYLE PROBLEMS', lint)
   return `Below is a cover letter for the job above, and what a check of it found. Revise it:
 - Rewrite each unsupported statement so the resume supports it, or cut it.
 - Add each missing fact where it fits best, joined to the closest related sentence.
 - Fix each style problem.
-Keep every other sentence word for word. Keep the body ${length.full ? 'at 320 words or fewer' : 'about 150 to 220 words'}: if the additions run over, tighten other sentences rather than drop a fact.
+Keep every other sentence word for word. Keep the body at ${length.aim} words: if the additions run over, tighten other sentences rather than drop a fact.
 
 ${TRUTH_RULES}
 

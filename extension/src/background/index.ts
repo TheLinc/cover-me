@@ -88,7 +88,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 })
 
 // Chrome stops a service worker after 30 s with no event or extension API call (#1).
-// A letter with a lint retry or a tailor run can outlast that, so ping an API every 20 s.
+// A letter (write, check, fix) or a tailor run can outlast that, so ping an API every 20 s.
 function keepAlive<T>(work: Promise<T>): Promise<T> {
   const ping = setInterval(() => void chrome.runtime.getPlatformInfo(), 20_000)
   return work.finally(() => clearInterval(ping))
