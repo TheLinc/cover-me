@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   session: null as AuthSession | null,
   resume: null as ResumeData | null,
   tailored: [] as TailoredHistoryEntry[],
+  onSetup: () => {},
 }))
 
 vi.mock('../../lib/auth', () => ({ uploadResumeToBackend: vi.fn() }))
@@ -21,6 +22,7 @@ vi.mock('../../lib/storage', () => ({
   getTailoredHistory: () => Promise.resolve(state.tailored),
   saveResume: () => Promise.resolve(),
   watchResume: () => () => {},
+  watchSetup: (cb: () => void) => { state.onSetup = cb; return () => {} },
 }))
 vi.mock('../components/TemplatePicker', () => ({
   Reveal: ({ children }: { children: unknown }) => children,
@@ -77,6 +79,13 @@ describe('ResumePage upload privacy line', () => {
     state.mode = 'byok'
     const line = privacyLine(await render())
     expect(line?.textContent).toBe('Stays on this device and goes only to the AI company whose key you use. Privacy policy')
+  })
+
+  it('switches to the account wording on a sign-in that writes no resume', async () => {
+    const el = await render()
+    signIn()
+    await act(async () => { state.onSetup() })
+    expect(privacyLine(el)?.textContent).toContain('Stored encrypted in your account')
   })
 
   it('tells a signed-out user the resume stays on the device', async () => {

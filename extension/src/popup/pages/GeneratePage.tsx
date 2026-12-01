@@ -1207,7 +1207,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                       PDF
                     </button>
                     <button className="btn btn-ghost" onClick={bothDone ? resetAll : resetToNew}>
-                      Write another
+                      {bothDone ? 'Next job' : 'Write another'}
                     </button>
                     {!letterEdited && <p className="saved-note">Saved in History</p>}
                   </div>
@@ -1279,7 +1279,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                       </button>
                     )}
                     <button className="btn btn-ghost" onClick={bothDone ? resetAll : resetTailor}>
-                      Tailor another
+                      {bothDone ? 'Next job' : 'Tailor another'}
                     </button>
                     {tailoredEntryId && <p className="saved-note">Saved in History</p>}
                   </div>

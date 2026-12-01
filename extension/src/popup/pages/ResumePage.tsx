@@ -7,7 +7,7 @@ import { MAX_RESUME_CHARS } from '../../lib/ai/resume-parse'
 import { needsUploadNote } from '../../lib/reread'
 import { downloadStoredFile, saveUpload, storedFile } from '../../lib/resume-file'
 import { parseResume } from '../../lib/resume-parser'
-import { getCachedTier, getMode, getResume, getSession, getTailoredHistory, saveResume, watchResume } from '../../lib/storage'
+import { getCachedTier, getMode, getResume, getSession, getTailoredHistory, saveResume, watchResume, watchSetup } from '../../lib/storage'
 import type { AppMode, DesignCheck, ParsedResume, ResumeData } from '../../types'
 import { DownloadIcon, FileTypeIcon, RegenerateIcon } from '../components/icons'
 import { Reveal, TemplateSetting } from '../components/TemplatePicker'
@@ -35,17 +35,21 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
     const show = (r: ResumeData | null) => {
       setResume(r)
       setParsed(r?.parsed ?? null)
-      // A sign-in's sync rewrites the resume, so this also catches a sign-in (#16).
-      Promise.all([getMode(), getSession(), getCachedTier(), getTailoredHistory()]).then(([m, s, t, tailored]) => {
-        setMode(m)
-        setAccountMode(m === 'hosted' && !!s)
-        setPro(t === 'hosted_pro')
-        setTailoredOnce(tailored.length > 0)
-      })
     }
+    // The welcome tab mounts this before step 1 is done, and a sign-in with no resume on
+    // either side doesn't write one, so the session and settings are watched too (#460).
+    const readAccount = () => Promise.all([getMode(), getSession(), getCachedTier(), getTailoredHistory()]).then(([m, s, t, tailored]) => {
+      setMode(m)
+      setAccountMode(m === 'hosted' && !!s)
+      setPro(t === 'hosted_pro')
+      setTailoredOnce(tailored.length > 0)
+    })
     getResume().then(show)
+    void readAccount()
     chrome.storage.local.get('readerNote').then((r) => setNoteSeen(r.readerNote === 'seen'))
-    return watchResume(show)
+    const unwatchResume = watchResume(show)
+    const unwatchSetup = watchSetup(() => void readAccount())
+    return () => { unwatchResume(); unwatchSetup() }
   }, [])
 
   function dismissReaderNote() {
