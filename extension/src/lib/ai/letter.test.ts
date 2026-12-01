@@ -1,0 +1,135 @@
+import { describe, expect, test } from 'vitest'
+import { recentLines, writeLetter, yearsOfWork, type LetterStep, type TextBlock } from './letter'
+
+const JOB = { title: 'Backend Engineer', company: 'Acme Payments', description: 'Build billing pipelines in TypeScript. Own the nightly export.' }
+const RESUME = `Sam Lee
+Software Engineer, Initech, March 2021 – Present
+- Rebuilt the billing export in TypeScript, cutting the nightly run from 40 minutes to 6.
+- Review pull requests for a team of four engineers.
+Junior Developer, Globex, June 2019 – February 2021
+- Wrote SQL reports for the finance team.`
+
+const CLEAN = `Dear Hiring Manager,
+
+At Initech I rebuilt the billing export in TypeScript, and the nightly run dropped from 40 minutes to 6. I'm applying for the Backend Engineer role at Acme Payments.
+
+Billing work is most of my week now. I review pull requests for a team of four engineers, and most of what we ship touches the export or the tables it reads. Before Initech, I spent almost two years at Globex writing SQL reports for the finance team, so I know the reporting side of billing as well as the pipeline that feeds it.
+
+Owning the nightly export at Acme would put that pipeline work at the center of the job. The pipeline work I've done so far has been one export for one team, and I want to take on billing for more of the business.
+
+I'd welcome an interview for the backend role.
+
+Kind regards,
+
+Sam Lee`
+
+const NO_FINDINGS = '{"unsupported": [], "missing": []}'
+
+function fakeSend(replies: Partial<Record<LetterStep, string | Error>>) {
+  const calls: Array<{ step: LetterStep; blocks: TextBlock[] }> = []
+  const send = async (blocks: TextBlock[], step: LetterStep) => {
+    calls.push({ step, blocks })
+    const reply = replies[step]
+    if (reply instanceof Error) throw reply
+    return reply ?? ''
+  }
+  return { send, calls }
+}
+
+describe('writeLetter', () => {
+  test('writes, checks, and stops there when the check and the lint find nothing', async () => {
+    const { send, calls } = fakeSend({ write: CLEAN, check: NO_FINDINGS })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(CLEAN)
+    expect(calls.map((c) => c.step)).toEqual(['write', 'check'])
+  })
+
+  test('every step shares the resume and posting blocks, cached, with per-letter values only after them', async () => {
+    const { send, calls } = fakeSend({ write: CLEAN, check: NO_FINDINGS })
+    const recent = ['At Initech I rebuilt the billing export in TypeScript.']
+    await writeLetter({ job: JOB, resumeText: RESUME, signOff: 'Best regards,', recent }, send)
+
+    const [write, check] = calls.map((c) => c.blocks)
+    expect(write.slice(0, 2)).toEqual(check.slice(0, 2))
+    expect(write[0].text).toContain('Rebuilt the billing export')
+    expect(write[1].text).toContain('Own the nightly export.')
+    expect(write.map((b) => !!b.cache_control)).toEqual([true, true, false])
+    const cached = write[0].text + write[1].text
+    expect(cached).not.toContain('Best regards,')
+    expect(cached).not.toContain(recent[0])
+    expect(write[2].text).toContain('Best regards,')
+    expect(write[2].text).toContain(recent[0])
+    expect(check[2].text).toContain(CLEAN)
+  })
+
+  test('fixes what the check flagged and returns the fixed letter', async () => {
+    const check = JSON.stringify({
+      unsupported: [{ quote: 'almost two years', problem: 'Globex ran June 2019 to February 2021', rating: 'stretch' }],
+      missing: [{ fact: 'Review pull requests for a team of four engineers', requirement: 'code review' }],
+    })
+    const fixed = CLEAN.replace('almost two years', 'a year and a half')
+    const { send, calls } = fakeSend({ write: CLEAN, check, fix: fixed })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(fixed)
+
+    const fix = calls.find((c) => c.step === 'fix')!.blocks
+    expect(fix.slice(0, 2)).toEqual(calls[0].blocks.slice(0, 2))
+    expect(fix[2].text).toContain(CLEAN)
+    expect(fix[2].text).toContain('"almost two years" (stretch): Globex ran June 2019 to February 2021')
+    expect(fix[2].text).toContain('Review pull requests for a team of four engineers (answers: code review)')
+  })
+
+  test('fixes lint findings when the check finds nothing, and when the check fails', async () => {
+    const leveraged = CLEAN.replace('I rebuilt', 'I leveraged TypeScript and rebuilt')
+    for (const check of [NO_FINDINGS, new Error('overloaded')]) {
+      const { send, calls } = fakeSend({ write: leveraged, check, fix: CLEAN })
+      await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(CLEAN)
+      expect(calls.find((c) => c.step === 'fix')!.blocks[2].text).toContain('"leveraged"')
+    }
+  })
+
+  test('keeps the draft when the fix fails or comes back empty', async () => {
+    const leveraged = CLEAN.replace('I rebuilt', 'I leveraged TypeScript and rebuilt')
+    for (const fix of [new Error('overloaded'), '']) {
+      const { send } = fakeSend({ write: leveraged, check: NO_FINDINGS, fix })
+      await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(leveraged)
+    }
+  })
+
+  test('an empty draft comes back empty, with no check', async () => {
+    const { send, calls } = fakeSend({ write: '' })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe('')
+    expect(calls).toHaveLength(1)
+  })
+})
+
+describe('yearsOfWork', () => {
+  const now = new Date('2026-12-01T12:00:00Z')
+
+  test('counts each job and their merged total, rounded down to the half year, and skips education', () => {
+    const resume = `${RESUME}\n\nEDUCATION\nB.S. Computer Science, State University, 2015 – 2019`
+    expect(yearsOfWork(resume, now)).toEqual({
+      jobs: [
+        { label: 'Software Engineer, Initech', years: 'about 5.5 years' },
+        { label: 'Junior Developer, Globex', years: 'about 1.5 years' },
+      ],
+      total: 'about 7.5 years',
+    })
+  })
+
+  test('labels a range on its own line with the line above, and reads numeric months', () => {
+    expect(yearsOfWork('Line Cook\nHolloway Bistro\n03/2025 - 11/2025', now)).toEqual({
+      jobs: [{ label: 'Holloway Bistro', years: 'under a year' }],
+      total: 'under a year',
+    })
+  })
+
+  test('gives nothing for a resume without date ranges', () => {
+    expect(yearsOfWork('Sam Lee\nEngineer at Initech.', now)).toBeUndefined()
+  })
+})
+
+test('recentLines takes the first sentence and the close of each letter', () => {
+  expect(recentLines([CLEAN, 'Dear Hiring Manager,\n\nToo short.\n\nKind regards,\n\nSam Lee'])).toEqual([
+    'At Initech I rebuilt the billing export in TypeScript, and the nightly run dropped from 40 minutes to 6.',
+    "I'd welcome an interview for the backend role.",
+  ])
+})
