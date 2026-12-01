@@ -105,3 +105,11 @@ describe('AccountPanel own-key link', () => {
     expect(keyLink(el)).toBeDefined()
   })
 })
+
+describe('AccountPanel plan line', () => {
+  it('counts the free plan in letters or resumes, with no API key wording', async () => {
+    const el = await render({ initialView: 'signup', links: false })
+    const intro = el.querySelector('.hint-intro')?.textContent
+    expect(intro).toBe('Free: 10 letters or resumes to start, then 5 a week.')
+  })
+})
