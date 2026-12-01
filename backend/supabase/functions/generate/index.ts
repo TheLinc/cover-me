@@ -121,7 +121,14 @@ Deno.serve(async (req) => {
       console.error('Failed to save job application')
     }
 
-    return { letter, ...letterGaps(resumeText, job, supplemental) }
+    // The generation is already charged, so a gap-check bug must not cost the
+    // user the letter; the extension shows no notice without the fields (#397).
+    try {
+      return { letter, ...letterGaps(resumeText, job, supplemental) }
+    } catch (err) {
+      console.error('Letter gaps error:', err instanceof Error ? err.message : String(err))
+      return { letter }
+    }
   })
 })
 
