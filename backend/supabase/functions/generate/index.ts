@@ -5,6 +5,7 @@ import { handleCors, json } from '../_shared/cors.ts'
 import { heartbeatJson } from '../_shared/heartbeat-json.ts'
 import { decrypt } from '../_shared/encrypt.ts'
 import { buildLintRetryMessage, letterLength, lintLetter } from '../_shared/letter-lint.ts'
+import { letterGaps } from '../_shared/letter-gaps.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { MAX_RESUME_CHARS } from '../_shared/resume-parse.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
@@ -120,7 +121,7 @@ Deno.serve(async (req) => {
       console.error('Failed to save job application')
     }
 
-    return { letter }
+    return { letter, ...letterGaps(resumeText, job, supplemental) }
   })
 })
 

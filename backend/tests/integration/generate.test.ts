@@ -31,6 +31,14 @@ describe('generate', () => {
 
   // Every account's generation is tracked on the board; the letter itself
   // stays in the browser unless the account is Pro (#105).
+  it('returns what the posting names that the resume and note leave out', async () => {
+    user = await createUser()
+    await uploadResume(user)
+
+    const res = await callFunction('generate', { token: user.token, body: { job: JOB, supplemental: 'I run Kafka at home.' } })
+    expect(await res.json()).toMatchObject({ thinResume: true, gaps: ['TypeScript', 'Postgres'] })
+  })
+
   it("a free account's letter puts its job on the board once per posting link", async () => {
     user = await createUser()
     await uploadResume(user)

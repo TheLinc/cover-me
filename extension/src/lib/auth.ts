@@ -387,7 +387,7 @@ function rateLimitError(data: Record<string, unknown>): RateLimitError {
   return new RateLimitError(((data.error as string) ?? 'Generation limit reached.').replace(OFFER_SENTENCE, ''), kind)
 }
 
-export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string): Promise<string> {
+export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string): Promise<{ letter: string; thinResume: boolean; gaps: string[] }> {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/generate`, {
     method: 'POST',
     headers: {
@@ -407,7 +407,8 @@ export async function generateViaBackend(job: JobData, accessToken: string, supp
   }
   const letter = data.letter as string
   if (!letter) throw new Error('Empty response from server')
-  return letter
+  const gaps = Array.isArray(data.gaps) ? data.gaps.filter((g): g is string => typeof g === 'string') : []
+  return { letter, thinResume: data.thinResume === true, gaps }
 }
 
 // An answer to an application question (#232). Counts against the answer
