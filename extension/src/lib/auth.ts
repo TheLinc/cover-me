@@ -1,6 +1,6 @@
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, WEB_URL } from './config'
 import { restoreDesign, sha256Hex } from './design'
-import { clearResume, clearSession, getCachedTier, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, type DesignFile } from './storage'
+import { clearPendingSignUp, clearResume, clearSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, type DesignFile } from './storage'
 import { isValidResume } from './ai/resume-tailor'
 import { derivePlanningProgress, deriveTailorProgress } from './ai/tailor-progress'
 import type { ApplicationRecord, AuthSession, CoverLetter, JobData, ParsedResume, ResumeData, TailoredHistoryEntry, TailoredResume } from '../types'
@@ -121,6 +121,26 @@ export async function signInWithGoogle(): Promise<AuthSession> {
     throw new Error((data.error_description as string) || (data.msg as string) || 'Google sign-in failed. Please try again.')
   }
   return parseSession(data)
+}
+
+let pendingTry: Promise<void> | null = null
+
+// Signs in a sign-up waiting on its confirmation link: from the worker's alarm,
+// and at once when a Cover Me page opens or comes back into view (#458).
+export function tryPendingSignUp(): Promise<void> {
+  pendingTry ??= (async () => {
+    const pending = await getPendingSignUp()
+    if (!pending || pending.until <= Date.now()) return clearPendingSignUp()
+    try {
+      const sess = await signIn(pending.email, pending.password)
+      await clearPendingSignUp()
+      await completeSignIn(sess)
+    } catch (err) {
+      // An address already confirmed under another password never signs in (#458).
+      if (/invalid login credentials/i.test(err instanceof Error ? err.message : '')) await clearPendingSignUp()
+    }
+  })().finally(() => { pendingTry = null })
+  return pendingTry
 }
 
 // Everything a successful sign-in (email or Google) must leave behind for the
