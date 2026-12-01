@@ -1,7 +1,3 @@
-// Stores one plain-Claude letter per letter case, the opponent in the eval's head-to-heads (#452).
-//   (no flags)     fill in cases with no stored letter
-//   --refresh      regenerate every case, after a model change
-
 import { writeFileSync } from 'node:fs'
 import { CASES } from './fixtures'
 import { cutLetter, loadPlainClaude, PLAIN_CLAUDE_FILE, plainClaudePrompt } from './letter-judges'
@@ -19,7 +15,7 @@ console.log(`claude -p: ${claudeIsolation()}\n${todo.length} letters to write wi
 let failed = 0
 await pool(todo, 6, async (c) => {
   try {
-    // think: claude -p's own thinking and effort, as in the chat app (#452).
+    // claude -p's default thinking, as in the chat app (#452).
     store.letters[c.id] = cutLetter(await call([{ role: 'user', content: plainClaudePrompt(c) }], { model: MODEL, maxTokens: 2048, think: true }))
     console.log(`  ${c.id}`)
   } catch (e) {
@@ -29,6 +25,6 @@ await pool(todo, 6, async (c) => {
 })
 
 const letters = Object.fromEntries(letterCases.filter((c) => store.letters[c.id]).map((c) => [c.id, store.letters[c.id]]))
-writeFileSync(PLAIN_CLAUDE_FILE, JSON.stringify({ model: MODEL, letters }, null, 2) + '\n')
+if (!refresh || !failed) writeFileSync(PLAIN_CLAUDE_FILE, JSON.stringify({ model: MODEL, letters }, null, 2) + '\n')
 console.log(`Wrote ${Object.keys(letters).length} letters to ${PLAIN_CLAUDE_FILE}`)
 process.exit(failed ? 1 : 0)

@@ -14,6 +14,7 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import type { ParsedResume, TailoredResume } from '../src/types'
 import { buildPrompt as buildLetterPrompt, CLOSE_PATTERNS, type LetterVariation } from '../src/lib/ai/index'
@@ -61,6 +62,7 @@ const ONLY_INDUSTRY = opt('industry')?.toLowerCase()
 const BASELINE_FILE = join(HERE, QUICK ? 'baseline.json' : 'baseline-full.json')
 
 const PLAIN_CLAUDE = loadPlainClaude()
+const OPPONENT = createHash('sha256').update(JSON.stringify(PLAIN_CLAUDE)).digest('hex').slice(0, 12)
 const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
 const HOOKS = ['Achievement-first', 'Bold specific claim']
 
@@ -201,7 +203,7 @@ function staticChecks() {
   for (const c of cases.filter((x) => !x.mode)) {
     const stored = PLAIN_CLAUDE.letters[c.id]
     if (!stored) storedResult.failures.push(`${c.id} has no stored plain-Claude letter: run \`pnpm eval:plain\``)
-    else if (!stored.includes(c.parsed.name.split(' ').pop()!)) storedResult.failures.push(`${c.id}'s stored plain-Claude letter doesn't end with the applicant's name`)
+    else if (!stored.trimEnd().split('\n').pop()!.includes(c.parsed.name.split(' ').pop()!)) storedResult.failures.push(`${c.id}'s stored plain-Claude letter doesn't end with the applicant's name`)
   }
   record(`stored plain-Claude letters (${PLAIN_CLAUDE.model})`, storedResult)
 
@@ -341,25 +343,25 @@ async function liveLetters() {
 
   const judging = results.map((): LetterJudging => ({ manager: [], applicant: [], verdicts: [] }))
   if (JUDGE) {
-    // One pool for every judge call keeps the process count at --concurrency (#452).
-    const tasks: Array<() => Promise<void>> = []
+    // One pool keeps the process count at --concurrency; it catches parse errors too, so one bad reply can't end the run (#452).
+    const tasks: Array<{ what: string; result: CheckResult; run: () => Promise<void> }> = []
     results.forEach((r, k) => {
       if (!r.letter) return
       const j = judging[k]
-      const failed = (what: string) => (e: unknown) => { r.result.warnings.push(`${what} call failed: ${e instanceof Error ? e.message : e}`) }
-      tasks.push(() => judgeLetter(r.letter).then((ai) => {
+      const add = (what: string, run: () => Promise<void>) => tasks.push({ what, result: r.result, run })
+      add('AI-likeness judge', () => judgeLetter(r.letter).then((ai) => {
         j.aiScore = ai.score
         r.result.warnings.unshift(`AI-likeness judge: ${ai.score}/5${ai.flags.length ? ` — flags: ${ai.flags.join(' | ')}` : ''}`)
         if (ai.score <= 2) judgeFloor(r.result).push(`judge rated the letter ${ai.score}/5 — reads as AI-generated`)
-      }, failed('AI-likeness judge')))
-      tasks.push(() => call([{ role: 'user', content: buildLetterClaimPrompt(r.c, r.letter) }], { model: JUDGE_MODEL, maxTokens: 3000, think: true, label: 'claim check' }).then((raw) => {
+      }))
+      add('claim check', () => call([{ role: 'user', content: buildLetterClaimPrompt(r.c, r.letter) }], { model: JUDGE_MODEL, maxTokens: 3000, think: true, label: 'claim check' }).then((raw) => {
         j.claims = parseLetterClaims(raw)
         for (const f of j.claims) {
           const line = `claim check (${f.rating}): "${f.quote}" — ${f.problem}`
           if (f.rating === 'stretch') r.result.warnings.push(line)
           else r.result.failures.push(line)
         }
-      }, failed('claim check')))
+      }))
       const theirs = PLAIN_CLAUDE.letters[r.c.id]
       if (!theirs) {
         r.result.warnings.push('no stored plain-Claude letter, so no head-to-head: run `pnpm eval:plain`')
@@ -369,7 +371,7 @@ async function liveLetters() {
         const [first, second] = ours === '1' ? [r.letter, theirs] : [theirs, r.letter]
         for (const judge of ['hiring manager', 'applicant'] as const) {
           const prompt = judge === 'applicant' ? buildApplicantPrompt(r.c, first, second) : buildManagerPrompt(r.c, first, second)
-          tasks.push(() => call([{ role: 'user', content: prompt }], { model: JUDGE_MODEL, maxTokens: 2000, think: true, label: judge }).then((raw) => {
+          add(judge, () => call([{ role: 'user', content: prompt }], { model: JUDGE_MODEL, maxTokens: 2000, think: true, label: judge }).then((raw) => {
             const h = parseHeadToHead(raw, judge === 'applicant')
             const score = oursScore(h, ours)
             const verdict = h[`letter${ours}`]
@@ -378,13 +380,17 @@ async function liveLetters() {
               j.verdicts.push(verdict!)
             } else j.manager.push(score)
             r.result.warnings.push(`${judge} vs plain Claude (ours as letter ${ours}): ${score === 1 ? 'won' : score === 0 ? 'lost' : 'tie'}${h.winner === 'tie' ? '' : `, ${h.margin}`}${verdict ? `, would ${verdict} ours` : ''}. ${h.reason}`)
-          }, failed(judge)))
+          }))
         }
       }
     })
     process.stdout.write(`  ${tasks.length} judge calls `)
     await pool(tasks, CONCURRENCY, async (t) => {
-      await t()
+      try {
+        await t.run()
+      } catch (e) {
+        t.result.warnings.push(`${t.what} failed: ${e instanceof Error ? e.message : e}`)
+      }
       process.stdout.write('.')
     })
     console.log('')
@@ -405,10 +411,11 @@ async function liveLetters() {
       const ks = results.flatMap((r, k) => (r.c === c ? [k] : []))
       summaries[c.id] = summarizeLetters(ks.map((k) => judging[k]))
       const ok = ks.every((k) => results[k].result.failures.length === 0)
-      table.push(`| ${c.industry} | ${c.id} | ${ok ? 'pass' : '**FAIL**'} | ${row(summaries[c.id])} |`)
+      const unchecked = ks.filter((k) => !judging[k].claims).length
+      table.push(`| ${c.industry} | ${c.id} | ${ok ? 'pass' : '**FAIL**'} | ${row(summaries[c.id])}${unchecked ? ` (${unchecked} unchecked)` : ''} |`)
     }
     table.push(`| | **All ${results.length} letters** | | ${row(summarizeLetters(judging))} |`)
-    const legend = 'Win rates are against a stored plain-Claude letter for the same case, judged in both orders (a tie counts half). Verdicts are the applicant judge\'s on our letter. Any false or misleading claim check finding fails the case.'
+    const legend = 'Win rates are against a stored plain-Claude letter for the same case, judged in both orders (a tie counts half). Verdicts are the applicant judge\'s on our letter, one per order. A letter whose claim check failed to run shows as unchecked. Any false or misleading claim check finding fails the case.'
     reportLines.splice(4, 0, '## Letter summary', '', legend, '', ...table, '')
     console.log('\n' + table.join('\n'))
   }
@@ -604,6 +611,7 @@ interface Baseline {
   connectionRate?: number
   letters?: Record<string, number>
   headToHead?: Record<string, LetterSummary>
+  opponent?: string
   answers?: Record<string, number>
   model?: string
   judge?: string
@@ -727,7 +735,9 @@ function baselineStep(letterScores: Record<string, number>, runs: TailorRun[], a
           }
         }
         // About 26 head-to-heads per judge on the quick set, so a smaller drop is noise (#452).
-        for (const judge of ['manager', 'applicant'] as const) {
+        const sameOpponent = !base.opponent || base.opponent === OPPONENT
+        if (!sameOpponent && Object.keys(headToHead).length) result.failures.push(`eval/${name}'s win rates were judged against other plain-Claude letters (${base.opponent}, now ${OPPONENT}); re-run with --update-baseline.`)
+        for (const judge of sameOpponent ? (['manager', 'applicant'] as const) : []) {
           const shared = Object.keys(headToHead).filter((id) => headToHead[id][judge] !== undefined && base.headToHead?.[id]?.[judge] !== undefined)
           if (!shared.length) continue
           const before = mean(shared.map((id) => base.headToHead![id][judge]!))
@@ -748,6 +758,7 @@ function baselineStep(letterScores: Record<string, number>, runs: TailorRun[], a
       letters: { ...existing.letters, ...letterScores },
       answers: { ...existing.answers, ...answerScores },
       headToHead: { ...existing.headToHead, ...headToHead },
+      opponent: Object.keys(headToHead).length ? OPPONENT : existing.opponent,
       scores: { ...existing.scores, ...avgs },
     }, null, 2) + '\n')
     console.log(`\nBaseline updated: ${BASELINE_FILE}`)
