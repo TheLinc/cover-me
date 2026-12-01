@@ -57,7 +57,7 @@ function check(ok: boolean, what: string) {
   const emailKept = await welcome.getByPlaceholder('you@example.com').inputValue()
   if (label === 'after') {
     check(emailKept === email, 'email stays filled after Create Free Account')
-    check(notice.includes('moves on by itself'), `notice says the tab moves on by itself: "${notice}"`)
+    check(notice.includes('moves on once you do'), `notice says the tab moves on by itself: "${notice}"`)
   } else {
     check(emailKept === '', 'email is emptied after Create Free Account')
   }
@@ -69,7 +69,7 @@ function check(ok: boolean, what: string) {
   await confirmPage.waitForTimeout(1000)
   await shot(confirmPage, '2-confirm-page')
   const confirmText = await confirmPage.locator('body').innerText()
-  check(confirmText.includes('Go back to the Cover Me tab to continue.') === (label === 'after'), 'confirm page points back to the extension only on after')
+  check(confirmText.includes('Go back to the Cover Me tab.') === (label === 'after'), 'confirm page points back to the extension only on after')
 
   await welcome.bringToFront()
   const signedIn = await welcome.getByText(`Signed in as ${email}`).waitFor({ timeout: 25_000 }).then(() => true, () => false)
