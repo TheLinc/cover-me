@@ -39,7 +39,7 @@ interface Groundable {
 // Capitalized tokens that name nothing a candidate could lack. (https://github.com/TheLinc/cover-me/commit/cb47a02)
 const GENERIC = new Set(['I', 'IT', 'HR', 'US', 'USA', 'UK', 'EU', 'OK', 'AM', 'PM', 'Inc', 'LLC', 'Ltd'])
 
-function escapeRe(s: string): string {
+export function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 

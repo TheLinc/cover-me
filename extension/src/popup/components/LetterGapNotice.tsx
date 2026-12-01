@@ -1,6 +1,6 @@
 export function gapNotice(gaps: string[], thinResume: boolean): string | null {
   if (gaps.length > 0) {
-    const list = gaps.length === 1 ? gaps[0] : `${gaps.slice(0, -1).join(', ')} or ${gaps[gaps.length - 1]}`
+    const list = new Intl.ListFormat('en-CA', { type: 'disjunction' }).format(gaps)
     const them = gaps.length === 1 ? 'it if you have it' : 'them if you have them'
     return `Your resume doesn't mention ${list}, which this posting asks for. Add ${them} to get a stronger letter.`
   }

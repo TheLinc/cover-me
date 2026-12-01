@@ -29,8 +29,6 @@ describe('generate', () => {
     expect(first.messages[0].content).toContain(JOB.description)
   })
 
-  // Every account's generation is tracked on the board; the letter itself
-  // stays in the browser unless the account is Pro (#105).
   it('returns what the posting names that the resume and note leave out', async () => {
     user = await createUser()
     await uploadResume(user)
@@ -39,6 +37,8 @@ describe('generate', () => {
     expect(await res.json()).toMatchObject({ thinResume: true, gaps: ['TypeScript', 'Postgres'] })
   })
 
+  // Every account's generation is tracked on the board; the letter itself
+  // stays in the browser unless the account is Pro (#105).
   it("a free account's letter puts its job on the board once per posting link", async () => {
     user = await createUser()
     await uploadResume(user)

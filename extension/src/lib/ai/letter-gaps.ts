@@ -1,5 +1,5 @@
 import { letterLength } from './letter-lint.ts'
-import { candidateText, jobOnlyTerms } from './resume-grounding.ts'
+import { candidateText, escapeRe, jobOnlyTerms } from './resume-grounding.ts'
 
 // ponytail: US states and regions only; a city ("Spokane") still passes, ranked
 // after named requirements. Add a place list if users report one.
@@ -8,8 +8,6 @@ const PLACES = 'alabama alaska arizona arkansas california colorado connecticut 
 const DATES = 'monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december'.split(' ')
 
 const SKIP = (term: string) => /^[IVX]+$/.test(term) || /^(B2B|B2C|SaaS)$/.test(term) || /^\d[\d,.]*[KMB]?\+?$/i.test(term) || /^\d+-(minute|hour|day|week|month|year)s?$/i.test(term)
-
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 // jobOnlyTerms splits a name into words ("Six", "Sigma"); rejoin neighbours the
 // posting writes together, across "'s", a slash or a version ("WCAG 2.1 AA"). (#397)
