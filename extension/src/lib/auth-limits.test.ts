@@ -11,10 +11,8 @@ test('sends the recent letter lines with the job, so Hosted letters vary too (#4
   const fetchMock = vi.fn(async () => new Response(JSON.stringify({ letter: 'Dear Hiring Manager,' }), { status: 200 }))
   vi.stubGlobal('fetch', fetchMock)
   await generateViaBackend(job, 'token', undefined, ['At Initech I rebuilt the export.'])
-  await generateViaBackend(job, 'token', undefined, [])
-  const bodies = fetchMock.mock.calls.map((c) => JSON.parse((c as unknown as [string, RequestInit])[1].body as string))
-  expect(bodies[0].recent).toEqual(['At Initech I rebuilt the export.'])
-  expect('recent' in bodies[1]).toBe(false)
+  const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
+  expect(body.recent).toEqual(['At Initech I rebuilt the export.'])
 })
 
 describe('rate limit errors', () => {

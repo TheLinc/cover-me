@@ -394,7 +394,7 @@ export async function generateViaBackend(job: JobData, accessToken: string, supp
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ job, supplemental: supplemental?.trim() || undefined, recent: recent?.length ? recent : undefined }),
+    body: JSON.stringify({ job, supplemental: supplemental?.trim() || undefined, recent }),
   })
   const data = await res.json() as Record<string, unknown>
   if (res.status === 429) {

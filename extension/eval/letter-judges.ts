@@ -2,18 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { EvalCase } from './fixtures'
-
-export function stripMarkdown(text: string): string {
-  return text
-    .replace(/^#+\s+.*$/gm, '')
-    .replace(/\*\*(.+?)\*\*/g, '$1')
-    .replace(/\*(.+?)\*/g, '$1')
-    .replace(/^[-*]\s+/gm, '')
-    .replace(/`(.+?)`/g, '$1')
-    .replace(/\[(.+?)\]\(.+?\)/g, '$1')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-}
+import { stripMarkdown } from '../src/lib/ai/letter'
 
 const SALUTATION = /^(Dear|To the|To whom|Hello|Hi)\b/i
 const SIGN_OFF = /^(Sincerely|Yours sincerely|Yours faithfully|Yours truly|Best|Regards|Kind regards|Warm regards|Best regards|Thank you|With thanks|Respectfully|Warmly),?\s*$/i

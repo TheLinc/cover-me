@@ -4,7 +4,7 @@ import { ANTHROPIC_MESSAGES_URL, SONNET_BETA_HEADER, SONNET_FIELDS, SONNET_MAX_T
 import { handleCors, json } from '../_shared/cors.ts'
 import { heartbeatJson } from '../_shared/heartbeat-json.ts'
 import { decrypt } from '../_shared/encrypt.ts'
-import { pickSignOff, writeLetter, type LetterStep, type TextBlock } from '../_shared/letter.ts'
+import { writeLetter, type LetterStep, type TextBlock } from '../_shared/letter.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
   return heartbeatJson('generate', 'AI generation failed. Please try again.', async () => {
     let letter: string
     try {
-      letter = await writeLetter({ job, resumeText, supplemental, recent, signOff: pickSignOff() }, callClaude)
+      letter = await writeLetter({ job, resumeText, supplemental, recent }, callClaude)
     } catch (err) {
       console.error('Claude error:', err instanceof Error ? err.message : String(err))
       await refund()
