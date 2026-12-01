@@ -87,6 +87,16 @@ async function shot(popup: Page, name: string) {
   await popup.screenshot({ path: join(out, `${label}-${name}.png`) })
 }
 
+async function composerInView(popup: Page) {
+  await popup.waitForTimeout(500)
+  const r = await popup.evaluate(() => {
+    const box = document.querySelector('.composer')!.getBoundingClientRect()
+    const bar = document.querySelector('.letter-actions')!.getBoundingClientRect()
+    return { top: box.top, bottom: box.bottom, height: innerHeight, barTop: bar.top, focused: document.activeElement?.classList.contains('composer-input') }
+  })
+  assert.ok(r.top >= 0 && r.bottom <= Math.min(r.barTop + 1, r.height) && r.focused, JSON.stringify(r))
+}
+
 async function fresh(popup: Page) {
   await popup.evaluate(() => chrome.storage.local.remove(['coverJob', 'generatePage']))
   await popup.reload()
@@ -116,16 +126,20 @@ if (sessionFile) {
   } else {
     assert.match(await notice(popup).innerText(), /doesn't mention AWS or Kafka, which this posting asks for/)
 
+    await popup.getByRole('button', { name: 'Anything to add?' }).waitFor()
     await popup.getByRole('button', { name: 'Add "I have AWS." to the note below' }).click()
+    await composerInView(popup)
+    await popup.screenshot({ path: join(out, `${label}-2a-chip-scrolls-to-note.png`) })
+    await popup.evaluate(() => { for (const el of document.querySelectorAll<HTMLElement>('*')) el.scrollTop = 0 })
     await popup.getByRole('button', { name: 'Add "I have Kafka." to the note below' }).click()
-    await popup.waitForTimeout(300)
+    await composerInView(popup)
     await popup.keyboard.type('Ran event streams at Initech.')
-    assert.equal(await popup.getByLabel('What to change').inputValue(), 'I have AWS.\nI have Kafka. Ran event streams at Initech.')
+    assert.equal(await popup.getByLabel('Anything to add').inputValue(), 'I have AWS.\nI have Kafka. Ran event streams at Initech.')
     assert.equal(await notice(popup).locator('.chip').count(), 0)
     await shot(popup, '2-added-to-note')
     await popup.reload()
-    await popup.getByLabel('What to change').waitFor()
-    assert.equal(await popup.getByLabel('What to change').inputValue(), 'I have AWS.\nI have Kafka. Ran event streams at Initech.')
+    await popup.getByLabel('Anything to add').waitFor()
+    assert.equal(await popup.getByLabel('Anything to add').inputValue(), 'I have AWS.\nI have Kafka. Ran event streams at Initech.')
     await shot(popup, '2b-reopened-note-stays-open')
 
     await popup.getByRole('button', { name: 'Regenerate' }).click()
