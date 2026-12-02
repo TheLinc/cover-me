@@ -75,8 +75,8 @@ export interface TailoredResume {
   atsScoreBefore?: number
   atsGaps?: string[]
   atsRequirements?: string[]
-  // What tailoring changed against the resume it started from (#461), for the
-  // "What changed" list. Missing on resumes tailored before it.
+  // What tailoring changed (#461): bullets against the version it started from,
+  // keywords against the upload, like the score gain. Missing on older resumes.
   changes?: ResumeChanges
   // Set when the user edits it in the extension's editor tab (#118). The ATS
   // score is from before the edit, and says so. atsGapsBeforeEdits keeps the

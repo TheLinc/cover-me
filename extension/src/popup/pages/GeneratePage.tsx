@@ -1254,7 +1254,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                   )}
                   {postingTitle && <PostingTitleTip {...postingTitle} />}
                   {reviewAt === 'resume' && !reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}
-                  <WhatChanged changes={tailoredResume.changes} />
+                  <WhatChanged changes={tailoredResume.changes} edited={!!tailoredResume.editedAt} />
                   {tailoredEntryId && !tailoredResume.sourceHash && (
                     <TemplatePicker value={tailoredResume.template} unlocked={templatesOpen} onChange={(template) => void pickLook({ template })} accent={tailoredResume.accent} onAccent={(accent) => void pickLook({ accent })} />
                   )}

@@ -65,7 +65,7 @@ describe('tailor', () => {
     // The upload already names TypeScript, Postgres and React, so tailoring
     // gained nothing by word match (#228). The gap list naming Kafka doesn't count.
     expect(resume.atsScoreBefore).toBe(77)
-    // The same list an own-key tailor stores for the same input (#461).
+    // What the result card lists (#461).
     expect(resume.changes).toEqual({
       reworded: [
         { from: 'Built billing export pipeline', to: MOCK_REWRITTEN_BULLET },
@@ -128,7 +128,7 @@ describe('tailor', () => {
       expect((await regenerate(noSummary)).summary).toBe(MOCK_TAILOR_DELTA.summary)
     })
 
-    it("the last change list, which an older extension sends back, never reaches the prompt (#461)", async () => {
+    it('a change list sent back with the previous resume never reaches the prompt (#461)', async () => {
       const changes = { reworded: [{ from: 'Ran Zookeeper', to: 'Ran it' }], movedUp: 0, unchanged: 0, trimmed: 0, mentions: ['Zookeeper'] }
       const resume = await regenerate({ ...previous, editedAt: '2026-11-09T00:00:00Z', changes })
       expect(await revisionPrompt()).not.toContain('Zookeeper')

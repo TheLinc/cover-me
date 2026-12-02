@@ -20,12 +20,13 @@ export function changeLines(c: ResumeChanges): string[] {
   ].filter(Boolean)
 }
 
-export default function WhatChanged({ changes }: { changes?: ResumeChanges }) {
+export default function WhatChanged({ changes, edited }: { changes?: ResumeChanges; edited?: boolean }) {
   const lines = changes ? changeLines(changes) : []
   if (!changes || !lines.length) return null
   return (
     <div className="what-changed">
       <div className="chip-caption mono">What changed</div>
+      {edited && <p className="ats-edited">From before your edits</p>}
       <ul className="what-changed-lines">
         {lines.map((line) => <li key={line}>{line}</li>)}
       </ul>

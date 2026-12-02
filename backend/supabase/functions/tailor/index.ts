@@ -257,7 +257,7 @@ export function tailorChanges(base: Changeable, tailored: Changeable) {
 
 const wordSet = (s: string) => new Set(s.toLowerCase().match(/[a-z0-9]+/g) ?? [])
 
-// Each tailored bullet's original, by word overlap, one to one, closest pairs first (#461).
+// Closest pairs first, one to one, then the halves of a split bullet share its original (#461).
 function closestOriginals(orig: string[], out: string[]): number[] {
   const ow = orig.map(wordSet)
   const pairs = out.flatMap((b, j) => {
