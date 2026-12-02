@@ -4,9 +4,7 @@ import { handleCors, json } from '../_shared/cors.ts'
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
 
-// The extension's Dashboard links (#463): a one-time token the website turns
-// into its own session, so the extension's session is never shared (#420).
-// generateLink only builds the link; no email is sent.
+// A token the website redeems for a session of its own, so the extension's is never shared (#463).
 Deno.serve(async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
