@@ -40,8 +40,7 @@ export function changeRows(c: ResumeChanges): ChangeRow[] {
   ]
 }
 
-// What the closed card's pill counts: each bullet, skill, title and summary change. Keywords
-// come from the rewording, so they show inside but don't add to it (#461).
+// Keywords come from the rewording, so they show inside but don't add to the count (#461).
 export function changeTotal(c: ResumeChanges): number {
   const skills = c.skills ? c.skills.added.length + c.skills.removed.length + (c.skills.reordered ? 1 : 0) : 0
   return c.reworded + c.movedUp + c.trimmed + skills + (c.headline ? 1 : 0) + (c.summary ? 1 : 0)
