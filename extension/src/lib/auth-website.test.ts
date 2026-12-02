@@ -40,3 +40,9 @@ test('the plain link opens when the backend refuses or is unreachable', async ()
   backend(new Error('offline'))
   expect(await websiteUrl('/dashboard')).toBe(`${WEB_URL}/dashboard`)
 })
+
+test('the plain link opens when the stored session cannot be read', async () => {
+  vi.stubGlobal('chrome', { storage: { local: { get: async () => { throw new Error('storage unavailable') } } } })
+  backend(new Response('{}', { status: 200 }))
+  expect(await websiteUrl('/dashboard')).toBe(`${WEB_URL}/dashboard`)
+})

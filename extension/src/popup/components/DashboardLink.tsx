@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { websiteUrl } from '../../lib/auth'
 import { WEB_URL } from '../../lib/config'
 
 export default function DashboardLink({ path, className, children }: { path: string; className: string; children: ReactNode }) {
+  const opening = useRef(false)
   return (
     <a
       className={className}
@@ -11,7 +12,9 @@ export default function DashboardLink({ path, className, children }: { path: str
       rel="noreferrer"
       onClick={(e) => {
         e.preventDefault()
-        void websiteUrl(path).then((url) => chrome.tabs.create({ url }))
+        if (opening.current) return
+        opening.current = true
+        void websiteUrl(path).then((url) => chrome.tabs.create({ url })).finally(() => { opening.current = false })
       }}
     >
       {children}

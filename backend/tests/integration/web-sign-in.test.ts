@@ -2,7 +2,6 @@ import { createClient } from '@supabase/supabase-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { API_URL, callFunction, createUser, deleteUser, type TestUser } from './helpers'
 
-// The extension's Dashboard links sign the website in with a one-time token (#463).
 describe('web-sign-in', () => {
   let user: TestUser | undefined
 

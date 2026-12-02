@@ -767,13 +767,17 @@ function parseSession(data: Record<string, unknown>): AuthSession {
 }
 
 // Signs the website in as well, with a one-time token rather than this session (#463).
-// Signed out or offline, the plain link opens as before.
+// Signed out, offline, or refused by the backend, it's the plain link.
 export async function websiteUrl(path: string): Promise<string> {
   const plain = `${WEB_URL}${path}`
-  const session = await ensureValidSession()
-  if (!session) return plain
   try {
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/web-sign-in`, { method: 'POST', headers: authHeaders(session.access_token) })
+    const session = await ensureValidSession()
+    if (!session) return plain
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/web-sign-in`, {
+      method: 'POST',
+      headers: authHeaders(session.access_token),
+      signal: AbortSignal.timeout(5000),
+    })
     if (!res.ok) return plain
     const { token_hash } = await res.json() as { token_hash: string }
     return `${WEB_URL}/auth/extension?next=${encodeURIComponent(path)}#token_hash=${encodeURIComponent(token_hash)}`
