@@ -141,7 +141,9 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
     if (!hits.length) continue
     const lack = hits.filter((s) => lacks(s, t)).length
     const learn = hits.filter((s) => !lacks(s, t) && LEARN_RE.test(s) && !CLAIM_RE.test(s)).length
-    const want = hits.filter((s) => !lacks(s, t) && !LEARN_RE.test(s) && WANT_RE.test(s) && !CLAIM_RE.test(s) && !IMPLIED_RE.test(s)).length
+    // A sentence about the employer alone, with no "I" or "my", claims nothing for the applicant (#453).
+    const employerOnly = (s: string) => !/\b(?:I|I['’]\w+|my|me)\b/.test(s) && (containsTerm(s, c.job.company) || /\byour?\b/i.test(s))
+    const want = hits.filter((s) => !lacks(s, t) && !LEARN_RE.test(s) && (employerOnly(s) || (WANT_RE.test(s) && !CLAIM_RE.test(s) && !IMPLIED_RE.test(s)))).length
     if (c.learnable?.includes(t) && learn <= 1 && lack <= 1 && learn + lack + want === hits.length) result.warnings.push(`letter names "${t}" as a gap, something to learn, or work the applicant wants: ${hits.join(' ')}`)
     else result.failures.push(`letter contains forbidden term "${t}" (not in resume)`)
   }

@@ -72,6 +72,7 @@ ${c.parsed.name}`
     'Charting in Cerner is the part of your unit I would most want to own.',
     'I would welcome an interview to talk about the Cerner rollout your unit is planning.',
     "Cascade's plan to expand critical care is what draws me to the role.",
+    'Cascade Health is expanding critical care so patients no longer travel to Portland for ICU care.',
   ])('passes the employer\'s work named as what the applicant wants: %s', (line) => {
     expect(termFailures(line)).toEqual([])
   })
@@ -87,6 +88,7 @@ ${c.parsed.name}`
     'I have never had a Cerner note sent back for correction.',
     'My charting has never slipped in Cerner.',
     'No late entries in Cerner across three years on the unit.',
+    'Your unit charts in Cerner, and so do I.',
   ])('fails a claim of the missing tool: %s', (line) => {
     expect(termFailures(line)).toHaveLength(1)
   })
