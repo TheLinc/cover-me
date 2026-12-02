@@ -8,8 +8,9 @@ const env = {
   VITE_GOOGLE_SIGNIN: '1',
   SERVICE_KEY: 'sb_secret_should_never_ship',
 }
-const manifest = (version = '1.7.1') => JSON.stringify({ version, host_permissions: ['https://abcdefgh.supabase.co/*'] })
-const bundle = (code) => ({ 'manifest.json': manifest(), 'assets/a.js': code })
+const manifest = (version = '1.7.1', site = 'https://www.cover-me.dev/*') =>
+  JSON.stringify({ version, host_permissions: ['https://abcdefgh.supabase.co/*'], externally_connectable: { matches: [site] } })
+const bundle = (code, m = manifest()) => ({ 'manifest.json': m, 'assets/a.js': code })
 const good = 'x("https://abcdefgh.supabase.co","sb_publishable_example","https://www.cover-me.dev");c("btn btn-google")'
 
 test('a production env with Google sign-in on passes', () => {
@@ -42,5 +43,11 @@ test('a bundled backend secret, localhost, or a version mismatch is caught', () 
     expect.stringContaining("isn't package.json's 1.8.0"),
     expect.stringContaining('localhost'),
     expect.stringContaining("SERVICE_KEY's value"),
+  ])
+})
+
+test('a manifest the website cannot ask for its sign-in is caught (#463)', () => {
+  expect(storeBundleProblems(bundle(good, manifest('1.7.1', 'https://cover-me.dev/*')), env, '1.7.1')).toEqual([
+    expect.stringContaining('externally_connectable'),
   ])
 })

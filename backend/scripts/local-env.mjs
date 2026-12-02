@@ -73,6 +73,8 @@ write(webPath, [
   `SUPABASE_SERVICE_KEY=${serviceKey(status)}`,
   'NEXT_PUBLIC_SITE_URL=http://localhost:3100',
   `NEXT_PUBLIC_GOOGLE_SIGNIN=${google}`,
+  '# The ID the local extension build gets from its key in extension/vite.config.ts (#463).',
+  'NEXT_PUBLIC_EXTENSION_ID=mapoakicggnmdpfplfhdlipopdmikjmm',
   '# whsec_... from `stripe listen --print-secret` with your test key pinned (README → Local backend).',
   // Left commented until set: an empty value would override .env.local's (https://github.com/TheLinc/cover-me/commit/f2256d02).
   webOld.STRIPE_WEBHOOK_SECRET ? `STRIPE_WEBHOOK_SECRET=${webOld.STRIPE_WEBHOOK_SECRET}` : '# STRIPE_WEBHOOK_SECRET=',

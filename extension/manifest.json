@@ -32,6 +32,9 @@
     "contextMenus",
     "alarms"
   ],
+  "externally_connectable": {
+    "matches": ["https://www.cover-me.dev/*"]
+  },
   "host_permissions": [
     "https://api.anthropic.com/*",
     "https://api.openai.com/*",
