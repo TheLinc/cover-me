@@ -1,5 +1,3 @@
-// The text box a right-click answer or link goes into (#232, #473): its question, its
-// character limit, typing the answer or link in, and the status box beside it.
 import type { JobData } from '../types'
 import type { AnswerRevision } from '../lib/ai/answer'
 import type { AnswerAllowance } from '../lib/auth'

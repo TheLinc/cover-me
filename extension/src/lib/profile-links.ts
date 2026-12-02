@@ -14,6 +14,9 @@ const URL_LIKE = /(?:https?:\/\/|www\.)[^\s,;|()<>"•·—–…]+|(?<![@\w.-])
 // lowercase personal-site ending, and one with no path an all-lowercase name (#473, #474).
 const SITE_ENDING = /(?:\.(?:com|ca|co|uk|us|au|nz|ie|de|fr|dev|me|net|org|app|site|page|blog|info|online|design|art|studio|xyz)|\.github\.io)$/
 const LINKEDIN = /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*linkedin\.com(?:\/|$)/i
+// A two-column PDF can put its contact sidebar after the first section, and a LinkedIn
+// profile can only be the applicant's, so it's found anywhere (#236, #473).
+const LINKEDIN_PROFILE = /(?<![\w.-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)*linkedin\.com\/in\/[^\s,;|()<>"•·—–…]+/i
 
 function looksLikeLink(link: string): boolean {
   if (/^(?:https?:\/\/|www\.)/i.test(link) || LINKEDIN.test(link)) return true
@@ -30,7 +33,9 @@ export function linksInText(text: string): string[] {
     const seen = found.get(core)
     if (!seen || (!/^https?:/i.test(seen) && /^https?:/i.test(link))) found.set(core, link)
   }
-  return [...found.values()]
+  const links = [...found.values()]
+  const profile = links.some((l) => LINKEDIN.test(l)) ? undefined : text.match(LINKEDIN_PROFILE)?.[0]
+  return profile ? [...links, profile.replace(/[.)\]]+$/, '')] : links
 }
 
 export function resumeLinks(resume: ResumeData | null): string[] {

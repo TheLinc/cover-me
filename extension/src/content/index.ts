@@ -13,7 +13,6 @@ const w = window as typeof window & Record<string, true | undefined>
 if (!w[flag]) {
   w[flag] = true
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    // Right-click answers and links (#232, #473)
     if (typeof message.type === 'string' && message.type.startsWith('ANSWER_')) {
       handleAnswerMessage(message, sendResponse)
       return
