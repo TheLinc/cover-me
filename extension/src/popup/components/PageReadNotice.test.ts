@@ -43,31 +43,38 @@ async function render(props: { prominent?: boolean } = {}) {
   return container
 }
 
-const button = (el: HTMLElement, text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent === text)
+const button = (el: HTMLElement, name: string) => [...el.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent) === name)
 
 async function click(el: HTMLElement | undefined) {
   await act(async () => { el?.dispatchEvent(new window.Event('click', { bubbles: true })) })
 }
 
 describe('PageReadNotice', () => {
-  it('asks one question with a reassurance, the disclosure behind Details', async () => {
+  it('asks in a bar in the popup, the reassurance and disclosure behind Details', async () => {
     const el = await render()
-    expect(el.querySelector('.page-read-ask-title')?.textContent).toBe('Allow Cover Me to read job pages on its server for more accurate job details?')
-    expect(el.querySelector('.page-read-ask-sub')?.textContent).toBe('Pages are deleted right after reading and never linked to your account.')
+    expect(el.querySelector('.page-read-bar #page-read-ask-title')?.textContent).toBe('Read job pages on our server for more accurate details?')
     expect(button(el, 'Allow')).toBeDefined()
     expect(button(el, 'Not now')).toBeDefined()
     expect(el.textContent).not.toContain('your name')
 
     await click(button(el, 'Details'))
+    expect(el.textContent).toContain('Pages are deleted right after reading and never linked to your account.')
     expect(el.textContent).toContain('your name')
     expect(el.textContent).toContain('whether you use a Cover Me account or your own API key')
+  })
+
+  it('asks in a card with the reassurance on the welcome tab', async () => {
+    const el = await render({ prominent: true })
+    expect(el.querySelector('.page-read-ask-title')?.textContent).toBe('Allow Cover Me to read job pages on its server for more accurate job details?')
+    expect(el.querySelector('.page-read-ask-sub')?.textContent).toBe('Pages are deleted right after reading and never linked to your account.')
+    expect(button(el, 'Not now')?.textContent).toBe('Not now')
   })
 
   it('saves the agreement on Allow and goes away', async () => {
     const el = await render()
     await click(button(el, 'Allow'))
     expect(setPageReadChoice).toHaveBeenCalledWith(true)
-    expect(el.querySelector('.page-read-ask')).toBeNull()
+    expect(el.querySelector('section')).toBeNull()
   })
 
   it('hands keyboard focus to the control just above it', async () => {
@@ -83,13 +90,13 @@ describe('PageReadNotice', () => {
     await click(button(el, 'Not now'))
     expect(snoozePageReadNotice).toHaveBeenCalled()
     expect(setPageReadChoice).not.toHaveBeenCalled()
-    expect(el.querySelector('.page-read-ask')).toBeNull()
+    expect(el.querySelector('section')).toBeNull()
   })
 
   it('says where to change an Allow on the welcome tab', async () => {
     const el = await render({ prominent: true })
     await click(button(el, 'Allow'))
-    expect(el.querySelector('.page-read-ask')).toBeNull()
+    expect(el.querySelector('section')).toBeNull()
     expect(el.querySelector('[role="status"]')?.textContent).toBe('Allowed. You can turn this off in Settings.')
   })
 
@@ -126,10 +133,10 @@ describe('PageReadNotice', () => {
 
   it('stays hidden once the user has chosen or snoozed', async () => {
     state.choice = false
-    expect((await render()).querySelector('.page-read-ask')).toBeNull()
+    expect((await render()).querySelector('section')).toBeNull()
     act(() => unmount())
     state.choice = undefined
     state.snoozed = true
-    expect((await render()).querySelector('.page-read-ask')).toBeNull()
+    expect((await render()).querySelector('section')).toBeNull()
   })
 })

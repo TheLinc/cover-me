@@ -343,6 +343,38 @@ html, body {
 .page-read-ask-actions { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
 .page-read-ask-actions .btn { width: auto; }
 .page-read-ask-details p { margin-top: 6px; }
+.page-read-bar-slot { position: sticky; bottom: 10px; z-index: 5; margin-top: auto; padding-top: 12px; }
+.page-read-bar {
+  padding: 8px 8px 8px 12px;
+  background: var(--elevated);
+  border: 1px solid rgba(99, 102, 241, 0.5);
+  border-radius: var(--r-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text);
+}
+.page-read-bar .page-read-ask-details { color: var(--text-2); padding: 0 4px 8px 0; }
+.page-read-bar .page-read-ask-details p:first-child { margin-top: 0; }
+.page-read-bar-row { display: flex; align-items: center; gap: 8px; }
+.page-read-bar-icon { flex-shrink: 0; color: var(--accent-h); }
+.page-read-bar-text { flex: 1; min-width: 0; }
+.page-read-bar .page-read-ask-more { margin-left: 0; }
+.page-read-bar .btn { width: auto; flex-shrink: 0; }
+.page-read-bar-close {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.page-read-bar-close:hover { background: var(--border); color: var(--text); }
 .news-heading { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
 .news-heading .page-read-notice-title { margin-bottom: 0; }
 .news-dismiss {
@@ -360,7 +392,23 @@ html, body {
   cursor: pointer;
 }
 .news-dismiss:hover { background: var(--border); color: var(--text); }
-.answers-news-link { display: inline-block; margin-top: 6px; }
+.answers-news {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.answers-news .news-icon { width: 24px; height: 24px; }
+.answers-news-text { flex: 1; min-width: 0; }
+.answers-news-title { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 1px; }
+.answers-news .news-dismiss { margin: -3px -5px 0 0; }
 .news-icon {
   flex-shrink: 0;
   display: grid;

@@ -968,7 +968,6 @@ export default function GeneratePage({ onNavigate }: Props) {
                   onRetry={scrapeFailure.flow === 'letter' ? generate : tailor}
                 />
               )}
-              {state === 'idle' && tailorState === 'idle' && inputMode === 'auto' && scrapeFailure && <PageReadNotice />}
 
               {showStart && (
                 <div className="generate-cta">
@@ -1000,7 +999,6 @@ export default function GeneratePage({ onNavigate }: Props) {
                     design={designOption}
                     onChangeLayout={() => onNavigate('resume')}
                   />
-                  <PageReadNotice />
                   <GenerateOffer hosted={appMode === 'hosted'} />
                 </div>
               )}
@@ -1281,6 +1279,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           )}
         </>
       )}
+      {(showStart || (state === 'idle' && tailorState === 'idle' && inputMode === 'auto' && scrapeFailure)) && <PageReadNotice />}
     </div>
   )
 }
