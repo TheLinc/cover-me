@@ -14,6 +14,7 @@ import type { JobData } from '../types'
 
 export const ANSWER_MENU_ID = 'cover-me-answer'
 const LINK_MENU_PREFIX = 'cover-me-link:'
+const MENU_PARENT_ID = 'cover-me'
 
 let menus = Promise.resolve()
 let built: string | null = null
@@ -32,9 +33,14 @@ export function registerAnswerMenu(): Promise<void> {
         resolve()
       })
     })
-    await add({ id: ANSWER_MENU_ID, title: links.length ? 'Write an answer' : 'Cover Me: write an answer' })
-    if (links.length) await add({ id: 'cover-me-links', type: 'separator' })
-    for (const [slot, link] of links) await add({ id: `${LINK_MENU_PREFIX}${slot}`, title: `${LINK_LABELS[slot as LinkSlot]}: ${link}` })
+    if (!links.length) return add({ id: ANSWER_MENU_ID, title: 'Cover Me: write an answer' })
+    // Our own parent: the one Chrome makes for several items takes the extension's
+    // name, and its menus drop a single "&", in a link too (#474).
+    await add({ id: MENU_PARENT_ID, title: 'Cover Me' })
+    const child = { parentId: MENU_PARENT_ID }
+    await add({ ...child, id: ANSWER_MENU_ID, title: 'Write an answer' })
+    await add({ ...child, id: 'cover-me-links', type: 'separator' })
+    for (const [slot, link] of links) await add({ ...child, id: `${LINK_MENU_PREFIX}${slot}`, title: `${LINK_LABELS[slot as LinkSlot]}: ${link.replaceAll('&', '&&')}` })
   }).catch(() => { built = null })
   return menus
 }

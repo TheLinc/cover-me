@@ -28,7 +28,7 @@ async function fakeMenus(text: string) {
     contextMenus: {
       removeAll: async () => { titles.length = 0 },
       create: (item: chrome.contextMenus.CreateProperties, done: () => void) => {
-        titles.push(item.type === 'separator' ? '---' : item.title!)
+        titles.push(`${item.parentId ? `${item.parentId} > ` : ''}${item.type === 'separator' ? '---' : item.title!}`)
         done()
       },
     },
@@ -46,17 +46,21 @@ test('with no links the menu is the single answer item', async () => {
   expect((await fakeMenus('Pat Lee\npat@mail.com')).titles).toEqual(['Cover Me: write an answer'])
 })
 
-test('each link is its own item, labelled and showing the link', async () => {
+test('each link is its own item under one "Cover Me" item, labelled and showing the link', async () => {
   expect((await fakeMenus('Pat Lee\npat@mail.com | pat.dev | LinkedIn (https://www.linkedin.com/in/pat)')).titles).toEqual([
-    'Write an answer', '---', 'LinkedIn: https://www.linkedin.com/in/pat', 'URL #1: pat.dev',
+    'Cover Me', 'cover-me > Write an answer', 'cover-me > ---', 'cover-me > LinkedIn: https://www.linkedin.com/in/pat', 'cover-me > URL #1: pat.dev',
   ])
+})
+
+test('an "&" in a link shows as one "&" in the menu', async () => {
+  expect((await fakeMenus('Pat Lee\npat.github.io/?tab=work&view=all')).titles).toContain('cover-me > URL #1: pat.github.io/?tab=work&&view=all')
 })
 
 test('editing a link in Settings rebuilds the menu', async () => {
   const { titles, answer, change } = await fakeMenus('Pat Lee\npat@mail.com')
   answer.watchProfileLinks()
   change('profileLinks', { url2: 'github.com/pat' })
-  await vi.waitFor(() => expect(titles).toEqual(['Write an answer', '---', 'URL #2: github.com/pat']))
+  await vi.waitFor(() => expect(titles).toEqual(['Cover Me', 'cover-me > Write an answer', 'cover-me > ---', 'cover-me > URL #2: github.com/pat']))
 })
 
 test('a link item types its link into the frame that was right-clicked', async () => {
