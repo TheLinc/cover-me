@@ -26,3 +26,8 @@ Extension features under the names a user would use, with where each lives and h
 
 - Edit a tailored resume: the popup's result or History, "Edit". Opens `src/editor/index.html?id=<entry id>` in a tab. `openEditor` in the driver seeds a tailored resume and opens it.
 - Resume templates in the editor: the "Template" row above the PDF preview. Picking one redraws the preview and saves it on the resume and as the default; Modern also has an accent colour. Free and own key can click a locked template to preview it, with Download off and nothing saved.
+
+## Right-click menu
+
+- Write an answer: right-click a text box on any page, "Cover Me: write an answer" (`src/background/answer.ts`, typed in by `src/content/answer-field.ts`). With links saved it sits in a "Cover Me" submenu as "Write an answer". Chrome's menu is its own window that Playwright can't see, so open it with a real right-click and pick the item at the OS level, or call the click handler from the worker.
+- Your links: the same submenu lists `LinkedIn: …`, `URL #1: …` and `URL #2: …`, and picking one types it at the cursor with no AI call (#473). They come from the resume (`src/lib/profile-links.ts`) and are edited under Settings, "Your links" (`src/popup/components/ProfileLinksSetting.tsx`), saved as `profileLinks` in `chrome.storage.local`. "Use the links on my resume" removes the edits.
