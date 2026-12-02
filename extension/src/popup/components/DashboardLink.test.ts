@@ -35,7 +35,7 @@ afterEach(() => {
 it('opens one tab at the signed-in URL, however many times it is clicked while waiting', async () => {
   const root = createRoot(container)
   unmount = () => root.unmount()
-  await act(async () => { root.render(createElement(DashboardLink, { path: '/dashboard', className: 'btn' }, 'Open your dashboard')) })
+  await act(async () => { root.render(createElement(DashboardLink, { path: '/dashboard', className: 'btn', children: 'Open your dashboard' })) })
   const link = container.querySelector('a')!
 
   await act(async () => { link.click() })
