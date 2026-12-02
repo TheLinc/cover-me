@@ -1,16 +1,20 @@
-import { describe, expect, test } from 'vitest'
-import { linksInText, resumeLinks, slotsFromLinks } from './profile-links'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { getProfileLinks, linksInText, resetProfileLinks, resumeLinks, saveProfileLink, slotsFromLinks } from './profile-links'
 
 describe('linksInText', () => {
   test('finds header links, keeps the full URL of a duplicate, and skips emails and tools', () => {
     const text = [
       'Ada Lovelace',
-      'Engineer | React, Node.js',
+      'Engineer | React, Node.js/Express, next.js',
       'ada@mail.com | linkedin.com/in/ada | LinkedIn (https://www.linkedin.com/in/ada/) | github.com/ada.',
       'www.ada.dev',
       'EXPERIENCE',
     ].join('\n')
     expect(linksInText(text)).toEqual(['https://www.linkedin.com/in/ada/', 'github.com/ada', 'www.ada.dev'])
+  })
+
+  test('finds a site written as a bare domain', () => {
+    expect(linksInText('Pat Lee\npat@mail.com | patlee.dev | linkedin.com/in/patlee')).toEqual(['patlee.dev', 'linkedin.com/in/patlee'])
   })
 
   test('reads only the top of the resume', () => {
@@ -29,12 +33,39 @@ test('resumeLinks reads the text when the parse has only a website', () => {
 })
 
 describe('slotsFromLinks', () => {
-  test('puts LinkedIn in its own field wherever it sits, and the first two other links in the site fields', () => {
+  test('puts LinkedIn in its own field wherever it sits, and the first two other links in the URL fields', () => {
     expect(slotsFromLinks(['ada.dev', 'https://ca.linkedin.com/in/ada', 'github.com/ada', 'ada.blog/x']))
       .toEqual({ linkedin: 'https://ca.linkedin.com/in/ada', url1: 'ada.dev', url2: 'github.com/ada' })
   })
 
   test('leaves fields empty when the resume has fewer links, and a lookalike domain is a URL', () => {
     expect(slotsFromLinks(['notlinkedin.com/ada'])).toEqual({ linkedin: '', url1: 'notlinkedin.com/ada', url2: '' })
+  })
+})
+
+describe('getProfileLinks', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  function fakeStorage(text: string) {
+    const data: Record<string, unknown> = { resume: { text, filename: 'r.pdf', updatedAt: '' } }
+    vi.stubGlobal('chrome', {
+      storage: {
+        local: {
+          get: async (key: string) => ({ [key]: data[key] }),
+          set: async (items: Record<string, unknown>) => { Object.assign(data, items) },
+          remove: async (key: string) => { delete data[key] },
+        },
+      },
+    })
+  }
+
+  test('an edited field keeps its value, even empty, while the others follow the resume', async () => {
+    fakeStorage('Pat\nlinkedin.com/in/pat | pat.dev | github.com/pat')
+    expect(await getProfileLinks()).toEqual({ links: { linkedin: 'linkedin.com/in/pat', url1: 'pat.dev', url2: 'github.com/pat' }, edited: false })
+    await saveProfileLink('url1', '  ')
+    await saveProfileLink('linkedin', ' linkedin.com/in/pat-lee ')
+    expect(await getProfileLinks()).toEqual({ links: { linkedin: 'linkedin.com/in/pat-lee', url1: '', url2: 'github.com/pat' }, edited: true })
+    await resetProfileLinks()
+    expect((await getProfileLinks()).links.url1).toBe('pat.dev')
   })
 })

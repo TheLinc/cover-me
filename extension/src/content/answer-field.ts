@@ -46,8 +46,8 @@ export function fieldQuestion(el: HTMLElement): string {
   return clean(el.getAttribute('placeholder'))
 }
 
-export function linkFor(el: HTMLElement, link: string): string {
-  return el instanceof HTMLInputElement && el.type === 'url' && !/^[a-z][a-z0-9+.-]*:/i.test(link) ? `https://${link}` : link
+export function linkFor(link: string, inputType: string): string {
+  return inputType === 'url' && !/^[a-z][a-z0-9+.-]*:/i.test(link) ? `https://${link}` : link
 }
 
 export function fieldMaxLength(el: HTMLElement): number | undefined {
@@ -455,7 +455,7 @@ export function handleAnswerMessage(message: Record<string, unknown>, sendRespon
     case 'ANSWER_LINK': {
       const el = focusedField()
       if (!el) showStatus(null, { kind: 'error', title: 'Click into the text box first, then right-click it and choose your link.' })
-      else insert(el, linkFor(el, message.link as string), true)
+      else insert(el, linkFor(message.link as string, el instanceof HTMLInputElement ? el.type : ''), true)
       return sendResponse({})
     }
     case 'ANSWER_START': {

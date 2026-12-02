@@ -1,6 +1,6 @@
 import { parseHTML } from 'linkedom'
 import { describe, expect, test } from 'vitest'
-import { answersLeft, fieldMaxLength, fieldQuestion } from './answer-field'
+import { answersLeft, fieldMaxLength, fieldQuestion, linkFor } from './answer-field'
 
 const field = (html: string, selector = '#f') => {
   const { document } = parseHTML(`<!doctype html><html><body>${html}</body></html>`)
@@ -67,5 +67,14 @@ describe('answersLeft', () => {
     expect(answersLeft({ kind: 'daily', limit: 50, remaining: 40 })).toBe('')
     expect(answersLeft({ kind: 'daily', limit: 50, remaining: 3 })).toBe('3 answers left today.')
     expect(answersLeft(undefined)).toBe('')
+  })
+})
+
+describe('linkFor', () => {
+  test('adds https:// only for a box that takes web addresses and only when the link has no scheme', () => {
+    expect(linkFor('github.com/ada', 'url')).toBe('https://github.com/ada')
+    expect(linkFor('http://ada.dev', 'url')).toBe('http://ada.dev')
+    expect(linkFor('github.com/ada', 'text')).toBe('github.com/ada')
+    expect(linkFor('github.com/ada', '')).toBe('github.com/ada')
   })
 })

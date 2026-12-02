@@ -8,13 +8,16 @@ export type ProfileLinks = Record<LinkSlot, string>
 export const LINK_LABELS: ProfileLinks = { linkedin: 'LinkedIn', url1: 'URL #1', url2: 'URL #2' }
 
 const HEADER_CHARS = 800
-const URL_LIKE = /(?:https?:\/\/|www\.)[^\s,;|()<>"]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/[^\s,;|()<>"]*/gi
+const URL_LIKE = /(?:https?:\/\/|www\.)[^\s,;|()<>"]+|(?<![@\w.-])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/[^\s,;|()<>"]*)?/g
+// Lowercase and not a code file, so "Node.js/Express" or "next.js" on a headline isn't a link (#473).
+const CODE_NAME = /\.(?:js|jsx|ts|tsx|py|rb|go|java|cpp|php|vue)$/
 const LINKEDIN = /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*linkedin\.com(?:\/|$)/i
 
 export function linksInText(text: string): string[] {
   const found = new Map<string, string>()
   for (const raw of text.slice(0, HEADER_CHARS).match(URL_LIKE) ?? []) {
     const link = raw.replace(/[.)\]]+$/, '')
+    if (!/^(?:https?:\/\/|www\.)/.test(link) && CODE_NAME.test(link.split('/')[0]!)) continue
     const core = urlCore(link)
     const seen = found.get(core)
     if (!seen || (!/^https?:/i.test(seen) && /^https?:/i.test(link))) found.set(core, link)

@@ -54,7 +54,15 @@ export async function handleLinkClick(info: chrome.contextMenus.OnClickData, tab
   try {
     await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, files: [contentScript] })
     await chrome.tabs.sendMessage(tabId, { type: 'ANSWER_LINK', link }, { frameId })
-  } catch {}
+  } catch {
+    await sayFrameUnreachable(tabId, frameId, contentScript)
+  }
+}
+
+async function sayFrameUnreachable(tabId: number, frameId: number, contentScript: string): Promise<void> {
+  if (frameId === 0) return
+  await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, files: [contentScript] }).catch(() => {})
+  await chrome.tabs.sendMessage(tabId, { type: 'ANSWER_ERROR', error: "Cover Me can't reach this box: it's inside a frame from another site." }, { frameId: 0 }).catch(() => {})
 }
 
 export type AnswerResult = { answer: string; allowance?: AnswerAllowance } | { error: string }
@@ -108,11 +116,7 @@ export async function handleAnswerClick(
     await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, files: [contentScript] })
     field = await send({ type: 'ANSWER_START' })
   } catch {
-    // A frame from another site that Chrome keeps the extension out of (#232).
-    if (frameId !== 0) {
-      await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, files: [contentScript] }).catch(() => {})
-      await chrome.tabs.sendMessage(tabId, { type: 'ANSWER_ERROR', error: "Cover Me can't reach this box: it's inside a frame from another site." }, { frameId: 0 }).catch(() => {})
-    }
+    await sayFrameUnreachable(tabId, frameId, contentScript)
     return
   }
   if (!field.ok || !field.question) return // the page script shows why (#232)

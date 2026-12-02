@@ -28,8 +28,7 @@ chrome.runtime.onUpdateAvailable.addListener((details) => {
   void savePendingUpdate(details.version)
 })
 
-// Right-click "Cover Me: write an answer" (#232). The click grants activeTab
-// for that tab, the same access the toolbar button gives.
+// A right-click menu click grants activeTab for that tab, the same access the toolbar button gives (#232).
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   void keepAlive(handleAnswerClick(info, tab, scrapeTab, CONTENT_SCRIPT_FILE))
   void handleLinkClick(info, tab, CONTENT_SCRIPT_FILE)

@@ -51,7 +51,7 @@ export async function saveResume(resume: ResumeData): Promise<void> {
 }
 
 export async function clearResume(): Promise<void> {
-  await chrome.storage.local.remove('resume')
+  await chrome.storage.local.remove(['resume', 'profileLinks'])
   await pruneDesignFiles()
 }
 
