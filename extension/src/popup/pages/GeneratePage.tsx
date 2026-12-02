@@ -857,7 +857,6 @@ export default function GeneratePage({ onNavigate }: Props) {
         <UpdateReady />
       </header>
 
-      <PageReadNotice />
       {/* After setup, so a new user's first screen stays the checklist. (#242) */}
       {setupLoaded && setupComplete && <AnswersNews />}
 
@@ -1282,6 +1281,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           )}
         </>
       )}
+      {setupLoaded && setupComplete && (showStart || (state === 'idle' && tailorState === 'idle' && inputMode === 'auto' && scrapeFailure)) && <PageReadNotice />}
     </div>
   )
 }

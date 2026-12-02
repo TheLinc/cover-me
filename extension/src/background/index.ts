@@ -1,4 +1,4 @@
-import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, tailorViaBackend } from '../lib/auth'
+import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
 import { generateCoverLetter } from '../lib/ai'
 import { parseResumeStructure } from '../lib/ai/resume-parse'
 import { tailorResume } from '../lib/ai/resume-tailor'
@@ -8,7 +8,7 @@ import { checkUploadedDesign, designForTailor, finishDesign, parseForTailor, upl
 import { debugGroup } from '../lib/debug'
 import { resumeSource } from '../lib/resume-file'
 import { applySavedLook, getResumeLook } from '../lib/resume-template'
-import { addToHistory, addToTailoredHistory, getCandidateContext, getResume, getSession, getSettings, hasAgreedToPageRead, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
+import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getResume, getSession, getSettings, hasAgreedToPageRead, PENDING_SIGN_UP_ALARM, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
 import { handleInstalled, uninstallUrl } from './install'
 import { DELETE_PORT, handleDeletePort } from './delete'
 import { savePendingUpdate } from '../lib/update'
@@ -37,7 +37,15 @@ function setUninstallUrl(userId?: string) {
   void chrome.runtime.setUninstallURL(uninstallUrl(chrome.runtime.getManifest().version, userId))
 }
 void getSession().then((session) => setUninstallUrl(session?.user?.id))
-watchSession((session) => setUninstallUrl(session?.user?.id))
+watchSession((session) => {
+  setUninstallUrl(session?.user?.id)
+  // Any sign-in, Google's or from another page, ends a waiting email sign-up (#458).
+  if (session) void clearPendingSignUp()
+})
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === PENDING_SIGN_UP_ALARM) void keepAlive(tryPendingSignUp())
+})
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.sender?.url?.startsWith(chrome.runtime.getURL('')) && port.name === DELETE_PORT) handleDeletePort(port)

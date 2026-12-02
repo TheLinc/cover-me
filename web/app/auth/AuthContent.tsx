@@ -23,6 +23,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Card } from "@/components/ui/card";
 import { ProgressStep } from "@/components/landing/ExtensionPopup";
+import { EmailConfirmed } from "./EmailConfirmed";
 
 type View = "signin" | "signup" | "forgot" | "reset" | "confirmed";
 
@@ -50,6 +51,8 @@ function AuthForm() {
   const params = useSearchParams();
   const plan = params.get("plan");
   const next = safeNext(params.get("next"));
+  // Read once: the link handling below strips the query (#458).
+  const [from] = useState(() => params.get("from"));
 
   // An email link with the token in the hash starts on its own view, not the form.
   // `next dev` also renders /auth on the server, hence the window check (#43).
@@ -469,20 +472,7 @@ function AuthForm() {
             </div>
           ) :
           view === "confirmed" ? (
-            <>
-              <div className="w-12 h-12 rounded-full bg-[rgba(79,70,229,0.1)] border border-[rgba(79,70,229,0.25)] flex items-center justify-center mb-6">
-                <CheckIcon size={22} color="var(--success)" />
-              </div>
-              <h2 className="text-2xl text-foreground leading-[1.2] mb-[5px]">
-                Email confirmed.
-              </h2>
-              <p className="text-[13.5px] text-muted-foreground leading-[1.6] mb-7">
-                Your account is active.{accountEmail && <> You&apos;re signed in as <strong className="text-foreground">{accountEmail}</strong>.</>}
-              </p>
-              <Button onClick={() => { window.location.href = next ?? "/dashboard"; }} size="lg" className="w-full">
-                {next ? "Continue" : "Go to dashboard"}
-              </Button>
-            </>
+            <EmailConfirmed accountEmail={accountEmail} next={next} from={from} />
           ) :
           status === "success" ? (
             <>

@@ -6,14 +6,15 @@ import type { AuthSession, ScrapeResponse, TailoredHistoryEntry } from '../src/t
 
 export async function launchExtension(opts: { dist?: string; headless?: boolean } = {}) {
   const dist = resolve(opts.dist ?? 'dist')
-  const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'cover-me-e2e-')), {
+  const profile = mkdtempSync(join(tmpdir(), 'cover-me-e2e-'))
+  const ctx = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: opts.headless ?? false,
     viewport: { width: 420, height: 640 },
     args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
   })
   const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent('serviceworker')
-  return { ctx, popupUrl: `chrome-extension://${new URL(sw.url()).host}/src/popup/index.html` }
+  return { ctx, profile, popupUrl: `chrome-extension://${new URL(sw.url()).host}/src/popup/index.html` }
 }
 
 // The key format must match getMasterKey and decryptApiKey in lib/crypto.ts (#286).

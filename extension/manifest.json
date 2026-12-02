@@ -29,7 +29,8 @@
     "activeTab",
     "scripting",
     "identity",
-    "contextMenus"
+    "contextMenus",
+    "alarms"
   ],
   "host_permissions": [
     "https://api.anthropic.com/*",
