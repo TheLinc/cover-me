@@ -42,6 +42,7 @@ describe('linksInText', () => {
   test('reads only the top of the resume, except for a LinkedIn profile', () => {
     expect(linksInText(`Ada\n${'x'.repeat(1000)}\ngithub.com/ada/project`)).toEqual([])
     expect(linksInText(`Ada\nada.dev\n${'x'.repeat(1000)}\nCONTACT\nhttps://www.linkedin.com/in/ada. github.com/ada`)).toEqual(['ada.dev', 'https://www.linkedin.com/in/ada'])
+    expect(linksInText(`Ada\n${'x'.repeat(784)} linkedin.com/in/jane-doe-12345 janedoe.com/portfolio`)).toEqual(['linkedin.com/in/jane-doe-12345'])
   })
 })
 

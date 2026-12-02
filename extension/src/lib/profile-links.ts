@@ -26,8 +26,9 @@ function looksLikeLink(link: string): boolean {
 
 export function linksInText(text: string): string[] {
   const found = new Map<string, string>()
-  for (const raw of text.slice(0, HEADER_CHARS).match(URL_LIKE) ?? []) {
-    const link = raw.replace(/[.)\]]+$/, '')
+  for (const match of text.matchAll(URL_LIKE)) {
+    if (match.index >= HEADER_CHARS) break
+    const link = match[0].replace(/[.)\]]+$/, '')
     if (!looksLikeLink(link)) continue
     const core = urlCore(link)
     const seen = found.get(core)
