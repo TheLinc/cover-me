@@ -152,7 +152,8 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
     'letter',
     letter,
     numberSourceSet(c.resumeText),
-    numberSourceSet(c.job.description),
+    numberSourceSet(`${c.job.description}
+${c.job.about ?? ''}`),
     result,
   )
 

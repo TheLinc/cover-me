@@ -45,7 +45,7 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   const lintOf = (letter: string) => lintLetter(letter, {
     companyName: input.job.company,
     resumeText: input.resumeText,
-    numberSources: [input.resumeText, input.job.title, input.job.description, input.supplemental ?? ''],
+    numberSources: [input.resumeText, input.job.title, input.job.description, input.job.about ?? '', input.supplemental ?? ''],
   }).violations
   const lint = lintOf(draft)
   if (!findings.unsupported.length && !findings.missing.length && !lint.length) return draft

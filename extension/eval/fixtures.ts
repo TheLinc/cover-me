@@ -465,5 +465,20 @@ Requirements: 6+ years of software engineering experience, React, TypeScript, te
   },
   ...INDUSTRY_CASES,
 ]
+
+// Company profiles as LinkedIn's "About the company" card shows them: the letter
+// may build its reason for wanting the job from them (#453).
+const ABOUT: Record<string, string> = {
+  'tech-mid-to-senior-title': 'Tidewater Logistics moves freight for 1,200 regional shippers across the Gulf Coast. Our dispatch platform, built in-house, routes 9,000 loads a week, and we are replacing the last of our phone-and-spreadsheet workflows with software our dispatchers help design.',
+  'nurse-missing-certs': 'Cascade Health is a nonprofit community health system serving rural Oregon, with three hospitals and 14 clinics. We are expanding critical care so patients no longer travel to Portland for ICU care, and we train our own nurses through a paid residency.',
+  'line-cook-to-sous-chef': 'Harbor & Vine is a 90-seat neighborhood restaurant cooking from what local farms bring us that week. The menu changes every Thursday, and our cooks help write it. We promote from our own line first.',
+  'warehouse-lead-wms-swap': 'Crossroads 3PL runs fulfillment for 60 direct-to-consumer brands from two warehouses in Ohio, shipping 25,000 orders on a busy day. We pride ourselves on same-day shipping and on leads who came up from the floor.',
+  'teacher-to-instructional-designer': 'Brightwell Learning builds online courses for community colleges, with a focus on adult learners returning to school while working. Every course is built with a faculty partner and tested with real students before launch.',
+  'nonprofit-program-to-development': 'Harbor Arts Foundation brings free music and visual arts classes to 2,000 kids a year in public schools that cut their arts programs. We are funded by individual donors, local businesses and two family foundations.',
+  'vp-operations-to-coo': 'Heartland Foods is a family-owned maker of private-label snacks for regional grocery chains, with four plants across the Midwest. After 40 years of family leadership, we are bringing in our first COO from outside the family to lead the next stage of growth.',
+  'hotel-front-office-master': 'Marlowe Hotel Group operates 12 independent boutique hotels in historic downtown buildings. Each hotel keeps its own name and character; guests come for the neighborhood, and our staff are expected to know it.',
+}
+for (const c of CASES) if (ABOUT[c.id]) c.job = { ...c.job, about: ABOUT[c.id] }
+
 CASES.push(...longPostingCases(CASES))
 CASES.push(LONG_MASTER_CASE, NURSE_GROUPED_CASE)

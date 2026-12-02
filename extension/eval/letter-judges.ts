@@ -21,11 +21,17 @@ export function cutLetter(raw: string): string {
 
 export const posting = (c: EvalCase) => `${c.job.title} at ${c.job.company}\n\n${c.job.description}`
 
+// Judges see the company profile the letter saw, so a claim drawn from it isn't counted as invented; the plain Claude prompt keeps the posting alone (#453).
+const judgedPosting = (c: EvalCase) => posting(c) + (c.job.about ? `
+
+ABOUT THE COMPANY (the employer's own profile from the job page):
+${c.job.about}` : '')
+
 export const plainClaudePrompt = (c: EvalCase) => `Write a cover letter for this job using my resume.\n\n${posting(c)}\n\n${c.resumeText}`
 
 const pair = (c: EvalCase, resumeLabel: string, first: string, second: string) => `JOB POSTING:
 """
-${posting(c)}
+${judgedPosting(c)}
 """
 
 ${resumeLabel}:
@@ -64,7 +70,7 @@ export const buildLetterClaimPrompt = (c: EvalCase, letter: string) => `Check th
 
 JOB POSTING:
 """
-${posting(c)}
+${judgedPosting(c)}
 """
 
 RESUME:
