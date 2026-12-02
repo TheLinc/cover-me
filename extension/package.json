@@ -17,6 +17,7 @@
     "test:scrapers-live": "vitest run --mode smoke src/content/scrapers",
     "fixtures:save": "tsx scripts/scraper-fixtures.ts",
     "e2e:scrape": "tsx scripts/e2e-scrape.ts",
+    "e2e:signup": "tsx scripts/e2e-signup.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

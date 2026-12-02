@@ -400,6 +400,13 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 .page-read-setting-title { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .page-read-setting-hint { color: var(--text-2); font-size: 12px; line-height: 1.55; margin-top: 6px; }
 
+.notice-box a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .notice-box {
   background: var(--success-dim);
   border: 1px solid rgba(52, 211, 153, 0.2);
