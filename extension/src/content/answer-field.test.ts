@@ -1,6 +1,6 @@
 import { parseHTML } from 'linkedom'
-import { describe, expect, test } from 'vitest'
-import { answersLeft, fieldMaxLength, fieldQuestion, linkFor } from './answer-field'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { answersLeft, fieldMaxLength, fieldQuestion, handleAnswerMessage, linkFor } from './answer-field'
 
 const field = (html: string, selector = '#f') => {
   const { document } = parseHTML(`<!doctype html><html><body>${html}</body></html>`)
@@ -76,5 +76,46 @@ describe('linkFor', () => {
     expect(linkFor('http://ada.dev', 'url')).toBe('http://ada.dev')
     expect(linkFor('github.com/ada', 'text')).toBe('github.com/ada')
     expect(linkFor('github.com/ada', '')).toBe('github.com/ada')
+  })
+})
+
+describe('ANSWER_LINK', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  // The fallback path: execCommand is refused, as on pages that block it (#473).
+  const focused = (html: string) => {
+    const { document, window } = parseHTML(`<!doctype html><html><body>${html}</body></html>`)
+    const el = document.querySelector('#f') as unknown as HTMLInputElement
+    Object.defineProperty(document, 'activeElement', { value: el, configurable: true })
+    Object.assign(document, { execCommand: () => false })
+    vi.stubGlobal('document', document)
+    vi.stubGlobal('HTMLInputElement', window.HTMLInputElement)
+    vi.stubGlobal('HTMLTextAreaElement', window.HTMLTextAreaElement)
+    vi.stubGlobal('Event', window.Event)
+    return el
+  }
+  const typeLink = (link: string) => handleAnswerMessage({ type: 'ANSWER_LINK', link }, () => {})
+
+  test('types the link at the cursor, keeping the text around it', () => {
+    const el = focused('<textarea id="f"></textarea>')
+    el.value = 'See  for more'
+    el.selectionStart = el.selectionEnd = 4
+    typeLink('ada.dev')
+    expect(el.value).toBe('See ada.dev for more')
+  })
+
+  test('replaces only the selected text', () => {
+    const el = focused('<input id="f" type="text">')
+    el.value = 'Site: old.com'
+    el.selectionStart = 6
+    el.selectionEnd = 13
+    typeLink('ada.dev')
+    expect(el.value).toBe('Site: ada.dev')
+  })
+
+  test('adds https:// in a web-address box', () => {
+    const el = focused('<input id="f" type="url">')
+    typeLink('linkedin.com/in/ada')
+    expect(el.value).toBe('https://linkedin.com/in/ada')
   })
 })

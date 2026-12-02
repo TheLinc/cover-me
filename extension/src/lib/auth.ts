@@ -221,10 +221,10 @@ export async function syncResume(sess: AuthSession): Promise<void> {
     }
   }
 
-  // Tag before uploading: if the upload fails, the copy still isn't claimable
-  // by the next account to sign in here, and this account retries next time (#16).
   // Links edited beside a signed-out copy may be another person's, like the copy (#16, #473).
   if (signedOut && !keepMine) await resetProfileLinks()
+  // Tag before uploading: if the upload fails, the copy still isn't claimable
+  // by the next account to sign in here, and this account retries next time (#16).
   if (next) await saveResume(next)
   else if (local) await clearResume()
   if (keepMine && !signedOut && (remote?.text !== mine.text || rereadOf)) {

@@ -26,6 +26,14 @@ describe('linksInText', () => {
     expect(linksInText('Ada\nC#, ASP.NET/MVC, Socket.IO/Redis, VB.NET/C#, styles.css/SCSS, main.rs/Rust')).toEqual([])
   })
 
+  test("an employer named in the summary is not the applicant's site", () => {
+    expect(linksInText('Jane Doe\nOperations Manager | jane@x.com\nSUMMARY\nTen years at Amazon.com and Booking.com leading teams.')).toEqual([])
+  })
+
+  test('finds .net and GitHub Pages sites, but not .NET', () => {
+    expect(linksInText('Alex\nalexsmith.net | alex.github.io | VB.NET')).toEqual(['alexsmith.net', 'alex.github.io'])
+  })
+
   test('a separator with no spaces around it ends the link', () => {
     expect(linksInText('Ada\nlinkedin.com/in/ada•github.com/ada\nhttps://ada.dev—Toronto')).toEqual(['linkedin.com/in/ada', 'github.com/ada', 'https://ada.dev'])
   })

@@ -9,13 +9,16 @@ export const LINK_LABELS: ProfileLinks = { linkedin: 'LinkedIn', url1: 'URL #1',
 
 const HEADER_CHARS = 800
 const URL_LIKE = /(?:https?:\/\/|www\.)[^\s,;|()<>"•·—–…]+|(?<![@\w.-])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/[^\s,;|()<>"•·—–…]*|(?![\w@-]|\.\w))/gi
-// Tech names like "Node.js/Express", "socket.io" or "ASP.NET/MVC" sit in resume headlines,
-// so a link without www or a scheme needs a lowercase personal-site ending (#473).
-const SITE_ENDING = /\.(?:com|ca|co|uk|us|au|nz|ie|de|fr|dev|me|org|app|site|page|blog|info|online|design|art|studio|xyz)$/
+// Tech names like "Node.js/Express", "socket.io" or "ASP.NET/MVC" and employers like
+// "Amazon.com" sit in the resume's top lines, so a link without www or a scheme needs a
+// lowercase personal-site ending, and one with no path an all-lowercase name (#473, #474).
+const SITE_ENDING = /(?:\.(?:com|ca|co|uk|us|au|nz|ie|de|fr|dev|me|net|org|app|site|page|blog|info|online|design|art|studio|xyz)|\.github\.io)$/
 const LINKEDIN = /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*linkedin\.com(?:\/|$)/i
 
 function looksLikeLink(link: string): boolean {
-  return /^(?:https?:\/\/|www\.)/i.test(link) || SITE_ENDING.test(link.split('/')[0]!)
+  if (/^(?:https?:\/\/|www\.)/i.test(link)) return true
+  const [host, ...path] = link.split('/')
+  return SITE_ENDING.test(host!) && (path.length > 0 || host === host!.toLowerCase())
 }
 
 export function linksInText(text: string): string[] {

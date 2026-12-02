@@ -7,6 +7,8 @@ afterEach(() => {
 
 async function fakeMenus(text: string) {
   const titles: string[] = []
+  const sent: { tabId: number; message: unknown; frameId: number }[] = []
+  const blocked = new Set<number>()
   const data: Record<string, unknown> = { resume: { text, filename: 'r.pdf', updatedAt: '' } }
   let onChanged: (changes: Record<string, unknown>, area: string) => void = () => {}
   vi.stubGlobal('chrome', {
@@ -14,6 +16,14 @@ async function fakeMenus(text: string) {
     storage: {
       local: { get: async (key: string) => ({ [key]: data[key] }) },
       onChanged: { addListener: (listener: typeof onChanged) => { onChanged = listener } },
+    },
+    scripting: {
+      executeScript: async ({ target }: { target: { frameIds: number[] } }) => {
+        if (blocked.has(target.frameIds[0]!)) throw new Error('Cannot access contents of the page')
+      },
+    },
+    tabs: {
+      sendMessage: async (tabId: number, message: unknown, { frameId }: { frameId: number }) => { sent.push({ tabId, message, frameId }) },
     },
     contextMenus: {
       removeAll: async () => { titles.length = 0 },
@@ -29,7 +39,7 @@ async function fakeMenus(text: string) {
     data[key] = value
     onChanged({ [key]: { newValue: value } }, 'local')
   }
-  return { titles, answer, change }
+  return { titles, answer, change, sent, blocked }
 }
 
 test('with no links the menu is the single answer item', async () => {
@@ -47,4 +57,24 @@ test('editing a link in Settings rebuilds the menu', async () => {
   answer.watchProfileLinks()
   change('profileLinks', { url2: 'github.com/pat' })
   await vi.waitFor(() => expect(titles).toEqual(['Write an answer', '---', 'URL #2: github.com/pat']))
+})
+
+test('a link item types its link into the frame that was right-clicked', async () => {
+  const { answer, sent } = await fakeMenus('Pat Lee\nlinkedin.com/in/pat')
+  await answer.handleLinkClick({ menuItemId: 'cover-me-link:linkedin', frameId: 3 } as never, { id: 7 } as never, 'content.js')
+  expect(sent).toEqual([{ tabId: 7, message: { type: 'ANSWER_LINK', link: 'linkedin.com/in/pat' }, frameId: 3 }])
+})
+
+test('an empty link or the answer item types no link', async () => {
+  const { answer, sent } = await fakeMenus('Pat Lee\nlinkedin.com/in/pat')
+  await answer.handleLinkClick({ menuItemId: 'cover-me-link:url1', frameId: 0 } as never, { id: 7 } as never, 'content.js')
+  await answer.handleLinkClick({ menuItemId: answer.ANSWER_MENU_ID, frameId: 0 } as never, { id: 7 } as never, 'content.js')
+  expect(sent).toEqual([])
+})
+
+test("a box in a frame Cover Me can't reach gets the notice in the page", async () => {
+  const { answer, sent, blocked } = await fakeMenus('Pat Lee\nlinkedin.com/in/pat')
+  blocked.add(3)
+  await answer.handleLinkClick({ menuItemId: 'cover-me-link:linkedin', frameId: 3 } as never, { id: 7 } as never, 'content.js')
+  expect(sent).toEqual([{ tabId: 7, message: { type: 'ANSWER_ERROR', error: expect.stringContaining("can't reach this box") }, frameId: 0 }])
 })
