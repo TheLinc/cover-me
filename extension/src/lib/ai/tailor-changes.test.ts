@@ -86,6 +86,9 @@ describe('tailorChanges (#461)', () => {
   test('reads skills written with bullets, bars or one label the way the tailor writes them back', () => {
     const exp = [role('Ran payroll for 40 staff')]
     expect(tailorChanges({ experience: exp, skills: 'Excel • QuickBooks • Payroll' }, { experience: exp, skills: 'Excel, QuickBooks, Payroll' }).skills).toBeUndefined()
+    expect(tailorChanges({ experience: exp, skills: 'Excel · QuickBooks · Payroll' }, { experience: exp, skills: 'Excel, QuickBooks, Payroll' }).skills).toBeUndefined()
+    expect(tailorChanges({ experience: exp, skills: 'Excel' }, { experience: exp, skills: 'Tools: Excel, Gusto\nOps: Gusto' }).skills)
+      .toEqual({ added: ['Gusto'], removed: [], reordered: false })
     expect(tailorChanges({ experience: exp, skills: 'Excel | QuickBooks | Payroll' }, { experience: exp, skills: 'Payroll, QuickBooks, Excel' }).skills)
       .toEqual({ added: [], removed: [], reordered: true })
     expect(tailorChanges({ experience: exp, skills: 'Technical Skills: Excel, QuickBooks' }, { experience: exp, skills: 'Technical Skills: QuickBooks, Excel, Gusto' }).skills)

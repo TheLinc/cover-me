@@ -295,8 +295,12 @@ export function tailorChanges(base: Changeable, tailored: Changeable) {
   return { reworded, movedUp, unchanged, trimmed, bullets, summary, headline, skills: skillChanges(base.skills, tailored.skills) }
 }
 
-// Per line, without its label, split where the parser splits skills, as the tailor writes them back comma-separated (#461).
-const skillItems = (s = '') => s.split(/\n+/).flatMap((line) => splitSkills(line.replace(/^[^:,\n]{2,48}:\s*/, '').replace(/[;•|]/g, ',')))
+// Per line, without its label, split where the resume's own lists split, as the tailor writes them back comma-separated;
+// a skill under two labels counts once (#461).
+const skillItems = (s = '') => {
+  const all = s.split(/\n+/).flatMap((line) => splitSkills(line.replace(/^[^:,\n]{2,48}:\s*/, '').replace(/[;•·|]/g, ',')))
+  return all.filter((k, i) => all.findIndex((x) => x.toLowerCase() === k.toLowerCase()) === i)
+}
 
 function skillChanges(before?: string, after?: string) {
   const was = skillItems(before)
