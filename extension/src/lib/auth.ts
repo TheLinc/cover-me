@@ -168,6 +168,8 @@ export async function completeSignIn(sess: AuthSession): Promise<void> {
   // the worker's Pro history sync reads the cached tier. Before the resume
   // sync, which can wait on a Word file download (#174).
   await refreshTier(sess)
+  // Links typed with no resume here have no owner to check, so they may be the last account's (#16, #474).
+  if (!(await getResume())) await resetProfileLinks()
   await syncResume(sess).catch(() => {})
 }
 

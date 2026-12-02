@@ -60,7 +60,7 @@ export default function ProfileLinksSetting() {
           <button type="button" className="link-button profile-links-action" onClick={() => { setAdded(URL_SLOTS[urlCount]); setUrlCount(urlCount + 1) }}>+ Add URL</button>
         )}
         {edited && (
-          <button type="button" className="link-button profile-links-action" onClick={() => void reset()}>Use the links on my resume</button>
+          <button type="button" className="link-button profile-links-action profile-links-reset" onClick={() => void reset()}>Use the links on my resume</button>
         )}
       </div>
     </section>

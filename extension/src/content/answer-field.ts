@@ -1,5 +1,5 @@
-// The text box a right-click answer goes into (#232): its question, its
-// character limit, typing the answer in, and the status box beside it.
+// The text box a right-click answer or link goes into (#232, #473): its question, its
+// character limit, typing the answer or link in, and the status box beside it.
 import type { JobData } from '../types'
 import type { AnswerRevision } from '../lib/ai/answer'
 import type { AnswerAllowance } from '../lib/auth'
@@ -455,7 +455,12 @@ export function handleAnswerMessage(message: Record<string, unknown>, sendRespon
     case 'ANSWER_LINK': {
       const el = focusedField()
       if (!el) showStatus(null, { kind: 'error', title: 'Click into the text box first, then right-click it and choose your link.' })
-      else insert(el, linkFor(message.link as string, el instanceof HTMLInputElement ? el.type : ''), true)
+      else {
+        const plain = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el : null
+        // A box the form pre-fills with "https://" takes the whole link, not a second scheme (#474).
+        const onlyScheme = /^https?:\/\/$/i.test(plain?.value.trim() ?? '')
+        insert(el, linkFor(message.link as string, onlyScheme ? 'url' : plain instanceof HTMLInputElement ? plain.type : ''), !onlyScheme)
+      }
       return sendResponse({})
     }
     case 'ANSWER_START': {

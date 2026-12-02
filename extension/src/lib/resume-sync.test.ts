@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { syncResume } from './auth'
+import { completeSignIn, syncResume } from './auth'
 import { sha256Hex } from './design'
 
 const session = { access_token: 'at', refresh_token: 'rt', expires_at: 2_000_000_000, user: { id: 'u1', email: 'a@b.co' } }
@@ -134,6 +134,14 @@ describe('syncResume and the links edited in Settings (#473)', () => {
     data.profileLinks = { linkedin: 'linkedin.com/in/someone-else' }
     await syncResume(session)
     expect(data.resume).toMatchObject({ text: 'mine' })
+    expect(data.profileLinks).toBeUndefined()
+  })
+
+  test('links typed with no resume here are dropped on sign-in, since another account may have typed them', async () => {
+    const { data } = setup(null, null)
+    data.profileLinks = { linkedin: 'linkedin.com/in/last-account' }
+    await completeSignIn(session)
+    expect(data.session).toEqual(session)
     expect(data.profileLinks).toBeUndefined()
   })
 

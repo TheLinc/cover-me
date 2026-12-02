@@ -85,7 +85,7 @@ describe('ANSWER_LINK', () => {
   // The fallback path: execCommand is refused, as on pages that block it (#473).
   const focused = (html: string) => {
     const { document, window } = parseHTML(`<!doctype html><html><body>${html}</body></html>`)
-    const el = document.querySelector('#f') as unknown as HTMLInputElement
+    const el = Object.assign(document.querySelector('#f') as unknown as HTMLInputElement, { select: () => {} })
     Object.defineProperty(document, 'activeElement', { value: el, configurable: true })
     Object.assign(document, { execCommand: () => false })
     vi.stubGlobal('document', document)
@@ -117,5 +117,18 @@ describe('ANSWER_LINK', () => {
     const el = focused('<input id="f" type="url">')
     typeLink('linkedin.com/in/ada')
     expect(el.value).toBe('https://linkedin.com/in/ada')
+  })
+
+  test('a box the form filled with just "https://" gets the whole link once', () => {
+    const el = focused('<input id="f" type="url">')
+    el.value = 'https://'
+    el.selectionStart = el.selectionEnd = 8
+    typeLink('linkedin.com/in/ada')
+    expect(el.value).toBe('https://linkedin.com/in/ada')
+
+    const text = focused('<input id="f" type="text">')
+    text.value = 'https://'
+    typeLink('https://ada.dev')
+    expect(text.value).toBe('https://ada.dev')
   })
 })
