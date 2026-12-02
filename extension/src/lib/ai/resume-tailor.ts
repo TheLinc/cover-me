@@ -295,7 +295,8 @@ export function tailorChanges(base: Changeable, tailored: Changeable) {
   return { reworded, movedUp, unchanged, trimmed, bullets, summary, headline, skills: skillChanges(base.skills, tailored.skills) }
 }
 
-const skillItems = (s = '') => splitSkills((skillGroups(s).length ? skillGroups(s).map((g) => g.items).join(', ') : s).replace(/[;\n]+/g, ','))
+// Per line, without its label, split where the parser splits skills, as the tailor writes them back comma-separated (#461).
+const skillItems = (s = '') => s.split(/\n+/).flatMap((line) => splitSkills(line.replace(/^[^:,\n]{2,48}:\s*/, '').replace(/[;•|]/g, ',')))
 
 function skillChanges(before?: string, after?: string) {
   const was = skillItems(before)

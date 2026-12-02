@@ -45,6 +45,11 @@ describe('changeRows (#461)', () => {
     expect(text({ ...none, skills: { added: [], removed: [], reordered: true } })).toEqual(['Skills reordered, most relevant first'])
   })
 
+  it('keeps a long keyword list short, the rest behind a "more" chip', () => {
+    const [row] = changeRows({ ...none, mentions: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] })
+    expect(row).toMatchObject({ chips: ['A', 'B', 'C', 'D', 'E', 'F'], extra: ['G', 'H'] })
+  })
+
   it('shows the new title line', () => {
     expect(text({ ...none, headline: 'Payroll Specialist' })).toEqual(['Title under your name: "Payroll Specialist"'])
   })

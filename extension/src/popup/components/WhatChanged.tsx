@@ -1,4 +1,5 @@
 import type { BulletChange, ResumeChanges } from '../../lib/pdf/types'
+import { useState } from 'react'
 import { ChevronIcon } from './icons'
 
 export interface ChangeRow {
@@ -8,11 +9,13 @@ export interface ChangeRow {
   bullets?: BulletChange[]
   more?: number
   chips?: string[]
+  extra?: string[]
   removed?: string[]
   quiet?: boolean
 }
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
+const MAX_MENTIONS = 6
 
 export function changeRows(c: ResumeChanges): ChangeRow[] {
   const listed = (count: number, key: string, text: string, pick: (b: BulletChange) => unknown): ChangeRow[] => {
@@ -20,7 +23,7 @@ export function changeRows(c: ResumeChanges): ChangeRow[] {
     const bullets = c.bullets.filter(pick)
     return [{ key, count, text, bullets, more: count - bullets.length }]
   }
-  const anyMoved = c.reworded || c.movedUp || c.trimmed
+  const anyChanged = c.reworded || c.movedUp || c.trimmed
   const skills = c.skills
   const skillParts = skills ? [skills.added.length && `${skills.added.length} added`, skills.removed.length && `${skills.removed.length} removed`].filter(Boolean) : []
   return [
@@ -29,11 +32,11 @@ export function changeRows(c: ResumeChanges): ChangeRow[] {
     ...listed(c.trimmed, 'trimmed', 'left out as less relevant', (b) => b.from && !b.to),
     ...(skills && skillParts.length ? [{ key: 'skills', text: `Skills: ${[...skillParts, ...(skills.reordered ? ['reordered'] : [])].join(', ')}`, chips: skills.added, removed: skills.removed }] : []),
     ...(skills && !skillParts.length ? [{ key: 'skills', text: 'Skills reordered, most relevant first' }] : []),
-    ...(c.mentions.length ? [{ key: 'mentions', text: 'Now mentions', chips: c.mentions }] : []),
+    ...(c.mentions.length ? [{ key: 'mentions', text: 'Now mentions', chips: c.mentions.slice(0, MAX_MENTIONS), extra: c.mentions.slice(MAX_MENTIONS) }] : []),
     ...(c.headline ? [{ key: 'headline', text: `Title under your name: "${c.headline}"` }] : []),
     ...(c.summary ? [{ key: 'summary', text: `Summary ${c.summary} for this job` }] : []),
-    ...(!anyMoved && c.unchanged ? [{ key: 'kept', text: c.unchanged === 1 ? 'The one bullet kept as written' : `All ${c.unchanged} bullets kept as written` }] : []),
-    ...(anyMoved && c.unchanged ? [{ key: 'kept', count: c.unchanged, text: 'kept as written', quiet: true }] : []),
+    ...(!anyChanged && c.unchanged ? [{ key: 'kept', text: c.unchanged === 1 ? 'The one bullet kept as written' : `All ${c.unchanged} bullets kept as written` }] : []),
+    ...(anyChanged && c.unchanged ? [{ key: 'kept', count: c.unchanged, text: 'kept as written', quiet: true }] : []),
   ]
 }
 
@@ -68,7 +71,21 @@ function Skills({ row }: { row: ChangeRow }) {
   return (
     <div className="wc-detail">
       {!!row.chips?.length && <ul className="chips">{row.chips.map((s) => <li key={s} className="chip chip-added">+ {s}</li>)}</ul>}
-      {!!row.removed?.length && <ul className="chips wc-removed">{row.removed.map((s) => <li key={s} className="chip chip-gap">− {s}</li>)}</ul>}
+      {!!row.removed?.length && <ul className="chips">{row.removed.map((s) => <li key={s} className="chip chip-removed">− {s}</li>)}</ul>}
+    </div>
+  )
+}
+
+function Mentions({ row }: { row: ChangeRow }) {
+  const [all, setAll] = useState(false)
+  const extra = row.extra ?? []
+  return (
+    <div className="wc-mentions">
+      <Label row={row} />
+      <ul className="chips">
+        {[...(row.chips ?? []), ...(all ? extra : [])].map((k) => <li key={k} className="chip chip-added">{k}</li>)}
+        {!all && extra.length > 0 && <li><button type="button" className="chip chip-more" onClick={() => setAll(true)}>+{extra.length} more</button></li>}
+      </ul>
     </div>
   )
 }
@@ -97,10 +114,7 @@ export default function WhatChanged({ changes, edited, flat }: { changes?: Resum
                   {row.key === 'skills' ? <Skills row={row} /> : <Bullets row={row} />}
                 </details>
               ) : row.key === 'mentions' ? (
-                <div className="wc-mentions">
-                  <Label row={row} />
-                  <ul className="chips">{row.chips?.map((k) => <li key={k} className="chip chip-added">{k}</li>)}</ul>
-                </div>
+                <Mentions row={row} />
               ) : (
                 <div className="wc-summary wc-static"><Label row={row} /></div>
               )}

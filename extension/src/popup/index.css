@@ -1042,6 +1042,7 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .wc-was { display: block; margin-top: 3px; font-size: 11.5px; color: var(--text-3); }
 .wc-more { font-size: 11px; color: var(--text-3); margin: 0; }
 .chip-added { background: var(--success-dim); color: var(--success); }
+.chip-removed { background: none; border: 1px dashed var(--border); color: var(--text-3); }
 .wc-flat { background: none; border: none; border-radius: 0; padding: 0; }
 .add-experience { margin-bottom: 4px; }
 .supplemental-input {

@@ -83,6 +83,15 @@ describe('tailorChanges (#461)', () => {
     expect(tailorChanges({ experience: exp, skills: 'Excel, Payroll' }, { experience: exp, skills: 'Excel, Payroll' }).skills).toBeUndefined()
   })
 
+  test('reads skills written with bullets, bars or one label the way the tailor writes them back', () => {
+    const exp = [role('Ran payroll for 40 staff')]
+    expect(tailorChanges({ experience: exp, skills: 'Excel • QuickBooks • Payroll' }, { experience: exp, skills: 'Excel, QuickBooks, Payroll' }).skills).toBeUndefined()
+    expect(tailorChanges({ experience: exp, skills: 'Excel | QuickBooks | Payroll' }, { experience: exp, skills: 'Payroll, QuickBooks, Excel' }).skills)
+      .toEqual({ added: [], removed: [], reordered: true })
+    expect(tailorChanges({ experience: exp, skills: 'Technical Skills: Excel, QuickBooks' }, { experience: exp, skills: 'Technical Skills: QuickBooks, Excel, Gusto' }).skills)
+      .toEqual({ added: ['Gusto'], removed: [], reordered: true })
+  })
+
   test('keeps every count but only as many bullets as fit the budget', () => {
     const long = (n: number) => `${'Ran payroll for staff '.repeat(20)}${n}`
     const orig = Array.from({ length: 40 }, (_, i) => long(i))
@@ -166,6 +175,6 @@ describe('size (#461)', () => {
     const raw = JSON.stringify({ experience: roles.map((r) => ({ bullets: r.bullets.map((b) => `Checked receipts and approvals: ${b}`) })) })
     const resume = await assembleTailored(parsed, raw, { jobDescription: 'Bookkeeper' })
     expect(resume.changes?.reworded).toBe(110)
-    expect(JSON.stringify(resume).length, 'Tailored resume JSON passes MAX_RESUME_JSON (backend/supabase/functions/_shared/history-upload.ts), past which Regenerate, history upload and editor save refuse it. Shrink what changes stores (PAIR_BUDGET in resume-tailor.ts), never the limit.').toBeLessThan(50_000)
+    expect(JSON.stringify(resume).length, 'Tailored resume JSON passes MAX_RESUME_JSON (backend/supabase/functions/_shared/history-upload.ts), past which Regenerate, history upload and editor save refuse it. Shrink what changes stores (DETAIL_BUDGET in resume-tailor.ts), never the limit.').toBeLessThan(50_000)
   })
 })
