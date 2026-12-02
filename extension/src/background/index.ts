@@ -15,6 +15,7 @@ import { savePendingUpdate } from '../lib/update'
 import { handleAnswerClick, registerAnswerMenu, writeAnswer, type AnswerRequest } from './answer'
 import { scrapeFailure } from './scrape-failure'
 import { acceptsMessage } from './sender'
+import { openWebsite, takeWebSignIn } from './web-handoff'
 import { bestJob, CONTENT_SCRIPT_FILE, listScrapableFrames, previewTab, readFrames, topFrameUrl, withServerRead, type FrameScrape } from './frames'
 import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeSource, ScrapeFailure, ScrapeResponse, TailoredResume, TailorJob, TailorResponse } from '../types'
 
@@ -51,8 +52,18 @@ chrome.runtime.onConnect.addListener((port) => {
   if (port.sender?.url?.startsWith(chrome.runtime.getURL('')) && port.name === DELETE_PORT) handleDeletePort(port)
 })
 
+chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
+  if (message?.type !== 'WEB_SIGN_IN') return
+  takeWebSignIn(sender).then((token_hash) => sendResponse({ token_hash }))
+  return true
+})
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!acceptsMessage(message.type, sender)) return
+  if (message.type === 'OPEN_WEBSITE') {
+    openWebsite(String(message.path)).catch(() => {}).then(() => sendResponse(null))
+    return true
+  }
   if (message.type === 'SCRAPE_TAB') {
     handleScrapeTab().then(sendResponse)
     return true

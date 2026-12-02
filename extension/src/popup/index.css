@@ -154,6 +154,7 @@ html, body {
 }
 
 .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 
 .btn-primary {
   background: var(--accent-strong);

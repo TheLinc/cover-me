@@ -76,3 +76,42 @@ export async function linkDecision(auth: LinkAuth, tokens: LinkTokens, sessionSt
     return { action: 'fail' }
   }
 }
+
+type HandoffAuth = Pick<LinkAuth, 'getUser' | 'getSession'> & {
+  verifyOtp(params: { token_hash: string; type: 'magiclink' }): Promise<{ error: unknown }>
+}
+
+export async function extensionSignIn(auth: HandoffAuth, token_hash: string | null, next: string | null): Promise<string> {
+  const back = safeNext(next) ?? '/dashboard'
+  try {
+    // getUser clears the stored session only when Supabase says it's gone, so one still stored is live (#355).
+    if (!token_hash || (await auth.getUser()).data.user || (await auth.getSession()).data.session) return back
+    const { error } = await auth.verifyOtp({ token_hash, type: 'magiclink' })
+    if (!error) return back
+  } catch {}
+  return `/auth?next=${encodeURIComponent(back)}`
+}
+
+type ExtensionRuntime = {
+  lastError?: { message?: string }
+  sendMessage(id: string, message: unknown, callback: (response: unknown) => void): void
+}
+
+// The token comes from the extension, never the URL, so a link someone else
+// built can't sign this browser in to their account (#463).
+export function askExtension(runtime: ExtensionRuntime | undefined, extensionId: string, timeoutMs = 3000): Promise<string | null> {
+  return new Promise((resolve) => {
+    if (!runtime?.sendMessage) return resolve(null)
+    const timer = setTimeout(() => resolve(null), timeoutMs)
+    try {
+      runtime.sendMessage(extensionId, { type: 'WEB_SIGN_IN' }, (response) => {
+        clearTimeout(timer)
+        const token = !runtime.lastError && (response as { token_hash?: unknown } | undefined)?.token_hash
+        resolve(typeof token === 'string' ? token : null)
+      })
+    } catch {
+      clearTimeout(timer)
+      resolve(null)
+    }
+  })
+}

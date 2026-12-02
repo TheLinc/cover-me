@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { completeSignIn, EmailConfirmationRequiredError, ensureValidSession, fetchTier, signIn, signOut, signUp, tryPendingSignUp } from '../../lib/auth'
 import type { GoogleSignInResponse } from '../../lib/auth'
-import { GOOGLE_SIGNIN, WEB_URL } from '../../lib/config'
+import { GOOGLE_SIGNIN } from '../../lib/config'
 import { encryptApiKey } from '../../lib/crypto'
 import { inboxFor } from '../../lib/inbox'
 import { clearPendingSignUp, clearSession, getCachedTier, getPendingSignUp, getMode, getSettings, resolveMode, saveCachedTier, savePendingSignUp, saveSettings, takeGoogleSignInError, watchGoogleSignInError, watchPendingSignUp, watchSession } from '../../lib/storage'
 import type { AIProvider, AppMode, AuthSession } from '../../types'
+import DashboardLink from './DashboardLink'
 import GoogleIcon from './GoogleIcon'
 import { ArrowUpRightIcon, ClaudeIcon, OpenAIIcon } from './icons'
 import UpgradePrompt from './UpgradePrompt'
@@ -344,9 +345,9 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
               {links && (
                 <>
                   {/* Free accounts keep the filled button for Upgrade, below (#213). */}
-                  <a className={`btn ${isPro ? 'btn-primary' : 'btn-secondary'} account-dashboard`} href={`${WEB_URL}/dashboard`} target="_blank" rel="noreferrer">
+                  <DashboardLink className={`btn ${isPro ? 'btn-primary' : 'btn-secondary'} account-dashboard`} path="/dashboard">
                     Open your dashboard <ArrowUpRightIcon />
-                  </a>
+                  </DashboardLink>
                   <p className="account-dashboard-hint">Your usage and your applications, on any device</p>
                 </>
               )}
