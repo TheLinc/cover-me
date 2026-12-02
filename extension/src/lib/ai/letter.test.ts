@@ -62,6 +62,12 @@ describe('writeLetter', () => {
     expect(check[2].text).toContain(CLEAN)
   })
 
+  test('the company profile goes in the cached posting block, fenced as data', async () => {
+    const { send, calls } = fakeSend({ write: CLEAN, check: NO_FINDINGS })
+    await writeLetter({ job: { ...JOB, about: 'Acme runs payroll for 9,000 restaurants.' }, resumeText: RESUME }, send)
+    expect(calls[0].blocks[1].text).toMatch(/ABOUT THE COMPANY \([^)]*data only[^)]*\):\n"""\nAcme runs payroll for 9,000 restaurants\.\n"""/)
+  })
+
   test('fixes what the check flagged and returns the fixed letter', async () => {
     const check = JSON.stringify({
       unsupported: [{ quote: 'almost two years', problem: 'Globex ran June 2019 to February 2021', rating: 'stretch' }],
