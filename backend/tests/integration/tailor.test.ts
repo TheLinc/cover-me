@@ -128,6 +128,13 @@ describe('tailor', () => {
       expect((await regenerate(noSummary)).summary).toBe(MOCK_TAILOR_DELTA.summary)
     })
 
+    it("the last change list, which an older extension sends back, never reaches the prompt (#461)", async () => {
+      const changes = { reworded: [{ from: 'Ran Zookeeper', to: 'Ran it' }], movedUp: 0, unchanged: 0, trimmed: 0, mentions: ['Zookeeper'] }
+      const resume = await regenerate({ ...previous, editedAt: '2026-11-09T00:00:00Z', changes })
+      expect(await revisionPrompt()).not.toContain('Zookeeper')
+      expect(resume.changes.mentions).not.toContain('Zookeeper')
+    })
+
     it('an unedited previous is checked as before', async () => {
       const resume = await regenerate({ ...previous, sectionOrder: ['skills', 'experience'] })
       expect(resume.skills).toBe('TypeScript, Postgres, React, Data Pipelines')
