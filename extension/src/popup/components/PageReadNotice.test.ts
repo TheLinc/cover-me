@@ -82,7 +82,7 @@ describe('PageReadNotice', () => {
     const tailor = document.querySelector('.page > button') as HTMLElement
     tailor.focus = vi.fn()
     await click(button(el, 'Allow'))
-    expect(tailor.focus).toHaveBeenCalledWith({ preventScroll: true })
+    expect(tailor.focus).toHaveBeenCalled()
   })
 
   it('snoozes on Not now without saving a choice', async () => {

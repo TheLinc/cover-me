@@ -1279,7 +1279,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           )}
         </>
       )}
-      {(showStart || (state === 'idle' && tailorState === 'idle' && inputMode === 'auto' && scrapeFailure)) && <PageReadNotice />}
+      {setupLoaded && setupComplete && (showStart || (state === 'idle' && tailorState === 'idle' && inputMode === 'auto' && scrapeFailure)) && <PageReadNotice />}
     </div>
   )
 }

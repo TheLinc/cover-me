@@ -343,8 +343,12 @@ html, body {
 .page-read-ask-actions { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
 .page-read-ask-actions .btn { width: auto; }
 .page-read-ask-details p { margin-top: 6px; }
-.page-read-bar-slot { position: sticky; bottom: 10px; z-index: 5; margin-top: auto; padding-top: 12px; }
+.page-read-bar-slot { position: sticky; bottom: 10px; z-index: 5; margin-top: auto; padding-top: 12px; pointer-events: none; }
+.page-content:has(.page-read-bar-slot) { scroll-padding-bottom: 80px; }
 .page-read-bar {
+  display: flex;
+  flex-direction: column-reverse;
+  pointer-events: auto;
   padding: 8px 8px 8px 12px;
   background: var(--elevated);
   border: 1px solid rgba(99, 102, 241, 0.5);
@@ -354,7 +358,7 @@ html, body {
   line-height: 1.4;
   color: var(--text);
 }
-.page-read-bar .page-read-ask-details { color: var(--text-2); padding: 0 4px 8px 0; }
+.page-read-bar .page-read-ask-details { max-height: 180px; overflow-y: auto; color: var(--text-2); padding: 0 4px 8px 0; }
 .page-read-bar .page-read-ask-details p:first-child { margin-top: 0; }
 .page-read-bar-row { display: flex; align-items: center; gap: 8px; }
 .page-read-bar-icon { flex-shrink: 0; color: var(--accent-h); }

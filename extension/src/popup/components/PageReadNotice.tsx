@@ -47,7 +47,7 @@ export default function PageReadNotice({ prominent = false }: { prominent?: bool
     // Its buttons are about to unmount, so hand keyboard focus to the control above it, not <body> (#459).
     const controls = Array.from(document.querySelectorAll<HTMLElement>('.page button, .page a[href], .page input'))
     const above = controls.slice(0, controls.findIndex((el) => self?.contains(el))).filter((el) => !el.closest('details:not([open])'))
-    above.pop()?.focus({ preventScroll: true })
+    above.pop()?.focus()
   }
 
   const details = expanded && (
@@ -78,7 +78,6 @@ export default function PageReadNotice({ prominent = false }: { prominent?: bool
     return (
       <div className="page-read-bar-slot">
         <section ref={ref} className="page-read-bar" aria-labelledby="page-read-ask-title">
-          {details}
           <div className="page-read-bar-row">
             <svg className="page-read-bar-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
@@ -93,6 +92,7 @@ export default function PageReadNotice({ prominent = false }: { prominent?: bool
               </svg>
             </button>
           </div>
+          {details}
         </section>
       </div>
     )
