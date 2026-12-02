@@ -13,8 +13,16 @@ describe('linksInText', () => {
     expect(linksInText(text)).toEqual(['https://www.linkedin.com/in/ada/', 'github.com/ada', 'www.ada.dev'])
   })
 
-  test('finds a site written as a bare domain', () => {
-    expect(linksInText('Pat Lee\npat@mail.com | patlee.dev | linkedin.com/in/patlee')).toEqual(['patlee.dev', 'linkedin.com/in/patlee'])
+  test('finds a site written as a bare domain, at the end of a sentence too', () => {
+    expect(linksInText('Pat Lee\npat@mail.com | patlee.dev | linkedin.com/in/patlee\nPortfolio at patlee.ca.')).toEqual(['patlee.dev', 'linkedin.com/in/patlee', 'patlee.ca'])
+  })
+
+  test('finds links written with capitals', () => {
+    expect(linksInText('Ada\nLinkedIn.com/in/ada | GitHub.com/ada')).toEqual(['LinkedIn.com/in/ada', 'GitHub.com/ada'])
+  })
+
+  test('a dotted email or a tech name is not a link', () => {
+    expect(linksInText('Ada\nada.lovelace@gmail.com | ada.lovelace2024@mail.ca\nSkills: socket.io, ASP.NET, three.js, Vue.js/Nuxt')).toEqual([])
   })
 
   test('reads only the top of the resume', () => {

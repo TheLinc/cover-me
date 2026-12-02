@@ -8,16 +8,24 @@ export type ProfileLinks = Record<LinkSlot, string>
 export const LINK_LABELS: ProfileLinks = { linkedin: 'LinkedIn', url1: 'URL #1', url2: 'URL #2' }
 
 const HEADER_CHARS = 800
-const URL_LIKE = /(?:https?:\/\/|www\.)[^\s,;|()<>"]+|(?<![@\w.-])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/[^\s,;|()<>"]*)?/g
-// Lowercase and not a code file, so "Node.js/Express" or "next.js" on a headline isn't a link (#473).
-const CODE_NAME = /\.(?:js|jsx|ts|tsx|py|rb|go|java|cpp|php|vue)$/
+const URL_LIKE = /(?:https?:\/\/|www\.)[^\s,;|()<>"]+|(?<![@\w.-])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/[^\s,;|()<>"]*|(?![\w@-]|\.\w))/gi
+// Tech names like "Node.js/Express", "socket.io" or "ASP.NET" sit in resume headlines,
+// so a bare name needs a site ending and a name with a path can't be a code file (#473).
+const SITE_ENDING = /\.(?:com|ca|co|uk|us|au|nz|ie|de|fr|dev|me|org|app|site|page|blog|info|online|design|art|studio|xyz)$/i
+const CODE_NAME = /\.(?:js|jsx|ts|tsx|py|rb|go|java|cpp|php|vue)$/i
 const LINKEDIN = /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*linkedin\.com(?:\/|$)/i
+
+function looksLikeLink(link: string): boolean {
+  if (/^(?:https?:\/\/|www\.)/i.test(link)) return true
+  const [host, ...path] = link.split('/')
+  return path.length ? !CODE_NAME.test(host!) : SITE_ENDING.test(host!)
+}
 
 export function linksInText(text: string): string[] {
   const found = new Map<string, string>()
   for (const raw of text.slice(0, HEADER_CHARS).match(URL_LIKE) ?? []) {
     const link = raw.replace(/[.)\]]+$/, '')
-    if (!/^(?:https?:\/\/|www\.)/.test(link) && CODE_NAME.test(link.split('/')[0]!)) continue
+    if (!looksLikeLink(link)) continue
     const core = urlCore(link)
     const seen = found.get(core)
     if (!seen || (!/^https?:/i.test(seen) && /^https?:/i.test(link))) found.set(core, link)
