@@ -1018,7 +1018,6 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .ats-detail > .chip-caption { margin-bottom: 2px; }
 
 .what-changed { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 0 14px; margin-bottom: 12px; }
-.what-changed[open]:not(.wc-flat) { padding-bottom: 4px; }
 .wc-head { display: flex; align-items: center; gap: 8px; padding: 11px 0; list-style: none; cursor: pointer; }
 .wc-head::-webkit-details-marker { display: none; }
 .wc-head .chip-caption { margin-bottom: 0; }
@@ -1027,7 +1026,7 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .wc-head:hover .chip-caption, .wc-head:hover .chevron { color: var(--text-2); }
 .wc-pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--accent-dim); color: var(--accent-h); }
 .wc-edited { font-size: 11px; color: var(--text-3); margin: 0 0 4px; }
-.wc-rows { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--border); }
+.wc-rows { list-style: none; padding: 0 0 0 12px; margin: 0 0 12px 3px; border-left: 2px solid var(--border); }
 .wc-row + .wc-row { border-top: 1px solid var(--border); }
 .wc-summary { display: flex; align-items: center; gap: 8px; padding: 9px 0; font-size: 12.5px; color: var(--text-2); list-style: none; cursor: pointer; }
 .wc-summary::-webkit-details-marker { display: none; }
