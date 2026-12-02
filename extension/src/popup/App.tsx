@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { tryPendingSignUp } from '../lib/auth'
 import { needsUploadDot, refreshResume } from '../lib/reread'
 import { getResume } from '../lib/storage'
 import Nav from './components/Nav'
@@ -14,6 +15,8 @@ export default function App() {
   const [readerDot, setReaderDot] = useState(false)
 
   useEffect(() => {
+    // The popup opens on the last page used, often not Settings (#458).
+    void tryPendingSignUp()
     void refreshResume().catch(() => {})
     void Promise.all([chrome.storage.local.get(['activePage', 'readerNote']), getResume()]).then(([r, resume]) => {
       if (r.activePage) setPage(r.activePage as Page)
