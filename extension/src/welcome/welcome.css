@@ -51,3 +51,13 @@ html, body { width: auto; height: auto; overflow: auto; }
 @media (prefers-reduced-motion: reduce) { .welcome-reveal { transition: none; } }
 
 .welcome-glyph { display: inline-block; vertical-align: -3px; padding: 2px; box-sizing: content-box; border-radius: 4px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); }
+
+.welcome-page-read { margin-top: 16px; }
+.welcome-page-read .page-read-ask {
+  padding: 14px 16px; border-radius: var(--r-sm); font-size: 13px;
+  background: var(--accent-dim); border: 1px solid rgba(99, 102, 241, 0.35); border-left: 3px solid var(--accent);
+}
+.welcome-page-read .page-read-ask-title { font-size: 14px; font-weight: 600; }
+.welcome-page-read .page-read-ask-actions { margin-top: 10px; gap: 8px; }
+.welcome-page-read .page-read-ask-actions .btn-primary { padding: 7px 18px; }
+.welcome-page-read .page-read-ask-done { font-size: 13px; color: var(--text-2); outline: none; }
