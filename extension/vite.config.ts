@@ -84,6 +84,9 @@ function fontLicense(): Plugin {
 // Production builds use manifest.json unchanged.
 const LOCAL_SUPABASE = 'http://127.0.0.1:54321/*'
 const LOCAL_WEB = 'http://localhost/*'
+// A public key with no private half, so every local build has the ID mapoakicggnmdpfplfhdlipopdmikjmm,
+// which backend/scripts/local-env.mjs gives the website (#463).
+const LOCAL_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkp9jFj+gfwwdS1tsm4l68EDehxr9mtfBvmGe2bTKwCPMBU2koyNMitvDdAlvuEQpxBE06wnt7NpVNJmHPC+okGIsSCp36cG0lxRV77H9nDdDvPcaX9G2sG8zdN1qcdGqEzpN690pYvu4zVRoUJ/fU4MoAU67RzPI37nj96UEgXVynLvtfeMf51hk0QoZOO89lSFC1/8fp2hvO2vxn/t/EPRYdztYpNMuidgJqXr93xYGnzYjbZuUf2P4GH2hp3R3h+v/5dIz8JijHkJC5fYsFRWUXxgpQI8L6PNV5GjUvcRpgJOqovueLi5jZSe1Qm4f4ftNaER7YHF27L//IyFztwIDAQAB'
 
 export default defineConfig(({ mode }) => ({
   plugins: [
@@ -92,6 +95,7 @@ export default defineConfig(({ mode }) => ({
       manifest: mode === 'localdb'
         ? {
             ...manifest,
+            key: LOCAL_KEY,
             host_permissions: [...manifest.host_permissions, LOCAL_SUPABASE],
             externally_connectable: { matches: [...manifest.externally_connectable.matches, LOCAL_WEB] },
           }
