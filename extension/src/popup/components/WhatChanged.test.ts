@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ResumeChanges } from '../../lib/pdf/types'
-import { changeRows } from './WhatChanged'
+import { changeLabel, changeRows, changeTotal } from './WhatChanged'
 
 const none: ResumeChanges = { reworded: 0, movedUp: 0, unchanged: 0, trimmed: 0, bullets: [], mentions: [] }
 const text = (c: ResumeChanges) => changeRows(c).map((r) => [r.count, r.text].filter((x) => x !== undefined).join(' '))
@@ -48,6 +48,13 @@ describe('changeRows (#461)', () => {
   it('keeps a long keyword list short, the rest behind a "more" chip', () => {
     const [row] = changeRows({ ...none, mentions: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] })
     expect(row).toMatchObject({ chips: ['A', 'B', 'C', 'D', 'E', 'F'], extra: ['G', 'H'] })
+  })
+
+  it('totals the changes for the closed card, not counting keywords the rewording brought in', () => {
+    expect(changeTotal({ ...none, reworded: 6, movedUp: 2, trimmed: 1, unchanged: 3, summary: 'rewritten', headline: 'Payroll Specialist', skills: { added: ['Gusto'], removed: ['Excel'], reordered: true }, mentions: ['ADP', 'W-2s'] })).toBe(14)
+    expect(changeLabel(1)).toBe('1 change')
+    expect(changeLabel(12)).toBe('12 changes')
+    expect(changeLabel(0)).toBe('No changes')
   })
 
   it('shows the new title line', () => {

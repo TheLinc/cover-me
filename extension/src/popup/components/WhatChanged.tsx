@@ -40,6 +40,15 @@ export function changeRows(c: ResumeChanges): ChangeRow[] {
   ]
 }
 
+// What the closed card's pill counts: each bullet, skill, title and summary change. Keywords
+// come from the rewording, so they show inside but don't add to it (#461).
+export function changeTotal(c: ResumeChanges): number {
+  const skills = c.skills ? c.skills.added.length + c.skills.removed.length + (c.skills.reordered ? 1 : 0) : 0
+  return c.reworded + c.movedUp + c.trimmed + skills + (c.headline ? 1 : 0) + (c.summary ? 1 : 0)
+}
+
+export const changeLabel = (n: number) => (n ? `${n} ${plural(n, 'change', 'changes')}` : 'No changes')
+
 function Bullets({ row }: { row: ChangeRow }) {
   const groups: Array<{ at: string; items: BulletChange[] }> = []
   for (const b of row.bullets ?? []) {
@@ -96,13 +105,15 @@ function Label({ row }: { row: ChangeRow }) {
 
 export default function WhatChanged({ changes, edited, flat }: { changes?: ResumeChanges; edited?: boolean; flat?: boolean }) {
   const rows = changes ? changeRows(changes) : []
-  if (!rows.length) return null
+  if (!changes || !rows.length) return null
   return (
-    <section className={flat ? 'what-changed wc-flat' : 'what-changed'} aria-label="What changed">
-      <div className="wc-head">
+    <details className={flat ? 'what-changed wc-flat' : 'what-changed'}>
+      <summary className="wc-head">
         <span className="chip-caption mono">What changed</span>
-        {edited && <span className="wc-edited">From before your edits</span>}
-      </div>
+        <span className="wc-pill">{changeLabel(changeTotal(changes))}</span>
+        <ChevronIcon />
+      </summary>
+      {edited && <p className="wc-edited">From before your edits</p>}
       <ul className="wc-rows">
         {rows.map((row) => {
           const opens = !!row.bullets?.length || (row.key === 'skills' && !!(row.chips?.length || row.removed?.length))
@@ -122,6 +133,6 @@ export default function WhatChanged({ changes, edited, flat }: { changes?: Resum
           )
         })}
       </ul>
-    </section>
+    </details>
   )
 }
