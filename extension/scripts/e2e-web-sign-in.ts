@@ -42,9 +42,9 @@ async function account(tier: 'hosted_free' | 'hosted_pro' = 'hosted_free'): Prom
   return a
 }
 
-function urlsVisited(page: Page): string[] {
-  const urls = [page.url()]
-  page.on('framenavigated', (f) => { if (f === page.mainFrame()) urls.push(f.url()) })
+function urlsVisited(ctx: BrowserContext): string[] {
+  const urls: string[] = []
+  ctx.on('page', (page) => page.on('framenavigated', (f) => { if (f === page.mainFrame()) urls.push(f.url()) }))
   return urls
 }
 
@@ -97,13 +97,13 @@ try {
     await p.getByRole('button', { name: 'Settings' }).click()
     await p.getByRole('link', { name: /Open your dashboard/ }).waitFor()
     await p.screenshot({ path: join(out, '1-extension-settings.png') })
+    const urls = urlsVisited(ctx)
     const site = await click(ctx, p, /Open your dashboard/)
-    const urls = urlsVisited(site)
     const path = await settled(site)
     await site.screenshot({ path: join(out, '2-website-from-settings.png') })
     check(path === '/dashboard', `Settings' "Open your dashboard" lands on the dashboard (${path})`)
     check(await websiteEmail(ctx) === free.email, 'the website is signed in as the extension account')
-    check(!urls.some((u) => u.includes('token')), 'no URL the tab visited carried a token')
+    check(urls.some((u) => u.includes('/auth/extension')) && !urls.some((u) => u.includes('token')), 'no URL the tab visited carried a token')
 
     const p2 = await popup(ctx, popupUrl, other)
     await p2.getByRole('button', { name: 'Settings' }).click()
