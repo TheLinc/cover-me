@@ -23,6 +23,11 @@ describe('linksInText', () => {
 
   test('a dotted email or a tech name is not a link', () => {
     expect(linksInText('Ada\nada.lovelace@gmail.com | ada.lovelace2024@mail.ca\nSkills: socket.io, ASP.NET, three.js, Vue.js/Nuxt')).toEqual([])
+    expect(linksInText('Ada\nC#, ASP.NET/MVC, Socket.IO/Redis, VB.NET/C#, styles.css/SCSS, main.rs/Rust')).toEqual([])
+  })
+
+  test('a separator with no spaces around it ends the link', () => {
+    expect(linksInText('Ada\nlinkedin.com/in/ada•github.com/ada\nhttps://ada.dev—Toronto')).toEqual(['linkedin.com/in/ada', 'github.com/ada', 'https://ada.dev'])
   })
 
   test('reads only the top of the resume', () => {

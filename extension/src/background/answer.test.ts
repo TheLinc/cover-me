@@ -25,10 +25,9 @@ async function fakeMenus(text: string) {
   })
   const answer = await import('./answer')
   await answer.registerAnswerMenu()
-  const change = async (key: string, value: unknown) => {
+  const change = (key: string, value: unknown) => {
     data[key] = value
     onChanged({ [key]: { newValue: value } }, 'local')
-    await answer.registerAnswerMenu()
   }
   return { titles, answer, change }
 }
@@ -46,6 +45,6 @@ test('each link is its own item, labelled and showing the link', async () => {
 test('editing a link in Settings rebuilds the menu', async () => {
   const { titles, answer, change } = await fakeMenus('Pat Lee\npat@mail.com')
   answer.watchProfileLinks()
-  await change('profileLinks', { url2: 'github.com/pat' })
-  expect(titles).toEqual(['Write an answer', '---', 'URL #2: github.com/pat'])
+  change('profileLinks', { url2: 'github.com/pat' })
+  await vi.waitFor(() => expect(titles).toEqual(['Write an answer', '---', 'URL #2: github.com/pat']))
 })

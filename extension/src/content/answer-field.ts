@@ -461,7 +461,7 @@ export function handleAnswerMessage(message: Record<string, unknown>, sendRespon
     case 'ANSWER_START': {
       const el = focusedField()
       if (!el) {
-        showStatus(null, { kind: 'error', title: 'Click into the text box first, then right-click it and choose "Cover Me: write an answer".' })
+        showStatus(null, { kind: 'error', title: 'Click into the text box first, then right-click it and choose Cover Me\'s "write an answer".' })
         return sendResponse({ ok: false })
       }
       const question = fieldQuestion(el)
