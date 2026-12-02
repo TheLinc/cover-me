@@ -35,7 +35,7 @@ export default function AnswersNews() {
       <div className="answers-news-text">
         <p id="answers-news-title" className="answers-news-title">New: answers to application questions</p>
         <p>
-          Right-click a question's box and choose Cover Me: write an answer.{' '}
+          Right-click a question's box and choose Cover Me's "write an answer".{' '}
           <a className="text-link" href={DEMO_URL} target="_blank" rel="noreferrer">See how</a>
         </p>
       </div>

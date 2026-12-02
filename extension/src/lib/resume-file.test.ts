@@ -54,6 +54,19 @@ describe('stored resume files (#401)', () => {
     expect(resume.design).toMatchObject({ hash: resume.file!.id, size: 2, status: 'checking' })
   })
 
+  test("a signed-out upload over another account's copy drops that copy's edited links (#473)", async () => {
+    const local = fakeLocal({ resume: { text: 'A text', filename: 'A.pdf', updatedAt: '', accountId: 'a' }, profileLinks: { linkedin: 'linkedin.com/in/a' } })
+    await saveUpload(new File(['B text'], 'B.txt'), 'B text')
+    expect(local.resume).toMatchObject({ accountId: 'a', signedOutUpload: true })
+    expect(local.profileLinks).toBeUndefined()
+  })
+
+  test('a signed-out upload with no account before keeps the edited links', async () => {
+    const local = fakeLocal({ profileLinks: { linkedin: 'linkedin.com/in/pat' } })
+    await saveUpload(new File(['Pat text'], 'Pat.txt'), 'Pat text')
+    expect(local.profileLinks).toEqual({ linkedin: 'linkedin.com/in/pat' })
+  })
+
   test('a TXT upload keeps no file', async () => {
     const local = fakeLocal()
     const { resume } = await saveUpload(new File(['Pat text'], 'Pat.txt'), 'Pat text')

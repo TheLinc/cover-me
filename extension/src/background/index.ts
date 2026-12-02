@@ -12,7 +12,7 @@ import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateCon
 import { handleInstalled, uninstallUrl } from './install'
 import { DELETE_PORT, handleDeletePort } from './delete'
 import { savePendingUpdate } from '../lib/update'
-import { handleAnswerClick, registerAnswerMenu, writeAnswer, type AnswerRequest } from './answer'
+import { handleAnswerClick, handleLinkClick, registerAnswerMenu, watchProfileLinks, writeAnswer, type AnswerRequest } from './answer'
 import { scrapeFailure } from './scrape-failure'
 import { acceptsMessage } from './sender'
 import { openWebsite, takeWebSignIn } from './web-handoff'
@@ -21,17 +21,18 @@ import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeSource, Sc
 
 chrome.runtime.onInstalled.addListener((details) => {
   void handleInstalled(details)
-  registerAnswerMenu()
+  void registerAnswerMenu()
 })
+watchProfileLinks()
 
 chrome.runtime.onUpdateAvailable.addListener((details) => {
   void savePendingUpdate(details.version)
 })
 
-// Right-click "Cover Me: write an answer" (#232). The click grants activeTab
-// for that tab, the same access the toolbar button gives.
+// A right-click menu click grants activeTab for that tab, the same access the toolbar button gives (#232).
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   void keepAlive(handleAnswerClick(info, tab, scrapeTab, CONTENT_SCRIPT_FILE))
+  void handleLinkClick(info, tab, CONTENT_SCRIPT_FILE)
 })
 
 function setUninstallUrl(userId?: string) {

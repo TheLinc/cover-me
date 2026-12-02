@@ -1,5 +1,5 @@
-// Right-click "Cover Me: write an answer" on any text box (#232). The page
-// script (content/answer-field.ts) reads the box's question and limit, the
+// Cover Me's right-click items on any text box (#232, #473). For "write an answer"
+// the page script (content/answer-field.ts) reads the box's question and limit, the
 // answer is written here (own key, or the account's answer allowance), and
 // the page script types it in.
 import { answerViaBackend, ensureValidSession, type AnswerAllowance } from '../lib/auth'
@@ -8,20 +8,69 @@ import { callClaude } from '../lib/ai/claude'
 import { callOpenAI } from '../lib/ai/openai'
 import { decryptApiKey } from '../lib/crypto'
 import { answerJobs, recentJobs } from '../lib/history'
+import { getProfileLinks, LINK_LABELS, type LinkSlot } from '../lib/profile-links'
 import { getCandidateContext, getHistory, getResume, getSession, getSettings, getTailoredHistory, resolveMode } from '../lib/storage'
 import type { JobData } from '../types'
 
 export const ANSWER_MENU_ID = 'cover-me-answer'
+const LINK_MENU_PREFIX = 'cover-me-link:'
+const MENU_PARENT_ID = 'cover-me'
 
-// Menus outlive the service worker; recreated on install and update. Web
-// pages only: Chrome lets no extension into its own pages or the Web Store.
-export function registerAnswerMenu(): void {
-  chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: ANSWER_MENU_ID, title: 'Cover Me: write an answer', contexts: ['editable'], documentUrlPatterns: ['http://*/*', 'https://*/*'] })
+let menus = Promise.resolve()
+let built: string | null = null
+
+// Web pages only: Chrome lets no extension into its own pages or the Web Store (#232).
+export function registerAnswerMenu(): Promise<void> {
+  menus = menus.then(async () => {
+    const links = Object.entries((await getProfileLinks()).links).filter(([, link]) => link)
+    const key = JSON.stringify(links)
+    if (key === built) return
+    built = key
+    await chrome.contextMenus.removeAll()
+    const add = (item: chrome.contextMenus.CreateProperties) => new Promise<void>((resolve) => {
+      chrome.contextMenus.create({ contexts: ['editable'], documentUrlPatterns: ['http://*/*', 'https://*/*'], ...item }, () => {
+        void chrome.runtime.lastError
+        resolve()
+      })
+    })
+    if (!links.length) return add({ id: ANSWER_MENU_ID, title: 'Cover Me: write an answer' })
+    // Our own parent: the one Chrome makes for several items takes the extension's
+    // name, and its menus drop a single "&", in a link too (#474).
+    await add({ id: MENU_PARENT_ID, title: 'Cover Me' })
+    const child = { parentId: MENU_PARENT_ID }
+    await add({ ...child, id: ANSWER_MENU_ID, title: 'Write an answer' })
+    await add({ ...child, id: 'cover-me-links', type: 'separator' })
+    for (const [slot, link] of links) await add({ ...child, id: `${LINK_MENU_PREFIX}${slot}`, title: `${LINK_LABELS[slot as LinkSlot]}: ${link.replaceAll('&', '&&')}` })
+  }).catch(() => { built = null })
+  return menus
+}
+
+export function watchProfileLinks(): void {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && ('resume' in changes || 'profileLinks' in changes)) void registerAnswerMenu()
   })
 }
 
-// allowance: what the account has left, when the answer came from it.
+export async function handleLinkClick(info: chrome.contextMenus.OnClickData, tab: chrome.tabs.Tab | undefined, contentScript: string): Promise<void> {
+  const tabId = tab?.id
+  if (typeof info.menuItemId !== 'string' || !info.menuItemId.startsWith(LINK_MENU_PREFIX) || tabId === undefined) return
+  const link = (await getProfileLinks()).links[info.menuItemId.slice(LINK_MENU_PREFIX.length) as LinkSlot]
+  if (!link) return
+  const frameId = info.frameId ?? 0
+  try {
+    await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, files: [contentScript] })
+    await chrome.tabs.sendMessage(tabId, { type: 'ANSWER_LINK', link }, { frameId })
+  } catch {
+    await sayFrameUnreachable(tabId, frameId, contentScript)
+  }
+}
+
+async function sayFrameUnreachable(tabId: number, frameId: number, contentScript: string): Promise<void> {
+  if (frameId === 0) return
+  await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, files: [contentScript] }).catch(() => {})
+  await chrome.tabs.sendMessage(tabId, { type: 'ANSWER_ERROR', error: "Cover Me can't reach this box: it's inside a frame from another site." }, { frameId: 0 }).catch(() => {})
+}
+
 export type AnswerResult = { answer: string; allowance?: AnswerAllowance } | { error: string }
 
 export interface AnswerRequest {
@@ -29,7 +78,6 @@ export interface AnswerRequest {
   question: string
   maxLength?: number
   jobSource: 'page' | 'saved'
-  // Set when the applicant asked for a change to the answer in the box.
   revision?: AnswerRevision
 }
 
@@ -56,8 +104,6 @@ export async function writeAnswer({ job, question, maxLength, jobSource, revisio
   }
 }
 
-// The menu click: read the box, find the job (this page's posting, else the
-// latest saved job), write, and send the answer back to type in.
 export async function handleAnswerClick(
   info: chrome.contextMenus.OnClickData,
   tab: chrome.tabs.Tab | undefined,
@@ -67,8 +113,7 @@ export async function handleAnswerClick(
   const tabId = tab?.id
   if (info.menuItemId !== ANSWER_MENU_ID || tabId === undefined) return
   const frameId = info.frameId ?? 0
-  // Every message for this click carries its id, so an answer that takes a
-  // while still goes into its own box when another was right-clicked since.
+  // Each click's messages carry its id, so a slow answer still lands in its own box (#232).
   const id = crypto.randomUUID()
   const send = (message: Record<string, unknown>) => chrome.tabs.sendMessage(tabId, { ...message, id }, { frameId })
 
@@ -77,15 +122,10 @@ export async function handleAnswerClick(
     await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, files: [contentScript] })
     field = await send({ type: 'ANSWER_START' })
   } catch {
-    // A frame Chrome won't let the extension into (another site's embed).
-    // Say so in the page itself, where possible.
-    if (frameId !== 0) {
-      await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, files: [contentScript] }).catch(() => {})
-      await chrome.tabs.sendMessage(tabId, { type: 'ANSWER_ERROR', error: "Cover Me can't reach this box: it's inside a frame from another site." }, { frameId: 0 }).catch(() => {})
-    }
+    await sayFrameUnreachable(tabId, frameId, contentScript)
     return
   }
-  if (!field.ok || !field.question) return // the page script has said why
+  if (!field.ok || !field.question) return // the page script shows why (#232)
 
   const page = await scrapeTab(tabId, { forAnswer: true }).catch(() => null)
   const saved = recentJobs(await getHistory(), await getTailoredHistory(), (await getSession())?.user?.id)

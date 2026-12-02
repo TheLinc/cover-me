@@ -1,5 +1,6 @@
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, WEB_URL } from './config'
 import { restoreDesign, sha256Hex } from './design'
+import { resetProfileLinks } from './profile-links'
 import { clearPendingSignUp, clearResume, clearSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, type DesignFile } from './storage'
 import { isValidResume } from './ai/resume-tailor'
 import { derivePlanningProgress, deriveTailorProgress } from './ai/tailor-progress'
@@ -167,6 +168,8 @@ export async function completeSignIn(sess: AuthSession): Promise<void> {
   // the worker's Pro history sync reads the cached tier. Before the resume
   // sync, which can wait on a Word file download (#174).
   await refreshTier(sess)
+  // Links typed with no resume here have no owner to check, so they may be the last account's (#16, #474).
+  if (!(await getResume())) await resetProfileLinks()
   await syncResume(sess).catch(() => {})
 }
 
@@ -220,6 +223,8 @@ export async function syncResume(sess: AuthSession): Promise<void> {
     }
   }
 
+  // Links edited beside a signed-out copy may be another person's, like the copy (#16, #473).
+  if (signedOut && !keepMine) await resetProfileLinks()
   // Tag before uploading: if the upload fails, the copy still isn't claimable
   // by the next account to sign in here, and this account retries next time (#16).
   if (next) await saveResume(next)
