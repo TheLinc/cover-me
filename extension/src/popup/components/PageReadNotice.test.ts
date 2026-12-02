@@ -55,9 +55,12 @@ describe('PageReadNotice', () => {
     expect(el.querySelector('.page-read-bar #page-read-ask-title')?.textContent).toBe('Read job pages on our server for more accurate details?')
     expect(button(el, 'Allow')).toBeDefined()
     expect(button(el, 'Not now')).toBeDefined()
-    expect(el.textContent).not.toContain('your name')
+    const more = el.querySelector('.page-read-bar-more')
+    expect(more?.className).toBe('page-read-bar-more')
 
     await click(button(el, 'Details'))
+    expect(more?.className).toBe('page-read-bar-more open')
+    expect(button(el, 'Less')?.getAttribute('aria-expanded')).toBe('true')
     expect(el.textContent).toContain('Pages are deleted right after reading and never linked to your account.')
     expect(el.textContent).toContain('your name')
     expect(el.textContent).toContain('whether you use a Cover Me account or your own API key')

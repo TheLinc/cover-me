@@ -50,7 +50,7 @@ export default function PageReadNotice({ prominent = false }: { prominent?: bool
     above.pop()?.focus()
   }
 
-  const details = expanded && (
+  const details = (
     <div id="page-read-ask-details" className="page-read-ask-details">
       {!prominent && <p>Pages are deleted right after reading and never linked to your account.</p>}
       <p>
@@ -92,7 +92,7 @@ export default function PageReadNotice({ prominent = false }: { prominent?: bool
               </svg>
             </button>
           </div>
-          {details}
+          <div className={`page-read-bar-more${expanded ? ' open' : ''}`}>{details}</div>
         </section>
       </div>
     )
@@ -107,7 +107,7 @@ export default function PageReadNotice({ prominent = false }: { prominent?: bool
         <button className="btn btn-ghost btn-sm" onClick={later}>Not now</button>
         {more}
       </div>
-      {details}
+      {expanded && details}
     </section>
   )
 }

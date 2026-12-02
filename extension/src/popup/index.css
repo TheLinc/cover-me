@@ -358,7 +358,16 @@ html, body {
   line-height: 1.4;
   color: var(--text);
 }
-.page-read-bar .page-read-ask-details { max-height: 180px; overflow-y: auto; color: var(--text-2); padding: 0 4px 8px 0; }
+.page-read-bar-more {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 200ms ease, visibility 200ms;
+}
+.page-read-bar-more.open { grid-template-rows: 1fr; visibility: visible; }
+.page-read-bar .page-read-ask-details { min-height: 0; max-height: 180px; overflow-y: auto; color: var(--text-2); padding-right: 4px; }
+.page-read-bar .page-read-ask-details p:last-child { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .page-read-bar-more { transition: none; } }
 .page-read-bar .page-read-ask-details p:first-child { margin-top: 0; }
 .page-read-bar-row { display: flex; align-items: center; gap: 8px; }
 .page-read-bar-icon { flex-shrink: 0; color: var(--accent-h); }
