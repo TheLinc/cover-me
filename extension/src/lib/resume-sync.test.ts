@@ -137,6 +137,17 @@ describe('syncResume and the links edited in Settings (#473)', () => {
     expect(data.profileLinks).toBeUndefined()
   })
 
+  test("another account's copy takes its edited links with it", async () => {
+    const { data } = setup(
+      { text: 'theirs', filename: 'cv.pdf', updatedAt: '2026-10-05T00:00:00Z', accountId: 'other' },
+      { text: 'mine', filename: 'cv.pdf', updated_at: '2026-10-01T00:00:00Z' },
+    )
+    data.profileLinks = { linkedin: 'linkedin.com/in/other' }
+    await syncResume(session)
+    expect(data.resume).toMatchObject({ text: 'mine' })
+    expect(data.profileLinks).toBeUndefined()
+  })
+
   test("the account's own copy keeps its edited links", async () => {
     const { data } = setup(
       { text: 'same', filename: 'cv.pdf', updatedAt: '2026-10-05T00:00:00Z', accountId: 'u1' },
