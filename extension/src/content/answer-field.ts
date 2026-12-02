@@ -46,6 +46,10 @@ export function fieldQuestion(el: HTMLElement): string {
   return clean(el.getAttribute('placeholder'))
 }
 
+export function linkFor(el: HTMLElement, link: string): string {
+  return el instanceof HTMLInputElement && el.type === 'url' && !/^[a-z][a-z0-9+.-]*:/i.test(link) ? `https://${link}` : link
+}
+
 export function fieldMaxLength(el: HTMLElement): number | undefined {
   const n = Number.parseInt(el.getAttribute('maxlength') ?? '', 10)
   return n > 0 ? n : undefined
@@ -78,11 +82,11 @@ function typeAnswer(el: HTMLElement, text: string): boolean {
   return typed
 }
 
-function insert(el: HTMLElement, text: string): boolean {
+function insert(el: HTMLElement, text: string, atCursor = false): boolean {
   const plain = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el : null
-  if (plain) {
+  if (!atCursor && plain) {
     plain.select()
-  } else {
+  } else if (!atCursor) {
     const range = document.createRange()
     range.selectNodeContents(el)
     const selection = getSelection()
@@ -91,9 +95,13 @@ function insert(el: HTMLElement, text: string): boolean {
   }
   if (document.execCommand('insertText', false, text)) return true
   if (plain) {
+    const start = atCursor ? plain.selectionStart ?? plain.value.length : 0
+    const end = atCursor ? plain.selectionEnd ?? plain.value.length : plain.value.length
     // Through the prototype's setter, so React notices (#232)
     const proto = plain instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
-    Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(plain, text)
+    Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(plain, plain.value.slice(0, start) + text + plain.value.slice(end))
+  } else if (atCursor) {
+    el.append(text)
   } else {
     el.textContent = text
   }
@@ -444,6 +452,12 @@ export function handleAnswerMessage(message: Record<string, unknown>, sendRespon
   const id = message.id as string | undefined
   const target = id ? targets.get(id) : undefined
   switch (message.type) {
+    case 'ANSWER_LINK': {
+      const el = focusedField()
+      if (!el) showStatus(null, { kind: 'error', title: 'Click into the text box first, then right-click it and choose your link.' })
+      else insert(el, linkFor(el, message.link as string), true)
+      return sendResponse({})
+    }
     case 'ANSWER_START': {
       const el = focusedField()
       if (!el) {

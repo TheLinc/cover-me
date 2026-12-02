@@ -1,0 +1,53 @@
+import { urlCore } from './ai/resume-parse'
+import { getResume } from './storage'
+import type { ResumeData } from '../types'
+
+export const LINK_SLOTS = ['linkedin', 'url1', 'url2'] as const
+export type LinkSlot = (typeof LINK_SLOTS)[number]
+export type ProfileLinks = Record<LinkSlot, string>
+export const LINK_LABELS: ProfileLinks = { linkedin: 'LinkedIn', url1: 'URL #1', url2: 'URL #2' }
+
+const HEADER_CHARS = 800
+const URL_LIKE = /(?:https?:\/\/|www\.)[^\s,;|()<>"]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/[^\s,;|()<>"]*/gi
+const LINKEDIN = /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*linkedin\.com(?:\/|$)/i
+
+export function linksInText(text: string): string[] {
+  const found = new Map<string, string>()
+  for (const raw of text.slice(0, HEADER_CHARS).match(URL_LIKE) ?? []) {
+    const link = raw.replace(/[.)\]]+$/, '')
+    const core = urlCore(link)
+    const seen = found.get(core)
+    if (!seen || (!/^https?:/i.test(seen) && /^https?:/i.test(link))) found.set(core, link)
+  }
+  return [...found.values()]
+}
+
+export function resumeLinks(resume: ResumeData | null): string[] {
+  if (!resume) return []
+  return resume.parsed?.links?.length ? resume.parsed.links : linksInText(resume.text ?? '')
+}
+
+export function slotsFromLinks(links: string[]): ProfileLinks {
+  const urls = links.filter((l) => !LINKEDIN.test(l))
+  return { linkedin: links.find((l) => LINKEDIN.test(l)) ?? '', url1: urls[0] ?? '', url2: urls[1] ?? '' }
+}
+
+async function savedLinks(): Promise<Partial<ProfileLinks>> {
+  const { profileLinks } = await chrome.storage.local.get('profileLinks')
+  return profileLinks && typeof profileLinks === 'object' && !Array.isArray(profileLinks) ? profileLinks as Partial<ProfileLinks> : {}
+}
+
+export async function getProfileLinks(): Promise<{ links: ProfileLinks; edited: boolean }> {
+  const saved = await savedLinks()
+  const fromResume = slotsFromLinks(resumeLinks(await getResume()))
+  const links = Object.fromEntries(LINK_SLOTS.map((s) => [s, saved[s] ?? fromResume[s]])) as ProfileLinks
+  return { links, edited: LINK_SLOTS.some((s) => typeof saved[s] === 'string') }
+}
+
+export async function saveProfileLink(slot: LinkSlot, value: string): Promise<void> {
+  await chrome.storage.local.set({ profileLinks: { ...(await savedLinks()), [slot]: value.trim() } })
+}
+
+export async function resetProfileLinks(): Promise<void> {
+  await chrome.storage.local.remove('profileLinks')
+}
