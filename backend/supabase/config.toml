@@ -508,3 +508,6 @@ verify_jwt = false
 
 [functions.tailor]
 verify_jwt = false
+
+[functions.web-sign-in]
+verify_jwt = false
