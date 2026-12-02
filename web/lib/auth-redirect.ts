@@ -76,3 +76,16 @@ export async function linkDecision(auth: LinkAuth, tokens: LinkTokens, sessionSt
     return { action: 'fail' }
   }
 }
+
+type HandoffAuth = {
+  getUser(): Promise<{ data: { user: LinkUser | null } }>
+  verifyOtp(params: { token_hash: string; type: 'magiclink' }): Promise<{ error: unknown }>
+}
+
+export async function extensionSignIn(auth: HandoffAuth, hash: string, next: string | null): Promise<string> {
+  const back = safeNext(next) ?? '/dashboard'
+  const token_hash = new URLSearchParams(hash.replace(/^#/, '')).get('token_hash')
+  if (!token_hash || (await auth.getUser()).data.user) return back
+  const { error } = await auth.verifyOtp({ token_hash, type: 'magiclink' })
+  return error ? `/auth?next=${encodeURIComponent(back)}` : back
+}

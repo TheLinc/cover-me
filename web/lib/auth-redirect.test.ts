@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterOAuth, hashReturn, hashTokens, linkDecision, oauthCancelled, oauthErrorDescription, oauthRedirectUrl, safeNext, sessionSwitch } from './auth-redirect'
+import { afterOAuth, hashReturn, extensionSignIn, hashTokens, linkDecision, oauthCancelled, oauthErrorDescription, oauthRedirectUrl, safeNext, sessionSwitch } from './auth-redirect'
 
 describe('oauthErrorDescription', () => {
   it('reads Supabase\'s reason from the query or the fragment', () => {
@@ -144,5 +144,47 @@ describe('linkDecision', () => {
   it('fails when a lookup throws', async () => {
     const broken = { getUser: async () => { throw new Error('bad response') }, getSession: async () => ({ data: { session: null } }) }
     expect(await linkDecision(broken, tokens, () => true)).toEqual({ action: 'fail' })
+  })
+})
+
+describe('extensionSignIn', () => {
+  const auth = (current: { id: string; email: string } | null, verifyError: Error | null = null) => {
+    const verified: unknown[] = []
+    return {
+      verified,
+      getUser: async () => ({ data: { user: current } }),
+      verifyOtp: async (params: unknown) => {
+        verified.push(params)
+        return { error: verifyError }
+      },
+    }
+  }
+
+  it('signs a signed-out visitor in with the token, then opens next', async () => {
+    const a = auth(null)
+    expect(await extensionSignIn(a, '#token_hash=abc123', '/dashboard/applications')).toBe('/dashboard/applications')
+    expect(a.verified).toEqual([{ token_hash: 'abc123', type: 'magiclink' }])
+  })
+
+  it('leaves an already signed-in website alone, whichever account it is', async () => {
+    const a = auth({ id: 'user-b', email: 'b@example.test' })
+    expect(await extensionSignIn(a, '#token_hash=abc123', '/dashboard')).toBe('/dashboard')
+    expect(a.verified).toEqual([])
+  })
+
+  it('sends the visitor to sign in when the token fails, keeping where they were going', async () => {
+    const a = auth(null, new Error('Token has expired or is invalid'))
+    expect(await extensionSignIn(a, '#token_hash=used', '/dashboard/applications')).toBe('/auth?next=%2Fdashboard%2Fapplications')
+  })
+
+  it('only opens a dashboard page, whatever next says', async () => {
+    expect(await extensionSignIn(auth(null), '#token_hash=abc123', 'https://evil.example')).toBe('/dashboard')
+    expect(await extensionSignIn(auth(null), '#token_hash=abc123', null)).toBe('/dashboard')
+  })
+
+  it('opens next without signing in when the link has no token', async () => {
+    const a = auth(null)
+    expect(await extensionSignIn(a, '', '/dashboard')).toBe('/dashboard')
+    expect(a.verified).toEqual([])
   })
 })
