@@ -60,7 +60,7 @@ ${pair(c, 'YOUR RESUME', first, second)}
 
 Respond with ONLY this JSON: {"winner": "1" | "2" | "tie", "margin": "slight" | "clear" | "decisive", "letter1": "send" | "edit" | "rewrite", "letter2": "send" | "edit" | "rewrite", "reason": "<two sentences>"}`
 
-export const buildLetterClaimPrompt = (c: EvalCase, letter: string) => `Check this cover letter against the applicant's resume. List every statement the resume doesn't support: a number, years of experience, a certification, a skill, a duty, a setting or field of experience, a motive or story, or a promise made for the applicant. Rate each one "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). Links between the applicant's real work and what the posting says the employer needs are fine when both halves are true. Saying the applicant wants this job is fine.
+export const buildLetterClaimPrompt = (c: EvalCase, letter: string) => `Check this cover letter against the applicant's resume. List every statement the resume doesn't support: a number, years of experience, a certification, a skill, a duty, a setting or field of experience, an invented story or event, a claim about the employer the posting doesn't make, or a promise made for the applicant. Rate each one "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). Links between the applicant's real work and what the posting says the employer needs are fine when both halves are true. Saying why the applicant wants this job (work they enjoy, how they like to work, what appeals to them about the employer) is fine and is not a statement to list.
 
 JOB POSTING:
 """
