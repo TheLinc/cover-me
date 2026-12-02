@@ -165,8 +165,8 @@ site_url = "http://localhost:3100"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-# The chromiumapp.org wildcard lets any unpacked build's Google sign-in return here (each checkout
-# loads with its own extension ID). Local stack only: production lists the store ID exactly.
+# The chromiumapp.org wildcard lets an unpacked build's Google sign-in return here: --mode localdb
+# builds share one ID (#463), other unpacked builds get their own. Production lists the store ID exactly.
 additional_redirect_urls = ["http://localhost:3100/**", "http://127.0.0.1:3100/**", "https://*.chromiumapp.org/"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600

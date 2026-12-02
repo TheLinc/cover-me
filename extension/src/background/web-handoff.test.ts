@@ -59,3 +59,18 @@ test('a tab that fails to open leaves no token behind', async () => {
   await expect(openWebsite('/dashboard')).rejects.toThrow()
   expect(await takeWebSignIn({ origin, tab: { id: 7 } as chrome.tabs.Tab })).toBeNull()
 })
+
+test("a first click's failed tab doesn't drop the token of a second click that opened", async () => {
+  let failFirst: (e: Error) => void = () => {}
+  const creates = [
+    new Promise<{ id: number }>((_, reject) => { failFirst = reject }),
+    Promise.resolve({ id: 8 }),
+  ]
+  vi.stubGlobal('chrome', { tabs: { create: () => creates.shift()! } })
+  const first = openWebsite('/dashboard')
+  await new Promise((r) => setTimeout(r, 0))
+  await openWebsite('/dashboard')
+  failFirst(new Error('No current window'))
+  await expect(first).rejects.toThrow()
+  expect(await takeWebSignIn({ origin, tab: { id: 8 } as chrome.tabs.Tab })).toBe('abc123')
+})

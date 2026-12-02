@@ -61,7 +61,7 @@ chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!acceptsMessage(message.type, sender)) return
   if (message.type === 'OPEN_WEBSITE') {
-    openWebsite(String(message.path)).then(() => sendResponse(null))
+    openWebsite(String(message.path)).catch(() => {}).then(() => sendResponse(null))
     return true
   }
   if (message.type === 'SCRAPE_TAB') {
