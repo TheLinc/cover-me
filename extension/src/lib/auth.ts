@@ -796,20 +796,19 @@ function parseSession(data: Record<string, unknown>): AuthSession {
 }
 
 // A one-time token, not this session: sharing one refresh token would sign one side out when the other refreshes (#463).
-export async function websiteUrl(path: string): Promise<string> {
-  const plain = `${WEB_URL}${path}`
+export async function webSignInToken(): Promise<string | null> {
   try {
     const session = await ensureValidSession()
-    if (!session) return plain
+    if (!session) return null
     const res = await fetch(`${SUPABASE_URL}/functions/v1/web-sign-in`, {
       method: 'POST',
       headers: authHeaders(session.access_token),
       signal: AbortSignal.timeout(5000),
     })
-    if (!res.ok) return plain
-    const { token_hash } = await res.json() as { token_hash: string }
-    return `${WEB_URL}/auth/extension?next=${encodeURIComponent(path)}#token_hash=${encodeURIComponent(token_hash)}`
+    if (!res.ok) return null
+    const { token_hash } = await res.json() as { token_hash?: unknown }
+    return typeof token_hash === 'string' ? token_hash : null
   } catch {
-    return plain
+    return null
   }
 }

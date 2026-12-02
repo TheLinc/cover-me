@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react'
-import { websiteUrl } from '../../lib/auth'
 import { WEB_URL } from '../../lib/config'
 
 export default function DashboardLink({ path, className, children }: { path: string; className: string; children: ReactNode }) {
@@ -15,7 +14,8 @@ export default function DashboardLink({ path, className, children }: { path: str
         e.preventDefault()
         if (opening) return
         setOpening(true)
-        void websiteUrl(path).then((url) => chrome.tabs.create({ url })).finally(() => setOpening(false))
+        // The worker opens the tab and hands it the token, since opening a tab closes this popup (#463).
+        void chrome.runtime.sendMessage({ type: 'OPEN_WEBSITE', path }).finally(() => setOpening(false))
       }}
     >
       {children}
