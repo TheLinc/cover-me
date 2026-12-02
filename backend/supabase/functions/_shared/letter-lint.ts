@@ -62,6 +62,10 @@ const AI_PATTERN_PHRASES = [
 
 // Words that imply experience the resume doesn't show: "deepen my NetSuite
 // work", "CPA-eligible" (#453).
+// A credential the applicant lacks is never named, even as the employer's requirement; the
+// write step named ASME and USP 797 anyway in eval runs (#453).
+// ponytail: a fixed list of common credentials; one outside it still relies on the check step.
+const CREDENTIAL_RE = /\b(?:ACLS|BLS|PALS|CCRN|NRP|TNCC|NCLEX|CPA|CFA|PMP|CAPM|PHR|SPHR|SHRM-S?CP|CISSP|CCNA|CompTIA|PTCB|CPhT|ASME|Section IX|AWS D1\.\d|API 1104|USP <?(?:797|800)|OSHA[- ](?:10|30)|NFPA 70E|EPA 608|Series (?:6|7|63|65|66)|NMLS|Six Sigma|(?:Hazmat|HAZMAT|hazmat|[Tt]anker) endorsement|ServSafe Manager)\b/g
 const IMPLIED_RE = /\b(?:deepen(?:ing)? my|expanding my (?:experience|skills|knowledge)|familiar with|(?:had|have|some|limited) exposure to)\b|\b(?:I am|I['’]m|am) [\w-]+-eligible\b/i
 
 // "Acme needs X, and that is the work I do": the posting's sentence turned
@@ -224,6 +228,8 @@ export function lintLetter(
     companyName?: string
     resumeText?: string
     numberSources?: string[]
+    // The resume and the candidate's own context: what they hold (#453).
+    heldText?: string
   } = {},
 ): LetterLintResult {
   const violations: string[] = []
@@ -392,6 +398,12 @@ export function lintLetter(
   const implied = body.split(SENTENCE_END).map((s) => s.trim()).find((s) => IMPLIED_RE.test(s))
   if (implied) {
     violations.push(`Implies experience the resume may not show ("${implied}") — state only what the applicant has done, or say plainly that they want to learn it.`)
+  }
+
+  if (opts.heldText !== undefined) {
+    const held = opts.heldText.toLowerCase()
+    const missing = [...new Set(body.match(CREDENTIAL_RE) ?? [])].filter((c) => !held.includes(c.toLowerCase()))
+    if (missing.length) violations.push(`Names a credential the applicant doesn't hold (${missing.map((c) => `"${c}"`).join(', ')}) — leave it out, even as the employer's requirement.`)
   }
 
   // The employer must be the subject ("what your team needs" isn't a pivot), and the close is

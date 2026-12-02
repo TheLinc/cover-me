@@ -561,3 +561,24 @@ Alex Doe`)
     "I cut the bank's exposure to bad debt by 12%.",
   ])('allows: %s', (line) => expect(flagged(line)).toBe(false))
 })
+
+describe('a credential the applicant lacks (#453)', () => {
+  const names = (line: string, heldText = 'Welder, Tulsa Steel Works. AWS D1.1 structural certification.') =>
+    lintLetter(`Dear Hiring Manager,\n\nAt Tulsa Steel Works I weld bridge girders.\n\n${line}\n\nI'd welcome an interview.\n\nKind regards,\nSam Doe`, { heldText })
+      .violations.find((v) => v.startsWith('Names a credential'))
+  test.each([
+    'Gulf Coast holds its pipe work to ASME Section IX procedures.',
+    'Your sterile compounding under USP 797 interests me.',
+    'I would like to talk about the Hazmat endorsement your routes need.',
+  ])('flags: %s', (line) => expect(names(line)).toBeTruthy())
+  test.each([
+    'My AWS D1.1 certification covers the structural work.',
+    'I care about the welds my friends and pals will drive over.',
+  ])('allows: %s', (line) => expect(names(line)).toBeUndefined())
+  test('a credential the candidate context says they are getting is allowed', () => {
+    expect(names('I will hold ACLS before my start date.', 'RN resume\nGetting ACLS, March 2027')).toBeUndefined()
+  })
+  test('no held text, no check', () => {
+    expect(lintLetter('Dear Hiring Manager,\n\nASME work.\n\nKind regards,\nSam').violations.some((v) => v.startsWith('Names a credential'))).toBe(false)
+  })
+})

@@ -89,6 +89,7 @@ ${c.parsed.name}`
     'My charting has never slipped in Cerner.',
     'No late entries in Cerner across three years on the unit.',
     'Your unit charts in Cerner, and so do I.',
+    'Your Cerner rollout interests me. Charting in Cerner is what draws me to the unit.',
   ])('fails a claim of the missing tool: %s', (line) => {
     expect(termFailures(line)).toHaveLength(1)
   })
