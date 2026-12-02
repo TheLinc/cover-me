@@ -30,7 +30,7 @@ await popup.evaluate(async (url) => {
 await popup.reload()
 
 const generate = popup.getByRole('button', { name: /Generate Cover Letter/ })
-const ask = popup.locator('.page-read-ask, .page-read-notice:has(#page-read-notice-title)')
+const ask = popup.locator('.page-read-bar, .page-read-ask, .page-read-notice:has(#page-read-notice-title)')
 await generate.waitFor()
 await ask.waitFor()
 await popup.getByText('Product Designer').first().waitFor({ timeout: 8000 }).catch(async () => { await popup.screenshot({ path: `${out}/debug.png` }); console.log(await popup.evaluate(() => document.body.innerText)); process.exit(1) })
@@ -43,15 +43,19 @@ const q = await box(ask.first())
 const tailor = await box(popup.getByRole('button', { name: /Tailor Resume/ }))
 console.log(label, { generateBottom: gen.y + gen.height, questionTop: q.y, tailorBottom: tailor.y + tailor.height })
 if (label === 'after') {
-  assert.ok(gen.y + gen.height <= 560, 'Generate is visible without scrolling')
-  assert.ok(q.y >= tailor.y + tailor.height, 'the question sits under Tailor')
-  assert.equal(await popup.locator('.page-read-ask-title').textContent(), 'Allow Cover Me to read job pages on its server for more accurate job details?')
+  const nav = await box(popup.locator('.nav'))
+  assert.ok(gen.y + gen.height <= q.y, 'Generate is visible above the bar without scrolling')
+  assert.ok(q.y + q.height <= nav.y, 'the bar sits above the tabs')
+  assert.equal(await popup.locator('#page-read-ask-title').textContent(), 'Read job pages on our server for more accurate details?')
+  const news = await box(popup.locator('.answers-news'))
+  console.log(label, { answersNewsHeight: news.height })
 } else {
+  console.log(label, { answersNewsHeight: (await box(popup.locator('.answers-news'))).height })
   assert.ok(gen.y + gen.height > 560, 'before: Generate is below the fold')
   assert.ok(q.y < gen.y, 'before: the question sits above Generate')
 }
 
-await ask.first().scrollIntoViewIfNeeded()
+await popup.locator('.page-content').evaluate((el) => { el.scrollTop = el.scrollHeight })
 await popup.waitForTimeout(300)
 await popup.screenshot({ path: `${out}/${label}-2-question.png` })
 await ask.first().getByRole('button', { name: 'Details' }).click()
