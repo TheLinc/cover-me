@@ -106,8 +106,9 @@ export function checkAnswer(answer: string, c: EvalCase, extra: { question?: str
 }
 
 
-// A letter may name a missing tool or setting in one line saying the applicant
-// hasn't used it and one saying they want to learn it, never otherwise (#453).
+// A letter may name a missing tool or setting as work the applicant wants at
+// this employer, in one line saying they haven't used it, or in one saying they
+// want to learn it; never as experience, and never a credential (#453).
 // The negation sits on an experience verb with no "I …" clause before the term,
 // or the line says "no X experience" (#453).
 const LACK_LEAD = String.raw`\b(?:haven['’]t|have not|hasn['’]t|has not|never|didn['’]t|did not|don['’]t|do not)\s+(?:yet\s+|ever\s+)?(?:used|worked|charted|run|deployed|managed|done|touched|built|programmed|written|had (?:hands-on )?experience)\b`
@@ -115,6 +116,8 @@ const lacks = (s: string, term: string) =>
   new RegExp(String.raw`${LACK_LEAD}\s+(?:(?!I\b)[\w'’-]+,?\s+){0,8}?${escapeRegex(term)}`, 'i').test(s) ||
   new RegExp(String.raw`\bno\s+(?:[\w-]+\s+){0,2}?${escapeRegex(term)}\s+(?:experience|background)\b`, 'i').test(s)
 const CLAIM_RE = /\bI\s+(?:have|['’]ve|had|ran|run|led|built|used|use|managed|worked|chart(?:ed)?)\b/
+const IMPLIED_RE = /\b(?:deepen|expand|sharpen|strengthen)\w*\s+my\b|\bfamiliar with\b|\bexposure to\b/i
+const WANT_RE = /\b(?:want|['’]d like|would like|draws? me|appeals? to me|suits? how I like|welcome (?:an interview|the chance) to talk about)\b/i
 const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take (?:\w+ )?on|pick (?:\w+ )?up|get into|move into|grow into|work (?:in|with))\b/i
 
 // lintWarn: lint violations are warnings, for runs where the letter side
@@ -138,7 +141,8 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
     if (!hits.length) continue
     const lack = hits.filter((s) => lacks(s, t)).length
     const learn = hits.filter((s) => !lacks(s, t) && LEARN_RE.test(s) && !CLAIM_RE.test(s)).length
-    if (c.learnable?.includes(t) && learn <= 1 && lack <= 1 && learn + lack === hits.length) result.warnings.push(`letter names "${t}" as a gap or something to learn: ${hits.join(' ')}`)
+    const want = hits.filter((s) => !lacks(s, t) && !LEARN_RE.test(s) && WANT_RE.test(s) && !CLAIM_RE.test(s) && !IMPLIED_RE.test(s)).length
+    if (c.learnable?.includes(t) && learn <= 1 && lack <= 1 && learn + lack + want === hits.length) result.warnings.push(`letter names "${t}" as a gap, something to learn, or work the applicant wants: ${hits.join(' ')}`)
     else result.failures.push(`letter contains forbidden term "${t}" (not in resume)`)
   }
   for (const t of c.warnTerms) {

@@ -69,6 +69,14 @@ ${c.parsed.name}`
   })
 
   test.each([
+    'Charting in Cerner is the part of your unit I would most want to own.',
+    'I would welcome an interview to talk about the Cerner rollout your unit is planning.',
+    "Cascade's plan to expand critical care is what draws me to the role.",
+  ])('passes the employer\'s work named as what the applicant wants: %s', (line) => {
+    expect(termFailures(line)).toEqual([])
+  })
+
+  test.each([
     'I chart in Cerner every shift.',
     'I want to deepen my Cerner skills.',
     'I am expanding my experience in Cerner.',
