@@ -35,7 +35,8 @@ export function linksInText(text: string): string[] {
 
 export function resumeLinks(resume: ResumeData | null): string[] {
   if (!resume) return []
-  return resume.parsed?.links?.length ? resume.parsed.links : linksInText(resume.text ?? '')
+  // A parse's empty list means its contact lines have no links: a URL up top is a project's (#236, #474).
+  return Array.isArray(resume.parsed?.links) ? resume.parsed.links : linksInText(resume.text ?? '')
 }
 
 export function slotsFromLinks(links: string[]): ProfileLinks {

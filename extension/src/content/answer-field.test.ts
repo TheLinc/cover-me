@@ -76,6 +76,7 @@ describe('linkFor', () => {
     expect(linkFor('http://ada.dev', 'url')).toBe('http://ada.dev')
     expect(linkFor('github.com/ada', 'text')).toBe('github.com/ada')
     expect(linkFor('github.com/ada', '')).toBe('github.com/ada')
+    expect(linkFor('ada.dev:8080/work', 'url')).toBe('https://ada.dev:8080/work')
   })
 })
 

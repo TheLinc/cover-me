@@ -49,6 +49,11 @@ test('resumeLinks prefers the parsed contact links', () => {
   expect(resumeLinks(resume)).toEqual(['ada.dev'])
 })
 
+test("resumeLinks trusts a parse that found no contact links, so a project's link isn't offered", () => {
+  const resume = { text: 'Ada\nTaskBoard: github.com/ada/taskboard', filename: 'r.pdf', updatedAt: '', parsed: { links: [] } } as never
+  expect(resumeLinks(resume)).toEqual([])
+})
+
 test('resumeLinks reads the text when the parse has only a website', () => {
   const resume = { text: 'Ada\nwww.ada.dev | linkedin.com/in/ada', filename: 'r.pdf', updatedAt: '', parsed: { website: 'www.ada.dev' } } as never
   expect(resumeLinks(resume)).toEqual(['www.ada.dev', 'linkedin.com/in/ada'])

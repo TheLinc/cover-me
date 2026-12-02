@@ -47,7 +47,7 @@ export function fieldQuestion(el: HTMLElement): string {
 }
 
 export function linkFor(link: string, inputType: string): string {
-  return inputType === 'url' && !/^[a-z][a-z0-9+.-]*:/i.test(link) ? `https://${link}` : link
+  return inputType === 'url' && !/^[a-z][a-z0-9+.-]*:\/\//i.test(link) ? `https://${link}` : link
 }
 
 export function fieldMaxLength(el: HTMLElement): number | undefined {
