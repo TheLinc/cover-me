@@ -3,7 +3,7 @@ import { debugGroup, debugLog } from '../debug'
 import { derivePlanningProgress, deriveTailorProgress } from './tailor-progress'
 import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, trustedNotes, type AskModel, type LineRepair } from './resume-grounding'
 import { SONNET_FIELDS, streamSonnet } from './claude'
-import { scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score'
+import { newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules'
 import { callOpenAI, OPENAI_MODEL } from './openai'
 
@@ -39,9 +39,9 @@ function buildTailorSchema(parsed: ParsedResume): string {
   return JSON.stringify(delta, null, 2)
 }
 
-// Otherwise the model edits stale scores and puts deleted sections back (#197).
-function stripScores(r: TailoredResume): Omit<TailoredResume, 'atsScore' | 'atsScoreBefore' | 'atsGaps' | 'atsGapsBeforeEdits' | 'atsRequirements' | 'editedAt' | 'hasEdits' | 'sectionOrder' | 'deletedSections'> {
-  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, ...rest } = r
+// Otherwise the model edits stale scores, puts deleted sections back (#197) or reads the last change list (#461).
+function stripScores(r: TailoredResume): Omit<TailoredResume, 'atsScore' | 'atsScoreBefore' | 'atsGaps' | 'atsGapsBeforeEdits' | 'atsRequirements' | 'changes' | 'editedAt' | 'hasEdits' | 'sectionOrder' | 'deletedSections'> {
+  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, ...rest } = r
   return rest
 }
 
@@ -248,6 +248,55 @@ export function budgetText(r: { experience: Array<{ bullets?: string[]; title?: 
     ...r.experience.map((e, i) => `- experience[${i}] (${[e.title, e.company].filter(Boolean).join(', ')}): ${e.bullets?.length ?? 0} bullets in, ${range(e.bullets?.length ?? 0, b.experience[i])}`),
     ...(r.projects ?? []).map((p, i) => `- projects[${i}] (${p.name ?? ''}): ${p.bullets?.length ?? 0} bullets in, ${range(p.bullets?.length ?? 0, b.projects[i])}`),
   ].join('\n')
+}
+
+// What the tailor changed, for the result card's list, worked out in code so it needs no model call (#461).
+type Changeable = { summary?: string; experience: Array<{ bullets: string[] }>; projects?: Array<{ bullets: string[] }> }
+
+export function tailorChanges(base: Changeable, tailored: Changeable) {
+  let unchanged = 0
+  let movedUp = 0
+  let trimmed = 0
+  const reworded: Array<{ from: string; to: string }> = []
+  const compare = (orig: string[], out: string[]) => {
+    const from = closestOriginals(orig, out)
+    // Ranked among the bullets kept, so a bullet cut above another doesn't move it up (#461).
+    const kept = [...new Set(from)].sort((a, b) => a - b)
+    trimmed += orig.length - kept.length
+    out.forEach((b, j) => {
+      if (from[j] === undefined) return
+      const moved = j < kept.indexOf(from[j])
+      if (moved) movedUp++
+      if (b.trim() !== orig[from[j]].trim()) reworded.push({ from: orig[from[j]], to: b })
+      else if (!moved) unchanged++
+    })
+  }
+  base.experience.forEach((e, i) => compare(e.bullets, tailored.experience[i]?.bullets ?? []))
+  base.projects?.forEach((p, i) => compare(p.bullets, tailored.projects?.[i]?.bullets ?? []))
+  const was = base.summary?.trim()
+  const now = tailored.summary?.trim()
+  const summary = !now || now === was ? undefined : was ? 'rewritten' as const : 'added' as const
+  return { reworded, movedUp, unchanged, trimmed, ...(summary ? { summary } : {}) }
+}
+
+const wordSet = (s: string) => new Set(s.toLowerCase().match(/[a-z0-9]+/g) ?? [])
+
+// Each tailored bullet's original, by word overlap, one to one, closest pairs first (#461).
+function closestOriginals(orig: string[], out: string[]): number[] {
+  const ow = orig.map(wordSet)
+  const pairs = out.flatMap((b, j) => {
+    const w = wordSet(b)
+    return orig.map((_, i) => ({ i, j, sim: 2 * [...w].filter((x) => ow[i].has(x)).length / (w.size + ow[i].size || 1) }))
+  }).sort((a, b) => b.sim - a.sim || Math.abs(a.i - a.j) - Math.abs(b.i - b.j))
+  const from: number[] = []
+  const used = new Set<number>()
+  for (const p of pairs) {
+    if (from[p.j] !== undefined || used.has(p.i)) continue
+    from[p.j] = p.i
+    used.add(p.i)
+  }
+  for (const p of pairs) from[p.j] ??= p.i
+  return from
 }
 // ── End mirrored tailor delta ── https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016
 
@@ -469,15 +518,18 @@ ${grounding.jobDescription}`)
   const { resume, removed } = groundTailored(merged, base, candidate, grounding.jobDescription, title)
   const all = [...claimed.dropped, ...removed]
   if (all.length) onRemoved?.(all)
-  if (delta.keywordMatch && typeof delta.keywordMatch === 'object') {
-    const km = delta.keywordMatch as KeywordMatch
+  // An ATS sees only the uploaded resume (#228), not the notes; the PDF prints no gaps or deleted sections.
+  const before = candidateText(parsed)
+  const after = candidateText({ ...resume, atsGaps: undefined, deletedSections: undefined })
+  const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? delta.keywordMatch as KeywordMatch : undefined
+  if (km) {
     const { score, gaps, requirements } = scoreFromMatch(km, { jobDescription: grounding.jobDescription, candidate })
     resume.atsScore = score
     resume.atsGaps = gaps
-    // An ATS sees only the uploaded resume (#228), not the notes; the PDF prints no gaps or deleted sections.
-    resume.atsScoreBefore = scoreBefore(km, score, candidateText(parsed), candidateText({ ...resume, atsGaps: undefined, deletedSections: undefined }), grounding.jobDescription)
+    resume.atsScoreBefore = scoreBefore(km, score, before, after, grounding.jobDescription)
     resume.atsRequirements = requirements
   }
+  resume.changes = { ...tailorChanges(base, resume), mentions: km ? newMentions(km, before, after) : [] }
   if (buildsOnEdits(grounding.previous)) resume.hasEdits = true
   return resume
 }

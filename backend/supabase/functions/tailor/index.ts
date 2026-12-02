@@ -7,7 +7,7 @@ import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { isObject, isUuid, MAX_RESUME_JSON } from '../_shared/history-upload.ts'
 import { isCurrentParse, isValidParsedResume, parseResumeStructure, type ParsedResume, ParseReplyError, upgradedParse } from '../_shared/resume-parse.ts'
 import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, trustedNotes } from '../_shared/resume-grounding.ts'
-import { scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
+import { newMentions, scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from '../_shared/keyword-rules.ts'
 import { captureUsage } from '../_shared/posthog.ts'
 import { withOlderFields } from '../_shared/resume-fields.ts'
@@ -225,6 +225,55 @@ export function budgetText(r: { experience: Array<{ bullets?: string[]; title?: 
     ...(r.projects ?? []).map((p, i) => `- projects[${i}] (${p.name ?? ''}): ${p.bullets?.length ?? 0} bullets in, ${range(p.bullets?.length ?? 0, b.projects[i])}`),
   ].join('\n')
 }
+
+// What the tailor changed, for the result card's list, worked out in code so it needs no model call (#461).
+type Changeable = { summary?: string; experience: Array<{ bullets: string[] }>; projects?: Array<{ bullets: string[] }> }
+
+export function tailorChanges(base: Changeable, tailored: Changeable) {
+  let unchanged = 0
+  let movedUp = 0
+  let trimmed = 0
+  const reworded: Array<{ from: string; to: string }> = []
+  const compare = (orig: string[], out: string[]) => {
+    const from = closestOriginals(orig, out)
+    // Ranked among the bullets kept, so a bullet cut above another doesn't move it up (#461).
+    const kept = [...new Set(from)].sort((a, b) => a - b)
+    trimmed += orig.length - kept.length
+    out.forEach((b, j) => {
+      if (from[j] === undefined) return
+      const moved = j < kept.indexOf(from[j])
+      if (moved) movedUp++
+      if (b.trim() !== orig[from[j]].trim()) reworded.push({ from: orig[from[j]], to: b })
+      else if (!moved) unchanged++
+    })
+  }
+  base.experience.forEach((e, i) => compare(e.bullets, tailored.experience[i]?.bullets ?? []))
+  base.projects?.forEach((p, i) => compare(p.bullets, tailored.projects?.[i]?.bullets ?? []))
+  const was = base.summary?.trim()
+  const now = tailored.summary?.trim()
+  const summary = !now || now === was ? undefined : was ? 'rewritten' as const : 'added' as const
+  return { reworded, movedUp, unchanged, trimmed, ...(summary ? { summary } : {}) }
+}
+
+const wordSet = (s: string) => new Set(s.toLowerCase().match(/[a-z0-9]+/g) ?? [])
+
+// Each tailored bullet's original, by word overlap, one to one, closest pairs first (#461).
+function closestOriginals(orig: string[], out: string[]): number[] {
+  const ow = orig.map(wordSet)
+  const pairs = out.flatMap((b, j) => {
+    const w = wordSet(b)
+    return orig.map((_, i) => ({ i, j, sim: 2 * [...w].filter((x) => ow[i].has(x)).length / (w.size + ow[i].size || 1) }))
+  }).sort((a, b) => b.sim - a.sim || Math.abs(a.i - a.j) - Math.abs(b.i - b.j))
+  const from: number[] = []
+  const used = new Set<number>()
+  for (const p of pairs) {
+    if (from[p.j] !== undefined || used.has(p.i)) continue
+    from[p.j] = p.i
+    used.add(p.i)
+  }
+  for (const p of pairs) from[p.j] ??= p.i
+  return from
+}
 // ── End mirrored tailor delta ── https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016
 
 interface JobPayload { title: string; company: string; description: string }
@@ -276,9 +325,9 @@ function buildTailorSchema(parsed: ParsedResume): string {
   return JSON.stringify(delta, null, 2)
 }
 
-// Otherwise the model edits stale scores and puts deleted sections back (#197).
+// Otherwise the model edits stale scores, puts deleted sections back (#197) or reads the last change list (#461).
 function stripScores(r: Record<string, unknown>): Record<string, unknown> {
-  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, ...rest } = r
+  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, ...rest } = r
   return rest
 }
 
@@ -714,20 +763,25 @@ ${job.description}`)
       const { rewritten, reverted, summary, checkFailed } = repair
       console.log('[CoverMe] line check:', JSON.stringify({ flagged: repair.flagged.length, rewritten, reverted, summary, checkFailed }))
     }
-    const resume: Record<string, unknown> = { ...groundTailored(lined, base, candidate, job.description, await checkedTitle(job.title, base, lined, repair, askChecker, supplemental)).resume }
+    const grounded = groundTailored(lined, base, candidate, job.description, await checkedTitle(job.title, base, lined, repair, askChecker, supplemental)).resume
+    const resume: Record<string, unknown> = { ...grounded }
 
     let atsScore: number | undefined
     let atsGaps: string[] | undefined
-    if (delta.keywordMatch && typeof delta.keywordMatch === 'object') {
-      const computed = scoreFromMatch(delta.keywordMatch, { jobDescription: job.description, candidate })
+    // An ATS sees only the uploaded resume (#228), not the notes; the PDF prints no gaps or deleted sections.
+    const before = candidateText(structuredResume)
+    const after = candidateText({ ...resume, atsGaps: undefined, deletedSections: undefined })
+    const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? delta.keywordMatch : undefined
+    if (km) {
+      const computed = scoreFromMatch(km, { jobDescription: job.description, candidate })
       atsScore = computed.score
       atsGaps = computed.gaps
       resume.atsScore = atsScore
       resume.atsGaps = atsGaps
-      // An ATS sees only the uploaded resume (#228), not the notes; the PDF prints no gaps or deleted sections.
-      resume.atsScoreBefore = scoreBefore(delta.keywordMatch, atsScore, candidateText(structuredResume), candidateText({ ...resume, atsGaps: undefined, deletedSections: undefined }), job.description)
+      resume.atsScoreBefore = scoreBefore(km, atsScore, before, after, job.description)
       resume.atsRequirements = computed.requirements
     }
+    resume.changes = { ...tailorChanges(base, grounded), mentions: km ? newMentions(km, before, after) : [] }
     if (sourceHash) resume.sourceHash = sourceHash
     if (template) resume.template = template
     if (accent) resume.accent = accent

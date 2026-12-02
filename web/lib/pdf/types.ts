@@ -75,6 +75,9 @@ export interface TailoredResume {
   atsScoreBefore?: number
   atsGaps?: string[]
   atsRequirements?: string[]
+  // What tailoring changed against the resume it started from (#461), for the
+  // "What changed" list. Missing on resumes tailored before it.
+  changes?: ResumeChanges
   // Set when the user edits it in the extension's editor tab (#118). The ATS
   // score is from before the edit, and says so. atsGapsBeforeEdits keeps the
   // gaps that score found; atsGaps drops the ones the edits filled.
@@ -100,6 +103,16 @@ export interface TailoredResume {
   template?: ResumeTemplate
   // "#RRGGBB" for a template with an accent (Modern). Missing means Cover Me indigo (#119).
   accent?: string
+}
+
+export interface ResumeChanges {
+  reworded: Array<{ from: string; to: string }>
+  movedUp: number
+  unchanged: number
+  trimmed: number
+  summary?: 'rewritten' | 'added'
+  // Posting keywords the tailored resume has and the upload doesn't (#461).
+  mentions: string[]
 }
 
 // The uploaded resume a tailored resume or letter was made from (#401).

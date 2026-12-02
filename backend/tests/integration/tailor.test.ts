@@ -65,6 +65,19 @@ describe('tailor', () => {
     // The upload already names TypeScript, Postgres and React, so tailoring
     // gained nothing by word match (#228). The gap list naming Kafka doesn't count.
     expect(resume.atsScoreBefore).toBe(77)
+    // The same list an own-key tailor stores for the same input (#461).
+    expect(resume.changes).toEqual({
+      reworded: [
+        { from: 'Built billing export pipeline', to: MOCK_REWRITTEN_BULLET },
+        { from: 'Maintained customer dashboard', to: 'Owned Postgres-backed customer dashboard services' },
+        { from: 'Fixed bugs in the web app', to: 'Fixed production bugs across the React web app' },
+      ],
+      movedUp: 0,
+      unchanged: 0,
+      trimmed: 0,
+      summary: 'added',
+      mentions: [],
+    })
     expect(await quotaUsedToday(user.id)).toBe(1)
   })
 

@@ -11,6 +11,7 @@ import DownloadMenu from '../components/DownloadMenu'
 import ReviewAsk from '../components/ReviewAsk'
 import { EditIcon, SyncIcon } from '../components/icons'
 import UpgradePrompt from '../components/UpgradePrompt'
+import WhatChanged from '../components/WhatChanged'
 import { WEB_URL } from '../../lib/config'
 import { downloadResumeWord, uploadDesignIfPro } from '../../lib/design'
 import { DELETE_PORT, UNDO_MS, type DeletePortMessage, type DeleteResult } from '../../background/delete'
@@ -419,6 +420,7 @@ export default function HistoryPage() {
                             Job match {tr.resume.atsScore}{tr.resume.editedAt ? ' · Scored before your edits' : ''}
                           </p>
                         )}
+                        <WhatChanged changes={tr.resume.changes} />
                         <div className="artifact-actions">
                           <DownloadMenu
                             className="btn btn-secondary btn-sm"

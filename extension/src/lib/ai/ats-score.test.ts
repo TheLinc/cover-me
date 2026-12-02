@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { scoreBefore, scoreFromMatch, scoreText } from './ats-score'
+import { newMentions, scoreBefore, scoreFromMatch, scoreText } from './ats-score'
 
 describe('scoreFromMatch', () => {
   it('weights tier 1 at 70 and tier 2 at 30 over the covered fraction', () => {
@@ -167,5 +167,15 @@ describe('scoreBefore', () => {
 
   it('never goes below 0', () => {
     expect(scoreBefore(report, 20, 'Ran a bakery.', 'TypeScript, Postgres and React')).toBe(0)
+  })
+})
+
+describe('newMentions (#461)', () => {
+  const m = { tier1Covered: ['Payroll', 'GitLab CI'], tier1Missing: ['Kubernetes (K8s)'], tier2Covered: ['Reconciliations'] }
+
+  it('lists the posting keywords the tailored text has and the original does not, by the same word match as the score', () => {
+    const original = 'Ran payroll for 40 staff. Reconciled accounts monthly.'
+    const tailored = 'Ran payroll for 40 staff on GitLab CI. Deployed to K8s. Reconciled accounts monthly.'
+    expect(newMentions(m, original, tailored)).toEqual(['GitLab CI', 'Kubernetes (K8s)'])
   })
 })
