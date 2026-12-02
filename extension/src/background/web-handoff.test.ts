@@ -53,3 +53,9 @@ test('signed out or refused by the backend, it opens the plain link and has no t
   expect(opened).toEqual([`${WEB_URL}/dashboard`])
   expect(await takeWebSignIn({ origin, tab: { id: 7 } as chrome.tabs.Tab })).toBeNull()
 })
+
+test('a tab that fails to open leaves no token behind', async () => {
+  vi.stubGlobal('chrome', { tabs: { create: async () => { throw new Error('No current window') } } })
+  await expect(openWebsite('/dashboard')).rejects.toThrow()
+  expect(await takeWebSignIn({ origin, tab: { id: 7 } as chrome.tabs.Tab })).toBeNull()
+})

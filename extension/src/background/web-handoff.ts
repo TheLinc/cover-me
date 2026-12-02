@@ -10,8 +10,11 @@ let pending: { token: string; tabId: Promise<number | undefined>; expires: numbe
 export async function openWebsite(path: string): Promise<void> {
   const token = await webSignInToken()
   const tab = chrome.tabs.create({ url: token ? `${WEB_URL}/auth/extension?next=${encodeURIComponent(path)}` : `${WEB_URL}${path}` })
-  pending = token ? { token, tabId: tab.then((t) => t.id), expires: Date.now() + TOKEN_LIFETIME_MS } : null
-  await tab
+  pending = token ? { token, tabId: tab.then((t) => t.id, () => undefined), expires: Date.now() + TOKEN_LIFETIME_MS } : null
+  await tab.catch((err) => {
+    pending = null
+    throw err
+  })
 }
 
 export async function takeWebSignIn(sender: chrome.runtime.MessageSender): Promise<string | null> {
