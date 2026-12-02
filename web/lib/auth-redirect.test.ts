@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterOAuth, hashReturn, extensionSignIn, hashTokens, linkDecision, oauthCancelled, oauthErrorDescription, oauthRedirectUrl, safeNext, sessionSwitch } from './auth-redirect'
+import { afterOAuth, askExtension, extensionSignIn, hashReturn, hashTokens, linkDecision, oauthCancelled, oauthErrorDescription, oauthRedirectUrl, safeNext, sessionSwitch } from './auth-redirect'
 
 describe('oauthErrorDescription', () => {
   it('reads Supabase\'s reason from the query or the fragment', () => {
@@ -163,41 +163,72 @@ describe('extensionSignIn', () => {
 
   it('signs a signed-out visitor in with the token, then opens next', async () => {
     const a = auth(null)
-    expect(await extensionSignIn(a, '#token_hash=abc123', '/dashboard/applications')).toBe('/dashboard/applications')
+    expect(await extensionSignIn(a, 'abc123', '/dashboard/applications')).toBe('/dashboard/applications')
     expect(a.verified).toEqual([{ token_hash: 'abc123', type: 'magiclink' }])
   })
 
   it('leaves an already signed-in website alone, whichever account it is', async () => {
     const a = auth({ id: 'user-b', email: 'b@example.test' })
-    expect(await extensionSignIn(a, '#token_hash=abc123', '/dashboard')).toBe('/dashboard')
+    expect(await extensionSignIn(a, 'abc123', '/dashboard')).toBe('/dashboard')
     expect(a.verified).toEqual([])
   })
 
   it('sends the visitor to sign in when the token fails, keeping where they were going', async () => {
     const a = auth(null, new Error('Token has expired or is invalid'))
-    expect(await extensionSignIn(a, '#token_hash=used', '/dashboard/applications')).toBe('/auth?next=%2Fdashboard%2Fapplications')
+    expect(await extensionSignIn(a, 'used', '/dashboard/applications')).toBe('/auth?next=%2Fdashboard%2Fapplications')
   })
 
   it('only opens a dashboard page, whatever next says', async () => {
-    expect(await extensionSignIn(auth(null), '#token_hash=abc123', 'https://evil.example')).toBe('/dashboard')
-    expect(await extensionSignIn(auth(null), '#token_hash=abc123', null)).toBe('/dashboard')
+    expect(await extensionSignIn(auth(null), 'abc123', 'https://evil.example')).toBe('/dashboard')
+    expect(await extensionSignIn(auth(null), 'abc123', null)).toBe('/dashboard')
   })
 
-  it('opens next without signing in when the link has no token', async () => {
+  it('opens next without signing in when the extension gave no token', async () => {
     const a = auth(null)
-    expect(await extensionSignIn(a, '', '/dashboard')).toBe('/dashboard')
+    expect(await extensionSignIn(a, null, '/dashboard')).toBe('/dashboard')
     expect(a.verified).toEqual([])
   })
 
   it('sends the visitor to sign in when the website cannot reach Supabase', async () => {
     const offline = { ...auth(null), getUser: async () => { throw new TypeError('Failed to fetch') } }
-    expect(await extensionSignIn(offline, '#token_hash=abc123', '/dashboard')).toBe('/auth?next=%2Fdashboard')
+    expect(await extensionSignIn(offline, 'abc123', '/dashboard')).toBe('/auth?next=%2Fdashboard')
   })
 
   it('leaves a stored website session alone when Supabase cannot confirm it', async () => {
     const stored = { id: 'user-b', email: 'b@example.test' }
     const a = { ...auth(null), getSession: async () => ({ data: { session: { user: stored } } }) }
-    expect(await extensionSignIn(a, '#token_hash=abc123', '/dashboard')).toBe('/dashboard')
+    expect(await extensionSignIn(a, 'abc123', '/dashboard')).toBe('/dashboard')
     expect(a.verified).toEqual([])
+  })
+})
+
+describe('askExtension', () => {
+  const runtime = (reply: unknown, lastError?: { message: string }) => {
+    const sent: unknown[] = []
+    return {
+      sent,
+      lastError,
+      sendMessage: (id: string, message: unknown, callback: (response: unknown) => void) => {
+        sent.push({ id, message })
+        callback(reply)
+      },
+    }
+  }
+
+  it('asks the Cover Me extension by its ID for the sign-in it started', async () => {
+    const r = runtime({ token_hash: 'abc123' })
+    expect(await askExtension(r, 'ext-id')).toBe('abc123')
+    expect(r.sent).toEqual([{ id: 'ext-id', message: { type: 'WEB_SIGN_IN' } }])
+  })
+
+  it('gets nothing when the extension has no sign-in waiting or is not installed', async () => {
+    expect(await askExtension(runtime({}), 'ext-id')).toBeNull()
+    expect(await askExtension(runtime(undefined, { message: 'Could not establish connection' }), 'ext-id')).toBeNull()
+    expect(await askExtension(undefined, 'ext-id')).toBeNull()
+  })
+
+  it('stops waiting when the extension never answers', async () => {
+    const silent = { sendMessage: () => {} }
+    expect(await askExtension(silent, 'ext-id', 10)).toBeNull()
   })
 })

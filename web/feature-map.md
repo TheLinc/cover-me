@@ -44,7 +44,7 @@ Site features under the names a visitor would use, with the route and how to rea
 ## Sign in
 
 - Sign in and sign up: `/auth`. Header, Sign in, or the footer's Sign in and Upgrade to Pro (`/auth?plan=pro`). Already signed in, it shows "You're signed in." and goes to the dashboard (`/dashboard?upgrade=1` with `plan=pro`, or the `next` path).
-- Signed in from the extension: `/auth/extension?next=<dashboard path>`. From the extension's Dashboard links. A signed-out browser is signed in with the extension's one-time token, then opens `next`. A browser already signed in just opens `next`.
+- Signed in from the extension: `/auth/extension?next=<dashboard path>`. From the extension's Dashboard links. The page asks the extension (`NEXT_PUBLIC_EXTENSION_ID`, the store ID by default) for the one-time token it fetched for this tab; a signed-out browser signs in with it, then opens `next`. A browser already signed in just opens `next`.
 
 ## Account
 
