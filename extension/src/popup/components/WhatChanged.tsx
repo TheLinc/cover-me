@@ -14,16 +14,15 @@ export function changeLines(c: ResumeChanges): string[] {
   const kept = !n && !c.movedUp && !c.trimmed && c.unchanged
   const more = c.mentions.length - MAX_MENTIONS
   return [
-    kept ? `All ${c.unchanged} bullets kept as written` : counts.join(', '),
+    kept ? `${kept === 1 ? "The one bullet" : `All ${kept} bullets`} kept as written` : counts.join(', '),
     c.mentions.length ? `Now mentions: ${c.mentions.slice(0, MAX_MENTIONS).join(', ')}${more > 0 ? ` and ${more} more` : ''}` : '',
     c.summary ? `Summary ${c.summary} for this job` : '',
   ].filter(Boolean)
 }
 
 export default function WhatChanged({ changes }: { changes?: ResumeChanges }) {
-  if (!changes) return null
-  const lines = changeLines(changes)
-  if (!lines.length) return null
+  const lines = changes ? changeLines(changes) : []
+  if (!changes || !lines.length) return null
   return (
     <div className="what-changed">
       <div className="chip-caption mono">What changed</div>

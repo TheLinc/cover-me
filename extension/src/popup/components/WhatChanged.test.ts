@@ -22,6 +22,7 @@ describe('changeLines (#461)', () => {
 
   it('says when every bullet was kept as written', () => {
     expect(changeLines({ ...none, unchanged: 4 })).toEqual(['All 4 bullets kept as written'])
+    expect(changeLines({ ...none, unchanged: 1 })).toEqual(['The one bullet kept as written'])
   })
 
   it('keeps a long keyword list to one line', () => {

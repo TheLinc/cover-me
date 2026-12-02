@@ -276,7 +276,7 @@ export function tailorChanges(base: Changeable, tailored: Changeable) {
   const was = base.summary?.trim()
   const now = tailored.summary?.trim()
   const summary = !now || now === was ? undefined : was ? 'rewritten' as const : 'added' as const
-  return { reworded, movedUp, unchanged, trimmed, ...(summary ? { summary } : {}) }
+  return { reworded, movedUp, unchanged, trimmed, summary }
 }
 
 const wordSet = (s: string) => new Set(s.toLowerCase().match(/[a-z0-9]+/g) ?? [])
