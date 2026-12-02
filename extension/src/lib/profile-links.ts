@@ -16,7 +16,7 @@ const SITE_ENDING = /(?:\.(?:com|ca|co|uk|us|au|nz|ie|de|fr|dev|me|net|org|app|s
 const LINKEDIN = /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*linkedin\.com(?:\/|$)/i
 
 function looksLikeLink(link: string): boolean {
-  if (/^(?:https?:\/\/|www\.)/i.test(link)) return true
+  if (/^(?:https?:\/\/|www\.)/i.test(link) || LINKEDIN.test(link)) return true
   const [host, ...path] = link.split('/')
   return SITE_ENDING.test(host!) && (path.length > 0 || host === host!.toLowerCase())
 }

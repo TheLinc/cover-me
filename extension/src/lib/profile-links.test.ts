@@ -19,6 +19,7 @@ describe('linksInText', () => {
 
   test('finds links written with capitals', () => {
     expect(linksInText('Ada\nLinkedIn.com/in/ada | GitHub.com/ada')).toEqual(['LinkedIn.com/in/ada', 'GitHub.com/ada'])
+    expect(linksInText('JANE DOE\nLINKEDIN.COM/IN/JANEDOE | WWW.JANEDOE.COM')).toEqual(['LINKEDIN.COM/IN/JANEDOE', 'WWW.JANEDOE.COM'])
   })
 
   test('a dotted email or a tech name is not a link', () => {

@@ -1,8 +1,7 @@
-// Cover Me's right-click items on any text box. "Write an answer" (#232): the page
-// script (content/answer-field.ts) reads the box's question and limit, the
+// Cover Me's right-click items on any text box (#232, #473). For "write an answer"
+// the page script (content/answer-field.ts) reads the box's question and limit, the
 // answer is written here (own key, or the account's answer allowance), and
-// the page script types it in. The applicant's links (#473): the page script
-// types the chosen one in, with no AI call.
+// the page script types it in.
 import { answerViaBackend, ensureValidSession, type AnswerAllowance } from '../lib/auth'
 import { buildAnswerPrompt, finishAnswer, type AnswerRevision } from '../lib/ai/answer'
 import { callClaude } from '../lib/ai/claude'
