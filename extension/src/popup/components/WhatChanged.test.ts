@@ -1,30 +1,51 @@
 import { describe, expect, it } from 'vitest'
-import { changeLines } from './WhatChanged'
+import type { ResumeChanges } from '../../lib/pdf/types'
+import { changeRows } from './WhatChanged'
 
-const none = { reworded: 0, pairs: [], movedUp: 0, unchanged: 0, trimmed: 0, mentions: [] }
+const none: ResumeChanges = { reworded: 0, movedUp: 0, unchanged: 0, trimmed: 0, bullets: [], mentions: [] }
+const text = (c: ResumeChanges) => changeRows(c).map((r) => [r.count, r.text].filter((x) => x !== undefined).join(' '))
 
-describe('changeLines (#461)', () => {
-  it('reads like the ticket asks: counts, keywords, summary', () => {
-    expect(changeLines({ ...none, reworded: 6, movedUp: 2, unchanged: 3, summary: 'rewritten', mentions: ['Kubernetes', 'GitLab CI'] })).toEqual([
-      '6 bullets reworded, 2 moved up, 3 unchanged',
-      'Now mentions: Kubernetes, GitLab CI',
-      'Summary rewritten for this job',
-    ])
+describe('changeRows (#461)', () => {
+  const reworded = { at: 'Bookkeeper, Northwind', from: 'Filed returns', to: 'Filed quarterly returns' }
+  const moved = { at: 'Bookkeeper, Northwind', to: 'Ran payroll', moved: true }
+  const left = { at: 'Bookkeeper, Northwind', from: 'Answered phones' }
+
+  it('gives each kind of change its own row, with the bullets behind it', () => {
+    const rows = changeRows({ ...none, reworded: 1, movedUp: 1, trimmed: 1, unchanged: 3, bullets: [reworded, moved, left], summary: 'rewritten', mentions: ['Kubernetes'] })
+    expect(rows.map((r) => r.key)).toEqual(['reworded', 'moved', 'trimmed', 'mentions', 'summary', 'kept'])
+    expect(rows[0].bullets).toEqual([reworded])
+    expect(rows[1].bullets).toEqual([moved])
+    expect(rows[2].bullets).toEqual([left])
+    expect(rows[3].chips).toEqual(['Kubernetes'])
   })
 
-  it('leaves out what is zero, and says one bullet in the singular', () => {
-    expect(changeLines({ ...none, reworded: 1, trimmed: 2, summary: 'added' })).toEqual([
-      '1 bullet reworded, 2 left out',
+  it('reads plainly, one bullet in the singular', () => {
+    expect(text({ ...none, reworded: 6, movedUp: 2, trimmed: 1, unchanged: 3, summary: 'added' })).toEqual([
+      '6 bullets reworded',
+      '2 moved up, most relevant first',
+      '1 left out as less relevant',
       'Summary added for this job',
+      '3 kept as written',
     ])
+    expect(text({ ...none, reworded: 1 })).toEqual(['1 bullet reworded'])
   })
 
   it('says when every bullet was kept as written', () => {
-    expect(changeLines({ ...none, unchanged: 4 })).toEqual(['All 4 bullets kept as written'])
-    expect(changeLines({ ...none, unchanged: 1 })).toEqual(['The one bullet kept as written'])
+    expect(text({ ...none, unchanged: 4 })).toEqual(['All 4 bullets kept as written'])
+    expect(text({ ...none, unchanged: 1 })).toEqual(['The one bullet kept as written'])
   })
 
-  it('keeps a long keyword list to one line', () => {
-    expect(changeLines({ ...none, mentions: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] })).toEqual(['Now mentions: A, B, C, D, E and 2 more'])
+  it('counts the bullets a long resume could not list', () => {
+    expect(changeRows({ ...none, reworded: 5, bullets: [reworded] })[0].more).toBe(4)
+  })
+
+  it('names skills added and removed, or just the new order', () => {
+    const [row] = changeRows({ ...none, skills: { added: ['Gusto'], removed: ['Excel', 'Word'], reordered: true } })
+    expect(row).toMatchObject({ text: 'Skills: 1 added, 2 removed, reordered', chips: ['Gusto'], removed: ['Excel', 'Word'] })
+    expect(text({ ...none, skills: { added: [], removed: [], reordered: true } })).toEqual(['Skills reordered, most relevant first'])
+  })
+
+  it('shows the new title line', () => {
+    expect(text({ ...none, headline: 'Payroll Specialist' })).toEqual(['Title under your name: "Payroll Specialist"'])
   })
 })

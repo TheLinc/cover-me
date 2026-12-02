@@ -107,15 +107,21 @@ export interface TailoredResume {
 
 export interface ResumeChanges {
   reworded: number
-  // The first reworded bullets with their originals; a long resume keeps only some (#461).
-  pairs: Array<{ from: string; to: string }>
   movedUp: number
   unchanged: number
   trimmed: number
+  // The bullets behind the counts, under their role; a long resume lists only some (#461).
+  bullets: BulletChange[]
   summary?: 'rewritten' | 'added'
+  headline?: string
+  skills?: { added: string[]; removed: string[]; reordered: boolean }
   // Posting keywords the tailored resume has and the upload doesn't (#461).
   mentions: string[]
 }
+
+// A reworded bullet has both wordings, a moved one is marked, and one the
+// trim left out has only its original (#461).
+export interface BulletChange { at: string; to?: string; from?: string; moved?: boolean }
 
 // The uploaded resume a tailored resume or letter was made from (#401).
 // fileId: its file in the extension's store, missing when none was kept and on

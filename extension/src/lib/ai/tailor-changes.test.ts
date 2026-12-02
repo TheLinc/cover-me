@@ -4,47 +4,60 @@ import { trustedNotes } from './resume-grounding'
 import { MAX_RESUME_CHARS } from './resume-parse'
 import type { ParsedResume, TailoredResume } from '../../types'
 
-const role = (...bullets: string[]) => ({ bullets })
+const role = (...bullets: string[]) => ({ title: 'Bookkeeper', company: 'Northwind', bullets })
+const AT = 'Bookkeeper, Northwind'
 
 describe('tailorChanges (#461)', () => {
   test('counts bullets kept word for word in place as unchanged', () => {
     const base = { experience: [role('Ran payroll for 40 staff', 'Filed quarterly tax returns')] }
-    const changes = tailorChanges(base, base)
-    expect(changes).toMatchObject({ unchanged: 2, movedUp: 0, trimmed: 0, reworded: 0, pairs: [] })
+    expect(tailorChanges(base, base)).toMatchObject({ unchanged: 2, movedUp: 0, trimmed: 0, reworded: 0, bullets: [] })
   })
 
-  test('pairs each reworded bullet with the original it came from', () => {
+  test('pairs each reworded bullet with the original it came from, under its role', () => {
     const base = { experience: [role('Ran payroll for 40 staff', 'Filed quarterly tax returns')] }
     const tailored = { experience: [role('Ran payroll for 40 staff', 'Prepared and filed quarterly tax returns on time')] }
     expect(tailorChanges(base, tailored)).toMatchObject({
       unchanged: 1,
       movedUp: 0,
       reworded: 1,
-      pairs: [{ from: 'Filed quarterly tax returns', to: 'Prepared and filed quarterly tax returns on time' }],
+      bullets: [{ at: AT, from: 'Filed quarterly tax returns', to: 'Prepared and filed quarterly tax returns on time' }],
     })
   })
 
-  test('counts a bullet moved above others as moved up, reworded or not', () => {
+  test('lists a bullet moved above others as moved up, reworded or not', () => {
     const base = { experience: [role('Answered phones at the front desk', 'Ran payroll for 40 staff', 'Filed quarterly tax returns')] }
-    const tailored = { experience: [role('Filed and reconciled quarterly tax returns', 'Answered phones at the front desk', 'Ran payroll for 40 staff')] }
-    expect(tailorChanges(base, tailored)).toMatchObject({
+    const reworded = { experience: [role('Filed and reconciled quarterly tax returns', 'Answered phones at the front desk', 'Ran payroll for 40 staff')] }
+    expect(tailorChanges(base, reworded)).toMatchObject({
       unchanged: 2,
       movedUp: 1,
       reworded: 1,
-      pairs: [{ from: 'Filed quarterly tax returns', to: 'Filed and reconciled quarterly tax returns' }],
+      bullets: [{ at: AT, from: 'Filed quarterly tax returns', to: 'Filed and reconciled quarterly tax returns', moved: true }],
+    })
+    const asWritten = { experience: [role('Filed quarterly tax returns', 'Answered phones at the front desk', 'Ran payroll for 40 staff')] }
+    expect(tailorChanges(base, asWritten)).toMatchObject({
+      unchanged: 2,
+      movedUp: 1,
+      reworded: 0,
+      bullets: [{ at: AT, to: 'Filed quarterly tax returns', moved: true }],
     })
   })
 
-  test('counts bullets the trim left out, and moves none up for it', () => {
+  test('lists the bullets the trim left out, and moves none up for it', () => {
     const base = {
       experience: [role('Answered phones at the front desk', 'Ran payroll for 40 staff', 'Filed quarterly tax returns')],
-      projects: [role('Built a budget spreadsheet', 'Taught it to 3 coworkers')],
+      projects: [{ name: 'Budget tool', bullets: ['Built a budget spreadsheet', 'Taught it to 3 coworkers'] }],
     }
     const tailored = {
       experience: [role('Ran payroll for 40 staff', 'Filed quarterly tax returns')],
-      projects: [role('Built a budget spreadsheet')],
+      projects: [{ name: 'Budget tool', bullets: ['Built a budget spreadsheet'] }],
     }
-    expect(tailorChanges(base, tailored)).toMatchObject({ unchanged: 3, movedUp: 0, trimmed: 2, reworded: 0, pairs: [] })
+    expect(tailorChanges(base, tailored)).toMatchObject({
+      unchanged: 3,
+      movedUp: 0,
+      trimmed: 2,
+      reworded: 0,
+      bullets: [{ at: AT, from: 'Answered phones at the front desk' }, { at: 'Budget tool', from: 'Taught it to 3 coworkers' }],
+    })
   })
 
   test('says whether the summary was rewritten or added', () => {
@@ -55,14 +68,29 @@ describe('tailorChanges (#461)', () => {
     expect(tailorChanges({ experience: exp, summary: 'Bookkeeper.' }, { experience: exp, summary: '' }).summary).toBeUndefined()
   })
 
-  test('keeps every count but only as many wordings as fit the budget', () => {
+  test('names the new title line', () => {
+    const exp = [role('Ran payroll for 40 staff')]
+    expect(tailorChanges({ experience: exp, headline: 'Bookkeeper' }, { experience: exp, headline: 'Payroll Specialist' }).headline).toBe('Payroll Specialist')
+    expect(tailorChanges({ experience: exp, headline: 'Bookkeeper' }, { experience: exp, headline: 'Bookkeeper' }).headline).toBeUndefined()
+  })
+
+  test('lists skills added and removed, and says when they were reordered', () => {
+    const exp = [role('Ran payroll for 40 staff')]
+    expect(tailorChanges({ experience: exp, skills: 'Excel, QuickBooks, Payroll' }, { experience: exp, skills: 'Payroll, QuickBooks, Gusto' }).skills)
+      .toEqual({ added: ['Gusto'], removed: ['Excel'], reordered: true })
+    expect(tailorChanges({ experience: exp, skills: 'Tools: Excel, QuickBooks\nFinance: Payroll' }, { experience: exp, skills: 'Finance: Payroll\nTools: quickbooks' }).skills)
+      .toEqual({ added: [], removed: ['Excel'], reordered: true })
+    expect(tailorChanges({ experience: exp, skills: 'Excel, Payroll' }, { experience: exp, skills: 'Excel, Payroll' }).skills).toBeUndefined()
+  })
+
+  test('keeps every count but only as many bullets as fit the budget', () => {
     const long = (n: number) => `${'Ran payroll for staff '.repeat(20)}${n}`
     const orig = Array.from({ length: 40 }, (_, i) => long(i))
     const changes = tailorChanges({ experience: [role(...orig)] }, { experience: [role(...orig.map((b) => `${b} on time`))] })
     expect(changes.reworded).toBe(40)
-    expect(changes.pairs.length).toBeGreaterThan(0)
-    expect(changes.pairs.length).toBeLessThan(40)
-    expect(JSON.stringify(changes.pairs).length).toBeLessThan(13_000)
+    expect(changes.bullets.length).toBeGreaterThan(0)
+    expect(changes.bullets.length).toBeLessThan(40)
+    expect(JSON.stringify(changes.bullets).length).toBeLessThan(13_000)
   })
 
   test('pairs a split bullet with the original both halves came from', () => {
@@ -71,9 +99,9 @@ describe('tailorChanges (#461)', () => {
     expect(tailorChanges(base, tailored)).toMatchObject({
       trimmed: 0,
       reworded: 2,
-      pairs: [
-        { from: 'Ran payroll and filed quarterly tax returns', to: 'Ran payroll for the office' },
-        { from: 'Ran payroll and filed quarterly tax returns', to: 'Filed quarterly tax returns' },
+      bullets: [
+        { at: AT, from: 'Ran payroll and filed quarterly tax returns', to: 'Ran payroll for the office' },
+        { at: AT, from: 'Ran payroll and filed quarterly tax returns', to: 'Filed quarterly tax returns' },
       ],
     })
   })
@@ -95,7 +123,9 @@ describe('the tailored resume carries its changes (#461)', () => {
     const resume = await assembleTailored(parsed, raw, { jobDescription: 'Payroll specialist, biweekly payroll' })
     expect(resume.changes).toEqual({
       reworded: 1,
-      pairs: [{ from: 'Ran payroll for 40 staff', to: 'Processed biweekly payroll for 40 staff' }],
+      bullets: [
+        { at: 'Bookkeeper, Northwind', from: 'Ran payroll for 40 staff', to: 'Processed biweekly payroll for 40 staff', moved: true },
+      ],
       movedUp: 1,
       unchanged: 1,
       trimmed: 0,
@@ -114,7 +144,7 @@ describe('Regenerate ignores the change list (#461)', () => {
   const previous = {
     ...parsed,
     editedAt: '2026-12-01T00:00:00Z',
-    changes: { reworded: 0, pairs: [], movedUp: 0, unchanged: 1, trimmed: 0, mentions: ['Kubernetes'] },
+    changes: { reworded: 0, bullets: [], movedUp: 0, unchanged: 1, trimmed: 0, mentions: ['Kubernetes'] },
   } as unknown as TailoredResume
 
   test('the prompt leaves it out', () => {

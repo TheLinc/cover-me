@@ -1,52 +1,113 @@
-import type { ResumeChanges } from '../../lib/pdf/types'
+import type { BulletChange, ResumeChanges } from '../../lib/pdf/types'
 import { ChevronIcon } from './icons'
 
-const MAX_MENTIONS = 5
-
-export function changeLines(c: ResumeChanges): string[] {
-  const n = c.reworded
-  const counts = [
-    n && `${n} bullet${n === 1 ? '' : 's'} reworded`,
-    c.movedUp && `${c.movedUp} moved up`,
-    c.unchanged && `${c.unchanged} unchanged`,
-    c.trimmed && `${c.trimmed} left out`,
-  ].filter(Boolean)
-  const kept = !n && !c.movedUp && !c.trimmed && c.unchanged
-  const more = c.mentions.length - MAX_MENTIONS
-  return [
-    kept ? `${kept === 1 ? "The one bullet" : `All ${kept} bullets`} kept as written` : counts.join(', '),
-    c.mentions.length ? `Now mentions: ${c.mentions.slice(0, MAX_MENTIONS).join(', ')}${more > 0 ? ` and ${more} more` : ''}` : '',
-    c.summary ? `Summary ${c.summary} for this job` : '',
-  ].filter(Boolean)
+export interface ChangeRow {
+  key: string
+  count?: number
+  text: string
+  bullets?: BulletChange[]
+  more?: number
+  chips?: string[]
+  removed?: string[]
+  quiet?: boolean
 }
 
-export default function WhatChanged({ changes, edited }: { changes?: ResumeChanges; edited?: boolean }) {
-  const lines = changes ? changeLines(changes) : []
-  if (!changes || !lines.length) return null
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
+
+export function changeRows(c: ResumeChanges): ChangeRow[] {
+  const listed = (count: number, key: string, text: string, pick: (b: BulletChange) => unknown): ChangeRow[] => {
+    if (!count) return []
+    const bullets = c.bullets.filter(pick)
+    return [{ key, count, text, bullets, more: count - bullets.length }]
+  }
+  const anyMoved = c.reworded || c.movedUp || c.trimmed
+  const skills = c.skills
+  const skillParts = skills ? [skills.added.length && `${skills.added.length} added`, skills.removed.length && `${skills.removed.length} removed`].filter(Boolean) : []
+  return [
+    ...listed(c.reworded, 'reworded', plural(c.reworded, 'bullet reworded', 'bullets reworded'), (b) => b.from && b.to),
+    ...listed(c.movedUp, 'moved', 'moved up, most relevant first', (b) => b.moved),
+    ...listed(c.trimmed, 'trimmed', 'left out as less relevant', (b) => b.from && !b.to),
+    ...(skills && skillParts.length ? [{ key: 'skills', text: `Skills: ${[...skillParts, ...(skills.reordered ? ['reordered'] : [])].join(', ')}`, chips: skills.added, removed: skills.removed }] : []),
+    ...(skills && !skillParts.length ? [{ key: 'skills', text: 'Skills reordered, most relevant first' }] : []),
+    ...(c.mentions.length ? [{ key: 'mentions', text: 'Now mentions', chips: c.mentions }] : []),
+    ...(c.headline ? [{ key: 'headline', text: `Title under your name: "${c.headline}"` }] : []),
+    ...(c.summary ? [{ key: 'summary', text: `Summary ${c.summary} for this job` }] : []),
+    ...(!anyMoved && c.unchanged ? [{ key: 'kept', text: c.unchanged === 1 ? 'The one bullet kept as written' : `All ${c.unchanged} bullets kept as written` }] : []),
+    ...(anyMoved && c.unchanged ? [{ key: 'kept', count: c.unchanged, text: 'kept as written', quiet: true }] : []),
+  ]
+}
+
+function Bullets({ row }: { row: ChangeRow }) {
+  const groups: Array<{ at: string; items: BulletChange[] }> = []
+  for (const b of row.bullets ?? []) {
+    const last = groups[groups.length - 1]
+    if (last?.at === b.at) last.items.push(b)
+    else groups.push({ at: b.at, items: [b] })
+  }
   return (
-    <div className="what-changed">
-      <div className="chip-caption mono">What changed</div>
-      {edited && <p className="ats-edited">From before your edits</p>}
-      <ul className="what-changed-lines">
-        {lines.map((line) => <li key={line}>{line}</li>)}
-      </ul>
-      {changes.pairs.length > 0 && (
-        <details className="tailor-details">
-          <summary className="tailor-summary">
-            See reworded bullets
-            <ChevronIcon />
-          </summary>
-          <ol className="what-changed-pairs">
-            {changes.pairs.map(({ from, to }, i) => (
-              <li key={i}>
-                <p className="what-changed-to">{to}</p>
-                <p className="what-changed-from">Was: {from}</p>
+    <div className="wc-detail">
+      {groups.map((g, i) => (
+        <div key={i} className="wc-group">
+          {g.at && <p className="wc-at">{g.at}</p>}
+          <ul className="wc-bullets">
+            {g.items.map((b, j) => (
+              <li key={j} className={row.key === 'trimmed' ? 'wc-left-out' : undefined}>
+                {row.key === 'trimmed' ? b.from : b.to}
+                {row.key === 'reworded' && <span className="wc-was">Was: {b.from}</span>}
               </li>
             ))}
-          </ol>
-          {changes.reworded > changes.pairs.length && <p className="what-changed-from">{changes.reworded - changes.pairs.length} more not shown</p>}
-        </details>
-      )}
+          </ul>
+        </div>
+      ))}
+      {!!row.more && <p className="wc-more">{row.more} more not shown</p>}
     </div>
+  )
+}
+
+function Skills({ row }: { row: ChangeRow }) {
+  return (
+    <div className="wc-detail">
+      {!!row.chips?.length && <ul className="chips">{row.chips.map((s) => <li key={s} className="chip chip-added">+ {s}</li>)}</ul>}
+      {!!row.removed?.length && <ul className="chips wc-removed">{row.removed.map((s) => <li key={s} className="chip chip-gap">− {s}</li>)}</ul>}
+    </div>
+  )
+}
+
+function Label({ row }: { row: ChangeRow }) {
+  return <span className="wc-label">{row.count !== undefined && <strong className="wc-count">{row.count}</strong>}{row.count !== undefined && ' '}{row.text}</span>
+}
+
+export default function WhatChanged({ changes, edited, flat }: { changes?: ResumeChanges; edited?: boolean; flat?: boolean }) {
+  const rows = changes ? changeRows(changes) : []
+  if (!rows.length) return null
+  return (
+    <section className={flat ? 'what-changed wc-flat' : 'what-changed'} aria-label="What changed">
+      <div className="wc-head">
+        <span className="chip-caption mono">What changed</span>
+        {edited && <span className="wc-edited">From before your edits</span>}
+      </div>
+      <ul className="wc-rows">
+        {rows.map((row) => {
+          const opens = !!row.bullets?.length || (row.key === 'skills' && !!(row.chips?.length || row.removed?.length))
+          return (
+            <li key={row.key} className={row.quiet ? 'wc-row wc-quiet' : 'wc-row'}>
+              {opens ? (
+                <details>
+                  <summary className="wc-summary"><Label row={row} /><ChevronIcon /></summary>
+                  {row.key === 'skills' ? <Skills row={row} /> : <Bullets row={row} />}
+                </details>
+              ) : row.key === 'mentions' ? (
+                <div className="wc-mentions">
+                  <Label row={row} />
+                  <ul className="chips">{row.chips?.map((k) => <li key={k} className="chip chip-added">{k}</li>)}</ul>
+                </div>
+              ) : (
+                <div className="wc-summary wc-static"><Label row={row} /></div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }

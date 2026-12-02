@@ -6,7 +6,7 @@ import { decrypt, encrypt, sameCiphertext } from '../_shared/encrypt.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { isObject, isUuid, MAX_RESUME_JSON } from '../_shared/history-upload.ts'
 import { isCurrentParse, isValidParsedResume, parseResumeStructure, type ParsedResume, ParseReplyError, upgradedParse } from '../_shared/resume-parse.ts'
-import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, trustedNotes } from '../_shared/resume-grounding.ts'
+import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, trustedNotes } from '../_shared/resume-grounding.ts'
 import { newMentions, scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from '../_shared/keyword-rules.ts'
 import { captureUsage } from '../_shared/posthog.ts'
@@ -226,42 +226,62 @@ export function budgetText(r: { experience: Array<{ bullets?: string[]; title?: 
   ].join('\n')
 }
 
-type Changeable = { summary?: string; experience: Array<{ bullets: string[] }>; projects?: Array<{ bullets: string[] }> }
+type Entry = { bullets: string[]; title?: string; company?: string; name?: string }
+type Changeable = { summary?: string; headline?: string; skills?: string; experience: Entry[]; projects?: Entry[] }
 
-// ponytail: pairs keep both wordings, so they stop at a fixed size, or a long resume would pass the 50,000-character limit on saved resumes (#461); the counts stay exact.
-const PAIR_BUDGET = 12_000
+// ponytail: the listed bullets keep their wording, so they stop at a fixed size, or a long resume would pass the 50,000-character limit on saved resumes (#461); the counts stay exact.
+const DETAIL_BUDGET = 12_000
 
 export function tailorChanges(base: Changeable, tailored: Changeable) {
   let unchanged = 0
   let movedUp = 0
   let trimmed = 0
   let reworded = 0
-  let room = PAIR_BUDGET
-  const pairs: Array<{ from: string; to: string }> = []
-  const compare = (orig: string[], out: string[]) => {
+  let room = DETAIL_BUDGET
+  const bullets: Array<{ at: string; to?: string; from?: string; moved?: boolean }> = []
+  const list = (item: { at: string; to?: string; from?: string; moved?: boolean }) => {
+    room -= item.at.length + (item.to?.length ?? 0) + (item.from?.length ?? 0) + 40
+    if (room >= 0) bullets.push(item)
+  }
+  const compare = (at: string, orig: string[], out: string[]) => {
     const from = closestOriginals(orig, out)
     // Ranked among the bullets kept, so a bullet cut above another doesn't move it up (#461).
     const kept = [...new Set(from)].sort((a, b) => a - b)
-    trimmed += orig.length - kept.length
     out.forEach((b, j) => {
       if (from[j] === undefined) return
       const moved = j < kept.indexOf(from[j])
+      const same = b.trim() === orig[from[j]].trim()
       if (moved) movedUp++
-      if (b.trim() === orig[from[j]].trim()) {
-        if (!moved) unchanged++
-        return
-      }
-      reworded++
-      room -= orig[from[j]].length + b.length
-      if (room >= 0) pairs.push({ from: orig[from[j]], to: b })
+      if (same && !moved) unchanged++
+      if (!same) reworded++
+      if (!same || moved) list({ at, to: b, ...(same ? {} : { from: orig[from[j]] }), ...(moved ? { moved } : {}) })
+    })
+    orig.forEach((b, i) => {
+      if (kept.includes(i)) return
+      trimmed++
+      list({ at, from: b })
     })
   }
-  base.experience.forEach((e, i) => compare(e.bullets, tailored.experience[i]?.bullets ?? []))
-  base.projects?.forEach((p, i) => compare(p.bullets, tailored.projects?.[i]?.bullets ?? []))
+  base.experience.forEach((e, i) => compare([e.title, e.company].filter(Boolean).join(', '), e.bullets, tailored.experience[i]?.bullets ?? []))
+  base.projects?.forEach((p, i) => compare(p.name ?? '', p.bullets, tailored.projects?.[i]?.bullets ?? []))
   const was = base.summary?.trim()
   const now = tailored.summary?.trim()
   const summary = !now || now === was ? undefined : was ? 'rewritten' as const : 'added' as const
-  return { reworded, pairs, movedUp, unchanged, trimmed, summary }
+  const headline = tailored.headline?.trim() && tailored.headline.trim() !== base.headline?.trim() ? tailored.headline.trim() : undefined
+  return { reworded, movedUp, unchanged, trimmed, bullets, summary, headline, skills: skillChanges(base.skills, tailored.skills) }
+}
+
+const skillItems = (s = '') => splitSkills((skillGroups(s).length ? skillGroups(s).map((g) => g.items).join(', ') : s).replace(/[;\n]+/g, ','))
+
+function skillChanges(before?: string, after?: string) {
+  const was = skillItems(before)
+  const now = skillItems(after)
+  const has = (list: string[], k: string) => list.some((x) => x.toLowerCase() === k.toLowerCase())
+  const added = now.filter((k) => !has(was, k))
+  const removed = was.filter((k) => !has(now, k))
+  const order = (a: string[], b: string[]) => a.filter((k) => has(b, k)).map((k) => k.toLowerCase()).join('\n')
+  const reordered = order(was, now) !== order(now, was)
+  return added.length || removed.length || reordered ? { added, removed, reordered } : undefined
 }
 
 const wordSet = (s: string) => new Set(s.toLowerCase().match(/[a-z0-9]+/g) ?? [])
