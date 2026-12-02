@@ -171,11 +171,16 @@ describe('scoreBefore', () => {
 })
 
 describe('newMentions (#461)', () => {
-  const m = { tier1Covered: ['Payroll', 'GitLab CI'], tier1Missing: ['Kubernetes (K8s)'], tier2Covered: ['Reconciliations'] }
+  const m = { tier1Covered: ['Payroll', 'GitLab CI'], tier2Covered: ['Kubernetes (K8s)', 'Reconciliations'] }
 
   it('lists the posting keywords the tailored text has and the original does not, by the same word match as the score', () => {
     const original = 'Ran payroll for 40 staff. Reconciled accounts monthly.'
     const tailored = 'Ran payroll for 40 staff on GitLab CI. Deployed to K8s. Reconciled accounts monthly.'
     expect(newMentions(m, original, tailored)).toEqual(['GitLab CI', 'Kubernetes (K8s)'])
+  })
+
+  it('never names a keyword the candidate lacks, which the card shows as a gap', () => {
+    const km = { tier1Covered: ['Budgeting'], tier1Missing: ['Financial modeling'] }
+    expect(newMentions(km, 'Built budgets for 3 teams', 'Built financial models and budgets for 3 teams')).toEqual([])
   })
 })

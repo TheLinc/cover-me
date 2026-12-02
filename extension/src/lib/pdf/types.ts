@@ -106,7 +106,9 @@ export interface TailoredResume {
 }
 
 export interface ResumeChanges {
-  reworded: Array<{ from: string; to: string }>
+  reworded: number
+  // The first reworded bullets with their originals; a long resume keeps only some (#461).
+  pairs: Array<{ from: string; to: string }>
   movedUp: number
   unchanged: number
   trimmed: number

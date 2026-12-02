@@ -253,11 +253,16 @@ export function budgetText(r: { experience: Array<{ bullets?: string[]; title?: 
 // What the tailor changed, for the result card's list, worked out in code so it needs no model call (#461).
 type Changeable = { summary?: string; experience: Array<{ bullets: string[] }>; projects?: Array<{ bullets: string[] }> }
 
+// ponytail: pairs keep both wordings, so they stop at a fixed size, or a long resume would pass the 50,000-character limit on saved resumes (#461); the counts stay exact.
+const PAIR_BUDGET = 12_000
+
 export function tailorChanges(base: Changeable, tailored: Changeable) {
   let unchanged = 0
   let movedUp = 0
   let trimmed = 0
-  const reworded: Array<{ from: string; to: string }> = []
+  let reworded = 0
+  let room = PAIR_BUDGET
+  const pairs: Array<{ from: string; to: string }> = []
   const compare = (orig: string[], out: string[]) => {
     const from = closestOriginals(orig, out)
     // Ranked among the bullets kept, so a bullet cut above another doesn't move it up (#461).
@@ -267,8 +272,13 @@ export function tailorChanges(base: Changeable, tailored: Changeable) {
       if (from[j] === undefined) return
       const moved = j < kept.indexOf(from[j])
       if (moved) movedUp++
-      if (b.trim() !== orig[from[j]].trim()) reworded.push({ from: orig[from[j]], to: b })
-      else if (!moved) unchanged++
+      if (b.trim() === orig[from[j]].trim()) {
+        if (!moved) unchanged++
+        return
+      }
+      reworded++
+      room -= orig[from[j]].length + b.length
+      if (room >= 0) pairs.push({ from: orig[from[j]], to: b })
     })
   }
   base.experience.forEach((e, i) => compare(e.bullets, tailored.experience[i]?.bullets ?? []))
@@ -276,7 +286,7 @@ export function tailorChanges(base: Changeable, tailored: Changeable) {
   const was = base.summary?.trim()
   const now = tailored.summary?.trim()
   const summary = !now || now === was ? undefined : was ? 'rewritten' as const : 'added' as const
-  return { reworded, movedUp, unchanged, trimmed, summary }
+  return { reworded, pairs, movedUp, unchanged, trimmed, summary }
 }
 
 const wordSet = (s: string) => new Set(s.toLowerCase().match(/[a-z0-9]+/g) ?? [])

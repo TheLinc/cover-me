@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { changeLines } from './WhatChanged'
 
-const none = { reworded: [], movedUp: 0, unchanged: 0, trimmed: 0, mentions: [] }
-const pair = { from: 'a', to: 'b' }
+const none = { reworded: 0, pairs: [], movedUp: 0, unchanged: 0, trimmed: 0, mentions: [] }
 
 describe('changeLines (#461)', () => {
   it('reads like the ticket asks: counts, keywords, summary', () => {
-    expect(changeLines({ ...none, reworded: Array(6).fill(pair), movedUp: 2, unchanged: 3, summary: 'rewritten', mentions: ['Kubernetes', 'GitLab CI'] })).toEqual([
+    expect(changeLines({ ...none, reworded: 6, movedUp: 2, unchanged: 3, summary: 'rewritten', mentions: ['Kubernetes', 'GitLab CI'] })).toEqual([
       '6 bullets reworded, 2 moved up, 3 unchanged',
       'Now mentions: Kubernetes, GitLab CI',
       'Summary rewritten for this job',
@@ -14,7 +13,7 @@ describe('changeLines (#461)', () => {
   })
 
   it('leaves out what is zero, and says one bullet in the singular', () => {
-    expect(changeLines({ ...none, reworded: [pair], trimmed: 2, summary: 'added' })).toEqual([
+    expect(changeLines({ ...none, reworded: 1, trimmed: 2, summary: 'added' })).toEqual([
       '1 bullet reworded, 2 left out',
       'Summary added for this job',
     ])

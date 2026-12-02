@@ -65,9 +65,9 @@ describe('tailor', () => {
     // The upload already names TypeScript, Postgres and React, so tailoring
     // gained nothing by word match (#228). The gap list naming Kafka doesn't count.
     expect(resume.atsScoreBefore).toBe(77)
-    // What the result card lists (#461).
     expect(resume.changes).toEqual({
-      reworded: [
+      reworded: 3,
+      pairs: [
         { from: 'Built billing export pipeline', to: MOCK_REWRITTEN_BULLET },
         { from: 'Maintained customer dashboard', to: 'Owned Postgres-backed customer dashboard services' },
         { from: 'Fixed bugs in the web app', to: 'Fixed production bugs across the React web app' },
@@ -129,7 +129,7 @@ describe('tailor', () => {
     })
 
     it('a change list sent back with the previous resume never reaches the prompt (#461)', async () => {
-      const changes = { reworded: [{ from: 'Ran Zookeeper', to: 'Ran it' }], movedUp: 0, unchanged: 0, trimmed: 0, mentions: ['Zookeeper'] }
+      const changes = { reworded: 1, pairs: [{ from: 'Ran Zookeeper', to: 'Ran it' }], movedUp: 0, unchanged: 0, trimmed: 0, mentions: ['Zookeeper'] }
       const resume = await regenerate({ ...previous, editedAt: '2026-11-09T00:00:00Z', changes })
       expect(await revisionPrompt()).not.toContain('Zookeeper')
       expect(resume.changes.mentions).not.toContain('Zookeeper')

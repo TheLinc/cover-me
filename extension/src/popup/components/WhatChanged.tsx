@@ -4,7 +4,7 @@ import { ChevronIcon } from './icons'
 const MAX_MENTIONS = 5
 
 export function changeLines(c: ResumeChanges): string[] {
-  const n = c.reworded.length
+  const n = c.reworded
   const counts = [
     n && `${n} bullet${n === 1 ? '' : 's'} reworded`,
     c.movedUp && `${c.movedUp} moved up`,
@@ -30,20 +30,21 @@ export default function WhatChanged({ changes, edited }: { changes?: ResumeChang
       <ul className="what-changed-lines">
         {lines.map((line) => <li key={line}>{line}</li>)}
       </ul>
-      {changes.reworded.length > 0 && (
+      {changes.pairs.length > 0 && (
         <details className="tailor-details">
           <summary className="tailor-summary">
             See reworded bullets
             <ChevronIcon />
           </summary>
           <ol className="what-changed-pairs">
-            {changes.reworded.map(({ from, to }, i) => (
+            {changes.pairs.map(({ from, to }, i) => (
               <li key={i}>
                 <p className="what-changed-to">{to}</p>
                 <p className="what-changed-from">Was: {from}</p>
               </li>
             ))}
           </ol>
+          {changes.reworded > changes.pairs.length && <p className="what-changed-from">{changes.reworded - changes.pairs.length} more not shown</p>}
         </details>
       )}
     </div>
