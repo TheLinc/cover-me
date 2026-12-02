@@ -235,7 +235,7 @@ export default function Page() {
               <ol>
                 <li>Open the tailoring options and turn on &ldquo;Cut what doesn&rsquo;t fit this job&rdquo;. It&rsquo;s off by default, and with it off, tailoring keeps every bullet and every skill.</li>
                 <li>Click Tailor Resume to Job.</li>
-                <li>Check the missing keywords. If one names something you&rsquo;ve really done, click &ldquo;Have experience with any of these? Add it&rdquo;, describe it and tailor again. Then add it to your master resume too.</li>
+                <li>Check the missing keywords. If one names something you&rsquo;ve really done, click &ldquo;Missing something? Add it&rdquo;, describe it and tailor again. Then add it to your master resume too.</li>
               </ol>
               <p>
                 With the option on, a long master resume, meaning more than 36 bullets across your jobs, or a role with more than 12, is cut hardest in the oldest roles. Cover Me keeps at most 6 bullets for your latest role, 4 for each of the next two and 3 for older roles, plus 3 for each project. It ranks the bullets against the posting, keeps up to two bullets with measured results in each role, and cuts the skills list to about 15 to 18. A shorter resume loses less: a role with 8 or more bullets keeps up to 7.
