@@ -463,17 +463,17 @@ describe('letterLength', () => {
   const short = (letter: string, resumeText?: string) =>
     lintLetter(letter, { resumeText }).violations.some((v) => v.includes('too short'))
 
-  test('both resumes share the floor; a full resume aims longer', () => {
-    expect(letterLength(thin).min).toBe(130)
-    expect(letterLength(full).min).toBe(130)
-    expect(letterLength(undefined).min).toBe(130)
-    expect(letterLength(full).aim).not.toBe(letterLength(thin).aim)
+  test('the floor is the bottom of the aim, higher for a full resume (#453)', () => {
+    expect(letterLength(thin).min).toBe(150)
+    expect(letterLength(undefined).min).toBe(150)
+    expect(letterLength(full).min).toBe(220)
   })
 
-  test('flags a body under 130 words', () => {
-    expect(short(body(120), thin)).toBe(true)
-    expect(short(body(120), full)).toBe(true)
-    expect(short(body(140))).toBe(false)
+  test('flags a full-resume body under 220 words, a thin one under 150', () => {
+    expect(short(body(180), full)).toBe(true)
+    expect(short(body(230), full)).toBe(false)
+    expect(short(body(140), thin)).toBe(true)
+    expect(short(body(160))).toBe(false)
   })
 
   test('the short message names the resume-sized aim', () => {

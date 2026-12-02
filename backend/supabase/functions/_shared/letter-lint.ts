@@ -185,12 +185,13 @@ const NOTE_TO_USER = [
 
 // A full resume's letter runs 220–320 words, where the persuasion probe's
 // better letters landed; a thin resume runs out of true facts sooner (#453).
-// Below 130 words a letter drops evidence the posting asked for (#206).
+// The floor is the bottom of the aim: with a floor of 130, full-resume letters
+// settled at a median of 179 words and read thin in the blind read (#453).
 // ponytail: resume word count is the richness signal; count detailed bullets
 // instead if real resumes land on the wrong side of 250.
 export function letterLength(resumeText?: string): { min: number; aim: string; full: boolean } {
   const full = !!resumeText && countWords(resumeText) >= 250
-  return full ? { min: 130, aim: '220–320', full } : { min: 130, aim: '150–220', full }
+  return full ? { min: 220, aim: '220–320', full } : { min: 150, aim: '150–220', full }
 }
 
 function countWords(text: string): number {
@@ -283,7 +284,7 @@ export function lintLetter(
 
   const length = letterLength(opts.resumeText)
   if (wordCount < length.min) {
-    violations.push(`Letter body is ${wordCount} words — too short; expand to about ${length.aim} words. Add the resume facts that answer the posting's main requirements and aren't in the letter yet: a degree, license, or certification the posting asks for, the scope of the current job, or a duty the posting names, each told as what the applicant does or did. Never add a scene-setting sentence, restate a fact, list unrelated resume items, or guess what the resume does not say (an employer's industry or location, a new claim about the applicant).`)
+    violations.push(`Letter body is ${wordCount} words — too short; expand to about ${length.aim} words. Spend the added words on the bridge and the story: what the employer's work has in common with the applicant's, and in the story what they faced, what they did and what came of it, from the resume's own facts. Never add a scene-setting sentence, restate a fact, string on more resume items, or guess what the resume does not say (an employer's industry or location, a new claim about the applicant).`)
   } else if (wordCount > 320) {
     violations.push(`Letter body is ${wordCount} words — too long; tighten to about ${length.aim} words.`)
   }

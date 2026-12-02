@@ -12,7 +12,7 @@ Junior Developer, Globex, June 2019 – February 2021
 
 const CLEAN = `Dear Hiring Manager,
 
-At Initech I rebuilt the billing export in TypeScript, and the nightly run dropped from 40 minutes to 6. I'm applying for the Backend Engineer role at Acme Payments.
+At Initech I rebuilt the billing export in TypeScript, and the nightly run dropped from 40 minutes to 6. Before that, the export held up the reports every morning, and the change meant people could start their day with current figures. I'm applying for the Backend Engineer role at Acme Payments.
 
 Billing work is most of my week now. I review pull requests for a team of four engineers, and most of what we ship touches the export or the tables it reads. Before Initech, I spent almost two years at Globex writing SQL reports for the finance team, so I know the reporting side of billing as well as the pipeline that feeds it.
 
