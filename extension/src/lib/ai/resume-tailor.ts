@@ -250,7 +250,6 @@ export function budgetText(r: { experience: Array<{ bullets?: string[]; title?: 
   ].join('\n')
 }
 
-// What the tailor changed, for the result card's list, worked out in code so it needs no model call (#461).
 type Changeable = { summary?: string; experience: Array<{ bullets: string[] }>; projects?: Array<{ bullets: string[] }> }
 
 // ponytail: pairs keep both wordings, so they stop at a fixed size, or a long resume would pass the 50,000-character limit on saved resumes (#461); the counts stay exact.
