@@ -153,6 +153,7 @@ describe('extensionSignIn', () => {
     return {
       verified,
       getUser: async () => ({ data: { user: current } }),
+      getSession: async () => ({ data: { session: null } }),
       verifyOtp: async (params: unknown) => {
         verified.push(params)
         return { error: verifyError }
@@ -191,5 +192,12 @@ describe('extensionSignIn', () => {
   it('sends the visitor to sign in when the website cannot reach Supabase', async () => {
     const offline = { ...auth(null), getUser: async () => { throw new TypeError('Failed to fetch') } }
     expect(await extensionSignIn(offline, '#token_hash=abc123', '/dashboard')).toBe('/auth?next=%2Fdashboard')
+  })
+
+  it('leaves a stored website session alone when Supabase cannot confirm it', async () => {
+    const stored = { id: 'user-b', email: 'b@example.test' }
+    const a = { ...auth(null), getSession: async () => ({ data: { session: { user: stored } } }) }
+    expect(await extensionSignIn(a, '#token_hash=abc123', '/dashboard')).toBe('/dashboard')
+    expect(a.verified).toEqual([])
   })
 })

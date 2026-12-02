@@ -77,7 +77,7 @@ export async function linkDecision(auth: LinkAuth, tokens: LinkTokens, sessionSt
   }
 }
 
-type HandoffAuth = Pick<LinkAuth, 'getUser'> & {
+type HandoffAuth = Pick<LinkAuth, 'getUser' | 'getSession'> & {
   verifyOtp(params: { token_hash: string; type: 'magiclink' }): Promise<{ error: unknown }>
 }
 
@@ -85,7 +85,8 @@ export async function extensionSignIn(auth: HandoffAuth, hash: string, next: str
   const back = safeNext(next) ?? '/dashboard'
   const token_hash = new URLSearchParams(hash.replace(/^#/, '')).get('token_hash')
   try {
-    if (!token_hash || (await auth.getUser()).data.user) return back
+    // getUser clears the stored session only when Supabase says it's gone, so one still stored is live (#355).
+    if (!token_hash || (await auth.getUser()).data.user || (await auth.getSession()).data.session) return back
     const { error } = await auth.verifyOtp({ token_hash, type: 'magiclink' })
     if (!error) return back
   } catch {}

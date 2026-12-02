@@ -766,8 +766,7 @@ function parseSession(data: Record<string, unknown>): AuthSession {
   }
 }
 
-// Signs the website in as well, with a one-time token rather than this session (#463).
-// Signed out, offline, or refused by the backend, it's the plain link.
+// A one-time token, not this session: sharing one refresh token would sign one side out when the other refreshes (#463).
 export async function websiteUrl(path: string): Promise<string> {
   const plain = `${WEB_URL}${path}`
   try {
