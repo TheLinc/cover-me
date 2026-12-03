@@ -585,6 +585,9 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 
 .letter-box::-webkit-scrollbar { width: 3px; }
 .letter-box::-webkit-scrollbar-thumb { background: var(--border); }
+.letter-gap-notice { display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 1.55; color: var(--text-2); }
+.letter-gap-notice p { margin: 0; }
+.letter-gap-notice .upload-link { margin: 0; }
 
 .letter-text {
   font-family: inherit;
@@ -1530,6 +1533,8 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
   padding: 0;
   transition: color 0.14s;
   text-align: left;
+  max-width: 100%;
+  white-space: nowrap;
 }
 .regen-toggle:hover { color: var(--text-2); }
 .regen-toggle[aria-expanded="true"] .chevron { transform: rotate(180deg); }

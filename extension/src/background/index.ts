@@ -1,5 +1,6 @@
 import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
 import { generateCoverLetter } from '../lib/ai'
+import { letterGaps } from '../lib/ai/letter-gaps'
 import { parseResumeStructure } from '../lib/ai/resume-parse'
 import { tailorResume } from '../lib/ai/resume-tailor'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/config'
@@ -510,7 +511,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
         return failCover(id, job, startedAt, 'Sign in to your Cover Me account in Settings.')
       }
       const source = await currentSource()
-      const [letter, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged), checkedTier(session)])
+      const [{ letter, ...gaps }, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged), checkedTier(session)])
       const pro = tier === 'hosted_pro'
       const entry: CoverLetter = {
         id: crypto.randomUUID(),
@@ -526,7 +527,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
           .then(() => setEntryAccounts({ letters: { [entry.id]: session.user.id } }))
           .catch(() => {})
       }
-      await setCoverJob({ id, status: 'done', job, letter, createdAt: entry.createdAt, startedAt })
+      await setCoverJob({ id, status: 'done', job, letter, ...gaps, createdAt: entry.createdAt, startedAt })
       return { success: true, letter, job }
     }
 
@@ -548,7 +549,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
       source: resumeSource(resume),
     }
     await addToHistory(entry)
-    await setCoverJob({ id, status: 'done', job, letter, createdAt: entry.createdAt, startedAt })
+    await setCoverJob({ id, status: 'done', job, letter, ...letterGaps(resume.text, job, merged), createdAt: entry.createdAt, startedAt })
     return { success: true, letter, job }
   } catch (err) {
     if (err instanceof RateLimitError) {
