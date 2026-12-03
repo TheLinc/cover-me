@@ -1,0 +1,53 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import { fetchUntilQuiet } from './fetch-until-quiet'
+
+afterEach(() => { vi.unstubAllGlobals() })
+
+function stalledFetch(): void {
+  vi.stubGlobal('fetch', (_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+    init.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+  }))
+}
+
+function tricklingFetch(gaps: number[], end: boolean): void {
+  vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+    const body = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        init.signal?.addEventListener('abort', () => controller.error(init.signal?.reason))
+        for (const gap of gaps) {
+          await new Promise((r) => setTimeout(r, gap))
+          controller.enqueue(new TextEncoder().encode(' '))
+        }
+        if (end) {
+          controller.enqueue(new TextEncoder().encode('{"ok":true}'))
+          controller.close()
+        }
+      },
+    })
+    return new Response(body, { status: 200 })
+  })
+}
+
+test('a call with no answer fails once it has been quiet for the limit', async () => {
+  stalledFetch()
+  await expect(fetchUntilQuiet('https://x', {}, 50)).rejects.toThrow(/stopped responding/)
+})
+
+test('a body that keeps arriving runs past the limit', async () => {
+  tricklingFetch([30, 30, 30, 30], true)
+  const res = await fetchUntilQuiet('https://x', {}, 60)
+  expect(await res.json()).toEqual({ ok: true })
+})
+
+test('a body that stops arriving fails once it has been quiet for the limit', async () => {
+  tricklingFetch([10], false)
+  const res = await fetchUntilQuiet('https://x', {}, 50)
+  await expect(res.text()).rejects.toThrow(/stopped responding/)
+})
+
+test('the status and headers come through', async () => {
+  vi.stubGlobal('fetch', async () => new Response('{}', { status: 429, headers: { 'content-type': 'application/x-ndjson' } }))
+  const res = await fetchUntilQuiet('https://x', {}, 50)
+  expect(res.status).toBe(429)
+  expect(res.headers.get('content-type')).toBe('application/x-ndjson')
+})
