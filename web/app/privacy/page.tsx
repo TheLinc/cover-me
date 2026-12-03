@@ -543,7 +543,7 @@ export default function PrivacyPage() {
               <code className="text-brand-light font-mono text-[12px]">content.js</code>) into the
               active tab. If that fails, it injects a smaller self-contained scraper function from
               the same bundle. No code is fetched from any remote source. Both read only DOM text,
-              JSON-LD structured data and, on Rippling, the employer&apos;s name from the page&apos;s data to extract job title, company name, and description. From
+              JSON-LD structured data and, on Rippling, the employer&apos;s name from the page&apos;s data to extract job title, company name, and description, and on LinkedIn the company&apos;s &quot;About the company&quot; section. From
               version 1.3.0, once you agree, the reader also returns the page&apos;s address and a copy of the page with
               scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name), form fields, images and link query
               strings removed, which our server reads with

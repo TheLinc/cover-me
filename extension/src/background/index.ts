@@ -1,6 +1,7 @@
 import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, tailorViaBackend } from '../lib/auth'
 import { generateCoverLetter } from '../lib/ai'
 import { recentLines } from '../lib/ai/letter'
+import { ownedBy } from '../lib/history'
 import { parseResumeStructure } from '../lib/ai/resume-parse'
 import { tailorResume } from '../lib/ai/resume-tailor'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/config'
@@ -473,7 +474,8 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
 
     const candidateContext = (await getCandidateContext()).trim()
     const merged = [candidateContext, supplemental?.trim()].filter(Boolean).join('\n\n') || undefined
-    const recent = recentLines((await getHistory()).slice(0, 5).map((e) => e.letter))
+    const userId = (await getSession())?.user?.id
+    const recent = recentLines((await getHistory()).filter(ownedBy(userId)).slice(0, 5).map((e) => e.letter))
 
     await debugGroup('Cover letter — scraped job', {
       mode: resolveMode(settings),
