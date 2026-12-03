@@ -9,10 +9,7 @@ export async function fetchUntilQuiet(url: string, init: RequestInit, ms: number
   }
   quiet()
   const res = await fetch(url, { ...init, signal: controller.signal })
-  if (!res.body) {
-    clearTimeout(timer)
-    return res
-  }
+  if (!res.body) { clearTimeout(timer); return res }
   quiet()
   const body = res.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, out) {
