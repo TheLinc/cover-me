@@ -1269,7 +1269,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                     />
                     {/* Not for "Your design": its Word file takes only some edits, and the user can edit it in Word. (#118) */}
                     {tailoredEntryId && !tailoredResume.sourceHash && (
-                      <button className="btn btn-secondary btn-compact" onClick={() => { void openResumeEditor(tailoredEntryId); void recordUse('resume', 'edit') }}>
+                      <button className="btn btn-secondary btn-compact" onClick={() => void openResumeEditor(tailoredEntryId)}>
                         <EditIcon />
                         Edit
                       </button>

@@ -136,6 +136,8 @@ export default function Editor() {
       setTemplate(o.scored.template)
       setAccent(o.scored.accent)
       document.title = `Edit resume · ${o.jobTitle || 'Cover Me'}`
+      // Counted here, not on the Edit button: opening this tab closes the popup before its request starts (#462).
+      void recordUse('resume', 'edit')
       // Ready for a save as the tab closes, which can't wait for a refresh. (#118)
       void proSession().then((s) => { session.current = s }).catch(() => {})
     }).catch(() => setOpened('error'))

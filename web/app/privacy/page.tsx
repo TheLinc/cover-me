@@ -357,7 +357,7 @@ export default function PrivacyPage() {
                 the page or from your saved jobs, and whether it was a change you asked for, and reaching the answer allowance sends one
                 (answer_limit_hit) with which limit you reached. Writing a cover letter sends one (letter_generated) with
                 whether you added notes of your own, and copying, downloading or editing a cover letter or tailored
-                resume sends one (output_used) with which of the two it was and what you did: copy, PDF, Word or edit. Apart from your account ID and the time, a count holds only yes-or-no answers and choices from a fixed list. It
+                resume in the extension sends one (output_used) with which of the two it was and what you did: copy, PDF, Word or edit. Apart from your account ID and the time, a count holds only yes-or-no answers and choices from a fixed list. It
                 never includes your resume, letters, the context you add, job or company details, file names
                 or posting addresses. There are no usage counts in BYOK mode. To stop them for your account,
                 email{' '}
