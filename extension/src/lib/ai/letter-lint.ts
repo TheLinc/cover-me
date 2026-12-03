@@ -402,8 +402,9 @@ export function lintLetter(
   }
 
   if (opts.heldText !== undefined) {
-    const held = opts.heldText.toLowerCase()
-    const missing = [...new Set(body.match(CREDENTIAL_RE) ?? [])].filter((c) => !held.includes(c.toLowerCase()))
+    // Matched whole, so "principals" doesn't hold PALS or "Series 63" hold Series 6 (#453).
+    const held = new Set((opts.heldText.match(new RegExp(CREDENTIAL_RE.source, 'gi')) ?? []).map((c) => c.toLowerCase()))
+    const missing = [...new Set(body.match(CREDENTIAL_RE) ?? [])].filter((c) => !held.has(c.toLowerCase()))
     if (missing.length) violations.push(`Names a credential the applicant doesn't hold (${missing.map((c) => `"${c}"`).join(', ')}) — leave it out, even as the employer's requirement.`)
   }
 

@@ -142,8 +142,9 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
     const lack = hits.filter((s) => lacks(s, t)).length
     const learn = hits.filter((s) => !lacks(s, t) && LEARN_RE.test(s) && !CLAIM_RE.test(s)).length
     // A sentence about the employer alone, with no "I" or "my", claims nothing for the applicant;
-    // the employer may go by its first word ("Westlake" for Westlake ISD) (#453).
-    const employerOnly = (s: string) => !/\b(?:I|I['’]\w+|my|me)\b/.test(s) && ([c.job.company, c.job.company.split(/\s+/)[0]].some((n) => containsTerm(s, n)) || /\byour?\b/i.test(s))
+    // the employer may go by its first word ("Westlake" for Westlake ISD). "Your" alone doesn't make
+    // it the employer's: "critical care is what you would get" claims it (#453).
+    const employerOnly = (s: string) => !/\b(?:I|I['’]\w+|my|me)\b/i.test(s) && [c.job.company, c.job.company.split(/\s+/)[0]].some((n) => containsTerm(s, n))
     // A claim counts only in the clause that names the term, so "I ran onboarding, and your grievance
     // steps interest me" passes; "my X" is a claim wherever it sits (#453).
     const clause = (s: string) => s.split(/,\s+(?:and|but)\s+|;\s*/).filter((p) => containsTerm(p, t)).join(' ') || s

@@ -32,15 +32,20 @@ export type LetterStep = 'write' | 'check' | 'fix'
 
 export const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
 
+// Hosted stops a function at 150 s of wall clock, after the generation is charged; past
+// this point the draft goes out unfixed so the fix call can't run into that limit (#453).
+const FIX_CUTOFF_MS = 90_000
+
 export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[], step: LetterStep) => Promise<string>): Promise<string> {
+  const started = Date.now()
   const context = contextBlocks(input)
   const draft = stripMarkdown(await send(writeBlocks(input), 'write'))
   if (!draft) return ''
 
   // A failed check keeps the draft: the lint still runs (#453).
-  const checked = parseCheck(await send([...context, { type: 'text', text: checkInstructions(draft) }], 'check').catch(() => ''))
+  const checked = parseCheck(await send([...context, { type: 'text', text: checkInstructions(draft) }], 'check').catch((e) => { console.warn('Letter check failed:', e instanceof Error ? e.message : String(e)); return '' }))
   // The check read the posting, so a quote the draft doesn't hold is no finding (#453).
-  const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
+  const flat = (s: string) => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim()
   const findings = { ...checked, unsupported: checked.unsupported.filter((u) => flat(draft).includes(flat(u.quote))) }
   const lintOf = (letter: string) => lintLetter(letter, {
     companyName: input.job.company,
@@ -50,8 +55,9 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   }).violations
   const lint = lintOf(draft)
   if (!findings.unsupported.length && !findings.missing.length && !lint.length) return draft
+  if (Date.now() - started > FIX_CUTOFF_MS) return draft
 
-  const fixed = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(input, draft, findings, lint) }], 'fix').catch(() => ''))
+  const fixed = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(input, draft, findings, lint) }], 'fix').catch((e) => { console.warn('Letter fix failed:', e instanceof Error ? e.message : String(e)); return '' }))
   if (!fixed) return draft
   // The fix sees the check's reply, so it can come back with a note to the user
   // or a broken letter; a claim fix may cost style, never those (#453).

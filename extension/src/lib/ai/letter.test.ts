@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { lintLetter } from './letter-lint'
 import { recentLines, writeLetter, yearsOfWork, type LetterStep, type TextBlock } from './letter'
 
@@ -42,6 +42,15 @@ describe('writeLetter', () => {
     const { send, calls } = fakeSend({ write: CLEAN, check: NO_FINDINGS })
     await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(CLEAN)
     expect(calls.map((c) => c.step)).toEqual(['write', 'check'])
+  })
+
+  test('sends the draft unfixed once write and check have taken past the cutoff', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(100_000)
+    const flagged = JSON.stringify({ unsupported: [{ quote: 'Billing work is most of my week now.', problem: 'not in the resume', rating: 'misleading' }], missing: [] })
+    const { send, calls } = fakeSend({ write: CLEAN, check: flagged, fix: 'Dear Hiring Manager,\n\nFixed.' })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(CLEAN)
+    expect(calls.map((c) => c.step)).toEqual(['write', 'check'])
+    now.mockRestore()
   })
 
   test('every step shares the resume and posting blocks, cached, with per-letter values only after them', async () => {

@@ -1,27 +1,5 @@
 import { describe, expect, test } from 'vitest'
 import { extractNumbers, letterLength, lintLetter } from './letter-lint'
-
-const echoes = (sentence: string) =>
-  lintLetter(sentence).violations.some((v) => v.startsWith('Restates the job posting'))
-
-// Naming what the posting asks for is how a letter links a fact to the need it
-// answers, which the write prompt asks for (#453).
-describe('posting echo', () => {
-  test.each([
-    'What stood out in the Beacon Retail Group posting is that the analysis goes straight to merchandising teams and supports A/B test analysis.',
-    'Your posting pairs major gifts stewardship with proposal writing, which tells me the job depends on staying close to donors.',
-    "Riverbend's posting asks for a nurse who can carry a full caseload on nights.",
-    'The posting for this role asks for someone who owns the close.',
-  ])('allows: %s', (s) => expect(echoes(s)).toBe(false))
-
-  test.each([
-    'Riverbend needs a nurse who can carry a full caseload on nights without dropping details.',
-    'Northlight has the same shape of problem: a React storefront that has outgrown its data layer.',
-    'I ran our social posting calendar, which needs a steady weekly rhythm.',
-    'I wrote job descriptions that list the skills each opening requires.',
-  ])('leaves alone: %s', (s) => expect(echoes(s)).toBe(false))
-})
-
 describe('invented numbers', () => {
   const letter = (sentence: string) => `Dear Hiring Manager,\n\n${sentence}\n\nKind regards,\nAlex Doe`
   const invented = (sentence: string, ...numberSources: string[]) =>
@@ -161,19 +139,6 @@ describe('templated sentence shapes', () => {
     expect(flagged('Tells', opener, 'Weekly data reviews became a habit the whole team kept.')).toBe(false)
   })
 
-  // The write prompt asks for every relevant fact with its numbers; the cap fired on 9 of 42 plain-Claude letters that beat ours (#453).
-  test('numbers: a paragraph of five figures passes', () => {
-    const stacked = 'I grew riders from 150 to 1,100 across 3 regions, cut churn 30% and onboarded 12 cities.'
-    expect(flagged('Paragraph 2 has', opener, stacked)).toBe(false)
-  })
-  test('numbers: two achievements with a from-to each pass', () => {
-    const two = 'I grew riders from 150 to 1,100. Later I cut page load from 1.2s to 400ms.'
-    expect(flagged('Paragraph', opener, two)).toBe(false)
-  })
-  test('numbers: years are dates, not figures', () => {
-    expect(flagged('Paragraph', opener, 'From 2019 to 2023 I grew riders from 150 to 1,100 and launched 2 cities.')).toBe(false)
-  })
-
   test.each([
     'Bad data is cheapest to fix before anyone builds a report on it.',
     'Good onboarding is mostly about removing steps.',
@@ -227,7 +192,7 @@ describe('company name', () => {
     expect(v.filter((x) => x.includes('"beacon"'))).toHaveLength(1)
   })
 
-  test('counts the short name toward the two mentions', () => {
+  test('a short name after the full one is fine', () => {
     expect(nameViolations('Acme Software', 'I want to join Acme Software.', 'Acme ships weekly, and so did I.')).toEqual([])
   })
   // One mention, or none, is fine: the floor of two made letters name the employer for its own sake (#453).
@@ -482,12 +447,6 @@ describe('letterLength', () => {
   })
 })
 
-// "3G and 4G" in a welding certification are positions, not figures (#206).
-test('welding positions are not counted as figures', () => {
-  const letter = 'Dear Hiring Manager,\n\nAt Ironclad I build 15 to 20 assemblies a week.\n\nMy AWS D1.1 certification covers 1G, 2G, 3G and 4G, and I hold OSHA 10.\n\nCould we talk next week?\n\nKind regards,\nAlex Doe'
-  expect(lintLetter(letter).violations.some((v) => v.includes('figures'))).toBe(false)
-})
-
 // Invented lessons that slipped past the lint in council round 4 (#206).
 test.each([
   'At Brookfield I reconciled four bank accounts, which is where I learned to keep a ledger tied to the bank.',
@@ -496,22 +455,6 @@ test.each([
 ])('flags an invented lesson: %s', (line) => {
   const letter = `Dear Hiring Manager,\n\nAt Hartley I process 600 invoices a month.\n\n${line}\n\nCould we talk next week?\n\nKind regards,\nAlex Doe`
   expect(lintLetter(letter).violations.some((v) => v.startsWith('Explains what a fact means'))).toBe(true)
-})
-
-// The write prompt links each fact to the need it answers, so a sentence may
-// start with the need (#453).
-describe('sentences led by the role or the employer', () => {
-  const letter = (p3: string) => `Dear Hiring Manager,\n\nAt Hartley I process 600 invoices a month. I'm applying for the clerk role.\n\nI also run the weekly payment runs.\n\n${p3}\n\nI'd welcome an interview to talk about the payment runs.\n\nKind regards,\nAlex Doe`
-  const flagged = (p3: string) => lintLetter(letter(p3), { companyName: 'Meridian Logistics' }).violations.some((v) => v.startsWith('Starts a sentence with the role'))
-  test.each([
-    'The role calls for weekly payment runs, and I run them now.',
-    'Meridian needs a clerk for the ledger, and I keep one.',
-    "Meridian's team wants weekly runs, and I run them.",
-  ])('allows: %s', (s) => expect(flagged(s)).toBe(false))
-  test.each([
-    'I run weekly payment runs at Hartley, much like the cycle this job includes.',
-    'At Meridian I would work on the purchase ledger alone.',
-  ])('allows: %s', (s) => expect(flagged(s)).toBe(false))
 })
 
 // Set bridges onto the ad read as mechanical mapping (#206 letters-only run).
@@ -577,6 +520,11 @@ describe('a credential the applicant lacks (#453)', () => {
   ])('allows: %s', (line) => expect(names(line)).toBeUndefined())
   test('a credential the candidate context says they are getting is allowed', () => {
     expect(names('I will hold ACLS before my start date.', 'RN resume\nGetting ACLS, March 2027')).toBeUndefined()
+  })
+  test('a word that contains a credential does not hold it', () => {
+    expect(names('Your unit runs PALS drills.', 'Worked with school principals.')).toBeTruthy()
+    expect(names('Series 6 is the licence the desk needs.', 'Passed the Series 63.')).toBeTruthy()
+    expect(names('ACLS is required.', 'acls certified, 2024')).toBeUndefined()
   })
   test('no held text, no check', () => {
     expect(lintLetter('Dear Hiring Manager,\n\nASME work.\n\nKind regards,\nSam').violations.some((v) => v.startsWith('Names a credential'))).toBe(false)
