@@ -8,8 +8,7 @@ export const WELCOME_PATH = 'src/welcome/index.html'
 
 export async function handleInstalled(details: { reason: string; previousVersion?: string }): Promise<void> {
   await clearSavedLogin()
-  // The policy promises users who agreed to the old one a notice of the usage counts this build adds;
-  // the popup shows it in Hosted mode only (#462).
+  // The policy promises users who agreed to the old one a notice of the usage counts this build adds (#462).
   if (details.reason === 'install' || details.reason === 'update') await settlePrivacyNews(details.reason)
   if (details.reason === 'update') await clearPendingUpdate()
   if (details.reason === 'install') {

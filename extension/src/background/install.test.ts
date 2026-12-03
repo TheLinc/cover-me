@@ -56,7 +56,7 @@ describe('handleInstalled', () => {
     await handleInstalled({ reason: 'chrome_update', previousVersion: '1.2.0' })
     expect(long.storage.local.set).not.toHaveBeenCalledWith(expect.objectContaining({ resume: expect.anything() }))
   })
-  test('a hosted user updating from an older build gets the privacy notice once (#462)', async () => {
+  test('an update from an older build gets the privacy notice once (#462)', async () => {
     fakeChrome()
     await handleInstalled({ reason: 'update', previousVersion: '1.11.0' })
     expect(await isPrivacyNewsPending()).toBe(true)

@@ -1,18 +1,13 @@
 import { useEffect, useState } from 'react'
 import { WEB_URL } from '../../lib/config'
 import { isAnswersNewsSeen, markAnswersNewsSeen } from '../../lib/storage'
+import { focusPastNews } from './news'
 
 // Answers to application questions (#232), announced under the Generate page's
 // header until the user closes it. The link opens the homepage's demo of the
 // right-click flow; utm_source=extension is how site analytics sees these
 // visits (no click tracking here, as with What's new).
 const DEMO_URL = `${WEB_URL}/?utm_source=extension#answers`
-
-// A dismissed card's buttons unmount, so hand keyboard focus to the page's first control, not <body> (#242).
-export function focusPastNews() {
-  const controls = document.querySelectorAll<HTMLElement>('.page button, .page a[href], .page input')
-  Array.from(controls).find((el) => !el.closest('.news-card'))?.focus()
-}
 
 export default function AnswersNews() {
   const [show, setShow] = useState(false)

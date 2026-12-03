@@ -1,6 +1,6 @@
 import { WEB_URL } from '../../lib/config'
 import { markPrivacyNewsSeen } from '../../lib/storage'
-import { focusPastNews } from './AnswersNews'
+import { focusPastNews } from './news'
 
 const POLICY_URL = `${WEB_URL}/privacy?utm_source=extension#data-collected`
 
