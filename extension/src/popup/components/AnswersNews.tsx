@@ -8,6 +8,12 @@ import { isAnswersNewsSeen, markAnswersNewsSeen } from '../../lib/storage'
 // visits (no click tracking here, as with What's new).
 const DEMO_URL = `${WEB_URL}/?utm_source=extension#answers`
 
+// A dismissed card's buttons unmount, so hand keyboard focus to the page's first control, not <body> (#242).
+export function focusPastNews() {
+  const controls = document.querySelectorAll<HTMLElement>('.page button, .page a[href], .page input')
+  Array.from(controls).find((el) => !el.closest('.news-card'))?.focus()
+}
+
 export default function AnswersNews() {
   const [show, setShow] = useState(false)
 
@@ -20,20 +26,18 @@ export default function AnswersNews() {
   function dismiss() {
     setShow(false)
     void markAnswersNewsSeen()
-    // Its buttons unmount, so hand keyboard focus to the page's first control, not <body> (#242).
-    const controls = document.querySelectorAll<HTMLElement>('.page button, .page a[href], .page input')
-    Array.from(controls).find((el) => !el.closest('.answers-news'))?.focus()
+    focusPastNews()
   }
 
   return (
-    <section className="answers-news" aria-labelledby="answers-news-title">
+    <section className="news-card" aria-labelledby="answers-news-title">
       <span className="news-icon" aria-hidden="true">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
         </svg>
       </span>
-      <div className="answers-news-text">
-        <p id="answers-news-title" className="answers-news-title">New: answers to application questions</p>
+      <div className="news-card-text">
+        <p id="answers-news-title" className="news-card-title">New: answers to application questions</p>
         <p>
           Right-click a question's box and choose Cover Me's "write an answer".{' '}
           <a className="text-link" href={DEMO_URL} target="_blank" rel="noreferrer">See how</a>

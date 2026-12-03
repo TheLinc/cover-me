@@ -9,7 +9,7 @@ import { openResumeEditor, postingTitleInSummary, saveResumeEdit } from '../../l
 import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
 import { usingLine } from '../../lib/resume-file'
-import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
+import { getCandidateContext, getTailoredHistory, isPrivacyNewsPending, resolveMode, saveCandidateContext } from '../../lib/storage'
 import { tailorSummary } from '../../lib/tailor-options'
 import DownloadMenu from '../components/DownloadMenu'
 import GapChips from '../components/GapChips'
@@ -17,6 +17,7 @@ import { ChevronIcon, EditIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
 import PostingCard, { PostingMain } from '../components/PostingCard'
 import AnswersNews from '../components/AnswersNews'
+import PrivacyNews from '../components/PrivacyNews'
 import UpdateReady from '../components/UpdateReady'
 import PostingTitleTip from '../components/PostingTitleTip'
 import ProgressSteps from '../components/ProgressSteps'
@@ -261,6 +262,8 @@ export default function GeneratePage({ onNavigate }: Props) {
   const [hasApiKey, setHasApiKey] = useState<boolean | null>(null)
   const [hasSession, setHasSession] = useState<boolean | null>(null)
   const [appMode, setAppMode] = useState<'byok' | 'hosted'>('hosted')
+  const [privacyNews, setPrivacyNews] = useState(false)
+  useEffect(() => { void isPrivacyNewsPending().then(setPrivacyNews) }, [])
 
   const [contextExpanded, setContextExpanded] = useState(false)
   const [letterEditing, setLetterEditing] = useState(false)
@@ -862,7 +865,9 @@ export default function GeneratePage({ onNavigate }: Props) {
       </header>
 
       {/* After setup, so a new user's first screen stays the checklist. (#242) */}
-      {setupLoaded && setupComplete && <AnswersNews />}
+      {setupLoaded && setupComplete && (appMode === 'hosted' && privacyNews
+        ? <PrivacyNews onDismiss={() => setPrivacyNews(false)} />
+        : <AnswersNews />)}
 
       {!setupLoaded && null}
 

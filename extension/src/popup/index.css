@@ -406,7 +406,7 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
   cursor: pointer;
 }
 .news-dismiss:hover { background: var(--border); color: var(--text); }
-.answers-news {
+.news-card {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -419,10 +419,10 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
   font-size: 12px;
   line-height: 1.45;
 }
-.answers-news .news-icon { width: 24px; height: 24px; }
-.answers-news-text { flex: 1; min-width: 0; }
-.answers-news-title { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 1px; }
-.answers-news .news-dismiss { margin: -3px -5px 0 0; }
+.news-card .news-icon { width: 24px; height: 24px; }
+.news-card-text { flex: 1; min-width: 0; }
+.news-card-title { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 1px; }
+.news-card .news-dismiss { margin: -3px -5px 0 0; }
 .news-icon {
   flex-shrink: 0;
   display: grid;

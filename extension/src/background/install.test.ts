@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { WEB_URL } from '../lib/config'
-import { getWhatsNew } from '../lib/storage'
+import { getWhatsNew, isPrivacyNewsPending, markPrivacyNewsSeen } from '../lib/storage'
 import { handleInstalled, uninstallUrl, WELCOME_PATH } from './install'
 
 function fakeChrome(resume?: unknown, version = '1.4.0') {
@@ -55,6 +55,18 @@ describe('handleInstalled', () => {
     await handleInstalled({ reason: 'update', previousVersion: '1.10.0' })
     await handleInstalled({ reason: 'chrome_update', previousVersion: '1.2.0' })
     expect(long.storage.local.set).not.toHaveBeenCalledWith(expect.objectContaining({ resume: expect.anything() }))
+  })
+  test('an update shows the privacy notice once; a new install, which signs up under the new policy, never does (#462)', async () => {
+    fakeChrome()
+    await handleInstalled({ reason: 'install' })
+    expect(await isPrivacyNewsPending()).toBe(false)
+
+    fakeChrome()
+    await handleInstalled({ reason: 'update', previousVersion: '1.11.0' })
+    expect(await isPrivacyNewsPending()).toBe(true)
+    await markPrivacyNewsSeen()
+    await handleInstalled({ reason: 'update', previousVersion: '1.12.0' })
+    expect(await isPrivacyNewsPending()).toBe(false)
   })
 })
 

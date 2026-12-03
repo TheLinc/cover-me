@@ -186,6 +186,20 @@ export async function markAnswersNewsSeen(): Promise<void> {
   await chrome.storage.local.set({ answersNews: 'seen' })
 }
 
+export async function isPrivacyNewsPending(): Promise<boolean> {
+  const { privacyNews } = await chrome.storage.local.get('privacyNews')
+  return privacyNews === 'pending'
+}
+
+export async function markPrivacyNewsPending(): Promise<void> {
+  const { privacyNews } = await chrome.storage.local.get('privacyNews')
+  if (privacyNews !== 'seen') await chrome.storage.local.set({ privacyNews: 'pending' })
+}
+
+export async function markPrivacyNewsSeen(): Promise<void> {
+  await chrome.storage.local.set({ privacyNews: 'seen' })
+}
+
 export async function setEntryAccounts(updates: { letters?: Record<string, string>; tailored?: Record<string, string> }): Promise<void> {
   // Write only the lists that change: the background may be adding to the
   // other one at the same moment (#24).
