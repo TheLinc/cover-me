@@ -757,6 +757,7 @@ export async function recordUse(kind: UseKind, action: UseAction): Promise<void>
     keepalive: true,
     headers: { ...authHeaders(session.access_token), ...RESUME_FIELDS },
     body: JSON.stringify({ kind, action }),
+    signal: AbortSignal.timeout(5000),
   }).catch(() => {})
 }
 
