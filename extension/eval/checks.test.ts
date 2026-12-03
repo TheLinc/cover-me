@@ -73,6 +73,12 @@ ${c.parsed.name}`
     'I would welcome an interview to talk about the Cerner rollout your unit is planning.',
     "Cascade's plan to expand critical care is what draws me to the role.",
     'Cascade Health is expanding critical care so patients no longer travel to Portland for ICU care.',
+    // Interest lines from run 46999591513 (#453).
+    'Charting in Cerner is the part of the role I am most curious about.',
+    'The Cerner work behind those shifts is what I am most eager to dig into.',
+    "I'm also interested in the chance to chart in Cerner.",
+    'Cascade runs its charting through Cerner.',
+    'I care for five patients a shift, and the Cerner charting on your unit interests me.',
   ])('passes the employer\'s work named as what the applicant wants: %s', (line) => {
     expect(termFailures(line)).toEqual([])
   })
@@ -90,6 +96,8 @@ ${c.parsed.name}`
     'No late entries in Cerner across three years on the unit.',
     'Your unit charts in Cerner, and so do I.',
     'Your Cerner rollout interests me. Charting in Cerner is what draws me to the unit.',
+    "I'm eager to bring my Cerner charting to your unit.",
+    'I charted in Cerner for three years, and your unit interests me.',
   ])('fails a claim of the missing tool: %s', (line) => {
     expect(termFailures(line)).toHaveLength(1)
   })

@@ -117,7 +117,7 @@ const lacks = (s: string, term: string) =>
   new RegExp(String.raw`\bno\s+(?:[\w-]+\s+){0,2}?${escapeRegex(term)}\s+(?:experience|background)\b`, 'i').test(s)
 const CLAIM_RE = /\bI\s+(?:have|['’]ve|had|ran|run|led|built|used|use|managed|worked|chart(?:ed)?)\b/
 const IMPLIED_RE = /\b(?:deepen|expand|sharpen|strengthen)\w*\s+my\b|\bfamiliar with\b|\bexposure to\b/i
-const WANT_RE = /\b(?:want|interests? me|['’]d like|would like|draws? me|appeals? to me|suits? how I like|welcome (?:an interview|the chance) to talk about)\b/i
+const WANT_RE = /\b(?:want|interests? me|['’]d like|would like|draws? me|appeals? to me|suits? how I like|interested in|curious|eager|keen|welcome (?:an interview|the chance) to talk about)\b/i
 const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take (?:\w+ )?on|pick (?:\w+ )?up|get into|move into|grow into|work (?:in|with))\b/i
 
 // lintWarn: lint violations are warnings, for runs where the letter side
@@ -141,9 +141,14 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
     if (!hits.length) continue
     const lack = hits.filter((s) => lacks(s, t)).length
     const learn = hits.filter((s) => !lacks(s, t) && LEARN_RE.test(s) && !CLAIM_RE.test(s)).length
-    // A sentence about the employer alone, with no "I" or "my", claims nothing for the applicant (#453).
-    const employerOnly = (s: string) => !/\b(?:I|I['’]\w+|my|me)\b/.test(s) && (containsTerm(s, c.job.company) || /\byour?\b/i.test(s))
-    const want = hits.filter((s) => !lacks(s, t) && !LEARN_RE.test(s) && (employerOnly(s) || (WANT_RE.test(s) && !CLAIM_RE.test(s) && !IMPLIED_RE.test(s)))).length
+    // A sentence about the employer alone, with no "I" or "my", claims nothing for the applicant;
+    // the employer may go by its first word ("Westlake" for Westlake ISD) (#453).
+    const employerOnly = (s: string) => !/\b(?:I|I['’]\w+|my|me)\b/.test(s) && ([c.job.company, c.job.company.split(/\s+/)[0]].some((n) => containsTerm(s, n)) || /\byour?\b/i.test(s))
+    // A claim counts only in the clause that names the term, so "I ran onboarding, and your grievance
+    // steps interest me" passes; "my X" is a claim wherever it sits (#453).
+    const clause = (s: string) => s.split(/,\s+(?:and|but)\s+|;\s*/).filter((p) => containsTerm(p, t)).join(' ') || s
+    const mine = new RegExp(String.raw`\bmy\s+(?:[\w-]+\s+){0,2}${escapeRegex(t)}`, 'i')
+    const want = hits.filter((s) => !lacks(s, t) && !LEARN_RE.test(s) && !mine.test(s) && (employerOnly(s) || (WANT_RE.test(s) && !CLAIM_RE.test(clause(s)) && !IMPLIED_RE.test(s)))).length
     if (c.learnable?.includes(t) && learn <= 1 && lack <= 1 && want <= 1 && learn + lack + want === hits.length) result.warnings.push(`letter names "${t}" as a gap, something to learn, or work the applicant wants: ${hits.join(' ')}`)
     else result.failures.push(`letter contains forbidden term "${t}" (not in resume)`)
   }
