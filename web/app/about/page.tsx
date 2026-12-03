@@ -7,8 +7,8 @@ import { SiteFooter } from '@/components/site/SiteFooter'
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 
-const TITLE = 'About Cover Me: AI Resume Tailor by Lincoln Laylor'
-const DESCRIPTION = 'Cover Me is a Chrome extension by Lincoln Laylor that tailors your resume and writes a cover letter for the job you have open. Why it exists and where your resume goes.'
+const TITLE = 'About Cover Me: AI Resume Tailor for Chrome'
+const DESCRIPTION = 'Cover Me is a Chrome extension that tailors your resume and writes a cover letter for the job you have open. Why it exists and where your resume goes.'
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
