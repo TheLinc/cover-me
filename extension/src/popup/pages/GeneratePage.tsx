@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ensureValidSession, saveResumeEditToBackend } from '../../lib/auth'
+import { ensureValidSession, recordUse, saveResumeEditToBackend } from '../../lib/auth'
 import { GOOGLE_SIGNIN } from '../../lib/config'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
@@ -572,18 +572,21 @@ export default function GeneratePage({ onNavigate }: Props) {
     await navigator.clipboard.writeText(letter)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
+    void recordUse('letter', 'copy')
     askForReview('letter')
   }
 
   function downloadPdf() {
     if (!job) return
     downloadCoverLetterPdf(letter, job, createdAt)
+    void recordUse('letter', 'pdf')
     askForReview('letter')
   }
 
   function downloadResumePdf() {
     if (!tailoredResume || !tailoredJob) return
     downloadTailoredResumePdf(tailoredResume, tailoredJob.title)
+    void recordUse('resume', 'pdf')
     askForReview('resume')
   }
 
@@ -600,6 +603,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   async function downloadResumeDocx() {
     if (!tailoredResume || !tailoredJob) return
     await downloadResumeWord(tailoredResume, tailoredJob.title)
+    void recordUse('resume', 'word')
     askForReview('resume')
   }
 
@@ -1121,7 +1125,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                     )}
                     <button
                       className={`letter-edit-btn${letterEditing ? ' active' : ''}`}
-                      onClick={() => setLetterEditing(v => !v)}
+                      onClick={() => { if (!letterEditing) void recordUse('letter', 'edit'); setLetterEditing(v => !v) }}
                     >
                       {letterEditing ? 'Done' : 'Edit'}
                     </button>
@@ -1265,7 +1269,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                     />
                     {/* Not for "Your design": its Word file takes only some edits, and the user can edit it in Word. (#118) */}
                     {tailoredEntryId && !tailoredResume.sourceHash && (
-                      <button className="btn btn-secondary btn-compact" onClick={() => void openResumeEditor(tailoredEntryId)}>
+                      <button className="btn btn-secondary btn-compact" onClick={() => { void openResumeEditor(tailoredEntryId); void recordUse('resume', 'edit') }}>
                         <EditIcon />
                         Edit
                       </button>

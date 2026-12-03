@@ -1,7 +1,7 @@
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, WEB_URL } from './config'
 import { restoreDesign, sha256Hex } from './design'
 import { resetProfileLinks } from './profile-links'
-import { clearPendingSignUp, clearResume, clearSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, type DesignFile } from './storage'
+import { clearPendingSignUp, clearResume, clearSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, resolveMode, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, type DesignFile } from './storage'
 import { isValidResume } from './ai/resume-tailor'
 import { derivePlanningProgress, deriveTailorProgress } from './ai/tailor-progress'
 import type { ApplicationRecord, AuthSession, CoverLetter, JobData, ParsedResume, ResumeData, TailoredHistoryEntry, TailoredResume } from '../types'
@@ -741,6 +741,23 @@ export async function saveResumeEditToBackend(accessToken: string, id: string, r
     body: JSON.stringify({ resume }),
   })
   if (!res.ok && res.status !== 404) throw new Error(`Server error ${res.status}`)
+}
+
+export type UseKind = 'letter' | 'resume'
+export type UseAction = 'copy' | 'pdf' | 'word' | 'edit'
+
+// A usage count of what people do with a letter or tailored resume; own-key mode sends none (#462).
+// keepalive: copying and then closing the popup is the usual case.
+export async function recordUse(kind: UseKind, action: UseAction): Promise<void> {
+  if (resolveMode(await getSettings()) !== 'hosted') return
+  const session = await ensureValidSession()
+  if (!session) return
+  await fetch(`${SUPABASE_URL}/functions/v1/applications?use=1`, {
+    method: 'POST',
+    keepalive: true,
+    headers: authHeaders(session.access_token),
+    body: JSON.stringify({ kind, action }),
+  }).catch(() => {})
 }
 
 // The section order the user chose in the editor, for the account's later
