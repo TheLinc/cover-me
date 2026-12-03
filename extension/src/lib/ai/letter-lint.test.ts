@@ -375,6 +375,8 @@ describe('stock lines', () => {
     // Wanting a field is the applicant's own reason, so it isn't a stock line (#206).
     'Fundraising is where I want to spend my working days.',
     'I\'d bring my own laptop.',
+    // The shape the write step asks for after the story, so it must pass (#453).
+    'For Arcadia\'s internal tools, that means screens that open before the user reaches for the mouse.',
   ])('leaves alone: %s', (s) => expect(flagged('Ends on a stock line', s)).toBe(false))
   test('flags "Separately," as a filler transition', () => {
     expect(flagged('Contains templated connective', 'Separately, I standardized vendor coding.')).toBe(true)
