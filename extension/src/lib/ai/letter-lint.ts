@@ -60,12 +60,12 @@ const AI_PATTERN_PHRASES = [
   'at the end of the day', 'separately,',
 ]
 
-// Words that imply experience the resume doesn't show: "deepen my NetSuite
-// work", "CPA-eligible" (#453).
 // A credential the applicant lacks is never named, even as the employer's requirement; the
 // write step named ASME and USP 797 anyway in eval runs (#453).
 // ponytail: a fixed list of common credentials; one outside it still relies on the check step.
 const CREDENTIAL_RE = /\b(?:ACLS|BLS|PALS|CCRN|NRP|TNCC|NCLEX|CPA|CFA|PMP|CAPM|PHR|SPHR|SHRM-S?CP|CISSP|CCNA|CompTIA|PTCB|CPhT|ASME|Section IX|AWS D1\.\d|API 1104|USP <?(?:797|800)|OSHA[- ](?:10|30)|NFPA 70E|EPA 608|Series (?:6|7|63|65|66)|NMLS|Six Sigma|(?:Hazmat|HAZMAT|hazmat|[Tt]anker) endorsement|ServSafe Manager)\b/g
+// Words that imply experience the resume doesn't show: "deepen my NetSuite
+// work", "CPA-eligible" (#453).
 const IMPLIED_RE = /\b(?:deepen(?:ing)? my|expanding my (?:experience|skills|knowledge)|familiar with|(?:had|have|some|limited) exposure to)\b|\b(?:I am|I['’]m|am) [\w-]+-eligible\b/i
 
 // "Acme needs X, and that is the work I do": the posting's sentence turned

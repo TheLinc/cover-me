@@ -32,38 +32,39 @@ export type LetterStep = 'write' | 'check' | 'fix'
 
 export const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
 
-// Hosted stops a function at 150 s of wall clock, after the generation is charged; past
-// this point the draft goes out unfixed so the fix call can't run into that limit (#453).
-const FIX_CUTOFF_MS = 90_000
-
 export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[], step: LetterStep) => Promise<string>): Promise<string> {
-  const started = Date.now()
   const context = contextBlocks(input)
   const draft = stripMarkdown(await send(writeBlocks(input), 'write'))
   if (!draft) return ''
 
-  // A failed check keeps the draft: the lint still runs (#453).
   const checked = parseCheck(await send([...context, { type: 'text', text: checkInstructions(draft) }], 'check').catch((e) => { console.warn('Letter check failed:', e instanceof Error ? e.message : String(e)); return '' }))
-  // The check read the posting, so a quote the draft doesn't hold is no finding (#453).
-  const flat = (s: string) => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim()
-  const findings = { ...checked, unsupported: checked.unsupported.filter((u) => flat(draft).includes(flat(u.quote))) }
+  // The check read the posting, so a quote the draft doesn't hold is no finding; a quote cut
+  // short with "…" or in another case still counts (#453).
+  const flat = (s: string) => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase()
+  const held = (quote: string) => {
+    const parts = flat(quote).split(/…|\.\.\./).map((p) => p.trim()).filter(Boolean)
+    return parts.length > 0 && parts.every((p) => flat(draft).includes(p))
+  }
+  const findings = { ...checked, unsupported: checked.unsupported.filter((u) => held(u.quote)) }
   const lintOf = (letter: string) => lintLetter(letter, {
     companyName: input.job.company,
     resumeText: input.resumeText,
-    heldText: `${input.resumeText}\n${input.supplemental ?? ''}`,
+    // The letter names the role and the employer, so a credential in either isn't a claim (#453).
+    heldText: `${input.resumeText}\n${input.supplemental ?? ''}\n${input.job.title}\n${input.job.company}`,
     numberSources: [input.resumeText, input.job.title, input.job.description, input.job.about ?? '', input.supplemental ?? ''],
   }).violations
   const lint = lintOf(draft)
   if (!findings.unsupported.length && !findings.missing.length && !lint.length) return draft
-  if (Date.now() - started > FIX_CUTOFF_MS) return draft
 
   const fixed = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(input, draft, findings, lint) }], 'fix').catch((e) => { console.warn('Letter fix failed:', e instanceof Error ? e.message : String(e)); return '' }))
   if (!fixed) return draft
   // The fix sees the check's reply, so it can come back with a note to the user
-  // or a broken letter; a claim fix may cost style, never those (#453).
+  // or a broken letter; a claim fix may cost style, never those, even when the draft was
+  // already broken another way (#453).
   const after = lintOf(fixed)
-  const broken = (v: string[]) => v.some((x) => /^(?:Contains a note to the user|Missing the salutation|Uses the number|Implies experience|Names a credential)/.test(x))
-  if (broken(after) && !broken(lint)) return draft
+  const broken = (v: string[]) => new Set(v.map((x) => x.match(/^(?:Contains a note to the user|Missing the salutation|Uses the number|Implies experience|Names a credential)/)?.[0]).filter(Boolean))
+  const before = broken(lint)
+  if ([...broken(after)].some((k) => !before.has(k))) return draft
   // Length is soft here: a fix that adds the check's missing facts may run a little long (#453).
   const hard = (v: string[]) => v.filter((x) => !x.startsWith('Letter body is')).length
   return !findings.unsupported.length && hard(after) > hard(lint) ? draft : fixed

@@ -75,7 +75,11 @@ Deno.serve(async (req) => {
   return heartbeatJson('generate', 'AI generation failed. Please try again.', async () => {
     let letter: string
     try {
-      letter = await writeLetter({ job, resumeText, supplemental, recent }, callClaude)
+      // Supabase stops a function at 150 s, after the generation is charged: a fix still
+      // running at 130 s is cut off, and the checked draft goes out instead (#453).
+      const started = Date.now()
+      const deadline = (step: LetterStep) => step === 'fix' ? AbortSignal.timeout(Math.max(1, 130_000 - (Date.now() - started))) : undefined
+      letter = await writeLetter({ job, resumeText, supplemental, recent }, (blocks, step) => callClaude(blocks, step, deadline(step)))
     } catch (err) {
       console.error('Claude error:', err instanceof Error ? err.message : String(err))
       await refund()
@@ -101,9 +105,10 @@ Deno.serve(async (req) => {
 // human" artifact. Tailoring is on Sonnet too (https://github.com/TheLinc/cover-me/commit/46f809a).
 // Logs the cache counts so a deploy can confirm the check and fix steps read
 // the write step's cached resume and posting (#453).
-async function callClaude(blocks: TextBlock[], step: LetterStep): Promise<string> {
+async function callClaude(blocks: TextBlock[], step: LetterStep, signal?: AbortSignal): Promise<string> {
   const res = await fetch(ANTHROPIC_MESSAGES_URL, {
     method: 'POST',
+    signal,
     headers: {
       'x-api-key': ANTHROPIC_API_KEY,
       'anthropic-version': '2023-06-01',

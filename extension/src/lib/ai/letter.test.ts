@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { lintLetter } from './letter-lint'
 import { recentLines, writeLetter, yearsOfWork, type LetterStep, type TextBlock } from './letter'
 
@@ -44,13 +44,22 @@ describe('writeLetter', () => {
     expect(calls.map((c) => c.step)).toEqual(['write', 'check'])
   })
 
-  test('sends the draft unfixed once write and check have taken past the cutoff', async () => {
-    const now = vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(100_000)
-    const flagged = JSON.stringify({ unsupported: [{ quote: 'Billing work is most of my week now.', problem: 'not in the resume', rating: 'misleading' }], missing: [] })
-    const { send, calls } = fakeSend({ write: CLEAN, check: flagged, fix: 'Dear Hiring Manager,\n\nFixed.' })
-    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(CLEAN)
+  test.each([
+    'billing work is most of my week now.',
+    'Billing work is most of my week…',
+    'Billing work is... my week now.',
+  ])('a check quote cut short or in another case still sends the letter to the fix: %s', async (quote) => {
+    const check = JSON.stringify({ unsupported: [{ quote, problem: 'not in the resume', rating: 'misleading' }], missing: [] })
+    const { send, calls } = fakeSend({ write: CLEAN, check, fix: CLEAN })
+    await writeLetter({ job: JOB, resumeText: RESUME }, send)
+    expect(calls.map((c) => c.step)).toEqual(['write', 'check', 'fix'])
+  })
+
+  test('a credential in the job title is no claim', async () => {
+    const job = { ...JOB, title: 'PMP Project Lead' }
+    const { send, calls } = fakeSend({ write: CLEAN.replace('Backend Engineer role', 'PMP Project Lead role'), check: NO_FINDINGS })
+    await writeLetter({ job, resumeText: RESUME }, send)
     expect(calls.map((c) => c.step)).toEqual(['write', 'check'])
-    now.mockRestore()
   })
 
   test('every step shares the resume and posting blocks, cached, with per-letter values only after them', async () => {
@@ -132,6 +141,13 @@ describe('writeLetter', () => {
 ${CLEAN.replace('almost two years', 'a year and a half')}`
     const { send } = fakeSend({ write: CLEAN, check, fix: noted })
     await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(CLEAN)
+  })
+
+  test('keeps the draft when a fix of a draft already broken one way breaks it another', async () => {
+    const named = CLEAN.replace('Billing work is', 'I also hold ACLS. Billing work is')
+    const noted = `Note: I removed the certification line since it is not on the resume.\n\n${CLEAN}`
+    const { send } = fakeSend({ write: named, check: NO_FINDINGS, fix: noted })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(named)
   })
 
   test('keeps the draft when a claim fix adds implied experience', async () => {
