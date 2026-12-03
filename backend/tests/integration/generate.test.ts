@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
-  admin, callFunction, createUser, deleteUser, JOB, mockClaude, quotaUsedToday, setQuotaUsedToday, setUsage, type TestUser, uploadResume,
+  admin, callFunction, createUser, deleteUser, JOB, mockClaude, mockPosthog, quotaUsedToday, setQuotaUsedToday, setUsage, type TestUser, uploadResume,
 } from './helpers'
 
 describe('generate', () => {
@@ -67,7 +67,7 @@ describe('generate', () => {
   it('the full list leaves out applications with no documents; the board keeps them', async () => {
     user = await createUser()
     await uploadResume(user)
-    await callFunction('generate', { token: user.token, body: { job: JOB } })
+    await (await callFunction('generate', { token: user.token, body: { job: JOB } })).json()
     await admin.from('users').update({ tier: 'hosted_pro' }).eq('id', user.id)
 
     const full = await (await callFunction('applications', { token: user.token })).json()
@@ -79,7 +79,7 @@ describe('generate', () => {
   it('asks Sonnet 5.5 for the letter with adaptive thinking at high effort and server-side fallback', async () => {
     user = await createUser()
     await uploadResume(user)
-    await callFunction('generate', { token: user.token, body: { job: JOB } })
+    await (await callFunction('generate', { token: user.token, body: { job: JOB } })).json()
 
     const [first] = await mockClaude.requests()
     expect(first.model).toBe('claude-sonnet-5-5')
@@ -270,5 +270,31 @@ describe('generate', () => {
     const res = await callFunction('generate', { token: user.token, body: { job: { title: 'Engineer' } } })
     expect(res.status).toBe(400)
     expect(await quotaUsedToday(user.id)).toBe(5)
+  })
+
+  it('counts each letter in PostHog with whether context was added, never the context', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    const res = await callFunction('generate', { token: user.token, body: { job: JOB, supplemental: 'Referred by Jane Chen' } })
+    expect(res.status).toBe(200)
+    await res.json()
+
+    expect(await mockPosthog.eventsFor('letter_generated', user.id)).toEqual([{
+      api_key: 'phc_mock',
+      event: 'letter_generated',
+      distinct_id: user.id,
+      properties: { tier: 'hosted_free', hasContext: true, $process_person_profile: false, $geoip_disable: true },
+    }])
+  })
+
+  it('an account that opted out of usage counts sends no letter count', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    await admin.from('users').update({ usage_counts_opted_out_at: new Date().toISOString() }).eq('id', user.id)
+
+    const res = await callFunction('generate', { token: user.token, body: { job: JOB } })
+    expect(res.status).toBe(200)
+    await res.json()
+    expect(await mockPosthog.eventsFor('letter_generated', user.id)).toEqual([])
   })
 })
