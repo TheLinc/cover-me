@@ -91,6 +91,7 @@ ${c.parsed.name}`
     'The Cerner work behind those shifts is what I am most eager to dig into.',
     "I'm also interested in the chance to chart in Cerner.",
     "The Cerner rollout is the piece of this job I'm most interested to work on.",
+    "Charting in Cerner is the part of this job I'd most like to work on.",
     'Cascade runs its charting through Cerner.',
     'I care for five patients a shift, and the Cerner charting on your unit interests me.',
   ])('passes the employer\'s work named as what the applicant wants: %s', (line) => {

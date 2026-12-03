@@ -194,10 +194,10 @@ describe('yearsOfWork', () => {
     const resume = `${RESUME}\n\nEDUCATION\nB.S. Computer Science, State University, 2015 – 2019`
     expect(yearsOfWork(resume, now)).toEqual({
       jobs: [
-        { label: 'Software Engineer, Initech', years: 'about five and a half years' },
-        { label: 'Junior Developer, Globex', years: 'about one and a half years' },
+        { label: 'Software Engineer, Initech', years: 'five and a half years' },
+        { label: 'Junior Developer, Globex', years: 'one and a half years' },
       ],
-      total: 'about seven and a half years',
+      total: 'seven and a half years',
     })
   })
 
@@ -219,36 +219,36 @@ CERTIFICATIONS
 Basic Life Support
 American Heart Association, 2022 – 2026`
     expect(yearsOfWork(resume, now)).toEqual({
-      jobs: [{ label: 'Registered Nurse, Mercy General', years: 'about four and a half years' }],
-      total: 'about four and a half years',
+      jobs: [{ label: 'Registered Nurse, Mercy General', years: 'four and a half years' }],
+      total: 'four and a half years',
     })
   })
 
   test('counts jobs again after an experience heading that follows education', () => {
     const resume = `EDUCATION\nBachelor of Arts\nState University, 2015 – 2019\n\nWORK EXPERIENCE\nAnalyst, Initech, June 2022 – Present`
-    expect(yearsOfWork(resume, now)?.jobs).toEqual([{ label: 'Analyst, Initech', years: 'about four and a half years' }])
+    expect(yearsOfWork(resume, now)?.jobs).toEqual([{ label: 'Analyst, Initech', years: 'four and a half years' }])
   })
 
   test('skips a degree on an unfamiliar heading or an Education line', () => {
     const job = 'Lab Technician, Initech, June 2022 – Present'
-    expect(yearsOfWork(`${job}\n\nACADEMIC BACKGROUND\nB.S. Biology, State University, 2015 – 2019`, now)?.total).toBe('about four and a half years')
-    expect(yearsOfWork(`${job}\nEducation: B.S. Biology, State University, 2015 – 2019`, now)?.total).toBe('about four and a half years')
+    expect(yearsOfWork(`${job}\n\nACADEMIC BACKGROUND\nB.S. Biology, State University, 2015 – 2019`, now)?.total).toBe('four and a half years')
+    expect(yearsOfWork(`${job}\nEducation: B.S. Biology, State University, 2015 – 2019`, now)?.total).toBe('four and a half years')
   })
 
   test('keeps jobs in MA or MS, a Scrum Master, and any kind of experience heading', () => {
-    expect(yearsOfWork('Senior Engineer, Acme, Boston, MA, Jan 2016 – Present\nJunior Developer, Foo, Jan 2013 – Dec 2015', now)?.total).toBe('about fourteen years')
-    expect(yearsOfWork('Office Manager | Jackson, MS | 2017 – Present', now)?.total).toBe('about ten years')
-    expect(yearsOfWork('Scrum Master, Initech, 2018 – Present', now)?.total).toBe('about nine years')
+    expect(yearsOfWork('Senior Engineer, Acme, Boston, MA, Jan 2016 – Present\nJunior Developer, Foo, Jan 2013 – Dec 2015', now)?.total).toBe('fourteen years')
+    expect(yearsOfWork('Office Manager | Jackson, MS | 2017 – Present', now)?.total).toBe('ten years')
+    expect(yearsOfWork('Scrum Master, Initech, 2018 – Present', now)?.total).toBe('nine years')
     const nurse = 'EDUCATION\nBSN, State University, 2018 – 2022\n\nCLINICAL EXPERIENCE\nRegistered Nurse, Mercy, June 2022 – Present\n\nVOLUNTEER EXPERIENCE\nFood bank, 2015 – 2016'
-    expect(yearsOfWork(nurse, now)?.jobs).toEqual([{ label: 'Registered Nurse, Mercy', years: 'about four and a half years' }])
+    expect(yearsOfWork(nurse, now)?.jobs).toEqual([{ label: 'Registered Nurse, Mercy', years: 'four and a half years' }])
   })
 
   // A decimal like "12.5" reads to the lint as an invented figure (#453).
   test('writes a long tenure so the lint accepts it in a letter', () => {
     const resume = 'Operations Manager, Northwind, March 2014 – Present'
     const total = yearsOfWork(resume, now)!.total
-    expect(total).toBe('about twelve and a half years')
-    const letter = `Dear Hiring Manager,\n\nI have run operations at Northwind for ${total.replace('about ', '')}.\n\nKind regards,\nAlex Doe`
+    expect(total).toBe('twelve and a half years')
+    const letter = `Dear Hiring Manager,\n\nI have run operations at Northwind for ${total.replace('', '')}.\n\nKind regards,\nAlex Doe`
     expect(lintLetter(letter, { resumeText: resume, numberSources: [resume] }).violations.filter((v) => v.startsWith('Uses the number'))).toEqual([])
   })
 
