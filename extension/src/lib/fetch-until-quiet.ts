@@ -1,6 +1,6 @@
 // A total limit would cut off a long generation that is still sending; this
 // one only fails a call that has gone quiet: no headers or body bytes for ms (#470).
-export async function fetchUntilQuiet(url: string, init: RequestInit, ms: number): Promise<Response> {
+export async function fetchUntilQuiet(url: string, init: Omit<RequestInit, 'signal'>, ms: number): Promise<Response> {
   const controller = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
   const quiet = () => {
@@ -9,7 +9,8 @@ export async function fetchUntilQuiet(url: string, init: RequestInit, ms: number
   }
   quiet()
   const res = await fetch(url, { ...init, signal: controller.signal })
-  if (!res.body) { clearTimeout(timer); return res }
+  // Chrome gives a 204 a body stream, but a Response built with one throws (#470).
+  if (!res.body || [204, 205, 304].includes(res.status)) { clearTimeout(timer); return res }
   quiet()
   const body = res.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, out) {

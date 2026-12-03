@@ -45,6 +45,12 @@ test('a body that stops arriving fails once it has been quiet for the limit', as
   await expect(res.text()).rejects.toThrow(/stopped responding/)
 })
 
+test('a 204 answer comes through even though Chrome gives it a body stream (#470)', async () => {
+  const answer = { status: 204, statusText: 'No Content', ok: true, headers: new Headers(), body: new ReadableStream() }
+  vi.stubGlobal('fetch', async () => answer)
+  expect((await fetchUntilQuiet('https://x', {}, 50)).status).toBe(204)
+})
+
 test('the status and headers come through', async () => {
   vi.stubGlobal('fetch', async () => new Response('{}', { status: 429, headers: { 'content-type': 'application/x-ndjson' } }))
   const res = await fetchUntilQuiet('https://x', {}, 50)
