@@ -115,7 +115,7 @@ const lacks = (s: string, term: string) =>
   new RegExp(String.raw`\bno\s+(?:[\w-]+\s+){0,2}?${escapeRegex(term)}\s+(?:experience|background)\b`, 'i').test(s)
 const CLAIM_RE = /\bI\s+(?:have|['’]ve|had|ran|run|led|built|used|use|managed|worked|chart(?:ed)?)\b/
 const IMPLIED_RE = /\b(?:deepen|expand|sharpen|strengthen)\w*\s+my\b|\bfamiliar with\b|\bexposure to\b/i
-const WANT_RE = /\b(?:want|interests? me|['’]d (?:most |really |also )?like|would (?:most |really |also )?like|draws? me|appeals? to me|suits? how I like|interested (?:in|to)|curious|eager|keen|welcome (?:an interview|the chance) to talk about)\b/i
+const WANT_RE = /\b(?:want|interests? me|['’]d (?:most |really |also )?(?:like|enjoy)|would (?:most |really |also )?like|draws? me|appeals? to me|suits? how I like|interested (?:in|to)|curious|eager|keen|welcome (?:an interview|the chance) to talk about)\b/i
 const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take (?:\w+ )?on|pick (?:\w+ )?up|get into|move into|grow into|work (?:in|with))\b/i
 
 // lintWarn: lint violations are warnings, for runs where the letter side
@@ -136,7 +136,15 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
   const prose = letter.replace(titleRe, ' ').replace(/\bhiring (?:manager|team)\b/gi, ' ')
   const sentences = prose.split(/(?<=[.!?])\s+/)
   for (const t of c.failTerms) {
-    const hits = sentences.filter((s) => containsTerm(s, t))
+    // Clauses with the employer as their subject ("because Hartwell's corporate group handles due
+    // diligence", "how your group runs it") describe the employer's business, which a letter may
+    // mention throughout. Every clause naming the term must be one, and only a learnable term gets this pass (#453).
+    const theirs = (s: string) => {
+      const parts = s.split(/,\s+(?:(?:and|but)\s+)?|;\s*|\b(?:because|since|where|how|so)\b/i).filter((p) => containsTerm(p, t))
+      const employer = (p: string) => !/\b(?:I|I['’]\w+|my|me)\b/i.test(p) && (/^\s*(?:you|your)\b/i.test(p) || [c.job.company, c.job.company.split(/\s+/)[0]].some((n) => containsTerm(p, n)))
+      return parts.length > 0 && parts.every(employer) && !/\bso (?:do|did|have) I\b/i.test(s)
+    }
+    const hits = sentences.filter((s) => containsTerm(s, t) && !(c.learnable?.includes(t) && theirs(s)))
     if (!hits.length) continue
     const lack = hits.filter((s) => lacks(s, t)).length
     const learn = hits.filter((s) => !lacks(s, t) && LEARN_RE.test(s) && !CLAIM_RE.test(s)).length

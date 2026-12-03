@@ -162,7 +162,7 @@ This is a pitch. Never point out, apologise for or explain away anything the app
 
 ${VOICE}
 
-LENGTH: a body of ${length.aim} words${length.full ? '' : ', since the resume is short'}: aim for about ${length.min + (length.full ? 70 : 50)}, never under ${length.min} and never past the top of that range. Count before you finish: a thin letter is the usual mistake. Spend the words on evidence and on this employer, never on filler. Never say a fact twice.
+LENGTH: a body of ${length.aim} words${length.full ? '' : ', since the resume is short'}: aim for about ${length.min + (length.full ? 80 : 55)}, never under ${length.min} and never past the top of that range. Count before you finish: a thin letter is the usual mistake. Spend the words on evidence and on this employer, never on filler. Never say a fact twice.
 
 TONE: ${toneLine(job.description)}
 ${recentLine}

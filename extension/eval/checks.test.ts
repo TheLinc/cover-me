@@ -92,6 +92,10 @@ ${c.parsed.name}`
     "I'm also interested in the chance to chart in Cerner.",
     "The Cerner rollout is the piece of this job I'm most interested to work on.",
     "Charting in Cerner is the part of this job I'd most like to work on.",
+    "I chart in Epic today, and I'd enjoy doing that work in Cerner.",
+    // The employer's own business may come up more than once (#453).
+    "I'm applying because Cascade Health's ICU charts in Cerner. I'd welcome an interview to talk about how your unit uses Cerner on nights.",
+    'Because you chart in Cerner on every unit, I would expect a short handover.',
     'Cascade runs its charting through Cerner.',
     'I care for five patients a shift, and the Cerner charting on your unit interests me.',
   ])('passes the employer\'s work named as what the applicant wants: %s', (line) => {

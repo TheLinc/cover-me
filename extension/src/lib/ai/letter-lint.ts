@@ -192,15 +192,15 @@ const NOTE_TO_USER = [
   /\bas an ai\b/i,
 ]
 
-// A full resume's letter runs 220–320 words, where the persuasion probe's
-// better letters landed; a thin resume runs out of true facts sooner (#453).
+// A full resume's letter aims for 240–340 words: in the second blind read the developer chose plain
+// Claude's 290 to 460 word letters over ours at about 175; a thin resume runs out of true facts sooner (#453).
 // The floor is the bottom of the aim: with a floor of 130, full-resume letters
 // settled at a median of 179 words and read thin in the blind read (#453).
 // ponytail: resume word count is the richness signal; count detailed bullets
 // instead if real resumes land on the wrong side of 250.
 export function letterLength(resumeText?: string): { min: number; aim: string; full: boolean } {
   const full = !!resumeText && countWords(resumeText) >= 250
-  return full ? { min: 220, aim: '220–320', full } : { min: 150, aim: '150–220', full }
+  return full ? { min: 220, aim: '240–340', full } : { min: 150, aim: '170–240', full }
 }
 
 function countWords(text: string): number {
@@ -295,7 +295,7 @@ export function lintLetter(
   const length = letterLength(opts.resumeText)
   if (wordCount < length.min) {
     violations.push(`Letter body is ${wordCount} words — too short; expand to about ${length.aim} words. Spend the added words on telling the main piece of work more fully from the resume's own facts (the situation, how they went about it, what came of it) and on the applicant's reason for wanting this employer, in sentences that follow on from the ones around them. Never add a linking or summing-up line, a scene-setting sentence, restate a fact, string on more resume items, or guess what the resume does not say (an employer's industry or location, a new claim about the applicant).`)
-  } else if (wordCount > 320) {
+  } else if (wordCount > 360) {
     violations.push(`Letter body is ${wordCount} words — too long; tighten to about ${length.aim} words.`)
   }
 
