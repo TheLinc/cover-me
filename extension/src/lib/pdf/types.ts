@@ -75,6 +75,9 @@ export interface TailoredResume {
   atsScoreBefore?: number
   atsGaps?: string[]
   atsRequirements?: string[]
+  // What tailoring changed (#461): bullets against the version it started from,
+  // keywords against the upload, like the score gain. Missing on older resumes.
+  changes?: ResumeChanges
   // Set when the user edits it in the extension's editor tab (#118). The ATS
   // score is from before the edit, and says so. atsGapsBeforeEdits keeps the
   // gaps that score found; atsGaps drops the ones the edits filled.
@@ -101,6 +104,24 @@ export interface TailoredResume {
   // "#RRGGBB" for a template with an accent (Modern). Missing means Cover Me indigo (#119).
   accent?: string
 }
+
+export interface ResumeChanges {
+  reworded: number
+  movedUp: number
+  unchanged: number
+  trimmed: number
+  // The bullets behind the counts, under their role; a long resume lists only some (#461).
+  bullets: BulletChange[]
+  summary?: 'rewritten' | 'added'
+  headline?: string
+  skills?: { added: string[]; removed: string[]; reordered: boolean }
+  // Posting keywords the tailored resume has and the upload doesn't (#461).
+  mentions: string[]
+}
+
+// A reworded bullet has both wordings, a moved one is marked, and one the
+// trim left out has only its original (#461).
+export interface BulletChange { at: string; to?: string; from?: string; moved?: boolean }
 
 // The uploaded resume a tailored resume or letter was made from (#401).
 // fileId: its file in the extension's store, missing when none was kept and on

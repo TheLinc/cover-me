@@ -12,6 +12,15 @@ export default defineConfig(
     },
   },
   {
+    files: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': ['error', {
+        selector: "ExpressionStatement > CallExpression[callee.object.name='vi'][callee.property.name='hoisted'] > :function[async=true]",
+        message: 'vi.hoisted(async ...) returns a promise, and without await the imports below it run before it finishes, so its setup races them (#458). Write await vi.hoisted(async () => { ... }).',
+      }],
+    },
+  },
+  {
     files: ['app/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}'],
     ignores: ['app/layout.tsx'],
     rules: {

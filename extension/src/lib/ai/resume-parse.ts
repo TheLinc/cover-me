@@ -1,3 +1,4 @@
+import { fetchUntilQuiet } from '../fetch-until-quiet'
 import type { AIProvider, ParsedResume } from '../../types'
 import { claudeDelta, HAIKU_PARSE_FIELDS, readSseText } from './claude'
 import { OPENAI_CHAT, OPENAI_PARSE_FIELDS } from './openai'
@@ -364,7 +365,7 @@ export async function parseResumeStructure(
   // to parse on either, and Chrome stops a service worker whose fetch() gets no
   // response for 30 s (#31).
   if (provider === 'claude') {
-    const res = await fetch(CLAUDE_API, {
+    const res = await fetchUntilQuiet(CLAUDE_API, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -377,7 +378,7 @@ export async function parseResumeStructure(
         stream: true,
         messages: [{ role: 'user', content: prompt }],
       }),
-    })
+    }, 180_000)
     if (!res.ok) {
       const err = (await res.json().catch(() => ({}))) as { error?: { message?: string } }
       throw new Error(err.error?.message ?? `Claude API error ${res.status}`)
@@ -385,14 +386,14 @@ export async function parseResumeStructure(
     return parseParsedJson(await readSseText(res, claudeDelta), resumeText)
   }
 
-  const res = await fetch(OPENAI_CHAT, {
+  const res = await fetchUntilQuiet(OPENAI_CHAT, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({ ...OPENAI_PARSE_FIELDS, stream: true, messages: [{ role: 'user', content: prompt }] }),
-  })
+  }, 180_000)
   if (!res.ok) {
     const err = (await res.json().catch(() => ({}))) as { error?: { message?: string } }
     throw new Error(err.error?.message ?? `OpenAI API error ${res.status}`)

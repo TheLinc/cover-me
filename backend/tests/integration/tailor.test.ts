@@ -65,6 +65,20 @@ describe('tailor', () => {
     // The upload already names TypeScript, Postgres and React, so tailoring
     // gained nothing by word match (#228). The gap list naming Kafka doesn't count.
     expect(resume.atsScoreBefore).toBe(77)
+    expect(resume.changes).toEqual({
+      reworded: 3,
+      bullets: [
+        { at: 'Software Engineer, Initech', from: 'Built billing export pipeline', to: MOCK_REWRITTEN_BULLET },
+        { at: 'Software Engineer, Initech', from: 'Maintained customer dashboard', to: 'Owned Postgres-backed customer dashboard services' },
+        { at: 'Junior Developer, Globex', from: 'Fixed bugs in the web app', to: 'Fixed production bugs across the React web app' },
+      ],
+      skills: { added: ['Data Pipelines'], removed: [], reordered: false },
+      movedUp: 0,
+      unchanged: 0,
+      trimmed: 0,
+      summary: 'added',
+      mentions: [],
+    })
     expect(await quotaUsedToday(user.id)).toBe(1)
   })
 
@@ -113,6 +127,13 @@ describe('tailor', () => {
       const { summary: _s, ...noSummary } = previous as typeof previous & { summary?: string }
       expect((await regenerate({ ...noSummary, editedAt: '2026-11-09T00:00:00Z' })).summary).toBeUndefined()
       expect((await regenerate(noSummary)).summary).toBe(MOCK_TAILOR_DELTA.summary)
+    })
+
+    it('a change list sent back with the previous resume never reaches the prompt (#461)', async () => {
+      const changes = { reworded: 1, bullets: [{ at: 'Engineer', from: 'Ran Zookeeper', to: 'Ran it' }], movedUp: 0, unchanged: 0, trimmed: 0, mentions: ['Zookeeper'] }
+      const resume = await regenerate({ ...previous, editedAt: '2026-11-09T00:00:00Z', changes })
+      expect(await revisionPrompt()).not.toContain('Zookeeper')
+      expect(resume.changes.mentions).not.toContain('Zookeeper')
     })
 
     it('an unedited previous is checked as before', async () => {
