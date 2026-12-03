@@ -21,5 +21,13 @@ export async function fetchUntilQuiet(url: string, init: Omit<RequestInit, 'sign
       clearTimeout(timer)
     },
   }))
-  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers })
+  const quietRes = new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers })
+  // Chrome's json() and text() report this abort as "Failed to fetch", dropping the message above (#470).
+  const keepMessage = <T>(read: () => Promise<T>) => () => read().catch((err: unknown) => {
+    throw controller.signal.aborted ? controller.signal.reason : err
+  })
+  return Object.assign(quietRes, {
+    json: keepMessage(() => Response.prototype.json.call(quietRes)),
+    text: keepMessage(() => Response.prototype.text.call(quietRes)),
+  })
 }

@@ -9,11 +9,11 @@ function stalledFetch(): void {
   }))
 }
 
-function tricklingFetch(gaps: number[], end: boolean): void {
+function tricklingFetch(gaps: number[], end: boolean, abortError?: Error): void {
   vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
     const body = new ReadableStream<Uint8Array>({
       async start(controller) {
-        init.signal?.addEventListener('abort', () => controller.error(init.signal?.reason))
+        init.signal?.addEventListener('abort', () => controller.error(abortError ?? init.signal?.reason))
         for (const gap of gaps) {
           await new Promise((r) => setTimeout(r, gap))
           controller.enqueue(new TextEncoder().encode(' '))
@@ -43,6 +43,14 @@ test('a body that stops arriving fails once it has been quiet for the limit', as
   tricklingFetch([10], false)
   const res = await fetchUntilQuiet('https://x', {}, 50)
   await expect(res.text()).rejects.toThrow(/stopped responding/)
+})
+
+test('a body that stops arriving keeps the plain message where Chrome reads it as "Failed to fetch" (#470)', async () => {
+  tricklingFetch([10], false, new TypeError('Failed to fetch'))
+  const res = await fetchUntilQuiet('https://x', {}, 50)
+  await expect(res.json()).rejects.toThrow(/stopped responding/)
+  tricklingFetch([10], false, new TypeError('Failed to fetch'))
+  await expect((await fetchUntilQuiet('https://x', {}, 50)).text()).rejects.toThrow(/stopped responding/)
 })
 
 test('a 204 answer comes through even though Chrome gives it a body stream (#470)', async () => {
