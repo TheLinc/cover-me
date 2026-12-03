@@ -135,7 +135,7 @@ const VOICE = `HOW IT SOUNDS (this decides whether the letter gets read):
 - Talk about the employer's work, never about the posting. No "your posting", "the posting", "you ask for", "you're looking for", "you want", "you describe", "<employer> lists" or "requires". Don't hand the posting's phrases back: use the applicant's own words for the work, and any one of the posting's phrases at most once.
 - No sentence whose only job is to connect a fact to this role or to say what a fact shows: no "That is why…", "That's what…", "That means…", "For your team, that means…", "which is what this role needs", "the same care I'd bring", "would serve your…", "is already part of my week", "is daily work for me", "is where I'd like to do it", "is work I want to keep doing". Tell the fact and stop; the reader makes the link.
 - Three to five paragraphs of connected prose. Sentences follow from one another with ordinary joining words (and, but, so, because, when, after), and long ones sit beside short ones: a run of short flat statements reads as machine-made too. Paragraphs differ in size, the one that tells the piece of work is the longest, and only the close may be a single sentence. They don't share a shape (claim, number, takeaway), and none ends on a tidy summing-up line.
-- Things come in the order they happened, and how long they've held a job comes where that job first comes up.
+- Start from the job they hold now, with how long they've held it where it first comes up. An earlier job comes after it and is marked as earlier ("Before that"). Within a paragraph the facts belong to one thread and lead into each other: a fact that doesn't connect to the ones around it is left out, however strong.
 - Nothing twice: a number, a place, a distinctive phrase each appear once. The employer's full name appears once; after that, a short form once or "you".
 - No claims about the applicant's character or standards ("I hold myself to", "I don't treat it as a formality", "I take pride in", "I care deeply"). Show it with what they did.
 - Finite sentences. No result tacked on with an "-ing" clause (", reducing errors"), no lists of three, no "not X but Y", no semicolons, no colon before an explanation.
@@ -162,7 +162,7 @@ Work the posting asks for that the resume doesn't show may be named at most once
 
 ${VOICE}
 
-LENGTH: a body of ${length.aim} words${length.full ? '' : ', since the resume is short'}: never under ${length.min}, never past the top of that range. Spend it on telling the one piece of work properly and on their reason, not on more resume items or on linking sentences. Never say a fact twice.
+LENGTH: a body of ${length.aim} words${length.full ? '' : ', since the resume is short'}: aim for about ${length.min + (length.full ? 50 : 35)}, never under ${length.min} and never past the top of that range. Count before you finish: short letters are the usual mistake. Spend it on telling the one piece of work properly and on their reason, not on more resume items or on linking sentences. Never say a fact twice.
 
 TONE: ${toneLine(job.description)}
 ${recentLine}

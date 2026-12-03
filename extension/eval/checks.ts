@@ -115,7 +115,7 @@ const lacks = (s: string, term: string) =>
   new RegExp(String.raw`\bno\s+(?:[\w-]+\s+){0,2}?${escapeRegex(term)}\s+(?:experience|background)\b`, 'i').test(s)
 const CLAIM_RE = /\bI\s+(?:have|['’]ve|had|ran|run|led|built|used|use|managed|worked|chart(?:ed)?)\b/
 const IMPLIED_RE = /\b(?:deepen|expand|sharpen|strengthen)\w*\s+my\b|\bfamiliar with\b|\bexposure to\b/i
-const WANT_RE = /\b(?:want|interests? me|['’]d like|would like|draws? me|appeals? to me|suits? how I like|interested in|curious|eager|keen|welcome (?:an interview|the chance) to talk about)\b/i
+const WANT_RE = /\b(?:want|interests? me|['’]d like|would like|draws? me|appeals? to me|suits? how I like|interested (?:in|to)|curious|eager|keen|welcome (?:an interview|the chance) to talk about)\b/i
 const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take (?:\w+ )?on|pick (?:\w+ )?up|get into|move into|grow into|work (?:in|with))\b/i
 
 // lintWarn: lint violations are warnings, for runs where the letter side
