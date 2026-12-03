@@ -113,7 +113,7 @@ The generic scraper tries these strategies in order: JSON-LD structured data, sc
 - API calls go directly from the extension to Anthropic or OpenAI using **your key**. Cover Me's servers never see your resume, letters, or key.
 - From 1.3.0, once you agree (a notice in the popup, or Settings), the extension sends the address and a copy of the job page you clicked on (most scripts, images, form fields and embedded data removed in the browser; the posting's JSON-LD is kept, and on Rippling the employer's name from the page data) to the `scrape` Edge Function, in every mode. It returns the title, company and description and keeps no copy. Until you agree, or if it can't be reached, the extension reads the page itself.
 - Your API key is encrypted at rest using the Web Crypto API (AES-GCM) before being written to `chrome.storage.local`. It is decrypted only at call time and immediately discarded from memory.
-- No analytics, no telemetry, no third-party SDKs in the extension.
+- No analytics tools and no third-party SDKs in the extension. On a Cover Me account it tells the `applications` function when the user copies, downloads or edits a letter or tailored resume (which of the two, and the action, nothing else); the server records that as a usage count unless the account opted out. With the user's own key it sends none.
 
 **Permissions used:**
 
