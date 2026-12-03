@@ -1,6 +1,7 @@
 import { ensureValidSession } from './auth'
 import { fromBase64, sha256Hex, toBase64 } from './design'
 import { saveFile } from './pdf/file-name'
+import { resetProfileLinks } from './profile-links'
 import { READER_VERSION } from './resume-parser'
 import { getDesignFile, getMode, getResume, saveDesignFile, saveResume } from './storage'
 import type { AuthSession, ResumeData, ResumeSource } from '../types'
@@ -46,6 +47,8 @@ export async function saveUpload(file: File, text: string): Promise<{ resume: Re
     ...(bytes && id && type ? { file: { id, size: bytes.length, type } } : {}),
     ...(bytes && word ? { design: { hash: word, size: bytes.length, status: 'checking' as const, checkedAt: uploadedAt } } : {}),
   }
+  // Links edited for the copy this one replaces may be another person's (#16, #473).
+  if (inherited) await resetProfileLinks()
   // The resume first: a file stored before anything points to it could be
   // pruned by a History save in between (#131).
   await saveResume(resume)

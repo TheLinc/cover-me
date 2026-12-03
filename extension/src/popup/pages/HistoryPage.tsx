@@ -7,11 +7,11 @@ import { downloadStoredFile, fromLine } from '../../lib/resume-file'
 import { accountUpdates, capWarning, filterGroups, groupLocalHistory, groupsFromApplications, historyDate, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from '../../lib/history'
 import { getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts } from '../../lib/storage'
 import type { AuthSession, CoverLetter, CoverLetterEntry, ResumeSource, TailoredHistoryEntry } from '../../types'
+import DashboardLink from '../components/DashboardLink'
 import DownloadMenu from '../components/DownloadMenu'
 import ReviewAsk from '../components/ReviewAsk'
 import { EditIcon, SyncIcon } from '../components/icons'
 import UpgradePrompt from '../components/UpgradePrompt'
-import { WEB_URL } from '../../lib/config'
 import { downloadResumeWord, uploadDesignIfPro } from '../../lib/design'
 import { DELETE_PORT, UNDO_MS, type DeletePortMessage, type DeleteResult } from '../../background/delete'
 
@@ -257,9 +257,9 @@ export default function HistoryPage() {
               </button>
             )}
             {isProMode && (
-              <a className="btn btn-secondary btn-sm title-action" href={`${WEB_URL}/dashboard/applications`} target="_blank" rel="noreferrer">
+              <DashboardLink className="btn btn-secondary btn-sm title-action" path="/dashboard/applications">
                 Dashboard ↗
-              </a>
+              </DashboardLink>
             )}
           </div>
         </div>
@@ -306,7 +306,7 @@ export default function HistoryPage() {
       )}
       {filtering && olderOnServer && (
         <p className="hint history-filter-note">
-          Only your newest 30 are here. <a className="text-link" href={`${WEB_URL}/dashboard/applications`} target="_blank" rel="noreferrer">Search them all on the dashboard</a>
+          Only your newest 30 are here. <DashboardLink className="text-link" path="/dashboard/applications">Search them all on the dashboard</DashboardLink>
         </p>
       )}
 

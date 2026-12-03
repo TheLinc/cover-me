@@ -1,6 +1,7 @@
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, WEB_URL } from './config'
 import { restoreDesign, sha256Hex } from './design'
-import { clearResume, clearSession, getCachedTier, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, type DesignFile } from './storage'
+import { resetProfileLinks } from './profile-links'
+import { clearPendingSignUp, clearResume, clearSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, type DesignFile } from './storage'
 import { isValidResume } from './ai/resume-tailor'
 import { derivePlanningProgress, deriveTailorProgress } from './ai/tailor-progress'
 import type { ApplicationRecord, AuthSession, CoverLetter, JobData, ParsedResume, ResumeData, TailoredHistoryEntry, TailoredResume } from '../types'
@@ -35,7 +36,7 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
   const data = await res.json() as Record<string, unknown>
   if (!res.ok) {
     throw new Error(
-      (data.error_description as string) ?? (data.message as string) ?? 'Sign in failed',
+      (data.error_description as string) ?? (data.message as string) ?? (data.msg as string) ?? 'Sign in failed',
     )
   }
   return parseSession(data)
@@ -43,8 +44,10 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
 
 // productUpdates: the signup box (#114), sent as user metadata so the signup
 // trigger records it (migration 022). Unticked sends nothing.
-export async function signUp(email: string, password: string, productUpdates = false): Promise<AuthSession> {
-  const redirectTo = encodeURIComponent(`${WEB_URL}/auth`)
+// from: the confirm page sends a welcome-tab sign-up back to its tab, and a
+// popup one, whose popup has closed, to the toolbar button (#458).
+export async function signUp(email: string, password: string, productUpdates = false, from: 'extension' | 'popup' = 'extension'): Promise<AuthSession> {
+  const redirectTo = encodeURIComponent(`${WEB_URL}/auth?from=${from}`)
   const res = await fetch(`${SUPABASE_URL}/auth/v1/signup?redirect_to=${redirectTo}`, {
     method: 'POST',
     headers: authHeaders(),
@@ -53,7 +56,7 @@ export async function signUp(email: string, password: string, productUpdates = f
   const data = await res.json() as Record<string, unknown>
   if (!res.ok) {
     throw new Error(
-      (data.error_description as string) ?? (data.message as string) ?? 'Sign up failed',
+      (data.error_description as string) ?? (data.message as string) ?? (data.msg as string) ?? 'Sign up failed',
     )
   }
   if (!data.access_token) {
@@ -123,6 +126,33 @@ export async function signInWithGoogle(): Promise<AuthSession> {
   return parseSession(data)
 }
 
+let pendingTry: Promise<void> | null = null
+
+// Pages try whenever they open or come back into view, on top of the worker's
+// alarm. One shared 15 s spacing holds them all to 20 of Supabase's 30 sign-ins
+// per 5 minutes per IP (backend/supabase/config.toml) (#458).
+export function tryPendingSignUp(): Promise<void> {
+  pendingTry ??= (async () => {
+    let pending = await getPendingSignUp()
+    const wait = (pending?.triedAt ?? 0) + 15_000 - Date.now()
+    if (wait > 0) {
+      await new Promise((resolve) => setTimeout(resolve, wait))
+      pending = await getPendingSignUp()
+    }
+    if (!pending || pending.until <= Date.now()) return clearPendingSignUp()
+    if (pending.triedAt && Date.now() - pending.triedAt < 15_000) return
+    await chrome.storage.session.set({ pendingSignUp: { ...pending, triedAt: Date.now() } })
+    try {
+      await completeSignIn(await signIn(pending.email, pending.password))
+      await clearPendingSignUp()
+    } catch (err) {
+      // An address already confirmed under another password never signs in (#458).
+      if (/invalid login credentials/i.test(err instanceof Error ? err.message : '')) await clearPendingSignUp()
+    }
+  })().finally(() => { pendingTry = null })
+  return pendingTry
+}
+
 // Everything a successful sign-in (email or Google) must leave behind for the
 // first hosted Generate to work: the session, hosted mode, and one resume on
 // both sides (see syncResume). A failed sync is non-fatal: the next hosted
@@ -138,6 +168,8 @@ export async function completeSignIn(sess: AuthSession): Promise<void> {
   // the worker's Pro history sync reads the cached tier. Before the resume
   // sync, which can wait on a Word file download (#174).
   await refreshTier(sess)
+  // Links typed with no resume here have no owner to check, so they may be the last account's (#16, #474).
+  if (!(await getResume())) await resetProfileLinks()
   await syncResume(sess).catch(() => {})
 }
 
@@ -191,6 +223,8 @@ export async function syncResume(sess: AuthSession): Promise<void> {
     }
   }
 
+  // Links edited beside a signed-out copy may be another person's, like the copy (#16, #473).
+  if (signedOut && !keepMine) await resetProfileLinks()
   // Tag before uploading: if the upload fails, the copy still isn't claimable
   // by the next account to sign in here, and this account retries next time (#16).
   if (next) await saveResume(next)
@@ -763,5 +797,23 @@ function parseSession(data: Record<string, unknown>): AuthSession {
       email: user?.email as string,
       ...(typeof picture === 'string' && picture.startsWith('https://') ? { avatar_url: picture } : {}),
     },
+  }
+}
+
+// A one-time token, not this session: sharing one refresh token would sign one side out when the other refreshes (#463).
+export async function webSignInToken(): Promise<string | null> {
+  try {
+    const session = await ensureValidSession()
+    if (!session) return null
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/web-sign-in`, {
+      method: 'POST',
+      headers: authHeaders(session.access_token),
+      signal: AbortSignal.timeout(5000),
+    })
+    if (!res.ok) return null
+    const { token_hash } = await res.json() as { token_hash?: unknown }
+    return typeof token_hash === 'string' ? token_hash : null
+  } catch {
+    return null
   }
 }

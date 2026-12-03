@@ -1,4 +1,4 @@
-import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, tailorViaBackend } from '../lib/auth'
+import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
 import { generateCoverLetter } from '../lib/ai'
 import { recentLines } from '../lib/ai/letter'
 import { ownedBy } from '../lib/history'
@@ -10,43 +10,63 @@ import { checkUploadedDesign, designForTailor, finishDesign, parseForTailor, upl
 import { debugGroup } from '../lib/debug'
 import { resumeSource } from '../lib/resume-file'
 import { applySavedLook, getResumeLook } from '../lib/resume-template'
-import { addToHistory, addToTailoredHistory, getCandidateContext, getHistory, getResume, getSession, getSettings, hasAgreedToPageRead, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
+import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getHistory, getResume, getSession, getSettings, hasAgreedToPageRead, PENDING_SIGN_UP_ALARM, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
 import { handleInstalled, uninstallUrl } from './install'
 import { DELETE_PORT, handleDeletePort } from './delete'
 import { savePendingUpdate } from '../lib/update'
-import { handleAnswerClick, registerAnswerMenu, writeAnswer, type AnswerRequest } from './answer'
+import { handleAnswerClick, handleLinkClick, registerAnswerMenu, watchProfileLinks, writeAnswer, type AnswerRequest } from './answer'
 import { scrapeFailure } from './scrape-failure'
 import { acceptsMessage } from './sender'
+import { openWebsite, takeWebSignIn } from './web-handoff'
 import { bestJob, CONTENT_SCRIPT_FILE, listScrapableFrames, previewTab, readFrames, topFrameUrl, withServerRead, type FrameScrape } from './frames'
 import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeSource, ScrapeFailure, ScrapeResponse, TailoredResume, TailorJob, TailorResponse } from '../types'
 
 chrome.runtime.onInstalled.addListener((details) => {
   void handleInstalled(details)
-  registerAnswerMenu()
+  void registerAnswerMenu()
 })
+watchProfileLinks()
 
 chrome.runtime.onUpdateAvailable.addListener((details) => {
   void savePendingUpdate(details.version)
 })
 
-// Right-click "Cover Me: write an answer" (#232). The click grants activeTab
-// for that tab, the same access the toolbar button gives.
+// A right-click menu click grants activeTab for that tab, the same access the toolbar button gives (#232).
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   void keepAlive(handleAnswerClick(info, tab, scrapeTab, CONTENT_SCRIPT_FILE))
+  void handleLinkClick(info, tab, CONTENT_SCRIPT_FILE)
 })
 
 function setUninstallUrl(userId?: string) {
   void chrome.runtime.setUninstallURL(uninstallUrl(chrome.runtime.getManifest().version, userId))
 }
 void getSession().then((session) => setUninstallUrl(session?.user?.id))
-watchSession((session) => setUninstallUrl(session?.user?.id))
+watchSession((session) => {
+  setUninstallUrl(session?.user?.id)
+  // Any sign-in, Google's or from another page, ends a waiting email sign-up (#458).
+  if (session) void clearPendingSignUp()
+})
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === PENDING_SIGN_UP_ALARM) void keepAlive(tryPendingSignUp())
+})
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.sender?.url?.startsWith(chrome.runtime.getURL('')) && port.name === DELETE_PORT) handleDeletePort(port)
 })
 
+chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
+  if (message?.type !== 'WEB_SIGN_IN') return
+  takeWebSignIn(sender).then((token_hash) => sendResponse({ token_hash }))
+  return true
+})
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!acceptsMessage(message.type, sender)) return
+  if (message.type === 'OPEN_WEBSITE') {
+    openWebsite(String(message.path)).catch(() => {}).then(() => sendResponse(null))
+    return true
+  }
   if (message.type === 'SCRAPE_TAB') {
     handleScrapeTab().then(sendResponse)
     return true

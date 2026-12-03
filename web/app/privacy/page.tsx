@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   },
 }
 
-const EFFECTIVE_DATE = 'November 26, 2026'
+const EFFECTIVE_DATE = 'December 1, 2026'
 const CONTACT_EMAIL  = 'support@cover-me.dev'
 
 
@@ -255,6 +255,12 @@ export default function PrivacyPage() {
                 Versions before 1.3.0 offered &ldquo;Remember me&rdquo;, which saved your password on
                 your device, encrypted with AES-256-GCM, to pre-fill the sign-in form. Version 1.3.0
                 removes that feature and deletes any saved password when it updates.
+                From version 1.12.0, when you create an account with an email and password, the
+                extension keeps them in Chrome&apos;s memory until you click the link that confirms your
+                address, so it can sign you in by itself. They are never written to disk, web pages
+                can&apos;t read them, and they are deleted as soon as you&apos;re signed in, after about
+                30 minutes, or when Chrome closes, whichever comes first. If a Cover Me window is still
+                open when the 30 minutes end, its sign-in form keeps them until you close it.
               </Li>
               <Li>
                 <strong className="text-foreground">API keys (BYOK mode only).</strong>{' '}
@@ -287,7 +293,7 @@ export default function PrivacyPage() {
                 <strong className="text-foreground">Job posting data.</strong> From version 1.3.0,
                 when you click Generate or Tailor Resume on a job posting, the extension copies the page
                 you are looking at and sends it, with the full address of the page (and of each frame copied), including any query string, to our server over HTTPS,
-                in every mode including BYOK, once you agree. The extension asks when you open it until
+                in every mode including BYOK, once you agree. The extension asks you until
                 you choose, and reads postings on your device only until you agree. You can turn this on or off at
                 any time in the extension&apos;s Settings. The
                 server reads the job title, company name, job description and, on LinkedIn, the company&apos;s &quot;About the company&quot; section from it and sends those
@@ -501,6 +507,7 @@ export default function PrivacyPage() {
                 <li>Transient in-flight generation state so results survive the popup closing mid-generation</li>
                 <li>The popup&apos;s last inputs and results, so they&apos;re still there when you reopen it</li>
                 <li>Your choice about sending job pages to our server to be read</li>
+                <li>From 1.12.0, a new account&apos;s email and password while it waits for its confirmation link, in memory only and for at most 30 minutes (see Account credentials above)</li>
               </ul>
               <br />
               <code className="text-brand-light font-mono text-[12px]">chrome.storage.sync</code> is
@@ -569,6 +576,18 @@ export default function PrivacyPage() {
               on text boxes. Choosing it reads that box&apos;s question and character limit, writes an
               answer from your resume and the job posting, and types it into the box (see Application
               questions above). Nothing happens until you choose it.
+            </PermissionCard>
+
+            <PermissionCard name="alarms">
+              <strong className="text-foreground">Why it is needed:</strong> From version 1.12.0, it lets
+              the extension check, with no Cover Me window open, whether you&apos;ve clicked the link
+              that confirms a new account, so you&apos;re signed in when you come back. Chrome shows no
+              warning for it when you install or update the extension.
+              <br /><br />
+              <strong className="text-foreground">Exactly how it is used:</strong> Only while a new
+              account waits for its confirmation link, for about 30 minutes at most. About every 30
+              seconds the extension tries to sign in to that account with Supabase Auth. Once it&apos;s signed in, or
+              the 30 minutes pass, the checks stop and the email and password are deleted.
             </PermissionCard>
 
             <PermissionCard name="identity">
@@ -678,7 +697,7 @@ export default function PrivacyPage() {
 
             <H3>On-device storage (all modes)</H3>
             <Ul>
-              <Li>All on-device data is stored in <code className="text-brand-light font-mono text-[13px]">chrome.storage.local</code>, never in <code className="text-brand-light font-mono text-[13px]">chrome.storage.sync</code>, cookies, or <code className="text-brand-light font-mono text-[13px]">localStorage</code>. The one exception is a &ldquo;Not now&rdquo; flag in <code className="text-brand-light font-mono text-[13px]">chrome.storage.session</code>, cleared when Chrome restarts.</Li>
+              <Li>All on-device data is stored in <code className="text-brand-light font-mono text-[13px]">chrome.storage.local</code>, never in <code className="text-brand-light font-mono text-[13px]">chrome.storage.sync</code>, cookies, or <code className="text-brand-light font-mono text-[13px]">localStorage</code>. The exceptions are in <code className="text-brand-light font-mono text-[13px]">chrome.storage.session</code>, which is held in memory and cleared when Chrome closes: a &ldquo;Not now&rdquo; flag and, from 1.12.0, a new account&apos;s email and password while it waits for its confirmation link (at most 30 minutes).</Li>
               <Li>API keys (BYOK mode) are encrypted with AES-256-GCM through the Web Crypto API before being written to storage. The random key that encrypts them is stored alongside them, so this keeps the key from being read at a glance, not from someone with access to your browser profile. The plaintext key exists in memory only for the duration of a single API call.</Li>
               <Li>Resume text, the PDF or Word file you uploaded (if any) and cover letter history are stored unencrypted in your browser&apos;s local storage, in every mode. In Hosted mode the copies on our server are encrypted; the local copies stay on your device.</Li>
             </Ul>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getResume, getSession, getSettings, resolveMode, setupState, watchSetup } from '../lib/storage'
 import AccountPanel from '../popup/components/AccountPanel'
+import PageReadNotice from '../popup/components/PageReadNotice'
 import { PinIcon, PuzzleIcon } from '../popup/components/icons'
 import ResumePage from '../popup/pages/ResumePage'
 import logoIcon from '../public/icon/48.png'
@@ -86,7 +87,7 @@ export default function Welcome() {
           <Reveal open={!!ready && !editing}><p className="welcome-summary">{summary}</p></Reveal>
           <Reveal open={!ready || editing}>
             <Grow className="welcome-card">
-              <AccountPanel key={panelKey} initialView="signup" links={false} />
+              <AccountPanel key={panelKey} initialView="signup" onWelcomeTab />
             </Grow>
           </Reveal>
         </Step>
@@ -101,6 +102,9 @@ export default function Welcome() {
             Pin Cover Me: click the puzzle icon <PuzzleIcon /> in Chrome&apos;s toolbar, then the pin <PinIcon /> next to Cover Me.
             On any posting (LinkedIn, Indeed, Greenhouse, Lever, Workday and more), click Cover Me, then Generate.
           </p>
+          <Reveal open={postingState === 'current'}>
+            <div className="welcome-page-read"><PageReadNotice prominent /></div>
+          </Reveal>
           {/* Hidden until set up, as earlier they'd invite skipping steps 1 and 2. Only
               LinkedIn and Indeed: the other sites are each company's own hiring
               system, with no job search to link to (#108). */}
