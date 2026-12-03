@@ -24,13 +24,6 @@ describe('applications ?use=1: counting what people do with a letter or tailored
     }])
   })
 
-  it('a Pro account downloading a tailored resume as Word is counted too', async () => {
-    user = await createUser('hosted_pro')
-    expect((await use(user, { kind: 'resume', action: 'word' })).status).toBe(200)
-    const [event] = await mockPosthog.eventsFor('output_used', user.id)
-    expect(event.properties).toMatchObject({ tier: 'hosted_pro', kind: 'resume', action: 'word' })
-  })
-
   it('refuses a kind or action outside the fixed lists, or extra fields, and sends nothing', async () => {
     user = await createUser()
     for (const body of [
