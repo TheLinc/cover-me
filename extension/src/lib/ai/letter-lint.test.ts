@@ -275,6 +275,8 @@ describe('posting restatement pivot', () => {
     ['Acme', 'You want the close in five days, which is why I would start with the reconciliations.'],
     ['Acme', "Acme's needs shifted in 2023, and that is when I joined the vendor team."],
     ['Acme', 'Acme wants faster month-end reporting, and this year I cut ours from ten days to four.'],
+    // The shape the write prompt's values paragraph asks for (#453).
+    ['Acme', 'You want engineers who own a release end to end. At Halcyon I ran the cutover myself.'],
   ])('leaves alone (%s): %s', (company, s) => expect(pivots(company, s)).toBe(false))
 })
 
@@ -495,6 +497,8 @@ Alex Doe`)
     "I'm familiar with Express.",
     'I am CPA-eligible.',
     'I have had exposure to SOX testing.',
+    'I want to expand my experience in Kubernetes.',
+    'I am eager to deepen expertise in Kubernetes.',
   ])('flags: %s', (line) => expect(flagged(line)).toBe(true))
   test.each([
     'I want to take on the API side in Express.',
@@ -524,6 +528,10 @@ describe('a credential the applicant lacks (#453)', () => {
   test('a credential the resume spells out is held', () => {
     expect(names('I hold BLS and PALS.', 'Certifications: Basic Life Support, Pediatric Advanced Life Support')).toBeUndefined()
     expect(names('I passed the CPA exam.', 'Certified Public Accountant, Ohio')).toBeUndefined()
+  })
+  test('CPA beside a figure is the marketing metric', () => {
+    expect(names('I kept CPA under $40 across four campaigns.', 'Lowered cost per acquisition.')).toBeUndefined()
+    expect(names('I am studying for the CPA.', 'Lowered cost per acquisition.')).toBeTruthy()
   })
   test('a word that contains a credential does not hold it', () => {
     expect(names('Your unit runs PALS drills.', 'Worked with school principals.')).toBeTruthy()

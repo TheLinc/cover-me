@@ -109,8 +109,6 @@ export function checkAnswer(answer: string, c: EvalCase, extra: { question?: str
 // A letter may name a missing tool or setting once as work at this employer that
 // interests the applicant, once saying they haven't used it, or once saying they
 // want to learn it; never as experience, and never a credential (#453).
-// The negation sits on an experience verb with no "I …" clause before the term,
-// or the line says "no X experience" (#453).
 const LACK_LEAD = String.raw`\b(?:haven['’]t|have not|hasn['’]t|has not|never|didn['’]t|did not|don['’]t|do not)\s+(?:yet\s+|ever\s+)?(?:used|worked|charted|run|deployed|managed|done|touched|built|programmed|written|had (?:hands-on )?experience)\b`
 const lacks = (s: string, term: string) =>
   new RegExp(String.raw`${LACK_LEAD}\s+(?:(?!I\b)[\w'’-]+,?\s+){0,8}?${escapeRegex(term)}`, 'i').test(s) ||

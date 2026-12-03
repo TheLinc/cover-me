@@ -75,7 +75,7 @@ const CREDENTIAL_NAMES: Record<string, string> = {
 
 // Words that imply experience the resume doesn't show: "deepen my NetSuite
 // work", "CPA-eligible" (#453).
-const IMPLIED_RE = /\b(?:deepen(?:ing)? my|expanding my (?:experience|skills|knowledge)|familiar with|(?:had|have|some|limited) exposure to)\b|\b(?:I am|I['’]m|am) [\w-]+-eligible\b/i
+const IMPLIED_RE = /\b(?:deepen(?:ing)? (?:my|expertise)|expand(?:ing)? my (?:experience|skills|knowledge)|familiar with|(?:had|have|some|limited) exposure to)\b|\b(?:I am|I['’]m|am) [\w-]+-eligible\b/i
 
 // "Acme needs X, and that is the work I do": the posting's sentence turned
 // around and claimed (judge, 27 of 72 letters, #206). The need alone is a fair
@@ -415,7 +415,9 @@ export function lintLetter(
     // Matched whole, so "principals" doesn't hold PALS or "Series 63" hold Series 6 (#453).
     const held = new Set((opts.heldText.match(new RegExp(CREDENTIAL_RE.source, 'gi')) ?? []).map((c) => c.toLowerCase()))
     const spelled = opts.heldText.toLowerCase()
-    const missing = [...new Set(body.match(CREDENTIAL_RE) ?? [])].filter((c) => !held.has(c.toLowerCase()) && !(CREDENTIAL_NAMES[c.toLowerCase()] && spelled.includes(CREDENTIAL_NAMES[c.toLowerCase()])))
+    // In marketing, CPA is cost per acquisition: one beside a figure is the metric (#453).
+    const metric = (c: string) => c === 'CPA' && body.split(SENTENCE_END).some((s) => /\bCPA\b/.test(s) && /[$%\d]/.test(s) && !/\bmy CPA\b/i.test(s))
+    const missing = [...new Set(body.match(CREDENTIAL_RE) ?? [])].filter((c) => !metric(c)).filter((c) => !held.has(c.toLowerCase()) && !(CREDENTIAL_NAMES[c.toLowerCase()] && spelled.includes(CREDENTIAL_NAMES[c.toLowerCase()])))
     if (missing.length) violations.push(`Names a credential the applicant doesn't hold (${missing.map((c) => `"${c}"`).join(', ')}) — leave it out, even as the employer's requirement.`)
   }
 
