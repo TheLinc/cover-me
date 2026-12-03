@@ -93,6 +93,9 @@ ${c.parsed.name}`
     "The Cerner rollout is the piece of this job I'm most interested to work on.",
     "Charting in Cerner is the part of this job I'd most like to work on.",
     "I chart in Epic today, and I'd enjoy doing that work in Cerner.",
+    "Charting in Cerner on nights is work I'd be glad to take on.",
+    "Cerner charting rests on the same written record, and I'm drawn to taking it on.",
+    "Cerner is the part of your work I'd most like to dig into. I'd welcome an interview to talk about how your unit charts and where Cerner slows a shift down.",
     // The employer's own business may come up more than once (#453).
     "I'm applying because Cascade Health's ICU charts in Cerner. I'd welcome an interview to talk about how your unit uses Cerner on nights.",
     'Because you chart in Cerner on every unit, I would expect a short handover.',

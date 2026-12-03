@@ -115,7 +115,7 @@ const lacks = (s: string, term: string) =>
   new RegExp(String.raw`\bno\s+(?:[\w-]+\s+){0,2}?${escapeRegex(term)}\s+(?:experience|background)\b`, 'i').test(s)
 const CLAIM_RE = /\bI\s+(?:have|['’]ve|had|ran|run|led|built|used|use|managed|worked|chart(?:ed)?)\b/
 const IMPLIED_RE = /\b(?:deepen|expand|sharpen|strengthen)\w*\s+my\b|\bfamiliar with\b|\bexposure to\b/i
-const WANT_RE = /\b(?:want|interests? me|['’]d (?:most |really |also )?(?:like|enjoy)|would (?:most |really |also )?like|draws? me|appeals? to me|suits? how I like|interested (?:in|to)|curious|eager|keen|welcome (?:an interview|the chance) to talk about)\b/i
+const WANT_RE = /\b(?:want|interests? me|['’]d (?:most |really |also )?(?:like|enjoy)|would (?:most |really |also )?like|draws? me|drawn to|appeals? to me|(?:['’]d|would) be glad|suits? how I like|interested (?:in|to)|curious|eager|keen(?:est)?|welcome (?:an interview|the chance) to talk about)\b/i
 const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take (?:\w+ )?on|pick (?:\w+ )?up|get into|move into|grow into|work (?:in|with))\b/i
 
 // lintWarn: lint violations are warnings, for runs where the letter side
@@ -142,7 +142,9 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
     const theirs = (s: string) => {
       const parts = s.split(/,\s+(?:(?:and|but)\s+)?|;\s*|\b(?:because|since|where|how|so)\b/i).filter((p) => containsTerm(p, t))
       const employer = (p: string) => !/\b(?:I|I['’]\w+|my|me)\b/i.test(p) && (/^\s*(?:you|your)\b/i.test(p) || [c.job.company, c.job.company.split(/\s+/)[0]].some((n) => containsTerm(p, n)))
-      return parts.length > 0 && parts.every(employer) && !/\bso (?:do|did|have) I\b/i.test(s)
+      // The interview request may name the employer's work it wants to talk about (#453).
+      const ask = /\bwelcome (?:an interview|the chance)\b|\b(?:like|love) (?:an interview|to talk|to hear)\b/i.test(s) && !CLAIM_RE.test(s)
+      return ask || (parts.length > 0 && parts.every(employer) && !/\bso (?:do|did|have) I\b/i.test(s))
     }
     const hits = sentences.filter((s) => containsTerm(s, t) && !(c.learnable?.includes(t) && theirs(s)))
     if (!hits.length) continue

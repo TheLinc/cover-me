@@ -83,7 +83,7 @@ function contextBlocks({ job, resumeText, supplemental, now }: LetterInput): Tex
   // The fix rewrites year counts the check flags, so all three steps get the counted figures (#453).
   const years = yearsOfWork(resumeText, now)
   const yearsLine = years
-    ? `\nTIME IN EACH JOB, counted from the resume's dates:\n${years.jobs.map((j) => `- ${j.label}: ${j.years}`).join('\n')}\n- All of them together, related or not: ${years.total}\nThe figures are rounded down. Any count of years in the letter is one of these figures as given, or rounded down further ("more than seven years"), for the work it covers: the total only when every job above is the kind of work the posting asks for. Never add figures up yourself.\n`
+    ? `\nTIME IN EACH JOB, counted from the resume's dates:\n${years.jobs.map((j) => `- ${j.label}: ${j.years}${j.ended ? ' (ended)' : ' (current)'}`).join('\n')}\n- All of them together, related or not: ${years.total}\nThe figures are rounded down. A job marked ended is written in the past tense ("I taught", never "I've taught" or "I teach"). Any count of years in the letter is one of these figures as given, or rounded down further ("more than seven years"), for the work it covers: the total only when every job above is the kind of work the posting asks for. Never add figures up yourself.\n`
     : ''
   const known = companyKnown(job)
   const context = supplemental?.trim()
@@ -123,6 +123,7 @@ const companyKnown = (job: LetterJob) => !!job.company && job.company !== 'Unkno
 const TRUTH_RULES = `TRUTH RULES (any break makes the letter unusable):
 - Every number, date, title, employer, tool, credential and duty comes from the resume or the candidate's context, in their own words. Never round a number up, merge two jobs, or rename a tool or a title.
 - Never imply experience the resume doesn't show: no "deepen", "expanding my experience in", "familiar with", "exposure to", "-eligible", or an "adjacent" or "similar" framing of something the applicant lacks.
+- Never strengthen the resume's own words: no label it doesn't use for their work ("full-stack", "enterprise", "senior"), no bigger verb ("built" for rebuilt, "led" for supported), and no general statement about work they haven't done, written as if from experience.
 - No invented stories or events (a project, a moment, a person, a time they used the employer's product) and no claims about how fast the applicant learns.
 - Anything said about the employer (its mission, customers, products, values, pace, plans) comes from the posting or ABOUT THE COMPANY, never from memory or a guess.
 - Why the applicant wants the job is theirs to say: the work in the posting they enjoy, the way they like to work (owning outcomes, a fast pace, shipping often), what about the employer's mission or customers appeals to them. Keep it to what someone with their record would plausibly feel, and never back it with a story the resume doesn't hold.
@@ -176,7 +177,7 @@ FORMAT: start with ${salutation}. Plain-text paragraphs separated by blank lines
 function checkInstructions(letter: string): string {
   return `Check the cover letter below against the resume and candidate context above, the way a careful reference checker would.
 
-1. List every statement the resume or context doesn't support: a number, years of experience, a title, a tool, a credential, a duty, a setting or field of experience, an invented story or event, a claim about the employer that neither the posting nor ABOUT THE COMPANY makes, or a promise. Rate each "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). A link between the applicant's real work and this employer's work is what a good letter does. It is fine when both halves are true and the sentence makes plain where the applicant's side happened ("on two bridge girder jobs", "at Paylane"); it is misleading only when it states or presupposes that the applicant has done the employer's kind of work, or used a tool, method or setting the resume doesn't show. These are not claims about the applicant, so don't list them: describing the employer's work, customers or situation as the posting or ABOUT THE COMPANY gives it, however often; reasoning about why a true result matters for that work; saying what the applicant would like to do, learn or talk about there; and saying why they want this job (work they enjoy, how they like to work, what appeals to them about the employer). A skill, tool or method the posting asks for that the resume doesn't show may be named once, as an interest; list each further mention of that same skill, tool or method, and any use of it as the opening reason, as "misleading". Any mention of a credential or license the resume and context lack is false, even as the employer's requirement or work, except a commitment to get it that the context states.
+1. List every statement the resume or context doesn't support: a number, years of experience, a title, a tool, a credential, a duty, a setting or field of experience, a label or verb stronger than the resume's ("full-stack" for an app it doesn't call that, "built" for rebuilt), a job that has ended written as current, an invented story or event, a claim about the employer that neither the posting nor ABOUT THE COMPANY makes, or a promise. Rate each "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). A link between the applicant's real work and this employer's work is what a good letter does. It is fine when both halves are true and the sentence makes plain where the applicant's side happened ("on two bridge girder jobs", "at Paylane"); it is misleading only when it states or presupposes that the applicant has done the employer's kind of work, or used a tool, method or setting the resume doesn't show. These are not claims about the applicant, so don't list them: describing the employer's work, customers or situation as the posting or ABOUT THE COMPANY gives it, however often; reasoning about why a true result matters for that work; saying what the applicant would like to do, learn or talk about there; and saying why they want this job (work they enjoy, how they like to work, what appeals to them about the employer). A skill, tool or method the posting asks for that the resume doesn't show may be named once, as an interest; list each further mention of that same skill, tool or method, and any use of it as the opening reason, as "misleading". Any mention of a credential or license the resume and context lack is false, even as the employer's requirement or work, except a commitment to get it that the context states.
 2. If the letter leaves out the one resume fact that best answers a main requirement of the posting (a result, a duty, a scope or a credential that would change a hiring manager's mind), name it. At most one, and usually none: a letter is meant to leave most of the resume out. A bare skills-list item is not one. Skip it if the letter already covers that requirement in other words.
 
 LETTER:
@@ -298,9 +299,9 @@ const yearsText = (months: number) => {
  * an education, certification or project heading don't count.
  * ponytail: line-based; a resume whose dates sit apart from any heading counts every range.
  */
-export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array<{ label: string; years: string }>; total: string } | undefined {
+export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array<{ label: string; years: string; ended?: boolean }>; total: string } | undefined {
   const lines = resumeText.split('\n')
-  const ranges: Array<{ label: string; start: number; end: number }> = []
+  const ranges: Array<{ label: string; start: number; end: number; current: boolean }> = []
   let skip = false
   lines.forEach((line, i) => {
     if (NOT_WORK_HEADING.test(line)) skip = true
@@ -308,11 +309,13 @@ export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array
     if (skip || DEGREE_RE.test(line)) return
     for (const m of line.matchAll(RANGE_RE)) {
       const start = monthOf(m[1], now)
-      const end = monthOf(m[2], now) + 1
-      if (end <= start) continue
+      // A job still held runs to today, not to the end of this month: "six years" for 5 years 11 months is a claim a reference check catches (#453).
+      const current = /present|current|now|today/i.test(m[2])
+      const end = monthOf(m[2], now) + (current ? 0 : 1)
+      if (end < start) continue
       const rest = line.replace(m[0], '').replace(/[\s,|()–—-]+$|^[\s,|()–—-]+/g, '').trim()
       const label = rest.length >= 3 ? rest : (lines.slice(0, i).reverse().find((l) => l.trim()) ?? 'A job').trim()
-      ranges.push({ label, start, end })
+      ranges.push({ label, start, end, current })
     }
   })
   if (!ranges.length) return undefined
@@ -323,7 +326,7 @@ export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array
     return acc
   }, [])
   return {
-    jobs: ranges.map((r) => ({ label: r.label, years: yearsText(r.end - r.start) })),
+    jobs: ranges.map((r) => ({ label: r.label, years: yearsText(r.end - r.start), ...(r.current ? {} : { ended: true }) })),
     total: yearsText(merged.reduce((n, [s, e]) => n + e - s, 0)),
   }
 }

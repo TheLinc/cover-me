@@ -195,15 +195,22 @@ describe('yearsOfWork', () => {
     expect(yearsOfWork(resume, now)).toEqual({
       jobs: [
         { label: 'Software Engineer, Initech', years: 'five and a half years' },
-        { label: 'Junior Developer, Globex', years: 'one and a half years' },
+        { label: 'Junior Developer, Globex', years: 'one and a half years', ended: true },
       ],
       total: 'seven and a half years',
     })
   })
 
+  test('a job still held counts to today and is not marked ended (#453)', () => {
+    expect(yearsOfWork('Analyst, Initech, Jan 2021 – Present\nClerk, Globex, Aug 2016 – Jun 2020', now)?.jobs).toEqual([
+      { label: 'Analyst, Initech', years: 'five and a half years' },
+      { label: 'Clerk, Globex', years: 'three and a half years', ended: true },
+    ])
+  })
+
   test('labels a range on its own line with the line above, and reads numeric months', () => {
     expect(yearsOfWork('Line Cook\nHolloway Bistro\n03/2025 - 11/2025', now)).toEqual({
-      jobs: [{ label: 'Holloway Bistro', years: 'under a year' }],
+      jobs: [{ label: 'Holloway Bistro', years: 'under a year', ended: true }],
       total: 'under a year',
     })
   })
@@ -236,9 +243,9 @@ American Heart Association, 2022 – 2026`
   })
 
   test('keeps jobs in MA or MS, a Scrum Master, and any kind of experience heading', () => {
-    expect(yearsOfWork('Senior Engineer, Acme, Boston, MA, Jan 2016 – Present\nJunior Developer, Foo, Jan 2013 – Dec 2015', now)?.total).toBe('fourteen years')
-    expect(yearsOfWork('Office Manager | Jackson, MS | 2017 – Present', now)?.total).toBe('ten years')
-    expect(yearsOfWork('Scrum Master, Initech, 2018 – Present', now)?.total).toBe('nine years')
+    expect(yearsOfWork('Senior Engineer, Acme, Boston, MA, Jan 2016 – Present\nJunior Developer, Foo, Jan 2013 – Dec 2015', now)?.total).toBe('thirteen and a half years')
+    expect(yearsOfWork('Office Manager | Jackson, MS | 2017 – Present', now)?.total).toBe('nine and a half years')
+    expect(yearsOfWork('Scrum Master, Initech, 2018 – Present', now)?.total).toBe('eight and a half years')
     const nurse = 'EDUCATION\nBSN, State University, 2018 – 2022\n\nCLINICAL EXPERIENCE\nRegistered Nurse, Mercy, June 2022 – Present\n\nVOLUNTEER EXPERIENCE\nFood bank, 2015 – 2016'
     expect(yearsOfWork(nurse, now)?.jobs).toEqual([{ label: 'Registered Nurse, Mercy', years: 'four and a half years' }])
   })
