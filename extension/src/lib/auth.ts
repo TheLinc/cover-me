@@ -755,7 +755,7 @@ export async function recordUse(kind: UseKind, action: UseAction): Promise<void>
   await fetch(`${SUPABASE_URL}/functions/v1/applications?use=1`, {
     method: 'POST',
     keepalive: true,
-    headers: authHeaders(session.access_token),
+    headers: { ...authHeaders(session.access_token), ...RESUME_FIELDS },
     body: JSON.stringify({ kind, action }),
   }).catch(() => {})
 }
