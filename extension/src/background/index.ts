@@ -378,8 +378,8 @@ async function tailorFromJob(job: JobData, compact: boolean, supplemental?: stri
   const startedAt = Date.now()
   await setTailorJob({ id, status: 'loading', job, startedAt })
   const source = await currentSource()
-  // Which file a result came from (#131, #401) and its PDF template and accent (#119) aren't resume content for the model to revise
-  const { sourceHash: _h, designFellBack: _f, source: _s, template: _t, accent: _a, ...previous } = lastResult ?? {} as TailoredResume
+  // Which file a result came from (#131, #401), its PDF template and accent (#119) and its change list (#461) aren't resume content for the model to revise
+  const { sourceHash: _h, designFellBack: _f, source: _s, template: _t, accent: _a, changes: _c, ...previous } = lastResult ?? {} as TailoredResume
   try {
     const settings = await getSettings()
 

@@ -23,6 +23,7 @@ import ProgressSteps from '../components/ProgressSteps'
 import ReviewAsk from '../components/ReviewAsk'
 import ScrapeFailurePanel, { type ShownFailure } from '../components/ScrapeFailure'
 import ScoreRing, { ScoreGain, scoreRose } from '../components/ScoreRing'
+import WhatChanged from '../components/WhatChanged'
 import TemplatePicker, { Reveal, useCachedPro, useTemplatesUnlocked } from '../components/TemplatePicker'
 import UpgradePrompt from '../components/UpgradePrompt'
 import { GenerateOffer } from '../components/FirstMonthOffer'
@@ -179,14 +180,14 @@ function TailorOptions({ inputMode, manualReady, onTailor, compact, setCompact, 
   )
 }
 
-function AddExperience({ value, onChange, onRegenerate, hasGaps }: { value: string; onChange: (v: string) => void; onRegenerate: () => void; hasGaps: boolean }) {
+function AddExperience({ value, onChange, onRegenerate }: { value: string; onChange: (v: string) => void; onRegenerate: () => void }) {
   const [open, setOpen] = useState(() => value.trim() !== '')
   const inputRef = useFocusWhenOpened<HTMLTextAreaElement>(open)
   return (
     <div className="regen-expander add-experience">
       <button className="regen-toggle" aria-expanded={open} aria-controls="tailor-supplemental" onClick={() => setOpen(v => !v)}>
         <ChevronIcon />
-        {hasGaps ? 'Have experience with any of these? Add it' : 'Missing something? Add it'}
+        Missing something? Add it
       </button>
       <Reveal shown={open}>
         <div className="composer">
@@ -1241,11 +1242,11 @@ export default function GeneratePage({ onNavigate }: Props) {
                     </div>
                   )}
                   {reviewAt === 'resume' && reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}
+                  <WhatChanged changes={tailoredResume.changes} edited={!!tailoredResume.editedAt} />
                   <AddExperience
                     value={supplemental}
                     onChange={setSupplemental}
                     onRegenerate={regenerate}
-                    hasGaps={(tailoredResume.atsGaps?.length ?? 0) > 0}
                   />
                   {tailoredResume.designFellBack && (
                     <p className="hint">Your file&apos;s layout couldn&apos;t be edited safely, so this one uses the Cover Me layout.</p>

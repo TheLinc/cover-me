@@ -731,8 +731,8 @@ export async function fetchApplicationsFromBackend(accessToken: string): Promise
 // another account): the browser's copy is the only one, which is fine.
 // keepalive: a save in flight, or sent as the tab closes, still lands.
 // ponytail: keepalive bodies share 64 KB per page. A typical resume is
-// 5-15 KB; a huge one, or two saves in flight, can fail here and shows as
-// "couldn't reach your account".
+// 5-15 KB, plus up to 12 KB of change list (#461); a huge one, or two saves
+// in flight, can fail here and shows as "couldn't reach your account".
 export async function saveResumeEditToBackend(accessToken: string, id: string, resume: TailoredResume): Promise<void> {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/applications?resume=${encodeURIComponent(id)}`, {
     method: 'PATCH',
