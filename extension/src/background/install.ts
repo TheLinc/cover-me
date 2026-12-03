@@ -1,7 +1,7 @@
 import { ensureValidSession } from '../lib/auth'
 import { WEB_URL } from '../lib/config'
 import { uploadDesignIfPro } from '../lib/design'
-import { clearSavedLogin, getMode, getResume, markPrivacyNewsPending, saveResume, saveWhatsNew } from '../lib/storage'
+import { clearSavedLogin, getMode, getResume, saveResume, saveWhatsNew, settlePrivacyNews } from '../lib/storage'
 import { clearPendingUpdate } from '../lib/update'
 
 export const WELCOME_PATH = 'src/welcome/index.html'
@@ -28,8 +28,9 @@ export async function handleInstalled(details: { reason: string; previousVersion
       await saveResume(rest)
     }
   }
-  // The privacy policy promises existing users a notice of the usage counts this build adds (#462).
-  if (details.reason === 'update') await markPrivacyNewsPending()
+  // The policy promises Hosted users who agreed to the old one a notice of the usage counts this build adds (#462).
+  if (details.reason === 'install') await settlePrivacyNews(false)
+  if (details.reason === 'update') await settlePrivacyNews((await getMode()) === 'hosted')
   if (details.reason === 'update') await sendSkippedDesign()
 }
 

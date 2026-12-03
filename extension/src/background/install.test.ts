@@ -56,15 +56,25 @@ describe('handleInstalled', () => {
     await handleInstalled({ reason: 'chrome_update', previousVersion: '1.2.0' })
     expect(long.storage.local.set).not.toHaveBeenCalledWith(expect.objectContaining({ resume: expect.anything() }))
   })
-  test('an update shows the privacy notice once; a new install, which signs up under the new policy, never does (#462)', async () => {
-    fakeChrome()
-    await handleInstalled({ reason: 'install' })
-    expect(await isPrivacyNewsPending()).toBe(false)
-
+  test('a hosted user updating from an older build gets the privacy notice once (#462)', async () => {
     fakeChrome()
     await handleInstalled({ reason: 'update', previousVersion: '1.11.0' })
     expect(await isPrivacyNewsPending()).toBe(true)
     await markPrivacyNewsSeen()
+    await handleInstalled({ reason: 'update', previousVersion: '1.12.0' })
+    expect(await isPrivacyNewsPending()).toBe(false)
+  })
+  test('a new install never gets the privacy notice, on its later updates either: it signs up under the new policy (#462)', async () => {
+    fakeChrome()
+    await handleInstalled({ reason: 'install' })
+    await handleInstalled({ reason: 'update', previousVersion: '1.12.0' })
+    expect(await isPrivacyNewsPending()).toBe(false)
+  })
+  test('an own-key user never gets the privacy notice, even after switching to Hosted later (#462)', async () => {
+    fakeChrome()
+    await chrome.storage.local.set({ settings: { provider: 'claude', apiKey: 'sealed', mode: 'byok' } })
+    await handleInstalled({ reason: 'update', previousVersion: '1.11.0' })
+    await chrome.storage.local.set({ settings: { provider: 'claude', apiKey: '', mode: 'hosted' } })
     await handleInstalled({ reason: 'update', previousVersion: '1.12.0' })
     expect(await isPrivacyNewsPending()).toBe(false)
   })

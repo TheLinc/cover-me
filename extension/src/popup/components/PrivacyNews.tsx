@@ -22,7 +22,7 @@ export default function PrivacyNews({ onDismiss }: { onDismiss: () => void }) {
         <p id="privacy-news-title" className="news-card-title">Privacy policy update</p>
         <p>
           Your account now counts when you copy, download or edit a letter or resume, but never what it says.{' '}
-          <a className="text-link" href={POLICY_URL} target="_blank" rel="noreferrer">Details</a>
+          <a className="text-link" href={POLICY_URL} target="_blank" rel="noreferrer">Read the policy</a>
         </p>
       </div>
       <button className="news-dismiss" aria-label="Dismiss" onClick={dismiss}>
