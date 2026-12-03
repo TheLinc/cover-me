@@ -150,6 +150,21 @@ ${CLEAN.replace('almost two years', 'a year and a half')}`
     await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(named)
   })
 
+  test('keeps the draft when a claim fix adds a second invented number', async () => {
+    const check = JSON.stringify({ unsupported: [{ quote: 'almost two years', problem: 'June 2019 to February 2021', rating: 'stretch' }], missing: [] })
+    const draft = CLEAN.replace('Billing work is', 'I cut review time by 30%. Billing work is')
+    const fix = draft.replace('almost two years', 'a year and a half').replace('Billing work is', 'I saved $2M. Billing work is')
+    const { send } = fakeSend({ write: draft, check, fix })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(draft)
+  })
+
+  test('the check and the fix see the counted years too', async () => {
+    const check = JSON.stringify({ unsupported: [{ quote: 'almost two years', problem: 'June 2019 to February 2021', rating: 'stretch' }], missing: [] })
+    const { send, calls } = fakeSend({ write: CLEAN, check, fix: CLEAN })
+    await writeLetter({ job: JOB, resumeText: RESUME }, send)
+    expect(calls.map((c) => c.blocks.some((b) => b.text.includes('TIME IN EACH JOB')))).toEqual([true, true, true])
+  })
+
   test('keeps the draft when a claim fix adds implied experience', async () => {
     const check = JSON.stringify({ unsupported: [{ quote: 'almost two years', problem: 'June 2019 to February 2021', rating: 'stretch' }], missing: [] })
     const fix = CLEAN.replace('almost two years', 'a year and a half').replace('Billing work is', "I'm familiar with Kafka. Billing work is")
