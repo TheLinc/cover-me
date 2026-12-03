@@ -1,0 +1,10 @@
+== <scratch>/proof-before/extension
+exit 0
+== /f/worktrees/cover-me/t3-ef7deb34-e1a1e7d7fb8f4e00/extension
+
+<branch>\extension\src\lib\proof-new-call.ts
+  2:9  error  A backend call with no time limit leaves the popup waiting forever if the backend stalls (#181, #463, #470). Pass `signal: AbortSignal.timeout(ms)` sized to the call, or call fetchUntilQuiet (src/lib/fetch-until-quiet.ts) for one that streams, and handle the abort  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+exit 1
