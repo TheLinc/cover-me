@@ -411,7 +411,6 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  margin-bottom: 14px;
   background: var(--elevated);
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
@@ -424,7 +423,7 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 .news-card-title { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 1px; }
 .news-card .news-dismiss { margin: -3px -5px 0 0; }
 .news-stack { position: relative; margin-bottom: 14px; }
-.news-stack .news-card { position: relative; z-index: 1; margin-bottom: 0; }
+.news-stack .news-card { position: relative; z-index: 1; }
 .news-stack-more { margin-bottom: 22px; }
 .news-stack-more::after {
   content: '';

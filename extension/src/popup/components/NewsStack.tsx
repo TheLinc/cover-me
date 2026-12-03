@@ -18,7 +18,7 @@ export default function NewsStack({ hosted }: { hosted: boolean }) {
   const shown = hosted ? cards : cards.filter((c) => c !== 'privacy')
   if (!shown.length) return null
 
-  // The closed card's buttons unmount, so keyboard focus goes to the next card, or past the stack, not <body> (#242).
+  // The closed card's buttons unmount, so keyboard focus goes to the next card's ×, or the page's first other control, not <body> (#242).
   function dismiss(card: Card) {
     setCards((cs) => cs.filter((c) => c !== card))
     requestAnimationFrame(() => {
@@ -34,6 +34,7 @@ export default function NewsStack({ hosted }: { hosted: boolean }) {
       {shown[0] === 'privacy'
         ? <PrivacyNews key="privacy" onDismiss={() => dismiss('privacy')} />
         : <AnswersNews key="answers" onDismiss={() => dismiss('answers')} />}
+      {shown.length > 1 && <p className="sr-only">{shown.length - 1} more notice after this one</p>}
     </div>
   )
 }
