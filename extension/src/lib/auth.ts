@@ -1,4 +1,5 @@
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, WEB_URL } from './config'
+import { fetchUntilQuiet } from './fetch-until-quiet'
 import { restoreDesign, sha256Hex } from './design'
 import { resetProfileLinks } from './profile-links'
 import { clearPendingSignUp, clearResume, clearSession, getCachedTier, getPendingSignUp, getResume, getSession, getMode, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, type DesignFile } from './storage'
@@ -28,11 +29,11 @@ function authHeaders(token?: string): HeadersInit {
 }
 
 export async function signIn(email: string, password: string): Promise<AuthSession> {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({ email, password }),
-  })
+  }, 15_000)
   const data = await res.json() as Record<string, unknown>
   if (!res.ok) {
     throw new Error(
@@ -48,11 +49,11 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
 // popup one, whose popup has closed, to the toolbar button (#458).
 export async function signUp(email: string, password: string, productUpdates = false, from: 'extension' | 'popup' = 'extension'): Promise<AuthSession> {
   const redirectTo = encodeURIComponent(`${WEB_URL}/auth?from=${from}`)
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/signup?redirect_to=${redirectTo}`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/signup?redirect_to=${redirectTo}`, {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify(productUpdates ? { email, password, data: { product_updates: true } } : { email, password }),
-  })
+  }, 15_000)
   const data = await res.json() as Record<string, unknown>
   if (!res.ok) {
     throw new Error(
@@ -114,11 +115,11 @@ export async function signInWithGoogle(): Promise<AuthSession> {
   if (params.get('error') === 'access_denied') throw new GoogleSignInCancelledError('Sign-in cancelled')
   if (!code) throw new Error(params.get('error_description') || 'Google sign-in failed. Please try again.')
 
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=pkce`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/token?grant_type=pkce`, {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
-  })
+  }, 15_000)
   const data = await res.json() as Record<string, unknown>
   if (!res.ok) {
     throw new Error((data.error_description as string) || (data.msg as string) || 'Google sign-in failed. Please try again.')
@@ -259,9 +260,9 @@ export async function syncResume(sess: AuthSession): Promise<void> {
 // The account's resume, or null when it has none (404). designHash: Pro
 // only, the Word file that goes with this text (#174).
 async function fetchResumeFromBackend(accessToken: string): Promise<(ResumeData & { designHash?: string }) | null> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/resume`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/resume`, {
     headers: { Authorization: `Bearer ${accessToken}`, ...RESUME_FIELDS },
-  })
+  }, 20_000)
   if (res.status === 404) return null
   const data = await res.json().catch(() => ({})) as Record<string, unknown>
   if (!res.ok) throw new Error((data.error as string) || 'Resume sync failed')
@@ -290,11 +291,11 @@ export async function handleGoogleSignIn({ productUpdates = false } = {}): Promi
     const session = await signInWithGoogle()
     await completeSignIn(session)
     if (productUpdates) {
-      await fetch(`${SUPABASE_URL}/functions/v1/email-preferences`, {
+      await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/email-preferences`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ product_updates: true, source: 'signup' }),
-      }).catch(() => {})
+      }, 15_000).catch(() => {})
     }
     return { success: true, session }
   } catch (err) {
@@ -311,18 +312,18 @@ export async function handleGoogleSignIn({ productUpdates = false } = {}): Promi
 }
 
 export async function signOut(accessToken: string): Promise<void> {
-  await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+  await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/logout`, {
     method: 'POST',
     headers: authHeaders(accessToken),
-  })
+  }, 15_000)
 }
 
 async function refreshSession(refreshToken: string): Promise<AuthSession> {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({ refresh_token: refreshToken }),
-  })
+  }, 15_000)
   // A server error or rate limit is temporary, like being offline (#16).
   if (res.status >= 500 || res.status === 429) throw new Error('Session refresh unavailable')
   if (!res.ok) throw new SessionRejectedError('Session refresh failed')
@@ -422,14 +423,14 @@ function rateLimitError(data: Record<string, unknown>): RateLimitError {
 }
 
 export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string): Promise<string> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/generate`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/generate`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ job, supplemental: supplemental?.trim() || undefined }),
-  })
+  }, 30_000)
   const data = await res.json() as Record<string, unknown>
   if (res.status === 429) {
     throw rateLimitError(data)
@@ -459,11 +460,11 @@ export async function answerViaBackend(
   accessToken: string,
   req: { job: JobData; question: string; maxLength?: number; supplemental?: string; jobSource: 'page' | 'saved'; revision?: AnswerRevision },
 ): Promise<{ answer: string; allowance?: AnswerAllowance }> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/answer`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/answer`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(req),
-  })
+  }, 30_000)
   const data = await res.json().catch(() => ({})) as Record<string, unknown>
   if (res.status === 429) throw rateLimitError(data)
   // Sent as 200 before the answer is ready (heartbeatJson), so a late failure
@@ -488,7 +489,7 @@ export async function uploadResumeToBackend(
   parse = false,
   extra: { readerVersion?: number; uploadedAt?: string; baseTextHash?: string } = {},
 ): Promise<ParsedResume | undefined> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/resume`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/resume`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -500,7 +501,7 @@ export async function uploadResumeToBackend(
       readerVersion: extra.readerVersion, uploadedAt: extra.uploadedAt,
       ...(extra.baseTextHash ? { reread: true, baseTextHash: extra.baseTextHash } : {}),
     }),
-  })
+  }, 30_000)
   const data = await res.json().catch(() => ({})) as Record<string, unknown>
   if (res.status === 409 && extra.baseTextHash) throw new ResumeChangedError((data.error as string) ?? 'Resume changed')
   // A parse answer is sent as it's ready (heartbeatJson), so a late failure comes with status 200 (#131).
@@ -514,11 +515,11 @@ export async function uploadResumeToBackend(
 // SHA-256 of the resume text it was checked against; the account refuses the
 // file if its text has changed since (#131).
 export async function uploadDesignFileToBackend(accessToken: string, hash: string, base64: string, textHash: string): Promise<void> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/resume?file=1`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/resume?file=1`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', ...RESUME_FIELDS },
     body: JSON.stringify({ hash, docx: base64, textHash }),
-  })
+  }, 60_000)
   if (!res.ok) {
     const data = await res.json().catch(() => ({})) as Record<string, unknown>
     const message = (data.error as string) ?? 'Word file upload failed'
@@ -549,11 +550,11 @@ export async function fetchDesignFileFromBackend(accessToken: string, hash: stri
 export type Plan = 'monthly' | 'quarterly'
 
 export async function startBilling(accessToken: string, action: 'checkout' | 'portal', plan: Plan = 'monthly'): Promise<string> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/billing`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/billing`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ action, plan }),
-  })
+  }, 20_000)
   // A gateway error (502/504) can come back as an HTML page, not JSON (https://github.com/TheLinc/cover-me/commit/2b25fdfea8909180598e62041da3c7ebcc3ec7ac).
   const data = await res.json().catch(() => ({})) as { url?: string; error?: string }
   if (!res.ok || !data.url) throw new Error(data.error ?? 'Could not reach billing. Please try again.')
@@ -567,11 +568,11 @@ export interface FirstMonthOffer { endsAt: string; name: string | null }
 
 export async function fetchFirstMonthOffer(accessToken: string): Promise<FirstMonthOffer | null> {
   try {
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/billing`, {
+    const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/billing`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'offer' }),
-    })
+    }, 15_000)
     return ((await res.json()) as { offer?: FirstMonthOffer | null }).offer ?? null
   } catch {
     return null
@@ -583,7 +584,7 @@ export async function fetchFirstMonthOffer(accessToken: string): Promise<FirstMo
 export interface TailorDesign { layout: 'yours' | 'cover-me'; fellBack: boolean; sourceHash?: string }
 
 export async function tailorViaBackend(job: JobData, accessToken: string, compact = false, supplemental?: string, trim = false, includeSummary = true, previous?: TailoredResume, onProgress?: (label: string) => void, localId?: string, design?: TailorDesign, look?: ResumeLook): Promise<{ resume: TailoredResume; savedId?: string }> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/tailor`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/tailor`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -594,7 +595,7 @@ export async function tailorViaBackend(job: JobData, accessToken: string, compac
       ...RESUME_FIELDS,
     },
     body: JSON.stringify({ job, compact, supplemental: supplemental?.trim() || undefined, trim, includeSummary, previous, localId, ...design, ...look }),
-  })
+  }, 30_000)
 
   // Pre-stream failures (auth, rate limit, missing resume) and any older
   // non-streaming function version respond with plain JSON (https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016).
@@ -665,11 +666,11 @@ export async function tailorViaBackend(job: JobData, accessToken: string, compac
 }
 
 export async function saveLetterToBackend(accessToken: string, entry: CoverLetter): Promise<void> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/letters`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/letters`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(entry),
-  })
+  }, 15_000)
   if (!res.ok) {
     const data = await res.json().catch(() => ({})) as Record<string, unknown>
     throw new Error((data.error as string) ?? 'Failed to save letter')
@@ -697,11 +698,11 @@ export async function uploadLocalHistory(accessToken: string, letters: CoverLett
         letters: letters.map((e) => ({ id: e.id, job: job(e.job), letter: e.letter, createdAt: e.createdAt })),
         tailored: tailored.map((e) => ({ id: e.id, job: job(e.job), resume: e.resume, createdAt: e.createdAt })),
       }
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/applications`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/applications`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', ...RESUME_FIELDS },
     body: JSON.stringify(body),
-  })
+  }, 60_000)
   const data = await res.json().catch(() => ({})) as Record<string, unknown>
   if (!res.ok) throw new UploadError((data.error as string) || `Server error ${res.status}`, res.status)
   const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
@@ -709,18 +710,18 @@ export async function uploadLocalHistory(accessToken: string, letters: CoverLett
 }
 
 export async function fetchLettersFromBackend(accessToken: string): Promise<CoverLetter[]> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/letters`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/letters`, {
     headers: { Authorization: `Bearer ${accessToken}` },
-  })
+  }, 30_000)
   if (!res.ok) throw new Error('Failed to fetch letters')
   const data = await res.json() as { letters: CoverLetter[] }
   return data.letters ?? []
 }
 
 export async function fetchApplicationsFromBackend(accessToken: string): Promise<{ applications: ApplicationRecord[]; hasMore: boolean }> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/applications`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/applications`, {
     headers: { Authorization: `Bearer ${accessToken}`, ...RESUME_FIELDS },
-  })
+  }, 30_000)
   if (!res.ok) throw new Error('Failed to fetch applications')
   const data = await res.json() as { applications?: ApplicationRecord[]; hasMore?: boolean }
   return { applications: data.applications ?? [], hasMore: !!data.hasMore }
@@ -734,12 +735,12 @@ export async function fetchApplicationsFromBackend(accessToken: string): Promise
 // 5-15 KB, plus up to 12 KB of change list (#461); a huge one, or two saves
 // in flight, can fail here and shows as "couldn't reach your account".
 export async function saveResumeEditToBackend(accessToken: string, id: string, resume: TailoredResume): Promise<void> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/applications?resume=${encodeURIComponent(id)}`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/applications?resume=${encodeURIComponent(id)}`, {
     method: 'PATCH',
     keepalive: true,
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', ...RESUME_FIELDS },
     body: JSON.stringify({ resume }),
-  })
+  }, 15_000)
   if (!res.ok && res.status !== 404) throw new Error(`Server error ${res.status}`)
 }
 
@@ -764,11 +765,11 @@ export async function recordUse(kind: UseKind, action: UseAction): Promise<void>
 // Returns why it wasn't saved when the user can act on it (no parse yet, or a
 // new upload meanwhile); throws on anything else.
 export async function saveSectionOrderToBackend(accessToken: string, sectionOrder: string[], headings: string[]): Promise<string | undefined> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/resume`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/resume`, {
     method: 'PATCH',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', ...RESUME_FIELDS },
     body: JSON.stringify({ sectionOrder, headings }),
-  })
+  }, 15_000)
   if (res.ok) return undefined
   const data = await res.json().catch(() => ({})) as Record<string, unknown>
   if ((res.status === 404 || res.status === 409) && typeof data.error === 'string') return data.error
@@ -776,10 +777,10 @@ export async function saveSectionOrderToBackend(accessToken: string, sectionOrde
 }
 
 export async function deleteApplicationFromBackend(accessToken: string, id: string): Promise<void> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/applications?id=${encodeURIComponent(id)}`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/applications?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${accessToken}`, ...RESUME_FIELDS },
-  })
+  }, 15_000)
   if (!res.ok) {
     const data = await res.json().catch(() => ({})) as Record<string, unknown>
     throw new Error((data.error as string) ?? 'Failed to delete application')
@@ -787,10 +788,10 @@ export async function deleteApplicationFromBackend(accessToken: string, id: stri
 }
 
 export async function deleteLetterFromBackend(accessToken: string, id: string): Promise<void> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/letters?id=${encodeURIComponent(id)}`, {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/letters?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${accessToken}` },
-  })
+  }, 15_000)
   if (!res.ok) {
     const data = await res.json().catch(() => ({})) as Record<string, unknown>
     throw new Error((data.error as string) ?? 'Failed to delete letter')

@@ -1,3 +1,4 @@
+import { fetchUntilQuiet } from '../fetch-until-quiet'
 const CLAUDE_API = 'https://api.anthropic.com/v1/messages'
 
 export interface ChatMessage {
@@ -47,7 +48,7 @@ export async function callClaude(prompt: string | ChatMessage[], apiKey: string)
 // onThinking, asks for the summarized thinking and streams it there (display
 // only: the thinking and its cost are the same) (#1, #92).
 export async function streamSonnet(messages: ChatMessage[], apiKey: string, onText?: (text: string) => void, onThinking?: (text: string) => void): Promise<string> {
-  const res = await fetch(CLAUDE_API, {
+  const res = await fetchUntilQuiet(CLAUDE_API, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -63,7 +64,7 @@ export async function streamSonnet(messages: ChatMessage[], apiKey: string, onTe
       stream: true,
       messages,
     }),
-  })
+  }, 180_000)
 
   if (!res.ok) {
     const err = (await res.json().catch(() => ({}))) as { error?: { message?: string } }
