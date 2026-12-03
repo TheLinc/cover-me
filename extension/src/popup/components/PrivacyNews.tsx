@@ -1,14 +1,12 @@
 import { WEB_URL } from '../../lib/config'
 import { markPrivacyNewsSeen } from '../../lib/storage'
-import { focusPastNews } from './news'
 
 const POLICY_URL = `${WEB_URL}/privacy?utm_source=extension#data-collected`
 
 export default function PrivacyNews({ onDismiss }: { onDismiss: () => void }) {
   function dismiss() {
-    onDismiss()
     void markPrivacyNewsSeen()
-    focusPastNews()
+    onDismiss()
   }
 
   return (
@@ -21,7 +19,7 @@ export default function PrivacyNews({ onDismiss }: { onDismiss: () => void }) {
       <div className="news-card-text">
         <p id="privacy-news-title" className="news-card-title">Privacy policy update</p>
         <p>
-          Cover Me now counts each time you copy, download or edit a letter or resume, but never what it says.{' '}
+          We now count copies, downloads and edits, never what you wrote.{' '}
           <a className="text-link" href={POLICY_URL} target="_blank" rel="noreferrer">Read the policy</a>
         </p>
       </div>

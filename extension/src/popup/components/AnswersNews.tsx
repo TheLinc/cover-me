@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react'
 import { WEB_URL } from '../../lib/config'
-import { isAnswersNewsSeen, markAnswersNewsSeen } from '../../lib/storage'
-import { focusPastNews } from './news'
+import { markAnswersNewsSeen } from '../../lib/storage'
 
 // Answers to application questions (#232), announced under the Generate page's
 // header until the user closes it. The link opens the homepage's demo of the
@@ -9,19 +7,10 @@ import { focusPastNews } from './news'
 // visits (no click tracking here, as with What's new).
 const DEMO_URL = `${WEB_URL}/?utm_source=extension#answers`
 
-export default function AnswersNews() {
-  const [show, setShow] = useState(false)
-
-  useEffect(() => {
-    void isAnswersNewsSeen().then((seen) => setShow(!seen))
-  }, [])
-
-  if (!show) return null
-
+export default function AnswersNews({ onDismiss }: { onDismiss: () => void }) {
   function dismiss() {
-    setShow(false)
     void markAnswersNewsSeen()
-    focusPastNews()
+    onDismiss()
   }
 
   return (
