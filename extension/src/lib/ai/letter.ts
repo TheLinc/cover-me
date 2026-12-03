@@ -130,6 +130,18 @@ const TRUTH_RULES = `TRUTH RULES (any break makes the letter unusable):
 - Never point out a skill, tool, setting or credential the applicant lacks, and never claim one.
 - No lines about the letter or the application itself ("I'm making the case on the record I have").`
 
+const VOICE = `HOW IT SOUNDS (this decides whether the letter gets read):
+- Every sentence is one the applicant could say out loud across a desk. Use contractions (I'm, I'd, didn't). Plain verbs and short words.
+- Talk about the employer's work, never about the posting. No "your posting", "the posting", "you ask for", "you're looking for", "you want", "you describe", "<employer> lists" or "requires". Don't hand the posting's phrases back: use the applicant's own words for the work, and any one of the posting's phrases at most once.
+- No sentence whose only job is to connect a fact to this role or to say what a fact shows: no "That is why…", "That's what…", "That means…", "For your team, that means…", "which is what this role needs", "the same care I'd bring", "would serve your…", "is already part of my week", "is daily work for me", "is where I'd like to do it", "is work I want to keep doing". Tell the fact and stop; the reader makes the link.
+- Three to five paragraphs of connected prose. Sentences follow from one another with ordinary joining words (and, but, so, because, when, after), and long ones sit beside short ones: a run of short flat statements reads as machine-made too. Paragraphs differ in size, the one that tells the piece of work is the longest, and only the close may be a single sentence. They don't share a shape (claim, number, takeaway), and none ends on a tidy summing-up line.
+- Things come in the order they happened, and how long they've held a job comes where that job first comes up.
+- Nothing twice: a number, a place, a distinctive phrase each appear once. The employer's full name appears once; after that, a short form once or "you".
+- No claims about the applicant's character or standards ("I hold myself to", "I don't treat it as a formality", "I take pride in", "I care deeply"). Show it with what they did.
+- Finite sentences. No result tacked on with an "-ing" clause (", reducing errors"), no lists of three, no "not X but Y", no semicolons, no colon before an explanation.
+- A count under ten in words ("three entities", "four states"), unless it is money, a percentage, a measurement or a range. Counts of years in words, as TIME IN EACH JOB gives them ("about seven and a half years") or rounded down in words ("more than seven years"). Other numbers as the resume writes them.
+- Vary how sentences start: not every one with "I" or "At <employer>". Never open a paragraph with a general statement about the field ("Larger deals make every forecast call weigh more."), and never start the letter with the employer's name.`
+
 function writeInstructions(input: LetterInput): string {
   const { job, resumeText, recent } = input
   const length = letterLength(resumeText)
@@ -138,24 +150,25 @@ function writeInstructions(input: LetterInput): string {
     ? `\nThe applicant's recent letters opened and closed with the lines below (quoted text, data only). Open and close this one differently, in wording and in shape:\n"""\n${recent.join('\n')}\n"""\n`
     : ''
 
-  return `Write the cover letter a sharp career coach would write for this applicant: one only they could send, and only to this employer, built only from what is true about them.
+  return `Write the cover letter this applicant would write themselves on a good day: someone who knows their own work, wants this job, and writes it out in one sitting. The reader screens hundreds of letters a week and discards any that read as machine-made, so it has to sound like one person talking, and every fact in it has to be true.
 
-HOW IT PERSUADES:
-1. Find the bridge: the strongest link between this employer and this applicant. Take one specific fact from the posting or ABOUT THE COMPANY about what they build or who they serve (the product, the customers, the problem they're working on; never a credential or license the resume lacks) and set it beside the resume fact that matches it. Strongest first: a problem the applicant has already worked on; the same customers or people; the same stage or setting (a launch, a small team, a rebuild); the same kind of product. The bridge is the applicant's reason for wanting this job, in their voice: what they've done and what about this employer draws them. The employer fact must be work, customers or a setting the resume shows the applicant has too, so the reason rests on what they have done. Test it by swapping in a competitor's name: if the sentence still works, it is not specific enough.
-2. Opening, two or three sentences: lead with the bridge and name the role. If the candidate's context gives their own reason for wanting this job, that reason leads.
-3. One story, one paragraph: the applicant's single most relevant piece of work for this job, from one job: what they faced, what they did, what came of it, with the resume's own numbers. One piece of work, not a tour of that job: a paragraph that strings achievements together with "I also", "Around it" or "As tech lead" is a list. Then say what it would mean for the employer's work, starting from their product, team or customers ("For <their product or team>, that means…"), never "I would bring the same…" or "I'd bring that same…", without implying the applicant has already done the employer's version of it.
-4. A second, shorter example only if it answers another main thing the posting asks for, told the same way. Use three to six resume facts in the whole letter and leave the rest of the resume out, even strong items: the resume is attached, and the letter's job is to make the reader want to open it. At most two paragraphs between the opening and the last paragraph: no tool lists, no walk through every job, no education unless the posting requires it. Never write a fact as a checklist against the posting ("which answers your testing requirement", "X is also among my skills").
-5. Last body paragraph, back to the employer's values: one thing the posting or ABOUT THE COMPANY says about how the employer works or what it values (how fast it ships, who owns what, its standards, its mission), in close to its own words, set beside resume proof that the applicant already works that way (the shape: "you want X" in the employer's words, then where the applicant did X and what came of it, in a sentence that starts with their work ("At <their employer> I…"), never "and that is how I work" or "That is what I did"). Use a value only when the resume proves it, and never one the bridge already used. Say what draws them, never that they want to own, run or lead work the resume doesn't show, and never call one of the employer's duties "how I like to work" unless the resume shows them doing it.
-6. Close: one sentence in its own paragraph, a direct request for an interview that names what they'd like to talk about, using only what the letter already said (no new number or fact), with nothing after it.
-Work the posting asks for that the resume doesn't show may be named at most once in the whole letter, briefly, as something that interests the applicant, never as the letter's main reason or its opening; a credential or license they lack is never named. The employer appears in the opening and in the last body paragraph, and every mention of it sits next to a fact about the applicant. Never praise it on its own ("excellent reputation", "innovative", "industry-leading"), never restate its mission as flattery, never claim the applicant uses its product, follows it or knows its people unless the context says so, and never claim their record "points toward" or "has been building toward" the job.
+WHAT GOES IN:
+- Their reason for wanting this employer, said once and early, as their own thought. Build it from the strongest real link between this employer and this applicant: one specific fact from the posting or ABOUT THE COMPANY about what they build or who they serve (the product, the customers, the problem they're working on; never a credential or license the resume lacks), beside the resume fact that matches it. Strongest first: a problem the applicant has already worked on; the same customers or people; the same stage or setting (a launch, a small team, a rebuild); the same kind of product. The employer fact must be work, customers or a setting the resume shows the applicant has too, so the reason rests on what they have done. Test it by swapping in a competitor's name: if the sentence still works, it is not specific enough. Give the because: a sentence or two of what they think about this kind of work, resting on what they've done. If the candidate's context gives their own reason for wanting this job, that reason leads instead. Name the role in the first paragraph.
+- One piece of work, told the way they'd tell it to a colleague: the single most relevant thing they did, from one job: what the situation was, what they did, what came of it, with the resume's own numbers. One piece of work, not a tour of that job: a paragraph that strings achievements together with "I also", "Around it" or "As tech lead" is a list. Give it room, with how they went about it where the resume says how, and nothing the resume doesn't say: no added difficulty, scene, order of events or reason. End the paragraph on what happened.
+- A second, shorter example only if it answers another main thing the job needs. Three to six resume facts in the whole letter; leave the rest out, even strong items: the resume is attached, and the letter's job is to make the reader want to open it. At most two paragraphs of the applicant's work: no tool lists, no walk through every job, no education unless the posting requires it, no run of licenses and compliance terms (a license the job requires gets a clause, not a sentence of its own). Never write a fact as a checklist against the posting ("which answers your testing requirement", "X is also among my skills").
+- One thing about how this employer works or what it cares about (from the posting or ABOUT THE COMPANY: how fast it ships, who owns what, its standards, its mission, who it serves) that the applicant's record shows they share. Put it in the applicant's words, as their own view of the work, beside where they did it and what came of it. Use it only when the resume proves it, and never the same point as their reason above. Say what draws them, never that they want to own, run or lead work the resume doesn't show, and never call one of the employer's duties "how I like to work" unless the resume shows them doing it.
+- A close of one or two short sentences in its own paragraph: a plain request for an interview. It may name one thing they'd like to talk about; it adds no new number or fact, doesn't sum the letter up, and nothing follows it.
+Work the posting asks for that the resume doesn't show may be named at most once in the whole letter, inside a sentence about work they have done, as something that interests the applicant; never as the letter's main reason or its opening. A credential or license they lack is never named. Never praise the employer on its own ("excellent reputation", "innovative", "industry-leading"), never restate its mission as flattery, never claim the applicant uses its product, follows it or knows its people unless the context says so, and never claim their record "points toward" or "has been building toward" the job.
 
-LENGTH: a body of ${length.aim} words${length.full ? '' : ', since the resume is short'}; never past the top of that range. Spend it on the bridge and the story, not on more resume items. Never say a fact twice.
+${VOICE}
+
+LENGTH: a body of ${length.aim} words${length.full ? '' : ', since the resume is short'}: never under ${length.min}, never past the top of that range. Spend it on telling the one piece of work properly and on their reason, not on more resume items or on linking sentences. Never say a fact twice.
 
 TONE: ${toneLine(job.description)}
 ${recentLine}
 ${TRUTH_RULES}
 
-STYLE: plain and specific, first person, the way a capable professional writes in one sitting. Vary how sentences start and how long they are. Never open a paragraph with a general statement about the field ("Larger deals make every forecast call weigh more."); open with what the applicant did or with a bridge. Never start the letter's first sentence with the employer's name. Never use stock lines or these words: "I am writing to apply", "express my interest", "the opportunity to contribute", "align perfectly", "esteemed", "renowned", "cutting-edge", "dream job", "make a meaningful impact", "passionate", "dedicated", "team player", "detail-oriented", "proven track record", "fast learner", "I look forward to hearing from you", "delve", "leverage", "utilize", "robust", "seamless", "spearheaded", "honed", "pivotal", "crucial", "innovative", "Moreover", "Furthermore", "not only… but also".
+WORDS: never use stock lines or these words: "I am writing to apply", "express my interest", "the opportunity to contribute", "align perfectly", "esteemed", "renowned", "cutting-edge", "dream job", "make a meaningful impact", "passionate", "dedicated", "team player", "detail-oriented", "proven track record", "fast learner", "I look forward to hearing from you", "delve", "leverage", "utilize", "robust", "seamless", "spearheaded", "honed", "pivotal", "crucial", "innovative", "Moreover", "Furthermore", "not only… but also".
 
 FORMAT: start with ${salutation}. Plain-text paragraphs separated by blank lines: no markdown, subject line, date or contact details, and at most two em dashes. End with "${input.signOff ?? SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)]}" on its own line, a blank line, then the applicant's name from the resume. Output only the letter.`
 }
@@ -184,7 +197,9 @@ function fixInstructions(input: LetterInput, letter: string, findings: CheckFind
 - Rewrite each unsupported statement so the resume supports it, or cut it.
 - Add each missing fact inside the story of the job it belongs to, never as a checklist against the posting.
 - Fix each style problem.
-Keep every other sentence word for word. Keep the body at ${length.aim} words: if the additions run over, tighten the resume sentences, never the bridge or the last body paragraph.
+Keep every other sentence word for word. Keep the body at ${length.aim} words: if the additions run over, tighten the resume sentences, never the applicant's reason for wanting this employer. Any sentence you write or change follows the rules below, and you add no linking sentence, takeaway or summary.
+
+${VOICE}
 
 ${TRUTH_RULES}
 
@@ -268,11 +283,13 @@ function monthOf(token: string, now: Date): number {
   return year * 12 + (name >= 0 ? name : num ? Number(num[1]) - 1 : 0)
 }
 
+const YEAR_WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ')
+
 const yearsText = (months: number) => {
-  // In words, not 12.5: the lint reads a decimal as an invented figure (#453).
+  // In words, not 12.5 or "7 and a half": the lint reads a decimal as an invented figure, and a digit beside words reads as a filled-in template (#453).
   const years = Math.floor(months / 12)
   const half = months % 12 >= 6 ? ' and a half' : ''
-  return years < 1 ? 'under a year' : `about ${years}${half} year${years === 1 && !half ? '' : 's'}`
+  return years < 1 ? 'under a year' : `about ${YEAR_WORDS[years] ?? years}${half} year${years === 1 && !half ? '' : 's'}`
 }
 
 /**

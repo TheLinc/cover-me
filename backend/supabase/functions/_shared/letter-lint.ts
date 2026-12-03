@@ -63,7 +63,7 @@ const AI_PATTERN_PHRASES = [
 // A credential the applicant lacks is never named, even as the employer's requirement; the
 // write step named ASME and USP 797 anyway in eval runs (#453).
 // ponytail: a fixed list of common credentials; one outside it still relies on the check step.
-export const CREDENTIAL_RE = /\b(?:ACLS|BLS|PALS|CCRN|NRP|TNCC|NCLEX|CPA|CFA|PMP|CAPM|PHR|SPHR|SHRM-S?CP|CISSP|CCNA|CompTIA|PTCB|CPhT|ASME|Section IX|AWS D1\.\d|API 1104|USP <?(?:797|800)|OSHA[- ](?:10|30)|NFPA 70E|EPA 608|Series (?:6|7|63|65|66)|NMLS|Six Sigma|(?:Hazmat|HAZMAT|hazmat|[Tt]anker) endorsement|ServSafe Manager)\b/g
+export const CREDENTIAL_RE = /\b(?:ACLS|BLS|PALS|CCRN|NRP|TNCC|NCLEX|CPA|CFA|PMP|CAPM|PHR|SPHR|SHRM-S?CP|CISSP|CCNA|CompTIA|PTCB|CPhT|ASME|Section IX|AWS D1\.\d|API 1104|USP <?(?:797|800)|OSHA[- ](?:10|30)|NFPA 70E|EPA 608|Series (?:6|7|63|65|66)|NMLS|Six Sigma|(?:Hazmat|HAZMAT|hazmat|[Tt]anker)(?: \([A-Z]\))? endorsement|ServSafe Manager)\b/g
 // A resume may spell a credential out; the letter's acronym is held then too (#453).
 const CREDENTIAL_NAMES: Record<string, string> = {
   acls: 'advanced cardiac life support', bls: 'basic life support', pals: 'pediatric advanced life support',
@@ -294,7 +294,7 @@ export function lintLetter(
 
   const length = letterLength(opts.resumeText)
   if (wordCount < length.min) {
-    violations.push(`Letter body is ${wordCount} words — too short; expand to about ${length.aim} words. Spend the added words on the bridge and the story: what the employer's work has in common with the applicant's, and in the story what they faced, what they did and what came of it, from the resume's own facts. Never add a scene-setting sentence, restate a fact, string on more resume items, or guess what the resume does not say (an employer's industry or location, a new claim about the applicant).`)
+    violations.push(`Letter body is ${wordCount} words — too short; expand to about ${length.aim} words. Spend the added words on telling the main piece of work more fully from the resume's own facts (the situation, how they went about it, what came of it) and on the applicant's reason for wanting this employer, in sentences that follow on from the ones around them. Never add a linking or summing-up line, a scene-setting sentence, restate a fact, string on more resume items, or guess what the resume does not say (an employer's industry or location, a new claim about the applicant).`)
   } else if (wordCount > 320) {
     violations.push(`Letter body is ${wordCount} words — too long; tighten to about ${length.aim} words.`)
   }
@@ -412,12 +412,13 @@ export function lintLetter(
   }
 
   if (opts.heldText !== undefined) {
-    // Matched whole, so "principals" doesn't hold PALS or "Series 63" hold Series 6 (#453).
-    const held = new Set((opts.heldText.match(new RegExp(CREDENTIAL_RE.source, 'gi')) ?? []).map((c) => c.toLowerCase()))
+    // Matched whole, so "principals" doesn't hold PALS or "Series 63" hold Series 6; a resume's "Tanker (N) endorsement" is the letter's "tanker endorsement" (#453).
+    const key = (c: string) => c.toLowerCase().replace(/ \([a-z]\)/, '')
+    const held = new Set((opts.heldText.match(new RegExp(CREDENTIAL_RE.source, 'gi')) ?? []).map(key))
     const spelled = opts.heldText.toLowerCase()
     // In marketing, CPA is cost per acquisition: one beside a figure is the metric (#453).
     const metric = (c: string) => c === 'CPA' && body.split(SENTENCE_END).some((s) => /\bCPA\b/.test(s) && /[$%\d]/.test(s) && !/\bmy CPA\b/i.test(s))
-    const missing = [...new Set(body.match(CREDENTIAL_RE) ?? [])].filter((c) => !metric(c)).filter((c) => !held.has(c.toLowerCase()) && !(CREDENTIAL_NAMES[c.toLowerCase()] && spelled.includes(CREDENTIAL_NAMES[c.toLowerCase()])))
+    const missing = [...new Set(body.match(CREDENTIAL_RE) ?? [])].filter((c) => !metric(c)).filter((c) => !held.has(key(c)) && !(CREDENTIAL_NAMES[c.toLowerCase()] && spelled.includes(CREDENTIAL_NAMES[c.toLowerCase()])))
     if (missing.length) violations.push(`Names a credential the applicant doesn't hold (${missing.map((c) => `"${c}"`).join(', ')}) — leave it out, even as the employer's requirement.`)
   }
 

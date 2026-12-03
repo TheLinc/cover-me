@@ -540,6 +540,11 @@ describe('a credential the applicant lacks (#453)', () => {
     expect(names('Series 6 is the licence the desk needs.', 'Passed the Series 63.')).toBeTruthy()
     expect(names('ACLS is required.', 'acls certified, 2024')).toBeUndefined()
   })
+  test('an endorsement the resume writes with its letter code is held', () => {
+    expect(names('I drive on my Class A with the tanker endorsement.', 'CDL Class A, Tanker (N) endorsement')).toBeUndefined()
+    expect(names('I hold the Tanker (N) endorsement.', 'CDL Class A, tanker endorsement')).toBeUndefined()
+    expect(names('I have a hazmat endorsement.', 'CDL Class A, Tanker (N) endorsement')).toBeTruthy()
+  })
   test('no held text, no check', () => {
     expect(lintLetter('Dear Hiring Manager,\n\nASME work.\n\nKind regards,\nSam').violations.some((v) => v.startsWith('Names a credential'))).toBe(false)
   })
