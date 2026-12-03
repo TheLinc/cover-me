@@ -70,13 +70,12 @@ describe('handleInstalled', () => {
     await handleInstalled({ reason: 'update', previousVersion: '1.12.0' })
     expect(await isPrivacyNewsPending()).toBe(false)
   })
-  test('an own-key user never gets the privacy notice, even after switching to Hosted later (#462)', async () => {
+  test('an own-key user from before keeps the privacy notice for when they return to their account (#462)', async () => {
     fakeChrome()
     await chrome.storage.local.set({ settings: { provider: 'claude', apiKey: 'sealed', mode: 'byok' } })
     await handleInstalled({ reason: 'update', previousVersion: '1.11.0' })
-    await chrome.storage.local.set({ settings: { provider: 'claude', apiKey: '', mode: 'hosted' } })
     await handleInstalled({ reason: 'update', previousVersion: '1.12.0' })
-    expect(await isPrivacyNewsPending()).toBe(false)
+    expect(await isPrivacyNewsPending()).toBe(true)
   })
 })
 

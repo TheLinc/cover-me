@@ -8,6 +8,9 @@ export const WELCOME_PATH = 'src/welcome/index.html'
 
 export async function handleInstalled(details: { reason: string; previousVersion?: string }): Promise<void> {
   await clearSavedLogin()
+  // The policy promises users who agreed to the old one a notice of the usage counts this build adds;
+  // the popup shows it in Hosted mode only (#462).
+  if (details.reason === 'install' || details.reason === 'update') await settlePrivacyNews(details.reason)
   if (details.reason === 'update') await clearPendingUpdate()
   if (details.reason === 'install') {
     await chrome.tabs.create({ url: chrome.runtime.getURL(WELCOME_PATH) })
@@ -28,9 +31,6 @@ export async function handleInstalled(details: { reason: string; previousVersion
       await saveResume(rest)
     }
   }
-  // The policy promises Hosted users who agreed to the old one a notice of the usage counts this build adds (#462).
-  if (details.reason === 'install') await settlePrivacyNews(false)
-  if (details.reason === 'update') await settlePrivacyNews((await getMode()) === 'hosted')
   if (details.reason === 'update') await sendSkippedDesign()
 }
 

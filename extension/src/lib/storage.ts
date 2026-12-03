@@ -192,9 +192,9 @@ export async function isPrivacyNewsPending(): Promise<boolean> {
 }
 
 // Set once: by the first update to the build that adds the usage counts, or by a new install (#462).
-export async function settlePrivacyNews(show: boolean): Promise<void> {
+export async function settlePrivacyNews(reason: 'install' | 'update'): Promise<void> {
   const { privacyNews } = await chrome.storage.local.get('privacyNews')
-  if (privacyNews === undefined) await chrome.storage.local.set({ privacyNews: show ? 'pending' : 'seen' })
+  if (privacyNews === undefined) await chrome.storage.local.set({ privacyNews: reason === 'update' ? 'pending' : 'seen' })
 }
 
 export async function markPrivacyNewsSeen(): Promise<void> {
