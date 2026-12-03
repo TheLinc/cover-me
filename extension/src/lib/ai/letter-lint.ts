@@ -63,7 +63,16 @@ const AI_PATTERN_PHRASES = [
 // A credential the applicant lacks is never named, even as the employer's requirement; the
 // write step named ASME and USP 797 anyway in eval runs (#453).
 // ponytail: a fixed list of common credentials; one outside it still relies on the check step.
-const CREDENTIAL_RE = /\b(?:ACLS|BLS|PALS|CCRN|NRP|TNCC|NCLEX|CPA|CFA|PMP|CAPM|PHR|SPHR|SHRM-S?CP|CISSP|CCNA|CompTIA|PTCB|CPhT|ASME|Section IX|AWS D1\.\d|API 1104|USP <?(?:797|800)|OSHA[- ](?:10|30)|NFPA 70E|EPA 608|Series (?:6|7|63|65|66)|NMLS|Six Sigma|(?:Hazmat|HAZMAT|hazmat|[Tt]anker) endorsement|ServSafe Manager)\b/g
+export const CREDENTIAL_RE = /\b(?:ACLS|BLS|PALS|CCRN|NRP|TNCC|NCLEX|CPA|CFA|PMP|CAPM|PHR|SPHR|SHRM-S?CP|CISSP|CCNA|CompTIA|PTCB|CPhT|ASME|Section IX|AWS D1\.\d|API 1104|USP <?(?:797|800)|OSHA[- ](?:10|30)|NFPA 70E|EPA 608|Series (?:6|7|63|65|66)|NMLS|Six Sigma|(?:Hazmat|HAZMAT|hazmat|[Tt]anker) endorsement|ServSafe Manager)\b/g
+// A resume may spell a credential out; the letter's acronym is held then too (#453).
+const CREDENTIAL_NAMES: Record<string, string> = {
+  acls: 'advanced cardiac life support', bls: 'basic life support', pals: 'pediatric advanced life support',
+  nrp: 'neonatal resuscitation', tncc: 'trauma nursing core', ccrn: 'critical care registered nurse',
+  cpa: 'certified public accountant', cfa: 'chartered financial analyst', pmp: 'project management professional',
+  capm: 'certified associate in project management', phr: 'professional in human resources', sphr: 'senior professional in human resources',
+  cpht: 'certified pharmacy technician',
+}
+
 // Words that imply experience the resume doesn't show: "deepen my NetSuite
 // work", "CPA-eligible" (#453).
 const IMPLIED_RE = /\b(?:deepen(?:ing)? my|expanding my (?:experience|skills|knowledge)|familiar with|(?:had|have|some|limited) exposure to)\b|\b(?:I am|I['’]m|am) [\w-]+-eligible\b/i
@@ -229,7 +238,8 @@ export function lintLetter(
     companyName?: string
     resumeText?: string
     numberSources?: string[]
-    // The resume and the candidate's own context: what they hold (#453).
+    // What the applicant holds or the letter may name: the resume, their context, the job title
+    // and the employer (#453).
     heldText?: string
   } = {},
 ): LetterLintResult {
@@ -404,7 +414,8 @@ export function lintLetter(
   if (opts.heldText !== undefined) {
     // Matched whole, so "principals" doesn't hold PALS or "Series 63" hold Series 6 (#453).
     const held = new Set((opts.heldText.match(new RegExp(CREDENTIAL_RE.source, 'gi')) ?? []).map((c) => c.toLowerCase()))
-    const missing = [...new Set(body.match(CREDENTIAL_RE) ?? [])].filter((c) => !held.has(c.toLowerCase()))
+    const spelled = opts.heldText.toLowerCase()
+    const missing = [...new Set(body.match(CREDENTIAL_RE) ?? [])].filter((c) => !held.has(c.toLowerCase()) && !(CREDENTIAL_NAMES[c.toLowerCase()] && spelled.includes(CREDENTIAL_NAMES[c.toLowerCase()])))
     if (missing.length) violations.push(`Names a credential the applicant doesn't hold (${missing.map((c) => `"${c}"`).join(', ')}) — leave it out, even as the employer's requirement.`)
   }
 

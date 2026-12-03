@@ -75,10 +75,10 @@ Deno.serve(async (req) => {
   return heartbeatJson('generate', 'AI generation failed. Please try again.', async () => {
     let letter: string
     try {
-      // Supabase stops a function at 150 s, after the generation is charged: a fix still
-      // running at 130 s is cut off, and the checked draft goes out instead (#453).
+      // Supabase stops a function at 150 s, after the generation is charged: a check or fix
+      // still running at 130 s is cut off, and the draft goes out instead (#453).
       const started = Date.now()
-      const deadline = (step: LetterStep) => step === 'fix' ? AbortSignal.timeout(Math.max(1, 130_000 - (Date.now() - started))) : undefined
+      const deadline = (step: LetterStep) => step === 'write' ? undefined : AbortSignal.timeout(Math.max(1, 130_000 - (Date.now() - started)))
       letter = await writeLetter({ job, resumeText, supplemental, recent }, (blocks, step) => callClaude(blocks, step, deadline(step)))
     } catch (err) {
       console.error('Claude error:', err instanceof Error ? err.message : String(err))

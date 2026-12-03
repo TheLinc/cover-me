@@ -315,7 +315,10 @@ export default function PrivacyPage() {
                 for cross-device access, with each tailored resume&apos;s ATS match score and missing
                 keywords. The job details, stage, ATS match score and missing keywords are not
                 encrypted, so you can search and filter them. In BYOK mode nothing is saved to our
-                backend.
+                backend. When you generate a cover letter, the first and last lines of your five most
+                recent saved letters go with the request, to the AI provider whose key you use (BYOK)
+                or to our server and on to Anthropic (Hosted), so the new letter doesn&apos;t open or
+                close the same way. Our server doesn&apos;t store them.
               </Li>
               <Li>
                 <strong className="text-foreground">Authentication session tokens (Hosted mode only).</strong>{' '}

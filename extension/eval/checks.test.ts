@@ -2,6 +2,19 @@ import { describe, expect, test } from 'vitest'
 import { checkLetter, checkTailored } from './checks'
 import { CASES } from './fixtures'
 import type { TailoredResume } from '../src/types'
+import { CREDENTIAL_RE } from '../src/lib/ai/letter-lint'
+
+// A credential is never learnable: the lint flags any mention of one the applicant lacks (#453).
+test('no case lists a credential as learnable', () => {
+  const credentials = CASES.flatMap((c) => (c.learnable ?? []).filter((t) => new RegExp(CREDENTIAL_RE.source).test(t)).map((t) => `${c.id}: ${t}`))
+  expect(credentials).toEqual([])
+})
+
+test('the eval lint flags a credential the resume lacks, outside the case terms', () => {
+  const c = CASES.find((x) => x.id === 'tech-mid-to-senior-title')!
+  const letter = `Dear Hiring Manager,\n\nAt ${c.parsed.experience[0].company} I hold the PMP and run the platform team.\n\nI'd welcome an interview.\n\nKind regards,\n\n${c.parsed.name}`
+  expect(checkLetter(letter, c).failures.some((f) => f.includes('Names a credential'))).toBe(true)
+})
 
 // Default mode cut a long skills list to about half with no cutting option on (#400).
 describe('the skills list in default mode (#400)', () => {

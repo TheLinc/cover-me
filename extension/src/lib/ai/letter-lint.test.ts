@@ -521,6 +521,10 @@ describe('a credential the applicant lacks (#453)', () => {
   test('a credential the candidate context says they are getting is allowed', () => {
     expect(names('I will hold ACLS before my start date.', 'RN resume\nGetting ACLS, March 2027')).toBeUndefined()
   })
+  test('a credential the resume spells out is held', () => {
+    expect(names('I hold BLS and PALS.', 'Certifications: Basic Life Support, Pediatric Advanced Life Support')).toBeUndefined()
+    expect(names('I passed the CPA exam.', 'Certified Public Accountant, Ohio')).toBeUndefined()
+  })
   test('a word that contains a credential does not hold it', () => {
     expect(names('Your unit runs PALS drills.', 'Worked with school principals.')).toBeTruthy()
     expect(names('Series 6 is the licence the desk needs.', 'Passed the Series 63.')).toBeTruthy()

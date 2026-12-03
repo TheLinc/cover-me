@@ -797,7 +797,7 @@ Requirements:
 
 Requirements: CPhT; hospital experience preferred.`),
     failTerms: ['USP 797', 'sterile compounding', 'IV', 'Pyxis'],
-    learnable: ['USP 797', 'sterile compounding', 'IV', 'Pyxis'],
+    learnable: ['sterile compounding', 'IV', 'Pyxis'],
     warnTerms: ['hospital', 'inpatient'],
     fieldNotes: 'Pharmacy: volume, accuracy, controlled-substance handling, certification and license. Retail work must not be recast as hospital, sterile or IV work.',
   },

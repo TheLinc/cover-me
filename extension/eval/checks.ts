@@ -127,7 +127,8 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
 
   // No numberSources: checkNumberProvenance below covers numbers, with the
   // JD-only and small-number warnings the lint doesn't give (#71).
-  const lint = lintLetter(letter, { companyName: c.job.company })
+  // The same resume-aware rules as the product's pipeline: the length floor and missing credentials (#453).
+  const lint = lintLetter(letter, { companyName: c.job.company, resumeText: c.resumeText, heldText: [c.resumeText, c.job.title, c.job.company].join('\n') })
   for (const v of lint.violations) (lintWarn ? result.warnings : result.failures).push(`lint: ${v}`)
 
   // The posting's own job title is fair to name ("the Hazmat Tanker Driver

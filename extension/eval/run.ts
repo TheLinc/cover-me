@@ -62,7 +62,6 @@ const BASELINE_FILE = join(HERE, QUICK ? 'baseline.json' : 'baseline-full.json')
 
 const PLAIN_CLAUDE = loadPlainClaude()
 
-// A letter the lint must pass (#453).
 const GOOD_LETTER = `Dear Northlight Team,
 
 Last year our checkout pages at Ferris Retail were loading every product's full record before they could render. Working with our designer, I listed the fields each page actually showed and rebuilt the product-listing pipeline in TypeScript and GraphQL to fetch only those, which cut checkout latency from 900ms to 210ms. I'm applying for the Senior Frontend Engineer role at Northlight.
