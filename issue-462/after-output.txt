@@ -1,0 +1,13 @@
+hosted account PostHog events:
+  letter_generated {"hasContext":false,"tier":"hosted_free"}
+  output_used {"kind":"letter","action":"copy","tier":"hosted_free"}
+  output_used {"kind":"letter","action":"pdf","tier":"hosted_free"}
+hosted requests to applications?use=1: {"kind":"letter","action":"copy"}, {"kind":"letter","action":"pdf"}
+PASS hosted letter sends one letter_generated with hasContext: false
+PASS copy and PDF send output_used letter/copy and letter/pdf (got letter/copy, letter/pdf)
+opted-out account PostHog events:
+  (none)
+opted-out requests to applications?use=1: {"kind":"letter","action":"copy"}, {"kind":"letter","action":"pdf"}
+PASS opted-out account: nothing reaches PostHog
+own-key requests to applications?use=1: (none)
+PASS own key: the extension sends no use request

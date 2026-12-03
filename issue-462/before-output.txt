@@ -1,0 +1,10 @@
+hosted account PostHog events:
+  (none)
+hosted requests to applications?use=1: (none)
+PASS base sends no letter or output-use count
+opted-out account PostHog events:
+  (none)
+opted-out requests to applications?use=1: (none)
+PASS opted-out account: nothing reaches PostHog
+own-key requests to applications?use=1: (none)
+PASS own key: the extension sends no use request
