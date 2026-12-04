@@ -9,7 +9,7 @@ import { downloadStoredFile, saveUpload, storedFile } from '../../lib/resume-fil
 import { parseResume } from '../../lib/resume-parser'
 import { getCachedTier, getMode, getResume, getSession, getTailoredHistory, saveResume, watchResume, watchSetup } from '../../lib/storage'
 import type { AppMode, DesignCheck, ParsedResume, ResumeData } from '../../types'
-import { DownloadIcon, FileTypeIcon, RegenerateIcon } from '../components/icons'
+import { DownloadIcon, FileTypeIcon, LockIcon, RegenerateIcon } from '../components/icons'
 import { Reveal, TemplateSetting } from '../components/TemplatePicker'
 
 type Status = 'idle' | 'parsing' | 'saved' | 'error'
@@ -184,7 +184,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
           {/* Each wording matches the privacy policy's section for that mode (web/app/privacy/page.tsx) (#460). */}
           {mode && <p className="upload-hint upload-privacy">
             {accountMode
-              ? 'Stored encrypted in your account and used to write your letters and resumes.'
+              ? <><LockIcon />Stored encrypted in your account and used to write your letters and resumes.</>
               : mode === 'byok'
                 ? 'Stays on this device and goes only to the AI company whose key you use.'
                 : "Stays on this device while you're signed out."}{' '}
