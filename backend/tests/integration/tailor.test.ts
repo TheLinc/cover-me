@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   admin, cacheParsedResume, callFunction, clearParsedResume, createUser, deleteUser, JOB, LONG_RESUME_TEXT, mockClaude, mockPosthog, quotaUsedToday, setQuotaUsedToday, setUsage, type TestUser, uploadResume,
 } from './helpers'
@@ -555,6 +555,21 @@ describe('tailor', () => {
     await new Promise((r) => setTimeout(r, 6000))
     expect(await mockClaude.requests()).toHaveLength(1)
     expect(await quotaUsedToday(user.id)).toBe(1)
+  })
+
+  it('a cancel while the checks run keeps the charge and saves nothing', async () => {
+    user = await createUser('hosted_pro')
+    await uploadResume(user)
+    await mockClaude.reset()
+    await mockClaude.delayNext(3000, 1)
+    const abort = new AbortController()
+    await callFunction('tailor', { token: user.token, body: { job: JOB }, headers: { Accept: 'application/x-ndjson' }, signal: abort.signal })
+    await vi.waitFor(async () => expect(await mockClaude.requests()).toHaveLength(2), { timeout: 10_000, interval: 100 })
+    abort.abort()
+    await new Promise((r) => setTimeout(r, 6000))
+    expect(await quotaUsedToday(user.id)).toBe(1)
+    expect((await admin.from('tailored_resumes').select('id').eq('user_id', user.id)).data).toEqual([])
+    expect((await admin.from('job_applications').select('id').eq('user_id', user.id)).data).toEqual([])
   })
 
   it('a cancel before the model replies keeps the charge and makes no more model calls', async () => {

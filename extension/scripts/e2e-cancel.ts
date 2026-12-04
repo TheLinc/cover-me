@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
-import { startMockAnthropic } from '../../backend/tests/mock-anthropic'
+import { MOCK_PARSED_RESUME, startMockAnthropic } from '../../backend/tests/mock-anthropic'
 import { freePort, serveTestFunctions } from '../../backend/scripts/serve-test-functions.mjs'
 import { launchExtension, seedHostedSession, seedOwnKey } from './e2e'
 
@@ -114,6 +114,10 @@ try {
   let closedCalls = 0
   x.ctx.on('requestfailed', (req) => { if (req.url().startsWith('https://api.anthropic.com/')) closedCalls++ })
   await seedOwnKey(popup, { provider: 'claude', apiKey: 'sk-ant-e2e-cancel', resumeText: RESUME })
+  await popup.evaluate(async (parsed) => {
+    const { resume } = await chrome.storage.local.get('resume')
+    await chrome.storage.local.set({ resume: { ...resume, parsed } })
+  }, { ...MOCK_PARSED_RESUME, linksKept: true, parseVersion: 1 })
   for (const [start, key, what] of [['Tailor Resume to Job', 'tailoredHistory', 'resume'], ['Generate Cover Letter', 'history', 'letter']] as const) {
     const before = providerCalls
     await popup.getByRole('button', { name: start }).click()
