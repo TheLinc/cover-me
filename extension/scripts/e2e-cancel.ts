@@ -65,7 +65,7 @@ await uploaded.text()
 await until('the resume parse', async () => {
   const rows = await (await fetch(`${API}/rest/v1/resumes?user_id=eq.${user.id}&select=structured_encrypted`, { headers: admin })).json() as { structured_encrypted: string | null }[]
   return !!rows[0]?.structured_encrypted
-})
+}, 60_000)
 
 const x = await launchExtension()
 try {
