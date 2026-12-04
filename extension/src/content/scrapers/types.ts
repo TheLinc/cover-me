@@ -1,9 +1,10 @@
-// The scrapers' only type. Kept inside this folder so the folder is
-// self-contained: scripts/sync-scrapers.mjs copies it verbatim to the scrape
-// Edge Function (backend/supabase/functions/_shared/scrapers/).
+// Lives in this folder because scripts/sync-scrapers.mjs copies the folder verbatim
+// to the scrape Edge Function (https://github.com/TheLinc/cover-me/commit/d6c938aa).
 export interface JobData {
   title: string
   company: string
   description: string
   url: string
+  // The employer's own profile from the page, for the letter's reason to want the job (#453).
+  about?: string
 }

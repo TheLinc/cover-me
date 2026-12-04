@@ -296,7 +296,7 @@ export default function PrivacyPage() {
                 in every mode including BYOK, once you agree. The extension asks you until
                 you choose, and reads postings on your device only until you agree. You can turn this on or off at
                 any time in the extension&apos;s Settings. The
-                server reads the job title, company name, and job description from it and sends those
+                server reads the job title, company name, job description and, on LinkedIn, the company&apos;s &quot;About the company&quot; section from it and sends those
                 back; the page itself is discarded as soon as it is read and is never logged or
                 stored. The copy covers the page and any frames in it from the same site or from the six
                 job-board services listed below. Scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name from the page&apos;s data), form
@@ -321,7 +321,10 @@ export default function PrivacyPage() {
                 for cross-device access, with each tailored resume&apos;s ATS match score and missing
                 keywords. The job details, stage, ATS match score and missing keywords are not
                 encrypted, so you can search and filter them. In BYOK mode nothing is saved to our
-                backend.
+                backend. When you generate a cover letter, the opening sentence and closing paragraph of your
+                five most recent saved letters go with the request, to the AI provider whose key you use (BYOK)
+                or to our server and on to Anthropic (Hosted), so the new letter doesn&apos;t open or
+                close the same way. Our server doesn&apos;t store them.
               </Li>
               <Li>
                 <strong className="text-foreground">Authentication session tokens (Hosted mode only).</strong>{' '}
@@ -523,7 +526,7 @@ export default function PrivacyPage() {
               <strong className="text-foreground">Exactly how it is used:</strong> When you click
               Generate or Tailor Resume, the service worker injects the job-posting reader from the
               extension&apos;s own package into the page you are viewing and reads the job title,
-              company name, and description. From version 1.3.0, once you agree, it also sends the page&apos;s address
+              company name, and description, and on LinkedIn the company&apos;s &quot;About the company&quot; section. From version 1.3.0, once you agree, it also sends the page&apos;s address
               and a stripped copy of the page to our server to read the posting (see Job posting data
               above). When you choose Cover Me: write an answer from the right-click menu, it also reads
               the question and character limit of the box you right-clicked, and types the answer into that
@@ -547,7 +550,7 @@ export default function PrivacyPage() {
               <code className="text-brand-light font-mono text-[12px]">content.js</code>) into the
               active tab. If that fails, it injects a smaller self-contained scraper function from
               the same bundle. No code is fetched from any remote source. Both read only DOM text,
-              JSON-LD structured data and, on Rippling, the employer&apos;s name from the page&apos;s data to extract job title, company name, and description. From
+              JSON-LD structured data and, on Rippling, the employer&apos;s name from the page&apos;s data to extract job title, company name, and description, and on LinkedIn the company&apos;s &quot;About the company&quot; section. From
               version 1.3.0, once you agree, the reader also returns the page&apos;s address and a copy of the page with
               scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name), form fields, images and link query
               strings removed, which our server reads with
@@ -721,19 +724,19 @@ export default function PrivacyPage() {
                   name: 'Anthropic',
                   url: 'https://www.anthropic.com/privacy',
                   when: 'BYOK mode (Claude provider), Hosted mode (our key) and the website ATS checker',
-                  receives: 'Your resume text, the job posting data, any facts you add, and the question (with any change you ask for and the answer it changes) when you ask for an answer to an application question. In Hosted mode, also your resume on its own when you upload a new one (or on your first tailor, if it hasn\'t been read yet), and in BYOK mode the first time you tailor after uploading one, so its structure can be read. In BYOK mode, requests are made with your own API key and are subject to your agreement with Anthropic. In Hosted mode, requests are made with our key. On the website ATS checker, the posting and resume you check, sent with a key used only for that tool.',
+                  receives: 'Your resume text, the job posting data, any facts you add, and the question (with any change you ask for and the answer it changes) when you ask for an answer to an application question, and the opening sentence and closing paragraph of your five most recent letters with each cover letter request. In Hosted mode, also your resume on its own when you upload a new one (or on your first tailor, if it hasn\'t been read yet), and in BYOK mode the first time you tailor after uploading one, so its structure can be read. In BYOK mode, requests are made with your own API key and are subject to your agreement with Anthropic. In Hosted mode, requests are made with our key. On the website ATS checker, the posting and resume you check, sent with a key used only for that tool.',
                 },
                 {
                   name: 'OpenAI',
                   url: 'https://openai.com/policies/privacy-policy',
                   when: 'BYOK mode only (OpenAI provider)',
-                  receives: 'Your resume text, the job posting data, any facts you add and the question (with any change you ask for and the answer it changes) when you ask for an answer to an application question, plus your resume on its own the first time you tailor after uploading it, to read its structure. Requests use your own API key and are subject to your agreement with OpenAI.',
+                  receives: 'Your resume text, the job posting data, any facts you add and the question (with any change you ask for and the answer it changes) when you ask for an answer to an application question, the opening sentence and closing paragraph of your five most recent letters with each cover letter request, plus your resume on its own the first time you tailor after uploading it, to read its structure. Requests use your own API key and are subject to your agreement with OpenAI.',
                 },
                 {
                   name: 'Supabase',
                   url: 'https://supabase.com/privacy',
                   when: 'Every mode (reading job postings, from version 1.3.0, and site requests and bug reports when you press the button), the website ATS checker when you run a check; everything else Hosted mode only',
-                  receives: 'Copies of the job pages you ask us to read, which are processed and not stored, site requests and bug reports, passed on to PostHog and not stored, the posting and resume you check on the website ATS checker, passed on to Anthropic and not stored, and rate-limit counters keyed by a hash of your IP address. In Hosted mode also: the job details, any facts you add, the application question when you ask for an answer (not stored) and, when you regenerate, the previous tailored resume, sent with each generation request (not stored, except Pro history); messages from the dashboard\'s support form, passed on to Resend and not stored; email address, hashed password (email sign-in only), encrypted resume text, encrypted cover letters and tailored resumes with the unencrypted fields that go with them (Pro), your encrypted Word file and which tailored resumes were made from it (Pro), your resume\'s file name and upload date, your Stripe customer ID, your Google name, picture link and account ID, session tokens, generation and answer counts, whether and when you opted out of usage counts, when you removed the extension (if you were signed in), the sites you asked to hear back about with your account ID, and the account-keyed counter used when a new resume is read or a support message is sent (see Information We Collect for each). Supabase Auth also records the IP address and browser of each signed-in session, kept with your account. Supabase hosts our backend functions, authentication system and database, and keeps standard request logs (IP address, browser, time, and the address requested, which can include a dashboard search) for a short period.',
+                  receives: 'Copies of the job pages you ask us to read, which are processed and not stored, site requests and bug reports, passed on to PostHog and not stored, the posting and resume you check on the website ATS checker, passed on to Anthropic and not stored, and rate-limit counters keyed by a hash of your IP address. In Hosted mode also: the job details, any facts you add, the application question when you ask for an answer (not stored), the opening sentence and closing paragraph of your five most recent letters with each cover letter request (not stored) and, when you regenerate, the previous tailored resume, sent with each generation request (not stored, except Pro history); messages from the dashboard\'s support form, passed on to Resend and not stored; email address, hashed password (email sign-in only), encrypted resume text, encrypted cover letters and tailored resumes with the unencrypted fields that go with them (Pro), your encrypted Word file and which tailored resumes were made from it (Pro), your resume\'s file name and upload date, your Stripe customer ID, your Google name, picture link and account ID, session tokens, generation and answer counts, whether and when you opted out of usage counts, when you removed the extension (if you were signed in), the sites you asked to hear back about with your account ID, and the account-keyed counter used when a new resume is read or a support message is sent (see Information We Collect for each). Supabase Auth also records the IP address and browser of each signed-in session, kept with your account. Supabase hosts our backend functions, authentication system and database, and keeps standard request logs (IP address, browser, time, and the address requested, which can include a dashboard search) for a short period.',
                 },
                 {
                   name: 'Cloudflare Turnstile',

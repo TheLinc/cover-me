@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { accountUpdates, capWarning, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
+import { accountUpdates, capWarning, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
 
 const job = (url: string, company = 'Northwind', title = 'Engineer') => ({ title, company, url, description: '' })
 const resume = { name: 'Pat', phone: '', email: '', website: '', experience: [], education: [] }
@@ -327,4 +327,11 @@ describe('filterGroups', () => {
     expect(titles('   ')).toHaveLength(3)
     expect(titles('zzz', (g) => g.company === 'Contoso')).toEqual(['Data Engineer'])
   })
+})
+
+// Another account's letters on a shared browser aren't this user's to send (#453).
+test('ownedBy keeps only entries no other account holds', () => {
+  const entries = [{ account: 'u1' }, { account: 'other' }, {}, { saveTo: 'u2' }]
+  expect(entries.filter(ownedBy('u1'))).toEqual([{ account: 'u1' }, {}])
+  expect(entries.filter(ownedBy(undefined))).toEqual([{}])
 })

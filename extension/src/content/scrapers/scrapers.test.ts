@@ -26,6 +26,18 @@ describe('scrapers on saved postings', () => {
   })
 })
 
+test('a signed-in LinkedIn posting reads the About the company card, not the posting (#453)', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'linkedin-applied.html'), 'utf8')
+  const job = scrape(fixtureUrl(html), html)
+  expect(job.about).toMatch(/^We offer a hybrid schedule/)
+  expect(job.about).toMatch(/customers use every day\.$/)
+})
+
+test('a posting without the card has no about', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'linkedin.html'), 'utf8')
+  expect(scrape(fixtureUrl(html), html).about).toBeUndefined()
+})
+
 // og:site_name reads "Loxo" on every agency's posting; the JSON-LD names the agency (#192)
 test('a Loxo posting from a recruiting agency names the agency, not Loxo', () => {
   const html = readFileSync(join(__dirname, 'fixtures', 'loxo.html'), 'utf8')

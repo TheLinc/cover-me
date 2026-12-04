@@ -25,8 +25,30 @@ describe('generate', () => {
 
     const [first] = await mockClaude.requests()
     expect(first.model).toMatch(/sonnet/)
-    expect(first.messages[0].content).toContain('Built billing export pipeline')
-    expect(first.messages[0].content).toContain(JOB.description)
+    const [resume, posting] = first.messages[0].content as unknown as Array<{ text: string }>
+    expect(resume.text).toContain('Built billing export pipeline')
+    expect(posting.text).toContain(JOB.description)
+  })
+
+  // Write, check, then fix (the mock letter fails the lint), each sending the
+  // resume and posting as the same two cached blocks first (#453).
+  it('writes, checks and fixes the letter, sharing the cached resume and posting', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    const recent = ['At Initech I rebuilt the billing export pipeline in TypeScript.']
+    const res = await callFunction('generate', { token: user.token, body: { job: JOB, recent } })
+    expect((await res.json()).letter).toContain('Dear Acme Team')
+
+    const requests = await mockClaude.requests()
+    expect(requests).toHaveLength(3)
+    const blocks = requests.map((r) => r.messages[0].content as unknown as Array<{ text: string; cache_control?: unknown }>)
+    for (const b of blocks) {
+      expect(b.map((x) => !!x.cache_control)).toEqual([true, true, false])
+      expect(b.slice(0, 2)).toEqual(blocks[0].slice(0, 2))
+    }
+    expect(blocks[0][2].text).toContain(recent[0])
+    expect(blocks[1][2].text).toContain('Check the cover letter below')
+    expect(await quotaUsedToday(user.id)).toBe(1)
   })
 
   // Every account's generation is tracked on the board; the letter itself
