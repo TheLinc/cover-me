@@ -513,13 +513,10 @@ describe('tailor', () => {
     expect((await res.json()).error).toContain("Pro's fair-use limit of 25 generations today")
   })
 
-  // Disconnecting once the streamed rewrite has arrived must not refund it:
-  // otherwise a script could read the deltas, drop the connection before
-  // "done", and tailor for free indefinitely (#10).
-  it('keeps the charge when the client disconnects after the streamed rewrite arrives', async () => {
-    user = await createUser()
-    await uploadResume(user)
-    await mockClaude.streamPause(3000) // the rewrite is still streaming when we hang up (#10)
+  // Disconnecting must not refund: otherwise a script could read the deltas,
+  // drop the connection before "done", and tailor for free indefinitely (#10).
+  // Cancel stops the run, so nothing after the hang-up is called or saved (#482).
+  async function hangUpAfter(user: TestUser, marker: string): Promise<void> {
     const abort = new AbortController()
     const res = await callFunction('tailor', {
       token: user.token, body: { job: JOB }, headers: { Accept: 'application/x-ndjson' }, signal: abort.signal,
@@ -527,14 +524,36 @@ describe('tailor', () => {
     const reader = res.body!.getReader()
     const decoder = new TextDecoder()
     let seen = ''
-    while (!seen.includes('"type":"delta"')) {
+    while (!seen.includes(marker)) {
       const { value, done } = await reader.read()
       if (done) break
       seen += decoder.decode(value, { stream: true })
     }
-    expect(seen).toContain('"type":"delta"')
+    expect(seen).toContain(marker)
     abort.abort()
-    await new Promise((r) => setTimeout(r, 5000))
+  }
+
+  it('a cancel mid-stream keeps the charge, makes no more model calls and saves nothing', async () => {
+    user = await createUser('hosted_pro')
+    await uploadResume(user)
+    await mockClaude.reset()
+    await mockClaude.streamPause(3000)
+    await hangUpAfter(user, '"type":"delta"')
+    await new Promise((r) => setTimeout(r, 6000))
+    expect(await mockClaude.requests()).toHaveLength(1)
+    expect(await quotaUsedToday(user.id)).toBe(1)
+    expect((await admin.from('tailored_resumes').select('id').eq('user_id', user.id)).data).toEqual([])
+    expect((await admin.from('job_applications').select('id').eq('user_id', user.id)).data).toEqual([])
+  })
+
+  it('a cancel before the model replies keeps the charge and makes no more model calls', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    await mockClaude.reset()
+    await mockClaude.delayNext(3000)
+    await hangUpAfter(user, '\n')
+    await new Promise((r) => setTimeout(r, 6000))
+    expect(await mockClaude.requests()).toHaveLength(1)
     expect(await quotaUsedToday(user.id)).toBe(1)
   })
 

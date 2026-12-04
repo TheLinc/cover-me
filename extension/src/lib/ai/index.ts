@@ -46,6 +46,7 @@ export async function generateCoverLetter(
   provider: AIProvider,
   apiKey: string,
   supplemental?: string,
+  signal?: AbortSignal,
 ): Promise<string> {
   const variation = pickLetterVariation()
   const prompt = buildPrompt(job, resumeText, supplemental, variation)
@@ -57,7 +58,7 @@ export async function generateCoverLetter(
     prompt,
   })
   const call = (msgs: string | ChatMessage[]) =>
-    provider === 'claude' ? callClaude(msgs, apiKey) : callOpenAI(msgs, apiKey)
+    provider === 'claude' ? callClaude(msgs, apiKey, signal) : callOpenAI(msgs, apiKey, undefined, signal)
 
   const draft = stripMarkdown(await call(prompt))
   const lintOpts = {

@@ -35,9 +35,9 @@ export const SONNET_MAX_TOKENS = 16000
 
 export const SONNET_BETA_HEADER = { 'anthropic-beta': 'server-side-fallback-2026-07-01' }
 
-export async function callClaude(prompt: string | ChatMessage[], apiKey: string): Promise<string> {
+export async function callClaude(prompt: string | ChatMessage[], apiKey: string, signal?: AbortSignal): Promise<string> {
   const messages = typeof prompt === 'string' ? [{ role: 'user' as const, content: prompt }] : prompt
-  const text = await streamSonnet(messages, apiKey)
+  const text = await streamSonnet(messages, apiKey, undefined, undefined, signal)
   if (!text) throw new Error('Empty response from Claude')
   return text
 }
@@ -47,7 +47,7 @@ export async function callClaude(prompt: string | ChatMessage[], apiKey: string)
 // stream sends its headers at once. Returns '' on a decline (no text). With
 // onThinking, asks for the summarized thinking and streams it there (display
 // only: the thinking and its cost are the same) (#1, #92).
-export async function streamSonnet(messages: ChatMessage[], apiKey: string, onText?: (text: string) => void, onThinking?: (text: string) => void): Promise<string> {
+export async function streamSonnet(messages: ChatMessage[], apiKey: string, onText?: (text: string) => void, onThinking?: (text: string) => void, signal?: AbortSignal): Promise<string> {
   const res = await fetchUntilQuiet(CLAUDE_API, {
     method: 'POST',
     headers: {
@@ -64,6 +64,7 @@ export async function streamSonnet(messages: ChatMessage[], apiKey: string, onTe
       stream: true,
       messages,
     }),
+    signal,
   }, 180_000)
 
   if (!res.ok) {
