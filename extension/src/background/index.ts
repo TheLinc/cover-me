@@ -1,5 +1,7 @@
 import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
 import { generateCoverLetter } from '../lib/ai'
+import { recentLines } from '../lib/ai/letter'
+import { ownedBy } from '../lib/history'
 import { parseResumeStructure } from '../lib/ai/resume-parse'
 import { tailorResume } from '../lib/ai/resume-tailor'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/config'
@@ -8,7 +10,7 @@ import { checkUploadedDesign, designForTailor, finishDesign, parseForTailor, upl
 import { debugGroup } from '../lib/debug'
 import { resumeSource } from '../lib/resume-file'
 import { applySavedLook, getResumeLook } from '../lib/resume-template'
-import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getResume, getSession, getSettings, hasAgreedToPageRead, PENDING_SIGN_UP_ALARM, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
+import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getHistory, getResume, getSession, getSettings, hasAgreedToPageRead, PENDING_SIGN_UP_ALARM, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
 import { handleInstalled, uninstallUrl } from './install'
 import { DELETE_PORT, handleDeletePort } from './delete'
 import { savePendingUpdate } from '../lib/update'
@@ -111,7 +113,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 })
 
 // Chrome stops a service worker after 30 s with no event or extension API call (#1).
-// A letter with a lint retry or a tailor run can outlast that, so ping an API every 20 s.
+// A letter (write, check, fix) or a tailor run can outlast that, so ping an API every 20 s.
 function keepAlive<T>(work: Promise<T>): Promise<T> {
   const ping = setInterval(() => void chrome.runtime.getPlatformInfo(), 20_000)
   return work.finally(() => clearInterval(ping))
@@ -518,6 +520,8 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
 
     const candidateContext = (await getCandidateContext()).trim()
     const merged = [candidateContext, supplemental?.trim()].filter(Boolean).join('\n\n') || undefined
+    const userId = (await getSession())?.user?.id
+    const recent = recentLines((await getHistory()).filter(ownedBy(userId)).slice(0, 5).map((e) => e.letter))
 
     await debugGroup('Cover letter — scraped job', {
       mode: resolveMode(settings),
@@ -536,7 +540,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
         return failCover(id, job, startedAt, 'Sign in to your Cover Me account in Settings.')
       }
       const source = await currentSource()
-      const [letter, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, signal), checkedTier(session)])
+      const [letter, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal), checkedTier(session)])
       signal.throwIfAborted()
       const pro = tier === 'hosted_pro'
       const entry: CoverLetter = {
@@ -566,7 +570,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
     }
 
     const apiKey = await decryptApiKey(settings.apiKey)
-    const letter = await generateCoverLetter(job, resume.text, settings.provider, apiKey, merged, signal)
+    const letter = await generateCoverLetter(job, resume.text, settings.provider, apiKey, merged, recent, signal)
     signal.throwIfAborted()
     const entry: CoverLetter = {
       id: crypto.randomUUID(),

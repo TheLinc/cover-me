@@ -9,7 +9,7 @@ import { downloadStoredFile, saveUpload, storedFile } from '../../lib/resume-fil
 import { parseResume } from '../../lib/resume-parser'
 import { getCachedTier, getMode, getResume, getSession, getTailoredHistory, saveResume, watchResume, watchSetup } from '../../lib/storage'
 import type { AppMode, DesignCheck, ParsedResume, ResumeData } from '../../types'
-import { DownloadIcon, FileTypeIcon, RegenerateIcon } from '../components/icons'
+import { DownloadIcon, FileTypeIcon, LockIcon, RegenerateIcon } from '../components/icons'
 import { Reveal, TemplateSetting } from '../components/TemplatePicker'
 
 type Status = 'idle' | 'parsing' | 'saved' | 'error'
@@ -184,7 +184,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
           {/* Each wording matches the privacy policy's section for that mode (web/app/privacy/page.tsx) (#460). */}
           {mode && <p className="upload-hint upload-privacy">
             {accountMode
-              ? 'Stored encrypted in your account and used to write your letters and resumes.'
+              ? <><LockIcon />Stored encrypted in your account and used to write your letters and resumes.</>
               : mode === 'byok'
                 ? 'Stays on this device and goes only to the AI company whose key you use.'
                 : "Stays on this device while you're signed out."}{' '}
@@ -209,7 +209,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
                 {resume.signedOutUpload && accountMode && (
                   <div className="hint hint-tight">Added while signed out, so it isn&apos;t in your account yet. Upload it again to use it for letters.</div>
                 )}
-                {/* The letter and parse prompts read only this much (lib/ai/index.ts, lib/ai/resume-parse.ts) (#31). */}
+                {/* The letter and parse prompts read only this much (lib/ai/letter.ts, lib/ai/resume-parse.ts) (#31). */}
                 {resume.text.length > MAX_RESUME_CHARS && (
                   <div className="hint hint-tight">Only the first {MAX_RESUME_CHARS.toLocaleString('en-US')} characters (about {Math.round(MAX_RESUME_CHARS / 5).toLocaleString('en-US')} words) are used. Shorten your resume so letters and tailored resumes include everything.</div>
                 )}

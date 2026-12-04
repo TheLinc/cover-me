@@ -422,14 +422,14 @@ function rateLimitError(data: Record<string, unknown>): RateLimitError {
   return new RateLimitError(((data.error as string) ?? 'Generation limit reached.').replace(OFFER_SENTENCE, ''), kind)
 }
 
-export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, signal?: AbortSignal): Promise<string> {
+export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal): Promise<string> {
   const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/generate`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ job, supplemental: supplemental?.trim() || undefined }),
+    body: JSON.stringify({ job, supplemental: supplemental?.trim() || undefined, recent }),
     signal,
   }, 30_000)
   const data = await res.json() as Record<string, unknown>

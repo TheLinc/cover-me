@@ -7,6 +7,7 @@ t() {
   if [ "$got" != "$1" ]; then echo "FAIL: want $1, got $got for: ${*:2}"; fail=1; fi
 }
 t letters extension/src/lib/ai/index.ts backend/supabase/functions/_shared/letter-lint.ts
+t letters extension/src/lib/ai/letter.ts backend/supabase/functions/_shared/letter.ts
 t letters extension/src/lib/ai/letter-lint.test.ts backend/supabase/functions/generate/index.ts
 t tailor extension/src/lib/ai/resume-tailor.ts backend/supabase/functions/tailor/index.ts
 t tailor backend/supabase/functions/_shared/resume-grounding.ts extension/eval/claim-pairs.ts

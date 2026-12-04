@@ -242,6 +242,10 @@ export function startMockAnthropic(port: number): Promise<Server> {
         res.writeHead(200, { 'content-type': 'application/json' })
         return res.end(messageJson(JSON.stringify(MOCK_ATS_REPORT), body.model))
       }
+      if (prompt.includes('Check the cover letter below against the resume')) {
+        res.writeHead(200, { 'content-type': 'application/json' })
+        return res.end(messageJson(JSON.stringify({ unsupported: [], missing: [] }), body.model))
+      }
       if (prompt.startsWith('SKILL CLAIM CHECK')) {
         // Approve every pair: the tests assert which skills survive grounding (https://github.com/TheLinc/cover-me/commit/0e9a09cd).
         const count = (prompt.match(/^\d+\. EVIDENCE:/gm) ?? []).length

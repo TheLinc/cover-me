@@ -1,9 +1,11 @@
 import { fetchUntilQuiet } from '../fetch-until-quiet'
+import type { TextBlock } from './letter'
+
 const CLAUDE_API = 'https://api.anthropic.com/v1/messages'
 
 export interface ChatMessage {
   role: 'user' | 'assistant'
-  content: string
+  content: string | TextBlock[]
 }
 
 // Resume parsing is verbatim extraction, so low effort. A 12,000-character

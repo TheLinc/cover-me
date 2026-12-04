@@ -1,8 +1,8 @@
 import { corsHeaders } from './cors.ts'
 
 // Chrome stops an extension service worker whose fetch() gets no response for
-// 30 s, and some answers take longer: a letter plus a lint retry (median
-// 17.6 s, max 23.5 s without one), or the parse of a long resume (31 s). So
+// 30 s, and some answers take longer: a letter's write, check and fix calls
+// (#453), or the parse of a long resume (31 s). So
 // the headers go out now and a space every second until the JSON is ready; JSON
 // parsers skip leading whitespace, so the published extension reads it
 // unchanged. The status is already 200 by then, so a late failure is
