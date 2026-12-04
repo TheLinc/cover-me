@@ -74,6 +74,7 @@ const x = await launchExtension()
 try {
   const popup: Page = await x.ctx.newPage()
   await popup.goto(x.popupUrl)
+  await popup.bringToFront()
   await seedHostedSession(popup, session, RESUME)
   await popup.getByRole('button', { name: /^(Wrong job\? Paste it|Paste a job description instead)$/ }).click()
   await popup.getByPlaceholder('e.g. Senior Software Engineer').fill(JOB.title)
