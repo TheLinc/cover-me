@@ -4,9 +4,8 @@
 // the Claude API is stubbed: the test checks what the letter request carries.
 // Usage, from extension/ after `vite build --mode localdb`:
 //   pnpm e2e:company-about
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fixtureUrl } from '../src/content/scrapers/fixtures/cases'
 import { launchExtension, readTab, seedOwnKey } from './e2e'
 
@@ -20,14 +19,7 @@ function check(ok: boolean, what: string) {
   if (!ok) failed++
 }
 
-// readTab matches the job's tab by URL, which needs host permission for its site (#365)
-const dist = mkdtempSync(join(tmpdir(), 'cover-me-e2e-dist-'))
-cpSync(resolve('dist'), dist, { recursive: true })
-const manifest = JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8'))
-manifest.host_permissions.push(`${new URL(url).origin}/*`)
-writeFileSync(join(dist, 'manifest.json'), JSON.stringify(manifest))
-
-const x = await launchExtension({ dist })
+const x = await launchExtension()
 try {
   await x.ctx.route(`${new URL(url).origin}/**`, (route) =>
     route.request().url() === url ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort())

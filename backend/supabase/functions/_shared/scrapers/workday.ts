@@ -20,8 +20,7 @@ export function scrapeWorkday(): JobData {
     )
   }
 
-  const about = sidebarText().slice(0, 3000)
-  return { title, company, description, url: window.location.href, ...(about ? { about } : {}) }
+  return { title, company, description, url: window.location.href, about: sidebarText().slice(0, 3000) || undefined }
 }
 
 // Most tenants put the employer's own blurb in the posting's sidebar (#477).
