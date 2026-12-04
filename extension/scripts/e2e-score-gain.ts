@@ -46,7 +46,7 @@ async function showResult(popup: Page, tailored: TailoredResume, opts: { firstVi
   await popup.locator('.ats-result').waitFor()
 }
 
-const pillMotion = (popup: Page) => popup.locator('.score-gain').evaluate(async (el) => {
+const pillMotion = async (popup: Page) => (await popup.locator('.score-gain').count()) === 0 ? null : popup.locator('.score-gain').evaluate(async (el) => {
   const running = el.getAnimations().length
   const opacityAtStart = Number(getComputedStyle(el).opacity)
   await Promise.all(el.getAnimations().map((a) => a.finished))
@@ -84,19 +84,19 @@ try {
   await popup.locator('.ats-result').screenshot({ path: join(out, 'gain.png') })
   check(await popup.locator('.score-ring').getAttribute('aria-label') === 'Job match 78 out of 100, up from 68', 'the ring\'s screen reader label still says "up from 68"')
 
-  check((await pillMotion(popup)).running === 0, 'reopening a result already seen shows the pill without animating it')
+  check((await pillMotion(popup))?.running === 0, 'reopening a result already seen shows the pill without animating it')
 
   console.log('-- The first view of a resume that rose from 68 to 78')
   await showResult(popup, resume(78, 68), { firstView: true })
   const first = await pillMotion(popup)
-  check(first.running > 0 && first.opacityAtStart < 1, `the pill animates in (${first.running} running, opacity ${first.opacityAtStart} at the start)`)
-  check(first.opacityAtEnd === 1, `the pill ends fully shown (opacity ${first.opacityAtEnd})`)
+  check(!!first && first.running > 0 && first.opacityAtStart < 1, `the pill animates in (${JSON.stringify(first)})`)
+  check(first?.opacityAtEnd === 1, 'the pill ends fully shown')
 
   console.log('-- The first view with reduced motion on')
   await popup.emulateMedia({ reducedMotion: 'reduce' })
   await showResult(popup, resume(78, 68), { firstView: true })
   const still = await pillMotion(popup)
-  check(still.running === 0 && still.opacityAtStart === 1, 'with reduced motion the pill shows at once, without animating')
+  check(still?.running === 0 && still.opacityAtStart === 1, 'with reduced motion the pill shows at once, without animating')
   await popup.emulateMedia({ reducedMotion: null })
 
   console.log('-- A resume that rose by 4')
