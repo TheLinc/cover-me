@@ -48,7 +48,9 @@ try {
   await popup.reload()
   await popup.getByText('Senior Applied AI Engineer').first().waitFor()
   await popup.getByRole('button', { name: 'Generate Cover Letter' }).click()
-  const first = await Promise.race([letterSent, new Promise<string>((r) => setTimeout(() => r(''), 30_000))])
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const first = await Promise.race([letterSent, new Promise<string>((r) => { timer = setTimeout(() => r(''), 30_000) })])
+  clearTimeout(timer)
   check(!!first, 'the letter goes to the model')
   const at = first.indexOf('ABOUT THE COMPANY')
   check(at !== -1 && first.indexOf(BLURB, at) !== -1, 'the request holds an ABOUT THE COMPANY block with the sidebar blurb')
