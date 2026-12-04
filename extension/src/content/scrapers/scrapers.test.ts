@@ -38,6 +38,18 @@ test('a posting without the card has no about', () => {
   expect(scrape(fixtureUrl(html), html).about).toBeUndefined()
 })
 
+test('a Workday posting reads the employer\'s blurb in the page sidebar (#477)', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'workday.html'), 'utf8')
+  const job = scrape(fixtureUrl(html), html)
+  expect(job.about).toMatch(/^NVIDIA pioneered accelerated computing\. Today, our AI infrastructure powers global intelligence, transforming every industry\.\s+Learn more about NVIDIA\.$/)
+})
+
+test('a Workday posting without a sidebar has no about', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'workday.html'), 'utf8')
+    .replace('data-automation-id="jobSidebar"', 'data-automation-id="removed"')
+  expect(scrape(fixtureUrl(html), html).about).toBeUndefined()
+})
+
 // og:site_name reads "Loxo" on every agency's posting; the JSON-LD names the agency (#192)
 test('a Loxo posting from a recruiting agency names the agency, not Loxo', () => {
   const html = readFileSync(join(__dirname, 'fixtures', 'loxo.html'), 'utf8')
