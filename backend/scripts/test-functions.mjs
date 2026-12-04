@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
-import { BACKEND, publishableKey, serviceKey } from './lib.mjs'
+import { BACKEND } from './lib.mjs'
 import { freePort, serveTestFunctions } from './serve-test-functions.mjs'
 
 const MOCK_PORT = process.env.MOCK_ANTHROPIC_PORT ?? await freePort()
-const { status, secrets, stop, log } = await serveTestFunctions(MOCK_PORT)
+const { status, serviceKey, publishableKey, secrets, stop, log } = await serveTestFunctions(MOCK_PORT)
 
 const vitestStart = new Date().toISOString()
 
@@ -19,8 +19,8 @@ const vitest = spawnSync(
       ...process.env,
       ...secrets,
       SUPABASE_API_URL: status.API_URL,
-      SUPABASE_PUBLISHABLE_KEY: publishableKey(status),
-      SUPABASE_SERVICE_KEY: serviceKey(status),
+      SUPABASE_PUBLISHABLE_KEY: publishableKey,
+      SUPABASE_SERVICE_KEY: serviceKey,
       MOCK_ANTHROPIC_PORT: MOCK_PORT,
     },
   },

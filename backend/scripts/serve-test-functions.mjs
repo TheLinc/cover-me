@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
-import { BACKEND, killTree, localStatus, serviceKey, supabaseAsync } from './lib.mjs'
+import { BACKEND, killTree, localStatus, publishableKey, serviceKey, supabaseAsync } from './lib.mjs'
 
 // Windows can reserve a fixed port's range for Hyper-V/WSL on reboot (https://github.com/TheLinc/cover-me/commit/766833f9).
 export async function freePort() {
@@ -86,5 +86,5 @@ export async function serveTestFunctions(mockPort) {
     console.error(`Functions did not start (${[...pending].join(', ')}). \`supabase functions serve\` output:\n` + log)
     process.exit(1)
   }
-  return { status, secrets, stop, log: () => log }
+  return { status, serviceKey: serviceKey(status), publishableKey: publishableKey(status), secrets, stop, log: () => log }
 }

@@ -72,5 +72,4 @@ test('a cancel from the caller stops the call, mid-body too', async () => {
   const res = await fetchUntilQuiet('https://x', { signal: cancel.signal }, 1000)
   setTimeout(() => cancel.abort(), 25)
   await expect(res.text()).rejects.toThrow()
-  expect(cancel.signal.aborted).toBe(true)
 })

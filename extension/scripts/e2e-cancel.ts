@@ -29,11 +29,9 @@ function check(ok: boolean, what: string) {
 
 const mockPort = await freePort()
 const mock = await startMockAnthropic(Number(mockPort))
-const { status, stop } = await serveTestFunctions(mockPort)
+const { status, serviceKey: SERVICE, publishableKey: PUBLISHABLE, stop } = await serveTestFunctions(mockPort)
 const MOCK = `http://127.0.0.1:${mockPort}`
 const API = status.API_URL
-const SERVICE = status.SECRET_KEY || status.SERVICE_ROLE_KEY
-const PUBLISHABLE = status.PUBLISHABLE_KEY || status.ANON_KEY
 const admin = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' }
 
 const modelCalls = async () => ((await (await fetch(`${MOCK}/__mock/requests`)).json()) as unknown[]).length
