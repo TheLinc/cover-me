@@ -73,12 +73,14 @@ describe('ResumePage upload privacy line', () => {
     const line = privacyLine(await render())
     expect(line?.textContent).toBe('Stored encrypted in your account and used to write your letters and resumes. Privacy policy')
     expect(line?.querySelector('a')?.getAttribute('href')).toMatch(/\/privacy$/)
+    expect(line?.querySelector('.lock-icon')).not.toBeNull()
   })
 
   it('tells an own-key user the resume stays on the device', async () => {
     state.mode = 'byok'
     const line = privacyLine(await render())
     expect(line?.textContent).toBe('Stays on this device and goes only to the AI company whose key you use. Privacy policy')
+    expect(line?.querySelector('.lock-icon')).toBeNull()
   })
 
   it('switches to the account wording on a sign-in that writes no resume', async () => {
