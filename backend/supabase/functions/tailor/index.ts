@@ -632,7 +632,7 @@ Deno.serve(async (req) => {
   // Only a failed call is refunded: an empty, refused or broken reply still
   // costs the generation (#358).
   let replied = false
-  // A client that hangs up has cancelled: its run stops, saves nothing, and still counts (#482).
+  // A hang-up is the user's Cancel (#482). It isn't refunded, or dropping the connection is a free run (#10).
   const hangUp = new AbortController()
   const gone = hangUp.signal
   const ask = (prompt: string) => askChecker(prompt, gone)
@@ -674,7 +674,7 @@ Deno.serve(async (req) => {
         return { error: 'Failed to read resume. Please re-upload.', status: 500 }
       }
       try {
-        structured = upgradedParse(cached, await parseResumeStructure(resumeText, ANTHROPIC_API_KEY))
+        structured = upgradedParse(cached, await parseResumeStructure(resumeText, ANTHROPIC_API_KEY, gone))
       } catch (err) {
         // A cache from before #165 or #238 still tailors.
         if (!Array.isArray(cached?.otherSections)) {
@@ -892,8 +892,8 @@ ${job.description}`)
         try {
           op()
         } catch {
-          // A client that hangs up mid-stream still got the generation, so a failed write
-          // must not reach the catch below and refund it: https://github.com/TheLinc/cover-me/commit/7e65844a93cc84483f003ed635004797af3da478
+          // A failed write to a client that hung up isn't a failed call, so it must not
+          // reach the catch below: https://github.com/TheLinc/cover-me/commit/7e65844a93cc84483f003ed635004797af3da478
         }
       }
       const send = (obj: unknown) => ifConnected(() => controller.enqueue(encoder.encode(JSON.stringify(obj) + '\n')))

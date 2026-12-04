@@ -635,6 +635,7 @@ export default function GeneratePage({ onNavigate }: Props) {
       coverDismissedId.current = coverJobId.current
       void chrome.runtime.sendMessage({ type: 'CANCEL_RUN', jobId: coverJobId.current })
     }
+    setReading(false)
     // A cancelled regenerate returns to the letter it would have replaced. (#19)
     void swapScreen(() => {
       setState(letter && job ? 'done' : 'idle')
@@ -736,6 +737,7 @@ export default function GeneratePage({ onNavigate }: Props) {
       tailorDismissedId.current = tailorJobId.current
       void chrome.runtime.sendMessage({ type: 'CANCEL_RUN', jobId: tailorJobId.current })
     }
+    setReading(false)
     void swapScreen(() => {
       setTailorState('idle')
       setLoadingJob(null)

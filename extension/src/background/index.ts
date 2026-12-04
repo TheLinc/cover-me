@@ -104,6 +104,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message.type === 'CANCEL_RUN') {
     runs.get(String(message.jobId))?.abort()
+    sendResponse(null)
     return
   }
   if (message.type === 'GOOGLE_SIGN_IN') {
@@ -119,8 +120,6 @@ function keepAlive<T>(work: Promise<T>): Promise<T> {
   return work.finally(() => clearInterval(ping))
 }
 
-// The run's status is stored so it survives the popup closing (https://github.com/TheLinc/cover-me/commit/9f4ea308).
-// Cancel stops the run: its model calls end, nothing is saved, and it still counts (#482).
 const runs = new Map<string, AbortController>()
 
 function startRun(id: string): AbortSignal {
@@ -136,6 +135,7 @@ async function endCancelled(key: 'coverJob' | 'tailorJob', id: string): Promise<
   return { success: false, error: 'Cancelled.' }
 }
 
+// The run's status is stored so it survives the popup closing (https://github.com/TheLinc/cover-me/commit/9f4ea308).
 async function setCoverJob(rec: CoverJob): Promise<void> {
   await chrome.storage.local.set({ coverJob: rec })
 }

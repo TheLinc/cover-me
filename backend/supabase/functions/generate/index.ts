@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
     if (error) console.error('Rate limit refund RPC error:', error.message)
   }
 
-  // A client that hangs up has cancelled: no more steps run, nothing is saved, and it still counts (#482).
+  // A hang-up is the user's Cancel (#482). It isn't refunded, or dropping the connection is a free run (#10).
   return heartbeatJson('generate', 'AI generation failed. Please try again.', async (gone) => {
     let letter: string
     try {

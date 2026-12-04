@@ -173,7 +173,6 @@ describe('generate', () => {
     expect(await quotaUsedToday(user.id)).toBe(0)
   })
 
-  // Cancel stops the run: nothing is saved and it still counts (#482).
   it('a letter cancelled while Claude writes it keeps the charge and saves nothing', async () => {
     user = await createUser()
     await uploadResume(user)

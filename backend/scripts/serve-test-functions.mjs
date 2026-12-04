@@ -1,7 +1,4 @@
-// Serves the functions against the mock Anthropic, Stripe, Resend and PostHog
-// server on mockPort, with throwaway secrets, for the function tests and the
-// extension's end-to-end checks (#482). Stops any running `pnpm functions:serve`;
-// restart it afterwards (https://github.com/TheLinc/cover-me/commit/f2256d02).
+// Stops any running `pnpm functions:serve`; restart it afterwards (https://github.com/TheLinc/cover-me/commit/f2256d02).
 
 import { randomBytes } from 'node:crypto'
 import { writeFileSync } from 'node:fs'

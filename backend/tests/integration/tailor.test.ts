@@ -515,7 +515,6 @@ describe('tailor', () => {
 
   // Disconnecting must not refund: otherwise a script could read the deltas,
   // drop the connection before "done", and tailor for free indefinitely (#10).
-  // Cancel stops the run, so nothing after the hang-up is called or saved (#482).
   async function hangUpAfter(user: TestUser, marker: string): Promise<void> {
     const abort = new AbortController()
     const res = await callFunction('tailor', {
@@ -544,6 +543,18 @@ describe('tailor', () => {
     expect(await quotaUsedToday(user.id)).toBe(1)
     expect((await admin.from('tailored_resumes').select('id').eq('user_id', user.id)).data).toEqual([])
     expect((await admin.from('job_applications').select('id').eq('user_id', user.id)).data).toEqual([])
+  })
+
+  it('a cancel while the resume is still being read keeps the charge and makes no more model calls', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    await clearParsedResume(user.id)
+    await mockClaude.reset()
+    await mockClaude.delayNext(3000)
+    await hangUpAfter(user, '\n')
+    await new Promise((r) => setTimeout(r, 6000))
+    expect(await mockClaude.requests()).toHaveLength(1)
+    expect(await quotaUsedToday(user.id)).toBe(1)
   })
 
   it('a cancel before the model replies keeps the charge and makes no more model calls', async () => {
