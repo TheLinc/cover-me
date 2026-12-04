@@ -34,7 +34,7 @@ try {
 
   console.log('-- A result taller than the popup, scrolled from the middle to the end')
   const page = popup.locator('.page-content')
-  // Results reach a fractional height through 19.5px lines and the like; this pins it at x.5px (#485).
+  // Results reach a fractional height through 19.5px lines and the like (#485).
   await popup.locator('.tailor-result-job').evaluate((el) => {
     const height = document.querySelector('.page-content')!.firstElementChild!.getBoundingClientRect().height
     el.style.paddingBottom = `${(1.5 - (height % 1)) % 1}px`
@@ -43,7 +43,6 @@ try {
   const bar = popup.locator('.letter-container > .letter-actions')
   const at = async (scrollTop: number) => {
     await page.evaluate((el, top) => { el.scrollTop = top }, scrollTop)
-    await popup.waitForFunction(() => document.querySelector('.page-content')!.scrollTop > 0)
     const top = await bar.evaluate((el) => el.getBoundingClientRect().top)
     // Clipped short of the scrollbar, which moves as the page scrolls (#485).
     const shot = await popup.screenshot({ clip: { x: 0, y: Math.ceil(top) + 1, width: 370, height: 40 } })

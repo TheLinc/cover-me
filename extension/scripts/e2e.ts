@@ -88,8 +88,6 @@ export async function openEditor(page: Page, popupUrl: string, entry: TailoredHi
   await page.goto(popupUrl.replace('popup/index.html', `editor/index.html?id=${encodeURIComponent(entry.id)}`))
 }
 
-// A finished tailor run, restored the way the Generate page saves it. firstView
-// leaves the result unseen, so the job match ring counts up (#483).
 export async function showTailoredResult(popup: Page, tailoredResume: TailoredResume, opts: { firstView?: boolean } = {}) {
   await popup.evaluate(async ({ tailoredResume, firstView }) => {
     await chrome.storage.local.set({
