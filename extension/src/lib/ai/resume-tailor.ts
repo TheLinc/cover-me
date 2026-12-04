@@ -579,6 +579,7 @@ export async function tailorResume(
   includeSummary = true,
   previous?: TailoredResume,
   onProgress?: (label: string) => void,
+  signal?: AbortSignal,
 ): Promise<TailoredResume> {
   // linksKept and parseVersion only mark the stored parse as current (#238, #401).
   const { linksKept: _k, parseVersion: _v, ...parsed } = stored
@@ -607,20 +608,20 @@ export async function tailorResume(
   let raw: string
   if (provider === 'claude') {
     // Smaller models compress or merge bullets: https://github.com/TheLinc/cover-me/commit/9f4ea308d03f2c9ca2a38a38b6e1aeb9b0305051
-    raw = await streamSonnet([{ role: 'user', content: prompt }], apiKey, onText, onProgress && onThinking)
+    raw = await streamSonnet([{ role: 'user', content: prompt }], apiKey, onText, onProgress && onThinking, signal)
   } else {
-    raw = await callOpenAI([{ role: 'user', content: prompt }], apiKey, onText)
+    raw = await callOpenAI([{ role: 'user', content: prompt }], apiKey, onText, signal)
   }
 
   await debugLog('Tailor — raw model response', raw)
-  return assembleTailored(parsed, raw, { jobDescription: job.description, jobTitle: job.title, supplemental, previous, ask: checkModel(provider, apiKey), exactBulletCounts: !compact && !trim, maxBullets: trim && !compact ? bulletBudget(parsed) : undefined }, (removed) =>
+  return assembleTailored(parsed, raw, { jobDescription: job.description, jobTitle: job.title, supplemental, previous, ask: checkModel(provider, apiKey, signal), exactBulletCounts: !compact && !trim, maxBullets: trim && !compact ? bulletBudget(parsed) : undefined }, (removed) =>
     void debugLog('Tailor — grounding guard removed', removed))
 }
 
 // Sonnet, not Haiku: 38/38 vs 29/38 on extension/eval/claim-pairs.ts (https://github.com/TheLinc/cover-me/commit/0e9a09cd3d4d9fc3b7cebb190aed7c4307954676).
-function checkModel(provider: AIProvider, apiKey: string): AskModel {
+function checkModel(provider: AIProvider, apiKey: string, signal?: AbortSignal): AskModel {
   return async (prompt) => {
-    if (provider === 'claude') return streamSonnet([{ role: 'user', content: prompt }], apiKey)
-    return callOpenAI(prompt, apiKey)
+    if (provider === 'claude') return streamSonnet([{ role: 'user', content: prompt }], apiKey, undefined, undefined, signal)
+    return callOpenAI(prompt, apiKey, undefined, signal)
   }
 }

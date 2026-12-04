@@ -65,3 +65,11 @@ test('the status and headers come through', async () => {
   expect(res.status).toBe(429)
   expect(res.headers.get('content-type')).toBe('application/x-ndjson')
 })
+
+test('a cancel from the caller stops the call, mid-body too', async () => {
+  tricklingFetch([10, 10, 10, 10, 10, 10, 10, 10], true)
+  const cancel = new AbortController()
+  const res = await fetchUntilQuiet('https://x', { signal: cancel.signal }, 1000)
+  setTimeout(() => cancel.abort(), 25)
+  await expect(res.text()).rejects.toThrow()
+})
