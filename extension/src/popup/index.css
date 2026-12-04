@@ -600,7 +600,10 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .letter-actions { display: flex; gap: 8px; }
 .letter-container > .letter-actions {
   position: sticky;
-  bottom: 0;
+  /* 1px up keeps the bar pinned at the end of the scroll too, where a fractional
+     content height would leave it off the pixel grid and shift the Edit icon (#485). */
+  bottom: 1px;
+  box-shadow: 0 1px var(--bg);
   z-index: 1;
   margin: 0 -18px;
   padding: 10px 18px;

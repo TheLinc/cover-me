@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
 import type { TailoredResume } from '../src/lib/pdf/types'
-import { launchExtension, seedOwnKey } from './e2e'
+import { launchExtension, seedOwnKey, showTailoredResult } from './e2e'
 
 const args = process.argv.slice(2)
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'cover-me-e2e-score-gain')
@@ -28,24 +28,6 @@ const resume = (atsScore: number, atsScoreBefore?: number): TailoredResume => ({
   atsGaps: ['QuickBooks', 'Payroll', 'Vendor contracts', 'Scheduling', 'Budgeting'],
 })
 
-async function showResult(popup: Page, tailored: TailoredResume, opts: { firstView?: boolean } = {}) {
-  await popup.evaluate(async ({ tailoredResume, firstView }) => {
-    await chrome.storage.local.set({
-      activePage: 'generate',
-      ringFilledFor: firstView ? 'an-older-result' : 'e2e-483',
-      generatePage: {
-        tailorState: 'done',
-        tailoredResume,
-        tailoredJob: { title: 'Office Manager', company: 'Acme', description: 'Runs the office.', url: 'https://example.com/job' },
-        tailoredEntryId: 'e2e-483',
-        activeResultTab: 'resume',
-      },
-    })
-  }, { tailoredResume: tailored, firstView: !!opts.firstView })
-  await popup.reload()
-  await popup.locator('.ats-result').waitFor()
-}
-
 const pillMotion = async (popup: Page) => (await popup.locator('.score-gain').count()) === 0 ? null : popup.locator('.score-gain').evaluate(async (el) => {
   const running = el.getAnimations().length
   const opacityAtStart = Number(getComputedStyle(el).opacity)
@@ -65,7 +47,7 @@ try {
   await seedOwnKey(popup, { provider: 'claude', apiKey: 'sk-ant-e2e', resumeText: 'Dana Reyes, Office Manager' })
 
   console.log('-- A resume that rose from 68 to 78')
-  await showResult(popup, resume(78, 68))
+  await showTailoredResult(popup, resume(78, 68))
   const pill = popup.locator('.score-gain')
   check(await pill.isVisible(), 'a gain pill shows on the ring')
   const gain = (await pill.count()) ? (await pill.textContent())?.trim() : null
@@ -87,25 +69,25 @@ try {
   check((await pillMotion(popup))?.running === 0, 'reopening a result already seen shows the pill without animating it')
 
   console.log('-- The first view of a resume that rose from 68 to 78')
-  await showResult(popup, resume(78, 68), { firstView: true })
+  await showTailoredResult(popup, resume(78, 68), { firstView: true })
   const first = await pillMotion(popup)
   check(!!first && first.running > 0 && first.opacityAtStart < 1, `the pill animates in (${JSON.stringify(first)})`)
   check(first?.opacityAtEnd === 1, 'the pill ends fully shown')
 
   console.log('-- The first view with reduced motion on')
   await popup.emulateMedia({ reducedMotion: 'reduce' })
-  await showResult(popup, resume(78, 68), { firstView: true })
+  await showTailoredResult(popup, resume(78, 68), { firstView: true })
   const still = await pillMotion(popup)
   check(still?.running === 0 && still.opacityAtStart === 1, 'with reduced motion the pill shows at once, without animating')
   await popup.emulateMedia({ reducedMotion: null })
 
   console.log('-- A resume that rose by 4')
-  await showResult(popup, resume(72, 68))
+  await showTailoredResult(popup, resume(72, 68))
   check(await pill.count() === 0, 'a rise of 4 shows no pill')
   await popup.locator('.ats-result').screenshot({ path: join(out, 'rise-of-4.png') })
 
   console.log('-- A resume with no before score')
-  await showResult(popup, resume(78))
+  await showTailoredResult(popup, resume(78))
   check(await pill.count() === 0, 'no before score shows no pill')
 } finally {
   await x.ctx.close()
