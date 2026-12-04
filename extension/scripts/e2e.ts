@@ -2,6 +2,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium, type Page } from 'playwright'
+import type { TailoredResume } from '../src/lib/pdf/types'
 import type { AuthSession, ScrapeResponse, TailoredHistoryEntry } from '../src/types'
 
 export async function launchExtension(opts: { dist?: string; headless?: boolean } = {}) {
@@ -85,4 +86,22 @@ export async function openEditor(page: Page, popupUrl: string, entry: TailoredHi
   await page.goto(popupUrl)
   await page.evaluate((e) => chrome.storage.local.set({ tailoredHistory: [e] }), entry)
   await page.goto(popupUrl.replace('popup/index.html', `editor/index.html?id=${encodeURIComponent(entry.id)}`))
+}
+
+export async function showTailoredResult(popup: Page, tailoredResume: TailoredResume, opts: { firstView?: boolean } = {}) {
+  await popup.evaluate(async ({ tailoredResume, firstView }) => {
+    await chrome.storage.local.set({
+      activePage: 'generate',
+      ringFilledFor: firstView ? 'an-older-result' : 'e2e-result',
+      generatePage: {
+        tailorState: 'done',
+        tailoredResume,
+        tailoredJob: { title: 'Office Manager', company: 'Acme', description: 'Runs the office.', url: 'https://example.com/job' },
+        tailoredEntryId: 'e2e-result',
+        activeResultTab: 'resume',
+      },
+    })
+  }, { tailoredResume, firstView: !!opts.firstView })
+  await popup.reload()
+  await popup.locator('.ats-result').waitFor()
 }

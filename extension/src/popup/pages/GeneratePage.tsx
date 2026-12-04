@@ -22,7 +22,7 @@ import PostingTitleTip from '../components/PostingTitleTip'
 import ProgressSteps from '../components/ProgressSteps'
 import ReviewAsk from '../components/ReviewAsk'
 import ScrapeFailurePanel, { type ShownFailure } from '../components/ScrapeFailure'
-import ScoreRing, { ScoreGain, scoreRose } from '../components/ScoreRing'
+import ScoreRing, { scoreRose } from '../components/ScoreRing'
 import WhatChanged from '../components/WhatChanged'
 import TemplatePicker, { Reveal, useCachedPro, useTemplatesUnlocked } from '../components/TemplatePicker'
 import UpgradePrompt from '../components/UpgradePrompt'
@@ -1233,7 +1233,6 @@ export default function GeneratePage({ onNavigate }: Props) {
                         <div className="chip-caption mono">Job match</div>
                         <p className="ats-meaning">How closely your resume matches this posting's keywords.</p>
                         {tailoredResume.editedAt && <p className="ats-edited">Scored before your edits</p>}
-                        <ScoreGain score={tailoredResume.atsScore} before={tailoredResume.atsScoreBefore} />
                         {(tailoredResume.atsGaps?.length ?? 0) === 0 && typeof tailoredResume.atsScore === 'number' && tailoredResume.atsScore >= 80 && (
                           <p className="ats-strong">Strong match: no significant gaps.</p>
                         )}
