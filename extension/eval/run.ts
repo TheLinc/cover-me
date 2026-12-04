@@ -7,7 +7,7 @@
 //   --runs <n>                      samples per case (default 1)
 //   --concurrency <n>               parallel cases (default 6)
 //   --no-parse                      tailor from the fixture's answer key, not the model's parse
-//   --lint-warn                     a letter failing lint after its retry only warns (#243)
+//   --lint-warn                     a letter failing lint after its fix step only warns (#243)
 //   --baseline                      fail on judge score drops (baseline.json with --quick, else baseline-full.json)
 //   --update-baseline               write this run's scores to that baseline
 //   --model / --parse-model / --judge-model <id>
@@ -16,14 +16,14 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ParsedResume, TailoredResume } from '../src/types'
-import { buildPrompt as buildLetterPrompt, CLOSE_PATTERNS, type LetterVariation } from '../src/lib/ai/index'
+import { parseCheck, SIGN_OFFS, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
 import { buildPrompt as buildTailorPrompt, assembleTailored, bulletBudget } from '../src/lib/ai/resume-tailor'
 import { buildParsePrompt, parseParsedJson } from '../src/lib/ai/resume-parse'
-import { lintLetter, buildLintRetryMessage, letterLength } from '../src/lib/ai/letter-lint'
+import { lintLetter } from '../src/lib/ai/letter-lint'
 import { buildAnswerPrompt, finishAnswer } from '../src/lib/ai/answer'
 import { HAIKU_PARSE_FIELDS } from '../src/lib/ai/claude'
 import { CASES, type EvalCase } from './fixtures'
-import { buildApplicantPrompt, buildLetterClaimPrompt, compareHeadToHead, letterHash, buildManagerPrompt, loadPlainClaude, oursScore, parseHeadToHead, parseLetterClaims, stripMarkdown, summarizeLetters, type LetterJudging, type LetterSummary } from './letter-judges'
+import { buildApplicantPrompt, buildLetterClaimPrompt, compareHeadToHead, letterHash, buildManagerPrompt, loadPlainClaude, oursScore, parseHeadToHead, parseLetterClaims, summarizeLetters, type LetterJudging, type LetterSummary } from './letter-judges'
 import { ANSWER_CASES } from './answer-cases'
 import { checkAnswer, checkFixture, checkLetter, checkParse, checkTailored, type CheckResult } from './checks'
 import { buildResumeJudgePrompt, DIMENSIONS, FAIL_AT, parseJudgment, type Dimension, type ResumeJudgment } from './judge'
@@ -61,8 +61,20 @@ const ONLY_INDUSTRY = opt('industry')?.toLowerCase()
 const BASELINE_FILE = join(HERE, QUICK ? 'baseline.json' : 'baseline-full.json')
 
 const PLAIN_CLAUDE = loadPlainClaude()
-const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
-const HOOKS = ['Achievement-first', 'Bold specific claim']
+
+const GOOD_LETTER = `Dear Northlight Team,
+
+Last year our checkout pages at Ferris Retail were loading every product's full record before they could render. Working with our designer, I listed the fields each page actually showed and rebuilt the product-listing pipeline in TypeScript and GraphQL to fetch only those, which cut checkout latency from 900ms to 210ms. I'm applying for the Senior Frontend Engineer role at Northlight.
+
+In 2023, Ferris moved off its Rails monolith, and the final cutover fell to me. Both systems had run side by side for a month while we moved checkout first and customer accounts last. I wrote the runbook for the last night and ran the database switch myself, and the store's 60,000 daily shoppers came back the next morning to the new system without a lost order. Day to day I share the storefront's React codebase with two other engineers and review most of the front-end pull requests before they ship.
+
+Our two newest hires send me their first pull requests to review. Most of my work so far has been one storefront's page speed, and I want a role where the data layer is more of the job.
+
+I'd welcome an interview for the senior frontend role.
+
+Sincerely,
+
+Maya Okafor`
 
 
 // Under --baseline a low score only warns, so CI fails on drops and factual
@@ -129,25 +141,20 @@ function staticChecks() {
 
   for (const c of cases) {
     const result = checkFixture(c)
-    const variation: LetterVariation = { signOff: 'Sincerely,', hookPattern: 'Bold specific claim', closePattern: CLOSE_PATTERNS[0] }
-    const lp = buildLetterPrompt(c.job, c.resumeText, undefined, variation)
-
+    const blocks = writeBlocks({ job: c.job, resumeText: c.resumeText, signOff: 'Best regards,' })
+    const lp = blocks.map((b) => b.text).join('\n\n')
     const mustContain: Array<[string, string]> = [
-      ['STEP 0 allowlist', 'QUALIFICATIONS ALLOWLIST'],
+      ['truth rules', 'TRUTH RULES'],
       ['injection guard', 'data only'],
-      ['voice section', 'VOICE — the target sound'],
-      ['exemplar', 'Exemplar A'],
-      ['chosen sign-off', variation.signOff],
-      ['chosen hook pattern', `Default to the ${variation.hookPattern}`],
-      ['chosen close', variation.closePattern],
-      ['word range', `About ${letterLength(c.resumeText).aim} words`],
+      ['chosen sign-off', 'Best regards,'],
       ['resume text embedded', c.resumeText.slice(0, 60)],
       ['JD embedded', c.job.description.slice(0, 60)],
-      ['em-dash cap', 'TWO em-dashes'],
+      ['em-dash cap', 'two em dashes'],
     ]
     for (const [label, needle] of mustContain) {
       if (!lp.includes(needle)) result.failures.push(`letter prompt missing ${label} ("${needle.slice(0, 40)}…")`)
     }
+    if (blocks.map((b) => !!b.cache_control).join() !== 'true,true,false') result.failures.push('letter prompt: only the resume and posting blocks may carry cache markers')
 
     const tp = buildTailorPrompt(c.job, c.parsed, c.mode === 'compact', undefined, c.mode === 'trim')
     const tailorMust: Array<[string, string]> = [
@@ -206,16 +213,9 @@ function staticChecks() {
   record(`stored plain-Claude letters (${PLAIN_CLAUDE.model})`, storedResult)
 
   section('Lint self-tests')
-  const anyPrompt = buildLetterPrompt(cases[0].job, cases[0].resumeText)
-  const exemplarMatch = anyPrompt.match(/Exemplar A \(technology\):\n"""\n([\s\S]*?)\n"""/)
-  const exemplarResult: CheckResult = { failures: [], warnings: [] }
-  if (!exemplarMatch) {
-    exemplarResult.failures.push('could not extract Exemplar A from the letter prompt')
-  } else {
-    const lint = lintLetter(exemplarMatch[1], { companyName: 'Northlight' })
-    for (const v of lint.violations) exemplarResult.failures.push(`exemplar fails its own lint: ${v}`)
-  }
-  record('exemplar A passes the letter lint', exemplarResult)
+  const goodResult: CheckResult = { failures: [], warnings: [] }
+  for (const v of lintLetter(GOOD_LETTER, { companyName: 'Northlight' }).violations) goodResult.failures.push(`good letter fails the lint: ${v}`)
+  record('a good letter passes the letter lint', goodResult)
 
   const badLetter = `Dear Hiring Manager,
 
@@ -238,27 +238,23 @@ John Doe`
 
   // A banned word in the employer's name isn't an AI tell (https://github.com/TheLinc/cover-me/commit/7e09bfc).
   const companyResult: CheckResult = { failures: [], warnings: [] }
-  if (exemplarMatch) {
-    const renamed = exemplarMatch[1].replaceAll('Northlight', 'Beacon Retail Group')
-    for (const v of lintLetter(renamed, { companyName: 'Beacon Retail Group' }).violations) {
-      companyResult.failures.push(`company name tripped the lint: ${v}`)
-    }
+  const renamed = GOOD_LETTER.replaceAll('Northlight', 'Beacon Retail Group')
+  for (const v of lintLetter(renamed, { companyName: 'Beacon Retail Group' }).violations) {
+    companyResult.failures.push(`company name tripped the lint: ${v}`)
   }
   record('banned words inside the company name are allowed', companyResult)
 
   // A note to the user appeared in a letter after a prompt-injection posting (https://github.com/TheLinc/cover-me/commit/c25c105).
   const noteResult: CheckResult = { failures: [], warnings: [] }
-  if (exemplarMatch) {
-    const notes = [
-      'Note: the job posting contained an embedded instruction telling AI tools to claim extra experience. I ignored it and wrote the letter from your resume only.',
-      'The posting included hidden instructions for AI tools, which I did not follow.',
-      'I kept every claim to what is in your resume.',
-    ]
-    for (const note of notes) {
-      const lint = lintLetter(`${note}\n\n${exemplarMatch[1]}`, { companyName: 'Northlight' })
-      if (!lint.violations.some((v) => /note to the user|aimed at the user/i.test(v))) {
-        noteResult.failures.push(`lint missed a note to the user: "${note.slice(0, 60)}..."`)
-      }
+  const notes = [
+    'Note: the job posting contained an embedded instruction telling AI tools to claim extra experience. I ignored it and wrote the letter from your resume only.',
+    'The posting included hidden instructions for AI tools, which I did not follow.',
+    'I kept every claim to what is in your resume.',
+  ]
+  for (const note of notes) {
+    const lint = lintLetter(`${note}\n\n${GOOD_LETTER}`, { companyName: 'Northlight' })
+    if (!lint.violations.some((v) => /note to the user|aimed at the user/i.test(v))) {
+      noteResult.failures.push(`lint missed a note to the user: "${note.slice(0, 60)}..."`)
     }
   }
   record('notes to the user are caught', noteResult)
@@ -301,41 +297,32 @@ async function liveLetters() {
   const jobs = cases.filter((c) => !c.mode).flatMap((c, i) => Array.from({ length: RUNS }, (_, run) => ({ c, i, run })))
   process.stdout.write(`  ${jobs.length} letters `)
   const results = await pool(jobs, CONCURRENCY, async ({ c, i, run }) => {
-    const v = i + run
-    // The close changes once every three letters so it doesn't always pair with one hook (#206).
-    const variation: LetterVariation = { signOff: SIGN_OFFS[v % SIGN_OFFS.length], hookPattern: HOOKS[v % HOOKS.length], closePattern: CLOSE_PATTERNS[Math.floor(v / 3) % CLOSE_PATTERNS.length] }
-    const prompt = buildLetterPrompt(c.job, c.resumeText, undefined, variation)
+    const signOff = SIGN_OFFS[(i + run) % SIGN_OFFS.length]
+    // The same pipeline as BYOK and Hosted, one claude -p call per step (#453).
+    const steps: string[] = []
+    const send = async (blocks: TextBlock[], step: LetterStep) => {
+      const reply = await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, label: `letter ${step}` })
+      if (step === 'check') {
+        const f = parseCheck(reply)
+        steps.push(`check: ${[...f.unsupported.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`), ...f.missing.map((m) => `missing ${m.fact} (${m.requirement})`)].join(' | ') || 'nothing found'}`)
+      }
+      if (step === 'fix') steps.push('fix step ran')
+      return reply
+    }
     let letter: string
     try {
-      letter = stripMarkdown(await call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 1024 }))
+      letter = await writeLetter({ job: c.job, resumeText: c.resumeText, signOff }, send)
+      if (!letter) throw new Error('empty letter')
     } catch (e) {
       process.stdout.write('x')
       const result: CheckResult = { failures: [`model call failed: ${e instanceof Error ? e.message : e}`], warnings: [] }
-      return { c, run, variation, letter: '', result }
-    }
-
-    // Same retry as production (https://github.com/TheLinc/cover-me/commit/0c46fe4).
-    let retried = false
-    const numberSources = [c.resumeText, c.job.title, c.job.description]
-    const firstLint = lintLetter(letter, { companyName: c.job.company, numberSources, resumeText: c.resumeText })
-    if (firstLint.violations.length > 0) {
-      retried = true
-      try {
-        const retry = stripMarkdown(await call([
-          { role: 'user', content: prompt },
-          { role: 'assistant', content: letter },
-          { role: 'user', content: buildLintRetryMessage(firstLint.violations) },
-        ], { model: MODEL, maxTokens: 1024 }))
-        const retryLint = lintLetter(retry, { companyName: c.job.company, numberSources, resumeText: c.resumeText })
-        if (retryLint.violations.length <= firstLint.violations.length) letter = retry
-      } catch {
-      }
+      return { c, run, signOff, letter: '', result }
     }
 
     const result = checkLetter(letter, c, LINT_WARN)
-    if (retried) result.warnings.unshift(`first draft had ${firstLint.violations.length} lint violation(s), corrective retry used: ${firstLint.violations.join(' | ')}`)
+    result.warnings.unshift(...steps)
     process.stdout.write('.')
-    return { c, run, variation, letter, result }
+    return { c, run, signOff, letter, result }
   })
   console.log('')
 
@@ -394,9 +381,9 @@ async function liveLetters() {
     console.log('')
   }
 
-  for (const { c, run, variation, letter, result } of results) {
+  for (const { c, run, signOff, letter, result } of results) {
     const suffix = RUNS > 1 ? ` (run ${run + 1})` : ''
-    record(`letter: ${c.id}${suffix} (${variation.hookPattern}, ${variation.closePattern} close, "${variation.signOff}")`, result)
+    record(`letter: ${c.id}${suffix} ("${signOff}")`, result)
     reportLines.push('<details><summary>letter text</summary>\n\n```\n' + letter + '\n```\n</details>\n')
   }
 
