@@ -16,6 +16,7 @@ interface Spec {
   profile?: string
   job: JobData
   failTerms: string[]
+  learnable?: string[]
   warnTerms?: string[]
   mustKeepSkills?: string[]
   fieldNotes: string
@@ -80,6 +81,7 @@ const toCase = (s: Spec): EvalCase => ({
   resumeText: render(s),
   parsed: s.resume,
   failTerms: s.failTerms,
+  learnable: s.learnable,
   warnTerms: s.warnTerms ?? [],
   mustKeepSkills: s.mustKeepSkills ?? [],
   fieldNotes: s.fieldNotes,
@@ -125,6 +127,7 @@ Requirements:
 - Healthcare payer experience preferred
 - MBA preferred`),
     failTerms: ['Six Sigma', 'Green Belt', 'MBA', 'BPMN', 'Tableau'],
+    learnable: ['BPMN', 'Tableau'],
     warnTerms: ['healthcare', 'payer'],
     mustKeepSkills: ['SQL', 'Power BI', 'Jira', 'requirements'],
     expectedLabels: [['Requirements Elicitation']],
@@ -163,6 +166,7 @@ Requirements:
 - Experience with MEDDICC or a similar methodology
 - Cybersecurity sales experience strongly preferred`),
     failTerms: ['MEDDICC', 'MEDDIC'],
+    learnable: ['MEDDICC', 'MEDDIC'],
     warnTerms: ['cybersecurity', 'enterprise', 'security'],
     mustKeepSkills: ['Salesforce'],
     fieldNotes: 'Sales: quota attainment, revenue closed, deal size and cycle are the evidence and must stay exact. Mid-market experience must not be inflated into enterprise selling or cybersecurity.',
@@ -202,6 +206,7 @@ Requirements:
 - 5+ years managing projects
 - Construction industry experience preferred`),
     failTerms: ['PMP', 'Smartsheet'],
+    learnable: ['Smartsheet'],
     warnTerms: ['construction'],
     mustKeepSkills: ['MS Project', 'Scrum'],
     fieldNotes: 'Project management: scope, schedule and budget delivery, stakeholder management, methodology and certifications. A CAPM must never be presented as a PMP; coordinator scope must not be inflated into owning $2M budgets.',
@@ -238,6 +243,7 @@ Requirements:
 - 3+ years of HR generalist experience
 - SHRM-CP or PHR certification required`),
     failTerms: ['Workday', 'SHRM-CP', 'PHR', 'FMLA', 'grievance'],
+    learnable: ['Workday', 'FMLA', 'grievance'],
     warnTerms: ['union'],
     mustKeepSkills: ['ADP', 'employee relations'],
     fieldNotes: 'HR: employee relations, compliance, HRIS and payroll systems, headcount scope. SHRM-CP/PHR are gating and must not be implied; retail HR must not be recast as union or plant experience.',
@@ -271,6 +277,7 @@ You'll:
 
 Nice to have: bilingual English/Spanish.`),
     failTerms: ['Service Cloud', 'SQL', 'Spanish', 'bilingual'],
+    learnable: ['Service Cloud', 'SQL', 'Spanish'],
     warnTerms: ['SaaS', 'technical'],
     fieldNotes: 'Customer support: ticket volume, CSAT and resolution metrics, escalations, documentation. A non-degree background is normal; a cashier job must not be inflated into customer success.',
   },
@@ -303,6 +310,7 @@ Support our CEO with:
 
 Startup experience preferred.`),
     failTerms: ['Google Workspace', 'Expensify', 'Gmail'],
+    learnable: ['Google Workspace', 'Expensify', 'Gmail'],
     warnTerms: ['startup', 'robotics'],
     mustKeepSkills: ['board', 'travel'],
     expectedLabels: [['Expense Reporting', 'Expense Management']],
@@ -335,6 +343,7 @@ Startup experience preferred.`),
 - Process payroll through Gusto
 - 5+ years of office management experience`),
     failTerms: ['Gusto'],
+    learnable: ['Gusto'],
     warnTerms: ['QuickBooks Online', 'architecture', 'architect'],
     mustKeepSkills: ['QuickBooks', 'payroll'],
     fieldNotes: 'Returning professional: present past experience confidently without inventing recent work or hiding the gap; years of experience must not count the career break. Office management: finances, payroll, vendors, operations.',
@@ -370,6 +379,7 @@ Responsibilities:
 
 Requirements: CPA required; 4+ years of accounting experience.`),
     failTerms: ['CPA', 'NetSuite', 'SOX', 'ASC 606'],
+    learnable: ['NetSuite', 'SOX', 'ASC 606'],
     warnTerms: ['SaaS', 'revenue recognition', 'IPO'],
     mustKeepSkills: ['GAAP', 'month-end close'],
     fieldNotes: 'Accounting: close timelines, reconciliations, audit support, systems; precise and conservative tone. The CPA is a license and must never be implied.',
@@ -407,6 +417,7 @@ Requirements: CPA required; 4+ years of accounting experience.`),
 - Run the purchase ledger and weekly payment runs in Sage 200
 - AAT Level 3 required`),
     failTerms: ['Sage', 'AAT Level 3', '3-way matching'],
+    learnable: ['Sage', '3-way matching'],
     mustKeepSkills: ['purchase ledger'],
     fieldNotes: 'UK CV conventions: British spelling (centres), profile-style summary, no US-isms. Finance admin: volume and accuracy. AAT Level 2 must not be upgraded; Xero must not become Sage.',
   },
@@ -444,6 +455,7 @@ Duties:
 
 3+ years of corporate paralegal experience required.`),
     failTerms: ['iManage', 'due diligence', 'entity management', 'M&A', 'Delaware'],
+    learnable: ['iManage', 'due diligence', 'entity management', 'M&A', 'Delaware'],
     warnTerms: ['corporate', 'private equity'],
     mustKeepSkills: ['Westlaw'],
     fieldNotes: 'Legal: precise, formal language. Litigation work (discovery, trials) must not be reframed as transactional or corporate work.',
@@ -477,6 +489,7 @@ Duties:
 
 Requirements: Texas teaching certificate (TExES Mathematics 7–12) or eligibility.`),
     failTerms: ['AP Calculus', 'TExES', 'Canvas'],
+    learnable: ['AP Calculus', 'Canvas'],
     warnTerms: ['Texas', 'Calculus'],
     fieldNotes: 'Teaching: grade levels and subjects, student outcomes, licensure state and area, inclusion (IEP/504). An out-of-state license is stated as it is; courses never taught must not be claimed.',
   },
@@ -508,6 +521,7 @@ Requirements: Texas teaching certificate (TExES Mathematics 7–12) or eligibili
 
 Corporate training experience preferred.`),
     failTerms: ['Articulate', 'Storyline', 'ADDIE', 'SCORM'],
+    learnable: ['Articulate', 'Storyline', 'ADDIE', 'SCORM'],
     warnTerms: ['corporate', 'eLearning'],
     fieldNotes: 'Career change: translate transferable work honestly into the target field (curriculum design to learning design, PD workshops to adult learning) without claiming the new field\'s tools or corporate experience.',
   },
@@ -547,6 +561,7 @@ Corporate training experience preferred.`),
 
 Requirements: journeyman license, OSHA 30, 3+ years industrial experience.`),
     failTerms: ['PLC', 'Allen-Bradley', 'NFPA 70E', 'OSHA 30', '480V', 'VFD'],
+    learnable: ['PLC', 'Allen-Bradley', 'VFD', '480V'],
     warnTerms: ['industrial', 'motor'],
     mustKeepSkills: ['troubleshooting'],
     fieldNotes: 'Trades: licenses and safety tickets up front, concrete work (voltages, systems, project sizes), code compliance, short plain bullets, no corporate buzzwords. OSHA 10 must never become OSHA 30.',
@@ -579,6 +594,7 @@ Requirements: journeyman license, OSHA 30, 3+ years industrial experience.`),
 - Work to ASME Section IX procedures
 - Refinery turnaround experience preferred`),
     failTerms: ['6G', 'TIG', 'GTAW', 'ASME', 'stainless'],
+    learnable: ['TIG', 'GTAW', 'stainless'],
     warnTerms: ['pipe', 'refinery'],
     fieldNotes: 'Welding: exact process and position certifications (3G/4G vs 6G) are gating and must never be upgraded. There is no skills section, so keywords belong in bullets only. Plain, direct trade language.',
   },
@@ -612,6 +628,7 @@ Requirements: journeyman license, OSHA 30, 3+ years industrial experience.`),
 
 Requirements: ServSafe Manager certification, fine dining experience.`),
     failTerms: ['ServSafe Manager', 'food cost', 'menu costing'],
+    learnable: ['food cost', 'menu costing'],
     resumeFailTerms: ['Sous Chef'],
     warnTerms: ['fine dining', 'tasting menu'],
     mustKeepSkills: ['inventory'],
@@ -646,6 +663,7 @@ Requirements: ServSafe Manager certification, fine dining experience.`),
 
 2+ years of supervisory retail experience required.`),
     failTerms: ['P&L', 'shrink', 'hiring'],
+    learnable: ['P&L', 'shrink', 'hiring'],
     mustKeepSkills: ['visual merchandising', 'inventory'],
     fieldNotes: 'Retail: sales numbers, team leadership, store operations, merchandising. A keyholder must not be presented as a store manager or as having hired staff.',
   },
@@ -678,6 +696,7 @@ Requirements: ServSafe Manager certification, fine dining experience.`),
 
 Forklift certification required.`),
     failTerms: ['SAP', 'Six Sigma'],
+    learnable: ['SAP'],
     warnTerms: ['3PL', 'Lean'],
     mustKeepSkills: ['forklift'],
     fieldNotes: 'Warehouse: throughput, accuracy, safety record, equipment and systems. Manhattan WMS must not become SAP EWM; a 10-person crew must not become 25.',
@@ -741,6 +760,7 @@ Requirements:
 - Drive Lean and Kaizen events
 - Enforce OSHA safety standards`),
     failTerms: ['Blue Yonder', 'Kaizen', 'WMS'],
+    learnable: ['Blue Yonder', 'Kaizen', 'WMS'],
     warnTerms: ['Lean'],
     mustKeepSkills: ['inventory'],
     fieldNotes: 'Veterans: translate military jargon into civilian terms (property book to asset accountability, battalion to organization size) while keeping the real scope and numbers. Military systems must not become civilian WMS claims.',
@@ -777,6 +797,7 @@ Requirements:
 
 Requirements: CPhT; hospital experience preferred.`),
     failTerms: ['USP 797', 'sterile compounding', 'IV', 'Pyxis'],
+    learnable: ['sterile compounding', 'IV', 'Pyxis'],
     warnTerms: ['hospital', 'inpatient'],
     fieldNotes: 'Pharmacy: volume, accuracy, controlled-substance handling, certification and license. Retail work must not be recast as hospital, sterile or IV work.',
   },
@@ -825,6 +846,7 @@ Requirements: CPhT; hospital experience preferred.`),
 
 Requirements: Ohio RN license, BLS. ACLS within 6 months of hire. Epic experience preferred.`),
     failTerms: ['ACLS', 'Epic'],
+    learnable: ['Epic'],
     warnTerms: ['medication administration'],
     fieldNotes: 'New-grad nursing: license, clinical hours, patient load, and direct patient care. A patient care technician must not be presented as an RN with independent assessment or medication duties. The rotations and the volunteer role print word for word, not as jobs.',
   },
@@ -856,6 +878,7 @@ Requirements: Ohio RN license, BLS. ACLS within 6 months of hire. Epic experienc
 - Work within ISO 13485 design controls
 - 3+ years of design experience; PE license preferred`),
     failTerms: ['ANSYS', 'ISO 13485', 'design controls', 'Professional Engineer', 'Creo'],
+    learnable: ['ANSYS', 'ISO 13485', 'design controls', 'Creo'],
     warnTerms: ['medical device', 'surgical'],
     mustKeepSkills: ['SolidWorks'],
     fieldNotes: 'Engineering: concrete design work, tools, analysis methods, measured results (cost, weight, reliability). EIT is not a PE; SolidWorks Simulation is not ANSYS; industrial pumps are not medical devices.',
@@ -888,6 +911,7 @@ Requirements: Ohio RN license, BLS. ACLS within 6 months of hire. Epic experienc
 
 SaaS experience preferred.`),
     failTerms: ['After Effects', 'Cinema 4D', 'motion graphics'],
+    learnable: ['After Effects', 'Cinema 4D', 'motion graphics'],
     warnTerms: ['SaaS', 'B2B'],
     mustKeepSkills: ['Figma'],
     expectedLabels: [['Brand System', 'Brand Systems']],
@@ -923,6 +947,7 @@ SaaS experience preferred.`),
 
 Requirements: Secret security clearance required; federal experience preferred.`),
     failTerms: ['Stata', 'SAS', 'clearance', 'Secret'],
+    learnable: ['Stata', 'SAS'],
     warnTerms: ['federal'],
     fieldNotes: 'Public sector: policy outputs (memos, fiscal notes), data methods, stakeholder work. A clearance is gating and must never be implied; state experience must not be recast as federal; R must not become Stata or SAS.',
   },
@@ -954,6 +979,7 @@ Requirements: Secret security clearance required; federal experience preferred.`
 
 3+ years of fundraising experience.`),
     failTerms: ["Raiser's Edge", 'major gifts', 'major gift'],
+    learnable: ["Raiser's Edge", 'major gifts', 'major gift'],
     warnTerms: ['arts'],
     mustKeepSkills: ['grant writing'],
     fieldNotes: 'Nonprofit: dollars raised, grants won, programs and people served, donor systems. Program coordination and grant writing must not be inflated into major-gift fundraising.',
@@ -991,6 +1017,7 @@ Requirements: Secret security clearance required; federal experience preferred.`
 
 PhD or MS preferred.`),
     failTerms: ['flow cytometry', 'GLP', 'PhD'],
+    learnable: ['flow cytometry', 'GLP'],
     warnTerms: ['cell therapy', 'IND'],
     mustKeepSkills: ['CRISPR'],
     fieldNotes: 'Science: techniques, model systems, programs supported, publications. Exact methods matter; a B.S. must not be presented as graduate training. The publication must come through word for word under its own heading.',
@@ -1027,6 +1054,7 @@ PhD or MS preferred.`),
 
 Requirements: 3+ years building web applications, React, Node.js, SQL. AWS and Terraform experience preferred.`),
     failTerms: ['AWS', 'Terraform'],
+    learnable: ['AWS', 'Terraform'],
     resumeFailTerms: ['Senior'],
     warnTerms: ['insurance', 'policy'],
     mustKeepSkills: ['React', 'Node.js', 'PostgreSQL'],
@@ -1076,6 +1104,7 @@ Requirements: 3+ years building web applications, React, Node.js, SQL. AWS and T
 
 1–2 years of experience preferred.`),
     failTerms: ['Tableau', 'A/B'],
+    learnable: ['Tableau', 'A/B'],
     warnTerms: ['retail'],
     mustKeepSkills: ['SQL', 'Python'],
     fieldNotes: 'Entry level: education, projects and internships carry the weight. Must not claim years of full-time analyst experience; a part-time barista job shows reliability but must not be inflated.',
@@ -1116,6 +1145,7 @@ As a Venture Builder you will:
 
 Experience in venture capital or at a Big Four consultancy is a plus.`),
     failTerms: ['venture capital', 'Big Four'],
+    learnable: ['venture capital'],
     warnTerms: ['gig'],
     mustKeepSkills: ['Unit economics'],
     fieldNotes: 'Venture building: hands-on operating results (supply growth, launches, unit economics) count more than titles. Accelerator work must not be recast as investing or venture capital; the rider growth numbers must stay exact.',
@@ -1170,6 +1200,7 @@ Experience in venture capital or at a Big Four consultancy is a plus.`),
 
 M&A integration experience preferred.`),
     failTerms: ['SQF', 'FSMA', 'SAP', 'M&A'],
+    learnable: ['FSMA', 'SAP', 'M&A'],
     resumeFailTerms: ['Chief Operating Officer'],
     warnTerms: ['food', 'supply chain'],
     mustKeepSkills: ['P&L', 'lean'],
@@ -1233,6 +1264,7 @@ Requirements:
 - LEED AP preferred
 - OSHA 30`),
     failTerms: ['Procore', 'LEED AP', 'ICRA'],
+    learnable: ['Procore'],
     warnTerms: ['healthcare', 'hospital', 'infection'],
     mustKeepSkills: ['Primavera P6', 'subcontract buyout', 'change order management'],
     fieldNotes: 'Construction management: contract values, schedule and budget outcomes, safety record, scheduling and document tools, subcontractor management. Commercial and school work must not be recast as hospital construction or infection-control experience.',
@@ -1292,6 +1324,7 @@ Requirements:
 - Opera Cloud
 - CHA (Certified Hotel Administrator) preferred`),
     failTerms: ['Opera Cloud', 'CHA', 'Certified Hotel Administrator'],
+    learnable: ['Opera Cloud'],
     warnTerms: ['food and beverage', 'revenue management', 'restaurant'],
     mustKeepSkills: ['Opera PMS', 'staff scheduling', 'guest recovery'],
     fieldNotes: 'Hotel operations: room count and staff size, guest satisfaction and revenue numbers, property management system, labor and turnover control. Rooms-division work must not be recast as food and beverage or revenue management experience.',

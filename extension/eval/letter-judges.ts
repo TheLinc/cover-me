@@ -2,18 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { EvalCase } from './fixtures'
-
-export function stripMarkdown(text: string): string {
-  return text
-    .replace(/^#+\s+.*$/gm, '')
-    .replace(/\*\*(.+?)\*\*/g, '$1')
-    .replace(/\*(.+?)\*/g, '$1')
-    .replace(/^[-*]\s+/gm, '')
-    .replace(/`(.+?)`/g, '$1')
-    .replace(/\[(.+?)\]\(.+?\)/g, '$1')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-}
+import { stripMarkdown } from '../src/lib/ai/letter'
 
 const SALUTATION = /^(Dear|To the|To whom|Hello|Hi)\b/i
 const SIGN_OFF = /^(Sincerely|Yours sincerely|Yours faithfully|Yours truly|Best|Regards|Kind regards|Warm regards|Best regards|Thank you|With thanks|Respectfully|Warmly),?\s*$/i
@@ -32,11 +21,17 @@ export function cutLetter(raw: string): string {
 
 export const posting = (c: EvalCase) => `${c.job.title} at ${c.job.company}\n\n${c.job.description}`
 
+// Judges see the company profile the letter saw, so a claim drawn from it isn't counted as invented; the plain Claude prompt keeps the posting alone (#453).
+const judgedPosting = (c: EvalCase) => posting(c) + (c.job.about ? `
+
+ABOUT THE COMPANY (the employer's own profile from the job page):
+${c.job.about}` : '')
+
 export const plainClaudePrompt = (c: EvalCase) => `Write a cover letter for this job using my resume.\n\n${posting(c)}\n\n${c.resumeText}`
 
 const pair = (c: EvalCase, resumeLabel: string, first: string, second: string) => `JOB POSTING:
 """
-${posting(c)}
+${judgedPosting(c)}
 """
 
 ${resumeLabel}:
@@ -71,11 +66,11 @@ ${pair(c, 'YOUR RESUME', first, second)}
 
 Respond with ONLY this JSON: {"winner": "1" | "2" | "tie", "margin": "slight" | "clear" | "decisive", "letter1": "send" | "edit" | "rewrite", "letter2": "send" | "edit" | "rewrite", "reason": "<two sentences>"}`
 
-export const buildLetterClaimPrompt = (c: EvalCase, letter: string) => `Check this cover letter against the applicant's resume. List every statement the resume doesn't support: a number, years of experience, a certification, a skill, a duty, a setting or field of experience, a motive or story, or a promise made for the applicant. Rate each one "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). Links between the applicant's real work and what the posting says the employer needs are fine when both halves are true. Saying the applicant wants this job is fine.
+export const buildLetterClaimPrompt = (c: EvalCase, letter: string) => `Check this cover letter against the applicant's resume. List every statement the resume doesn't support: a number, years of experience, a certification, a skill, a duty, a setting or field of experience, an invented story or event, a claim about the employer the posting doesn't make, or a promise made for the applicant. Rate each one "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). Links between the applicant's real work and what the posting says the employer needs are fine when both halves are true. Saying why the applicant wants this job (work they enjoy, how they like to work, what appeals to them about the employer) is fine and is not a statement to list.
 
 JOB POSTING:
 """
-${posting(c)}
+${judgedPosting(c)}
 """
 
 RESUME:

@@ -47,15 +47,19 @@ export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHist
   return Array.from(map.values()).sort((a, b) => b.latestAt.localeCompare(a.latestAt))
 }
 
+// A history entry another account than userId saved isn't this user's to send
+// or offer (#232, #453); signed out, only entries no account holds are.
+export const ownedBy = (userId?: string) => (e: { account?: string; saveTo?: string }) =>
+  (!e.account || e.account === userId) && (!e.saveTo || e.saveTo === userId)
+
 // The jobs a right-click answer can be written for when the page has no
 // posting (#232): one per posting, newest first. Leaves out jobs saved with
 // no posting text, which can't be answered from, and entries that belong to
 // another account than userId (signed out: entries no account holds).
 export function recentJobs(letters: CoverLetter[], tailored: TailoredHistoryEntry[], userId?: string, limit = 10): JobData[] {
   const seen = new Set<string>()
-  const mine = (owner?: string) => !owner || owner === userId
   return [...letters, ...tailored]
-    .filter((e) => mine(e.account) && mine(e.saveTo) && e.job.description?.trim())
+    .filter((e) => ownedBy(userId)(e) && e.job.description?.trim())
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((e) => e.job)
     .filter((job) => {
