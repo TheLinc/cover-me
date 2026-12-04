@@ -61,7 +61,7 @@ const session = await (await fetch(`${API}/auth/v1/token?grant_type=password`, {
 const uploaded = await fetch(`${API}/functions/v1/resume`, {
   method: 'POST',
   headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-  body: JSON.stringify({ text: RESUME, filename: 'resume.pdf' }),
+  body: JSON.stringify({ text: RESUME, filename: 'resume.pdf', parse: true }),
 })
 if (!uploaded.ok) throw new Error(`resume upload failed: ${uploaded.status} ${await uploaded.text()}`)
 await uploaded.text()

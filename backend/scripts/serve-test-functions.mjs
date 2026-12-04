@@ -1,5 +1,6 @@
 // Stops any running `pnpm functions:serve`; restart it afterwards (https://github.com/TheLinc/cover-me/commit/f2256d02).
 
+import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -55,6 +56,9 @@ export async function serveTestFunctions(mockPort) {
     'POSTHOG_SITE_SURVEY_ID=survey_mock',
   ].join('\n') + '\n')
 
+  // Stopping a serve leaves its container up, still pointed at the last run's mock port, and the
+  // warm-up below would take its answers for the new serve's (#482).
+  spawnSync('docker', ['rm', '-f', 'supabase_edge_runtime_cover-me'], { stdio: 'ignore' })
   console.log('Serving functions with the test env…')
   const serve = supabaseAsync(['functions', 'serve', '--env-file', envFile], { stdio: ['ignore', 'pipe', 'pipe'] })
   let log = ''
