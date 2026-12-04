@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { extractNumbers, letterLength, lintLetter } from './letter-lint'
+import { extractNumbers, letterLength, lintLetter, unshownSentences } from './letter-lint'
 describe('invented numbers', () => {
   const letter = (sentence: string) => `Dear Hiring Manager,\n\n${sentence}\n\nKind regards,\nAlex Doe`
   const invented = (sentence: string, ...numberSources: string[]) =>
@@ -547,5 +547,31 @@ describe('a credential the applicant lacks (#453)', () => {
   })
   test('no held text, no check', () => {
     expect(lintLetter('Dear Hiring Manager,\n\nASME work.\n\nKind regards,\nSam').violations.some((v) => v.startsWith('Names a credential'))).toBe(false)
+  })
+})
+
+// Sentences from run 47205612576 (#453).
+describe('a term only the posting names, in a sentence about the applicant (#453)', () => {
+  const flagged = (line: string, terms: string[]) => unshownSentences(`Dear Hiring Manager,\n\n${line}\n\nKind regards,\n\nSam`, terms, 'Hartwell Grant LLP')
+
+  test.each([
+    ["With volume like that behind me, the size of a diligence set in iManage won't be what's new.", 'iManage'],
+    ["Restocking Pyxis cabinets rests on a count matching the record, and that's how I handle the safe.", 'Pyxis'],
+    ['I charted in Cerner for three years, and your unit interests me.', 'Cerner'],
+    ["I'm eager to bring my Cerner charting to your unit.", 'Cerner'],
+    ['Your unit charts in Cerner, and so do I.', 'Cerner'],
+  ])('is found: %s', (line, term) => {
+    expect(flagged(line, [term])).toEqual([line])
+  })
+
+  test.each([
+    ["For state, I used Zustand in OpenShelf, and I'm keen to work with Redux at storefront scale.", 'Redux'],
+    ['I gathered requirements from six department leads and tracked delivery in Jira, which Hartwell\'s Agile teams use for their stories.', 'Agile'],
+    ['Hartwell runs its closings through iManage.', 'iManage'],
+    ['After two years on the unit I moved to charge nurse.', 'After'],
+    ['The role means working $250K+ deals, which is the step up I want.', '250K+'],
+    ["I'd welcome an interview to talk about how your DC tracks accuracy.", 'DC'],
+  ])('is left alone: %s', (line, term) => {
+    expect(flagged(line, [term])).toEqual([])
   })
 })

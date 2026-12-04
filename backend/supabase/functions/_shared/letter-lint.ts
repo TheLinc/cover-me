@@ -184,6 +184,39 @@ function letterBody(letter: string): string {
   return lines.slice(start, end).join('\n').trim()
 }
 
+// A tool or method only the posting names, in a sentence about the applicant: "With volume like that behind me,
+// the size of a diligence set in iManage won't be what's new" got past the check step in run 47205612576 (#453).
+// A sentence claims nothing when it has no first person, when the employer is the subject of the clause naming
+// the term, or when it says what the applicant wants ("I'd like to work in iManage").
+// These go to the check step for a second look and are never cut in code: on 265 letters from four eval runs
+// this found both real slips and about 15 honest lines ("A DC measured on accuracy needs counts…").
+// ponytail: the terms are the posting's capitalised words and acronyms (jobOnlyTerms); a lowercase one
+// ("sterile compounding") gets no second look.
+const FIRST_PERSON_RE = /\b(?:I|[Mm]y|me|[Mm]ine)\b/
+const WANTS_RE = /\b(?:want(?:ed)?|interests? me|['’]d (?:most |really |also )?(?:like|enjoy|love)|would (?:most |really |also )?(?:like|love)|draws? me|drawn to|appeals? to me|interested (?:in|to)|curious|eager|keen(?:est)?|applying|would (?:give|let) me|welcome (?:an interview|a conversation|a call|the chance))\b/i
+const DID_RE = /\bI(?:['’]ve)?\s+(?:have|had|ran|run|led|built|used?|managed|worked)\b/
+const CLAUSE_SPLIT = /,\s+(?:(?:and|but|which)\s+)?|;\s*|\b(?:because|since|where|how|so)\b/i
+
+export function unshownSentences(letter: string, terms: string[], companyName?: string): string[] {
+  // "$60K a month" and "$250K+ deals" are the posting's figures, which the number check covers (#453).
+  const tools = terms.filter((t) => !/^\d[\d,.]*[KkMmBb]?\+?$/.test(t))
+  const named = (text: string, t: string) => new RegExp(`(^|[^A-Za-z0-9])${escapeRegex(t)}($|[^A-Za-z0-9])`).test(text)
+  const employers = companyName && companyName !== 'Unknown Company' ? [companyName, companyName.split(/\s+/)[0]] : []
+  const theirs = (p: string) => /^\s*(?:you|your|the team)\b/i.test(p) || employers.some((n) => containsPhrase(p, n))
+  return letterBody(letter).split(SENTENCE_END).map((s) => s.trim()).filter((s) => {
+    // An everyday word that starts the sentence ("After two years…") isn't the posting's "After Effects" (#453).
+    const rest = s.replace(/^\W*[A-Z][a-z]+\b/, ' ')
+    const hit = tools.filter((t) => named(/^[A-Z][a-z]+$/.test(t) ? rest : s, t))
+    if (!hit.length || !FIRST_PERSON_RE.test(s)) return false
+    if (/\bso (?:do|did|have) I\b/i.test(s)) return true
+    const wants = WANTS_RE.test(s)
+    return s.split(CLAUSE_SPLIT).filter((p) => p && hit.some((t) => named(p, t))).some((p) => {
+      if (!FIRST_PERSON_RE.test(p)) return !wants && !theirs(p)
+      return !WANTS_RE.test(p) || DID_RE.test(p) || hit.some((t) => new RegExp(`\\bmy\\s+(?:[\\w-]+\\s+){0,2}${escapeRegex(t)}`, 'i').test(p))
+    })
+  })
+}
+
 const NOTE_TO_USER = [
   /^\s*(note|n\.b\.|disclaimer)\s*[:\-—]/im,
   /\b(embedded|hidden|injected)\s+(instruction|prompt|text|command)s?\b/i,

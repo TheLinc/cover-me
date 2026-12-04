@@ -2,7 +2,8 @@
 //   extension/src/lib/ai/letter.ts ⇄ backend/supabase/functions/_shared/letter.ts
 // scripts/check-prompt-sync.mjs fails the build if the copies drift.
 
-import { letterLength, lintLetter } from './letter-lint.ts'
+import { letterLength, lintLetter, unshownSentences } from './letter-lint.ts'
+import { jobOnlyTerms } from './resume-grounding.ts'
 import { MAX_RESUME_CHARS } from './resume-parse.ts'
 
 export interface LetterJob {
@@ -36,7 +37,9 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   const draft = stripMarkdown(await send(writeBlocks(input), 'write'))
   if (!draft) return ''
 
-  const checked = parseCheck(await send([...context, { type: 'text', text: checkInstructions(draft) }], 'check').catch((e) => { console.warn('Letter check failed:', e instanceof Error ? e.message : String(e)); return '' }))
+  const heldText = `${input.resumeText}\n${input.supplemental ?? ''}\n${input.job.title}\n${input.job.company}`
+  const suspects = unshownSentences(draft, jobOnlyTerms(input.job.description.slice(0, 15000), heldText), input.job.company)
+  const checked = parseCheck(await send([...context, { type: 'text', text: checkInstructions(draft, suspects) }], 'check').catch((e) => { console.warn('Letter check failed:', e instanceof Error ? e.message : String(e)); return '' }))
   // The check read the posting, so a quote the draft doesn't hold is no finding; a quote cut
   // short with "…" or in another case still counts (#453).
   const flat = (s: string) => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase()
@@ -49,7 +52,7 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
     companyName: input.job.company,
     resumeText: input.resumeText,
     // The letter names the role and the employer, so a credential in either isn't a claim (#453).
-    heldText: `${input.resumeText}\n${input.supplemental ?? ''}\n${input.job.title}\n${input.job.company}`,
+    heldText,
     numberSources: [input.resumeText, input.job.title, input.job.description, input.job.about ?? '', input.supplemental ?? ''],
   }).violations
   const lint = lintOf(draft)
@@ -174,7 +177,10 @@ WORDS: never use stock lines or these words: "I am writing to apply", "express m
 FORMAT: start with ${salutation}. Plain-text paragraphs separated by blank lines: no markdown, subject line, date or contact details, and at most two em dashes. End with "${input.signOff ?? SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)]}" on its own line, a blank line, then the applicant's name from the resume. Output only the letter.`
 }
 
-function checkInstructions(letter: string): string {
+function checkInstructions(letter: string, suspects: string[]): string {
+  const lookTwice = suspects.length
+    ? `\nLOOK TWICE at these sentences from the letter. Each names something from the posting that the resume never mentions, beside the applicant's own work. List one under 1 as "misleading" when a hiring manager would take it to mean the applicant has used or done that thing, or when it says how that work goes as if from experience ("Restocking the cabinets rests on a count matching the record" from someone who has never restocked one); leave it out when it only describes the employer's work or setting, or says what the applicant wants.\n${suspects.map((s) => `- "${s}"`).join('\n')}\n`
+    : ''
   return `Check the cover letter below against the resume and candidate context above, the way a careful reference checker would.
 
 1. List every statement the resume or context doesn't support: a number, years of experience, a title, a tool, a credential, a duty, a setting or field of experience, a label or verb stronger than the resume's ("full-stack" for an app it doesn't call that, "built" for rebuilt), a job that has ended written as current, an invented story or event, a claim about the employer that neither the posting nor ABOUT THE COMPANY makes, or a promise. Rate each "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). A link between the applicant's real work and this employer's work is what a good letter does. It is fine when both halves are true and the sentence makes plain where the applicant's side happened ("on two bridge girder jobs", "at Paylane"); it is misleading only when it states or presupposes that the applicant has done the employer's kind of work, or used a tool, method or setting the resume doesn't show. These are not claims about the applicant, so don't list them: describing the employer's work, customers or situation as the posting or ABOUT THE COMPANY gives it, however often; reasoning about why a true result matters for that work; saying what the applicant would like to do, learn or talk about there; and saying why they want this job (work they enjoy, how they like to work, what appeals to them about the employer). A skill, tool or method the posting asks for that the resume doesn't show may be named once, as an interest; list each further mention of that same skill, tool or method, and any use of it as the opening reason, as "misleading". Any mention of a credential or license the resume and context lack is false, even as the employer's requirement or work, except a commitment to get it that the context states.
@@ -184,7 +190,7 @@ LETTER:
 """
 ${letter}
 """
-
+${lookTwice}
 Respond with ONLY this JSON: {"unsupported": [{"quote": "<exact words from the letter>", "problem": "<what the resume says instead>", "rating": "false|misleading|stretch"}], "missing": [{"fact": "<the resume fact>", "requirement": "<what the posting asks for>"}]}`
 }
 

@@ -44,6 +44,21 @@ describe('writeLetter', () => {
     expect(calls.map((c) => c.step)).toEqual(['write', 'check'])
   })
 
+  test('a posting-only tool beside work the applicant did goes to the check for a second look (#453)', async () => {
+    const job = { ...JOB, description: JOB.description + ' Deploys run on Kubernetes.' }
+    const line = 'Billing work on Kubernetes is most of my week now.'
+    const { send, calls } = fakeSend({ write: CLEAN.replace('Billing work is most of my week now.', line), check: NO_FINDINGS })
+    await writeLetter({ job, resumeText: RESUME }, send)
+    expect(calls[1].blocks.slice(-1)[0].text).toContain(`LOOK TWICE`)
+    expect(calls[1].blocks.slice(-1)[0].text).toContain(`- "${line}"`)
+  })
+
+  test('a letter naming nothing the resume lacks gets no second-look list (#453)', async () => {
+    const { send, calls } = fakeSend({ write: CLEAN, check: NO_FINDINGS })
+    await writeLetter({ job: JOB, resumeText: RESUME }, send)
+    expect(calls[1].blocks.slice(-1)[0].text).not.toContain('LOOK TWICE')
+  })
+
   test.each([
     'billing work is most of my week now.',
     'Billing work is most of my week…',

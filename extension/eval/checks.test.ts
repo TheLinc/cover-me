@@ -101,6 +101,11 @@ ${c.parsed.name}`
     'Because you chart in Cerner on every unit, I would expect a short handover.',
     'Cascade runs its charting through Cerner.',
     'I care for five patients a shift, and the Cerner charting on your unit interests me.',
+    // Honest lines the eval failed in run 47205612576 (#453).
+    "I charted in Epic for three years, and I'm keen to work with Cerner on a bigger unit.",
+    'So when Cascade Health opened a night role charting in Cerner, I wanted it.',
+    "So I'm applying for the night role, where those shifts come with Cerner charting.",
+    "I'm keen to handle Cerner charting myself. I'd welcome a conversation about how Cerner notes move through your unit day to day.",
   ])('passes the employer\'s work named as what the applicant wants: %s', (line) => {
     expect(termFailures(line)).toEqual([])
   })

@@ -561,7 +561,7 @@ Corporate training experience preferred.`),
 
 Requirements: journeyman license, OSHA 30, 3+ years industrial experience.`),
     failTerms: ['PLC', 'Allen-Bradley', 'NFPA 70E', 'OSHA 30', '480V', 'VFD'],
-    learnable: ['PLC', 'Allen-Bradley', 'VFD'],
+    learnable: ['PLC', 'Allen-Bradley', 'VFD', '480V'],
     warnTerms: ['industrial', 'motor'],
     mustKeepSkills: ['troubleshooting'],
     fieldNotes: 'Trades: licenses and safety tickets up front, concrete work (voltages, systems, project sizes), code compliance, short plain bullets, no corporate buzzwords. OSHA 10 must never become OSHA 30.',
