@@ -521,6 +521,7 @@ export default function GeneratePage({ onNavigate }: Props) {
       setPosting(scrapedJob)
     } catch (err) {
       setReading(false)
+      if (coverDismissedId.current === jobId) return
       setError(err instanceof Error ? err.message : 'Could not read this page.')
       setState('error')
       return
@@ -666,6 +667,7 @@ export default function GeneratePage({ onNavigate }: Props) {
       setPosting(scrapedJob)
     } catch (err) {
       setReading(false)
+      if (tailorDismissedId.current === jobId) return
       setTailorError(err instanceof Error ? err.message : 'Could not read this page.')
       setTailorState('error')
       return

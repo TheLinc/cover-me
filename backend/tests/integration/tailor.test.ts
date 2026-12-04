@@ -513,8 +513,6 @@ describe('tailor', () => {
     expect((await res.json()).error).toContain("Pro's fair-use limit of 25 generations today")
   })
 
-  // Disconnecting must not refund: otherwise a script could read the deltas,
-  // drop the connection before "done", and tailor for free indefinitely (#10).
   async function hangUpAfter(user: TestUser, marker: string): Promise<void> {
     const abort = new AbortController()
     const res = await callFunction('tailor', {
@@ -532,6 +530,8 @@ describe('tailor', () => {
     abort.abort()
   }
 
+  // Disconnecting must not refund: otherwise a script could read the deltas,
+  // drop the connection before "done", and tailor for free indefinitely (#10).
   it('a cancel mid-stream keeps the charge, makes no more model calls and saves nothing', async () => {
     user = await createUser('hosted_pro')
     await uploadResume(user)

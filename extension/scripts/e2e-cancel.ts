@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import type { Page } from 'playwright'
 import { startMockAnthropic } from '../../backend/tests/mock-anthropic'
 import { freePort, serveTestFunctions } from '../../backend/scripts/serve-test-functions.mjs'
-import { launchExtension, seedHostedSession } from './e2e'
+import { launchExtension, seedHostedSession, seedOwnKey } from './e2e'
 
 const args = process.argv.slice(2)
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'cover-me-e2e-cancel')
@@ -107,6 +107,25 @@ try {
   const cards = await (await fetch(`${API}/rest/v1/job_applications?user_id=eq.${user.id}&select=id`, { headers: admin })).json() as unknown[]
   check(cards.length === 0, 'A cancelled run puts no job on the dashboard board')
   check(await generationsToday(user.id) === 2, 'A cancelled letter still counts as a generation')
+
+  console.log('— With your own API key, cancel a resume and a letter while the provider is working')
+  let providerCalls = 0
+  await x.ctx.route('https://api.anthropic.com/**', () => { providerCalls++ })
+  let closedCalls = 0
+  x.ctx.on('requestfailed', (req) => { if (req.url().startsWith('https://api.anthropic.com/')) closedCalls++ })
+  await seedOwnKey(popup, { provider: 'claude', apiKey: 'sk-ant-e2e-cancel', resumeText: RESUME })
+  for (const [start, key, what] of [['Tailor Resume to Job', 'tailoredHistory', 'resume'], ['Generate Cover Letter', 'history', 'letter']] as const) {
+    const before = providerCalls
+    await popup.getByRole('button', { name: start }).click()
+    await until(`the own-key ${what} call`, async () => providerCalls === before + 1)
+    await popup.getByRole('button', { name: 'Cancel' }).click()
+    await popup.getByRole('button', { name: start }).waitFor()
+    await popup.waitForTimeout(2000)
+    check(closedCalls === before + 1, `Cancel closes the own-key ${what}'s provider call`)
+    check(providerCalls === before + 1, `A cancelled own-key ${what} makes no more provider calls`)
+    const saved = await popup.evaluate(async (k) => ((await chrome.storage.local.get(k))[k] as unknown[] | undefined)?.length ?? 0, key)
+    check(saved === 0, `A cancelled own-key ${what} is not in History`)
+  }
 } finally {
   await x.ctx.close()
   await fetch(`${API}/auth/v1/admin/users/${user.id}`, { method: 'DELETE', headers: admin })
