@@ -133,6 +133,8 @@ try {
     check(providerCalls === before + 1, `A cancelled own-key ${what} makes no more provider calls`)
     check(await historyCount(popup, key) === historyBefore, `A cancelled own-key ${what} is not in History`)
   }
+  await popup.getByRole('button', { name: 'History' }).click()
+  await popup.screenshot({ path: join(out, '4-history.png') })
 } finally {
   await x.ctx.close()
   await fetch(`${API}/auth/v1/admin/users/${user.id}`, { method: 'DELETE', headers: admin })
