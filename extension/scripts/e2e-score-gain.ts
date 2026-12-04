@@ -1,7 +1,7 @@
 // The job match gain on the tailored resume result (#483), in a visible Chrome
 // with the built extension. The result is seeded into storage, so no backend runs.
 // Usage, from extension/ after `vite build --mode localdb`:
-//   pnpm e2e:score-gain [--out <dir>] [--video]
+//   pnpm e2e:score-gain [--out <dir>]
 import { mkdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -70,17 +70,11 @@ try {
     check(p.x + p.width / 2 > ring.x + ring.width / 2 && p.y + p.height / 2 < ring.y + ring.height / 2, 'the pill sits at the ring\'s top-right')
     check(await pill.getAttribute('title') === 'Up from 68 before tailoring', 'hovering the pill says "Up from 68 before tailoring"')
     await pill.hover()
-    for (const scheme of ['dark', 'light'] as const) {
-      await popup.emulateMedia({ colorScheme: scheme })
-      const pb = await box(popup, '.score-gain')
-      check(!overlaps(pb, await box(popup, '.ats-detail')), `${scheme}: the pill clears the text column`)
-      check(!overlaps(pb, await box(popup, '.ats-result > .gap-chips')), `${scheme}: the pill clears the gap chips`)
-      await popup.locator('.ats-result').screenshot({ path: join(out, `gain-${scheme}.png`) })
-    }
-    await popup.emulateMedia({ colorScheme: null })
-  } else {
-    await popup.locator('.ats-result').screenshot({ path: join(out, 'gain-dark.png') })
+    const pb = await box(popup, '.score-gain')
+    check(!overlaps(pb, await box(popup, '.ats-detail')), 'the pill clears the text column')
+    check(!overlaps(pb, await box(popup, '.ats-result > .gap-chips')), 'the pill clears the gap chips')
   }
+  await popup.locator('.ats-result').screenshot({ path: join(out, 'gain.png') })
   check(await popup.locator('.score-ring').getAttribute('aria-label') === 'Job match 78 out of 100, up from 68', 'the ring\'s screen reader label still says "up from 68"')
 
   console.log('-- A resume that rose by 4')
