@@ -13,6 +13,7 @@ import { captureUsage } from '../_shared/posthog.ts'
 import { withOlderFields } from '../_shared/resume-fields.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
+import { HEARTBEAT_MS } from '../_shared/heartbeat-json.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
@@ -313,8 +314,9 @@ function closestOriginals(orig: string[], out: string[]): number[] {
 interface JobPayload { title: string; company: string; description: string }
 
 // Sonnet, not Haiku: 38/38 vs 29/38 on extension/eval/claim-pairs.ts (https://github.com/TheLinc/cover-me/commit/0e9a09cd3d4d9fc3b7cebb190aed7c4307954676).
-async function askChecker(prompt: string): Promise<string> {
+async function askChecker(prompt: string, signal: AbortSignal): Promise<string> {
   const res = await fetch(ANTHROPIC_MESSAGES_URL, {
+    signal,
     method: 'POST',
     headers: {
       'x-api-key': ANTHROPIC_API_KEY,
@@ -630,9 +632,13 @@ Deno.serve(async (req) => {
   // Only a failed call is refunded: an empty, refused or broken reply still
   // costs the generation (#358).
   let replied = false
+  // A client that hangs up has cancelled: its run stops, saves nothing, and still counts (#482).
+  const hangUp = new AbortController()
+  const gone = hangUp.signal
+  const ask = (prompt: string) => askChecker(prompt, gone)
 
   const refund = async () => {
-    if (!charged) return
+    if (!charged || gone.aborted) return
     charged = false
     const { error } = await supabase.rpc('decrement_rate_limit', { p_user_id: userId, p_date: today })
     if (error) console.error('Rate limit refund RPC error:', error.message)
@@ -703,6 +709,7 @@ Deno.serve(async (req) => {
     let claudeRes: Response
     try {
       claudeRes = await fetch(ANTHROPIC_MESSAGES_URL, {
+        signal: gone,
         method: 'POST',
         headers: {
           'x-api-key': ANTHROPIC_API_KEY,
@@ -788,16 +795,16 @@ Deno.serve(async (req) => {
     const notes = trustedNotes(supplemental, previous)
     const base = seenVersion(structuredResume, previous)
     const candidate = candidateText(structuredResume, notes)
-    delta.skills = recaseSkills((await groundSkills(delta.skills, candidate, askChecker, base.skills, job.description, !compact && !trim)).skills, base.skills, `${candidate}
+    delta.skills = recaseSkills((await groundSkills(delta.skills, candidate, ask, base.skills, job.description, !compact && !trim)).skills, base.skills, `${candidate}
 ${job.description}`)
     const merged = keepSeen(mergeTailorDelta(base, delta, { exactBulletCounts: !compact && !trim, maxBullets: trim && !compact ? seenBudget(bulletBudget(structuredResume), base, structuredResume) : undefined }), structuredResume, base)
-    const { resume: lined, repair } = await checkAndRewriteLines(merged, base, job.description, askChecker, supplemental)
+    const { resume: lined, repair } = await checkAndRewriteLines(merged, base, job.description, ask, supplemental)
     // Counts only: repair.flagged holds resume text (#58).
     if (repair.flagged.length || repair.checkFailed) {
       const { rewritten, reverted, summary, checkFailed } = repair
       console.log('[CoverMe] line check:', JSON.stringify({ flagged: repair.flagged.length, rewritten, reverted, summary, checkFailed }))
     }
-    const grounded = groundTailored(lined, base, candidate, job.description, await checkedTitle(job.title, base, lined, repair, askChecker, supplemental)).resume
+    const grounded = groundTailored(lined, base, candidate, job.description, await checkedTitle(job.title, base, lined, repair, ask, supplemental)).resume
     const resume: Record<string, unknown> = { ...grounded }
 
     let atsScore: number | undefined
@@ -820,6 +827,7 @@ ${job.description}`)
     if (template) resume.template = template
     if (accent) resume.accent = accent
     if (buildsOnEdits(previous)) resume.hasEdits = true
+    gone.throwIfAborted()
 
     // Every extension build so far joins the standing "Candidate context" box into supplemental, so hasContext isn't only context added for this run (#168).
     EdgeRuntime.waitUntil(captureUsage(supabase, 'tailor_run', userId, {
@@ -893,7 +901,7 @@ ${job.description}`)
       // sitting silent while the resume is parsed: https://github.com/TheLinc/cover-me/commit/097eb05bc5bbb157c7e8730f6f305e5fa73bb889
       const heartbeat = () => ifConnected(() => controller.enqueue(encoder.encode('\n')))
       heartbeat()
-      const beat = setInterval(heartbeat, 10_000)
+      const beat = setInterval(heartbeat, HEARTBEAT_MS)
       try {
         const failed = await prepare()
         if (failed) {
@@ -913,6 +921,9 @@ ${job.description}`)
         clearInterval(beat)
         ifConnected(() => controller.close())
       }
+    },
+    cancel() {
+      hangUp.abort()
     },
   })
 

@@ -19,6 +19,7 @@
     "e2e:scrape": "tsx scripts/e2e-scrape.ts",
     "e2e:signup": "tsx scripts/e2e-signup.ts",
     "e2e:web-sign-in": "tsx scripts/e2e-web-sign-in.ts",
+    "e2e:cancel": "tsx scripts/e2e-cancel.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

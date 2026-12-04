@@ -1,92 +1,10 @@
-// Stops any running `pnpm functions:serve`; restart it afterwards (https://github.com/TheLinc/cover-me/commit/f2256d02).
-
 import { spawnSync } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
-import { writeFileSync } from 'node:fs'
-import { createServer } from 'node:net'
 import { join } from 'node:path'
-import { BACKEND, killTree, localStatus, publishableKey, serviceKey, supabaseAsync } from './lib.mjs'
-
-// Windows can reserve a fixed port's range for Hyper-V/WSL on reboot (https://github.com/TheLinc/cover-me/commit/766833f9).
-async function freePort() {
-  const srv = createServer()
-  await new Promise((resolve) => srv.listen(0, '0.0.0.0', resolve))
-  const { port } = srv.address()
-  await new Promise((resolve) => srv.close(resolve))
-  return String(port)
-}
+import { BACKEND, publishableKey, serviceKey } from './lib.mjs'
+import { freePort, serveTestFunctions } from './serve-test-functions.mjs'
 
 const MOCK_PORT = process.env.MOCK_ANTHROPIC_PORT ?? await freePort()
-const status = localStatus()
-
-const ENCRYPTION_KEY = randomBytes(32).toString('hex')
-const NUDGE_SECRET = randomBytes(32).toString('hex')
-const EMAIL_TOKEN_SECRET = randomBytes(32).toString('hex')
-// `STRIPE_FIRST_MONTH_COUPON_ID= pnpm test:functions` tests with the coupon unset (#213).
-const FIRST_MONTH_COUPON = process.env.STRIPE_FIRST_MONTH_COUPON_ID ?? 'coupon_mock_first_month'
-const envFile = join(BACKEND, 'supabase', 'functions', '.env.test')
-writeFileSync(envFile, [
-  `SERVICE_KEY=${serviceKey(status)}`,
-  `ENCRYPTION_KEY=${ENCRYPTION_KEY}`,
-  `EMAIL_TOKEN_SECRET=${EMAIL_TOKEN_SECRET}`,
-  'ANTHROPIC_API_KEY=mock-key',
-  'ANTHROPIC_CHECKER_API_KEY=mock-checker-key',
-  'TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA',
-  `TURNSTILE_VERIFY_URL=http://host.docker.internal:${MOCK_PORT}/turnstile/v0/siteverify`,
-  'TURNSTILE_HOSTNAMES=localhost',
-  `ANTHROPIC_BASE_URL=http://host.docker.internal:${MOCK_PORT}`,
-  'DEBUG_MODE=false',
-  'STRIPE_SECRET_KEY=sk_test_mock',
-  'STRIPE_PRO_PRICE_ID=price_mock_pro',
-  'STRIPE_PRO_QUARTERLY_PRICE_ID=price_mock_pro_quarterly',
-  `STRIPE_FIRST_MONTH_COUPON_ID=${FIRST_MONTH_COUPON}`,
-  `STRIPE_API_BASE=http://host.docker.internal:${MOCK_PORT}`,
-  'SITE_URL=http://localhost:3000',
-  `NUDGE_SECRET=${NUDGE_SECRET}`,
-  'NUDGE_ENABLED=true',
-  'RESEND_API_KEY=re_mock',
-  `RESEND_API_BASE=http://host.docker.internal:${MOCK_PORT}`,
-  'POSTHOG_KEY=phc_mock',
-  `POSTHOG_HOST=http://host.docker.internal:${MOCK_PORT}`,
-  'POSTHOG_SITE_SURVEY_ID=survey_mock',
-].join('\n') + '\n')
-
-console.log('Serving functions with the test env…')
-const serve = supabaseAsync(['functions', 'serve', '--env-file', envFile], { stdio: ['ignore', 'pipe', 'pipe'] })
-let serveLog = ''
-serve.stdout.on('data', (d) => (serveLog += d))
-serve.stderr.on('data', (d) => (serveLog += d))
-
-const cleanup = () => killTree(serve)
-process.on('SIGINT', () => { cleanup(); process.exit(130) })
-
-// A function's own JSON rejecting the anon JWT means it's up. Warming each here keeps
-// cold starts out of the first test that calls it (https://github.com/TheLinc/cover-me/commit/766833f9).
-const FUNCTIONS = ['resume', 'generate', 'tailor', 'letters', 'applications', 'billing', 'email-preferences', 'nudge', 'support']
-
-async function waitForFunctions(timeoutMs = 180_000) {
-  const deadline = Date.now() + timeoutMs
-  const pending = new Set(FUNCTIONS)
-  while (Date.now() < deadline && serve.exitCode === null) {
-    for (const name of pending) {
-      try {
-        const res = await fetch(`${status.API_URL}/functions/v1/${name}`, {
-          headers: { Authorization: `Bearer ${status.ANON_KEY}`, apikey: status.ANON_KEY },
-        })
-        if (res.status === 401 && (await res.text()).includes('Invalid token')) pending.delete(name)
-      } catch {
-        continue
-      }
-    }
-    if (pending.size === 0) return
-    await new Promise((r) => setTimeout(r, 1000))
-  }
-  cleanup()
-  console.error(`Functions did not start (${[...pending].join(', ')}). \`supabase functions serve\` output:\n` + serveLog)
-  process.exit(1)
-}
-
-await waitForFunctions()
+const { status, secrets, stop, log } = await serveTestFunctions(MOCK_PORT)
 
 const vitestStart = new Date().toISOString()
 
@@ -99,25 +17,22 @@ const vitest = spawnSync(
     shell: process.platform === 'win32',
     env: {
       ...process.env,
+      ...secrets,
       SUPABASE_API_URL: status.API_URL,
       SUPABASE_PUBLISHABLE_KEY: publishableKey(status),
       SUPABASE_SERVICE_KEY: serviceKey(status),
       MOCK_ANTHROPIC_PORT: MOCK_PORT,
-      ENCRYPTION_KEY,
-      EMAIL_TOKEN_SECRET,
-      NUDGE_SECRET,
-      STRIPE_FIRST_MONTH_COUPON_ID: FIRST_MONTH_COUPON,
     },
   },
 )
 
 if (vitest.status !== 0 && process.env.SHOW_FUNCTION_LOGS !== '0') {
-  console.log('\n── supabase functions serve output ──\n' + serveLog.slice(-8000))
+  console.log('\n── supabase functions serve output ──\n' + log().slice(-8000))
   // The serve output can stop after the warm-up (#79). Read before cleanup removes the runtime.
   for (const name of ['kong', 'edge_runtime']) {
     console.log(`\n── docker logs supabase_${name}_cover-me since vitest started ──`)
     spawnSync('docker', ['logs', '--timestamps', '--since', vitestStart, `supabase_${name}_cover-me`], { stdio: 'inherit' })
   }
 }
-cleanup()
+stop()
 process.exit(vitest.status ?? 1)

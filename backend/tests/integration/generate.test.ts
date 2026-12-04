@@ -151,6 +151,22 @@ describe('generate', () => {
     expect(await quotaUsedToday(user.id)).toBe(0)
   })
 
+  // Cancel stops the run: nothing is saved and it still counts (#482).
+  it('a letter cancelled while Claude writes it keeps the charge and saves nothing', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    await mockClaude.reset()
+    await mockClaude.delayNext(3000)
+    const abort = new AbortController()
+    const res = await callFunction('generate', { token: user.token, body: { job: JOB }, signal: abort.signal })
+    await res.body!.getReader().read()
+    abort.abort()
+    await new Promise((r) => setTimeout(r, 6000))
+    expect(await mockClaude.requests()).toHaveLength(1)
+    expect(await quotaUsedToday(user.id)).toBe(1)
+    expect((await admin.from('job_applications').select('id').eq('user_id', user.id)).data).toEqual([])
+  })
+
   it('refunds the generation when Claude fails', async () => {
     user = await createUser()
     await uploadResume(user)

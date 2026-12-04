@@ -74,13 +74,14 @@ Deno.serve(async (req) => {
   const variation = pickLetterVariation()
   const prompt = buildPrompt(job, resumeText, supplemental, variation)
 
-  return heartbeatJson('generate', 'AI generation failed. Please try again.', async () => {
+  // A client that hangs up has cancelled: the retry isn't made, nothing is saved, and it still counts (#482).
+  return heartbeatJson('generate', 'AI generation failed. Please try again.', async (gone) => {
     let draft: string
     try {
-      draft = stripMarkdown(await callClaude([{ role: 'user', content: prompt }]))
+      draft = stripMarkdown(await callClaude([{ role: 'user', content: prompt }], gone))
     } catch (err) {
       console.error('Claude error:', err instanceof Error ? err.message : String(err))
-      await refund()
+      if (!gone.aborted) await refund()
       return { error: 'AI generation failed. Please try again.' }
     }
 
@@ -101,7 +102,7 @@ Deno.serve(async (req) => {
           { role: 'user', content: prompt },
           { role: 'assistant', content: draft },
           { role: 'user', content: buildLintRetryMessage(draftLint.violations) },
-        ]))
+        ], gone))
         if (retry) {
           const retryLint = lintLetter(retry, lintOpts)
           if (retryLint.violations.length <= draftLint.violations.length) letter = retry
@@ -110,6 +111,8 @@ Deno.serve(async (req) => {
         console.error('Claude retry error:', err instanceof Error ? err.message : String(err))
       }
     }
+
+    gone.throwIfAborted()
 
     // Every account's job goes on its board (title, company, link, dates).
     // The letter isn't stored here: a Pro account's extension saves it next
@@ -128,8 +131,9 @@ Deno.serve(async (req) => {
 // human" artifact and the prompt carries ~60 constraints — the small models
 // are the ones that leak AI-tells and drop rules. Tailoring is on Sonnet too
 // (https://github.com/TheLinc/cover-me/commit/46f809a).
-async function callClaude(messages: Array<{ role: 'user' | 'assistant'; content: string }>): Promise<string> {
+async function callClaude(messages: Array<{ role: 'user' | 'assistant'; content: string }>, signal: AbortSignal): Promise<string> {
   const res = await fetch(ANTHROPIC_MESSAGES_URL, {
+    signal,
     method: 'POST',
     headers: {
       'x-api-key': ANTHROPIC_API_KEY,
