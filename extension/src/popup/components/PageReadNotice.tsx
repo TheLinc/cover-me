@@ -71,6 +71,11 @@ export default function PageReadNotice({ prominent = false }: { prominent?: bool
       {expanded ? 'Less' : 'Details'}
     </button>
   )
+  const shield = (
+    <svg className="page-read-shield" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    </svg>
+  )
   const allow = () => close(() => setPageReadChoice(true), 'allowed')
   const later = () => close(snoozePageReadNotice, 'later')
 
@@ -79,9 +84,7 @@ export default function PageReadNotice({ prominent = false }: { prominent?: bool
       <div className="page-read-bar-slot">
         <section ref={ref} className="page-read-bar" aria-labelledby="page-read-ask-title">
           <div className="page-read-bar-row">
-            <svg className="page-read-bar-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
+            {shield}
             <p className="page-read-bar-text">
               <span id="page-read-ask-title">Read job pages on our server for more accurate details?</span> {more}
             </p>
@@ -100,8 +103,13 @@ export default function PageReadNotice({ prominent = false }: { prominent?: bool
 
   return (
     <section ref={ref} className="page-read-ask" aria-labelledby="page-read-ask-title">
-      <p id="page-read-ask-title" className="page-read-ask-title">Allow Cover Me to read job pages on its server for more accurate job details?</p>
-      <p className="page-read-ask-sub">Pages are deleted right after reading and never linked to your account.</p>
+      <div className="page-read-ask-head">
+        {shield}
+        <div>
+          <p id="page-read-ask-title" className="page-read-ask-title">Allow Cover Me to read job pages on its server for more accurate job details?</p>
+          <p className="page-read-ask-sub">Pages are deleted right after reading and never linked to your account.</p>
+        </div>
+      </div>
       <div className="page-read-ask-actions">
         <button className="btn btn-primary btn-sm" onClick={allow}>Allow</button>
         <button className="btn btn-ghost btn-sm" onClick={later}>Not now</button>
