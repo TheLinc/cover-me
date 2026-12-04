@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import ScoreRing, { scoreRose } from './ScoreRing'
 
 const ring = (score: number, from?: number) => renderToStaticMarkup(createElement(ScoreRing, { score, from, grow: false }))
@@ -18,6 +18,23 @@ describe('ScoreRing gain pill', () => {
 
   it('shows no pill without a before score, as from an older backend or in the editor', () => {
     expect(ring(78)).not.toContain('score-gain')
+  })
+})
+
+describe('ScoreRing gain pill entrance', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const growing = (reduceMotion: boolean) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: reduceMotion }))
+    return renderToStaticMarkup(createElement(ScoreRing, { score: 78, from: 68 }))
+  }
+
+  it('pops in once the ring has counted up from the old score', () => {
+    expect(growing(false)).toContain('class="score-gain score-gain-pop" style="animation-delay:800ms"')
+  })
+
+  it('shows at once when the ring does not count up', () => {
+    expect(growing(true)).toContain('class="score-gain" aria-hidden')
+    expect(ring(78, 68)).toContain('class="score-gain" aria-hidden')
   })
 })
 

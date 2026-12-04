@@ -28,11 +28,11 @@ const resume = (atsScore: number, atsScoreBefore?: number): TailoredResume => ({
   atsGaps: ['QuickBooks', 'Payroll', 'Vendor contracts', 'Scheduling', 'Budgeting'],
 })
 
-async function showResult(popup: Page, tailored: TailoredResume) {
-  await popup.evaluate(async (tailoredResume) => {
+async function showResult(popup: Page, tailored: TailoredResume, opts: { firstView?: boolean } = {}) {
+  await popup.evaluate(async ({ tailoredResume, firstView }) => {
     await chrome.storage.local.set({
       activePage: 'generate',
-      ringFilledFor: 'e2e-483',
+      ringFilledFor: firstView ? 'an-older-result' : 'e2e-483',
       generatePage: {
         tailorState: 'done',
         tailoredResume,
@@ -41,10 +41,17 @@ async function showResult(popup: Page, tailored: TailoredResume) {
         activeResultTab: 'resume',
       },
     })
-  }, tailored)
+  }, { tailoredResume: tailored, firstView: !!opts.firstView })
   await popup.reload()
   await popup.locator('.ats-result').waitFor()
 }
+
+const pillMotion = (popup: Page) => popup.locator('.score-gain').evaluate(async (el) => {
+  const running = el.getAnimations().length
+  const opacityAtStart = Number(getComputedStyle(el).opacity)
+  await Promise.all(el.getAnimations().map((a) => a.finished))
+  return { running, opacityAtStart, opacityAtEnd: Number(getComputedStyle(el).opacity) }
+})
 
 const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!
 const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
@@ -76,6 +83,21 @@ try {
   }
   await popup.locator('.ats-result').screenshot({ path: join(out, 'gain.png') })
   check(await popup.locator('.score-ring').getAttribute('aria-label') === 'Job match 78 out of 100, up from 68', 'the ring\'s screen reader label still says "up from 68"')
+
+  check((await pillMotion(popup)).running === 0, 'reopening a result already seen shows the pill without animating it')
+
+  console.log('-- The first view of a resume that rose from 68 to 78')
+  await showResult(popup, resume(78, 68), { firstView: true })
+  const first = await pillMotion(popup)
+  check(first.running > 0 && first.opacityAtStart < 1, `the pill animates in (${first.running} running, opacity ${first.opacityAtStart} at the start)`)
+  check(first.opacityAtEnd === 1, `the pill ends fully shown (opacity ${first.opacityAtEnd})`)
+
+  console.log('-- The first view with reduced motion on')
+  await popup.emulateMedia({ reducedMotion: 'reduce' })
+  await showResult(popup, resume(78, 68), { firstView: true })
+  const still = await pillMotion(popup)
+  check(still.running === 0 && still.opacityAtStart === 1, 'with reduced motion the pill shows at once, without animating')
+  await popup.emulateMedia({ reducedMotion: null })
 
   console.log('-- A resume that rose by 4')
   await showResult(popup, resume(72, 68))

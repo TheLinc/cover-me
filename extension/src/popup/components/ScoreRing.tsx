@@ -60,7 +60,12 @@ export default function ScoreRing({ score, from, grow = true, onGrow, size = 104
   return (
     <span className="score-ring-wrap">
       {ringSvg}
-      <span className="score-gain" aria-hidden="true" title={`Up from ${from} before tailoring`}>{`+${score - from}`}</span>
+      <span
+        className={animate ? 'score-gain score-gain-pop' : 'score-gain'}
+        style={animate ? { animationDelay: `${GROW_MS}ms` } : undefined}
+        aria-hidden="true"
+        title={`Up from ${from} before tailoring`}
+      >{`+${score - from}`}</span>
     </span>
   )
 }
