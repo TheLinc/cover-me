@@ -45,6 +45,9 @@ async function until(what: string, ok: () => Promise<boolean>, ms = 20_000) {
   }
 }
 
+const historyCount = (popup: Page, key: 'history' | 'tailoredHistory') =>
+  popup.evaluate(async (k) => ((await chrome.storage.local.get(k))[k] as unknown[] | undefined)?.length ?? 0, key)
+
 async function generationsToday(userId: string): Promise<number> {
   const today = new Date().toISOString().split('T')[0]
   const rows = await (await fetch(`${API}/rest/v1/rate_limits?user_id=eq.${userId}&date=eq.${today}&select=count`, { headers: admin })).json() as { count: number }[]
@@ -90,20 +93,19 @@ try {
   await popup.waitForTimeout(HOLD_MS + 3000)
   await popup.screenshot({ path: join(out, '2-tailor-cancelled.png') })
   check(await modelCalls() === 1, 'A cancelled resume makes no more model calls')
-  const tailored = await popup.evaluate(async () => ((await chrome.storage.local.get('tailoredHistory')).tailoredHistory as unknown[] | undefined)?.length ?? 0)
-  check(tailored === 0, 'A cancelled resume is not in History')
+  check(await historyCount(popup, 'tailoredHistory') === 0, 'A cancelled resume is not in History')
   check(await generationsToday(user.id) === 1, 'A cancelled resume still counts as a generation')
 
   console.log('— Generate a cover letter, then cancel it while the model is writing')
   await mockNext('delay-next', HOLD_MS)
+  const callsBefore = await modelCalls()
   await popup.getByRole('button', { name: 'Generate Cover Letter' }).click()
-  await until('the letter call', async () => (await modelCalls()) === 2)
+  await until('the letter call', async () => (await modelCalls()) > callsBefore)
   await popup.getByRole('button', { name: 'Cancel' }).click()
   await popup.getByRole('button', { name: 'Generate Cover Letter' }).waitFor()
   await popup.waitForTimeout(HOLD_MS + 3000)
   await popup.screenshot({ path: join(out, '3-letter-cancelled.png') })
-  const letters = await popup.evaluate(async () => ((await chrome.storage.local.get('history')).history as unknown[] | undefined)?.length ?? 0)
-  check(letters === 0, 'A cancelled letter is not in History')
+  check(await historyCount(popup, 'history') === 0, 'A cancelled letter is not in History')
   const cards = await (await fetch(`${API}/rest/v1/job_applications?user_id=eq.${user.id}&select=id`, { headers: admin })).json() as unknown[]
   check(cards.length === 0, 'A cancelled run puts no job on the dashboard board')
   check(await generationsToday(user.id) === 2, 'A cancelled letter still counts as a generation')
@@ -120,6 +122,7 @@ try {
   }, { ...MOCK_PARSED_RESUME, linksKept: true, parseVersion: 1 })
   for (const [start, key, what] of [['Tailor Resume to Job', 'tailoredHistory', 'resume'], ['Generate Cover Letter', 'history', 'letter']] as const) {
     const before = providerCalls
+    const historyBefore = await historyCount(popup, key)
     await popup.getByRole('button', { name: start }).click()
     await until(`the own-key ${what} call`, async () => providerCalls === before + 1)
     await popup.getByRole('button', { name: 'Cancel' }).click()
@@ -127,8 +130,7 @@ try {
     await popup.waitForTimeout(2000)
     check(closedCalls === before + 1, `Cancel closes the own-key ${what}'s provider call`)
     check(providerCalls === before + 1, `A cancelled own-key ${what} makes no more provider calls`)
-    const saved = await popup.evaluate(async (k) => ((await chrome.storage.local.get(k))[k] as unknown[] | undefined)?.length ?? 0, key)
-    check(saved === 0, `A cancelled own-key ${what} is not in History`)
+    check(await historyCount(popup, key) === historyBefore, `A cancelled own-key ${what} is not in History`)
   }
 } finally {
   await x.ctx.close()
