@@ -30,7 +30,7 @@ async function fetchHosted(url: string, init: Omit<RequestInit, 'signal'>, ms: n
   if (!stored) throw new Error(SESSION_ENDED)
   const headers = new Headers(init.headers)
   const retryAs = (session: AuthSession | null, user: unknown) => {
-    if (!session || session.user.id !== user) throw new Error(SIGN_IN_CHANGED)
+    if (!session || user === undefined || session.user.id !== user) throw new Error(SIGN_IN_CHANGED)
     headers.set('Authorization', `Bearer ${session.access_token}`)
     return fetchHosted(url, { ...init, headers }, ms)
   }
@@ -208,7 +208,7 @@ export async function completeSignIn(sess: AuthSession): Promise<void> {
   // A saved Google failure is moot once any sign-in succeeds (#16).
   await takeGoogleSignInError()
   await takeSessionEnded()
-  // A run that failed signed out would still show its error on Generate (#490).
+  // A run that failed before this sign-in would still show its error on Generate (#490).
   await clearFailedRuns()
   // Mode first: panels watching the session read the mode when it lands (#16).
   const existing = await getSettings()
