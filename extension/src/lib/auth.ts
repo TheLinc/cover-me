@@ -41,7 +41,9 @@ async function fetchHosted(url: string, init: Omit<RequestInit, 'signal'>, ms: n
   } catch (err) {
     if (!(err instanceof SessionRejectedError)) throw new Error("Couldn't reach your Cover Me account. Check your internet and try again.")
   }
-  if ((await getSession())?.refresh_token !== stored.refresh_token) throw new Error(SIGN_IN_CHANGED)
+  const now = await getSession()
+  if (!now && !fresh) throw new Error(SESSION_ENDED)
+  if (now?.refresh_token !== stored.refresh_token) throw new Error(SIGN_IN_CHANGED)
   if (!fresh) {
     await endSession()
     throw new Error(SESSION_ENDED)

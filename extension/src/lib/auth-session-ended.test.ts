@@ -85,6 +85,23 @@ test('a 401 for any other reason keeps the session and shows its own error', asy
   expect(data.session).toEqual(session)
 })
 
+test('with an own API key in use, a session ended in the background sends no one to Settings', async () => {
+  storage({ session: { ...session, expires_at: 1 }, settings: { provider: 'claude', apiKey: 'enc', mode: 'byok' } })
+  backend([])
+  expect(await ensureValidSession()).toBeNull()
+  expect(await takeSessionEnded()).toBe(false)
+})
+
+test('the second of two calls racing on an ended session also says it ended', async () => {
+  const data = storage({ session })
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (!url.includes('/auth/v1/token')) return invalidToken()
+    delete data.session
+    return new Response('{"error":"invalid_grant"}', { status: 400 })
+  }))
+  await expect(generateViaBackend(job, 'token')).rejects.toThrow('Your session ended. Sign in again.')
+})
+
 test('a refresh the server rejects shows the same sign-in-again notice', async () => {
   const data = storage({ session: { ...session, expires_at: 1 } })
   backend([])

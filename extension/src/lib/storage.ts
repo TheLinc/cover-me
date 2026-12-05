@@ -270,7 +270,7 @@ export async function clearSession(): Promise<void> {
 }
 
 export async function endSession(): Promise<void> {
-  await chrome.storage.local.set({ sessionEnded: true })
+  if (resolveMode(await getSettings()) === 'hosted') await chrome.storage.local.set({ sessionEnded: true })
   await clearSession()
 }
 
