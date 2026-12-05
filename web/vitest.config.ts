@@ -13,4 +13,10 @@ export default defineConfig({
   },
   // tsconfig preserves JSX for Next; tests that render a component need it compiled (#190).
   oxc: { jsx: { runtime: 'automatic' } },
+  test: {
+    deps: {
+      // Each icon barrel loads thousands of files; unbundled, a cold import passed a page test's 20 s timeout (#491).
+      optimizer: { ssr: { enabled: true, include: ['@phosphor-icons/react', '@phosphor-icons/react/dist/ssr'] } },
+    },
+  },
 })
