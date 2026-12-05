@@ -22,7 +22,7 @@ export interface Board {
   posting?: RegExp
   rewrite?: (href: string) => string
   ready?: string
-  // A job card to click when the listing's cards have no href (#494)
+  // For listings whose cards have no href (#494)
   click?: string
   // Needs a visible Chrome window (Cloudflare); skipped in CI (#2)
   headed?: true

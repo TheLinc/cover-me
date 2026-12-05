@@ -46,6 +46,12 @@ test('an AppOne posting keeps its line breaks, decodes the escaped text and read
   expect(job.about).toMatch(/^Christian Life School is a K2-12th grade/)
 })
 
+test('a short AppOne description is still read', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'appone.html'), 'utf8')
+    .replace(/(jobdescription\.content"[^>]*>)[^<]*/, '$1Cover classes as needed.')
+  expect(scrape(fixtureUrl(html), html).description).toBe('Cover classes as needed.')
+})
+
 // og:site_name reads "Loxo" on every agency's posting; the JSON-LD names the agency (#192)
 test('a Loxo posting from a recruiting agency names the agency, not Loxo', () => {
   const html = readFileSync(join(__dirname, 'fixtures', 'loxo.html'), 'utf8')

@@ -15,6 +15,6 @@ export function scrapeAppOne(): JobData {
   const company = line('header.company.content')
   const description = block('jobpost.jobdescription.content')
   const about = block('jobpost.aboutus.content')
-  if (!title || !company || !description || description.length < 200) return scrapeGeneric()
+  if (!title || !company || !description) return scrapeGeneric()
   return { title, company, description, url: window.location.href, ...(about ? { about } : {}) }
 }
