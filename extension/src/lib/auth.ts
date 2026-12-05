@@ -31,8 +31,11 @@ async function fetchHosted(url: string, init: Omit<RequestInit, 'signal'>, ms: n
   const stored = await getSession()
   if (!stored) throw new SessionEndedError(SESSION_ENDED)
   const headers = new Headers(init.headers)
-  if (headers.get('Authorization') !== `Bearer ${stored.access_token}`) {
-    throw new Error('You signed in again while this was running. Please try again.')
+  const sent = headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
+  if (sent !== stored.access_token) {
+    if (tokenUser(sent) !== stored.user.id) throw new Error('You signed in again while this was running. Please try again.')
+    headers.set('Authorization', `Bearer ${stored.access_token}`)
+    return fetchHosted(url, { ...init, headers }, ms)
   }
   let fresh: AuthSession
   try {
@@ -48,6 +51,14 @@ async function fetchHosted(url: string, init: Omit<RequestInit, 'signal'>, ms: n
 }
 
 const SESSION_ENDED = 'Your session ended. Sign in again.'
+
+function tokenUser(jwt: string): unknown {
+  try {
+    return (JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { sub?: unknown }).sub
+  } catch {
+    return undefined
+  }
+}
 
 function authHeaders(token?: string): HeadersInit {
   const h: HeadersInit = {

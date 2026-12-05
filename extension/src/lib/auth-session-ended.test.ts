@@ -65,6 +65,23 @@ test('a newer session saved while the call was out stays signed in', async () =>
   expect(await takeSessionEnded()).toBe(false)
 })
 
+test("a call still holding the token another call just refreshed is made again with the new one", async () => {
+  const jwt = (sub: string, n: number) => `x.${btoa(JSON.stringify({ sub, n }))}.y`
+  const data = storage({ session: { ...session, access_token: jwt('user-1', 2) } })
+  const fetch = backend([invalidToken(), new Response(JSON.stringify({ letter: 'Dear Acme' }), { status: 200 })])
+  expect(await generateViaBackend(job, jwt('user-1', 1))).toBe('Dear Acme')
+  expect((fetch.mock.calls[1][1]?.headers as Headers).get('Authorization')).toBe(`Bearer ${jwt('user-1', 2)}`)
+  expect(data.session).toBeDefined()
+})
+
+test("a call holding another account's token is not made again with this one", async () => {
+  const jwt = (sub: string) => `x.${btoa(JSON.stringify({ sub }))}.y`
+  storage({ session: { ...session, access_token: jwt('user-1') } })
+  const fetch = backend([invalidToken()])
+  await expect(generateViaBackend(job, jwt('user-2'))).rejects.toThrow('You signed in again while this was running. Please try again.')
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
 test('a second call with the dead session, after the first ended it, leaves no notice to outlast the next sign-in', async () => {
   storage({})
   backend([invalidToken()])
