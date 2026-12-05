@@ -46,6 +46,13 @@ test('an AppOne posting keeps its line breaks, decodes the escaped text and read
   expect(job.about).toMatch(/^Christian Life School is a K2-12th grade/)
 })
 
+test('an AppOne posting without the employer name is still read', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'appone.html'), 'utf8').replace('simple.app.header.company.content', '')
+  const job = scrape(fixtureUrl(html), html)
+  expect(job.title).toBe('English Teacher')
+  expect(job.company).toBe('Unknown Company')
+})
+
 test('a short AppOne description is still read', () => {
   const html = readFileSync(join(__dirname, 'fixtures', 'appone.html'), 'utf8')
     .replace(/(jobdescription\.content"[^>]*>)[^<]*/, '$1Cover classes as needed.')

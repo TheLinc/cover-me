@@ -10,9 +10,8 @@ import { scrapeTerminal } from './terminal.ts'
 import { scrapeWorkday } from './workday.ts'
 
 // A failure on one of these hosts is a bug the user can report; anywhere else,
-// they can ask for the site (#130). Each board web/lib/boards.ts advertises is
-// here under its slug, Rippling (#365) and AppOne (#494) aren't advertised yet, and Greenhouse,
-// Ashby, Workable and Loxo (#192) are read by the generic scraper.
+// they can ask for the site (#130). Greenhouse, Ashby, Workable and Loxo (#192)
+// are read by the generic scraper.
 export const SUPPORTED_SITES = {
   linkedin: 'linkedin.com',
   indeed: 'indeed.com',
