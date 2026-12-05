@@ -1,4 +1,4 @@
-import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
+import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, SessionEndedError, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
 import { generateCoverLetter } from '../lib/ai'
 import { recentLines } from '../lib/ai/letter'
 import { ownedBy } from '../lib/history'
@@ -475,6 +475,11 @@ async function tailorFromJob(job: JobData, compact: boolean, supplemental?: stri
     await setTailorJob({ id, status: 'done', job, resume: tailored, startedAt, entryId, note })
     return { success: true, resume: tailored, job }
   } catch (err) {
+    // The popup opens on the sign-in form instead, and this run's error would outlast the sign-in (#490).
+    if (err instanceof SessionEndedError) {
+      await chrome.storage.local.remove('tailorJob')
+      return { success: false, error: err.message }
+    }
     if (err instanceof RateLimitError) {
       await setTailorJob({ id, status: 'error', job, error: err.message, errorCode: limitErrorCode(err), startedAt })
       return { success: false, error: err.message, errorCode: limitErrorCode(err) }
@@ -555,6 +560,11 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
     await setCoverJob({ id, status: 'done', job, letter, createdAt: entry.createdAt, startedAt })
     return { success: true, letter, job }
   } catch (err) {
+    // The popup opens on the sign-in form instead, and this run's error would outlast the sign-in (#490).
+    if (err instanceof SessionEndedError) {
+      await chrome.storage.local.remove('coverJob')
+      return { success: false, error: err.message }
+    }
     if (err instanceof RateLimitError) {
       await setCoverJob({ id, status: 'error', job, error: err.message, errorCode: limitErrorCode(err), startedAt })
       return { success: false, error: err.message, errorCode: limitErrorCode(err) }

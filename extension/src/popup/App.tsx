@@ -18,10 +18,17 @@ export default function App() {
     // The popup opens on the last page used, often not Settings (#458).
     void tryPendingSignUp()
     void refreshResume().catch(() => {})
-    void Promise.all([chrome.storage.local.get(['activePage', 'readerNote']), getResume()]).then(([r, resume]) => {
-      if (r.activePage) setPage(r.activePage as Page)
+    void Promise.all([chrome.storage.local.get(['activePage', 'readerNote', 'sessionEnded']), getResume()]).then(([r, resume]) => {
+      if (r.sessionEnded) navigate('settings')
+      else if (r.activePage) setPage(r.activePage as Page)
       setReaderDot(needsUploadDot(resume, r.readerNote))
     })
+    // Settings' sign-in form says the session ended (#490).
+    const onEnded = (changes: { [key: string]: chrome.storage.StorageChange }, area: string) => {
+      if (area === 'local' && changes.sessionEnded?.newValue) navigate('settings')
+    }
+    chrome.storage.onChanged.addListener(onEnded)
+    return () => chrome.storage.onChanged.removeListener(onEnded)
   }, [])
 
   // 'opened' keeps the Resume tab's notice; only "Not now" or an upload ends it (#401).

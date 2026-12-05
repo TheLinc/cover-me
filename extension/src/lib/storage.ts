@@ -265,6 +265,19 @@ export async function clearSession(): Promise<void> {
   await chrome.storage.local.remove(['session', 'cachedTier'])
 }
 
+// The server ended the session (signed out elsewhere, a password change), so
+// the popup opens on the sign-in form and says why (#490).
+export async function endSession(): Promise<void> {
+  await chrome.storage.local.set({ sessionEnded: true })
+  await clearSession()
+}
+
+export async function takeSessionEnded(): Promise<boolean> {
+  const { sessionEnded } = await chrome.storage.local.get('sessionEnded')
+  if (sessionEnded) await chrome.storage.local.remove('sessionEnded')
+  return !!sessionEnded
+}
+
 // "Remember me" used to keep an encrypted password here. The worker deletes any
 // leftover copy on every install and update: https://github.com/TheLinc/cover-me/commit/0f03141b7f9e5edd2546d1be9bd0bc4b9a347dce
 export async function clearSavedLogin(): Promise<void> {

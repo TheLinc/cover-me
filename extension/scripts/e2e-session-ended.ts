@@ -22,6 +22,8 @@ function check(ok: boolean, what: string) {
 
 const { ctx, popupUrl } = await launchExtension({ headless: true, videoDir })
 const popup = await ctx.newPage()
+let lastCall = Date.now()
+ctx.on('request', (r) => { if (r.url().startsWith(API)) lastCall = Date.now() })
 try {
   const a = await account()
 
@@ -29,6 +31,8 @@ try {
   await popup.goto(popupUrl)
   await seedHostedSession(popup, a.session, RESUME)
   await popup.getByRole('button', { name: /^(Wrong job\? Paste it|Paste a job description instead)$/ }).waitFor()
+  // The popup's startup calls (resume sync, tier) would otherwise meet the ended session before Generate does.
+  while (Date.now() - lastCall < 2000) await popup.waitForTimeout(250)
   await popup.screenshot({ path: join(out, '1-signed-in.png') })
 
   console.log("Step: another session for the same account signs out everywhere, ending the extension's")
