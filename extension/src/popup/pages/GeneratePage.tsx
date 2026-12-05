@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ensureValidSession, saveResumeEditToBackend } from '../../lib/auth'
+import { ensureValidSession, recordUse, saveResumeEditToBackend } from '../../lib/auth'
 import { GOOGLE_SIGNIN } from '../../lib/config'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
@@ -16,7 +16,7 @@ import GapChips from '../components/GapChips'
 import { ChevronIcon, EditIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
 import PostingCard, { PostingMain } from '../components/PostingCard'
-import AnswersNews from '../components/AnswersNews'
+import NewsStack from '../components/NewsStack'
 import UpdateReady from '../components/UpdateReady'
 import PostingTitleTip from '../components/PostingTitleTip'
 import ProgressSteps from '../components/ProgressSteps'
@@ -572,18 +572,21 @@ export default function GeneratePage({ onNavigate }: Props) {
     await navigator.clipboard.writeText(letter)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
+    void recordUse('letter', 'copy')
     askForReview('letter')
   }
 
   function downloadPdf() {
     if (!job) return
     downloadCoverLetterPdf(letter, job, createdAt)
+    void recordUse('letter', 'pdf')
     askForReview('letter')
   }
 
   function downloadResumePdf() {
     if (!tailoredResume || !tailoredJob) return
     downloadTailoredResumePdf(tailoredResume, tailoredJob.title)
+    void recordUse('resume', 'pdf')
     askForReview('resume')
   }
 
@@ -600,6 +603,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   async function downloadResumeDocx() {
     if (!tailoredResume || !tailoredJob) return
     await downloadResumeWord(tailoredResume, tailoredJob.title)
+    void recordUse('resume', 'word')
     askForReview('resume')
   }
 
@@ -858,7 +862,7 @@ export default function GeneratePage({ onNavigate }: Props) {
       </header>
 
       {/* After setup, so a new user's first screen stays the checklist. (#242) */}
-      {setupLoaded && setupComplete && <AnswersNews />}
+      {setupLoaded && setupComplete && <NewsStack hosted={appMode === 'hosted'} />}
 
       {!setupLoaded && null}
 
@@ -1121,7 +1125,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                     )}
                     <button
                       className={`letter-edit-btn${letterEditing ? ' active' : ''}`}
-                      onClick={() => setLetterEditing(v => !v)}
+                      onClick={() => { if (!letterEditing) void recordUse('letter', 'edit'); setLetterEditing(v => !v) }}
                     >
                       {letterEditing ? 'Done' : 'Edit'}
                     </button>

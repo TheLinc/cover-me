@@ -113,7 +113,7 @@ The generic scraper tries these strategies in order: JSON-LD structured data, sc
 - API calls go directly from the extension to Anthropic or OpenAI using **your key**. Cover Me's servers never see your resume, letters, or key.
 - From 1.3.0, once you agree (a notice in the popup, or Settings), the extension sends the address and a copy of the job page you clicked on (most scripts, images, form fields and embedded data removed in the browser; the posting's JSON-LD is kept, and on Rippling the employer's name from the page data) to the `scrape` Edge Function, in every mode. It returns the title, company and description and keeps no copy. Until you agree, or if it can't be reached, the extension reads the page itself.
 - Your API key is encrypted at rest using the Web Crypto API (AES-GCM) before being written to `chrome.storage.local`. It is decrypted only at call time and immediately discarded from memory.
-- No analytics, no telemetry, no third-party SDKs in the extension.
+- No analytics tools and no third-party SDKs in the extension. On a Cover Me account it tells the `applications` function when the user copies, downloads or edits a letter or tailored resume (which of the two, and the action, nothing else); the server records that as a usage count unless the account opted out. With the user's own key it sends none.
 
 **Permissions used:**
 
@@ -549,7 +549,7 @@ Turn on the website's button only once users have an extension build with Google
 | `NUDGE_SECRET` | Shared with the `NUDGE_SECRET` GitHub secret; the daily follow-up workflow calls `nudge` with it |
 | `NUDGE_ENABLED` | `true` to let `nudge` send the follow-up email; anything else sends nothing |
 | `RESEND_API_KEY` | Resend API key, for the follow-up email, the dashboard's support form (`support` answers 503 without it) and `site-watch`'s emails |
-| `POSTHOG_KEY` | PostHog project token for server-side counts (`tailor_run`, `resume_upload`, `scrape_failed`, `answer_generated`, `answer_limit_hit`) and the extension's site requests and bug reports. Optional: without it nothing is sent |
+| `POSTHOG_KEY` | PostHog project token for server-side counts (`tailor_run`, `letter_generated`, `output_used`, `resume_upload`, `scrape_failed`, `answer_generated`, `answer_limit_hit`) and the extension's site requests and bug reports. Optional: without it nothing is sent |
 | `POSTHOG_SITE_SURVEY_ID` | ID of a PostHog survey in API mode with three open-text questions: type, site, page URL. `site-request` records the extension's "Request this site" and "Report bug" presses there; without it they're accepted and dropped |
 
 **Web dashboard** (`web/.env.local`):

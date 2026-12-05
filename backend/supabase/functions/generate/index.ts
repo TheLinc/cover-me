@@ -8,6 +8,9 @@ import { writeLetter, type LetterStep, type TextBlock } from '../_shared/letter.
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
+import { captureUsage } from '../_shared/posthog.ts'
+
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
@@ -96,6 +99,8 @@ Deno.serve(async (req) => {
     } catch {
       console.error('Failed to save job application')
     }
+
+    EdgeRuntime.waitUntil(captureUsage(supabase, 'letter_generated', userId, { hasContext: !!supplemental }))
 
     return { letter }
   })

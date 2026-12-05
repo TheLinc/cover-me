@@ -2,7 +2,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, WEB_URL } from './config'
 import { fetchUntilQuiet } from './fetch-until-quiet'
 import { restoreDesign, sha256Hex } from './design'
 import { resetProfileLinks } from './profile-links'
-import { clearPendingSignUp, clearResume, clearSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, type DesignFile } from './storage'
+import { clearPendingSignUp, clearResume, clearSession, getCachedTier, getPendingSignUp, getResume, getSession, getMode, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, type DesignFile } from './storage'
 import { isValidResume } from './ai/resume-tailor'
 import { derivePlanningProgress, deriveTailorProgress } from './ai/tailor-progress'
 import type { ApplicationRecord, AuthSession, CoverLetter, JobData, ParsedResume, ResumeData, TailoredHistoryEntry, TailoredResume } from '../types'
@@ -743,6 +743,23 @@ export async function saveResumeEditToBackend(accessToken: string, id: string, r
     body: JSON.stringify({ resume }),
   }, 15_000)
   if (!res.ok && res.status !== 404) throw new Error(`Server error ${res.status}`)
+}
+
+export type UseKind = 'letter' | 'resume'
+export type UseAction = 'copy' | 'pdf' | 'word' | 'edit'
+
+// keepalive: copying and then closing the popup is the usual case (#462).
+export async function recordUse(kind: UseKind, action: UseAction): Promise<void> {
+  if (await getMode() !== 'hosted') return
+  const session = await ensureValidSession()
+  if (!session) return
+  await fetch(`${SUPABASE_URL}/functions/v1/applications?use=1`, {
+    method: 'POST',
+    keepalive: true,
+    headers: { ...authHeaders(session.access_token), ...RESUME_FIELDS },
+    body: JSON.stringify({ kind, action }),
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => {})
 }
 
 // The section order the user chose in the editor, for the account's later

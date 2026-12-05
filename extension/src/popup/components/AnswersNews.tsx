@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
 import { WEB_URL } from '../../lib/config'
-import { isAnswersNewsSeen, markAnswersNewsSeen } from '../../lib/storage'
+import { markAnswersNewsSeen } from '../../lib/storage'
 
 // Answers to application questions (#232), announced under the Generate page's
 // header until the user closes it. The link opens the homepage's demo of the
@@ -8,32 +7,21 @@ import { isAnswersNewsSeen, markAnswersNewsSeen } from '../../lib/storage'
 // visits (no click tracking here, as with What's new).
 const DEMO_URL = `${WEB_URL}/?utm_source=extension#answers`
 
-export default function AnswersNews() {
-  const [show, setShow] = useState(false)
-
-  useEffect(() => {
-    void isAnswersNewsSeen().then((seen) => setShow(!seen))
-  }, [])
-
-  if (!show) return null
-
+export default function AnswersNews({ onDismiss }: { onDismiss: () => void }) {
   function dismiss() {
-    setShow(false)
     void markAnswersNewsSeen()
-    // Its buttons unmount, so hand keyboard focus to the page's first control, not <body> (#242).
-    const controls = document.querySelectorAll<HTMLElement>('.page button, .page a[href], .page input')
-    Array.from(controls).find((el) => !el.closest('.answers-news'))?.focus()
+    onDismiss()
   }
 
   return (
-    <section className="answers-news" aria-labelledby="answers-news-title">
+    <section className="news-card" aria-labelledby="answers-news-title">
       <span className="news-icon" aria-hidden="true">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
         </svg>
       </span>
-      <div className="answers-news-text">
-        <p id="answers-news-title" className="answers-news-title">New: answers to application questions</p>
+      <div className="news-card-text">
+        <p id="answers-news-title" className="news-card-title">New: answers to application questions</p>
         <p>
           Right-click a question's box and choose Cover Me's "write an answer".{' '}
           <a className="text-link" href={DEMO_URL} target="_blank" rel="noreferrer">See how</a>
