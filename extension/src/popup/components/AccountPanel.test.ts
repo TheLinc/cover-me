@@ -13,7 +13,7 @@ await vi.hoisted(async () => {
   Object.assign(globalThis, { window, document })
 })
 
-const state = vi.hoisted(() => ({ session: null as AuthSession | null, tier: null as string | null, pending: null as { email: string; password: string; until: number } | null, onPending: null as ((p: unknown) => void) | null, onSession: null as ((s: AuthSession | null) => void) | null }))
+const state = vi.hoisted(() => ({ ended: false, session: null as AuthSession | null, tier: null as string | null, pending: null as { email: string; password: string; until: number } | null, onPending: null as ((p: unknown) => void) | null, onSession: null as ((s: AuthSession | null) => void) | null }))
 
 vi.mock('../../lib/auth', () => ({
   EmailConfirmationRequiredError: class extends Error {},
@@ -38,6 +38,7 @@ vi.mock('../../lib/storage', () => ({
   savePendingSignUp: vi.fn(),
   saveSettings: () => Promise.resolve(),
   takeGoogleSignInError: () => Promise.resolve(''),
+  takeSessionEnded: () => { const ended = state.ended; state.ended = false; return Promise.resolve(ended) },
   watchGoogleSignInError: () => () => {},
   watchPendingSignUp: (cb: (p: unknown) => void) => { state.onPending = cb; return () => { state.onPending = null } },
   watchSession: (cb: (s: AuthSession | null) => void) => { state.onSession = cb; return () => { state.onSession = null } },
@@ -63,6 +64,7 @@ afterEach(() => {
   state.session = null
   state.tier = null
   state.pending = null
+  state.ended = false
 })
 
 async function render(props: { initialView?: 'signin' | 'signup'; onWelcomeTab?: boolean } = {}) {
@@ -262,6 +264,32 @@ describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
     await act(async () => { button(el, 'Sign out')!.click() })
 
     expect((el.querySelector('input[type=password]') as HTMLInputElement).value).toBe('')
+  })
+})
+
+describe('AccountPanel session ended elsewhere (#490)', () => {
+  it('opened after the server ended the session, says to sign in again above the form', async () => {
+    state.ended = true
+    const el = await render()
+    expect(el.querySelector('input[type=email]')).not.toBeNull()
+    expect(el.querySelector('.notice-box')?.textContent).toBe('Your session ended. Sign in again.')
+  })
+
+  it('open when the server ends the session, says the same', async () => {
+    signIn('hosted_free')
+    const el = await render()
+    state.ended = true
+    await act(async () => { state.onSession!(null) })
+    expect(el.querySelector('.notice-box')?.textContent).toBe('Your session ended. Sign in again.')
+  })
+
+  it('says nothing after the user signs out', async () => {
+    signIn('hosted_free')
+    const el = await render()
+    vi.mocked(auth.signOut).mockResolvedValueOnce(undefined)
+    await act(async () => { button(el, 'Sign out')!.click() })
+    await act(async () => { state.onSession!(null) })
+    expect(el.querySelector('.notice-box')).toBeNull()
   })
 })
 
