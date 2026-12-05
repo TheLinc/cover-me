@@ -4,7 +4,7 @@ import type { GoogleSignInResponse } from '../../lib/auth'
 import { GOOGLE_SIGNIN } from '../../lib/config'
 import { encryptApiKey } from '../../lib/crypto'
 import { inboxFor } from '../../lib/inbox'
-import { clearPendingSignUp, clearSession, getCachedTier, getPendingSignUp, getMode, getSettings, resolveMode, saveCachedTier, savePendingSignUp, saveSettings, takeGoogleSignInError, watchGoogleSignInError, watchPendingSignUp, watchSession } from '../../lib/storage'
+import { clearPendingSignUp, clearSession, getCachedTier, getPendingSignUp, getMode, getSettings, resolveMode, saveCachedTier, savePendingSignUp, saveSettings, takeGoogleSignInError, watchGoogleSignInError, takeSessionEnded, watchPendingSignUp, watchSession } from '../../lib/storage'
 import type { AIProvider, AppMode, AuthSession } from '../../types'
 import DashboardLink from './DashboardLink'
 import GoogleIcon from './GoogleIcon'
@@ -52,6 +52,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   const shownToken = useRef<string | null>(null)
 
   useEffect(() => {
+    const noticeIfEnded = () => takeSessionEnded().then((ended) => { if (ended) setAuthNotice('Your session ended. Sign in again.') })
     Promise.all([getSettings(), ensureValidSession(), getPendingSignUp()]).then(async ([s, sess, pending]) => {
       setMode(resolveMode(s))
       if (s) {
@@ -59,7 +60,8 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
         if (s.apiKey) setApiKey(MASKED)
       }
       if (sess) signedIn(sess)
-      else if (pending && pending.until > Date.now()) {
+      else void noticeIfEnded()
+      if (!sess && pending && pending.until > Date.now()) {
         setEmail(pending.email)
         setPassword(pending.password)
         setAuthView('signin')
@@ -82,6 +84,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
         shownToken.current = null
         setSession(null)
         setTier(null) // the next account's badge must not show this one's tier (#16)
+        void noticeIfEnded()
       }
     })
     // A flow that fails while this panel is open: show it now, not next open (#16).
