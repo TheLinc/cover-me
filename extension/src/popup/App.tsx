@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { tryPendingSignUp } from '../lib/auth'
 import { needsUploadDot, refreshResume } from '../lib/reread'
-import { getResume } from '../lib/storage'
+import { getResume, watchSessionEnded } from '../lib/storage'
 import Nav from './components/Nav'
 import GeneratePage from './pages/GeneratePage'
 import HistoryPage from './pages/HistoryPage'
@@ -23,12 +23,7 @@ export default function App() {
       else if (r.activePage) setPage(r.activePage as Page)
       setReaderDot(needsUploadDot(resume, r.readerNote))
     })
-    // Settings' sign-in form says the session ended (#490).
-    const onEnded = (changes: { [key: string]: chrome.storage.StorageChange }, area: string) => {
-      if (area === 'local' && changes.sessionEnded?.newValue) navigate('settings')
-    }
-    chrome.storage.onChanged.addListener(onEnded)
-    return () => chrome.storage.onChanged.removeListener(onEnded)
+    return watchSessionEnded(() => navigate('settings'))
   }, [])
 
   // 'opened' keeps the Resume tab's notice; only "Not now" or an upload ends it (#401).

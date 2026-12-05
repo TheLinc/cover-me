@@ -230,6 +230,10 @@ export function watchGoogleSignInError(onError: (message: string) => void): () =
   return watchLocalKey('googleSignInError', (value) => { if (value) onError(value as string) })
 }
 
+export function watchSessionEnded(onEnded: () => void): () => void {
+  return watchLocalKey('sessionEnded', (value) => { if (value) onEnded() })
+}
+
 export function watchResume(onChange: (resume: ResumeData | null) => void): () => void {
   return watchLocalKey('resume', (value) => onChange((value as ResumeData) ?? null))
 }
