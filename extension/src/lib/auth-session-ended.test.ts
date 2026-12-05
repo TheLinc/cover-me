@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { completeSignIn, ensureValidSession, generateViaBackend, SessionEndedError } from './auth'
+import { completeSignIn, ensureValidSession, generateViaBackend } from './auth'
 import { takeSessionEnded } from './storage'
 
 const session = { access_token: 'token', refresh_token: 'refresh', expires_at: 2_000_000_000, user: { id: 'user-1', email: 'a@example.com' } }
@@ -30,9 +30,7 @@ afterEach(() => vi.unstubAllGlobals())
 test('a session the server ended is signed out, with a sign-in-again notice for the popup', async () => {
   const data = storage({ session })
   backend([invalidToken()])
-  const err = await generateViaBackend(job, 'token').catch((e: unknown) => e)
-  expect(err).toBeInstanceOf(SessionEndedError)
-  expect((err as Error).message).toBe('Your session ended. Sign in again.')
+  await expect(generateViaBackend(job, 'token')).rejects.toThrow('Your session ended. Sign in again.')
   expect(data.session).toBeUndefined()
   expect(await takeSessionEnded()).toBe(true)
   expect(await takeSessionEnded()).toBe(false)
@@ -56,15 +54,6 @@ test("a refresh that can't reach the server keeps the session", async () => {
   expect(await takeSessionEnded()).toBe(false)
 })
 
-test('a newer session saved while the call was out stays signed in', async () => {
-  const newer = { ...session, access_token: 'newer' }
-  const data = storage({ session: newer })
-  backend([invalidToken()])
-  await expect(generateViaBackend(job, 'token')).rejects.toThrow('You signed in again while this was running. Please try again.')
-  expect(data.session).toEqual(newer)
-  expect(await takeSessionEnded()).toBe(false)
-})
-
 test("a call still holding the token another call just refreshed is made again with the new one", async () => {
   const jwt = (sub: string, n: number) => `x.${btoa(JSON.stringify({ sub, n }))}.y`
   const data = storage({ session: { ...session, access_token: jwt('user-1', 2) } })
@@ -78,14 +67,14 @@ test("a call holding another account's token is not made again with this one", a
   const jwt = (sub: string) => `x.${btoa(JSON.stringify({ sub }))}.y`
   storage({ session: { ...session, access_token: jwt('user-1') } })
   const fetch = backend([invalidToken()])
-  await expect(generateViaBackend(job, jwt('user-2'))).rejects.toThrow('You signed in again while this was running. Please try again.')
+  await expect(generateViaBackend(job, jwt('user-2'))).rejects.toThrow('Your sign-in changed while this was running. Please try again.')
   expect(fetch).toHaveBeenCalledTimes(1)
 })
 
 test('a second call with the dead session, after the first ended it, leaves no notice to outlast the next sign-in', async () => {
   storage({})
   backend([invalidToken()])
-  await expect(generateViaBackend(job, 'token')).rejects.toBeInstanceOf(SessionEndedError)
+  await expect(generateViaBackend(job, 'token')).rejects.toThrow('Your session ended. Sign in again.')
   expect(await takeSessionEnded()).toBe(false)
 })
 
@@ -104,10 +93,29 @@ test('a refresh the server rejects shows the same sign-in-again notice', async (
   expect(await takeSessionEnded()).toBe(true)
 })
 
-test('signing in clears a notice left from an ended session, so the popup opens where the user left it', async () => {
-  const data = storage({ sessionEnded: true })
+test('signing in clears a notice and failed runs left from an ended session, keeping a run still going', async () => {
+  const loading = { id: 'run-2', status: 'loading' }
+  const data = storage({ sessionEnded: true, coverJob: { id: 'run-1', status: 'error', error: 'Your session ended. Sign in again.' }, tailorJob: loading })
   vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/rest/v1/users') ? new Response('[{"tier":"hosted_free"}]') : new Response('{"error":"No resume found"}', { status: 404 }))))
   await completeSignIn(session)
   expect(data.session).toEqual(session)
   expect(data.sessionEnded).toBeUndefined()
+  expect(data.coverJob).toBeUndefined()
+  expect(data.tailorJob).toEqual(loading)
+})
+
+test('a sign-out or a new sign-in while the refresh was out is left alone', async () => {
+  for (const after of [undefined, { ...session, access_token: 'b', refresh_token: 'b-refresh', user: { id: 'user-2', email: 'b@example.com' } }]) {
+    const data = storage({ session })
+    const fresh = { ...session, access_token: 'fresh' }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (!url.includes('/auth/v1/token')) return invalidToken()
+      if (after) data.session = after
+      else delete data.session
+      return new Response(JSON.stringify(fresh), { status: 200 })
+    }))
+    await expect(generateViaBackend(job, 'token')).rejects.toThrow('Your sign-in changed while this was running. Please try again.')
+    expect(data.session).toEqual(after)
+    expect(await takeSessionEnded()).toBe(false)
+  }
 })

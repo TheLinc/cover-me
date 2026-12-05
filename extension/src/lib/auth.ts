@@ -2,7 +2,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, WEB_URL } from './config'
 import { fetchUntilQuiet } from './fetch-until-quiet'
 import { restoreDesign, sha256Hex } from './design'
 import { resetProfileLinks } from './profile-links'
-import { clearPendingSignUp, clearResume, endSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, takeSessionEnded, type DesignFile } from './storage'
+import { clearFailedRuns, clearPendingSignUp, clearResume, endSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, takeSessionEnded, type DesignFile } from './storage'
 import { isValidResume } from './ai/resume-tailor'
 import { derivePlanningProgress, deriveTailorProgress } from './ai/tailor-progress'
 import type { ApplicationRecord, AuthSession, CoverLetter, JobData, ParsedResume, ResumeData, TailoredHistoryEntry, TailoredResume } from '../types'
@@ -19,8 +19,6 @@ const RESUME_FIELDS = { 'X-Resume-Fields': '2' }
 // neutral/success notice rather than an error (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
 export class EmailConfirmationRequiredError extends Error {}
 
-export class SessionEndedError extends Error {}
-
 // The functions answer an ended session and a merely expired token (a slow
 // clock, a refresh that failed offline) alike, so a refresh tells them apart (#490).
 async function fetchHosted(url: string, init: Omit<RequestInit, 'signal'>, ms: number): Promise<Response> {
@@ -29,21 +27,24 @@ async function fetchHosted(url: string, init: Omit<RequestInit, 'signal'>, ms: n
   const data = await res.clone().json().catch(() => ({})) as Record<string, unknown>
   if (data.error !== 'Invalid token') return res
   const stored = await getSession()
-  if (!stored) throw new SessionEndedError(SESSION_ENDED)
+  if (!stored) throw new Error(SESSION_ENDED)
   const headers = new Headers(init.headers)
   const sent = headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
   if (sent !== stored.access_token) {
-    if (tokenUser(sent) !== stored.user.id) throw new Error('You signed in again while this was running. Please try again.')
+    if (tokenUser(sent) !== stored.user.id) throw new Error(SIGN_IN_CHANGED)
     headers.set('Authorization', `Bearer ${stored.access_token}`)
     return fetchHosted(url, { ...init, headers }, ms)
   }
-  let fresh: AuthSession
+  let fresh: AuthSession | undefined
   try {
     fresh = await refreshSession(stored.refresh_token)
   } catch (err) {
     if (!(err instanceof SessionRejectedError)) throw new Error("Couldn't reach your Cover Me account. Check your internet and try again.")
+  }
+  if ((await getSession())?.refresh_token !== stored.refresh_token) throw new Error(SIGN_IN_CHANGED)
+  if (!fresh) {
     await endSession()
-    throw new SessionEndedError(SESSION_ENDED)
+    throw new Error(SESSION_ENDED)
   }
   await saveSession(fresh)
   headers.set('Authorization', `Bearer ${fresh.access_token}`)
@@ -51,6 +52,7 @@ async function fetchHosted(url: string, init: Omit<RequestInit, 'signal'>, ms: n
 }
 
 const SESSION_ENDED = 'Your session ended. Sign in again.'
+const SIGN_IN_CHANGED = 'Your sign-in changed while this was running. Please try again.'
 
 function tokenUser(jwt: string): unknown {
   try {
@@ -203,6 +205,8 @@ export async function completeSignIn(sess: AuthSession): Promise<void> {
   // A saved Google failure is moot once any sign-in succeeds (#16).
   await takeGoogleSignInError()
   await takeSessionEnded()
+  // A run that failed signed out would still show its error on Generate (#490).
+  await clearFailedRuns()
   // Mode first: panels watching the session read the mode when it lands (#16).
   const existing = await getSettings()
   await saveSettings({ provider: existing?.provider ?? 'claude', apiKey: existing?.apiKey ?? '', mode: 'hosted' })

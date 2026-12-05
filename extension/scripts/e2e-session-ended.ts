@@ -32,7 +32,8 @@ try {
   await seedHostedSession(popup, a.session, RESUME)
   await popup.getByRole('button', { name: /^(Wrong job\? Paste it|Paste a job description instead)$/ }).waitFor()
   // The popup's startup calls (resume sync, billing) would otherwise meet the ended session before Generate does (#490).
-  while (Date.now() - lastCall < 2000) await popup.waitForTimeout(250)
+  const deadline = Date.now() + 30_000
+  while (Date.now() - lastCall < 2000 && Date.now() < deadline) await popup.waitForTimeout(250)
   await popup.screenshot({ path: join(out, '1-signed-in.png') })
 
   console.log("Step: another session for the same account signs out everywhere, ending the extension's")
@@ -51,9 +52,18 @@ try {
   check(!(await popup.getByText('Invalid token').isVisible()), 'the popup does not show "Invalid token"')
 
   console.log('Step: the extension no longer holds the session')
-  const stored = await popup.evaluate(async () => chrome.storage.local.get(['session', 'coverJob']))
-  check(!stored.session, 'the stored session is cleared')
-  check(!stored.coverJob, 'no failed letter is kept to show on Generate after signing in again')
+  const stored = await popup.evaluate(async () => (await chrome.storage.local.get('session')).session)
+  check(!stored, 'the stored session is cleared')
+
+  console.log('Step: sign in again, then go back to Generate')
+  await popup.getByPlaceholder('you@example.com').fill(a.email)
+  await popup.locator('input[type=password]').fill(a.password)
+  await popup.getByRole('button', { name: 'Sign In' }).click()
+  await popup.getByText(a.email).first().waitFor()
+  await popup.getByRole('button', { name: 'Generate', exact: true }).click()
+  await popup.getByRole('button', { name: /Generate Cover Letter$/ }).waitFor()
+  await popup.screenshot({ path: join(out, '3-signed-in-again.png') })
+  check(!(await popup.getByText('Your session ended').isVisible()), 'Generate is ready, with no error left from before the sign-in')
 } finally {
   await ctx.close()
   if (videoDir) copyFileSync(await popup.video()!.path(), join(videoDir, 'session-ended.webm'))

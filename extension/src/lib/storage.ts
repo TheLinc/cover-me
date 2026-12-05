@@ -274,6 +274,12 @@ export async function endSession(): Promise<void> {
   await clearSession()
 }
 
+export async function clearFailedRuns(): Promise<void> {
+  const runs = await chrome.storage.local.get(['coverJob', 'tailorJob'])
+  const failed = Object.keys(runs).filter((key) => (runs[key] as { status?: string } | undefined)?.status === 'error')
+  if (failed.length) await chrome.storage.local.remove(failed)
+}
+
 export async function takeSessionEnded(): Promise<boolean> {
   const { sessionEnded } = await chrome.storage.local.get('sessionEnded')
   if (sessionEnded) await chrome.storage.local.remove('sessionEnded')
