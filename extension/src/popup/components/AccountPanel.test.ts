@@ -268,7 +268,7 @@ describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
 })
 
 describe('AccountPanel session ended elsewhere (#490)', () => {
-  it('opened after the server ended the session, says to sign in again above the form', async () => {
+  it('opened after the server ended the session, says to sign in again on the sign-in form', async () => {
     state.ended = true
     const el = await render()
     expect(el.querySelector('input[type=email]')).not.toBeNull()

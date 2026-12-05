@@ -1,9 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { ensureValidSession, generateViaBackend, SessionEndedError } from './auth'
+import { completeSignIn, ensureValidSession, generateViaBackend, SessionEndedError } from './auth'
 import { takeSessionEnded } from './storage'
 
 const session = { access_token: 'token', refresh_token: 'refresh', expires_at: 2_000_000_000, user: { id: 'user-1', email: 'a@example.com' } }
 const job = { title: 'Office Manager', company: 'Acme', description: 'Runs the office.', url: '' }
+const invalidToken = () => new Response(JSON.stringify({ error: 'Invalid token' }), { status: 401 })
 
 function storage(data: Record<string, unknown>) {
   vi.stubGlobal('chrome', {
@@ -18,15 +19,17 @@ function storage(data: Record<string, unknown>) {
   return data
 }
 
-function backend(status: number, body: unknown) {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })))
+function backend(functionReplies: Response[], refresh: Response = new Response('{"error":"invalid_grant"}', { status: 400 })) {
+  const fetch = vi.fn(async (url: string, _init?: RequestInit) => (url.includes('/auth/v1/token') ? refresh : functionReplies.shift()!))
+  vi.stubGlobal('fetch', fetch)
+  return fetch
 }
 
 afterEach(() => vi.unstubAllGlobals())
 
-test('a session the server rejects is signed out, with a sign-in-again notice for the popup', async () => {
+test('a session the server ended is signed out, with a sign-in-again notice for the popup', async () => {
   const data = storage({ session })
-  backend(401, { error: 'Invalid token' })
+  backend([invalidToken()])
   const err = await generateViaBackend(job, 'token').catch((e: unknown) => e)
   expect(err).toBeInstanceOf(SessionEndedError)
   expect((err as Error).message).toBe('Your session ended. Sign in again.')
@@ -35,10 +38,28 @@ test('a session the server rejects is signed out, with a sign-in-again notice fo
   expect(await takeSessionEnded()).toBe(false)
 })
 
+test('a token that had only expired is refreshed and the call made again, still signed in', async () => {
+  const data = storage({ session })
+  const fresh = { access_token: 'fresh', refresh_token: 'refresh-2', expires_at: 2_000_000_100, user: session.user }
+  const fetch = backend([invalidToken(), new Response(JSON.stringify({ letter: 'Dear Acme' }), { status: 200 })], new Response(JSON.stringify(fresh), { status: 200 }))
+  expect(await generateViaBackend(job, 'token')).toBe('Dear Acme')
+  expect((fetch.mock.calls[2][1]?.headers as Headers).get('Authorization')).toBe('Bearer fresh')
+  expect(data.session).toEqual(fresh)
+  expect(await takeSessionEnded()).toBe(false)
+})
+
+test("a refresh that can't reach the server keeps the session", async () => {
+  const data = storage({ session })
+  backend([invalidToken()], new Response('{}', { status: 503 }))
+  await expect(generateViaBackend(job, 'token')).rejects.toThrow("Couldn't reach your Cover Me account. Check your internet and try again.")
+  expect(data.session).toEqual(session)
+  expect(await takeSessionEnded()).toBe(false)
+})
+
 test('a newer session saved while the call was out stays signed in', async () => {
   const newer = { ...session, access_token: 'newer' }
   const data = storage({ session: newer })
-  backend(401, { error: 'Invalid token' })
+  backend([invalidToken()])
   await expect(generateViaBackend(job, 'token')).rejects.toThrow('You signed in again while this was running. Please try again.')
   expect(data.session).toEqual(newer)
   expect(await takeSessionEnded()).toBe(false)
@@ -46,22 +67,30 @@ test('a newer session saved while the call was out stays signed in', async () =>
 
 test('a second call with the dead session, after the first ended it, leaves no notice to outlast the next sign-in', async () => {
   storage({})
-  backend(401, { error: 'Invalid token' })
-  await expect(generateViaBackend(job, 'token')).rejects.toThrow('Your session ended. Sign in again.')
+  backend([invalidToken()])
+  await expect(generateViaBackend(job, 'token')).rejects.toBeInstanceOf(SessionEndedError)
   expect(await takeSessionEnded()).toBe(false)
 })
 
 test('a 401 for any other reason keeps the session and shows its own error', async () => {
   const data = storage({ session })
-  backend(401, { error: 'Unauthorized' })
+  backend([new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 })])
   await expect(generateViaBackend(job, 'token')).rejects.toThrow('Unauthorized')
   expect(data.session).toEqual(session)
 })
 
 test('a refresh the server rejects shows the same sign-in-again notice', async () => {
   const data = storage({ session: { ...session, expires_at: 1 } })
-  backend(400, { error: 'invalid_grant' })
+  backend([])
   expect(await ensureValidSession()).toBeNull()
   expect(data.session).toBeUndefined()
   expect(await takeSessionEnded()).toBe(true)
+})
+
+test('signing in clears a notice left from an ended session, so the popup opens where the user left it', async () => {
+  const data = storage({ sessionEnded: true })
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/rest/v1/users') ? new Response('[{"tier":"hosted_free"}]') : new Response('{"error":"No resume found"}', { status: 404 }))))
+  await completeSignIn(session)
+  expect(data.session).toEqual(session)
+  expect(data.sessionEnded).toBeUndefined()
 })

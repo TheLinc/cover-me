@@ -21,20 +21,33 @@ export class EmailConfirmationRequiredError extends Error {}
 
 export class SessionEndedError extends Error {}
 
-// Every hosted function answers a session the server has ended this way (#490).
+// The functions answer an ended session and a merely expired token (a slow
+// clock, a refresh that failed offline) alike, so a refresh tells them apart (#490).
 async function fetchHosted(url: string, init: Omit<RequestInit, 'signal'>, ms: number): Promise<Response> {
   const res = await fetchUntilQuiet(url, init, ms)
   if (res.status !== 401) return res
   const data = await res.clone().json().catch(() => ({})) as Record<string, unknown>
   if (data.error !== 'Invalid token') return res
   const stored = await getSession()
-  if (!stored) throw new Error('Your session ended. Sign in again.')
-  if (new Headers(init.headers).get('Authorization') !== `Bearer ${stored.access_token}`) {
+  if (!stored) throw new SessionEndedError(SESSION_ENDED)
+  const headers = new Headers(init.headers)
+  if (headers.get('Authorization') !== `Bearer ${stored.access_token}`) {
     throw new Error('You signed in again while this was running. Please try again.')
   }
-  await endSession()
-  throw new SessionEndedError('Your session ended. Sign in again.')
+  let fresh: AuthSession
+  try {
+    fresh = await refreshSession(stored.refresh_token)
+  } catch (err) {
+    if (!(err instanceof SessionRejectedError)) throw new Error("Couldn't reach your Cover Me account. Check your internet and try again.")
+    await endSession()
+    throw new SessionEndedError(SESSION_ENDED)
+  }
+  await saveSession(fresh)
+  headers.set('Authorization', `Bearer ${fresh.access_token}`)
+  return fetchUntilQuiet(url, { ...init, headers }, ms)
 }
+
+const SESSION_ENDED = 'Your session ended. Sign in again.'
 
 function authHeaders(token?: string): HeadersInit {
   const h: HeadersInit = {
