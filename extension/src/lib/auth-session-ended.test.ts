@@ -121,6 +121,18 @@ test('signing in clears a notice and failed runs left from an ended session, kee
   expect(data.tailorJob).toEqual(loading)
 })
 
+test("another call's refresh for the same account, landing during this one's, is used for the retry", async () => {
+  const data = storage({ session })
+  const other = { ...session, access_token: 'other', refresh_token: 'other-refresh' }
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.includes('/auth/v1/token')) { data.session = other; return new Response(JSON.stringify({ ...session, access_token: 'mine' }), { status: 200 }) }
+    return new Headers(init?.headers).get('Authorization') === 'Bearer other' ? new Response(JSON.stringify({ letter: 'Dear Acme' }), { status: 200 }) : invalidToken()
+  })
+  vi.stubGlobal('fetch', fetch)
+  expect(await generateViaBackend(job, 'token')).toBe('Dear Acme')
+  expect(data.session).toEqual(other)
+})
+
 test('a sign-out or a new sign-in while the refresh was out is left alone', async () => {
   for (const after of [undefined, { ...session, access_token: 'b', refresh_token: 'b-refresh', user: { id: 'user-2', email: 'b@example.com' } }]) {
     const data = storage({ session })

@@ -29,12 +29,13 @@ async function fetchHosted(url: string, init: Omit<RequestInit, 'signal'>, ms: n
   const stored = await getSession()
   if (!stored) throw new Error(SESSION_ENDED)
   const headers = new Headers(init.headers)
-  const sent = headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
-  if (sent !== stored.access_token) {
-    if (tokenUser(sent) !== stored.user.id) throw new Error(SIGN_IN_CHANGED)
-    headers.set('Authorization', `Bearer ${stored.access_token}`)
+  const retryAs = (session: AuthSession | null, user: unknown) => {
+    if (!session || session.user.id !== user) throw new Error(SIGN_IN_CHANGED)
+    headers.set('Authorization', `Bearer ${session.access_token}`)
     return fetchHosted(url, { ...init, headers }, ms)
   }
+  const sent = headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
+  if (sent !== stored.access_token) return retryAs(stored, tokenUser(sent))
   let fresh: AuthSession | undefined
   try {
     fresh = await refreshSession(stored.refresh_token)
@@ -43,7 +44,7 @@ async function fetchHosted(url: string, init: Omit<RequestInit, 'signal'>, ms: n
   }
   const now = await getSession()
   if (!now && !fresh) throw new Error(SESSION_ENDED)
-  if (now?.refresh_token !== stored.refresh_token) throw new Error(SIGN_IN_CHANGED)
+  if (now?.refresh_token !== stored.refresh_token) return retryAs(now, stored.user.id)
   if (!fresh) {
     await endSession()
     throw new Error(SESSION_ENDED)
