@@ -50,9 +50,10 @@ try {
 
   console.log('-- Generate reads the whole posting')
   check(result.success, `the read succeeds${result.success ? '' : `: ${result.error}`}`)
-  check(result.job?.company === 'Christian Life School', `the employer is Christian Life School, not Paychex (got "${result.job?.company}")`)
-  check((result.job?.description.length ?? 0) > 500 && !result.job?.description.includes('&amp;'), `the description is whole and decoded (${result.job?.description.length ?? 0} chars)`)
-  check(!!result.job?.about?.startsWith('Christian Life School is'), 'the employer\'s About section comes along')
+  const read = result.success ? result.job : undefined
+  check(read?.company === 'Christian Life School', `the employer is Christian Life School, not Paychex (got "${read?.company}")`)
+  check((read?.description.length ?? 0) > 500 && !read?.description.includes('&amp;'), `the description is whole and decoded (${read?.description.length ?? 0} chars)`)
+  check(!!read?.about?.startsWith('Christian Life School is'), 'the employer\'s About section comes along')
   await popup.screenshot({ path: join(videoDir ?? tmpdir(), 'appone-posting-card.png') })
 } finally {
   await x.ctx.close()
