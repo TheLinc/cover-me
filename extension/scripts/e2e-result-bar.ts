@@ -56,6 +56,10 @@ try {
   check(end.shot.equals(mid.shot), 'the Edit pencil and every other pixel of the bar look the same at the end of the scroll')
   writeFileSync(join(out, 'bar-middle.png'), mid.shot)
   writeFileSync(join(out, 'bar-end.png'), end.shot)
+
+  console.log('-- Download on the pinned bar')
+  await bar.getByRole('button', { name: 'Download' }).click()
+  check(await popup.locator('.download-menu-list').evaluate((el) => el.classList.contains('up')), 'the Download menu opens upward, above the bar')
 } finally {
   await x.ctx.close()
   rmSync(x.profile, { recursive: true, force: true, maxRetries: 5 })
