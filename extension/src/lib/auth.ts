@@ -311,8 +311,9 @@ export async function handleGoogleSignIn({ productUpdates = false } = {}): Promi
   }
 }
 
+// Local: the default global scope also revokes the website's session and every other computer's (#420).
 export async function signOut(accessToken: string): Promise<void> {
-  await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/logout`, {
+  await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/logout?scope=local`, {
     method: 'POST',
     headers: authHeaders(accessToken),
   }, 15_000)
