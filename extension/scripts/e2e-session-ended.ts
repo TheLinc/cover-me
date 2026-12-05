@@ -31,7 +31,7 @@ try {
   await popup.goto(popupUrl)
   await seedHostedSession(popup, a.session, RESUME)
   await popup.getByRole('button', { name: /^(Wrong job\? Paste it|Paste a job description instead)$/ }).waitFor()
-  // The popup's startup calls (resume sync, tier) would otherwise meet the ended session before Generate does.
+  // The popup's startup calls (resume sync, billing) would otherwise meet the ended session before Generate does (#490).
   while (Date.now() - lastCall < 2000) await popup.waitForTimeout(250)
   await popup.screenshot({ path: join(out, '1-signed-in.png') })
 
