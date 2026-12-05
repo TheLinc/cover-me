@@ -24,6 +24,8 @@ export const FIXTURE_CASES = [
   { board: 'bamboohr', title: 'Senior Business Analyst', company: 'Picton Mahoney Asset Management', ends: 'All decisions are made by our hiring team.' },
   // No dedicated scraper: the generic one reads Loxo's JSON-LD (#192)
   { board: 'loxo', title: 'Business Development Representative', company: 'Loxo', ends: 'Visit Loxo.co to learn more.' },
+  // AppOne's og:site_name is "Paychex Client Site" on every employer's posting (#494)
+  { board: 'appone', title: 'English Teacher', company: 'Christian Life School', ends: 'kclsed.org .' },
   // Signed-out /jobs/view/ page: read from its JSON-LD (#2)
   { board: 'linkedin', title: 'RN - SAU', company: 'INTEGRIS Health', ends: 'including protected veteran or disability status.' },
   // Signed-in /jobs/view/ page for a posting already applied to, cut down to the

@@ -1,4 +1,5 @@
 import type { JobData } from './types.ts'
+import { scrapeAppOne } from './appone.ts'
 import { scrapeBambooHR } from './bamboohr.ts'
 import { scrapeGeneric } from './generic.ts'
 import { scrapeIndeed } from './indeed.ts'
@@ -10,7 +11,7 @@ import { scrapeWorkday } from './workday.ts'
 
 // A failure on one of these hosts is a bug the user can report; anywhere else,
 // they can ask for the site (#130). Each board web/lib/boards.ts advertises is
-// here under its slug, Rippling isn't advertised yet (#365), and Greenhouse,
+// here under its slug, Rippling (#365) and AppOne (#494) aren't advertised yet, and Greenhouse,
 // Ashby, Workable and Loxo (#192) are read by the generic scraper.
 export const SUPPORTED_SITES = {
   linkedin: 'linkedin.com',
@@ -24,6 +25,7 @@ export const SUPPORTED_SITES = {
   workable: 'workable.com',
   rippling: 'ats.rippling.com',
   loxo: 'loxo.co',
+  appone: 'apply.appone.com',
 } as const
 
 const SCRAPERS = {
@@ -34,6 +36,7 @@ const SCRAPERS = {
   bamboohr: scrapeBambooHR,
   terminal: scrapeTerminal,
   rippling: scrapeRippling,
+  appone: scrapeAppOne,
   generic: scrapeGeneric,
 }
 export type ScraperName = keyof typeof SCRAPERS

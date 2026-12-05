@@ -22,6 +22,8 @@ export interface Board {
   posting?: RegExp
   rewrite?: (href: string) => string
   ready?: string
+  // A job card to click when the listing's cards have no href (#494)
+  click?: string
   // Needs a visible Chrome window (Cloudflare); skipped in CI (#2)
   headed?: true
 }
@@ -38,6 +40,7 @@ export const BOARDS: Board[] = [
   { name: 'bamboohr', listing: 'https://pictonmahoney.bamboohr.com/careers', posting: /bamboohr\.com\/careers\/\d+/ },
   // Loxo's own postings, so the fixture carries no agency client's name or text (#192)
   { name: 'loxo', listing: 'https://app.loxo.co/loxo', posting: /app\.loxo\.co\/job\/[A-Za-z0-9_-]+$/ },
+  { name: 'appone', listing: 'https://jobs.appone.com/ChristianLifeSchool', posting: /apply\.appone\.com\/job\/[0-9a-f]{24}$/, click: '[data-payxautoid="portal.app.jobopenings.jobpost1.container"]' },
   { name: 'linkedin', listing: 'https://www.linkedin.com/jobs/search?keywords=registered%20nurse&location=United%20States', posting: /linkedin\.com\/jobs\/view\/[^?]+/ },
   // Terminal's public posting pages: its app's job list is behind sign-in (#5)
   { name: 'terminal', listing: 'https://www.terminal.io/engineers/job-openings/canada', posting: /terminal\.io\/engineers\/job-openings\/canada\/[a-z]+\/[^/]+\/\d+\// },
@@ -83,7 +86,11 @@ export async function fetchPosting(browser: Browsers, board: Board): Promise<Pag
   let page = await open()
   try {
     await load(page, board.listing)
-    if (board.posting) {
+    if (board.click) {
+      await page.click(board.click)
+      await page.waitForURL(board.posting!, { timeout: 30_000 })
+      await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+    } else if (board.posting) {
       const hrefs = await page.$$eval('a[href]', (as) => as.map((a) => (a as HTMLAnchorElement).href))
       const url = hrefs.find((h) => board.posting!.test(h.split('#')[0]))
       if (!url) throw new Error(`${board.name}: no posting link on ${board.listing} (landed on ${page.url()}, title "${await page.title().catch(() => '?')}", ${hrefs.length} links)`)

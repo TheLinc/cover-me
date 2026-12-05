@@ -37,6 +37,11 @@ describe('scrapeFailure', () => {
     expect(scrapeFailure(url, [url], error)).toMatchObject({ reason: 'failed', scraper: 'generic' })
   })
 
+  test('an AppOne posting that failed is a bug (#494)', () => {
+    const url = 'https://apply.appone.com/job/6afcc095f618a99f46cf71b9'
+    expect(scrapeFailure(url, [url], error)).toMatchObject({ reason: 'failed', scraper: 'appone' })
+  })
+
   test('an embedded board frame that failed is a bug about that frame', () => {
     const frame = 'https://job-boards.greenhouse.io/embed/job_app?token=9'
     expect(scrapeFailure('https://acme.com/careers', ['https://acme.com/careers', frame], error))
