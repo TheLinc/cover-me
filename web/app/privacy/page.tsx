@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   },
 }
 
-const EFFECTIVE_DATE = 'December 1, 2026'
+const EFFECTIVE_DATE = 'December 5, 2026'
 const CONTACT_EMAIL  = 'support@cover-me.dev'
 
 
@@ -296,7 +296,7 @@ export default function PrivacyPage() {
                 in every mode including BYOK, once you agree. The extension asks you until
                 you choose, and reads postings on your device only until you agree. You can turn this on or off at
                 any time in the extension&apos;s Settings. The
-                server reads the job title, company name, job description and, on LinkedIn, the company&apos;s &quot;About the company&quot; section from it and sends those
+                server reads the job title, company name, job description and, on LinkedIn and AppOne, the employer&apos;s own description of itself (&quot;About the company&quot;, &quot;About us&quot;) from it and sends those
                 back; the page itself is discarded as soon as it is read and is never logged or
                 stored. The copy covers the page and any frames in it from the same site or from the six
                 job-board services listed below. Scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name from the page&apos;s data), form
@@ -526,7 +526,7 @@ export default function PrivacyPage() {
               <strong className="text-foreground">Exactly how it is used:</strong> When you click
               Generate or Tailor Resume, the service worker injects the job-posting reader from the
               extension&apos;s own package into the page you are viewing and reads the job title,
-              company name, and description, and on LinkedIn the company&apos;s &quot;About the company&quot; section. From version 1.3.0, once you agree, it also sends the page&apos;s address
+              company name, and description, and on LinkedIn and AppOne the employer&apos;s own description of itself (&quot;About the company&quot;, &quot;About us&quot;). From version 1.3.0, once you agree, it also sends the page&apos;s address
               and a stripped copy of the page to our server to read the posting (see Job posting data
               above). When you choose Cover Me: write an answer from the right-click menu, it also reads
               the question and character limit of the box you right-clicked, and types the answer into that
@@ -550,7 +550,7 @@ export default function PrivacyPage() {
               <code className="text-brand-light font-mono text-[12px]">content.js</code>) into the
               active tab. If that fails, it injects a smaller self-contained scraper function from
               the same bundle. No code is fetched from any remote source. Both read only DOM text,
-              JSON-LD structured data and, on Rippling, the employer&apos;s name from the page&apos;s data to extract job title, company name, and description, and on LinkedIn the company&apos;s &quot;About the company&quot; section. From
+              JSON-LD structured data and, on Rippling, the employer&apos;s name from the page&apos;s data to extract job title, company name, and description, and on LinkedIn and AppOne the employer&apos;s own description of itself (&quot;About the company&quot;, &quot;About us&quot;). From
               version 1.3.0, once you agree, the reader also returns the page&apos;s address and a copy of the page with
               scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name), form fields, images and link query
               strings removed, which our server reads with
