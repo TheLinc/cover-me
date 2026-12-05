@@ -1257,7 +1257,6 @@ export default function GeneratePage({ onNavigate }: Props) {
                   )}
                   <div className="letter-actions">
                     <DownloadMenu
-                      up
                       options={tailoredResume.sourceHash
                         ? [{ label: 'Word', note: 'Your design', onSelect: () => void downloadResumeDocx() }, { label: 'PDF', note: 'Cover Me layout', onSelect: downloadResumePdf }]
                         : [{ label: 'PDF', onSelect: downloadResumePdf }, { label: 'Word', onSelect: () => void downloadResumeDocx() }]}
