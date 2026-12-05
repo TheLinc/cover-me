@@ -10,6 +10,7 @@ import { launchExtension, seedOwnKey } from './e2e'
 const args = process.argv.slice(2)
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'cover-me-e2e-history-download')
 const video = args.includes('--video') ? args[args.indexOf('--video') + 1] : undefined
+const pause = video ? 1500 : 300
 mkdirSync(out, { recursive: true })
 let failed = 0
 
@@ -46,17 +47,18 @@ try {
   const page = popup.locator('.page-content')
   const download = popup.locator('.artifact').getByRole('button', { name: 'Download' })
   await download.waitFor()
+  await popup.waitForTimeout(pause)
 
   async function openWithRoomBelow(px: number, name: string) {
     await page.evaluate((el, px) => {
       const button = el.querySelector('.artifact .download-menu > .btn')!
       el.scrollTop += button.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom + px
     }, px)
-    await popup.waitForTimeout(300)
+    await popup.waitForTimeout(pause)
     const scrollTop = await page.evaluate((el) => el.scrollTop)
     await download.click()
     await popup.locator('.download-menu-list').waitFor()
-    await popup.waitForTimeout(300)
+    await popup.waitForTimeout(pause)
     const result = await page.evaluate((el) => {
       const box = el.getBoundingClientRect()
       const items = [...el.querySelectorAll('.download-menu-item')].map((i) => i.getBoundingClientRect())
