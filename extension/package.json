@@ -20,6 +20,7 @@
     "e2e:signup": "tsx scripts/e2e-signup.ts",
     "e2e:web-sign-in": "tsx scripts/e2e-web-sign-in.ts",
     "e2e:sign-out": "tsx scripts/e2e-sign-out.ts",
+    "e2e:session-ended": "tsx scripts/e2e-session-ended.ts",
     "e2e:score-gain": "tsx scripts/e2e-score-gain.ts",
     "e2e:result-bar": "tsx scripts/e2e-result-bar.ts",
     "typecheck": "tsc --noEmit"
