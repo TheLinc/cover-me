@@ -7,6 +7,7 @@ const env = (file: string, key: string) => readFileSync(file, 'utf8').match(new 
 export const API = env('.env.localdb', 'VITE_SUPABASE_URL')
 export const WEB = env('.env.localdb', 'VITE_WEB_URL')
 export const PUBLISHABLE = env('.env.localdb', 'VITE_SUPABASE_PUBLISHABLE_KEY')
+export const RESUME = 'Alex Example\nOffice manager, 8 years.'
 const SERVICE = env('../web/.env.localdb', 'SUPABASE_SERVICE_KEY')
 const admin = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' }
 

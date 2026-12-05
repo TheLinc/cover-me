@@ -8,13 +8,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { BrowserContext, Page } from 'playwright'
 import { launchExtension, seedHostedSession } from './e2e'
-import { API, PUBLISHABLE, WEB, account, deleteAccounts, openSiteFrom, settled, websiteEmail, type Account } from './e2e-accounts'
+import { API, PUBLISHABLE, RESUME, WEB, account, deleteAccounts, openSiteFrom, settled, websiteEmail, type Account } from './e2e-accounts'
 
 const args = process.argv.slice(2)
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'cover-me-e2e-web-sign-in')
 mkdirSync(out, { recursive: true })
-
-const RESUME = 'Alex Example\nOffice manager, 8 years.'
 
 let failed = 0
 function check(ok: boolean, what: string) {

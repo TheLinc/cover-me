@@ -9,15 +9,13 @@ import { join } from 'node:path'
 import type { BrowserContext, Page } from 'playwright'
 import type { AuthSession } from '../src/types'
 import { launchExtension, seedHostedSession } from './e2e'
-import { API, account, deleteAccounts, openSiteFrom, settled, signIn, websiteEmail } from './e2e-accounts'
+import { API, RESUME, account, deleteAccounts, openSiteFrom, settled, signIn, websiteEmail } from './e2e-accounts'
 
 const args = process.argv.slice(2)
 const arg = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
 const out = arg('--out') ?? join(tmpdir(), 'cover-me-e2e-sign-out')
 const videoDir = arg('--video')
 mkdirSync(out, { recursive: true })
-
-const RESUME = 'Alex Example\nOffice manager, 8 years.'
 
 let failed = 0
 function check(ok: boolean, what: string) {
@@ -34,13 +32,12 @@ async function signedInPopup(ctx: BrowserContext, popupUrl: string, session: Aut
   return page
 }
 
-// The extension's resume sync, with the session it holds (#420).
 async function resumeSync(popup: Page): Promise<{ status: number; text?: string }> {
   return popup.evaluate(async (api) => {
     const { session } = await chrome.storage.local.get('session') as { session?: { access_token: string } }
     if (!session) return { status: 0 }
     const res = await fetch(`${api}/functions/v1/resume`, { headers: { Authorization: `Bearer ${session.access_token}` } })
-    return { status: res.status, text: ((await res.json().catch(() => ({}))) as { text?: string; error?: string }).text }
+    return { status: res.status, text: ((await res.json().catch(() => ({}))) as { text?: string }).text }
   }, API)
 }
 
@@ -76,9 +73,8 @@ try {
   console.log('Step: sign out in the extension on computer A')
   await popupA.screenshot({ path: join(out, '1-computer-a-signed-in.png') })
   await popupA.getByRole('button', { name: 'Sign out' }).click()
-  await popupA.getByPlaceholder('you@example.com').waitFor()
+  check(await popupA.getByPlaceholder('you@example.com').waitFor().then(() => true, () => false), 'computer A shows the sign-in form')
   await popupA.screenshot({ path: join(out, '2-computer-a-signed-out.png') })
-  check(true, 'computer A shows the sign-in form')
 
   console.log("Step: computer B's extension stays signed in, and its next resume sync works")
   const syncB = await resumeSync(popupB)
