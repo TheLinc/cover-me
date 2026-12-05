@@ -15,7 +15,7 @@ export default defineConfig({
   oxc: { jsx: { runtime: 'automatic' } },
   test: {
     deps: {
-      // Each icon barrel loads thousands of files; unbundled, a cold import passed a page test's 20 s timeout (#491).
+      // Each icon barrel loads thousands of files; unbundled, a cold import took longer than a page test's 20 s timeout (#491).
       optimizer: { ssr: { enabled: true, include: ['@phosphor-icons/react', '@phosphor-icons/react/dist/ssr'] } },
     },
   },
