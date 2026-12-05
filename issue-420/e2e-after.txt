@@ -1,0 +1,6 @@
+PASS computer A shows the sign-in form
+PASS computer B's resume sync gets the account's resume (200)
+PASS the website on computer B still opens the dashboard (/dashboard)
+PASS the website is signed out
+PASS the extension's resume sync gets the account's resume (200)
+All checks passed. 

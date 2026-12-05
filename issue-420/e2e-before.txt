@@ -1,0 +1,6 @@
+PASS computer A shows the sign-in form
+FAIL computer B's resume sync gets the account's resume (401)
+FAIL the website on computer B still opens the dashboard (/auth)
+PASS the website is signed out
+FAIL the extension's resume sync gets the account's resume (401)
+3 check(s) failed. 
