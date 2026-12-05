@@ -2,7 +2,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, WEB_URL } from './config'
 import { fetchUntilQuiet } from './fetch-until-quiet'
 import { restoreDesign, sha256Hex } from './design'
 import { resetProfileLinks } from './profile-links'
-import { clearPendingSignUp, clearResume, endSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, type DesignFile } from './storage'
+import { clearPendingSignUp, clearResume, endSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, takeSessionEnded, type DesignFile } from './storage'
 import { isValidResume } from './ai/resume-tailor'
 import { derivePlanningProgress, deriveTailorProgress } from './ai/tailor-progress'
 import type { ApplicationRecord, AuthSession, CoverLetter, JobData, ParsedResume, ResumeData, TailoredHistoryEntry, TailoredResume } from '../types'
@@ -28,7 +28,8 @@ async function fetchHosted(url: string, init: Omit<RequestInit, 'signal'>, ms: n
   const data = await res.clone().json().catch(() => ({})) as Record<string, unknown>
   if (data.error !== 'Invalid token') return res
   const stored = await getSession()
-  if (stored && new Headers(init.headers).get('Authorization') !== `Bearer ${stored.access_token}`) {
+  if (!stored) throw new Error('Your session ended. Sign in again.')
+  if (new Headers(init.headers).get('Authorization') !== `Bearer ${stored.access_token}`) {
     throw new Error('You signed in again while this was running. Please try again.')
   }
   await endSession()
@@ -177,6 +178,7 @@ export function tryPendingSignUp(): Promise<void> {
 export async function completeSignIn(sess: AuthSession): Promise<void> {
   // A saved Google failure is moot once any sign-in succeeds (#16).
   await takeGoogleSignInError()
+  await takeSessionEnded()
   // Mode first: panels watching the session read the mode when it lands (#16).
   const existing = await getSettings()
   await saveSettings({ provider: existing?.provider ?? 'claude', apiKey: existing?.apiKey ?? '', mode: 'hosted' })

@@ -51,8 +51,9 @@ try {
   check(!(await popup.getByText('Invalid token').isVisible()), 'the popup does not show "Invalid token"')
 
   console.log('Step: the extension no longer holds the session')
-  const stored = await popup.evaluate(async () => (await chrome.storage.local.get('session')).session)
-  check(!stored, 'the stored session is cleared')
+  const stored = await popup.evaluate(async () => chrome.storage.local.get(['session', 'coverJob']))
+  check(!stored.session, 'the stored session is cleared')
+  check(!stored.coverJob, 'no failed letter is kept to show on Generate after signing in again')
 } finally {
   await ctx.close()
   if (videoDir) copyFileSync(await popup.video()!.path(), join(videoDir, 'session-ended.webm'))

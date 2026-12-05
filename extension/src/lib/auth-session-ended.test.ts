@@ -44,6 +44,13 @@ test('a newer session saved while the call was out stays signed in', async () =>
   expect(await takeSessionEnded()).toBe(false)
 })
 
+test('a second call with the dead session, after the first ended it, leaves no notice to outlast the next sign-in', async () => {
+  storage({})
+  backend(401, { error: 'Invalid token' })
+  await expect(generateViaBackend(job, 'token')).rejects.toThrow('Your session ended. Sign in again.')
+  expect(await takeSessionEnded()).toBe(false)
+})
+
 test('a 401 for any other reason keeps the session and shows its own error', async () => {
   const data = storage({ session })
   backend(401, { error: 'Unauthorized' })

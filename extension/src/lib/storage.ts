@@ -269,8 +269,7 @@ export async function clearSession(): Promise<void> {
   await chrome.storage.local.remove(['session', 'cachedTier'])
 }
 
-// The server ended the session (signed out elsewhere, a password change), so
-// the popup opens on the sign-in form and says why (#490).
+// The server ended the session: signed out elsewhere, a password change (#490).
 export async function endSession(): Promise<void> {
   await chrome.storage.local.set({ sessionEnded: true })
   await clearSession()
