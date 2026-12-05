@@ -22,6 +22,7 @@
     "e2e:sign-out": "tsx scripts/e2e-sign-out.ts",
     "e2e:score-gain": "tsx scripts/e2e-score-gain.ts",
     "e2e:result-bar": "tsx scripts/e2e-result-bar.ts",
+    "e2e:history-download": "tsx scripts/e2e-history-download.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
