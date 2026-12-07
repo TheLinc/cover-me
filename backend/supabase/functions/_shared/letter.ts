@@ -122,7 +122,7 @@ function reviseInstructions(input: LetterInput, letter: string, answers: string[
 """
 ${answers.join('\n')}
 """
-Revise the letter to use these answers, the way the candidate's context says to use each kind. Put each new fact inside the paragraph it belongs to: a reason for wanting the job in the paragraph about why this employer, a result in the story of the job it describes. Keep every other sentence word for word. Keep the body at ${length.aim} words: if the additions run over, tighten the sentences around them. Add no linking sentence, takeaway or summary.
+Revise the letter to use these answers, the way the candidate's context says to use each kind. Put each new fact inside the paragraph it belongs to: a reason for wanting the job in the paragraph about why this employer, a result in the story of the job it describes. When an answer gives the applicant's reason for wanting this job, it becomes the letter's only reason: cut or reword any sentence that gives another one. Keep every other sentence word for word. Keep the body at ${length.aim} words: if the additions run over, tighten the sentences around them. Add no linking sentence, takeaway or summary.
 
 ${VOICE}
 

@@ -120,6 +120,7 @@ export default function GapChips({ gaps: shownGaps, requirements: saved, rows = 
       </>}
       {answers && open && (
         <div className="gap-answer">
+          <p className="question-text"><strong>{open}</strong>: is it yours?</p>
           <AnswerChoices item={open} description={answers.description} value={choice} onChange={setChoice} />
           <div className="question-foot">
             <button

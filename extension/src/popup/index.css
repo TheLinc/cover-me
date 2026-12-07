@@ -608,8 +608,8 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .chip-choice:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chip-choice.is-picked { background: var(--accent-dim); border-color: var(--accent); color: var(--text); }
 .chip-button { font-family: inherit; border: none; cursor: pointer; }
-.gap-answer { margin-top: 8px; }
-.gap-answer .question-foot { margin-top: 6px; }
+.gap-answer { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.gap-answer .question-foot { margin-top: 2px; }
 
 .letter-text {
   font-family: inherit;

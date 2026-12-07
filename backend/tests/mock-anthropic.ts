@@ -250,22 +250,21 @@ export function startMockAnthropic(port: number): Promise<Server> {
         res.writeHead(200, { 'content-type': 'application/json' })
         return res.end(messageJson(JSON.stringify(MOCK_ATS_REPORT), body.model))
       }
-      if (prompt.includes('Check the cover letter below against the resume')) {
-        res.writeHead(200, { 'content-type': 'application/json' })
-        return res.end(messageJson(JSON.stringify({ unsupported: [], missing: [] }), body.model))
+      // An own-key letter streams every step (#454).
+      const reply = (text: string) => {
+        res.writeHead(200, { 'content-type': body.stream ? 'text/event-stream' : 'application/json' })
+        return res.end(body.stream ? sseBody(text) : messageJson(text, body.model))
       }
-      if (prompt.includes("Find the posting's main requirement")) {
-        res.writeHead(200, { 'content-type': 'application/json' })
-        return res.end(messageJson(JSON.stringify(MOCK_DETAIL), body.model))
-      }
+      if (prompt.includes('Check the cover letter below against the resume')) return reply(JSON.stringify({ unsupported: [], missing: [] }))
+      if (prompt.includes("Find the posting's main requirement")) return reply(JSON.stringify(MOCK_DETAIL))
+      if (body.stream && /Write the cover letter this applicant|Revise it:/.test(prompt)) return reply(MOCK_LETTER)
       // Puts each answer in its own paragraph after the opening, so a test can see it arrive (#454).
       if (prompt.includes('The applicant has just answered questions')) {
         const answers = /answered questions[^\n]*\n"""\n([\s\S]*?)\n"""/.exec(prompt)?.[1].split('\n') ?? []
         const letter = /LETTER:\n"""\n([\s\S]*?)\n"""/.exec(prompt)?.[1] ?? ''
         const paragraphs = letter.split('\n\n')
         paragraphs.splice(2, 0, ...answers.map((a) => a.replace(/^[^:]+: /, 'From my answers: ')))
-        res.writeHead(200, { 'content-type': 'application/json' })
-        return res.end(messageJson(paragraphs.join('\n\n'), body.model))
+        return reply(paragraphs.join('\n\n'))
       }
       if (prompt.startsWith('SKILL CLAIM CHECK')) {
         // Approve every pair: the tests assert which skills survive grounding (https://github.com/TheLinc/cover-me/commit/0e9a09cd).
