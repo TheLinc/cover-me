@@ -16,7 +16,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ParsedResume, TailoredResume } from '../src/types'
-import { parseCheck, SIGN_OFFS, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
+import { parseCheck, reviseLetter, SIGN_OFFS, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
 import { buildPrompt as buildTailorPrompt, assembleTailored, bulletBudget } from '../src/lib/ai/resume-tailor'
 import { buildParsePrompt, parseParsedJson } from '../src/lib/ai/resume-parse'
 import { lintLetter } from '../src/lib/ai/letter-lint'
@@ -25,6 +25,7 @@ import { HAIKU_PARSE_FIELDS } from '../src/lib/ai/claude'
 import { CASES, type EvalCase } from './fixtures'
 import { buildApplicantPrompt, buildLetterClaimPrompt, compareHeadToHead, letterHash, buildManagerPrompt, loadPlainClaude, oursScore, parseHeadToHead, parseLetterClaims, summarizeLetters, type LetterJudging, type LetterSummary } from './letter-judges'
 import { ANSWER_CASES } from './answer-cases'
+import { buildWhyJudgePrompt, KEPT_MIN, keptShare, parseWhyJudge, REVISION_CASES } from './revisions'
 import { checkAnswer, checkFixture, checkLetter, checkParse, checkTailored, type CheckResult } from './checks'
 import { buildResumeJudgePrompt, DIMENSIONS, FAIL_AT, parseJudgment, type Dimension, type ResumeJudgment } from './judge'
 import { buildClaimCheckPrompt, parseClaimVerdicts, type LineRepair } from '../src/lib/ai/resume-grounding'
@@ -411,6 +412,37 @@ async function liveLetters() {
   }
 }
 
+// Not limited to --quick's cases, so every letters run checks a why-line, an
+// "I'm getting it" and a "Mention it" answer (#454).
+async function liveRevisions() {
+  section(`Letter updates with answers (model: ${MODEL})`)
+  const jobs = REVISION_CASES.filter((r) => !ONLY_CASE || r.caseId === ONLY_CASE)
+  const send = async (blocks: TextBlock[], step: LetterStep) =>
+    call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, label: `letter ${step}` })
+  const results = await pool(jobs, CONCURRENCY, async (r) => {
+    const c = CASES.find((x) => x.id === r.caseId)!
+    const result: CheckResult = { failures: [], warnings: [] }
+    try {
+      const before = await writeLetter({ job: c.job, resumeText: c.resumeText, signOff: SIGN_OFFS[0] }, send)
+      const why = r.answers.find((a) => a.startsWith('Why this job: '))
+      const supplemental = r.answers.join('\n')
+      const after = await reviseLetter({ job: c.job, resumeText: c.resumeText, supplemental }, before, r.answers, send)
+      result.failures.push(...r.check(after))
+      const kept = keptShare(before, after)
+      if (kept < KEPT_MIN) result.failures.push(`kept ${Math.round(kept * 100)}% of the letter's sentences word for word, under ${KEPT_MIN * 100}%`)
+      if (why) {
+        const added = parseWhyJudge(await call([{ role: 'user', content: buildWhyJudgePrompt(after, why.replace('Why this job: ', '')) }], { model: JUDGE_MODEL, maxTokens: 2000, think: true, label: 'why judge' }))
+        result.failures.push(...added.map((a) => `adds a reason beyond the why-line: "${a}"`))
+      }
+      result.warnings.push(`updated letter:\n${after}`)
+    } catch (e) {
+      result.failures.push(`model call failed: ${e instanceof Error ? e.message : e}`)
+    }
+    return { r, result }
+  })
+  for (const { r, result } of results) record(`${r.id} (${r.caseId})`, result)
+}
+
 // Without the resume, the judge marked down honest answers for missing details (#232).
 async function judgeAnswer(question: string, answer: string, resumeText: string, change?: string): Promise<{ score: number; flags: string[] }> {
   const raw = await call(
@@ -779,6 +811,7 @@ async function main() {
     console.log(`\nBackend: claude -p — ${claudeIsolation()}`)
     reportLines.push(`Backend: claude -p — ${claudeIsolation()}`, '')
     if (RUN_LETTERS) letters = await liveLetters()
+    if (RUN_LETTERS) await liveRevisions()
     if (RUN_ANSWERS) answers = await liveAnswers()
     if (RUN_TAILOR) {
       const checker = await claimChecker()
