@@ -92,7 +92,7 @@ const faqJsonLd = {
       name: "Is Simplify's AI resume tailoring free?",
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "No. Simplify's AI resume tailoring needs Simplify+, its paid plan, from $19.99 a week, as its help center listed on December 7, 2026. Its autofill, resume builder and job tracker are free. Because the tailoring is paid only, Simplify wasn't part of this test.",
+        text: "No. Simplify's AI resume tailoring needs Simplify+, its paid plan, at $19.99 a week, $39.99 a month or $89.99 every 3 months, as its help center listed on December 7, 2026. Its autofill, resume builder and job tracker are free. Because the tailoring is paid only, Simplify wasn't part of this test.",
       },
     },
   ],
@@ -334,7 +334,7 @@ export default function Page() {
                 caption="Tailored resumes, scored on November 26, 2026, and on December 7 for Jobright and Huntr, by a scorer that didn't know which tool wrote them. Teal's rows are the original resume plus the summary Teal's AI wrote, on the free plan, and I could test one resume on Rezi and Jobright and two on Huntr, as their sections explain. Unfinished placeholder text isn't counted as a claim: Claude left some in a bullet, one reason that resume isn't sendable, and Jobscan left 6 blank fields, such as an empty GPA line. Each Jobscan resume has a false claim without them. One Teal line and Huntr's two graduation dates aren't counted, as their sections explain. Simplify's AI tailoring is paid only."
               />
               <h3>Cover Me</h3>
-              <p>Cover Me, which I build, is a Chrome extension that tailors your resume and writes a cover letter for the job posting you&rsquo;re on. Its free plan gives {L.free_starter} to start, then {L.free_weekly} a week, and Pro is $15 a month.</p>
+              <p>Cover Me, which I build, is a Chrome extension that tailors your resume and writes a cover letter for the job posting you&rsquo;re on. Its free plan gives {L.free_starter} free generations to start, then {L.free_weekly} a week, letters and tailored resumes counted together, and Pro is $15 a month.</p>
               <p>
                 All three resumes kept the facts of every bullet and added none of the missing requirements. Under &ldquo;Missing&rdquo;, each result lists what the posting wants and the resume lacks: Redux, Kubernetes and CI/CD for the developer, ACLS, critical care, CCRN and Cerner for the nurse, and Meta Ads, ROAS and attribution for the marketer. The cost is a modest match score, the number that estimates how well a resume fits the posting: it went from 60 to 63, 54 to 54, and 48 to 60. It won&rsquo;t raise the number with skills you don&rsquo;t have. <Link href="/guides/what-is-an-ats-score">What an ATS score measures</Link> explains why a lower true score beats a higher false one.
               </p>
@@ -342,7 +342,7 @@ export default function Page() {
                 Three small flaws: the nurse&rsquo;s list named ACLS twice, the marketer&rsquo;s list said the posting wants 3+ years of growth work and the applicant has about 1, though the resume shows Google Ads campaigns in a role held since January 2023, and the marketer&rsquo;s summary ended on the odd phrase &ldquo;to a first growth hire&rdquo;.
               </p>
               <h3>Claude and ChatGPT</h3>
-              <p>Claude and ChatGPT are general AI chat assistants. Claude&rsquo;s free plan gives &ldquo;Limited usage every 5 hours and every week&rdquo; and Pro is $20 a month, while ChatGPT&rsquo;s free plan gives unlimited text chats &ldquo;subject to abuse guardrails&rdquo; and Go is CA$11 a month.</p>
+              <p>Claude and ChatGPT are general AI chat assistants. Claude&rsquo;s free plan gives &ldquo;Limited usage every 5 hours and every week&rdquo; and Pro is $20 a month. ChatGPT&rsquo;s free plan gives unlimited text chats &ldquo;subject to abuse guardrails&rdquo;, and Go is CA$11 (Canadian dollars) a month.</p>
               <p>
                 Neither chatbot claimed Redux, Kubernetes, ACLS, Meta Ads or the other skills and certifications the posting asked for in a resume. Both pointed out the gaps and told the applicant not to claim them. Their problems were smaller, and some still borrowed from the posting: ChatGPT added an &ldquo;Interdisciplinary collaboration&rdquo; skill to the nurse&rsquo;s resume, echoing the posting&rsquo;s &ldquo;interdisciplinary rounds&rdquo;. Claude left an instruction inside a bullet in the marketing resume: &ldquo;A/B test campaigns and content to improve engagement and conversion (add a specific test and result here if you have one)&rdquo;, and opened the email bullet with &ldquo;Built lifecycle email programs in HubSpot&rdquo;, when the only thing the resume says the marketer did in HubSpot, an email tool, is split email sends into groups. ChatGPT described a developer whose dashboards serve 60,000 monthly users as having &ldquo;experience building high-traffic interfaces&rdquo;, echoing the posting&rsquo;s &ldquo;high-traffic consumer products&rdquo;. Both give you the text in a chat, so you still copy it into a document and format it yourself.
               </p>
@@ -375,7 +375,7 @@ export default function Page() {
                 Jobright&rsquo;s one resume added nothing false. It wrote a summary from facts on the resume and reworded a few bullets. It shows the skills the posting wants and the resume lacks, here Redux, Kubernetes, Cypress, e-commerce and a web accessibility standard, as boxes you can tick to add, with none ticked to start. That leaves the choice with you, as Rezi does. It also limits how many people&rsquo;s resumes one account holds. My account already had my own resume and the developer&rsquo;s, and when I uploaded the nurse&rsquo;s, it said it had &ldquo;detected profiles for multiple different people&rdquo; and pointed to its Business plan. The <Link href="/guides/jobright-review">Jobright review</Link> covers what Turbo costs.
               </p>
               <h3>Simplify</h3>
-              <p>Simplify is a Chrome extension that fills in job applications, with a resume builder and a job tracker. Those are free, and its AI tailoring needs Simplify+, from $19.99 a week.</p>
+              <p>Simplify makes a Chrome extension that fills in job applications, plus a resume builder and a job tracker on its site. Those are free, and its AI tailoring needs Simplify+, at $19.99 a week or $39.99 a month.</p>
               <p>
                 Not tested, since its AI tailoring is paid only. Its help center gives the same advice as this guide: &ldquo;Do not accept invented accomplishments simply because they improve the wording or score.&rdquo; The <Link href="/guides/best-chrome-extensions-for-job-applications">guide to Chrome extensions for job applications</Link> covers what its free extension does.
               </p>
