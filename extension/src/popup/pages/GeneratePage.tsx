@@ -1189,6 +1189,8 @@ export default function GeneratePage({ onNavigate }: Props) {
                   </div>
                   <LetterQuestions
                     key={createdAt}
+                    letterKey={createdAt}
+                    hosted={appMode === 'hosted'}
                     item={canUpdate ? questionItem : undefined}
                     detail={canUpdate ? letterGaps.detail : undefined}
                     description={job?.description ?? ''}
@@ -1295,7 +1297,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                           <p className="ats-strong">Strong match: no significant gaps.</p>
                         )}
                       </div>
-                      <GapChips gaps={tailoredResume.atsGaps ?? []} requirements={tailoredResume.atsRequirements} rows={2} answers={{ context: initialContext, description: tailoredJob?.description ?? '', onAnswer: (item, line, retailor) => void answerChip(item, line, retailor) }} />
+                      <GapChips gaps={tailoredResume.atsGaps ?? []} requirements={tailoredResume.atsRequirements} rows={2} answers={{ context: initialContext, description: tailoredJob?.description ?? '', hosted: appMode === 'hosted', onAnswer: (item, line, retailor) => void answerChip(item, line, retailor) }} />
                     </div>
                   )}
                   {reviewAt === 'resume' && reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}

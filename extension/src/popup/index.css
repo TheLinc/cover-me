@@ -604,6 +604,7 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .letter-gap-notice .upload-link { margin: 0; align-self: flex-start; }
 
 .letter-questions {
+  position: relative;
   display: flex; flex-direction: column; gap: 10px;
   padding: 12px 14px 10px;
   border-radius: var(--r);
@@ -623,15 +624,17 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
   background: var(--elevated); color: var(--text); border: 1px solid var(--border);
   transition: background 0.14s, border-color 0.14s;
 }
-.answer-button:hover { border-color: var(--accent); background: rgba(99, 102, 241, 0.22); }
-.answer-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.answer-button:hover { border-color: var(--accent); background: var(--accent-dim); }
 .answer-row { display: flex; gap: 6px; align-items: center; }
 .answer-row .form-input { flex: 1; min-width: 0; font-size: 12.5px; padding: 8px 10px; }
 .answer-row .btn { width: auto; flex-shrink: 0; padding: 8px 14px; }
 .lq-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lq-foot .btn { width: auto; }
 .lq-hint { margin: 0; font-size: 11px; color: var(--text-3); }
-.lq-skip { background: none; border: none; padding: 4px 0; font-family: inherit; font-size: 12px; font-weight: 500; color: var(--accent-h); cursor: pointer; }
+.lq-skip { background: none; border: none; padding: 8px 6px; margin: -8px -6px; font-family: inherit; font-size: 12px; font-weight: 500; color: var(--accent-h); cursor: pointer; }
 .lq-skip:hover { color: var(--text); }
+/* Kept mounted so screen readers announce its text when it changes (#454). */
+.lq-status:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
 .lq-status { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--text); }
 .lq-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: lq-pulse 1s ease-in-out infinite alternate; }
 @keyframes lq-pulse { from { opacity: 0.35; } to { opacity: 1; } }

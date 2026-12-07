@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { mentions } from '../../lib/ai/resume-grounding'
 import { unanswered } from '../../lib/gap-answers'
 import { ChevronIcon } from './icons'
-import { AnswerButtons, choiceLine } from './LetterQuestions'
+import { AnswerButtons, choiceLine, itemQuestion } from './LetterQuestions'
 
 const MAX_ROWS = 3
 
@@ -23,6 +23,7 @@ export function splitGaps(gaps: string[], saved: string[] = []): { requirements:
 export interface ChipAnswers {
   context: string
   description: string
+  hosted: boolean
   onAnswer: (item: string, line: string, retailor: boolean) => void
 }
 
@@ -73,7 +74,7 @@ export default function GapChips({ gaps: shownGaps, requirements: saved, rows = 
   const pick = (item: string) => {
     setPicked((p) => (p === item ? null : item))
   }
-  const chip = (item: string, className: string) => (answers ? (
+  const chip = (item: string, className: string) => (answers && itemQuestion(item, answers.description).askable ? (
     <button type="button" className={`chip ${className} chip-button`} aria-expanded={picked === item} onClick={() => pick(item)}>{item}</button>
   ) : item)
   const open = picked && all.includes(picked) ? picked : null
@@ -111,7 +112,7 @@ export default function GapChips({ gaps: shownGaps, requirements: saved, rows = 
       </>}
       {answers && open && (
         <div className="gap-answer">
-          <p className="question-text">Do you have <strong>{open}</strong>?</p>
+          <p className="question-text">{itemQuestion(open, answers.description).question}</p>
           <AnswerButtons
             key={open}
             item={open}
@@ -124,7 +125,7 @@ export default function GapChips({ gaps: shownGaps, requirements: saved, rows = 
               setPicked(null)
             }}
           />
-          <p className="lq-hint">&quot;Yes, add it&quot; tailors your resume again with it. Other answers just save.</p>
+          <p className="lq-hint">&quot;Yes, add it&quot; tailors your resume again with it{answers.hosted ? ', which counts as a generation' : ''}. Other answers just save.</p>
         </div>
       )}
     </div>

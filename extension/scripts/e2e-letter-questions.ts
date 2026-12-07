@@ -62,7 +62,6 @@ async function generationsToday(userId: string): Promise<number> {
 const stored = <T>(popup: Page, key: string) => popup.evaluate(async (k) => (await chrome.storage.local.get(k))[k], key) as Promise<T>
 const letterText = (popup: Page) => popup.locator('.letter-text').innerText()
 
-// An open popup saved its screen again after the reset, so it leaves the page first (#454).
 // Screen changes cross-fade; a looping animation (the updating dot) never ends, so it doesn't count (#454).
 const settled = (popup: Page) => popup.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity))
 const shot = async (popup: Page, name: string) => {
@@ -70,6 +69,7 @@ const shot = async (popup: Page, name: string) => {
   await popup.screenshot({ path: join(out, name) })
 }
 
+// An open popup saved its screen again after the reset, so it leaves the page first (#454).
 async function newLetter(popup: Page, job: typeof ACLS_JOB, clear: string[] = []) {
   await popup.goto('about:blank')
   await x.ctx.serviceWorkers()[0].evaluate((keys) => chrome.storage.local.remove(['coverJob', 'tailorJob', 'generatePage', ...keys]), clear)
@@ -107,7 +107,7 @@ try {
   check(await card.getByText('1 of 3').isVisible().catch(() => false), 'it asks one question at a time, 1 of 3')
   const acls = popup.getByRole('group', { name: 'Do you have ACLS?' })
   check(await card.getByText('The posting requires ACLS. Do you have it?').isVisible().catch(() => false), 'the first question asks about ACLS, which the posting requires and the resume lacks')
-  check(!(await acls.getByRole('button', { name: 'Learning it' }).isVisible().catch(() => false)), 'a certification offers no "Learning it"')
+  check(!(await acls.getByRole('button', { name: 'Want to learn it' }).isVisible().catch(() => false)), 'a certification offers no "Want to learn it"')
   await card.scrollIntoViewIfNeeded()
   await shot(popup, '1-letter.png')
 
@@ -156,9 +156,9 @@ try {
   console.log('-- The next letter for a posting that requires ACLS')
   await newLetter(popup, SECOND_JOB)
   check(!(await popup.getByRole('group', { name: 'Do you have ACLS?' }).isVisible().catch(() => false)), 'ACLS is not asked about again')
-  const meditech = popup.getByRole('group', { name: 'Do you have Meditech?' })
+  const meditech = popup.getByRole('group', { name: 'Have you worked with Meditech?' })
   check(await meditech.isVisible(), 'the next missing item, Meditech, is asked instead')
-  check(await meditech.getByRole('button', { name: 'Learning it' }).isVisible(), 'a skill offers "Learning it"')
+  check(await meditech.getByRole('button', { name: 'Want to learn it' }).isVisible(), 'a skill asks "Have you worked with Meditech?" and offers "Want to learn it"')
   await meditech.scrollIntoViewIfNeeded()
   await shot(popup, '4-next-letter.png')
 
@@ -175,7 +175,7 @@ try {
     atsScore: 70,
     atsGaps: ['ACLS', 'PMP', 'Telemetry'],
     atsRequirements: ['ACLS', 'PMP'],
-  })
+  }, { description: 'Requirements:\n- ACLS and PMP certification\n- Telemetry experience' })
   check(!(await popup.getByRole('button', { name: 'ACLS', exact: true }).isVisible().catch(() => false)), 'ACLS, answered under the letter, is not among the chips')
   await popup.getByRole('button', { name: 'PMP', exact: true }).click()
   const pmp = popup.getByRole('group', { name: 'Do you have PMP?' })

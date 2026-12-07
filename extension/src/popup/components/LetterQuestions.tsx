@@ -1,18 +1,8 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { ANSWER_LABELS, type Detail } from '../../lib/ai/letter'
 import { answerChoices, answerLine, unanswered, type GapAnswer } from '../../lib/gap-answers'
 
-const CHOICE_TEXT: Record<GapAnswer, string> = {
-  have: 'Yes',
-  getting: 'Working on it',
-  new: 'Learning it',
-  leave: 'No',
-}
-
 export const openItem = (gaps: string[], context: string): string | undefined => unanswered(gaps, context)[0]
-
-// The why-line alone is no reason to show the card (#454).
-export const questionCount = (item: string | undefined, detail: Detail | undefined) => (item || detail ? Number(!!item) + Number(!!detail) + 1 : 0)
 
 export const detailLine = (detail: Detail, answer: string) => (answer.trim() ? `${detail.role || 'Result'}: ${answer.trim()}` : '')
 
@@ -22,12 +12,22 @@ export interface GapChoice { answer: GapAnswer; note: string }
 
 export const choiceLine = (item: string, choice: GapChoice | null) => (choice ? answerLine(item, choice.answer, choice.answer === 'getting' ? choice.note : '') : '')
 
-// One tap answers; only "Working on it" asks for more, and that is optional (#454).
-export function AnswerButtons({ item, description, haveLabel = CHOICE_TEXT.have, next, onPick }: {
+// A credential is held; a skill or tool is something you've worked with (#454).
+export function itemQuestion(item: string, description: string): { askable: boolean; credential: boolean; question: string } {
+  const choices = answerChoices(item, description)
+  const credential = !choices.includes('new')
+  return { askable: choices.length > 1, credential, question: credential ? `Do you have ${item}?` : `Have you worked with ${item}?` }
+}
+
+const choiceText = (a: GapAnswer, credential: boolean): string =>
+  ({ have: 'Yes', getting: credential ? 'Working on it' : 'Learning it now', new: 'Want to learn it', leave: 'No' })[a]
+
+export function AnswerButtons({ item, description, haveLabel = 'Yes', next, onPick }: {
   item: string; description: string; haveLabel?: string; next: string; onPick: (choice: GapChoice) => void
 }) {
   const [getting, setGetting] = useState(false)
   const [note, setNote] = useState('')
+  const { credential, question } = itemQuestion(item, description)
   if (getting) {
     return (
       <form className="answer-row" onSubmit={(e) => { e.preventDefault(); onPick({ answer: 'getting', note }) }}>
@@ -45,10 +45,10 @@ export function AnswerButtons({ item, description, haveLabel = CHOICE_TEXT.have,
     )
   }
   return (
-    <div className="answer-buttons" role="group" aria-label={`Do you have ${item}?`}>
+    <div className="answer-buttons" role="group" aria-label={question}>
       {answerChoices(item, description).map((a) => (
         <button key={a} type="button" className="answer-button" onClick={() => (a === 'getting' ? setGetting(true) : onPick({ answer: a, note: '' }))}>
-          {a === 'have' ? haveLabel : CHOICE_TEXT[a]}
+          {a === 'have' ? haveLabel : choiceText(a, credential)}
         </button>
       ))}
     </div>
@@ -57,91 +57,104 @@ export function AnswerButtons({ item, description, haveLabel = CHOICE_TEXT.have,
 
 type Step = 'gap' | 'detail' | 'why'
 type Answers = { gapLine: string; leave: boolean; detailLine: string; whyLine: string }
-const NONE: Answers = { gapLine: '', leave: false, detailLine: '', whyLine: '' }
+type Phase = 'asking' | 'updating' | 'updated' | 'saved' | 'failed' | 'skipped'
+interface Card { gapItem?: string; passed: Step[]; answers: Answers; phase: Phase; error: string }
 
-export default function LetterQuestions({ item, description, detail, onUpdate, fallback }: {
+// The letter tab unmounts while the resume tab shows, so each letter's card lives here
+// for the popup's life: a switch back mustn't lose an answer or ask again (#454).
+const cards = new Map<string, Card>()
+
+export default function LetterQuestions({ letterKey, item, description, detail, hosted, onUpdate, fallback }: {
+  letterKey: string
   item?: string
   description: string
   detail?: Detail
+  hosted: boolean
   onUpdate: (a: Answers & { item?: string }) => Promise<string | null>
   fallback: ReactNode
 }) {
-  // One missing item per letter; the next waits for a later letter (#454).
-  const [gapItem] = useState(item)
-  const [passed, setPassed] = useState<Step[]>([])
-  const [answers, setAnswers] = useState<Answers>(NONE)
+  const inputId = useId()
+  const [card, setCardState] = useState<Card>(() => {
+    // One missing item per letter; the next waits for a later letter (#454).
+    const first = cards.get(letterKey) ?? { gapItem: item && itemQuestion(item, description).askable ? item : undefined, passed: [], answers: { gapLine: '', leave: false, detailLine: '', whyLine: '' }, phase: 'asking', error: '' }
+    cards.set(letterKey, first)
+    return first
+  })
   const [text, setText] = useState('')
-  const [phase, setPhase] = useState<'asking' | 'updating' | 'updated' | 'saved' | 'failed' | 'skipped'>('asking')
-  const [error, setError] = useState('')
+  // Reads the stored card, so an update that ends after a tab switch still lands (#454).
+  const setCard = (patch: Partial<Card>) => {
+    const next = { ...cards.get(letterKey)!, ...patch }
+    cards.set(letterKey, next)
+    setCardState(next)
+  }
+  const { gapItem, passed, answers, phase, error } = card
 
   const steps: Step[] = [...(gapItem && item === gapItem ? ['gap' as const] : []), ...(detail ? ['detail' as const] : []), 'why']
+  // The why-line alone is no reason to show the card (#454).
   if (phase === 'skipped' || (phase === 'asking' && !passed.length && steps.length === 1)) return <>{fallback}</>
 
   async function finish(all: Answers) {
-    if (!all.gapLine && !all.detailLine && !all.whyLine) return setPhase('skipped')
-    setPhase('updating')
-    setError('')
+    if (!all.gapLine && !all.detailLine && !all.whyLine) return setCard({ phase: 'skipped' })
+    setCard({ phase: 'updating', error: '' })
     const failed = await onUpdate({ ...all, item: gapItem })
-    if (failed) {
-      setError(failed)
-      setPhase('failed')
-    } else setPhase(all.detailLine || all.whyLine || (all.gapLine && !all.leave) ? 'updated' : 'saved')
+    if (failed) setCard({ phase: 'failed', error: failed })
+    else setCard({ phase: all.detailLine || all.whyLine || (all.gapLine && !all.leave) ? 'updated' : 'saved' })
   }
 
   function advance(step: Step, patch: Partial<Answers> = {}) {
     const all = { ...answers, ...patch }
     const done = [...passed, step]
-    setAnswers(all)
-    setPassed(done)
+    setCard({ answers: all, passed: done })
     setText('')
     if (steps.every((s) => done.includes(s))) void finish(all)
   }
 
-  const current = steps.find((s) => !passed.includes(s))
+  const current = phase === 'asking' ? steps.find((s) => !passed.includes(s)) : undefined
   const last = steps.filter((s) => !passed.includes(s)).length === 1
-  const position = `${steps.indexOf(current ?? 'why') + 1} of ${steps.length}`
+  const status = { asking: '', skipped: '', failed: '', updating: 'Updating your letter…', updated: 'Done. Your letter now uses your answers.', saved: `Saved. You won't be asked about ${gapItem} again.` }[phase]
+  const hint = current === 'why' ? 'Used for this letter only.' : 'Saved for your next letters too.'
 
   return (
     <section className="letter-questions" aria-label="Make this letter stronger">
       <div className="lq-head">
         <span className="lq-title">Make this letter stronger</span>
-        {phase === 'asking' && <span className="lq-step">{position}</span>}
+        {current && <span className="lq-step">{steps.indexOf(current) + 1} of {steps.length}</span>}
       </div>
 
-      {phase === 'updating' && <p className="lq-status" role="status"><span className="lq-dot" aria-hidden="true" />Updating your letter…</p>}
-      {phase === 'updated' && <p className="lq-status" role="status">Done. Your letter now uses your answers.</p>}
-      {phase === 'saved' && <p className="lq-status" role="status">Saved. You won&apos;t be asked about {gapItem} again.</p>}
+      <p className="lq-status" role="status">{phase === 'updating' && <span className="lq-dot" aria-hidden="true" />}{status}</p>
       {phase === 'failed' && (
         <>
           <p className="question-error" role="alert">{error}</p>
           <div className="lq-foot">
             <button type="button" className="btn btn-primary btn-sm" onClick={() => void finish(answers)}>Try again</button>
-            <button type="button" className="lq-skip" onClick={() => setPhase('skipped')}>Not now</button>
+            <button type="button" className="lq-skip" onClick={() => setCard({ phase: 'skipped' })}>Not now</button>
           </div>
         </>
       )}
 
-      {phase === 'asking' && current === 'gap' && gapItem && (
+      {current === 'gap' && gapItem && (
         <>
-          <p className="question-text">The posting requires <strong>{gapItem}</strong>. Do you have it?</p>
+          <p className="question-text">The posting requires <strong>{gapItem}</strong>. {itemQuestion(gapItem, description).credential ? 'Do you have it?' : 'Have you worked with it?'}</p>
           <AnswerButtons
             item={gapItem}
             description={description}
-            next={last ? 'Done' : 'Next'}
+            next="Next"
             onPick={(c) => advance('gap', { gapLine: choiceLine(gapItem, c), leave: c.answer === 'leave' })}
           />
         </>
       )}
-      {phase === 'asking' && current !== 'gap' && current && (
+      {current && current !== 'gap' && (
         <form className="lq-text" onSubmit={(e) => {
           e.preventDefault()
           advance(current, current === 'detail' && detail ? { detailLine: detailLine(detail, text) } : { whyLine: whyLine(text) })
         }}>
-          <label className="question-text" htmlFor="lq-input">{current === 'detail' ? detail?.question : 'Why do you want this job?'}</label>
+          <label className="question-text" htmlFor={inputId}>{current === 'detail' ? detail?.question : 'Why do you want this job?'}</label>
           <div className="answer-row">
             <input
-              id="lq-input"
+              key={current}
+              id={inputId}
               className="form-input"
+              autoFocus={passed.length > 0}
               placeholder={current === 'detail' ? 'One line. A number helps.' : 'One line, in your words'}
               maxLength={current === 'detail' ? 300 : 200}
               value={text}
@@ -151,9 +164,9 @@ export default function LetterQuestions({ item, description, detail, onUpdate, f
           </div>
         </form>
       )}
-      {phase === 'asking' && current && (
+      {current && (
         <div className="lq-foot">
-          <span className="lq-hint">Free. Your answers are saved for next time.</span>
+          <span className="lq-hint">{hosted ? `Free. ${hint}` : hint}</span>
           <button type="button" className="lq-skip" onClick={() => advance(current)}>Skip</button>
         </div>
       )}

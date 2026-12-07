@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { detailLine, openItem, questionCount, whyLine } from './LetterQuestions'
+import { detailLine, itemQuestion, openItem, whyLine } from './LetterQuestions'
 
 describe('openItem', () => {
   test('asks about the top missing item the user has not answered', () => {
@@ -10,14 +10,14 @@ describe('openItem', () => {
   })
 })
 
-describe('questionCount', () => {
-  test('counts the missing item, the detail question and the why-line', () => {
-    expect(questionCount('ACLS', { question: 'What was the result?', role: 'Nurse, Mercy' })).toBe(3)
-    expect(questionCount('ACLS', undefined)).toBe(2)
+describe('itemQuestion', () => {
+  test('asks whether the user holds a credential, and whether they have worked with a skill', () => {
+    expect(itemQuestion('ACLS', 'Current BLS and ACLS certification required').question).toBe('Do you have ACLS?')
+    expect(itemQuestion('Meditech', 'Experience with Meditech charting').question).toBe('Have you worked with Meditech?')
   })
 
-  test('is zero when there is nothing to ask, so no panel shows for the why-line alone', () => {
-    expect(questionCount(undefined, undefined)).toBe(0)
+  test('asks nothing about a count of years, which only "No" could answer', () => {
+    expect(itemQuestion('5+ years managing a team', '5+ years managing a team').askable).toBe(false)
   })
 })
 
