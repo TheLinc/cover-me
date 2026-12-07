@@ -141,8 +141,7 @@ export type FrameScrapeResponse = ScrapeResponse & { snapshot: PageSnapshot | nu
 
 // Service-worker-owned job records persisted to chrome.storage.local so an
 // in-flight or completed generation survives the popup being closed. The popup
-// derives its loading/done/error view from these; "cancel" just stops watching
-// (the worker keeps running and the generation still counts) (https://github.com/TheLinc/cover-me/commit/9f4ea308d03f2c9ca2a38a38b6e1aeb9b0305051).
+// derives its loading/done/error view from these (https://github.com/TheLinc/cover-me/commit/9f4ea308d03f2c9ca2a38a38b6e1aeb9b0305051).
 export interface CoverJob {
   id: string
   status: 'loading' | 'done' | 'error'

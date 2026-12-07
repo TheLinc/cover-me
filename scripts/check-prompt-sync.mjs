@@ -28,36 +28,12 @@ function firstDiff(a, b) {
   return '  (contents differ but no line-level diff found)'
 }
 
-const EXT_LETTER = 'extension/src/lib/ai/index.ts'
-const BE_LETTER = 'backend/supabase/functions/generate/index.ts'
 const EXT_TAILOR = 'extension/src/lib/ai/resume-tailor.ts'
 const BE_TAILOR = 'backend/supabase/functions/tailor/index.ts'
 const EXT_LINT = 'extension/src/lib/ai/letter-lint.ts'
 const BE_LINT = 'backend/supabase/functions/_shared/letter-lint.ts'
 
 const checks = [
-  // Both copies use the same interpolations, so the whole template compares: https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5
-  {
-    name: 'letter prompt template',
-    a: EXT_LETTER,
-    b: BE_LETTER,
-    start: 'You are an expert cover letter writer',
-    end: 'at most two remain.',
-  },
-  {
-    name: 'letter whyCompany paragraph',
-    a: EXT_LETTER,
-    b: BE_LETTER,
-    start: 'Paragraph 3 — Company Fit',
-    end: 'grounded in their experience.',
-  },
-  {
-    name: 'letter supplemental-context block',
-    a: EXT_LETTER,
-    b: BE_LETTER,
-    start: 'SUPPLEMENTAL CANDIDATE CONTEXT (verified by the candidate — real experience, a referral',
-    end: 'a claim it does not actually support.',
-  },
   // By section, so types and imports can differ: https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016
   {
     name: 'tailor: delta output contract',
@@ -189,6 +165,7 @@ for (const c of checks) {
 for (const [name, extPath, bePath] of [
   ['letter-lint', EXT_LINT, BE_LINT],
   ['letter-gaps', 'extension/src/lib/ai/letter-gaps.ts', 'backend/supabase/functions/_shared/letter-gaps.ts'],
+  ['letter pipeline', 'extension/src/lib/ai/letter.ts', 'backend/supabase/functions/_shared/letter.ts'],
   ['resume-grounding', 'extension/src/lib/ai/resume-grounding.ts', 'backend/supabase/functions/_shared/resume-grounding.ts'],
   ['ats-score', 'extension/src/lib/ai/ats-score.ts', 'backend/supabase/functions/_shared/ats-score.ts'],
   ['keyword rules', 'extension/src/lib/ai/keyword-rules.ts', 'backend/supabase/functions/_shared/keyword-rules.ts'],

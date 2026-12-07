@@ -7,7 +7,15 @@ vi.mock('@/lib/supabase', () => ({
   }),
 }))
 
-const { deleteAccount } = await import('./account')
+const { deleteAccount, signOutWebsite } = await import('./account')
+
+describe('signOutWebsite', () => {
+  it("signs out only this browser, so the extension's session survives", async () => {
+    await signOutWebsite()
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' })
+    signOut.mockClear()
+  })
+})
 
 describe('deleteAccount', () => {
   afterEach(() => {
