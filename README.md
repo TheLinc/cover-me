@@ -255,7 +255,7 @@ From `extension/`:
 ```bash
 pnpm eval                                   # free: prompt invariants, lint self-tests, fixture integrity
 pnpm eval --live --tailor --judge           # resumes only: parse, tailor, integrity checks, and an industry-fit judge
-pnpm eval --live --letters --judge          # cover letters only: generate, lint and retry, then judge against plain Claude
+pnpm eval --live --letters --judge          # cover letters only: write, check and fix, then judge against plain Claude
 pnpm eval --live --tailor --judge --industry Trades --runs 2
 ```
 
@@ -307,7 +307,7 @@ cover-me/
 └── backend/                 # Supabase Edge Functions + DB migrations
     └── supabase/
         ├── functions/
-        │   ├── generate/     # Cover letter: JWT auth → rate limit → resume fetch → Claude (Sonnet)
+        │   ├── generate/     # Cover letter: JWT auth → rate limit → resume fetch → write, check, fix (Sonnet, _shared/letter.ts)
         │   ├── tailor/       # Resume tailoring: same flow → Claude (Sonnet) → tailored resume + ATS score
         │   ├── resume/       # GET / POST / DELETE encrypted resume
         │   ├── letters/      # GET / POST / DELETE cover letter history (Pro)

@@ -24,7 +24,7 @@ export const FIXTURE_CASES = [
   { board: 'bamboohr', title: 'Senior Business Analyst', company: 'Picton Mahoney Asset Management', ends: 'All decisions are made by our hiring team.' },
   // No dedicated scraper: the generic one reads Loxo's JSON-LD (#192)
   { board: 'loxo', title: 'Business Development Representative', company: 'Loxo', ends: 'Visit Loxo.co to learn more.' },
-  // Signed-out /jobs/view/ page: read from its JSON-LD (#2)
+  // Signed-out /jobs/view/ page (#432)
   { board: 'linkedin', title: 'RN - SAU', company: 'INTEGRIS Health', ends: 'including protected veteran or disability status.' },
   // Signed-in /jobs/view/ page for a posting already applied to, cut down to the
   // posting by hand (no nav, people or job lists), with the company and text made
@@ -64,3 +64,4 @@ export const FIXTURE_CASES = [
 ]
 
 export const fixtureUrl = (html: string) => html.match(/^<!-- (\S+)/)![1]
+export const withoutJsonLd = (html: string) => html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')

@@ -360,8 +360,9 @@ export function withChosenOrder<T extends ParsedResume>(parsed: T, order: unknow
 
 export class ParseReplyError extends Error {}
 
-export async function parseResumeStructure(resumeText: string, apiKey: string): Promise<ParsedResume> {
+export async function parseResumeStructure(resumeText: string, apiKey: string, signal?: AbortSignal): Promise<ParsedResume> {
   const res = await fetch(ANTHROPIC_MESSAGES_URL, {
+    signal,
     method: 'POST',
     headers: {
       'x-api-key': apiKey,

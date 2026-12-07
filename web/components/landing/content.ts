@@ -39,13 +39,3 @@ export const FAQ_ITEMS = [
     a: "No. With your own API key, install the extension, add your resume and key, and start generating. You only need an account for the hosted free plan or Pro.",
   },
 ];
-
-export const faqJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: FAQ_ITEMS.map(({ q, a }) => ({
-    "@type": "Question",
-    name: q,
-    acceptedAnswer: { "@type": "Answer", text: a },
-  })),
-};

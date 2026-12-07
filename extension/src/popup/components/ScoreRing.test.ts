@@ -1,22 +1,40 @@
-import { describe, expect, it } from 'vitest'
-import { gainLine, scoreRose } from './ScoreRing'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import ScoreRing, { scoreRose } from './ScoreRing'
 
-describe('gainLine', () => {
-  it('names the original score when tailoring raised it by 5 or more, however high it ends', () => {
-    expect(gainLine(84, 52)).toBe('Up from 52 before tailoring.')
-    expect(gainLine(57, 52)).toBe('Up from 52 before tailoring.')
-    expect(gainLine(88, 80)).toBe('Up from 80 before tailoring.')
+const ring = (score: number, from?: number) => renderToStaticMarkup(createElement(ScoreRing, { score, from, grow: false }))
+
+describe('ScoreRing gain pill', () => {
+  it('shows the gain on the ring when tailoring raised the score by 5 or more', () => {
+    expect(ring(78, 68)).toContain('title="Up from 68 before tailoring">+10</span>')
+    expect(ring(57, 52)).toContain('>+5</span>')
   })
 
-  it('says nothing when the score rose by less than 5', () => {
-    expect(gainLine(86, 86)).toBeNull()
-    expect(gainLine(84, 81)).toBeNull()
-    expect(gainLine(56, 52)).toBeNull()
+  it('shows no pill when the score rose by less than 5', () => {
+    expect(ring(72, 68)).not.toContain('score-gain')
+    expect(ring(86, 86)).not.toContain('score-gain')
   })
 
-  it('says nothing without a before score, as from an older backend', () => {
-    expect(gainLine(70, undefined)).toBeNull()
-    expect(gainLine(undefined, 50)).toBeNull()
+  it('shows no pill without a before score, as from an older backend or in the editor', () => {
+    expect(ring(78)).not.toContain('score-gain')
+  })
+})
+
+describe('ScoreRing gain pill entrance', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const growing = (reduceMotion: boolean) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: reduceMotion }))
+    return renderToStaticMarkup(createElement(ScoreRing, { score: 78, from: 68 }))
+  }
+
+  it('pops in once the ring has counted up from the old score', () => {
+    expect(growing(false)).toContain('class="score-gain score-gain-pop" style="animation-delay:800ms"')
+  })
+
+  it('shows at once when the ring does not count up', () => {
+    expect(growing(true)).toContain('class="score-gain" aria-hidden')
+    expect(ring(78, 68)).toContain('class="score-gain" aria-hidden')
   })
 })
 

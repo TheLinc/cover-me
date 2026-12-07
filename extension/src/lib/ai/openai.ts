@@ -26,7 +26,7 @@ export const OPENAI_PARSE_FIELDS = { model: 'gpt-6-luna', reasoning_effort: 'low
 // first second while the model reasons. Chat Completions sends nothing until
 // reasoning ends (40-100 s on a full prompt), and Chrome stops the service
 // worker when a fetch waits 30 s for a response (#5).
-export async function callOpenAI(prompt: string | ChatMessage[], apiKey: string, onText?: (text: string) => void): Promise<string> {
+export async function callOpenAI(prompt: string | ChatMessage[], apiKey: string, onText?: (text: string) => void, signal?: AbortSignal): Promise<string> {
   const res = await fetchUntilQuiet(OPENAI_RESPONSES, {
     method: 'POST',
     headers: {
@@ -34,6 +34,7 @@ export async function callOpenAI(prompt: string | ChatMessage[], apiKey: string,
       authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({ ...OPENAI_FIELDS, stream: true, input: prompt }),
+    signal,
   }, 180_000)
 
   if (!res.ok) {
