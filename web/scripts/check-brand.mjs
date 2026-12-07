@@ -24,6 +24,11 @@ const RETIRED_PRICING = /(?<!Active Seeker, )\$8\b(?!\.\d)|\b5(?: [A-Za-z-]+){0,
 const UNLIMITED = /\bunlimited (?:cover letters|letters|generations|hosted)\b/i
 const BYOK_LINE = /API key|BYOK|own key|API cost/i
 
+// With a link saved, the right-click item sits in a Cover Me submenu as "Write an answer";
+// the landing mockup shows the no-links menu (#474, #475).
+const OLD_MENU_ITEM = /Cover Me:\s+write an answer/i
+const MENU_MOCKUP = join('components', 'landing', 'Features.tsx')
+
 const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(join(p, f))) : [p])
 const lineOf = (src, idx) => src.slice(0, idx).split('\n').length
 const block = (src, name) => [src.indexOf(`${name}:start`), src.indexOf(`${name}:end`)]
@@ -34,6 +39,8 @@ const files = (targets.length ? targets : ['app', 'components', 'lib'])
 
 for (const f of files) {
   const src = readFileSync(f, 'utf8')
+  const oldItem = f.endsWith(MENU_MOCKUP) ? null : src.match(OLD_MENU_ITEM)
+  if (oldItem) errors.push(`${f}:${lineOf(src, oldItem.index)} names "Cover Me: write an answer"; write Cover Me's "write an answer", which fits the menu with and without saved links`)
   const [extStart, extEnd] = block(src, 'extension-palette')
   let offset = 0
   src.split('\n').forEach((line, i) => {
@@ -56,7 +63,9 @@ for (const f of files) {
   }
 }
 
-if (RETIRED_PRICING.test(readFileSync('public/llms.txt', 'utf8'))) errors.push('public/llms.txt has a retired pricing claim')
+const llms = readFileSync('public/llms.txt', 'utf8')
+if (RETIRED_PRICING.test(llms)) errors.push('public/llms.txt has a retired pricing claim')
+if (OLD_MENU_ITEM.test(llms)) errors.push('public/llms.txt names "Cover Me: write an answer"; write Cover Me\'s "write an answer"')
 
 const css = readFileSync('app/globals.css', 'utf8')
 // Tailwind hoists @layer base above the plain :root, so a name declared in both
