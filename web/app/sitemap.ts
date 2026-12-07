@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { BOARDS } from '@/lib/boards'
 import { GUIDES } from '@/lib/guides'
-import { PRIVACY_EFFECTIVE, TERMS_EFFECTIVE } from '@/lib/legal'
+import { PRIVACY_EFFECTIVE } from '@/lib/legal'
 import { FETCHED, ROLES } from '@/lib/roles'
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
@@ -11,6 +11,7 @@ const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 const LAST_MODIFIED = {
   home: '2026-11-27',
   about: '2026-11-27',
+  terms: '2026-11-11',
   support: '2026-10-29',
   atsChecker: '2026-11-18',
   supportedSites: '2026-11-30',
@@ -74,7 +75,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${BASE}/terms`,
-      lastModified: TERMS_EFFECTIVE,
+      lastModified: LAST_MODIFIED.terms,
       changeFrequency: 'monthly',
       priority: 0.3,
     },

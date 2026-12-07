@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { ArrowRightIcon, ArrowUpRightIcon } from '@phosphor-icons/react/dist/ssr'
 import { SiteNav } from '@/components/site/SiteNav'
 import { SiteFooter } from '@/components/site/SiteFooter'
-import { longDate, PRIVACY_EFFECTIVE } from '@/lib/legal'
+import { PRIVACY_EFFECTIVE } from '@/lib/legal'
+import { longDate } from '@/lib/utils'
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 
