@@ -196,6 +196,7 @@ export const GUIDES: Guide[] = [
     title: 'Best Chrome extensions for job applications, sorted by what they do',
     description: 'Nine Chrome extensions for job applications: autofill, tracking, resume tailoring, cover letters and keyword checks. Free limits and prices, November 2026.',
     date: '2026-11-27',
+    updated: '2026-12-07',
     image: '/guides/best-chrome-extensions-for-job-applications.png',
     imageAlt:
       "Chrome extensions for job applications sorted by job, from each maker's site on November 27, 2026. Autofill: Simplify Copilot, free with no limit, and JobWizard, 30 a week free. Job tracking: Huntr, 100 jobs free, and Teal, unlimited free. Tailoring and cover letters: Cover Me, 10 to start then 5 a week free. Keyword check: Jobalytics, free.",

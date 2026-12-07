@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { ArrowRightIcon, ArrowUpRightIcon } from '@phosphor-icons/react/dist/ssr'
 import { SiteNav } from '@/components/site/SiteNav'
 import { SiteFooter } from '@/components/site/SiteFooter'
+import { PRIVACY_EFFECTIVE } from '@/lib/legal'
+import { longDate } from '@/lib/utils'
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 
@@ -23,7 +25,7 @@ export const metadata: Metadata = {
   },
 }
 
-const EFFECTIVE_DATE = 'December 1, 2026'
+const EFFECTIVE_DATE = longDate(PRIVACY_EFFECTIVE)
 const CONTACT_EMAIL  = 'support@cover-me.dev'
 
 
@@ -224,7 +226,7 @@ export default function PrivacyPage() {
               </Li>
               <Li>
                 <strong className="text-foreground">Application questions (only when you ask).</strong>{' '}
-                When you right-click a text box on a web page and choose Cover Me: write an answer, the
+                When you right-click a text box on a web page and choose Cover Me&apos;s &quot;write an answer&quot;, the
                 extension reads that box&apos;s question (its label, or the text just above it) and its
                 character limit, and reads the job posting on the page as when you click Generate (see Job
                 posting data below). If the page has no posting, it uses the job from your latest saved
@@ -508,6 +510,7 @@ export default function PrivacyPage() {
                 <li>The popup&apos;s last inputs and results, so they&apos;re still there when you reopen it</li>
                 <li>Your choice about sending job pages to our server to be read</li>
                 <li>From 1.12.0, a new account&apos;s email and password while it waits for its confirmation link, in memory only and for at most 30 minutes (see Account credentials above)</li>
+                <li>From 1.12.0, the links you edit under Settings for the right-click menu</li>
               </ul>
               <br />
               <code className="text-brand-light font-mono text-[12px]">chrome.storage.sync</code> is
@@ -528,15 +531,16 @@ export default function PrivacyPage() {
               extension&apos;s own package into the page you are viewing and reads the job title,
               company name, and description, and on LinkedIn the company&apos;s &quot;About the company&quot; section. From version 1.3.0, once you agree, it also sends the page&apos;s address
               and a stripped copy of the page to our server to read the posting (see Job posting data
-              above). When you choose Cover Me: write an answer from the right-click menu, it also reads
+              above). When you choose Cover Me&apos;s &quot;write an answer&quot; from the right-click menu, it also reads
               the question and character limit of the box you right-clicked, and types the answer into that
-              box. It reads no cookies, browsing history or other tabs.
+              box. When you choose one of your links from that menu, it types the link into that box and
+              reads only that box, to place the link. It reads no cookies, browsing history or other tabs.
               <br /><br />
               <strong className="text-foreground">Access is strictly user-initiated:</strong>{' '}
-              Chrome grants this access when you click the Cover Me icon or choose Cover Me: write an
-              answer from the right-click menu, and it ends when you leave the page or close the tab. The
-              extension uses it only when you click Generate or Tailor Resume, or choose Cover Me: write
-              an answer. It has no access to any other tab.
+              Chrome grants this access when you click the Cover Me icon or choose a Cover Me item from
+              the right-click menu, and it ends when you leave the page or close the tab. The
+              extension uses it only when you click Generate or Tailor Resume, or choose a Cover Me item
+              from the right-click menu. It has no access to any other tab.
             </PermissionCard>
 
             <PermissionCard name="scripting">
@@ -555,27 +559,31 @@ export default function PrivacyPage() {
               scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name), form fields, images and link query
               strings removed, which our server reads with
               the latest version of the reader. They do not access cookies or localStorage or persist
-              anything, and the only change they make to a page is the answer you ask for: typed into the
-              box you right-clicked, with a small status box beside it.
+              anything, and the only change they make to a page is the answer or link you ask for: typed into the
+              box you right-clicked, with a small status box beside an answer.
               <br /><br />
               <strong className="text-foreground">Access is strictly user-initiated:</strong>{' '}
               Injection is gated by <code className="text-brand-light font-mono text-[12px]">activeTab</code>{' '}
-              and only triggered when you click Generate or Tailor Resume, or choose Cover Me: write an
-              answer. No scripts are injected in
+              and only triggered when you click Generate or Tailor Resume, or choose a Cover Me item from
+              the right-click menu. No scripts are injected in
               the background. Earlier versions loaded a small listener into every page that did nothing
               until you clicked Generate or Tailor Resume; Chrome shows those versions as able to read
               and change your data on all websites.
             </PermissionCard>
 
             <PermissionCard name="contextMenus">
-              <strong className="text-foreground">Why it is needed:</strong> It adds one item, Cover Me:
-              write an answer, to the menu Chrome shows when you right-click a text box. Chrome shows no
-              warning for it when you install or update the extension.
+              <strong className="text-foreground">Why it is needed:</strong> It adds Cover Me&apos;s
+              items to the menu Chrome shows when you right-click a text box: &quot;write an answer&quot;
+              and, from version 1.12.0, one item for each of your links (your LinkedIn and up to two other
+              links). With at least one link, Chrome shows the items in a Cover Me submenu. Chrome shows
+              no warning for this permission when you install or update the extension.
               <br /><br />
-              <strong className="text-foreground">Exactly how it is used:</strong> The item appears only
-              on text boxes. Choosing it reads that box&apos;s question and character limit, writes an
+              <strong className="text-foreground">Exactly how it is used:</strong> The items appear only
+              on text boxes. &quot;Write an answer&quot; reads that box&apos;s question and character limit, writes an
               answer from your resume and the job posting, and types it into the box (see Application
-              questions above). Nothing happens until you choose it.
+              questions above). A link item types that link into the box. The links come from your resume,
+              or from what you enter under Settings, and choosing one sends nothing to Cover Me or an AI
+              provider. Nothing happens until you choose an item.
             </PermissionCard>
 
             <PermissionCard name="alarms">
@@ -629,16 +637,16 @@ export default function PrivacyPage() {
               <strong className="text-foreground">Exactly how it is used:</strong> Only when you click
               Generate or Tailor Resume, the job-posting reader is injected into the embedded posting
               frame and reads the job title, company name, and description. From version 1.3.0, nothing
-              runs on these domains at any other time, except when you choose Cover Me: write an answer on a box in
-              an embedded application form, which types the answer into that box and shows a small status box
-              beside it. The reader does not otherwise modify the page or add anything to it, monitor
+              runs on these domains at any other time, except when you choose a Cover Me item from the
+              right-click menu on a box in an embedded application form, which types the answer or link into
+              that box and shows a small status box beside an answer. The reader does not otherwise modify the page or add anything to it, monitor
               navigation, or transmit data independently.
               <br /><br />
               <strong className="text-foreground">What we do NOT do:</strong>
               <ul className="mt-2 space-y-1 pl-4 list-disc">
                 <li>We do not read content from any tab other than the one you activate Generate on.</li>
                 <li>We do not monitor the pages you visit. We receive a page&apos;s address and content only when you click Generate or Tailor Resume on it.</li>
-                <li>We do not modify, inject into, or interact with web pages in any way beyond reading job posting data, and typing an answer into the box you right-clicked, on explicit user request.</li>
+                <li>We do not modify, inject into, or interact with web pages in any way beyond reading job posting data, and typing an answer or link into the box you right-clicked, on explicit user request.</li>
                 <li>We do not track your browsing history or build any profile of the sites you visit.</li>
               </ul>
             </PermissionCard>
@@ -700,6 +708,7 @@ export default function PrivacyPage() {
               <Li>All on-device data is stored in <code className="text-brand-light font-mono text-[13px]">chrome.storage.local</code>, never in <code className="text-brand-light font-mono text-[13px]">chrome.storage.sync</code>, cookies, or <code className="text-brand-light font-mono text-[13px]">localStorage</code>. The exceptions are in <code className="text-brand-light font-mono text-[13px]">chrome.storage.session</code>, which is held in memory and cleared when Chrome closes: a &ldquo;Not now&rdquo; flag and, from 1.12.0, a new account&apos;s email and password while it waits for its confirmation link (at most 30 minutes).</Li>
               <Li>API keys (BYOK mode) are encrypted with AES-256-GCM through the Web Crypto API before being written to storage. The random key that encrypts them is stored alongside them, so this keeps the key from being read at a glance, not from someone with access to your browser profile. The plaintext key exists in memory only for the duration of a single API call.</Li>
               <Li>Resume text, the PDF or Word file you uploaded (if any) and cover letter history are stored unencrypted in your browser&apos;s local storage, in every mode. In Hosted mode the copies on our server are encrypted; the local copies stay on your device.</Li>
+              <Li>From version 1.12.0, links you edit under Settings for the right-click menu are stored unencrypted in your browser&apos;s local storage and never sent to our server.</Li>
             </Ul>
 
             <H3>Server-side storage</H3>
