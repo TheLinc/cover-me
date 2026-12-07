@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useCallback, useId, useRef, useState, type ReactNode } from 'react'
 import { ANSWER_LABELS, type Detail } from '../../lib/ai/letter'
 import { answerChoices, answerLine, unanswered, type GapAnswer } from '../../lib/gap-answers'
 
@@ -58,7 +58,7 @@ export function AnswerButtons({ item, description, haveLabel = 'Yes', next, onPi
 type Step = 'gap' | 'detail' | 'why'
 type Answers = { gapLine: string; leave: boolean; detailLine: string; whyLine: string }
 type Phase = 'asking' | 'updating' | 'updated' | 'saved' | 'failed' | 'skipped'
-interface Card { gapItem?: string; passed: Step[]; answers: Answers; phase: Phase; error: string }
+interface Card { gapItem?: string; passed: Step[]; answers: Answers; texts: Partial<Record<Step, string>>; phase: Phase; error: string }
 
 // The letter tab unmounts while the resume tab shows, so each letter's card lives here
 // for the popup's life: a switch back mustn't lose an answer or ask again (#454).
@@ -76,7 +76,7 @@ export default function LetterQuestions({ letterKey, item, description, detail, 
   const inputId = useId()
   const [card, setCardState] = useState<Card>(() => {
     // One missing item per letter; the next waits for a later letter (#454).
-    const first = cards.get(letterKey) ?? { gapItem: item && itemQuestion(item, description).askable ? item : undefined, passed: [], answers: { gapLine: '', leave: false, detailLine: '', whyLine: '' }, phase: 'asking', error: '' }
+    const first = cards.get(letterKey) ?? { gapItem: item && itemQuestion(item, description).askable ? item : undefined, passed: [], answers: { gapLine: '', leave: false, detailLine: '', whyLine: '' }, texts: {}, phase: 'asking', error: '' }
     cards.set(letterKey, first)
     return first
   })
@@ -87,7 +87,17 @@ export default function LetterQuestions({ letterKey, item, description, detail, 
     cards.set(letterKey, next)
     setCardState(next)
   }
-  const { gapItem, passed, answers, phase, error } = card
+  const { gapItem, passed, answers, texts, phase, error } = card
+
+  // The card eases to each step's height instead of jumping (#454).
+  const [height, setHeight] = useState<number>()
+  const observer = useRef<ResizeObserver>()
+  const measure = useCallback((el: HTMLDivElement | null) => {
+    observer.current?.disconnect()
+    if (!el) return
+    observer.current = new ResizeObserver(() => setHeight(el.offsetHeight))
+    observer.current.observe(el)
+  }, [])
 
   const steps: Step[] = [...(gapItem && item === gapItem ? ['gap' as const] : []), ...(detail ? ['detail' as const] : []), 'why']
   // The why-line alone is no reason to show the card (#454).
@@ -104,9 +114,16 @@ export default function LetterQuestions({ letterKey, item, description, detail, 
   function advance(step: Step, patch: Partial<Answers> = {}) {
     const all = { ...answers, ...patch }
     const done = [...passed, step]
-    setCard({ answers: all, passed: done })
+    setCard({ answers: all, passed: done, texts: { ...texts, [step]: step === 'gap' ? '' : text } })
     setText('')
     if (steps.every((s) => done.includes(s))) void finish(all)
+  }
+
+  const CLEARED: Record<Step, Partial<Answers>> = { gap: { gapLine: '', leave: false }, detail: { detailLine: '' }, why: { whyLine: '' } }
+  function back() {
+    const step = passed[passed.length - 1]
+    setCard({ passed: passed.slice(0, -1), answers: { ...answers, ...CLEARED[step] } })
+    setText(texts[step] ?? '')
   }
 
   const current = phase === 'asking' ? steps.find((s) => !passed.includes(s)) : undefined
@@ -115,10 +132,16 @@ export default function LetterQuestions({ letterKey, item, description, detail, 
   const hint = current === 'why' ? 'Used for this letter only.' : 'Saved for your next letters too.'
 
   return (
-    <section className="letter-questions" aria-label="Make this letter stronger">
+    <section className="letter-questions" aria-label="Make this letter stronger" style={{ height }}>
+      <div className="lq-body" ref={measure}>
       <div className="lq-head">
         <span className="lq-title">Make this letter stronger</span>
-        {current && <span className="lq-step">{steps.indexOf(current) + 1} of {steps.length}</span>}
+        {current && (
+          <span className="lq-step">
+            {passed.length > 0 && <button type="button" className="lq-back" aria-label="Back to the previous question" onClick={back}>Back</button>}
+            {steps.indexOf(current) + 1} of {steps.length}
+          </span>
+        )}
       </div>
 
       <p className="lq-status" role="status">{phase === 'updating' && <span className="lq-dot" aria-hidden="true" />}{status}</p>
@@ -170,6 +193,7 @@ export default function LetterQuestions({ letterKey, item, description, detail, 
           <button type="button" className="lq-skip" onClick={() => advance(current)}>Skip</button>
         </div>
       )}
+      </div>
     </section>
   )
 }
