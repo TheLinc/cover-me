@@ -63,9 +63,9 @@ const stored = <T>(popup: Page, key: string) => popup.evaluate(async (k) => (awa
 const letterText = (popup: Page) => popup.locator('.letter-text').innerText()
 
 // An open popup saved its screen again after the reset, so it leaves the page first (#454).
-async function newLetter(popup: Page, job: typeof ACLS_JOB) {
+async function newLetter(popup: Page, job: typeof ACLS_JOB, clear: string[] = []) {
   await popup.goto('about:blank')
-  await x.ctx.serviceWorkers()[0].evaluate(() => chrome.storage.local.remove(['coverJob', 'tailorJob', 'generatePage']))
+  await x.ctx.serviceWorkers()[0].evaluate((keys) => chrome.storage.local.remove(['coverJob', 'tailorJob', 'generatePage', ...keys]), clear)
   await popup.goto(x.popupUrl)
   await generateFromPastedJob(popup, job)
   await popup.locator('.letter-text').waitFor({ timeout: 60_000 })
@@ -180,10 +180,10 @@ try {
     await route.fulfill({ response })
   })
   await seedOwnKey(popup, { provider: 'claude', apiKey: 'sk-ant-e2e-questions', resumeText: RESUME })
-  await popup.evaluate(() => chrome.storage.local.set({ candidateContext: '' }))
-  await newLetter(popup, ACLS_JOB)
+  await newLetter(popup, ACLS_JOB, ['candidateContext'])
   const own = await letterText(popup)
-  await popup.getByRole('button', { name: /^Make it stronger/ }).click()
+  await popup.getByRole('button', { name: /^Make it stronger: 3 quick questions$/ }).click()
+  check(await popup.getByRole('radiogroup', { name: 'ACLS: your answer' }).isVisible(), 'with your own key, the same questions show, ACLS first')
   await popup.getByLabel('Why do you want this job?').fill('I want to work closer to patients')
   await popup.getByRole('button', { name: 'Update letter' }).click()
   await until('the own-key update', async () => (await letterText(popup)) !== own, 60_000)
