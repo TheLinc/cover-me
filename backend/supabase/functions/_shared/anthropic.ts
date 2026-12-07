@@ -25,7 +25,7 @@ export const HAIKU_PARSE_FIELDS = {
 // this prompt). Thinking counts toward max_tokens, so callers leave room
 // (SONNET_MAX_TOKENS). fallbacks: 'default' re-runs a cyber-category decline (a
 // security-job posting can trip it) on Sonnet 5 server-side (#1, #203). The
-// letter's check and fix steps send medium effort instead (#519).
+// letter's steps send STEP_EFFORT instead (#519).
 export const SONNET_FIELDS = {
   model: SONNET_MODEL,
   thinking: { type: 'adaptive' },

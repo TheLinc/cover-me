@@ -25,7 +25,7 @@ export const HAIKU_PARSE_FIELDS = {
 // this prompt). Thinking counts toward max_tokens, so callers leave room
 // (SONNET_MAX_TOKENS). fallbacks: 'default' re-runs a cyber-category decline (a
 // security-job posting can trip it) on Sonnet 5 server-side (#1, #203). The
-// letter's check and fix steps send medium effort instead (#519).
+// letter's steps send STEP_EFFORT instead (#519).
 export const SONNET_FIELDS = {
   model: 'claude-sonnet-5-5',
   thinking: { type: 'adaptive' },
@@ -38,7 +38,7 @@ export const SONNET_MAX_TOKENS = 16000
 
 export const SONNET_BETA_HEADER = { 'anthropic-beta': 'server-side-fallback-2026-07-01' }
 
-export async function callClaude(prompt: string | ChatMessage[], apiKey: string, signal?: AbortSignal, effort?: 'high' | 'medium'): Promise<string> {
+export async function callClaude(prompt: string | ChatMessage[], apiKey: string, signal?: AbortSignal, effort?: 'high' | 'medium' | 'low'): Promise<string> {
   const messages = typeof prompt === 'string' ? [{ role: 'user' as const, content: prompt }] : prompt
   const text = await streamSonnet(messages, apiKey, undefined, undefined, signal, effort)
   if (!text) throw new Error('Empty response from Claude')
@@ -50,7 +50,7 @@ export async function callClaude(prompt: string | ChatMessage[], apiKey: string,
 // stream sends its headers at once. Returns '' on a decline (no text). With
 // onThinking, asks for the summarized thinking and streams it there (display
 // only: the thinking and its cost are the same) (#1, #92).
-export async function streamSonnet(messages: ChatMessage[], apiKey: string, onText?: (text: string) => void, onThinking?: (text: string) => void, signal?: AbortSignal, effort?: 'high' | 'medium'): Promise<string> {
+export async function streamSonnet(messages: ChatMessage[], apiKey: string, onText?: (text: string) => void, onThinking?: (text: string) => void, signal?: AbortSignal, effort?: 'high' | 'medium' | 'low'): Promise<string> {
   const res = await fetchUntilQuiet(CLAUDE_API, {
     method: 'POST',
     headers: {

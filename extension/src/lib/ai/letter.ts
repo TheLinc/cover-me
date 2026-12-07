@@ -30,9 +30,10 @@ export interface TextBlock {
 
 export type LetterStep = 'write' | 'check' | 'fix'
 
-// Only the write step's high effort is backed by evals; at high, check and fix
-// took 16 to 54 s of a 45 to 88 s letter (#519).
-export const STEP_EFFORT: Record<LetterStep, 'high' | 'medium'> = { write: 'high', check: 'medium', fix: 'medium' }
+// At high effort the write step thought for 30 to 63 s before its first word. A low
+// draft's false and misleading claims were all caught by check and fix: 0 false and
+// 0 misleading in 13 letters, against 0 and 1 with every step at high (#519).
+export const STEP_EFFORT: Record<LetterStep, 'high' | 'medium' | 'low'> = { write: 'low', check: 'medium', fix: 'medium' }
 
 export const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
 
