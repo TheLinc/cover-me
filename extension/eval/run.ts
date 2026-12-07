@@ -11,7 +11,7 @@
 //   --baseline                      fail on judge score drops (baseline.json with --quick, else baseline-full.json)
 //   --update-baseline               write this run's scores to that baseline
 //   --model / --parse-model / --judge-model <id>
-//   --write-effort <high|medium|low>  the letter's write step at this effort instead of STEP_EFFORT's
+//   --effort <step>=<level>,...     letter steps at these efforts instead of STEP_EFFORT's (write=high,check=high)
 //   --letter-api                    letter steps through the API with LETTER_API_KEY, as prod sends them (bills the key)
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -53,7 +53,7 @@ const RUN_ANSWERS = ALL_SIDES || flag('answers')
 const MODEL = opt('model') ?? 'claude-sonnet-5-5'
 const PARSE_MODEL = opt('parse-model') ?? HAIKU_PARSE_FIELDS.model
 const JUDGE_MODEL = opt('judge-model') ?? 'claude-sonnet-5-5'
-const WRITE_EFFORT = opt('write-effort') as 'high' | 'medium' | 'low' | undefined
+const EFFORT: Partial<Record<LetterStep, 'high' | 'medium' | 'low'>> = Object.fromEntries((opt('effort') ?? '').split(',').filter(Boolean).map((p) => p.split('=')))
 const LETTER_API_KEY = flag('letter-api') ? process.env.LETTER_API_KEY : undefined
 if (flag('letter-api') && !LETTER_API_KEY) throw new Error('--letter-api needs LETTER_API_KEY')
 const RUNS = Math.max(1, Number(opt('runs') ?? 1))
@@ -297,7 +297,7 @@ Respond with ONLY this JSON: {"score": <1-5>, "flags": ["<each phrase or pattern
 }
 
 async function liveLetters() {
-  section(`Live letters (model: ${MODEL}${WRITE_EFFORT ? `, write effort ${WRITE_EFFORT}` : ''}${LETTER_API_KEY ? ', via the API' : ''})`)
+  section(`Live letters (model: ${MODEL}${opt('effort') ? `, effort ${opt('effort')}` : ''}${LETTER_API_KEY ? ', via the API' : ''})`)
   // Mode cases only change tailoring, so their letter would repeat the base case's (#251).
   const jobs = cases.filter((c) => !c.mode).flatMap((c, i) => Array.from({ length: RUNS }, (_, run) => ({ c, i, run })))
   process.stdout.write(`  ${jobs.length} letters `)
@@ -306,7 +306,7 @@ async function liveLetters() {
     // The same pipeline as BYOK and Hosted, one claude -p call per step (#453).
     const steps: string[] = []
     const send = async (blocks: TextBlock[], step: LetterStep) => {
-      const effort = step === 'write' && WRITE_EFFORT ? WRITE_EFFORT : STEP_EFFORT[step]
+      const effort = EFFORT[step] ?? STEP_EFFORT[step]
       const reply = LETTER_API_KEY
         ? await callApi(blocks, effort, LETTER_API_KEY, `letter ${step}`)
         : await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, effort, label: `letter ${step}` })
