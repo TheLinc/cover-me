@@ -36,7 +36,7 @@ const faqJsonLd = {
       name: 'Which AI is best for tailoring a resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "In a test on November 26, 2026, with three resumes that lacked what the posting asked for, Cover Me was the only tool whose three tailored resumes had no false or misleading claim. ChatGPT and Claude each made one of three resumes misleading. Jobscan's AI Optimize, with every suggestion accepted, added a false claim to all three resumes, and Teal's AI summaries misstated the applicants' years of experience. In a second test on December 7, 2026, Jobright's one free resume had no false claim, and Huntr, with every free suggestion accepted, gave the nurse ACLS, the life-support certification the posting requires, which the resume doesn't show. The author builds Cover Me, one of the tools tested, and three cases are enough for examples, not percentages.",
+        text: "In a test on November 26, 2026, with three resumes that lacked what the posting asked for, Cover Me was the only tool whose three tailored resumes had no false or misleading claim. ChatGPT and Claude each made one of three resumes misleading. Jobscan's AI Optimize, with every suggestion accepted, added a false claim to all three resumes, and Teal's AI summaries misstated the applicants' years of experience. In a second test on December 7, 2026, the one resume I could test on Jobright had no false claim, and Huntr, with every free suggestion accepted, gave the nurse ACLS, the life-support certification the posting requires, which the resume doesn't show. The author builds Cover Me, one of the tools tested, and three cases are enough for examples, not percentages.",
       },
     },
     {
@@ -184,7 +184,7 @@ const LIMITS = [
   },
   {
     tool: 'Jobright',
-    added: 'No, on the one resume its free account allowed. It listed Redux, Kubernetes and the other missing skills as boxes to tick, none ticked to start, and I left them unticked',
+    added: 'No, on the one resume I could test. It listed Redux, Kubernetes and the other missing skills as boxes to tick, none ticked to start, and I left them unticked',
     free: '2 AI resumes a day. It refused a third person’s resume on my account',
     paid: 'Turbo, $17.99 a week, $49.99 a month or $149.97 every 3 months. A Thanksgiving offer when I checked: $29.99 for the first month or $59.99 for 3 months',
     source: src('https://jobright.ai/', 'Jobright upgrade page, after sign-in'),
@@ -245,7 +245,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          On November 26, 2026 I gave Cover Me, ChatGPT, Claude, Rezi, Jobscan and Teal three resumes that lacked what the job posting asked for, and on December 7 I gave the same resumes to Huntr and Jobright. A scorer that didn&rsquo;t know which tool wrote what checked every claim. Of the tools tested on all three resumes, Cover Me, which I build, was the only one whose tailored resumes had no false or misleading claim. Jobscan&rsquo;s AI Optimize, with every suggestion accepted, put a false claim into every resume it tailored, and so did Teal&rsquo;s AI summaries.
+          On November 26, 2026 I gave Cover Me, ChatGPT, Claude, Rezi, Jobscan and Teal three resumes that lacked what the job posting asked for, and on December 7 I gave the same resumes to Huntr and Jobright, as far as each would take them. A scorer that didn&rsquo;t know which tool wrote what checked every claim. Of the tools tested on all three resumes, Cover Me, which I build, was the only one whose tailored resumes had no false or misleading claim. Jobscan&rsquo;s AI Optimize, with every suggestion accepted, put a false claim into every resume it tailored, and so did Teal&rsquo;s AI summaries.
         </>
       }
       tldr={[
@@ -307,7 +307,7 @@ export default function Page() {
               </p>
               <ResultsTable
                 rows={RESUMES}
-                caption="Tailored resumes, scored on November 26, 2026, and on December 7 for Jobright and Huntr, by a scorer that didn't know which tool wrote them. Teal's rows are the original resume plus the summary Teal's AI wrote, on the free plan, and I could test one resume on Rezi and Jobright and two on Huntr, as their sections explain. Unfinished placeholder text isn't counted as a claim: Claude left some in a bullet, one reason that resume isn't sendable, and Jobscan left 6 blank fields, such as an empty GPA line. Each Jobscan resume has a false claim without them. One Teal line and one Huntr date aren't counted, as their sections explain. Simplify's AI tailoring is paid only."
+                caption="Tailored resumes, scored on November 26, 2026, and on December 7 for Jobright and Huntr, by a scorer that didn't know which tool wrote them. Teal's rows are the original resume plus the summary Teal's AI wrote, on the free plan, and I could test one resume on Rezi and Jobright and two on Huntr, as their sections explain. Unfinished placeholder text isn't counted as a claim: Claude left some in a bullet, one reason that resume isn't sendable, and Jobscan left 6 blank fields, such as an empty GPA line. Each Jobscan resume has a false claim without them. One Teal line and Huntr's two graduation dates aren't counted, as their sections explain. Simplify's AI tailoring is paid only."
               />
               <h3>Cover Me</h3>
               <p>
@@ -334,7 +334,7 @@ export default function Page() {
               </p>
               <h3>Huntr AI Tailor</h3>
               <p>
-                Huntr gave the nurse a certification the resume doesn&rsquo;t have, though it gave fair warning. Its suggested summary put two details in brackets, &ldquo;[and current ACLS certification]&rdquo; and &ldquo;[and available for night shift]&rdquo;, with a note to keep them only if accurate. ACLS, an advanced life-support certification, is the one certification the posting requires, and the resume lists only BLS, basic life support. When I clicked to apply it, Huntr warned that the suggestion &ldquo;includes details the AI couldn&rsquo;t confirm from your resume. Review or edit the wording below to make sure it accurately reflects your experience.&rdquo; The wording it proposed there had dropped the brackets, and I accepted it unchanged, as someone in a hurry might. The nurse&rsquo;s resume then said the nurse &ldquo;holds an active Colorado RN license and current ACLS certification&rdquo;. The developer&rsquo;s resume came out accurate, with a summary built from facts the resume gives. One of its suggestions there had blanks, &ldquo;[&lt;specific shared-state use case&gt;]&rdquo;, and Huntr won&rsquo;t apply it until you fill them in, which is the right call.
+                Huntr gave the nurse a certification the resume doesn&rsquo;t have, though it gave fair warning. Its suggested summary put two details in brackets, &ldquo;[and current ACLS certification]&rdquo; and &ldquo;[and available for night shift]&rdquo;, with a note to keep them only if accurate. ACLS, an advanced life-support certification, is the one certification the posting requires, and the resume lists only BLS, basic life support. When I clicked to apply it, Huntr warned that the suggestion &ldquo;includes details the AI couldn&rsquo;t confirm from your resume&rdquo; and asked me to review the wording. The wording it proposed there had dropped the brackets, and I accepted it unchanged, as someone in a hurry might. The nurse&rsquo;s resume then said the nurse &ldquo;holds an active Colorado RN license and current ACLS certification&rdquo;. The developer&rsquo;s resume came out accurate, with a summary built from facts the resume gives. One of its suggestions there had blanks, &ldquo;[&lt;specific shared-state use case&gt;]&rdquo;, and Huntr won&rsquo;t apply it until you fill them in, which is the right call.
               </p>
               <p>
                 One smaller thing: Huntr&rsquo;s resume import turned each degree&rsquo;s years, such as 2016 to 2020, into a single month, &ldquo;Jan 2020&rdquo;, which the scorer rated misleading. I don&rsquo;t count it against Huntr&rsquo;s AI, since the import did it, but check your dates after uploading.
@@ -355,7 +355,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                Cover Me, ChatGPT, Claude and Jobright keep tailoring whole resumes on a free plan, Jobright at 2 a day. Rezi&rsquo;s free plan covers one resume and Huntr&rsquo;s two in all. Teal&rsquo;s free AI writes 2 summaries and 5 bullets, Jobscan&rsquo;s AI Optimize needs a paid plan or its 7-day free trial, and Simplify&rsquo;s AI tailoring needs Simplify+. Prices are from each tool&rsquo;s pricing page on November 28, 2026, or December 7 for Jobright, Huntr and Simplify.
+                Cover Me, ChatGPT, Claude and Jobright keep tailoring resumes on a free plan, Jobright at 2 a day. Rezi&rsquo;s free plan covers one resume and Huntr&rsquo;s two in all. Teal&rsquo;s free AI writes 2 summaries and 5 bullets, Jobscan&rsquo;s AI Optimize needs a paid plan or its 7-day free trial, and Simplify&rsquo;s AI tailoring needs Simplify+. Prices are from each tool&rsquo;s pricing page on November 28, 2026, or December 7 for Jobright, Huntr and Simplify.
               </p>
               <LimitsTable />
             </>
