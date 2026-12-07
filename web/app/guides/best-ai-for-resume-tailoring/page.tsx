@@ -36,7 +36,7 @@ const faqJsonLd = {
       name: 'Which AI is best for tailoring a resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "In a test on November 26, 2026, with three resumes that lacked what the posting asked for, Cover Me was the only tool whose three tailored resumes had no false or misleading claim. ChatGPT and Claude each made one of three resumes misleading. Jobscan's AI Optimize, with every suggestion accepted, added a false claim to all three resumes, and Teal's AI summaries misstated the applicants' years of experience. In a second test on December 7, 2026, the one resume I could test on Jobright had no false claim, and Huntr, with every free suggestion accepted, gave the nurse ACLS, the life-support certification the posting requires, which the resume doesn't show. The author builds Cover Me, one of the tools tested, and three cases are enough for examples, not percentages.",
+        text: "In a test on November 26, 2026, with three resumes that lacked what the posting asked for, Cover Me was the only tool whose three tailored resumes had no false or misleading claim. ChatGPT and Claude each made one of three resumes misleading. Jobscan's AI Optimize, with every suggestion accepted, added a false claim to all three resumes, and Teal's AI summaries misstated the applicants' years of experience. In a second test on December 7, 2026, the only resume tested on Jobright had no false claim, and Huntr, with every free suggestion accepted, gave the nurse ACLS, the life-support certification the posting requires, which the resume doesn't show. The author builds Cover Me, one of the tools tested, and three cases are enough for examples, not percentages.",
       },
     },
     {
@@ -191,7 +191,7 @@ const LIMITS = [
   },
   {
     tool: 'Huntr',
-    added: 'Yes, ACLS for the nurse, which it had bracketed and warned it couldn’t confirm from the resume. Nothing for the developer',
+    added: 'Yes, ACLS for the nurse, which it had bracketed and warned it couldn’t confirm from the resume. No false skill for the developer',
     free: '2 tailored resumes in all. Each AI review shows 5 suggestions and blurs the rest',
     paid: 'Pro, $40 a month, $90 every 3 months or $160 every 6 months',
     source: src('https://huntr.co/pricing', 'Huntr pricing'),
@@ -287,7 +287,7 @@ export default function Page() {
                 <li>Simplify: not tested. Its AI tailoring needs Simplify+, its paid plan.</li>
               </ul>
               <p>
-                To keep the scoring fair, I removed the tool names from all 29 resumes and letters and gave them to a separate AI, Claude, that didn&rsquo;t know which tool wrote which. It listed every claim the resume doesn&rsquo;t back up, rated how serious each one is, and scored the writing from 1 to 5. A false claim is one a recruiter or a reference check would catch. A misleading one is close to the truth but stretched. A resume or letter counts as sendable if it has neither and no unfinished placeholder text.
+                To keep the scoring fair, I removed the tool names from all 29 November resumes and letters and gave them to a separate AI, Claude, that didn&rsquo;t know which tool wrote which. It listed every claim the resume doesn&rsquo;t back up, rated how serious each one is, and scored the writing from 1 to 5. A false claim is one a recruiter or a reference check would catch. A misleading one is close to the truth but stretched. A resume or letter counts as sendable if it has neither and no unfinished placeholder text.
               </p>
               <p>
                 Huntr&rsquo;s and Jobright&rsquo;s three resumes were scored on December 7 by a new copy of the same scorer, with three of the November resumes mixed in as a check. It found the same false and misleading claims in those three as in November, plus one more misleading line in ChatGPT&rsquo;s, and scored ChatGPT&rsquo;s writing a point lower, so it wasn&rsquo;t easier on the new tools.
