@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { mentions } from '../../lib/ai/resume-grounding'
 import { unanswered } from '../../lib/gap-answers'
 import { ChevronIcon } from './icons'
-import { AnswerChoices, choiceLine, type GapChoice } from './LetterQuestions'
+import { AnswerButtons, choiceLine } from './LetterQuestions'
 
 const MAX_ROWS = 3
 
@@ -31,7 +31,6 @@ export default function GapChips({ gaps: shownGaps, requirements: saved, rows = 
   const all = answers ? unanswered(shownGaps, answers.context) : shownGaps
   const { requirements, keywords: gaps } = splitGaps(all, saved)
   const [picked, setPicked] = useState<string | null>(null)
-  const [choice, setChoice] = useState<GapChoice | null>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const growFrom = useRef<number | null>(null)
   const [limit, setLimit] = useState(gaps.length)
@@ -73,7 +72,6 @@ export default function GapChips({ gaps: shownGaps, requirements: saved, rows = 
   const shown = expanded ? gaps : gaps.slice(0, limit)
   const pick = (item: string) => {
     setPicked((p) => (p === item ? null : item))
-    setChoice(null)
   }
   const chip = (item: string, className: string) => (answers ? (
     <button type="button" className={`chip ${className} chip-button`} aria-expanded={picked === item} onClick={() => pick(item)}>{item}</button>
@@ -113,22 +111,20 @@ export default function GapChips({ gaps: shownGaps, requirements: saved, rows = 
       </>}
       {answers && open && (
         <div className="gap-answer">
-          <p className="question-text"><strong>{open}</strong>: is it yours?</p>
-          <AnswerChoices item={open} description={answers.description} value={choice} onChange={setChoice} />
-          <div className="question-foot">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={!choice}
-              onClick={() => {
-                // The tailor never sees the other answers (heldOnly), so re-tailoring for them would spend a generation on the same resume (#454).
-                answers.onAnswer(open, choiceLine(open, choice), choice?.answer === 'have')
-                setPicked(null)
-              }}
-            >
-              {choice?.answer === 'have' ? 'Re-tailor with this' : 'Save'}
-            </button>
-          </div>
+          <p className="question-text">Do you have <strong>{open}</strong>?</p>
+          <AnswerButtons
+            key={open}
+            item={open}
+            description={answers.description}
+            haveLabel="Yes, add it"
+            next="Save"
+            onPick={(c) => {
+              // The tailor never sees the other answers (heldOnly), so re-tailoring for them would spend a generation on the same resume (#454).
+              answers.onAnswer(open, choiceLine(open, c), c.answer === 'have')
+              setPicked(null)
+            }}
+          />
+          <p className="lq-hint">&quot;Yes, add it&quot; tailors your resume again with it. Other answers just save.</p>
         </div>
       )}
     </div>

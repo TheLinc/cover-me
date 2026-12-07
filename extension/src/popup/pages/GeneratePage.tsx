@@ -284,6 +284,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   const letterNoteRef = useFocusWhenOpened<HTMLTextAreaElement>(regenerateExpanded)
   const [activeResultTab, setActiveResultTab] = useState<'letter' | 'resume'>('letter')
   const questionItem = openItem(letterGaps.gaps ?? [], initialContext)
+  const canUpdate = appMode === 'byok' || !!letterGaps.reviseToken
   const [reviewAt, setReviewAt] = useState<'letter' | 'resume' | null>(null)
 
   const loaded = useRef(false)
@@ -1186,11 +1187,14 @@ export default function GeneratePage({ onNavigate }: Props) {
                       <p className="letter-text">{letter}</p>
                     )}
                   </div>
-                  {(questionItem || letterGaps.detail) && (appMode === 'byok' || letterGaps.reviseToken) ? (
-                    <LetterQuestions key={createdAt} item={questionItem} description={job?.description ?? ''} detail={letterGaps.detail} onUpdate={updateLetter} />
-                  ) : (
-                    <LetterGapNotice thinResume={!!letterGaps.thinResume} onOpenResume={() => onNavigate('resume')} />
-                  )}
+                  <LetterQuestions
+                    key={createdAt}
+                    item={canUpdate ? questionItem : undefined}
+                    detail={canUpdate ? letterGaps.detail : undefined}
+                    description={job?.description ?? ''}
+                    onUpdate={updateLetter}
+                    fallback={<LetterGapNotice thinResume={!!letterGaps.thinResume} onOpenResume={() => onNavigate('resume')} />}
+                  />
                   <div className="regen-expander">
                     <button
                       className="regen-toggle"
