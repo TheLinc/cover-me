@@ -11,7 +11,7 @@ const SOCIAL_DESCRIPTION = "What Active, Inactive and stages like In review mean
 
 export const metadata: Metadata = {
   title: 'Greenhouse Application Status, Explained',
-  description: "What your Greenhouse application status means: Active, Inactive, Not sharing updates, and stages like In review. Why it may not change, from Greenhouse's own help pages.",
+  description: 'What Active, Inactive, Not sharing updates and stages like In review mean in Greenhouse, and why Inactive can come 4 days after a rejection with no email.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'Greenhouse Application Status, Explained | Cover Me',
@@ -149,14 +149,14 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          A Greenhouse application can show Active or Inactive in your MyGreenhouse account, and some companies also show a stage such as In review or Interviewing. The company chooses what you see. Inactive usually means you weren&rsquo;t selected, and Greenhouse doesn&rsquo;t notify you when it changes. Here is what each status and stage means, and what to do next.
+          A Greenhouse application can show Active or Inactive in your MyGreenhouse account, and some companies also show a stage such as In review or Interviewing. The company chooses what you see. Inactive usually means you weren&rsquo;t selected. If the company sends no rejection email, Greenhouse marks the application Inactive 4 days after the rejection and doesn&rsquo;t notify you. Here is what each status and stage means, and what to do next.
         </>
       }
       tldr={[
         'Active: MyGreenhouse doesn’t show your application as closed. Every application starts there.',
         'Inactive: the company closed it, usually because they’re no longer considering you.',
         'Not sharing updates: that company doesn’t share statuses, so it won’t change.',
-        'Greenhouse doesn’t notify you when your application turns Inactive, and companies choose what you see.',
+        'No rejection email? Greenhouse marks the application Inactive 4 days after the rejection, and doesn’t notify you.',
       ]}
       intro={
         <p>

@@ -124,7 +124,7 @@ export const BOARDS: Board[] = [
     slug: 'greenhouse',
     name: 'Greenhouse',
     kind: 'applicant tracking system',
-    updated: '2026-11-30',
+    updated: '2026-12-07',
     metaTitle: 'AI Cover Letter and Resume Tailor for Greenhouse',
     metaDescription:
       'Cover Me reads the Greenhouse posting you have open, tailors your resume to it and writes a matching cover letter. Free Chrome extension.',
