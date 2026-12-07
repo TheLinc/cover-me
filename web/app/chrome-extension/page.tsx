@@ -46,25 +46,25 @@ const STEPS = [
   { title: 'Click Tailor Resume to Job', body: 'Cover Me reads the posting and rewrites your resume in its words. Your job titles, employers and dates stay as they are, and any skill your resume doesn’t support is removed. Download it as a PDF or Word file.' },
   { title: 'Check your ATS match score', body: 'A score out of 100 for how well the tailored resume covers what the posting asks for, and the keywords you’re missing. An ATS (“applicant tracking system”) is the software many employers use to sort applications.' },
   { title: 'Click Generate Cover Letter', body: 'A cover letter for the same job, written from your resume. Edit it, copy it or download it as a PDF.' },
-  { title: 'Answer the application’s questions', body: 'Right-click a question box on the application and choose “Cover Me: write an answer”. It types an answer from your resume and the posting into the box, for you to edit.' },
+  { title: 'Answer the application’s questions', body: 'Right-click a question box on the application and choose Cover Me’s “write an answer”. It types an answer from your resume and the posting into the box, for you to edit.' },
 ]
 
 const READS = [
   {
     title: 'The page you’re on, when you click',
-    body: 'Cover Me reads only the page you’re on, and only after you click the Cover Me icon or choose “Cover Me: write an answer”. If you agree to it, a copy of that page goes to Cover Me’s server to read the posting, and the server deletes it once it’s read. The copy can include parts not on screen, like your name if you’re signed in to the site. It doesn’t read your other tabs, your browsing history or your saved sign-ins (“cookies”).',
+    body: 'Cover Me reads only the page you’re on, and only after you click the Cover Me icon or choose to write an answer from your right-click menu. If you agree to it, a copy of that page goes to Cover Me’s server to read the posting, and the server deletes it once it’s read. The copy can include parts not on screen, like your name if you’re signed in to the site. It doesn’t read your other tabs, your browsing history or your saved sign-ins (“cookies”).',
   },
   {
     title: 'Job postings other job sites show inside a company’s page',
-    body: 'Many careers pages show their postings from Greenhouse, Lever, Workday, Ashby, BambooHR or Workable. Reading those, and reaching the AI that writes your documents, is why Chrome shows one warning when you install: “Read and change your data on a number of websites.” The only change Cover Me makes to a page is an answer you ask for, typed into the box you chose.',
+    body: 'Many careers pages show their postings from Greenhouse, Lever, Workday, Ashby, BambooHR or Workable. Reading those, and reaching the AI that writes your documents, is why Chrome shows one warning when you install: “Read and change your data on a number of websites.” The only changes Cover Me makes to a page are an answer you ask for, typed into the box you chose, and a small note beside that box while it writes.',
   },
   {
-    title: 'One item in your right-click menu',
-    body: '“Cover Me: write an answer” shows only when you right-click a text box. Nothing happens until you choose it.',
+    title: 'Cover Me in your right-click menu',
+    body: 'Cover Me’s option to write an answer shows only when you right-click a text box. Nothing happens until you choose it.',
   },
   {
     title: 'Your resume and settings, on this computer',
-    body: 'They’re saved in Chrome on this computer, so you don’t upload your resume for every job. If you add your own AI key, it’s stored scrambled (“encrypted”). With a Cover Me account, your resume is also stored on Cover Me’s server, encrypted.',
+    body: 'They’re saved in Chrome on this computer, so you don’t upload your resume for every job. If you add your own key from Claude or OpenAI (an “API key”, the code that lets Cover Me use your account with them), it’s stored scrambled (“encrypted”). With a Cover Me account, your resume is also stored on Cover Me’s server, encrypted.',
   },
   {
     title: 'Your Google account, only if you sign in with it',
@@ -144,8 +144,7 @@ export default async function ChromeExtensionPage() {
         <section aria-labelledby="where-it-works" className="container py-16">
           <h2 id="where-it-works" className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">Job sites it reads</h2>
           <p className="mt-4 max-w-[640px] text-[16px] leading-[1.6] text-ink-2">
-            Cover Me reads the posting when you click on these sites. For all of them but Loxo, that includes postings a company&apos;s careers
-            page shows from them. On any other site, paste the job description.
+            Cover Me reads the posting when you click on these sites. On any other site, paste the job description.
           </p>
           <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-4">
             {SUPPORTED_SITES.map((b) => <li key={b.name}><Board {...b} /></li>)}
