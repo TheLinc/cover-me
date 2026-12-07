@@ -142,9 +142,10 @@ export const GUIDES: Guide[] = [
     title: 'Jobright review: is it legit, and is Turbo worth paying for?',
     description: "Jobright is a real Santa Clara company with a free job board and a paid Turbo plan. What Turbo costs, what users report on Trustpilot and Reddit, and how it compares with Simplify.",
     date: '2026-11-21',
+    updated: '2026-12-07',
     image: '/guides/jobright-review.png',
     imageAlt:
-      "Jobright at a glance, checked November 21, 2026. Free: job matches and tracking, with 2 AI resumes a day. Turbo: $29.99 a month on a timed offer, $49.99 crossed out, shown only after sign-in. Trustpilot: 4.8 from 3,811 reviews, with recent ones invited by Jobright. Run by Jobright Inc. in Santa Clara, founded in 2023, $7.7 million raised.",
+      "Jobright at a glance. Free: job matches and tracking, with 2 AI resumes a day. Turbo: $49.99 a month or $17.99 a week, shown only after sign-in, checked December 7, 2026. Trustpilot: 4.8 from 3,811 reviews on November 21, 2026, with recent ones invited by Jobright. Run by Jobright Inc. in Santa Clara, founded in 2023, $7.7 million raised.",
   },
   {
     slug: 'how-to-answer-job-application-questions',

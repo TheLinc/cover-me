@@ -528,3 +528,28 @@ describe('the master resume guide', () => {
     expect(renderToStaticMarkup(await element())).toContain(`href="/guides/${slug}"`)
   }, 20_000)
 })
+
+describe("the guides that price Jobright's Turbo plan", () => {
+  const render = async (slug: string) => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page, metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { default: () => null; metadata: Metadata }
+    const guide = GUIDES.find((g) => g.slug === slug)!
+    return [renderToStaticMarkup(h(Page)), metadata.description, guide.description, guide.imageAlt].join('\n')
+  }
+
+  it.each(['jobright-review', 'best-chrome-extensions-for-job-applications'])(
+    '%s gives the regular Turbo prices from December 7, 2026, with no timed offer or sale',
+    async (slug) => {
+      const text = await render(slug)
+      expect(text).not.toMatch(/timed offer|Black Friday/i)
+      expect(text).toContain('$17.99 a week')
+      expect(text).toContain('$49.99 a month')
+      expect(text).toContain('December 7, 2026')
+    },
+    20_000,
+  )
+
+  it('gives the 3-month price in the Jobright review', async () => {
+    expect(await render('jobright-review')).toContain('$149.97 every 3 months')
+  }, 20_000)
+})
