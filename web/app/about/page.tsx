@@ -71,7 +71,7 @@ export default function AboutPage() {
             <time dateTime="2026-11-27">Last updated November 27, 2026</time>
           </p>
           <p className="text-[17px] text-muted-foreground leading-[1.75]">
-            Cover Me (cover-me.dev) is a Chrome extension that tailors your resume and writes a cover letter for the job posting you have open. Lincoln Laylor, a software developer in Canada, builds it. It reads postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable and Loxo, shows an ATS match score with the keywords you&apos;re missing, and removes any skill your original resume doesn&apos;t support. There&apos;s a free plan to start. Cover Me isn&apos;t related to the CoverMe AI project on GitHub.
+            Cover Me (cover-me.dev) is a Chrome extension that tailors your resume and writes a cover letter for the job posting you have open. Lincoln Laylor, a software developer in Canada, builds it. It reads postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, Rippling, Terminal and AppOne, shows an ATS match score with the keywords you&apos;re missing, and removes any skill your original resume doesn&apos;t support. There&apos;s a free plan to start. Cover Me isn&apos;t related to the CoverMe AI project on GitHub.
           </p>
         </div>
 
@@ -171,7 +171,7 @@ export default function AboutPage() {
               {[
                 ['About 20 sec', 'for a cover letter, about 30 with a tailored resume'],
                 ['MIT licensed', 'extension, backend and schema on GitHub'],
-                ['9 job sites', 'LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, plus paste from any site'],
+                ['12 job sites', 'LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, Rippling, Terminal, AppOne, plus paste from any site'],
                 ['0 ads', 'in the extension, and no tracking code from other companies'],
               ].map(([stat, label]) => (
                 <div key={stat}>

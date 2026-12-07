@@ -25,6 +25,7 @@
     "e2e:cancel": "tsx scripts/e2e-cancel.ts",
     "e2e:score-gain": "tsx scripts/e2e-score-gain.ts",
     "e2e:result-bar": "tsx scripts/e2e-result-bar.ts",
+    "e2e:appone": "tsx scripts/e2e-appone.ts",
     "e2e:history-download": "tsx scripts/e2e-history-download.ts",
     "e2e:chrome-extension-page": "tsx scripts/e2e-chrome-extension-page.ts",
     "typecheck": "tsc --noEmit"

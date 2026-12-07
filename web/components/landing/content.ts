@@ -15,7 +15,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: "What job boards does Cover Me support?",
-    a: "Cover Me reads the job description when you click, on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable and Loxo. For all of them but Loxo, that includes postings that company career pages embed. On any other site, paste the job description into Cover Me.",
+    a: "Cover Me reads the job description when you click, on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, Rippling, Terminal and AppOne. That includes postings that company career pages embed from Greenhouse, Lever, Workday, Ashby, BambooHR and Workable. On any other site, paste the job description into Cover Me.",
   },
   {
     q: "How is Cover Me different from using ChatGPT or Claude directly?",
