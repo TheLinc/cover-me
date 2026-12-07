@@ -101,7 +101,7 @@ export default async function ChromeExtensionPage() {
         <header className="container flex flex-col gap-6 pb-4 pt-20 max-md:pt-14">
           <Eyebrow>Chrome extension</Eyebrow>
           <h1 className="text-balance max-w-[760px] text-[clamp(34px,4.1vw,58px)] leading-[1.02] tracking-[-0.035em]">
-            The resume tailor Chrome extension that works on the job posting
+            Cover Me: the resume tailor Chrome extension
           </h1>
           <p className="max-w-[640px] text-[18px] leading-[1.55] text-ink-2 max-md:text-[16px]">
             Cover Me tailors your resume to the job posting you have open in Chrome. Click Tailor Resume to Job and it rewrites your resume for

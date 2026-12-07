@@ -24,9 +24,9 @@ describe('/chrome-extension', () => {
     expect(metadata.alternates?.canonical).toBe('https://www.cover-me.dev/chrome-extension')
   }, 20_000)
 
-  it('opens with a heading about the extension', async () => {
+  it('opens with a heading that names Cover Me and the resume tailor Chrome extension', async () => {
     const { html } = await render()
-    expect(html).toMatch(/<h1[^>]*>[^<]*Chrome extension/)
+    expect(html).toMatch(/<h1[^>]*>\s*Cover Me: the resume tailor Chrome extension\s*<\/h1>/)
   }, 20_000)
 
   it('asks its section headings as questions', async () => {
