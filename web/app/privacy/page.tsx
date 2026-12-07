@@ -574,7 +574,7 @@ export default function PrivacyPage() {
               items to the menu Chrome shows when you right-click a text box: &quot;write an answer&quot;
               and, from version 1.12.0, one item for each of your links (your LinkedIn and up to two other
               links). With at least one link, Chrome shows the items in a Cover Me submenu. Chrome shows
-              no warning for it when you install or update the extension.
+              no warning for this permission when you install or update the extension.
               <br /><br />
               <strong className="text-foreground">Exactly how it is used:</strong> The items appear only
               on text boxes. &quot;Write an answer&quot; reads that box&apos;s question and character limit, writes an
