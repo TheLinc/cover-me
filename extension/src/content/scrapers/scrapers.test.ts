@@ -617,7 +617,9 @@ describe.runIf(import.meta.env.MODE === 'smoke')('scrapers on live postings', as
     const { url, html } = await fetchPosting(browser, board)
     // Some signed-out LinkedIn pages carry JSON-LD and some don't; reading without
     // it keeps the markup read tested either way (#432)
-    const job = scrape(url, board.name === 'linkedin' ? withoutJsonLd(html) : html)
+    const page = board.name === 'linkedin' ? withoutJsonLd(html) : html
+    if (board.name === 'linkedin') expect(page, url).not.toContain('application/ld+json')
+    const job = scrape(url, page)
     expect(job.title, url).not.toBe('')
     expect(job.company, url).not.toBe('Unknown Company')
     expect(job.description.length, url).toBeGreaterThan(500)
