@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { ArrowRightIcon, ArrowUpRightIcon } from '@phosphor-icons/react/dist/ssr'
 import { SiteNav } from '@/components/site/SiteNav'
 import { SiteFooter } from '@/components/site/SiteFooter'
+import { longDate, PRIVACY_EFFECTIVE } from '@/lib/legal'
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
   },
 }
 
-const EFFECTIVE_DATE = 'December 7, 2026'
+const EFFECTIVE_DATE = longDate(PRIVACY_EFFECTIVE)
 const CONTACT_EMAIL  = 'support@cover-me.dev'
 
 
