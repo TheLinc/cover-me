@@ -98,6 +98,7 @@ try {
   const toggle = popup.getByRole('button', { name: /^Make it stronger: 3 quick questions$/ })
   check(await toggle.isVisible().catch(() => false), 'under the letter, "Make it stronger: 3 quick questions" shows, closed')
   check(await toggle.getAttribute('aria-expanded').catch(() => null) === 'false', 'the questions start closed')
+  await toggle.scrollIntoViewIfNeeded()
   await popup.screenshot({ path: join(out, '1-letter.png') })
   await toggle.click()
   const acls = popup.getByRole('radiogroup', { name: 'ACLS: your answer' })
@@ -105,6 +106,7 @@ try {
   check(await popup.getByText("This posting's main need is").isVisible(), 'the second asks for the result of a resume fact')
   check(await popup.getByLabel('Why do you want this job?').isVisible(), 'the third asks why this job')
   check(!(await acls.getByText("Mention it: I'm new to it").isVisible().catch(() => false)), 'a certification offers no "Mention it"')
+  await popup.getByRole('button', { name: 'Update letter' }).scrollIntoViewIfNeeded()
   await popup.screenshot({ path: join(out, '2-questions.png') })
 
   console.log('-- Answer "I\'m getting it, expected March 2027" and update the letter')
@@ -144,6 +146,7 @@ try {
   const meditech = popup.getByRole('radiogroup', { name: 'Meditech: your answer' })
   check(await meditech.isVisible(), 'the next missing item, Meditech, is asked instead')
   check(await meditech.getByText("Mention it: I'm new to it").isVisible(), 'a skill offers "Mention it"')
+  await meditech.scrollIntoViewIfNeeded()
   await popup.screenshot({ path: join(out, '4-next-letter.png') })
 
   console.log('-- The tailored resume\'s chips take the same answers')
