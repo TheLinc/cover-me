@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import { callClaude } from './claude'
 import { callOpenAI } from './openai'
-import { generateCoverLetter } from './index'
+import { generateCoverLetter, reviseCoverLetter } from './index'
 
 vi.mock('./claude', () => ({ callClaude: vi.fn() }))
 vi.mock('./openai', () => ({ callOpenAI: vi.fn() }))
@@ -13,16 +13,26 @@ const RESUME = 'Sam Lee\nEngineer at Initech. Rebuilt the billing export in Type
 const DRAFT = 'Dear Hiring Manager,\n\nI delve into billing exports at Initech.\n\nKind regards,\nSam Lee'
 const FIXED = 'Dear Hiring Manager,\n\nI rebuilt the billing export at Initech.\n\nKind regards,\nSam Lee'
 const CHECK = '{"unsupported": [], "missing": []}'
+const DETAIL = '{"question": "What came of the billing export?", "role": "Engineer, Initech"}'
+
+const text = (prompt: unknown) => typeof prompt === 'string' ? prompt : (prompt as Array<{ content: Array<{ text: string }> }>)[0].content.map((b) => b.text).join('\n')
+const reply = (prompt: unknown) => {
+  const t = text(prompt)
+  if (t.includes("Find the posting's main requirement")) return DETAIL
+  if (t.includes('Check the cover letter below')) return CHECK
+  if (t.includes('Revise it:')) return FIXED
+  if (t.includes('The applicant has just answered questions')) return `${FIXED}\n\nI'm completing ACLS.`
+  return DRAFT
+}
 
 beforeEach(() => {
-  claude.mockReset()
-  openai.mockReset()
+  claude.mockReset().mockImplementation(async (messages) => reply(messages))
+  openai.mockReset().mockImplementation(async (prompt) => reply(prompt))
 })
 
 test('Claude gets the resume and posting as cached blocks on every step', async () => {
-  claude.mockResolvedValueOnce(DRAFT).mockResolvedValueOnce(CHECK).mockResolvedValueOnce(FIXED)
-  await expect(generateCoverLetter(JOB, RESUME, 'claude', 'sk-test')).resolves.toBe(FIXED)
-  expect(claude).toHaveBeenCalledTimes(3)
+  await expect(generateCoverLetter(JOB, RESUME, 'claude', 'sk-test')).resolves.toEqual({ letter: FIXED, detail: { question: 'What came of the billing export?', role: 'Engineer, Initech' } })
+  expect(claude).toHaveBeenCalledTimes(4)
   for (const [messages, key] of claude.mock.calls) {
     expect(key).toBe('sk-test')
     const content = (messages as Array<{ content: Array<{ text: string; cache_control?: unknown }> }>)[0].content
@@ -32,10 +42,21 @@ test('Claude gets the resume and posting as cached blocks on every step', async 
 })
 
 test('OpenAI gets each step as one plain-text prompt', async () => {
-  openai.mockResolvedValueOnce(DRAFT).mockResolvedValueOnce(CHECK).mockResolvedValueOnce(FIXED)
-  await expect(generateCoverLetter(JOB, RESUME, 'openai', 'sk-test')).resolves.toBe(FIXED)
+  await expect(generateCoverLetter(JOB, RESUME, 'openai', 'sk-test')).resolves.toMatchObject({ letter: FIXED })
   const prompt = openai.mock.calls[0][0] as string
   expect(prompt).toContain('Rebuilt the billing export')
   expect(prompt).toContain('Build event pipelines in Go.')
   expect(claude).not.toHaveBeenCalled()
+})
+
+test('an update is one call with the letter and the answers (#454)', async () => {
+  const letter = await reviseCoverLetter(JOB, RESUME, 'claude', 'sk-test', 'Getting (not held yet): ACLS', FIXED, ['Getting (not held yet): ACLS'])
+  expect(letter).toBe(`${FIXED}\n\nI'm completing ACLS.`)
+  expect(claude).toHaveBeenCalledTimes(1)
+  expect(text(claude.mock.calls[0][0])).toContain(FIXED)
+})
+
+test('an empty update is an error, not a blank letter (#454)', async () => {
+  claude.mockResolvedValue('')
+  await expect(reviseCoverLetter(JOB, RESUME, 'claude', 'sk-test', undefined, FIXED, ['Has: PMP'])).rejects.toThrow('Empty response')
 })

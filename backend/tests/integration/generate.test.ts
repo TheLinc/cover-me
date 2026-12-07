@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  admin, callFunction, createUser, deleteUser, JOB, mockClaude, quotaUsedToday, setQuotaUsedToday, setUsage, type TestUser, uploadResume,
+  admin, callFunction, createUser, deleteUser, JOB, mockClaude, mockPosthog, quotaUsedToday, setQuotaUsedToday, setUsage, type TestUser, uploadResume,
 } from './helpers'
 
 describe('generate', () => {
@@ -40,14 +40,15 @@ describe('generate', () => {
     expect((await res.json()).letter).toContain('Dear Acme Team')
 
     const requests = await mockClaude.requests()
-    expect(requests).toHaveLength(3)
+    expect(requests).toHaveLength(4)
     const blocks = requests.map((r) => r.messages[0].content as unknown as Array<{ text: string; cache_control?: unknown }>)
     for (const b of blocks) {
       expect(b.map((x) => !!x.cache_control)).toEqual([true, true, false])
       expect(b.slice(0, 2)).toEqual(blocks[0].slice(0, 2))
     }
     expect(blocks[0][2].text).toContain(recent[0])
-    expect(blocks[1][2].text).toContain('Check the cover letter below')
+    expect(blocks.some((b) => b[2].text.includes('Check the cover letter below'))).toBe(true)
+    expect(blocks.some((b) => b[2].text.includes("Find the posting's main requirement"))).toBe(true)
     expect(await quotaUsedToday(user.id)).toBe(1)
   })
 
@@ -55,9 +56,66 @@ describe('generate', () => {
     user = await createUser()
     await uploadResume(user)
 
-    const job = { ...JOB, description: `${JOB.description} You will run our deploys on AWS and our queues on Kafka.` }
+    const job = { ...JOB, description: `${JOB.description}\nRequirements:\nYou will run our deploys on AWS and our queues on Kafka.` }
     const res = await callFunction('generate', { token: user.token, body: { job, supplemental: 'I ran Kafka at Initech.' } })
     expect(await res.json()).toMatchObject({ thinResume: true, gaps: ['AWS'] })
+  })
+
+  describe('updating a letter with the answers under it (#454)', () => {
+    const generate = async (u: TestUser) => (await callFunction('generate', { token: u.token, body: { job: JOB } })).json()
+    const revise = (u: TestUser, token: string, letter: string, job = JOB) => callFunction('generate', {
+      token: u.token,
+      body: { job, supplemental: 'Getting (not held yet): ACLS, expected March 2027', revise: { token, letter, answers: ['Getting (not held yet): ACLS, expected March 2027', 'Why this job: I want to work closer to patients'] } },
+    })
+
+    it('sends an update token and a detail question with the letter', async () => {
+      user = await createUser()
+      await uploadResume(user)
+      const body = await generate(user)
+      expect(body.reviseToken).toMatch(/^[0-9a-f-]{36}$/)
+      expect(body.detail).toEqual({ question: expect.stringContaining('What was the result?'), role: expect.any(String) })
+    })
+
+    it('edits the letter with the answers and uses no generation', async () => {
+      user = await createUser()
+      await uploadResume(user)
+      const { letter, reviseToken } = await generate(user)
+      await mockClaude.reset()
+      const res = await revise(user, reviseToken, letter)
+      expect(res.status).toBe(200)
+      const revised = (await res.json()).letter as string
+      expect(revised).not.toBe(letter)
+      expect(revised).toContain('ACLS')
+      expect(await quotaUsedToday(user.id)).toBe(1)
+
+      const requests = await mockClaude.requests()
+      expect(requests).toHaveLength(1)
+      const prompt = (requests[0].messages[0].content as unknown as Array<{ text: string }>).map((b) => b.text).join('\n')
+      expect(prompt).toContain(letter)
+      expect(prompt).toContain('Why this job: I want to work closer to patients')
+
+      const [event] = await mockPosthog.eventsFor('letter_revised', user.id)
+      expect(event.properties).toMatchObject({ answered_gap: true, answered_detail: false, has_why_line: true })
+    })
+
+    it('rejects a made-up token, and a token used for another posting', async () => {
+      user = await createUser()
+      await uploadResume(user)
+      const { letter, reviseToken } = await generate(user)
+      expect((await revise(user, randomUUID(), letter)).status).toBe(403)
+      expect((await revise(user, reviseToken, letter, { ...JOB, description: `${JOB.description} Also Rust.` })).status).toBe(403)
+    })
+
+    it('allows three updates per letter', async () => {
+      user = await createUser()
+      await uploadResume(user)
+      const { letter, reviseToken } = await generate(user)
+      for (let i = 0; i < 3; i++) expect((await revise(user, reviseToken, letter)).status).toBe(200)
+      const res = await revise(user, reviseToken, letter)
+      expect(res.status).toBe(429)
+      expect((await res.json()).error).toMatch(/updated this letter 3 times/)
+      expect(await quotaUsedToday(user.id)).toBe(1)
+    })
   })
 
   // Every account's generation is tracked on the board; the letter itself
