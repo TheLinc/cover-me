@@ -29,6 +29,11 @@ describe('"Mention it" for Redux', () => {
   })
 })
 
+test('a skill being learned sits beside the closest tools the applicant uses', () => {
+  expect(check('revise-learning-redux', "I manage state with Zustand and React Query, and I'm learning Redux now.")).toEqual([])
+  expect(check('revise-learning-redux', 'I review code for the team. I am working toward Redux.')).toHaveLength(1)
+})
+
 test('a detail answer must bring its number', () => {
   expect(check('revise-detail-result', 'Support tickets about slow pages fell by 40% after the rebuild.')).toEqual([])
   expect(check('revise-detail-result', 'Support tickets about slow pages fell.')).toHaveLength(1)

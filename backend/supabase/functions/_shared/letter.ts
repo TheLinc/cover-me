@@ -206,7 +206,7 @@ export const ANSWER_LINE = new RegExp(`^(?:${Object.values(ANSWER_LABELS).map((l
 const ANSWER_RULES = `
 Lines in the context that start with these labels are the applicant's answers about what the posting asks for, and they come before the rules below about naming what the applicant lacks:
 - "${ANSWER_LABELS.have}: X": they have X. Use it like any resume fact.
-- "${ANSWER_LABELS.getting}: X": they are working toward X. If the letter names it, say it once as in progress, in their terms ("I'm completing ACLS, expected March 2027"), never as held.
+- "${ANSWER_LABELS.getting}: X": they are working toward X. If the letter names it, say it once as in progress, in their terms ("I'm completing ACLS, expected March 2027"), never as held. A skill or tool goes in the same sentence as the closest thing they have done ("I manage state with Zustand and React Query, and I'm learning Redux now"), never in a sentence of its own.
 - "${ANSWER_LABELS.new}: X": name X at most once, in one plain sentence beside the closest thing they have done, as something they want to take on ("I've used Zustand, not Redux, and I want to take Redux on here"). Never an apology, never claimed as held.
 - "${ANSWER_LABELS.leave}: X": never name X.
 - "${ANSWER_LABELS.why}: ...": their reason for wanting this job. It is the reason the letter gives, in their words, with no other reason added.`

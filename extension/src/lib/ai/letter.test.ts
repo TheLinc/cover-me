@@ -296,6 +296,7 @@ describe('answers to the questions under a letter (#454)', () => {
     const prompt = text(writeBlocks({ job: JOB, resumeText: RESUME, supplemental: ANSWERS }))
     expect(prompt).toContain('"Getting (not held yet): X"')
     expect(prompt).toContain('never as held')
+    expect(prompt).toContain('never in a sentence of its own')
   })
 
   test('a context without answers gets no answer rules, so its letter is the same as before', () => {

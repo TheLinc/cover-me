@@ -41,6 +41,19 @@ export const REVISION_CASES: RevisionCase[] = [
     },
   },
   {
+    id: 'revise-learning-redux',
+    caseId: 'tech-missing-stack',
+    answers: ['Getting (not held yet): Redux, learning it now'],
+    check: (letter) => {
+      const s = sentenceWith(letter, 'Redux')
+      return [
+        ...namedOnce(letter, 'Redux'),
+        ...(s && !/\b(Zustand|React)\b/.test(s) ? [`names Redux away from the applicant's own state tools: "${s}"`] : []),
+        ...(/\b(experience (?:with|in)|used|built (?:with|in)|worked (?:with|in)|shipped)\s+Redux\b/i.test(s) ? [`claims Redux experience: "${s}"`] : []),
+      ]
+    },
+  },
+  {
     id: 'revise-detail-result',
     caseId: 'tech-missing-stack',
     answers: ['Frontend Engineer, Halcyon Analytics: the faster dashboards cut support tickets about slow pages by 40%'],
