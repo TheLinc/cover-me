@@ -43,11 +43,11 @@ export default function SupportedSitesPage() {
           <h1 className="text-[clamp(32px,5vw,52px)] text-foreground leading-[0.98] mb-5">Job sites Cover Me works on</h1>
           <p className="text-[17px] text-foreground leading-[1.7] mb-5 font-medium">
             The Cover Me <Link href="/chrome-extension" className="text-brand-strong underline underline-offset-2 hover:text-brand-deep">resume tailor Chrome extension</Link>{' '}
-            reads the job description when you click, on {nameList}. That includes postings that company careers pages embed from those
-            systems, except Loxo. On any other site, paste the job description into Cover Me.
+            reads the job description when you click, on {nameList}. That includes postings that company careers pages embed from
+            Greenhouse, Lever, Workday, Ashby, BambooHR and Workable. On any other site, paste the job description into Cover Me.
           </p>
           <p className="text-[15px] text-muted-foreground leading-[1.85]">
-            LinkedIn and Indeed are job boards. The others are applicant tracking systems, the software behind many companies&apos; own careers pages,
+            LinkedIn and Indeed are job boards, and Terminal lists remote engineering jobs. The others are applicant tracking systems, the software behind many companies&apos; own careers pages,
             so a job on a company&apos;s site often runs on one of them.
           </p>
         </div>
