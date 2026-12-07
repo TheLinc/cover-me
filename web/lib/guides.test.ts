@@ -225,6 +225,15 @@ describe('the Greenhouse application status guide', () => {
     expect(`${metadata.title} | Cover Me`.length).toBeLessThan(60)
   }, 20_000)
 
+  it('puts the 4-day Inactive rule in the lede and the TL;DR, with a description Google shows whole', async () => {
+    const html = await render()
+    const lede = html.match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1]
+    const tldr = html.split('id="tldr"')[1].split('</ul>')[0]
+    for (const text of [lede, tldr]) expect(text).toMatch(/Inactive 4 days after the rejection/)
+    const { metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { metadata: Metadata }
+    expect((metadata.description as string).length).toBeLessThanOrEqual(155)
+  }, 20_000)
+
   it('cites a Greenhouse help page on every status row and on the stage table', async () => {
     const html = await render()
     const source = /<a href="https:\/\/support\.greenhouse\.io\/hc\/en-us\/articles\/\d+-[^"]+"/
