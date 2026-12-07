@@ -64,3 +64,4 @@ export const FIXTURE_CASES = [
 ]
 
 export const fixtureUrl = (html: string) => html.match(/^<!-- (\S+)/)![1]
+export const withoutJsonLd = (html: string) => html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')

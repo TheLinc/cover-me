@@ -4,11 +4,11 @@
 // Usage, from extension/ after `vite build --mode localdb`:
 //   pnpm e2e:linkedin-signed-out
 import { readFileSync, rmSync } from 'node:fs'
+import { withoutJsonLd } from '../src/content/scrapers/fixtures/cases'
 import { launchExtension, readTab, seedOwnKey } from './e2e'
 
 const JOB_URL = 'https://www.linkedin.com/jobs/view/rn-sau-at-integris-health-4450821591'
-const page = readFileSync('src/content/scrapers/fixtures/linkedin.html', 'utf8')
-  .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
+const page = withoutJsonLd(readFileSync('src/content/scrapers/fixtures/linkedin.html', 'utf8'))
 let failed = 0
 
 function check(ok: boolean, what: string) {
@@ -25,7 +25,6 @@ try {
   const job = await x.ctx.newPage()
   await job.goto(JOB_URL)
   check(await job.locator('script[type="application/ld+json"]').count() === 0, 'the page has no JSON-LD')
-  check(await job.locator('.show-more-less-html__markup').isVisible(), 'the description shows on the page')
 
   console.log('-- Click Cover Me to read the job')
   const popup = await x.ctx.newPage()

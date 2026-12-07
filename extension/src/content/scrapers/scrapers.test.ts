@@ -10,11 +10,10 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseHTML } from 'linkedom'
 import { afterAll, beforeAll, describe, expect, onTestFinished, test, vi } from 'vitest'
-import { FIXTURE_CASES, fixtureUrl } from './fixtures/cases.ts'
+import { FIXTURE_CASES, fixtureUrl, withoutJsonLd } from './fixtures/cases.ts'
 import { scrapeHtml } from './page.ts'
 
 const scrape = (url: string, html: string) => scrapeHtml(parseHTML, url, html)
-const withoutJsonLd = (html: string) => html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
 
 describe('scrapers on saved postings', () => {
   test.each(FIXTURE_CASES)('$board', ({ board, title, company, ends }) => {
