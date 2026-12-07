@@ -1165,9 +1165,11 @@ export default function GeneratePage({ onNavigate }: Props) {
                         {job.title}{job.company && job.company !== 'Unknown Company' ? ` · ${job.company}` : ''}
                       </span>
                     )}
+                    <label className="letter-edit-hint" htmlFor="letter-textarea"><EditIcon />Click to edit</label>
                   </div>
                   <div className="letter-box">
                     <textarea
+                      id="letter-textarea"
                       className="letter-textarea"
                       aria-label="Your cover letter"
                       value={letter}
@@ -1181,7 +1183,6 @@ export default function GeneratePage({ onNavigate }: Props) {
                       }}
                       spellCheck={false}
                     />
-                    <span className="letter-edit-hint" aria-hidden="true"><EditIcon />Click to edit</span>
                   </div>
                   <LetterQuestions
                     key={createdAt}

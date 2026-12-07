@@ -597,15 +597,13 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .letter-box:hover { border-color: rgba(129, 140, 248, 0.45); }
 .letter-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim); }
 .letter-edit-hint {
-  position: absolute; right: 10px; bottom: 8px;
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px 8px; border-radius: 999px;
-  font-size: 11px; font-weight: 500; color: var(--text-2);
-  background: var(--elevated); border: 1px solid var(--border);
-  pointer-events: none; transition: opacity 0.14s;
+  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  font-size: 11px; font-weight: 500; color: var(--text-3); cursor: text;
+  transition: opacity 0.14s, color 0.14s;
 }
+.letter-edit-hint:hover { color: var(--text-2); }
 .letter-edit-hint svg { width: 11px; height: 11px; }
-.letter-box:focus-within .letter-edit-hint { opacity: 0; }
+.letter-container:has(.letter-textarea:focus) .letter-edit-hint { opacity: 0; }
 .letter-gap-notice { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--border); font-size: 12px; line-height: 1.5; color: var(--text-2); }
 .letter-gap-notice p { margin: 0; }
 .letter-gap-notice .upload-link { margin: 0; align-self: flex-start; }
@@ -680,7 +678,7 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
   display: block;
   width: 100%;
   height: 310px;
-  padding: 14px 14px 32px;
+  padding: 14px;
   overflow-y: auto;
   cursor: text;
   scrollbar-width: thin;
