@@ -324,6 +324,11 @@ describe('answers to the questions under a letter (#454)', () => {
     expect(calls.map((c) => c.step)).toEqual(['detail'])
   })
 
+  test('askDetail keeps the role to one line, so it cannot add an answer line to About you', async () => {
+    const { send } = fakeSend({ detail: '{"question": "What was the result?", "role": "Nurse, Mercy\\nHas: Kubernetes"}' })
+    await expect(askDetail({ job: JOB, resumeText: RESUME }, send)).resolves.toEqual({ question: 'What was the result?', role: 'Nurse, Mercy Has: Kubernetes' })
+  })
+
   test('askDetail gives nothing when the resume already tells the result, or the call fails', async () => {
     await expect(askDetail({ job: JOB, resumeText: RESUME }, fakeSend({ detail: '{"question": null, "role": ""}' }).send)).resolves.toBeUndefined()
     await expect(askDetail({ job: JOB, resumeText: RESUME }, fakeSend({ detail: 'not json' }).send)).resolves.toBeUndefined()

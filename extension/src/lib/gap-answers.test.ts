@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { answerChoices, answerLine, answeredItems, heldOnly, saveAnswers, unanswered, withAnswer } from './gap-answers'
+import { answerChoices, answerLine, answeredItems, heldOnly, revisionContext, saveAnswers, unanswered, withAnswer } from './gap-answers'
 
 describe('answerLine', () => {
   test('labels each answer so the model reads it the right way', () => {
@@ -74,5 +74,13 @@ describe('unanswered', () => {
   test('matches the letter\'s item names to the tailor\'s, either way round', () => {
     expect(unanswered(['PMP certification', 'Jira'], 'Has: PMP')).toEqual(['Jira'])
     expect(unanswered(['PMP', 'Jira'], 'Has: PMP certification')).toEqual(['Jira'])
+  })
+})
+
+describe('revisionContext', () => {
+  test('sends the answers first, then the letter\'s own note, then About you, so a long About you can\'t push the answers past the server\'s cut', () => {
+    expect(revisionContext('Referred by Jane Chen', 'Promoted to charge nurse in 2023', ['Has: ACLS', 'Why this job: closer to patients']))
+      .toBe('Has: ACLS\n\nWhy this job: closer to patients\n\nPromoted to charge nurse in 2023\n\nReferred by Jane Chen')
+    expect(revisionContext('', undefined, ['Has: ACLS'])).toBe('Has: ACLS')
   })
 })

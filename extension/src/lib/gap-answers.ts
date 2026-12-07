@@ -33,6 +33,11 @@ export function saveAnswers(context: string, saves: Array<{ item?: string; line:
   return saves.reduce((c, s) => (s.item ? withAnswer(c, s.item, s.line) : lines(c).includes(s.line) ? c : withAnswer(c, '', s.line)), context)
 }
 
+// The server keeps the first 10,000 characters (MAX_SUPPLEMENTAL), so the answers go first (#454).
+export function revisionContext(context: string, note: string | undefined, answers: string[]): string {
+  return [...answers, note, context].map((s) => s?.trim()).filter(Boolean).join('\n\n')
+}
+
 // A tailored resume only lists what the user holds, so it never sees these lines (tailor rule 3, #454).
 export function heldOnly(context: string): string {
   return lines(context).filter((l) => !NOT_HELD.has(ITEM_LINE.exec(l.trim())?.[1] ?? '')).join('\n')

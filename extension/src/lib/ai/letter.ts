@@ -110,7 +110,7 @@ export async function askDetail(input: LetterInput, send: (blocks: TextBlock[], 
   try {
     const j = JSON.parse(raw.slice(start, end + 1)) as Record<string, unknown>
     const question = typeof j.question === 'string' ? j.question.trim().slice(0, 300) : ''
-    return question ? { question, role: String(j.role ?? '').trim().slice(0, 120) } : undefined
+    return question ? { question, role: String(j.role ?? '').replace(/\s+/g, ' ').trim().slice(0, 120) } : undefined
   } catch {
     return undefined
   }

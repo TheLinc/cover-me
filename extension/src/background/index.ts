@@ -9,7 +9,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/config'
 import { decryptApiKey } from '../lib/crypto'
 import { checkUploadedDesign, designForTailor, finishDesign, parseForTailor, uploadDesignIfPro } from '../lib/design'
 import { debugGroup } from '../lib/debug'
-import { heldOnly, saveAnswers } from '../lib/gap-answers'
+import { heldOnly, revisionContext, saveAnswers } from '../lib/gap-answers'
 import { resumeSource } from '../lib/resume-file'
 import { applySavedLook, getResumeLook } from '../lib/resume-template'
 import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getHistory, getResume, getSession, getSettings, hasAgreedToPageRead, PENDING_SIGN_UP_ALARM, resolveMode, saveCandidateContext, saveHistory, setEntryAccounts, watchSession } from '../lib/storage'
@@ -609,8 +609,7 @@ export interface RevisionRequest {
   saves: Array<{ item?: string; line: string }>
 }
 
-// The answers are saved only once the update works, so a failed one leaves About you
-// as it was; the why-line is for this job only and is never saved (#454).
+// The answers are saved only once the update works, so a failed one leaves About you as it was (#454).
 async function reviseCover({ createdAt, letter, answers, saves }: RevisionRequest): Promise<GenerateResponse> {
   const current = async () => (await chrome.storage.local.get('coverJob')).coverJob as CoverJob | undefined
   const cj = await current()
@@ -618,8 +617,7 @@ async function reviseCover({ createdAt, letter, answers, saves }: RevisionReques
     return { success: false, error: "This letter can't be updated. Write a new one to use your answers." }
   }
   try {
-    const context = (await getCandidateContext()).trim()
-    const supplemental = [context, cj.note, ...answers].filter(Boolean).join('\n\n')
+    const supplemental = revisionContext(await getCandidateContext(), cj.note, answers)
     const settings = await getSettings()
     let revised: string
     if (resolveMode(settings) === 'hosted') {

@@ -417,6 +417,8 @@ export default function GeneratePage({ onNavigate }: Props) {
               setState('error')
             })
           } else if (cj.status === 'done') {
+            // A popup reopened during an update loaded About you before the worker saved the answers (#454).
+            void getCandidateContext().then(setInitialContext)
             void swapScreen(() => {
               setLetter(cj.letter ?? '')
               setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps, detail: cj.detail, reviseToken: cj.reviseToken })

@@ -134,10 +134,11 @@ try {
   check((await revise(cj.reviseToken, SECOND_JOB)).status === 403, 'the token is rejected for another posting')
   for (let i = 2; i <= 3; i++) {
     const res = await revise(cj.reviseToken)
-    await res.text()
-    check(res.status === 200, `update ${i} of 3 is allowed`)
+    check(res.status === 200 && !!(await res.json()).letter, `update ${i} of 3 is allowed`)
   }
   check((await revise(cj.reviseToken)).status === 429, 'a fourth update is rejected')
+  const stale = await popup.evaluate(() => chrome.runtime.sendMessage({ type: 'REVISE_LETTER', createdAt: '2020-01-01T00:00:00.000Z', letter: 'Dear team', answers: ['Has: BLS'], saves: [] })) as { success: boolean }
+  check(!stale.success, 'an update for a letter that is no longer on screen is refused')
 
   console.log('-- The next letter for a posting that requires ACLS')
   await newLetter(popup, SECOND_JOB)
