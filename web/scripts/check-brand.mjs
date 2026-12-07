@@ -95,7 +95,7 @@ for (const [fg, bg] of PAIRS) {
 
 const base = process.env.BASE_URL
 if (base) {
-  const PAGES = ['/', '/for', '/for/linkedin', '/guides', '/guides/what-is-an-ats-score', '/about', '/auth', '/privacy', '/terms', '/support']
+  const PAGES = ['/', '/chrome-extension', '/for', '/for/linkedin', '/guides', '/guides/what-is-an-ats-score', '/about', '/auth', '/privacy', '/terms', '/support']
   for (const p of [...PAGES, '/this-page-does-not-exist']) {
     const res = await fetch(base + p)
     const html = await res.text()
