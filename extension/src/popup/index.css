@@ -585,9 +585,13 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 
 .letter-box::-webkit-scrollbar { width: 3px; }
 .letter-box::-webkit-scrollbar-thumb { background: var(--border); }
-.letter-gap-notice { display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 1.55; color: var(--text-2); }
+.letter-gap-notice { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--border); font-size: 12px; line-height: 1.5; color: var(--text-2); }
+.letter-gap-notice.has-gaps { background: rgba(249, 115, 22, 0.07); border-color: rgba(249, 115, 22, 0.26); }
 .letter-gap-notice p { margin: 0; }
-.letter-gap-notice .upload-link { margin: 0; }
+.letter-gap-notice .upload-link { margin: 0; align-self: flex-start; }
+.chip-add { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 4px 10px 4px 8px; line-height: 1.2; background: var(--requirement-bg); color: var(--requirement-fg); border: 1px solid rgba(249, 115, 22, 0.32); font-family: inherit; font-weight: 500; cursor: pointer; transition: background 0.14s, border-color 0.14s; }
+.chip-add:hover { background: rgba(249, 115, 22, 0.26); border-color: rgba(249, 115, 22, 0.55); }
+.chip-add:focus-visible { outline: 2px solid var(--requirement-fg); outline-offset: 2px; }
 
 .letter-text {
   font-family: inherit;

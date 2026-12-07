@@ -1,11 +1,8 @@
 import { mentions } from '../../lib/ai/resume-grounding'
 
 export function gapNotice(gaps: string[], thinResume: boolean): string | null {
-  if (gaps.length > 0) {
-    const list = new Intl.ListFormat('en-CA', { type: 'disjunction' }).format(gaps)
-    const ask = gaps.length === 1 ? 'Have it? Add it' : 'Have any of them? Add them'
-    return `Your resume doesn't mention ${list}, which this posting asks for. ${ask} below and regenerate.`
-  }
+  if (gaps.length === 1) return "Asked for, not on your resume. Have it? Add it:"
+  if (gaps.length > 1) return "Asked for, not on your resume. Add any you have:"
   return thinResume ? 'Your resume is short, so this letter has less to work with. A resume with more detail on scope and results gets a fuller letter.' : null
 }
 
@@ -17,22 +14,25 @@ export default function LetterGapNotice({ gaps, thinResume, note, onAdd, onOpenR
   gaps: string[]; thinResume: boolean; note: string; onAdd: (line: string) => void; onOpenResume: () => void
 }) {
   const text = gapNotice(gaps, thinResume)
-  if (!text) return null
   const open = unaddedGaps(gaps, note)
+  if (!text || (gaps.length > 0 && open.length === 0)) return null
   return (
-    <div className="letter-gap-notice">
+    <section className={`letter-gap-notice${gaps.length > 0 ? ' has-gaps' : ''}`} aria-label={gaps.length > 0 ? 'Not on your resume' : 'Short resume'}>
       <p>{text}</p>
       {gaps.length === 0 ? (
         <button type="button" className="upload-link" onClick={onOpenResume}>Replace your resume</button>
-      ) : open.length > 0 && (
+      ) : (
         <ul className="chips">
           {open.map((g) => (
             <li key={g}>
-              <button type="button" className="chip chip-more" aria-label={`Add "${noteLine(g)}" to the note below`} onClick={() => onAdd(noteLine(g))}>+ {g}</button>
+              <button type="button" className="chip chip-add" aria-label={`Add "${noteLine(g)}" to the note below`} onClick={() => onAdd(noteLine(g))}>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                {g}
+              </button>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </section>
   )
 }

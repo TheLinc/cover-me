@@ -2,10 +2,10 @@ import { describe, expect, test } from 'vitest'
 import { gapNotice, unaddedGaps } from './LetterGapNotice'
 
 describe('gapNotice', () => {
-  test('names the missing items and points to the note below', () => {
-    expect(gapNotice(['ACLS', 'Epic'], false)).toBe("Your resume doesn't mention ACLS or Epic, which this posting asks for. Have any of them? Add them below and regenerate.")
-    expect(gapNotice(['ACLS', 'Epic', 'CCRN'], true)).toBe("Your resume doesn't mention ACLS, Epic or CCRN, which this posting asks for. Have any of them? Add them below and regenerate.")
-    expect(gapNotice(['ACLS'], false)).toBe("Your resume doesn't mention ACLS, which this posting asks for. Have it? Add it below and regenerate.")
+  test('says the posting asks for what the chips show, so the names are not listed twice', () => {
+    expect(gapNotice(['ACLS', 'Epic'], false)).toBe("Asked for, not on your resume. Add any you have:")
+    expect(gapNotice(['ACLS', 'Epic', 'CCRN'], true)).toBe("Asked for, not on your resume. Add any you have:")
+    expect(gapNotice(['ACLS'], false)).toBe("Asked for, not on your resume. Have it? Add it:")
   })
 
   test('says a short resume is short when nothing is missing', () => {
