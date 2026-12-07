@@ -26,7 +26,7 @@ const BYOK_LINE = /API key|BYOK|own key|API cost/i
 
 // With a link saved, the right-click item sits in a Cover Me submenu as "Write an answer";
 // the landing mockup shows the no-links menu (#474, #475).
-const OLD_MENU_ITEM = /Cover Me:\s+write an answer/i
+const OLD_MENU_ITEM = /Cover Me:\s+write\s+an\s+answer/i
 
 const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(join(p, f))) : [p])
 const lineOf = (src, idx) => src.slice(0, idx).split('\n').length

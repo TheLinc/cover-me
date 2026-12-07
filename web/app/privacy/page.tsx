@@ -508,6 +508,7 @@ export default function PrivacyPage() {
                 <li>The popup&apos;s last inputs and results, so they&apos;re still there when you reopen it</li>
                 <li>Your choice about sending job pages to our server to be read</li>
                 <li>From 1.12.0, a new account&apos;s email and password while it waits for its confirmation link, in memory only and for at most 30 minutes (see Account credentials above)</li>
+                <li>From 1.12.0, the links you edit under Settings for the right-click menu</li>
               </ul>
               <br />
               <code className="text-brand-light font-mono text-[12px]">chrome.storage.sync</code> is
@@ -531,7 +532,7 @@ export default function PrivacyPage() {
               above). When you choose Cover Me&apos;s &quot;write an answer&quot; from the right-click menu, it also reads
               the question and character limit of the box you right-clicked, and types the answer into that
               box. When you choose one of your links from that menu, it types the link into that box and
-              reads nothing else from the page. It reads no cookies, browsing history or other tabs.
+              reads only that box, to place the link. It reads no cookies, browsing history or other tabs.
               <br /><br />
               <strong className="text-foreground">Access is strictly user-initiated:</strong>{' '}
               Chrome grants this access when you click the Cover Me icon or choose a Cover Me item from
