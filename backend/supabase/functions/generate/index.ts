@@ -4,7 +4,7 @@ import { ANTHROPIC_MESSAGES_URL, SONNET_BETA_HEADER, SONNET_FIELDS, SONNET_MAX_T
 import { handleCors, json } from '../_shared/cors.ts'
 import { heartbeatJson } from '../_shared/heartbeat-json.ts'
 import { decrypt } from '../_shared/encrypt.ts'
-import { writeLetter, type LetterStep, type TextBlock } from '../_shared/letter.ts'
+import { parseCheck, STEP_EFFORT, writeLetter, type LetterStep, type TextBlock } from '../_shared/letter.ts'
 import { letterGaps } from '../_shared/letter-gaps.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
@@ -119,8 +119,9 @@ Deno.serve(async (req) => {
 // Sonnet for cover letters: the letter is the product's flagship "must sound
 // human" artifact. Tailoring is on Sonnet too (https://github.com/TheLinc/cover-me/commit/46f809a).
 // Logs the cache counts so a deploy can confirm the check and fix steps read
-// the write step's cached resume and posting (#453).
+// the write step's cached resume and posting (#453), and each step's time (#519).
 async function callClaude(blocks: TextBlock[], step: LetterStep, signal?: AbortSignal): Promise<string> {
+  const started = Date.now()
   const res = await fetch(ANTHROPIC_MESSAGES_URL, {
     method: 'POST',
     signal,
@@ -132,12 +133,16 @@ async function callClaude(blocks: TextBlock[], step: LetterStep, signal?: AbortS
     },
     body: JSON.stringify({
       ...SONNET_FIELDS,
+      output_config: { effort: STEP_EFFORT[step] },
       max_tokens: SONNET_MAX_TOKENS,
       messages: [{ role: 'user', content: blocks }],
     }),
   })
   if (!res.ok) throw new Error(await res.text())
   const data = await res.json() as { content: Array<{ type: string; text: string }>; usage?: Record<string, number> }
-  console.log(`letter ${step}: cache read ${data.usage?.cache_read_input_tokens ?? 0}, cache write ${data.usage?.cache_creation_input_tokens ?? 0}, input ${data.usage?.input_tokens ?? 0}`)
-  return data.content.find((b) => b.type === 'text')?.text ?? ''
+  const text = data.content.find((b) => b.type === 'text')?.text ?? ''
+  const check = step === 'check' ? parseCheck(text) : undefined
+  const findings = check ? `, findings ${check.unsupported.length + check.missing.length}` : ''
+  console.log(`letter ${step}: ${Date.now() - started} ms, effort ${STEP_EFFORT[step]}, cache read ${data.usage?.cache_read_input_tokens ?? 0}, cache write ${data.usage?.cache_creation_input_tokens ?? 0}, input ${data.usage?.input_tokens ?? 0}, output ${data.usage?.output_tokens ?? 0}${findings}`)
+  return text
 }

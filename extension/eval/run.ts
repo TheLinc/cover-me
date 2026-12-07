@@ -16,7 +16,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ParsedResume, TailoredResume } from '../src/types'
-import { parseCheck, SIGN_OFFS, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
+import { parseCheck, SIGN_OFFS, STEP_EFFORT, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
 import { buildPrompt as buildTailorPrompt, assembleTailored, bulletBudget } from '../src/lib/ai/resume-tailor'
 import { buildParsePrompt, parseParsedJson } from '../src/lib/ai/resume-parse'
 import { lintLetter } from '../src/lib/ai/letter-lint'
@@ -301,7 +301,7 @@ async function liveLetters() {
     // The same pipeline as BYOK and Hosted, one claude -p call per step (#453).
     const steps: string[] = []
     const send = async (blocks: TextBlock[], step: LetterStep) => {
-      const reply = await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, label: `letter ${step}` })
+      const reply = await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, effort: STEP_EFFORT[step], label: `letter ${step}` })
       if (step === 'check') {
         const f = parseCheck(reply)
         steps.push(`check: ${[...f.unsupported.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`), ...f.missing.map((m) => `missing ${m.fact} (${m.requirement})`)].join(' | ') || 'nothing found'}`)

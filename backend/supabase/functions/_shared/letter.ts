@@ -30,6 +30,10 @@ export interface TextBlock {
 
 export type LetterStep = 'write' | 'check' | 'fix'
 
+// Only the write step's high effort is backed by evals; at high, check and fix
+// took 16 to 54 s of a 45 to 88 s letter (#519).
+export const STEP_EFFORT: Record<LetterStep, 'high' | 'medium'> = { write: 'high', check: 'medium', fix: 'medium' }
+
 export const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
 
 export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[], step: LetterStep) => Promise<string>): Promise<string> {

@@ -112,8 +112,10 @@ describe('generate', () => {
     await uploadResume(user)
     await (await callFunction('generate', { token: user.token, body: { job: JOB } })).json()
 
-    const [first] = await mockClaude.requests()
+    const [first, ...rest] = await mockClaude.requests()
     expect(first.model).toBe('claude-sonnet-5-5')
+    expect(rest.length).toBeGreaterThan(0)
+    expect(rest.map((r) => r.output_config)).toEqual(rest.map(() => ({ effort: 'medium' })))
     // With thinking off, letters cited posting requirements the resume lacks in
     // 26 of 32 eval cases; at high effort, 0 of 32. Thinking counts toward
     // max_tokens, so the limit must leave room for it (#1).
