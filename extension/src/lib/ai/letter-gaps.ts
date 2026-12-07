@@ -98,8 +98,8 @@ export function letterGaps(resumeText: string, job: { title: string; company: st
   const skipped = (w: string) => skip.has(w) || skip.has(w.replace(/s$/, ''))
   const terms = wholeNames(joinNames(found, description), description, candidate)
     .filter((t) => !words(t).every(skipped) && !company.has(words(t)[0].replace(/\+$/, '')))
+  // What the posting only mentions stays with the tailored resume's chips (#454).
   const required = requiredText(description)
-  const rank = (t: string) => (mentions(required, t) ? 0 : 2) + (named(t) ? 0 : 1)
-  const gaps = terms.sort((a, b) => rank(a) - rank(b)).slice(0, 3)
+  const gaps = terms.filter((t) => mentions(required, t)).sort((a, b) => Number(!named(a)) - Number(!named(b))).slice(0, 3)
   return { thinResume: !letterLength(resumeText).full, gaps }
 }
