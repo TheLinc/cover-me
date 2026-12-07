@@ -94,6 +94,7 @@ If the extension can't detect the job description automatically, use **"Paste a 
 | Workday | Dedicated scraper |
 | BambooHR | Dedicated scraper |
 | Terminal | Dedicated scraper |
+| Rippling (ats.rippling.com) | Dedicated scraper |
 | AppOne (apply.appone.com) | Dedicated scraper |
 | Greenhouse | Generic scraper (JSON-LD + ATS selectors) |
 | Ashby | Generic scraper |

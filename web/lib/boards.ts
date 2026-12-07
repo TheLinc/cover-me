@@ -363,6 +363,10 @@ export const SUPPORTED_SITES = [
   { name: 'Workable', logo: '/boards/workable.png' },
   // Recruiting agencies' software, a name few job seekers know: listed on /for, left off the homepage strip (#192)
   { name: 'Loxo', logo: '/boards/loxo.png', onHomepage: false },
+  // Few job seekers know these names either, and the strip isn't checked to fit more (#447, #510)
+  { name: 'Rippling', logo: '/boards/rippling.png', onHomepage: false },
+  { name: 'Terminal', logo: '/boards/terminal.png', onHomepage: false },
+  { name: 'AppOne', logo: '/boards/appone.png', onHomepage: false },
 ].map((site) => {
   const board = BOARDS.find((b) => b.name === site.name)
   return { ...site, href: board && `/for/${board.slug}` }

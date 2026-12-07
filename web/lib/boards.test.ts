@@ -56,14 +56,23 @@ describe('/for, the page listing every supported job site', () => {
     return renderToStaticMarkup(SupportedSitesPage())
   }
 
-  it('shows all nine sites, linking the seven that have their own page', async () => {
+  it('shows all twelve sites, linking the seven that have their own page', async () => {
     const html = await renderIndex()
-    for (const name of ['LinkedIn', 'Indeed', 'Greenhouse', 'Lever', 'Workday', 'Ashby', 'BambooHR', 'Workable', 'Loxo']) {
+    for (const name of ['LinkedIn', 'Indeed', 'Greenhouse', 'Lever', 'Workday', 'Ashby', 'BambooHR', 'Workable', 'Loxo', 'Rippling', 'Terminal', 'AppOne']) {
       expect(html).toMatch(new RegExp(`<h2[^>]*>${name}</h2>`))
     }
     const links = [...html.matchAll(/href="\/for\/([a-z]+)"/g)].map((m) => m[1])
     expect(new Set(links)).toEqual(new Set(['linkedin', 'indeed', 'greenhouse', 'lever', 'workday', 'ashby', 'loxo']))
   }, 20_000)
+
+  // The extension's list decides which failed reads offer a bug report (#130), so a
+  // site it reads can't go missing here again (#510)
+  it('lists every site the extension reads', () => {
+    const scrapers = readFileSync(join(__dirname, '../../extension/src/content/scrapers/index.ts'), 'utf8')
+    const block = scrapers.match(/export const SUPPORTED_SITES = \{([^}]*)\}/)![1]
+    const keys = [...block.matchAll(/^\s*(\w+):/gm)].map((m) => m[1])
+    expect(new Set(SUPPORTED_SITES.map((s) => s.name.toLowerCase()))).toEqual(new Set(keys))
+  })
 
   it('lists every site that has its own page', async () => {
     const links = [...(await renderIndex()).matchAll(/href="\/for\/([a-z]+)"/g)].map((m) => m[1])
@@ -81,12 +90,12 @@ describe('/for, the page listing every supported job site', () => {
     expect(renderToStaticMarkup(BoardsStrip())).toMatch(/<a [^>]*href="\/for"[^>]*>See all supported job sites<\/a>/)
   })
 
-  it('lists Loxo, which the homepage strip leaves out', async () => {
+  it('lists Loxo, Rippling, Terminal and AppOne, which the homepage strip leaves out', async () => {
     const { renderToStaticMarkup } = await import('react-dom/server')
     const { BoardsStrip } = await import('../components/landing/BoardsStrip')
     const strip = renderToStaticMarkup(BoardsStrip())
     expect(strip).toContain('Workable')
-    expect(strip).not.toContain('Loxo')
+    for (const name of ['Loxo', 'Rippling', 'Terminal', 'AppOne']) expect(strip).not.toContain(name)
   })
 })
 
