@@ -49,14 +49,33 @@ try {
     return ['Tailor Resume to Job', 'ATS', 'cover letter', 'answer'].every((w) => text.includes(w))
   })
 
+  await step('It says who it is for, when the page was updated and which version is current', page, async () => {
+    const header = main.locator('header')
+    const text = await header.innerText()
+    return /built for experienced job seekers/.test(text) && /Updated \w+ \d+, \d{4}/.test(text) && /Extension version \d+\.\d+\.\d+/.test(text)
+  })
+
   await step('It shows real recordings of the extension on a posting', page, async () => {
     const heading = main.getByRole('heading', { name: 'See it on a real job posting' })
     await heading.scrollIntoViewIfNeeded()
     return (await heading.isVisible()) && (await main.locator('#recordings button').count()) >= 3
   })
 
+  await step('It explains what it does that pasting into ChatGPT does not, and links the comparison', page, async () => {
+    const section = main.getByRole('region', { name: 'Why not just paste it into ChatGPT?' })
+    await section.scrollIntoViewIfNeeded()
+    return (await section.getByRole('link', { name: 'Cover Me vs ChatGPT' }).getAttribute('href')) === '/guides/cover-me-vs-chatgpt'
+  })
+
+  await step('It gives the dated test result on made-up skills, with its source', page, async () => {
+    const section = main.getByRole('region', { name: "Does it add skills you don't have?" })
+    await section.scrollIntoViewIfNeeded()
+    const text = await section.innerText()
+    return text.includes('On November 26, 2026') && text.includes('no false or misleading claim') && (await section.getByRole('link', { name: 'full test' }).getAttribute('href')) === '/guides/best-ai-for-resume-tailoring'
+  })
+
   await step('It links each job site that has a page, and the full list at /for', page, async () => {
-    const sites = main.getByRole('region', { name: 'Job sites it reads' })
+    const sites = main.getByRole('region', { name: 'Which job sites does it work on?' })
     await sites.scrollIntoViewIfNeeded()
     const hrefs = await sites.getByRole('link').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
     console.log(`  ${hrefs.join(' ')}`)
@@ -71,7 +90,7 @@ try {
   })
 
   await step('It says in plain words what the extension can read and what Chrome asks at install', page, async () => {
-    const perms = main.getByRole('region', { name: 'What it can read, in plain words' })
+    const perms = main.getByRole('region', { name: 'What can the extension read?' })
     await perms.scrollIntoViewIfNeeded()
     const text = await perms.innerText()
     return text.includes('Read and change your data on a number of websites') && /only the page you('|’)re on/i.test(text) && (await perms.getByRole('link', { name: /privacy policy/i }).getAttribute('href')) === '/privacy#permissions'
@@ -92,6 +111,17 @@ try {
     const sitemap = await (await ctx.request.get(`${WEB}/sitemap.xml`)).text()
     const llms = await (await ctx.request.get(`${WEB}/llms.txt`)).text()
     return sitemap.includes('<loc>https://www.cover-me.dev/chrome-extension</loc>') && llms.includes('(https://www.cover-me.dev/chrome-extension)')
+  })
+
+  await step('The guides and job site pages link to it as the resume tailor Chrome extension', page, async () => {
+    const from = ['/guides/best-chrome-extensions-for-job-applications', '/guides/best-ai-for-resume-tailoring', '/for', '/for/linkedin']
+    for (const path of from) {
+      await page.goto(`${WEB}${path}`)
+      const link = page.locator('main').getByRole('link', { name: 'resume tailor Chrome extension' }).first()
+      await link.scrollIntoViewIfNeeded()
+      if ((await link.getAttribute('href')) !== '/chrome-extension') return false
+    }
+    return true
   })
 } finally {
   await ctx.close()

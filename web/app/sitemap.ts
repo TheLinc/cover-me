@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { BOARDS } from '@/lib/boards'
 import { GUIDES } from '@/lib/guides'
 import { FETCHED, ROLES } from '@/lib/roles'
+import { CHROME_EXTENSION_PAGE_UPDATED } from '@/lib/structured-data'
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 
@@ -13,8 +14,8 @@ const LAST_MODIFIED = {
   legal: '2026-11-11',
   support: '2026-10-29',
   atsChecker: '2026-11-18',
-  supportedSites: '2026-11-30',
-  chromeExtension: '2026-12-07',
+  supportedSites: '2026-12-07',
+  chromeExtension: CHROME_EXTENSION_PAGE_UPDATED,
 } as const
 
 export default function sitemap(): MetadataRoute.Sitemap {

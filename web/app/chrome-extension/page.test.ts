@@ -18,7 +18,8 @@ describe('/chrome-extension', () => {
   it('has its own title and description, not the homepage\'s', async () => {
     const { metadata } = await import('./page')
     expect(metadata.title).toBe('Resume Tailor Chrome Extension')
-    expect(metadata.description).toMatch(/Chrome extension/)
+    expect(metadata.description).toMatch(/^Tailor your resume to the job posting/)
+    expect(metadata.description!.length).toBeLessThanOrEqual(160)
     expect(metadata.description).not.toBe(HOMEPAGE_DESCRIPTION)
     expect(metadata.alternates?.canonical).toBe('https://www.cover-me.dev/chrome-extension')
   }, 20_000)
@@ -26,6 +27,48 @@ describe('/chrome-extension', () => {
   it('opens with a heading about the extension', async () => {
     const { html } = await render()
     expect(html).toMatch(/<h1[^>]*>[^<]*Chrome extension/)
+  }, 20_000)
+
+  it('asks its section headings as questions', async () => {
+    const { html } = await render()
+    const h2s = [...html.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => m[1].replaceAll('&#x27;', "'"))
+    expect(h2s).toEqual(expect.arrayContaining([
+      'What does the extension do on a job posting?',
+      'Why not just paste it into ChatGPT?',
+      "Does it add skills you don't have?",
+      'Which job sites does it work on?',
+      'What can the extension read?',
+    ]))
+  }, 20_000)
+
+  it('shows when it was updated and the latest extension version', async () => {
+    const { html } = await render()
+    expect(html).toContain('<time dateTime="2026-12-07">Updated December 7, 2026</time>')
+    expect(html).toContain('Extension version 1.11.0')
+  }, 20_000)
+
+  it('links the ChatGPT comparison and the dated test it quotes', async () => {
+    const { html } = await render()
+    expect(html).toContain('href="/guides/cover-me-vs-chatgpt"')
+    expect(html).toContain('href="/guides/best-ai-for-resume-tailoring"')
+    expect(html).toContain('On November 26, 2026')
+    expect(html).toContain('made by this site&#x27;s author')
+  }, 20_000)
+
+  // Guide pages load next/font, which doesn't run under vitest, so their source is read instead (#500).
+  it.each(['best-chrome-extensions-for-job-applications', 'best-ai-for-resume-tailoring'])('is linked from the %s guide as the resume tailor Chrome extension', (slug) => {
+    const src = readFileSync(join(__dirname, `../guides/${slug}/page.tsx`), 'utf8')
+    expect(src).toContain('<Link href="/chrome-extension">resume tailor Chrome extension</Link>')
+  })
+
+  it.each([
+    ['/for', '../for/page', {}],
+    ['/for/linkedin', '../for/[board]/page', { params: Promise.resolve({ board: 'linkedin' }) }],
+  ])('is linked from %s as the resume tailor Chrome extension', async (_, path, props) => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page } = await import(path)
+    const html = renderToStaticMarkup(await Page(props))
+    expect(html).toMatch(/<a [^>]*href="\/chrome-extension"[^>]*>resume tailor Chrome extension<\/a>/)
   }, 20_000)
 
   it('links every job site that has its own page, and the full list at /for', async () => {

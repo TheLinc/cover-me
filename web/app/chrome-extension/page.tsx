@@ -13,15 +13,15 @@ import { RealRecordings } from '@/components/landing/RealRecordings'
 import { FAQ_ITEMS } from '@/components/landing/content'
 import { SUPPORTED_SITES } from '@/lib/boards'
 import { getLatestVersion } from '@/lib/changelog'
-import { BASE, OG_IMAGE, STORE_RATING, jsonLdApp } from '@/lib/structured-data'
-import { storeUrl } from '@/lib/utils'
+import { BASE, CHROME_EXTENSION_PAGE_UPDATED as UPDATED, OG_IMAGE, STORE_RATING, jsonLdApp } from '@/lib/structured-data'
+import { longDate, storeUrl } from '@/lib/utils'
 
 // JSON-LD softwareVersion is the latest extension version; revalidating hourly picks up a release without a deploy (#154).
 export const revalidate = 3600
 
 const PAGE_URL = `${BASE}/chrome-extension`
 const TITLE = 'Resume Tailor Chrome Extension'
-const DESCRIPTION = 'A free Chrome extension that tailors your resume to the job posting you have open, with an ATS score and a cover letter. See where it works and what it reads.'
+const DESCRIPTION = 'Tailor your resume to the job posting you have open in Chrome, with an ATS match score, a matching cover letter and application answers. Free plan to start.'
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -104,9 +104,13 @@ export default async function ChromeExtensionPage() {
             The resume tailor Chrome extension that works on the job posting
           </h1>
           <p className="max-w-[640px] text-[18px] leading-[1.55] text-ink-2 max-md:text-[16px]">
-            Cover Me is a free Chrome extension. Open a job posting and click Tailor Resume to Job: it rewrites your resume for that job and
-            scores the match. Click Generate Cover Letter for a letter to match. Together they take about 30 seconds. It also writes answers to
-            the application&apos;s written questions.
+            Cover Me tailors your resume to the job posting you have open in Chrome. Click Tailor Resume to Job and it rewrites your resume for
+            that job and scores the match. Click Generate Cover Letter for a letter to match. Together they take about 30 seconds. It also
+            writes answers to the application&apos;s written questions, and there&apos;s a free plan to start.
+          </p>
+          <p className="max-w-[640px] text-[16px] leading-[1.6] text-ink-2">
+            It&apos;s built for experienced job seekers who already have a resume and send a lot of applications, often months into a search, in
+            roles like marketing, operations, project coordination, finance, HR, sales and executive assistant.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <Button asChild size="lg" className="[@media(pointer:coarse)]:hidden">
@@ -124,10 +128,14 @@ export default async function ChromeExtensionPage() {
               {STORE_RATING.value.toFixed(1)} on the Chrome Web Store
             </a>
           </div>
+          <p className="font-mono text-[12px] text-subtle">
+            <time dateTime={UPDATED}>Updated {longDate(UPDATED)}</time>
+            {version && ` · Extension version ${version}`}
+          </p>
         </header>
 
         <section aria-labelledby="on-a-posting" className="container py-16">
-          <h2 id="on-a-posting" className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">What it does on a job posting</h2>
+          <h2 id="on-a-posting" className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">What does the extension do on a job posting?</h2>
           <ol aria-label="On a job posting" className="mt-10 grid list-none gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
             {STEPS.map((s, i) => (
               <li key={s.title} className="flex flex-col gap-2">
@@ -141,8 +149,52 @@ export default async function ChromeExtensionPage() {
 
         <RealRecordings />
 
+        <section aria-labelledby="vs-chatgpt" className="container py-16">
+          <h2 id="vs-chatgpt" className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">Why not just paste it into ChatGPT?</h2>
+          <div className="mt-6 flex max-w-[680px] flex-col gap-4 text-[16px] leading-[1.6] text-ink-2">
+            <p>
+              ChatGPT can write a good cover letter if you give it the job description, your resume and a careful prompt, and repeat that for
+              every application. Cover Me does that work for you:
+            </p>
+            <ul className="flex list-disc flex-col gap-2 pl-5">
+              <li>It reads the posting when you click, so there&apos;s nothing to copy and paste, and it uses the resume you uploaded once.</li>
+              <li>It keeps your job titles, employers and dates as they are.</li>
+              <li>
+                It removes any skill or claim your original resume doesn&apos;t support before you see the result. A chatbot often adds the
+                skills a posting asks for, so you have to check every line yourself.
+              </li>
+              <li>
+                It works out the ATS match score by set rules from the keywords your resume covers, not by the AI&apos;s guess, so the same
+                keyword coverage always gets the same score.
+              </li>
+            </ul>
+            <p>
+              <Link href="/guides/cover-me-vs-chatgpt" className={LINK}>Cover Me vs ChatGPT</Link> compares the two in detail, including when
+              ChatGPT is the better choice.
+            </p>
+          </div>
+        </section>
+
+        <section aria-labelledby="made-up-skills" className="container py-16">
+          <h2 id="made-up-skills" className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">Does it add skills you don&apos;t have?</h2>
+          <div className="mt-6 flex max-w-[680px] flex-col gap-4 text-[16px] leading-[1.6] text-ink-2">
+            <p>
+              It&apos;s built not to. Every skill it adds must be backed by something your resume says, and anything your resume doesn&apos;t
+              support is removed.
+            </p>
+            <p>
+              On November 26, 2026, six AI tools tailored up to three resumes that lacked what the job asked for, and a separate AI that
+              didn&apos;t know which tool wrote what checked every claim. Of the tools tried on all three resumes, Cover Me, made by this
+              site&apos;s author, was the only one whose tailored resumes had no false or misleading claim. Three made-up job seekers give
+              examples, not percentages. The{' '}
+              <Link href="/guides/best-ai-for-resume-tailoring" className={LINK}>full test</Link> has the resumes, the quotes, and where
+              Cover Me fell short.
+            </p>
+          </div>
+        </section>
+
         <section aria-labelledby="where-it-works" className="container py-16">
-          <h2 id="where-it-works" className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">Job sites it reads</h2>
+          <h2 id="where-it-works" className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">Which job sites does it work on?</h2>
           <p className="mt-4 max-w-[640px] text-[16px] leading-[1.6] text-ink-2">
             Cover Me reads the posting when you click on these sites. On any other site, paste the job description.
           </p>
@@ -155,7 +207,7 @@ export default async function ChromeExtensionPage() {
         </section>
 
         <section aria-labelledby="what-it-reads" className="container py-16">
-          <h2 id="what-it-reads" className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">What it can read, in plain words</h2>
+          <h2 id="what-it-reads" className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">What can the extension read?</h2>
           <div className="mt-10 grid gap-5 md:grid-cols-2">
             {READS.map((r) => (
               <div key={r.title} className="soft-card flex flex-col gap-2 p-7">
@@ -171,7 +223,7 @@ export default async function ChromeExtensionPage() {
         </section>
 
         <div className="container py-10">
-          <InstallCta heading="Install Cover Me free" placement="chrome-extension" />
+          <InstallCta heading="Try it on your next application" placement="chrome-extension" />
         </div>
 
         <Faq items={QUESTIONS} heading="Questions about the extension" />
