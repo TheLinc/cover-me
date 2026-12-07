@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   admin, callFunction, createUser, deleteUser, JOB, mockClaude, quotaUsedToday, setQuotaUsedToday, setUsage, type TestUser, uploadResume,
 } from './helpers'
@@ -171,6 +171,35 @@ describe('generate', () => {
     const res = await callFunction('generate', { token: user.token, body: { job: JOB, supplemental: 'x'.repeat(1_000_001) } })
     expect(res.status).toBe(413)
     expect(await quotaUsedToday(user.id)).toBe(0)
+  })
+
+  it('a letter cancelled while Claude writes it keeps the charge and saves nothing', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    await mockClaude.reset()
+    await mockClaude.delayNext(3000)
+    const abort = new AbortController()
+    const res = await callFunction('generate', { token: user.token, body: { job: JOB }, signal: abort.signal })
+    await res.body!.getReader().read()
+    abort.abort()
+    await new Promise((r) => setTimeout(r, 6000))
+    expect(await mockClaude.requests()).toHaveLength(1)
+    expect(await quotaUsedToday(user.id)).toBe(1)
+    expect((await admin.from('job_applications').select('id').eq('user_id', user.id)).data).toEqual([])
+  })
+
+  it('a letter cancelled while it is checked keeps the charge and saves nothing', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    await mockClaude.reset()
+    await mockClaude.delayNext(3000, 1)
+    const abort = new AbortController()
+    await callFunction('generate', { token: user.token, body: { job: JOB }, signal: abort.signal })
+    await vi.waitFor(async () => expect(await mockClaude.requests()).toHaveLength(2), { timeout: 10_000, interval: 100 })
+    abort.abort()
+    await new Promise((r) => setTimeout(r, 6000))
+    expect(await quotaUsedToday(user.id)).toBe(1)
+    expect((await admin.from('job_applications').select('id').eq('user_id', user.id)).data).toEqual([])
   })
 
   it('refunds the generation when Claude fails', async () => {

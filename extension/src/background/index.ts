@@ -102,6 +102,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     keepAlive(writeAnswer(message.request as AnswerRequest)).then(sendResponse)
     return true
   }
+  if (message.type === 'CANCEL_RUN') {
+    runs.get(String(message.jobId))?.abort()
+    sendResponse(null)
+    return
+  }
   if (message.type === 'GOOGLE_SIGN_IN') {
     keepAlive(handleGoogleSignIn({ productUpdates: message.productUpdates === true })).then(sendResponse)
     return true
@@ -115,8 +120,22 @@ function keepAlive<T>(work: Promise<T>): Promise<T> {
   return work.finally(() => clearInterval(ping))
 }
 
-// The run's status is stored so it survives the popup closing, and a "cancel"
-// there stops watching without stopping the run, which still counts (https://github.com/TheLinc/cover-me/commit/9f4ea308)
+const runs = new Map<string, AbortController>()
+
+function startRun(id: string): AbortSignal {
+  const run = new AbortController()
+  runs.set(id, run)
+  return run.signal
+}
+
+// A stored "loading" status holds back the update prompt (lib/update.ts), so a cancelled run clears its own (#482).
+async function endCancelled(key: 'coverJob' | 'tailorJob', id: string): Promise<{ success: false; error: string }> {
+  const stored = (await chrome.storage.local.get(key))[key] as { id?: string } | undefined
+  if (stored?.id === id) await chrome.storage.local.remove(key)
+  return { success: false, error: 'Cancelled.' }
+}
+
+// The run's status is stored so it survives the popup closing (https://github.com/TheLinc/cover-me/commit/9f4ea308).
 async function setCoverJob(rec: CoverJob): Promise<void> {
   await chrome.storage.local.set({ coverJob: rec })
 }
@@ -377,6 +396,7 @@ async function handleTailorFromManual(jobId: string | undefined, job: JobData, c
 
 async function tailorFromJob(job: JobData, compact: boolean, supplemental?: string, trim = false, includeSummary = true, jobId?: string, lastResult?: TailoredResume): Promise<TailorResponse> {
   const id = jobId ?? crypto.randomUUID()
+  const signal = startRun(id)
   const startedAt = Date.now()
   await setTailorJob({ id, status: 'loading', job, startedAt })
   const source = await currentSource()
@@ -428,8 +448,9 @@ async function tailorFromJob(job: JobData, compact: boolean, supplemental?: stri
       }
       const localId = crypto.randomUUID()
       const tier = checkedTier(session)
-      const { resume: tailored, savedId } = await tailorViaBackend(job, session.access_token, compact, merged, trim, includeSummary, lastResult && previous, onProgress, localId, design.design, await getResumeLook())
+      const { resume: tailored, savedId } = await tailorViaBackend(job, session.access_token, compact, merged, trim, includeSummary, lastResult && previous, onProgress, localId, design.design, await getResumeLook(), signal)
       const resume = await finishDesign(tailored, design)
+      signal.throwIfAborted()
       if (note) resume.hasEdits = true
       // Awaited first: uploadDesignIfPro reads the cached tier (#182)
       const pro = (await tier) === 'hosted_pro'
@@ -454,7 +475,7 @@ async function tailorFromJob(job: JobData, compact: boolean, supplemental?: stri
     const before = design
     const read = await parseForTailor(design, resumeData, async () => {
       onProgress('Reading your resume (first run only)…')
-      const fresh = await parseResumeStructure(resumeData.text, settings.provider, apiKey)
+      const fresh = await parseResumeStructure(resumeData.text, settings.provider, apiKey, signal)
       onProgress('')
       return fresh
     })
@@ -467,7 +488,8 @@ async function tailorFromJob(job: JobData, compact: boolean, supplemental?: stri
       bulletsPerRole: parsed.experience?.map((e) => ({ role: e.title, bullets: e.bullets?.length })),
     })
 
-    const tailored = await finishDesign(await tailorResume(job, parsed, settings.provider, apiKey, compact, merged, trim, includeSummary, lastResult && previous, onProgress), design)
+    const tailored = await finishDesign(await tailorResume(job, parsed, settings.provider, apiKey, compact, merged, trim, includeSummary, lastResult && previous, onProgress, signal), design)
+    signal.throwIfAborted()
     await applySavedLook(tailored)
     if (note) tailored.hasEdits = true
     const entryId = crypto.randomUUID()
@@ -475,6 +497,7 @@ async function tailorFromJob(job: JobData, compact: boolean, supplemental?: stri
     await setTailorJob({ id, status: 'done', job, resume: tailored, startedAt, entryId, note })
     return { success: true, resume: tailored, job }
   } catch (err) {
+    if (signal.aborted) return endCancelled('tailorJob', id)
     if (err instanceof RateLimitError) {
       await setTailorJob({ id, status: 'error', job, error: err.message, errorCode: limitErrorCode(err), startedAt })
       return { success: false, error: err.message, errorCode: limitErrorCode(err) }
@@ -482,11 +505,14 @@ async function tailorFromJob(job: JobData, compact: boolean, supplemental?: stri
     const error = err instanceof Error ? err.message : 'Resume tailoring failed. Please try again.'
     await setTailorJob({ id, status: 'error', job, error, startedAt })
     return { success: false, error }
+  } finally {
+    runs.delete(id)
   }
 }
 
 async function generateFromJob(job: JobData, supplemental?: string, jobId?: string): Promise<GenerateResponse> {
   const id = jobId ?? crypto.randomUUID()
+  const signal = startRun(id)
   const startedAt = Date.now()
   await setCoverJob({ id, status: 'loading', job, startedAt })
   try {
@@ -514,7 +540,8 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
         return failCover(id, job, startedAt, 'Sign in to your Cover Me account in Settings.')
       }
       const source = await currentSource()
-      const [letter, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent), checkedTier(session)])
+      const [letter, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal), checkedTier(session)])
+      signal.throwIfAborted()
       const pro = tier === 'hosted_pro'
       const entry: CoverLetter = {
         id: crypto.randomUUID(),
@@ -543,7 +570,8 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
     }
 
     const apiKey = await decryptApiKey(settings.apiKey)
-    const letter = await generateCoverLetter(job, resume.text, settings.provider, apiKey, merged, recent)
+    const letter = await generateCoverLetter(job, resume.text, settings.provider, apiKey, merged, recent, signal)
+    signal.throwIfAborted()
     const entry: CoverLetter = {
       id: crypto.randomUUID(),
       job,
@@ -555,6 +583,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
     await setCoverJob({ id, status: 'done', job, letter, createdAt: entry.createdAt, startedAt })
     return { success: true, letter, job }
   } catch (err) {
+    if (signal.aborted) return endCancelled('coverJob', id)
     if (err instanceof RateLimitError) {
       await setCoverJob({ id, status: 'error', job, error: err.message, errorCode: limitErrorCode(err), startedAt })
       return { success: false, error: err.message, errorCode: limitErrorCode(err) }
@@ -562,5 +591,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
     const error = err instanceof Error ? err.message : 'Generation failed. Please try again.'
     await setCoverJob({ id, status: 'error', job, error, startedAt })
     return { success: false, error }
+  } finally {
+    runs.delete(id)
   }
 }
