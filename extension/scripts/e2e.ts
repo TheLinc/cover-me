@@ -5,13 +5,14 @@ import { chromium, type Page } from 'playwright'
 import type { TailoredResume } from '../src/lib/pdf/types'
 import type { AuthSession, ScrapeResponse, TailoredHistoryEntry } from '../src/types'
 
-export async function launchExtension(opts: { dist?: string; headless?: boolean } = {}) {
+export async function launchExtension(opts: { dist?: string; headless?: boolean; videoDir?: string } = {}) {
   const dist = resolve(opts.dist ?? 'dist')
   const profile = mkdtempSync(join(tmpdir(), 'cover-me-e2e-'))
   const ctx = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: opts.headless ?? false,
     viewport: { width: 420, height: 640 },
+    ...(opts.videoDir ? { recordVideo: { dir: opts.videoDir, size: { width: 1280, height: 800 } } } : {}),
     args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
   })
   const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent('serviceworker')

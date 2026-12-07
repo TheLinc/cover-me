@@ -230,6 +230,10 @@ export function watchGoogleSignInError(onError: (message: string) => void): () =
   return watchLocalKey('googleSignInError', (value) => { if (value) onError(value as string) })
 }
 
+export function watchSessionEnded(onEnded: () => void): () => void {
+  return watchLocalKey('sessionEnded', (value) => { if (value) onEnded() })
+}
+
 export function watchResume(onChange: (resume: ResumeData | null) => void): () => void {
   return watchLocalKey('resume', (value) => onChange((value as ResumeData) ?? null))
 }
@@ -263,6 +267,23 @@ export async function clearSession(): Promise<void> {
   }
   // The tier belonged to that account, so the next one caches its own (#16).
   await chrome.storage.local.remove(['session', 'cachedTier'])
+}
+
+export async function endSession(): Promise<void> {
+  if (resolveMode(await getSettings()) === 'hosted') await chrome.storage.local.set({ sessionEnded: true })
+  await clearSession()
+}
+
+export async function clearFailedRuns(): Promise<void> {
+  const runs = await chrome.storage.local.get(['coverJob', 'tailorJob'])
+  const failed = Object.keys(runs).filter((key) => (runs[key] as { status?: string } | undefined)?.status === 'error')
+  if (failed.length) await chrome.storage.local.remove(failed)
+}
+
+export async function takeSessionEnded(): Promise<boolean> {
+  const { sessionEnded } = await chrome.storage.local.get('sessionEnded')
+  if (sessionEnded) await chrome.storage.local.remove('sessionEnded')
+  return !!sessionEnded
 }
 
 // "Remember me" used to keep an encrypted password here. The worker deletes any

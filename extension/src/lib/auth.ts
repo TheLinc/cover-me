@@ -2,7 +2,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, WEB_URL } from './config'
 import { fetchUntilQuiet } from './fetch-until-quiet'
 import { restoreDesign, sha256Hex } from './design'
 import { resetProfileLinks } from './profile-links'
-import { clearPendingSignUp, clearResume, clearSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, type DesignFile } from './storage'
+import { clearFailedRuns, clearPendingSignUp, clearResume, endSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, takeSessionEnded, type DesignFile } from './storage'
 import { isValidResume } from './ai/resume-tailor'
 import { derivePlanningProgress, deriveTailorProgress } from './ai/tailor-progress'
 import type { ApplicationRecord, AuthSession, CoverLetter, JobData, ParsedResume, ResumeData, TailoredHistoryEntry, TailoredResume } from '../types'
@@ -18,6 +18,52 @@ const RESUME_FIELDS = { 'X-Resume-Fields': '2' }
 // before it can sign in — not a failure, so callers should render it as a
 // neutral/success notice rather than an error (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
 export class EmailConfirmationRequiredError extends Error {}
+
+// The functions answer an ended session and a merely expired token (a slow
+// clock, a refresh that failed offline) alike, so a refresh tells them apart (#490).
+async function fetchHosted(url: string, init: RequestInit, ms: number): Promise<Response> {
+  const res = await fetchUntilQuiet(url, init, ms)
+  if (res.status !== 401) return res
+  const data = await res.clone().json().catch(() => ({})) as Record<string, unknown>
+  if (data.error !== 'Invalid token') return res
+  const stored = await getSession()
+  if (!stored) throw new Error(SESSION_ENDED)
+  const headers = new Headers(init.headers)
+  const retryAs = (session: AuthSession | null, user: unknown) => {
+    if (!session || user === undefined || session.user.id !== user) throw new Error(SIGN_IN_CHANGED)
+    headers.set('Authorization', `Bearer ${session.access_token}`)
+    return fetchHosted(url, { ...init, headers }, ms)
+  }
+  const sent = headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
+  if (sent !== stored.access_token) return retryAs(stored, tokenUser(sent))
+  let fresh: AuthSession | undefined
+  try {
+    fresh = await refreshSession(stored.refresh_token)
+  } catch (err) {
+    if (!(err instanceof SessionRejectedError)) throw new Error("Couldn't reach your Cover Me account. Check your internet and try again.")
+  }
+  const now = await getSession()
+  if (!now && !fresh) throw new Error(SESSION_ENDED)
+  if (now?.refresh_token !== stored.refresh_token) return retryAs(now, stored.user.id)
+  if (!fresh) {
+    await endSession()
+    throw new Error(SESSION_ENDED)
+  }
+  await saveSession(fresh)
+  headers.set('Authorization', `Bearer ${fresh.access_token}`)
+  return fetchUntilQuiet(url, { ...init, headers }, ms)
+}
+
+const SESSION_ENDED = 'Your session ended. Sign in again.'
+const SIGN_IN_CHANGED = 'Your sign-in changed while this was running. Please try again.'
+
+function tokenUser(jwt: string): unknown {
+  try {
+    return (JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { sub?: unknown }).sub
+  } catch {
+    return undefined
+  }
+}
 
 function authHeaders(token?: string): HeadersInit {
   const h: HeadersInit = {
@@ -161,6 +207,9 @@ export function tryPendingSignUp(): Promise<void> {
 export async function completeSignIn(sess: AuthSession): Promise<void> {
   // A saved Google failure is moot once any sign-in succeeds (#16).
   await takeGoogleSignInError()
+  await takeSessionEnded()
+  // A run that failed before this sign-in would still show its error on Generate (#490).
+  await clearFailedRuns()
   // Mode first: panels watching the session read the mode when it lands (#16).
   const existing = await getSettings()
   await saveSettings({ provider: existing?.provider ?? 'claude', apiKey: existing?.apiKey ?? '', mode: 'hosted' })
@@ -260,7 +309,7 @@ export async function syncResume(sess: AuthSession): Promise<void> {
 // The account's resume, or null when it has none (404). designHash: Pro
 // only, the Word file that goes with this text (#174).
 async function fetchResumeFromBackend(accessToken: string): Promise<(ResumeData & { designHash?: string }) | null> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/resume`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/resume`, {
     headers: { Authorization: `Bearer ${accessToken}`, ...RESUME_FIELDS },
   }, 20_000)
   if (res.status === 404) return null
@@ -291,7 +340,7 @@ export async function handleGoogleSignIn({ productUpdates = false } = {}): Promi
     const session = await signInWithGoogle()
     await completeSignIn(session)
     if (productUpdates) {
-      await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/email-preferences`, {
+      await fetchHosted(`${SUPABASE_URL}/functions/v1/email-preferences`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ product_updates: true, source: 'signup' }),
@@ -311,8 +360,9 @@ export async function handleGoogleSignIn({ productUpdates = false } = {}): Promi
   }
 }
 
+// Local: the default global scope also revokes the website's session and every other computer's (#420).
 export async function signOut(accessToken: string): Promise<void> {
-  await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/logout`, {
+  await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/logout?scope=local`, {
     method: 'POST',
     headers: authHeaders(accessToken),
   }, 15_000)
@@ -351,7 +401,7 @@ export async function ensureValidSession(): Promise<AuthSession | null> {
     return fresh
   } catch (err) {
     if (!(err instanceof SessionRejectedError)) return session
-    await clearSession()
+    await endSession()
     return null
   }
 }
@@ -423,7 +473,7 @@ function rateLimitError(data: Record<string, unknown>): RateLimitError {
 }
 
 export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal): Promise<string> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/generate`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/generate`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -461,7 +511,7 @@ export async function answerViaBackend(
   accessToken: string,
   req: { job: JobData; question: string; maxLength?: number; supplemental?: string; jobSource: 'page' | 'saved'; revision?: AnswerRevision },
 ): Promise<{ answer: string; allowance?: AnswerAllowance }> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/answer`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/answer`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(req),
@@ -490,7 +540,7 @@ export async function uploadResumeToBackend(
   parse = false,
   extra: { readerVersion?: number; uploadedAt?: string; baseTextHash?: string } = {},
 ): Promise<ParsedResume | undefined> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/resume`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/resume`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -516,7 +566,7 @@ export async function uploadResumeToBackend(
 // SHA-256 of the resume text it was checked against; the account refuses the
 // file if its text has changed since (#131).
 export async function uploadDesignFileToBackend(accessToken: string, hash: string, base64: string, textHash: string): Promise<void> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/resume?file=1`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/resume?file=1`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', ...RESUME_FIELDS },
     body: JSON.stringify({ hash, docx: base64, textHash }),
@@ -551,7 +601,7 @@ export async function fetchDesignFileFromBackend(accessToken: string, hash: stri
 export type Plan = 'monthly' | 'quarterly'
 
 export async function startBilling(accessToken: string, action: 'checkout' | 'portal', plan: Plan = 'monthly'): Promise<string> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/billing`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/billing`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ action, plan }),
@@ -569,7 +619,7 @@ export interface FirstMonthOffer { endsAt: string; name: string | null }
 
 export async function fetchFirstMonthOffer(accessToken: string): Promise<FirstMonthOffer | null> {
   try {
-    const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/billing`, {
+    const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/billing`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'offer' }),
@@ -585,7 +635,7 @@ export async function fetchFirstMonthOffer(accessToken: string): Promise<FirstMo
 export interface TailorDesign { layout: 'yours' | 'cover-me'; fellBack: boolean; sourceHash?: string }
 
 export async function tailorViaBackend(job: JobData, accessToken: string, compact = false, supplemental?: string, trim = false, includeSummary = true, previous?: TailoredResume, onProgress?: (label: string) => void, localId?: string, design?: TailorDesign, look?: ResumeLook, signal?: AbortSignal): Promise<{ resume: TailoredResume; savedId?: string }> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/tailor`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/tailor`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -668,7 +718,7 @@ export async function tailorViaBackend(job: JobData, accessToken: string, compac
 }
 
 export async function saveLetterToBackend(accessToken: string, entry: CoverLetter): Promise<void> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/letters`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/letters`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(entry),
@@ -700,7 +750,7 @@ export async function uploadLocalHistory(accessToken: string, letters: CoverLett
         letters: letters.map((e) => ({ id: e.id, job: job(e.job), letter: e.letter, createdAt: e.createdAt })),
         tailored: tailored.map((e) => ({ id: e.id, job: job(e.job), resume: e.resume, createdAt: e.createdAt })),
       }
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/applications`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/applications`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', ...RESUME_FIELDS },
     body: JSON.stringify(body),
@@ -712,7 +762,7 @@ export async function uploadLocalHistory(accessToken: string, letters: CoverLett
 }
 
 export async function fetchLettersFromBackend(accessToken: string): Promise<CoverLetter[]> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/letters`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/letters`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   }, 30_000)
   if (!res.ok) throw new Error('Failed to fetch letters')
@@ -721,7 +771,7 @@ export async function fetchLettersFromBackend(accessToken: string): Promise<Cove
 }
 
 export async function fetchApplicationsFromBackend(accessToken: string): Promise<{ applications: ApplicationRecord[]; hasMore: boolean }> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/applications`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/applications`, {
     headers: { Authorization: `Bearer ${accessToken}`, ...RESUME_FIELDS },
   }, 30_000)
   if (!res.ok) throw new Error('Failed to fetch applications')
@@ -737,7 +787,7 @@ export async function fetchApplicationsFromBackend(accessToken: string): Promise
 // 5-15 KB, plus up to 12 KB of change list (#461); a huge one, or two saves
 // in flight, can fail here and shows as "couldn't reach your account".
 export async function saveResumeEditToBackend(accessToken: string, id: string, resume: TailoredResume): Promise<void> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/applications?resume=${encodeURIComponent(id)}`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/applications?resume=${encodeURIComponent(id)}`, {
     method: 'PATCH',
     keepalive: true,
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', ...RESUME_FIELDS },
@@ -751,7 +801,7 @@ export async function saveResumeEditToBackend(accessToken: string, id: string, r
 // Returns why it wasn't saved when the user can act on it (no parse yet, or a
 // new upload meanwhile); throws on anything else.
 export async function saveSectionOrderToBackend(accessToken: string, sectionOrder: string[], headings: string[]): Promise<string | undefined> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/resume`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/resume`, {
     method: 'PATCH',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', ...RESUME_FIELDS },
     body: JSON.stringify({ sectionOrder, headings }),
@@ -763,7 +813,7 @@ export async function saveSectionOrderToBackend(accessToken: string, sectionOrde
 }
 
 export async function deleteApplicationFromBackend(accessToken: string, id: string): Promise<void> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/applications?id=${encodeURIComponent(id)}`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/applications?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${accessToken}`, ...RESUME_FIELDS },
   }, 15_000)
@@ -774,7 +824,7 @@ export async function deleteApplicationFromBackend(accessToken: string, id: stri
 }
 
 export async function deleteLetterFromBackend(accessToken: string, id: string): Promise<void> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/functions/v1/letters?id=${encodeURIComponent(id)}`, {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/letters?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${accessToken}` },
   }, 15_000)
