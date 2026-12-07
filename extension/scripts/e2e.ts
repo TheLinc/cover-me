@@ -1,13 +1,23 @@
-import { mkdtempSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium, type Page } from 'playwright'
 import type { TailoredResume } from '../src/lib/pdf/types'
 import type { AuthSession, ScrapeResponse, TailoredHistoryEntry } from '../src/types'
 
-export async function launchExtension(opts: { dist?: string; headless?: boolean; videoDir?: string } = {}) {
-  const dist = resolve(opts.dist ?? 'dist')
+// Clicking the toolbar icon grants activeTab on the job's site, and Playwright
+// can't click it, so `hosts` loads a copy of the build with those sites added (#192).
+export async function launchExtension(opts: { dist?: string; headless?: boolean; videoDir?: string; hosts?: string[] } = {}) {
+  let dist = resolve(opts.dist ?? 'dist')
   const profile = mkdtempSync(join(tmpdir(), 'cover-me-e2e-'))
+  if (opts.hosts) {
+    const copy = join(profile, 'extension')
+    cpSync(dist, copy, { recursive: true })
+    const manifest = JSON.parse(readFileSync(join(copy, 'manifest.json'), 'utf8'))
+    manifest.host_permissions.push(...opts.hosts)
+    writeFileSync(join(copy, 'manifest.json'), JSON.stringify(manifest))
+    dist = copy
+  }
   const ctx = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: opts.headless ?? false,

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { FIXTURE_CASES, fixtureUrl } from '../../../extension/src/content/scrapers/fixtures/cases.ts'
+import { FIXTURE_CASES, fixtureUrl, withoutJsonLd } from '../../../extension/src/content/scrapers/fixtures/cases.ts'
 import { admin, callFunction, mockClaude, mockPosthog } from './helpers'
 
 const FIXTURES = join(__dirname, '../../../extension/src/content/scrapers/fixtures')
@@ -26,6 +26,14 @@ describe('scrape', () => {
     const [result] = (await res.json()).results
     expect(result).toMatchObject({ ok: true, job: { title, company } })
     expect(result.job.description.trim().endsWith(ends)).toBe(true)
+  })
+
+  it('reads a signed-out LinkedIn page with no JSON-LD (#432)', async () => {
+    const { url, html } = page('linkedin')
+    const res = await scrape({ body: { pages: [{ url, html: withoutJsonLd(html) }] } })
+    const [result] = (await res.json()).results
+    expect(result).toMatchObject({ ok: true, job: { title: 'RN - SAU', company: 'INTEGRIS Health' } })
+    expect(result.job.description.trim().endsWith('including protected veteran or disability status.')).toBe(true)
   })
 
   it('answers each page of a multi-frame tab in order', async () => {
