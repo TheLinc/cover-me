@@ -51,6 +51,20 @@ describe('history sync', () => {
     expect(letters.letters[0]).toMatchObject({ id, letter: 'With the answers', job: { company: 'Acme' } })
   })
 
+  it('free users cannot update a letter', async () => {
+    user = await createUser()
+    const res = await callFunction('letters', { method: 'PATCH', token: user.token, query: { id: randomUUID() }, body: { letter: 'x' } })
+    expect(res.status).toBe(403)
+  })
+
+  it('rejects an update over 20,000 characters', async () => {
+    user = await createUser('hosted_pro')
+    const id = randomUUID()
+    await callFunction('letters', { token: user.token, body: { id, job: JOB, letter: 'original', createdAt: new Date().toISOString() } })
+    const res = await callFunction('letters', { method: 'PATCH', token: user.token, query: { id }, body: { letter: 'x'.repeat(20_001) } })
+    expect(res.status).toBe(400)
+  })
+
   it("cannot update another user's letter", async () => {
     const other = await createUser('hosted_pro')
     try {
