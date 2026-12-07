@@ -11,6 +11,7 @@
 //   --baseline                      fail on judge score drops (baseline.json with --quick, else baseline-full.json)
 //   --update-baseline               write this run's scores to that baseline
 //   --model / --parse-model / --judge-model <id>
+//   --write-effort <high|medium|low>  the letter's write step at this effort instead of STEP_EFFORT's
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -51,6 +52,7 @@ const RUN_ANSWERS = ALL_SIDES || flag('answers')
 const MODEL = opt('model') ?? 'claude-sonnet-5-5'
 const PARSE_MODEL = opt('parse-model') ?? HAIKU_PARSE_FIELDS.model
 const JUDGE_MODEL = opt('judge-model') ?? 'claude-sonnet-5-5'
+const WRITE_EFFORT = opt('write-effort') as 'high' | 'medium' | 'low' | undefined
 const RUNS = Math.max(1, Number(opt('runs') ?? 1))
 const CONCURRENCY = Math.max(1, Number(opt('concurrency') ?? 6))
 const USE_PARSE = !flag('no-parse')
@@ -292,7 +294,7 @@ Respond with ONLY this JSON: {"score": <1-5>, "flags": ["<each phrase or pattern
 }
 
 async function liveLetters() {
-  section(`Live letters (model: ${MODEL})`)
+  section(`Live letters (model: ${MODEL}${WRITE_EFFORT ? `, write effort ${WRITE_EFFORT}` : ''})`)
   // Mode cases only change tailoring, so their letter would repeat the base case's (#251).
   const jobs = cases.filter((c) => !c.mode).flatMap((c, i) => Array.from({ length: RUNS }, (_, run) => ({ c, i, run })))
   process.stdout.write(`  ${jobs.length} letters `)
@@ -301,7 +303,7 @@ async function liveLetters() {
     // The same pipeline as BYOK and Hosted, one claude -p call per step (#453).
     const steps: string[] = []
     const send = async (blocks: TextBlock[], step: LetterStep) => {
-      const reply = await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, effort: STEP_EFFORT[step], label: `letter ${step}` })
+      const reply = await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, effort: step === 'write' && WRITE_EFFORT ? WRITE_EFFORT : STEP_EFFORT[step], label: `letter ${step}` })
       if (step === 'check') {
         const f = parseCheck(reply)
         steps.push(`check: ${[...f.unsupported.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`), ...f.missing.map((m) => `missing ${m.fact} (${m.requirement})`)].join(' | ') || 'nothing found'}`)

@@ -9,7 +9,7 @@ export interface CallOptions {
   model: string
   maxTokens: number
   think?: boolean
-  effort?: 'high' | 'medium'
+  effort?: 'high' | 'medium' | 'low'
   label?: string
 }
 
