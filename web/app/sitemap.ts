@@ -14,6 +14,7 @@ const LAST_MODIFIED = {
   support: '2026-10-29',
   atsChecker: '2026-11-18',
   supportedSites: '2026-11-30',
+  chromeExtension: '2026-12-07',
 } as const
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -23,6 +24,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: LAST_MODIFIED.home,
       changeFrequency: 'weekly',
       priority: 1,
+    },
+    {
+      url: `${BASE}/chrome-extension`,
+      lastModified: LAST_MODIFIED.chromeExtension,
+      changeFrequency: 'monthly',
+      priority: 0.9,
     },
     {
       url: `${BASE}/ats-checker`,

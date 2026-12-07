@@ -29,6 +29,7 @@ Site features under the names a visitor would use, with the route and how to rea
 - Hero line: the small line under the hero's install button, with the free plan's limits (`components/landing/Hero.tsx`).
 - Questions: the homepage FAQ above the closing section, each answer folded open on click (`components/landing/Faq.tsx`, questions and answers in `content.ts`).
 - Privacy panel: the dark "Your resume stays yours" band above Pricing, with its own key / account switch and the "For developers" note (`components/landing/PrivacyBand.tsx`, facts in `privacy-modes.ts`).
+- Chrome extension page: `/chrome-extension`. Footer, Product, "Chrome extension". What the extension does on a posting, the real recordings, the job sites it reads, what it can read in plain words, the install box and its own questions (`app/chrome-extension/page.tsx`).
 - Supported job sites: `/for`. Every site the extension reads, from `SUPPORTED_SITES` in `lib/boards.ts`, linking the ones with a page. Homepage job-site strip, "See all supported job sites".
 - Job board pages: `/for/<board>` (such as `/for/linkedin`). Linked from `/for`, the guides and search. One page per board in `lib/boards.ts`.
 
