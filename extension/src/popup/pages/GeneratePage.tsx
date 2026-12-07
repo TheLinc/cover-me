@@ -16,7 +16,7 @@ import DownloadMenu from '../components/DownloadMenu'
 import GapChips from '../components/GapChips'
 import LetterGapNotice from '../components/LetterGapNotice'
 import LetterQuestions, { openItem } from '../components/LetterQuestions'
-import { ChevronIcon, EditIcon, RegenerateIcon } from '../components/icons'
+import { ChevronIcon, EditIcon, PlusMinusIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
 import PostingCard, { PostingMain } from '../components/PostingCard'
 import NewsStack from '../components/NewsStack'
@@ -189,7 +189,7 @@ function AddExperience({ value, onChange, onRegenerate }: { value: string; onCha
   return (
     <div className="regen-expander add-experience">
       <button className="regen-toggle" aria-expanded={open} aria-controls="tailor-supplemental" onClick={() => setOpen(v => !v)}>
-        <ChevronIcon />
+        <PlusMinusIcon />
         Missing something? Add it
       </button>
       <Reveal shown={open}>
@@ -1200,13 +1200,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                       aria-expanded={regenerateExpanded}
                       onClick={() => setRegenerateExpanded(v => !v)}
                     >
-                      <svg
-                        width="11" height="11" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
-                        className={regenerateExpanded ? 'chevron open' : 'chevron'}
-                      >
-                        <polyline points="6 9 12 15 18 9" />
-                      </svg>
+                      <PlusMinusIcon />
                       Anything to add?
                       {!regenerateExpanded && letterSupplemental.trim() && <><span className="context-preview">“{letterSupplemental.trim().split('\n')[0]}”</span><span className="context-edit">Edit</span></>}
                     </button>

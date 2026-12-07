@@ -136,12 +136,7 @@ export default function LetterQuestions({ letterKey, item, description, detail, 
       <div className="lq-body" ref={measure}>
       <div className="lq-head">
         <span className="lq-title">Make this letter stronger</span>
-        {current && (
-          <span className="lq-step">
-            {passed.length > 0 && <button type="button" className="lq-back" aria-label="Back to the previous question" onClick={back}>Back</button>}
-            {steps.indexOf(current) + 1} of {steps.length}
-          </span>
-        )}
+        {current && <span className="lq-step">{steps.indexOf(current) + 1} of {steps.length}</span>}
       </div>
 
       <p className="lq-status" role="status">{phase === 'updating' && <span className="lq-dot" aria-hidden="true" />}{status}</p>
@@ -189,6 +184,12 @@ export default function LetterQuestions({ letterKey, item, description, detail, 
       )}
       {current && (
         <div className="lq-foot">
+          {passed.length > 0 && (
+            <button type="button" className="lq-back" aria-label="Back to the previous question" onClick={back}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+              Back
+            </button>
+          )}
           <span className="lq-hint">{hosted ? `Free. ${hint}` : hint}</span>
           <button type="button" className="lq-skip" onClick={() => advance(current)}>Skip</button>
         </div>
