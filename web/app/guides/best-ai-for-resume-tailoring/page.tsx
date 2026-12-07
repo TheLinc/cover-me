@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: guide.description,
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
-    title: 'Best AI for resume tailoring: 8 tools tested for made-up claims',
+    title: guide.title,
     description: 'Three resumes that lacked what the posting asked for, eight AI tools, and a check of every claim they wrote.',
     url: `${BASE}/guides/${guide.slug}`,
     siteName: 'Cover Me',
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Best AI for resume tailoring: 8 tools tested for made-up claims',
+    title: guide.title,
     description: 'Three resumes that lacked what the posting asked for, eight AI tools, and a check of every claim they wrote.',
     images: [`${BASE}${guide.image}`],
   },
@@ -282,7 +282,7 @@ export default function Page() {
                 <li>Jobscan: the Premium free trial, using its AI Optimize feature on the standard setting. Jobscan shows its changes as suggestions you accept or reject, and I counted the claims in what you&rsquo;d get by clicking &ldquo;Accept All&rdquo;. For two of its three resumes, the copy the scorer read showed Jobscan&rsquo;s removed and added words jumbled together, so I don&rsquo;t give Jobscan&rsquo;s resumes a writing score.</li>
                 <li>Teal: a free account. Its free AI credits ran out after two cover letters and two resume summaries, so the marketer got neither.</li>
                 <li>Rezi: a free account, which allows one AI chat, so only the developer&rsquo;s resume. Rezi lists its suggested changes for you to tick. I ticked both changes it recommended, one of which the resume doesn&rsquo;t back up, and left the four skills it said were missing unticked. Its cover letters are only on paid plans.</li>
-                <li>Huntr: a free account, on December 7, 2026. I uploaded each resume, added the job with the posting pasted in, and ran its AI Tailor. The free plan shows 5 of its suggestions and blurs the rest, and I applied every one Huntr would apply. Two came with a warning that the suggestion &ldquo;includes details the AI couldn&rsquo;t confirm from your resume&rdquo;, and I accepted the wording it proposed, as someone clicking through would. One more had blanks to fill in, and Huntr won&rsquo;t apply that kind until you edit it, so it&rsquo;s left out. The free plan allows 2 tailored resumes, so the marketer got none.</li>
+                <li>Huntr: a free account, on December 7, 2026. I uploaded each resume, added the job with the posting pasted in, and ran its AI Tailor. The free plan shows 5 of its suggestions and blurs the rest, and I applied every one Huntr would apply, keeping its wording even where it warned it couldn&rsquo;t confirm it. One had blanks to fill in, and Huntr won&rsquo;t apply that kind until you edit it, so it&rsquo;s left out. The free plan allows 2 tailored resumes, so the marketer got none.</li>
                 <li>Jobright: a free account, on December 7, 2026, with the posting pasted into its add-a-job form and its standard options. It shows the skills the posting wants and the resume lacks as boxes you can tick to add, with none ticked to start, and I left them unticked. After the developer&rsquo;s resume, Jobright refused a second person&rsquo;s resume on the same account, so the nurse and the marketer got none.</li>
                 <li>Simplify: not tested. Its AI tailoring needs Simplify+, its paid plan.</li>
               </ul>
@@ -337,7 +337,7 @@ export default function Page() {
                 Huntr gave the nurse a certification the resume doesn&rsquo;t have. Its suggested summary said the nurse &ldquo;holds an active Colorado RN license and current ACLS certification&rdquo;. ACLS is one of the intensive care certifications the posting requires, and the resume lists only BLS, a basic one. Huntr did warn first: the suggestion &ldquo;includes details the AI couldn&rsquo;t confirm from your resume. Review or edit the wording below to make sure it accurately reflects your experience.&rdquo; I accepted it unchanged, as someone in a hurry might. The developer&rsquo;s resume came out accurate, with a summary built from facts the resume gives. One of its suggestions there had blanks, &ldquo;[&lt;specific shared-state use case&gt;]&rdquo;, and Huntr won&rsquo;t apply it until you fill them in, which is the right call.
               </p>
               <p>
-                Two smaller things. Huntr&rsquo;s resume import turned each degree&rsquo;s years, such as 2016 to 2020, into a single month, &ldquo;Jan 2020&rdquo;, which the scorer rated misleading. I don&rsquo;t count it against Huntr&rsquo;s AI, since the import did it, but check your dates after uploading. And the free plan shows 5 suggestions from each review and blurs the rest until you pay.
+                One smaller thing: Huntr&rsquo;s resume import turned each degree&rsquo;s years, such as 2016 to 2020, into a single month, &ldquo;Jan 2020&rdquo;, which the scorer rated misleading. I don&rsquo;t count it against Huntr&rsquo;s AI, since the import did it, but check your dates after uploading.
               </p>
               <h3>Jobright</h3>
               <p>
