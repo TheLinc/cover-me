@@ -108,6 +108,7 @@ Deno.serve(async (req) => {
       console.error('Failed to save job application')
     }
 
+    EdgeRuntime.waitUntil(captureUsage(supabase, 'letter_generated', userId, { hasContext: !!supplemental }))
     // Without a token the extension offers no update; the letter still goes out (#454).
     const { data: revision, error: revisionError } = await supabase.from('letter_revisions').insert({ user_id: userId, job_hash: jobHash }).select('id').single()
     if (revisionError) console.error('Letter revision token error:', revisionError.message)

@@ -1,13 +1,15 @@
 import { ensureValidSession } from '../lib/auth'
 import { WEB_URL } from '../lib/config'
 import { uploadDesignIfPro } from '../lib/design'
-import { clearSavedLogin, getMode, getResume, saveResume, saveWhatsNew } from '../lib/storage'
+import { clearSavedLogin, getMode, getResume, saveResume, saveWhatsNew, settlePrivacyNews } from '../lib/storage'
 import { clearPendingUpdate } from '../lib/update'
 
 export const WELCOME_PATH = 'src/welcome/index.html'
 
 export async function handleInstalled(details: { reason: string; previousVersion?: string }): Promise<void> {
   await clearSavedLogin()
+  // The policy promises users who agreed to the old one a notice of the usage counts this build adds (#462).
+  if (details.reason === 'install' || details.reason === 'update') await settlePrivacyNews(details.reason)
   if (details.reason === 'update') await clearPendingUpdate()
   if (details.reason === 'install') {
     await chrome.tabs.create({ url: chrome.runtime.getURL(WELCOME_PATH) })

@@ -71,7 +71,7 @@ export default function AboutPage() {
             <time dateTime="2026-11-27">Last updated November 27, 2026</time>
           </p>
           <p className="text-[17px] text-muted-foreground leading-[1.75]">
-            Cover Me (cover-me.dev) is a Chrome extension that tailors your resume and writes a cover letter for the job posting you have open. Lincoln Laylor, a software developer in Canada, builds it. It reads postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable and Loxo, shows an ATS match score with the keywords you&apos;re missing, and removes any skill your original resume doesn&apos;t support. There&apos;s a free plan to start. Cover Me isn&apos;t related to the CoverMe AI project on GitHub.
+            Cover Me (cover-me.dev) is a Chrome extension that tailors your resume and writes a cover letter for the job posting you have open. Lincoln Laylor, a software developer in Canada, builds it. It reads postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, Rippling, Terminal and AppOne, shows an ATS match score with the keywords you&apos;re missing, and removes any skill your original resume doesn&apos;t support. There&apos;s a free plan to start. Cover Me isn&apos;t related to the CoverMe AI project on GitHub.
           </p>
         </div>
 
@@ -102,7 +102,7 @@ export default function AboutPage() {
               With your own API key, you need no account. Your resume goes only to the AI provider whose key you added, OpenAI or Anthropic, and never to Cover Me. The key is stored in the browser, encrypted with AES-256-GCM through the Web Crypto API. The key that encrypts it is stored beside it, so this stops casual reads of the storage file but not someone with full access to your Chrome profile.
             </p>
             <p>
-              With a Cover Me account, your resume is encrypted at rest in our database and sent to Anthropic only to read it and write your documents. It&apos;s never sold or used to train AI models. The extension has no ads, analytics or tracking.
+              With a Cover Me account, your resume is encrypted at rest in our database and sent to Anthropic only to read it and write your documents. It&apos;s never sold or used to train AI models. The extension has no ads and no tracking code from other companies. It tells our server when you copy, download or edit a letter or resume, so we can see which features people use, but never what you wrote.
             </p>
             <h2 className="text-[22px] text-foreground !mt-10">
               Open source
@@ -171,8 +171,8 @@ export default function AboutPage() {
               {[
                 ['About 20 sec', 'for a cover letter, about 30 with a tailored resume'],
                 ['MIT licensed', 'extension, backend and schema on GitHub'],
-                ['9 job sites', 'LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, plus paste from any site'],
-                ['0 telemetry', 'in the extension: no analytics, no ads, no tracking'],
+                ['12 job sites', 'LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, Rippling, Terminal, AppOne, plus paste from any site'],
+                ['0 ads', 'in the extension, and no tracking code from other companies'],
               ].map(([stat, label]) => (
                 <div key={stat}>
                   <p className="text-[16px] font-bold text-foreground tracking-[-0.3px]">{stat}</p>

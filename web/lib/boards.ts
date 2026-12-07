@@ -124,7 +124,7 @@ export const BOARDS: Board[] = [
     slug: 'greenhouse',
     name: 'Greenhouse',
     kind: 'applicant tracking system',
-    updated: '2026-11-16',
+    updated: '2026-12-07',
     metaTitle: 'AI Cover Letter and Resume Tailor for Greenhouse',
     metaDescription:
       'Cover Me reads the Greenhouse posting you have open, tailors your resume to it and writes a matching cover letter. Free Chrome extension.',
@@ -135,6 +135,11 @@ export const BOARDS: Board[] = [
       "Greenhouse is the applicant tracking system behind many tech company career pages. You'll recognize its postings by the job-boards.greenhouse.io address, or by an application form at the bottom of a company's own careers page. Many Greenhouse forms include a cover letter field, often marked optional, and some add written questions like \"Why do you want to work here?\" Right-click a question's box and choose Cover Me's \"write an answer\" to have an answer from your resume and the posting typed in.",
       "Cover Me reads the posting wherever it appears. On a company site, the Greenhouse posting often loads inside a frame from greenhouse.io, and Cover Me has permission to read that frame when you click. If you search and track jobs in my.greenhouse.io, it also reads the posting in the job pop-up and on your Applications page.",
     ],
+    related: {
+      lead: 'Already applied and checking your status?',
+      href: '/guides/greenhouse-application-status',
+      label: 'What Active, Inactive and In review mean in Greenhouse',
+    },
     steps: [
       {
         title: 'Open a Greenhouse posting',
@@ -363,6 +368,10 @@ export const SUPPORTED_SITES = [
   { name: 'Workable', logo: '/boards/workable.png' },
   // Recruiting agencies' software, a name few job seekers know: listed on /for, left off the homepage strip (#192)
   { name: 'Loxo', logo: '/boards/loxo.png', onHomepage: false },
+  // Few job seekers know these names either, and the strip isn't checked to fit more (#447, #510)
+  { name: 'Rippling', logo: '/boards/rippling.png', onHomepage: false },
+  { name: 'Terminal', logo: '/boards/terminal.png', onHomepage: false },
+  { name: 'AppOne', logo: '/boards/appone.png', onHomepage: false },
 ].map((site) => {
   const board = BOARDS.find((b) => b.name === site.name)
   return { ...site, href: board && `/for/${board.slug}` }

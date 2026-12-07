@@ -6,9 +6,14 @@ import { isObject, isUuid, MAX_RESUME_JSON, MAX_UPLOAD_BYTES, parseUpload, resum
 import { readBody } from '../_shared/read-body.ts'
 import { withOlderFields } from '../_shared/resume-fields.ts'
 import { isStage, likeContains, parseSearch, type Stage } from '../_shared/application-search.ts'
+import { captureUsage } from '../_shared/posthog.ts'
+
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
+const USE_KINDS = ['letter', 'resume']
+const USE_ACTIONS = ['copy', 'pdf', 'word', 'edit']
 
 const FULL_SELECT = `
   id, title, company, url, created_at, stage, stage_changed_at,
@@ -241,6 +246,21 @@ Deno.serve(async (req) => {
     if (error) return json({ error: 'Failed to update application' }, 500)
     if (!data) return json({ error: 'Not found' }, 404)
     return json({ stage: data.stage, stageChangedAt: data.stage_changed_at })
+  }
+
+  // Only fixed values reach PostHog, as the privacy policy promises (#462).
+  if (req.method === 'POST' && params.get('use') !== null) {
+    let use: unknown
+    try {
+      use = JSON.parse(await readBody(req, 200) ?? '')
+    } catch {
+      return json({ error: 'Invalid request body' }, 400)
+    }
+    if (!isObject(use) || Object.keys(use).length !== 2 || !USE_KINDS.includes(use.kind as string) || !USE_ACTIONS.includes(use.action as string)) {
+      return json({ error: 'Invalid use' }, 400)
+    }
+    EdgeRuntime.waitUntil(captureUsage(supabase, 'output_used', userId, { kind: use.kind, action: use.action }))
+    return json({ ok: true })
   }
 
   if (req.method === 'POST') {
