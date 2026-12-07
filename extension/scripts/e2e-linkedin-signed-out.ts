@@ -46,9 +46,10 @@ try {
   await popup.reload()
   const card = popup.locator('.posting-card:not(.posting-reading)')
   await popup.locator('.posting-card:not(.posting-reading), .posting-empty').first().waitFor()
-  check(await popup.locator('.posting-empty').count() === 0, `no "Couldn't find a job posting here"`)
-  check(await card.locator('.posting-title').innerText() === 'RN - SAU', 'the card shows the title')
-  check((await card.locator('.posting-meta').innerText()).startsWith('INTEGRIS Health'), 'the card shows the company')
+  const shown = await card.count() > 0
+  check(shown, `no "Couldn't find a job posting here"`)
+  check(shown && await card.locator('.posting-title').innerText() === 'RN - SAU', 'the card shows the title')
+  check(shown && (await card.locator('.posting-meta').innerText()).startsWith('INTEGRIS Health'), 'the card shows the company')
 } finally {
   await x.ctx.close()
   rmSync(x.profile, { recursive: true, force: true, maxRetries: 5 })
