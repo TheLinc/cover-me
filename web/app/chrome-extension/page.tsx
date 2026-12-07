@@ -56,7 +56,7 @@ const READS = [
   },
   {
     title: 'Job postings other job sites show inside a company’s page',
-    body: 'Many careers pages show their postings from Greenhouse, Lever, Workday, Ashby, BambooHR or Workable. Reading those, and reaching the AI that writes your documents, is why Chrome shows one warning when you install: “Read and change your data on a number of websites.” The only changes Cover Me makes to a page are an answer you ask for, typed into the box you chose, and a small note beside that box while it writes.',
+    body: 'Many careers pages show their postings from Greenhouse, Lever, Workday, Ashby, BambooHR or Workable. Reading those, and reaching Cover Me’s server and the AI that writes your documents, is why Chrome shows one warning when you install: “Read and change your data on a number of websites.” The only changes Cover Me makes to a page are the text you ask for, typed into the box you chose, and a small Cover Me box beside it that you can close.',
   },
   {
     title: 'Cover Me in your right-click menu',
@@ -83,7 +83,7 @@ const QUESTIONS = [
   },
   {
     q: 'Does Cover Me fill in or submit my application?',
-    a: 'No. It tailors your resume, writes the cover letter and drafts answers, and you attach, paste and submit them yourself. An answer is typed only into the box you right-clicked, where you can edit it or undo it. Cover Me never submits a form.',
+    a: 'It never submits it, and it fills in only the box you ask it to. It tailors your resume, writes the cover letter and drafts answers, and you attach, paste and submit them yourself. An answer is typed only into the box you right-clicked, where you can edit it or undo it. Cover Me never submits a form.',
   },
   ...FAQ_ITEMS.filter((f) => ['Is Cover Me free to use?', 'Do I need an account to use Cover Me?'].includes(f.q)),
 ]
