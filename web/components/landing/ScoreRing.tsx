@@ -2,7 +2,6 @@
 
 import { useCountUp } from './useCountUp'
 
-// ATS match ring from the extension popup. Counts up to `to`.
 export function ScoreRing({ to, size = 132 }: { to: number; size?: number }) {
   const [ref, value] = useCountUp<HTMLDivElement>(to, { duration: 1800 })
   const r = 54
@@ -27,7 +26,7 @@ export function ScoreRing({ to, size = 132 }: { to: number; size?: number }) {
           {value}
         </text>
         <text x="66" y="90" textAnchor="middle" fill="var(--ext-muted)" fontSize="10" letterSpacing="1.5" className="font-mono">
-          ATS MATCH
+          JOB MATCH
         </text>
       </svg>
     </div>

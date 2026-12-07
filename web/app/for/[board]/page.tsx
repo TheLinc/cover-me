@@ -1,14 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { cn, longDate, storeUrl } from '@/lib/utils'
+import { longDate } from '@/lib/utils'
 import { OG_IMAGE } from '@/lib/structured-data'
 import { BOARDS, getBoard } from '@/lib/boards'
 import { SiteNav } from '@/components/site/SiteNav'
-import { SendToComputer } from '@/components/site/SendToComputer'
+import { InstallCta } from '@/components/site/InstallCta'
 import { SiteFooter } from '@/components/site/SiteFooter'
-
-const INSTALL = 'inline-flex items-center gap-2 bg-brand-strong text-white font-semibold text-[14px] px-5 py-2.5 rounded-[8px] hover:bg-brand-deep transition-colors'
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 
@@ -151,36 +149,19 @@ export default async function BoardPage({ params }: { params: Promise<{ board: s
           </div>
         </section>
 
-        <div className="soft-card p-10 text-center mb-16">
-          <h2 className="text-[22px] text-foreground mb-3">
-            Try it on your next {board.name} application
-          </h2>
-          <p className="text-[15px] text-muted-foreground mb-6 max-w-[460px] mx-auto leading-[1.7]">
-            Free forever with your own API key, or 10 hosted generations to start, then 5 a week. No credit card required.
-          </p>
-          <div className="flex gap-3 justify-center flex-wrap">
-            <a
-              href={storeUrl('for-board')}
-              target="_blank"
-              rel="noreferrer"
-              className={cn(INSTALL, '[@media(pointer:coarse)]:hidden')}
-            >
-              Install free · Chrome
-            </a>
-            <SendToComputer placement="for-board" className={cn(INSTALL, '[@media(pointer:fine)]:hidden')}>
-              Send this to my computer
-            </SendToComputer>
-            <Link
-              href="/guides/tailor-resume-to-job-description"
-              className="inline-flex items-center gap-2 border border-border text-foreground font-semibold text-[14px] px-5 py-2.5 rounded-[8px] hover:bg-elevated transition-colors"
-            >
-              Learn about resume tailoring
-            </Link>
-          </div>
-        </div>
+        <InstallCta heading={`Try it on your next ${board.name} application`} placement="for-board" className="mb-16">
+          <Link
+            href="/guides/tailor-resume-to-job-description"
+            className="inline-flex items-center gap-2 border border-border text-foreground font-semibold text-[14px] px-5 py-2.5 rounded-[8px] hover:bg-elevated transition-colors"
+          >
+            Learn about resume tailoring
+          </Link>
+        </InstallCta>
 
         <div className="text-[13px] text-muted-foreground leading-[1.9]">
-          <span className="font-semibold text-foreground">Also works on: </span>
+          <span className="font-semibold text-foreground">
+            The <Link href="/chrome-extension" className="text-brand-light hover:text-brand transition-colors">resume tailor Chrome extension</Link> also works on:{' '}
+          </span>
           {otherBoards.map((b, i) => (
             <span key={b.slug}>
               <Link href={`/for/${b.slug}`} className="text-brand-light hover:text-brand transition-colors">

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { GearSixIcon, LifebuoyIcon, SignOutIcon } from '@phosphor-icons/react'
-import { createClient } from '@/lib/supabase'
+import { signOutWebsite } from '@/lib/account'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,14 +26,14 @@ export function AccountMenu({ email, avatar, signOutTo = '/' }: { email: string;
 
   async function signOut() {
     setSigningOut(true)
-    await createClient().auth.signOut()
+    await signOutWebsite()
     window.location.href = signOutTo
   }
 
   const face = (size: string) => (
     <span aria-hidden className={cn('flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-tint font-semibold text-brand-ink', size)}>
       {avatar && !avatarFailed ? (
-        // A plain img: next/image would need Google's image host allowed in next.config.
+        // next/image refuses Google's avatar host unless next.config lists it (#133).
         <img src={avatar} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={() => setAvatarFailed(true)} />
       ) : (
         email[0]?.toUpperCase() ?? '?'

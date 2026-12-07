@@ -10,7 +10,9 @@ export const AUTHOR = { '@type': 'Person', name: 'Lincoln Laylor', url: 'https:/
 
 export const ORG_ID = `${BASE}/#organization`
 
-const SITE_DESCRIPTION = 'Cover Me is a Chrome extension that tailors your resume and writes a cover letter for the job posting you have open, with an ATS match score and answers to application questions. It reads postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR and Workable, and has a free plan to start.'
+export const CHROME_EXTENSION_PAGE_UPDATED = '2026-12-07'
+
+const SITE_DESCRIPTION = 'Cover Me is a Chrome extension that tailors your resume and writes a cover letter for the job posting you have open, with an ATS match score and answers to application questions. It reads postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, Rippling, Terminal and AppOne, and has a free plan to start.'
 
 export const jsonLdOrg = {
   '@context': 'https://schema.org',
@@ -31,6 +33,7 @@ export const jsonLdOrg = {
     'https://www.saashub.com/cover-me-dev',
     'https://www.rankmyai.com/tools/7d6bc99e-7a27-420c-bc04-03329ea46349/cover-me',
     'https://peerlist.io/plainstackops/project/cover-me',
+    'https://saasearch.io/product/cover-me',
   ],
   founder: AUTHOR,
   contactPoint: {
@@ -99,7 +102,7 @@ export const jsonLdApp = (version: string | null) => ({
     'AI resume tailoring with ATS keyword matching',
     'ATS match score and gap analysis',
     'Reads the job posting when you click',
-    'Works on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable',
+    'Works on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, Rippling, Terminal, AppOne',
     'Cover letter and tailored resume download as PDF, the resume also as Word; a Word upload keeps its own design in the Word download (beta)',
     "Removes skills and claims the original resume doesn't support",
     'Writes answers to the written questions on job applications, from a right-click on the question box',
@@ -126,7 +129,7 @@ export const jsonLdHowTo = {
     {
       '@type': 'HowToStep',
       name: 'Open a job posting',
-      text: 'Open any job on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR or Workable, click the Cover Me icon and choose Generate. Cover Me reads the posting when you click. If it can\'t read it, paste the description.',
+      text: 'Open any job on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, Rippling, Terminal or AppOne, click the Cover Me icon and choose Generate. Cover Me reads the posting when you click. If it can\'t read it, paste the description.',
       position: 2,
     },
     {

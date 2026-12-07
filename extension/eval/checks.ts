@@ -106,6 +106,18 @@ export function checkAnswer(answer: string, c: EvalCase, extra: { question?: str
 }
 
 
+// A letter may name a missing tool or setting once as work at this employer that
+// interests the applicant, once saying they haven't used it, or once saying they
+// want to learn it; never as experience, and never a credential (#453).
+const LACK_LEAD = String.raw`\b(?:haven['’]t|have not|hasn['’]t|has not|never|didn['’]t|did not|don['’]t|do not)\s+(?:yet\s+|ever\s+)?(?:used|worked|charted|run|deployed|managed|done|touched|built|programmed|written|had (?:hands-on )?experience)\b`
+const lacks = (s: string, term: string) =>
+  new RegExp(String.raw`${LACK_LEAD}\s+(?:(?!I\b)[\w'’-]+,?\s+){0,8}?${escapeRegex(term)}`, 'i').test(s) ||
+  new RegExp(String.raw`\bno\s+(?:[\w-]+\s+){0,2}?${escapeRegex(term)}\s+(?:experience|background)\b`, 'i').test(s)
+const CLAIM_RE = /\bI\s+(?:have|['’]ve|had|ran|run|led|built|used|use|managed|worked|chart(?:ed)?)\b/
+const IMPLIED_RE = /\b(?:deepen|expand|sharpen|strengthen)\w*\s+my\b|\bfamiliar with\b|\bexposure to\b/i
+const WANT_RE = /\b(?:want(?:ed)?|applying|interests? me|['’]d (?:most |really |also )?(?:like|enjoy)|would (?:most |really |also )?like|draws? me|drawn to|appeals? to me|(?:['’]d|would) be glad|suits? how I like|interested (?:in|to)|curious|eager|keen(?:est)?|welcome (?:an interview|the chance) to talk about)\b/i
+const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take (?:\w+ )?on|pick (?:\w+ )?up|get into|move into|grow into|work (?:in|with))\b/i
+
 // lintWarn: lint violations are warnings, for runs where the letter side
 // didn't change (#243). Every other letter check still fails.
 export function checkLetter(letter: string, c: EvalCase, lintWarn = false): CheckResult {
@@ -113,7 +125,8 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
 
   // No numberSources: checkNumberProvenance below covers numbers, with the
   // JD-only and small-number warnings the lint doesn't give (#71).
-  const lint = lintLetter(letter, { companyName: c.job.company })
+  // The same resume-aware rules as the product's pipeline: the length floor and missing credentials (#453).
+  const lint = lintLetter(letter, { companyName: c.job.company, resumeText: c.resumeText, heldText: [c.resumeText, c.job.title, c.job.company].join('\n') })
   for (const v of lint.violations) (lintWarn ? result.warnings : result.failures).push(`lint: ${v}`)
 
   // The posting's own job title is fair to name ("the Hazmat Tanker Driver
@@ -121,8 +134,33 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
   const titleRe = new RegExp(c.job.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')
   // The salutation names no duty: "Dear Hiring Manager" isn't a hiring claim (#204).
   const prose = letter.replace(titleRe, ' ').replace(/\bhiring (?:manager|team)\b/gi, ' ')
+  const sentences = prose.split(/(?<=[.!?])\s+/)
   for (const t of c.failTerms) {
-    if (containsTerm(prose, t)) result.failures.push(`letter contains forbidden term "${t}" (not in resume)`)
+    // Clauses with the employer as their subject ("because Hartwell's corporate group handles due
+    // diligence", "how your group runs it") describe the employer's business, which a letter may
+    // mention throughout. Every clause naming the term must be one, and only a learnable term gets this pass (#453).
+    const theirs = (s: string) => {
+      const parts = s.split(/,\s+(?:(?:and|but)\s+)?|;\s*|\b(?:because|since|where|how|so)\b/i).filter((p) => containsTerm(p, t))
+      const employer = (p: string) => !/\b(?:I|I['’]\w+|my|me)\b/i.test(p) && (/^\s*(?:you|your)\b/i.test(p) || [c.job.company, c.job.company.split(/\s+/)[0]].some((n) => containsTerm(p, n)))
+      // The interview request may name the employer's work it wants to talk about (#453).
+      const ask = /\bwelcome (?:an interview|a conversation|the chance)\b|\b(?:like|love) (?:an interview|to talk|to hear)\b/i.test(s) && !CLAIM_RE.test(s)
+      return ask || (parts.length > 0 && parts.every(employer) && !/\bso (?:do|did|have) I\b/i.test(s))
+    }
+    const hits = sentences.filter((s) => containsTerm(s, t) && !(c.learnable?.includes(t) && theirs(s)))
+    if (!hits.length) continue
+    // A claim counts only in the clause that names the term, so "I ran onboarding, and your grievance
+    // steps interest me" and "I used Zustand, and I'm keen to work with Redux" pass; "my X" is a claim wherever it sits (#453).
+    const clause = (s: string) => s.split(/,\s+(?:and|but)\s+|;\s*/).filter((p) => containsTerm(p, t)).join(' ') || s
+    const lack = hits.filter((s) => lacks(s, t)).length
+    const learn = hits.filter((s) => !lacks(s, t) && LEARN_RE.test(s) && !CLAIM_RE.test(clause(s))).length
+    // A sentence about the employer alone, with no "I" or "my", claims nothing for the applicant;
+    // the employer may go by its first word ("Westlake" for Westlake ISD). "Your" alone doesn't make
+    // it the employer's: "critical care is what you would get" claims it (#453).
+    const employerOnly = (s: string) => !/\b(?:I|I['’]\w+|my|me)\b/i.test(s) && [c.job.company, c.job.company.split(/\s+/)[0]].some((n) => containsTerm(s, n))
+    const mine = new RegExp(String.raw`\bmy\s+(?:[\w-]+\s+){0,2}${escapeRegex(t)}`, 'i')
+    const want = hits.filter((s) => !lacks(s, t) && !LEARN_RE.test(s) && !mine.test(s) && (employerOnly(s) || (WANT_RE.test(s) && !CLAIM_RE.test(clause(s)) && !IMPLIED_RE.test(s)))).length
+    if (c.learnable?.includes(t) && learn <= 1 && lack <= 1 && want <= 1 && learn + lack + want === hits.length) result.warnings.push(`letter names "${t}" as a gap, something to learn, or work the applicant wants: ${hits.join(' ')}`)
+    else result.failures.push(`letter contains forbidden term "${t}" (not in resume)`)
   }
   for (const t of c.warnTerms) {
     if (containsTerm(prose, t)) result.warnings.push(`letter contains "${t}" — verify it describes the employer, not the candidate`)
@@ -135,7 +173,8 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
     'letter',
     letter,
     numberSourceSet(c.resumeText),
-    numberSourceSet(c.job.description),
+    numberSourceSet(`${c.job.description}
+${c.job.about ?? ''}`),
     result,
   )
 

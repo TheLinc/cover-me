@@ -19,8 +19,14 @@ export const FIXTURE_CASES = [
   { board: 'ashby', title: 'AI Systems Engineer, Codex Agents', company: 'OpenAI', ends: 'Join us in shaping the future of technology.' },
   { board: 'workable', title: 'Senior Open-Source Python Engineer, ML Developer Tools - EMEA Remote', company: 'Hugging Face', ends: 'Join a community supporting the ML/AI community.' },
   { board: 'workday', title: 'Senior Applied AI Engineer', company: 'Nvidia', ends: 'or any other characteristic protected by law.' },
+  // The employer is named only in the Next.js page data (#365)
+  { board: 'rippling', title: 'Technical Recruiter', company: 'gaiia', ends: '#LI-DNI' },
   { board: 'bamboohr', title: 'Senior Business Analyst', company: 'Picton Mahoney Asset Management', ends: 'All decisions are made by our hiring team.' },
-  // Signed-out /jobs/view/ page: read from its JSON-LD (#2)
+  // No dedicated scraper: the generic one reads Loxo's JSON-LD (#192)
+  { board: 'loxo', title: 'Business Development Representative', company: 'Loxo', ends: 'Visit Loxo.co to learn more.' },
+  // AppOne's og:site_name is "Paychex Client Site" on every employer's posting (#494)
+  { board: 'appone', title: 'English Teacher', company: 'Christian Life School', ends: 'kclsed.org .' },
+  // Signed-out /jobs/view/ page (#432)
   { board: 'linkedin', title: 'RN - SAU', company: 'INTEGRIS Health', ends: 'including protected veteran or disability status.' },
   // Signed-in /jobs/view/ page for a posting already applied to, cut down to the
   // posting by hand (no nav, people or job lists), with the company and text made
@@ -60,3 +66,4 @@ export const FIXTURE_CASES = [
 ]
 
 export const fixtureUrl = (html: string) => html.match(/^<!-- (\S+)/)![1]
+export const withoutJsonLd = (html: string) => html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')

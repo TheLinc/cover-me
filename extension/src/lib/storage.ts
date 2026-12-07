@@ -51,7 +51,7 @@ export async function saveResume(resume: ResumeData): Promise<void> {
 }
 
 export async function clearResume(): Promise<void> {
-  await chrome.storage.local.remove('resume')
+  await chrome.storage.local.remove(['resume', 'profileLinks'])
   await pruneDesignFiles()
 }
 
@@ -230,6 +230,10 @@ export function watchGoogleSignInError(onError: (message: string) => void): () =
   return watchLocalKey('googleSignInError', (value) => { if (value) onError(value as string) })
 }
 
+export function watchSessionEnded(onEnded: () => void): () => void {
+  return watchLocalKey('sessionEnded', (value) => { if (value) onEnded() })
+}
+
 export function watchResume(onChange: (resume: ResumeData | null) => void): () => void {
   return watchLocalKey('resume', (value) => onChange((value as ResumeData) ?? null))
 }
@@ -263,6 +267,23 @@ export async function clearSession(): Promise<void> {
   }
   // The tier belonged to that account, so the next one caches its own (#16).
   await chrome.storage.local.remove(['session', 'cachedTier'])
+}
+
+export async function endSession(): Promise<void> {
+  if (resolveMode(await getSettings()) === 'hosted') await chrome.storage.local.set({ sessionEnded: true })
+  await clearSession()
+}
+
+export async function clearFailedRuns(): Promise<void> {
+  const runs = await chrome.storage.local.get(['coverJob', 'tailorJob'])
+  const failed = Object.keys(runs).filter((key) => (runs[key] as { status?: string } | undefined)?.status === 'error')
+  if (failed.length) await chrome.storage.local.remove(failed)
+}
+
+export async function takeSessionEnded(): Promise<boolean> {
+  const { sessionEnded } = await chrome.storage.local.get('sessionEnded')
+  if (sessionEnded) await chrome.storage.local.remove('sessionEnded')
+  return !!sessionEnded
 }
 
 // "Remember me" used to keep an encrypted password here. The worker deletes any
@@ -308,6 +329,36 @@ export async function snoozePageReadNotice(): Promise<void> {
   await chrome.storage.session.set({ pageReadNotNow: true })
 }
 
+// A sign-up waiting on its confirmation link. Session storage is held in memory,
+// gone when Chrome closes and out of content scripts' reach, so the password
+// never reaches disk. The worker's alarm retries it and enforces `until` with
+// every Cover Me page closed; 0.5 minutes is Chrome's shortest alarm (#458).
+export type PendingSignUp = { email: string; password: string; until: number; triedAt?: number }
+export const PENDING_SIGN_UP_ALARM = 'pending-sign-up'
+
+export async function getPendingSignUp(): Promise<PendingSignUp | null> {
+  const { pendingSignUp } = await chrome.storage.session.get('pendingSignUp')
+  return (pendingSignUp as PendingSignUp) ?? null
+}
+
+export async function savePendingSignUp(pending: PendingSignUp): Promise<void> {
+  await chrome.alarms.create(PENDING_SIGN_UP_ALARM, { periodInMinutes: 0.5 })
+  await chrome.storage.session.set({ pendingSignUp: pending })
+}
+
+export async function clearPendingSignUp(): Promise<void> {
+  await chrome.storage.session.remove('pendingSignUp')
+  await chrome.alarms.clear(PENDING_SIGN_UP_ALARM)
+}
+
+export function watchPendingSignUp(onChange: (pending: PendingSignUp | null) => void): () => void {
+  const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+    if (area === 'session' && 'pendingSignUp' in changes) onChange((changes.pendingSignUp.newValue as PendingSignUp) ?? null)
+  }
+  chrome.storage.onChanged.addListener(listener)
+  return () => chrome.storage.onChanged.removeListener(listener)
+}
+
 export async function getCachedTier(): Promise<string | null> {
   const { cachedTier } = await chrome.storage.local.get('cachedTier')
   return (cachedTier as string) ?? null
@@ -317,7 +368,7 @@ export async function saveCachedTier(tier: string): Promise<void> {
   await chrome.storage.local.set({ cachedTier: tier })
 }
 
-// Kept apart from the per-job fields so "New" doesn't clear it:
+// Kept apart from the per-job fields so "Write another" doesn't clear it:
 // https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5
 export async function getCandidateContext(): Promise<string> {
   const { candidateContext } = await chrome.storage.local.get('candidateContext')

@@ -117,6 +117,14 @@ export function scoreText(m: KeywordMatch, text: string, jobDescription?: string
   )
 }
 
+// The "Now mentions" line (#461): only covered keywords, as a missing one can loosely match new words and also show as a gap.
+export function newMentions(m: KeywordMatch, original: string, tailored: string): string[] {
+  const before = new Set(words(original).map(stem))
+  const after = new Set(words(tailored).map(stem))
+  const covered = [...strArr(m.tier1Covered), ...strArr(m.tier2Covered)]
+  return [...new Set(covered)].filter((k) => hasKeyword(after, k) && !hasKeyword(before, k))
+}
+
 // Judging the original would take a second model call; one word-match measure for both keeps the gain honest (#228).
 export function scoreBefore(m: KeywordMatch, atsScore: number, original: string, tailored: string, jobDescription?: string): number {
   const gain = scoreText(m, tailored, jobDescription).score - scoreText(m, original, jobDescription).score

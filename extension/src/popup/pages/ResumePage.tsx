@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { uploadResumeToBackend } from '../../lib/auth'
+import { WEB_URL } from '../../lib/config'
 import { DESIGN_CHECK_STALE_MS, DESIGN_UPLOAD_MAX, usesDesign } from '../../lib/design'
 import { designUsable } from '../../lib/pdf/docx-design'
 import { MAX_RESUME_CHARS } from '../../lib/ai/resume-parse'
 import { needsUploadNote } from '../../lib/reread'
 import { downloadStoredFile, saveUpload, storedFile } from '../../lib/resume-file'
 import { parseResume } from '../../lib/resume-parser'
-import { getCachedTier, getMode, getResume, getSession, saveResume, watchResume } from '../../lib/storage'
-import type { DesignCheck, ParsedResume, ResumeData } from '../../types'
-import { DownloadIcon, FileTypeIcon, RegenerateIcon } from '../components/icons'
+import { getCachedTier, getMode, getResume, getSession, getTailoredHistory, saveResume, watchResume, watchSetup } from '../../lib/storage'
+import type { AppMode, DesignCheck, ParsedResume, ResumeData } from '../../types'
+import { DownloadIcon, FileTypeIcon, LockIcon, RegenerateIcon } from '../components/icons'
 import { Reveal, TemplateSetting } from '../components/TemplatePicker'
 
 type Status = 'idle' | 'parsing' | 'saved' | 'error'
@@ -24,6 +25,9 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   const inputRef = useRef<HTMLInputElement>(null)
   // Signed in to the account: a copy added while signed out isn't in it yet (#16).
   const [accountMode, setAccountMode] = useState(false)
+  const [mode, setMode] = useState<AppMode | null>(null)
+  // A template choice means little before the first tailored resume, and without a Word file there's no other choice (#460).
+  const [tailoredOnce, setTailoredOnce] = useState(false)
   const [pro, setPro] = useState(false)
   const [noteSeen, setNoteSeen] = useState(true)
 
@@ -31,15 +35,21 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
     const show = (r: ResumeData | null) => {
       setResume(r)
       setParsed(r?.parsed ?? null)
-      // A sign-in's sync rewrites the resume, so this also catches a sign-in (#16).
-      Promise.all([getMode(), getSession(), getCachedTier()]).then(([m, s, t]) => {
-        setAccountMode(m === 'hosted' && !!s)
-        setPro(t === 'hosted_pro')
-      })
     }
+    // The welcome tab mounts this before step 1 is done, and a sign-in with no resume on
+    // either side doesn't write one, so the session and settings are watched too (#460).
+    const readAccount = () => Promise.all([getMode(), getSession(), getCachedTier(), getTailoredHistory()]).then(([m, s, t, tailored]) => {
+      setMode(m)
+      setAccountMode(m === 'hosted' && !!s)
+      setPro(t === 'hosted_pro')
+      setTailoredOnce(tailored.length > 0)
+    })
     getResume().then(show)
+    void readAccount()
     chrome.storage.local.get('readerNote').then((r) => setNoteSeen(r.readerNote === 'seen'))
-    return watchResume(show)
+    const unwatchResume = watchResume(show)
+    const unwatchSetup = watchSetup(() => void readAccount())
+    return () => { unwatchResume(); unwatchSetup() }
   }, [])
 
   function dismissReaderNote() {
@@ -171,6 +181,15 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
           <p className="upload-title">Upload your resume</p>
           <button type="button" className="btn btn-primary btn-sm upload-choose">Choose a file</button>
           <p className="upload-hint">PDF, Word or text. A Word file (.docx) lets tailored resumes keep your own design. From Google Docs, use File, Download, Microsoft Word.</p>
+          {/* Each wording matches the privacy policy's section for that mode (web/app/privacy/page.tsx) (#460). */}
+          {mode && <p className="upload-hint upload-privacy">
+            {accountMode
+              ? <><LockIcon />Stored encrypted in your account and used to write your letters and resumes.</>
+              : mode === 'byok'
+                ? 'Stays on this device and goes only to the AI company whose key you use.'
+                : "Stays on this device while you're signed out."}{' '}
+            <a className="text-link" href={`${WEB_URL}/privacy`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Privacy policy</a>
+          </p>}
         </div>
       )}
 
@@ -190,7 +209,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
                 {resume.signedOutUpload && accountMode && (
                   <div className="hint hint-tight">Added while signed out, so it isn&apos;t in your account yet. Upload it again to use it for letters.</div>
                 )}
-                {/* The letter and parse prompts read only this much (lib/ai/index.ts, lib/ai/resume-parse.ts) (#31). */}
+                {/* The letter and parse prompts read only this much (lib/ai/letter.ts, lib/ai/resume-parse.ts) (#31). */}
                 {resume.text.length > MAX_RESUME_CHARS && (
                   <div className="hint hint-tight">Only the first {MAX_RESUME_CHARS.toLocaleString('en-US')} characters (about {Math.round(MAX_RESUME_CHARS / 5).toLocaleString('en-US')} words) are used. Shorten your resume so letters and tailored resumes include everything.</div>
                 )}
@@ -215,7 +234,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
               </button>
             </div>
           </div>
-          <LayoutChoice
+          {(tailoredOnce || wordUpload) && <LayoutChoice
             design={resume.design}
             wordUpload={wordUpload}
             yours={usesDesign(resume)}
@@ -223,7 +242,8 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
             onRetry={() => resume.design && checkDesign(resume.design.hash)}
             onUpload={() => inputRef.current?.click()}
             dashboardFallback={accountMode && pro && !!resume.design && resume.design.size > DESIGN_UPLOAD_MAX}
-          />
+            templates={tailoredOnce}
+          />}
         </>
       )}
 
@@ -250,7 +270,7 @@ function designReasons(c: DesignCheck): string[] {
   return reasons
 }
 
-function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, dashboardFallback }: {
+function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, dashboardFallback, templates }: {
   design: ResumeData['design']
   wordUpload: boolean
   yours: boolean
@@ -258,6 +278,7 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, da
   onRetry: () => void
   onUpload: () => void
   dashboardFallback: boolean
+  templates: boolean
 }) {
   // Re-renders once the check would count as stale, for a popup left open (#131).
   const [, setNow] = useState(0)
@@ -276,7 +297,7 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, da
           <span className="design-option-desc">Clean ATS layout. Adds a summary, compact to one page, Word or PDF.</span>
         </span>
       </label>
-      <Reveal shown={!yours}><TemplateSetting /></Reveal>
+      {templates && <Reveal shown={!yours}><TemplateSetting /></Reveal>}
     </div>
   )
   const waiting = (status: ReactNode) => (

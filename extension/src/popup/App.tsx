@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { tryPendingSignUp } from '../lib/auth'
 import { needsUploadDot, refreshResume } from '../lib/reread'
-import { getResume } from '../lib/storage'
+import { getResume, watchSessionEnded } from '../lib/storage'
 import Nav from './components/Nav'
 import GeneratePage from './pages/GeneratePage'
 import HistoryPage from './pages/HistoryPage'
@@ -14,11 +15,15 @@ export default function App() {
   const [readerDot, setReaderDot] = useState(false)
 
   useEffect(() => {
+    // The popup opens on the last page used, often not Settings (#458).
+    void tryPendingSignUp()
     void refreshResume().catch(() => {})
-    void Promise.all([chrome.storage.local.get(['activePage', 'readerNote']), getResume()]).then(([r, resume]) => {
-      if (r.activePage) setPage(r.activePage as Page)
+    void Promise.all([chrome.storage.local.get(['activePage', 'readerNote', 'sessionEnded']), getResume()]).then(([r, resume]) => {
+      if (r.sessionEnded) navigate('settings')
+      else if (r.activePage) setPage(r.activePage as Page)
       setReaderDot(needsUploadDot(resume, r.readerNote))
     })
+    return watchSessionEnded(() => navigate('settings'))
   }, [])
 
   // 'opened' keeps the Resume tab's notice; only "Not now" or an upload ends it (#401).

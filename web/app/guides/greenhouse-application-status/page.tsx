@@ -297,7 +297,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                While a status sits unchanged, put your time into the next application. I build <Link href="/">Cover Me</Link>, a Chrome extension that gets your documents ready for a Greenhouse application. Open the posting on job-boards.greenhouse.io or on the company&rsquo;s careers page, and click the Cover Me icon. It reads the job and tailors your resume to it, writes a cover letter from your resume, and gives you an ATS score for how well the resume covers the posting&rsquo;s keywords. For a written question in the form, right-click its box and choose &ldquo;Cover Me: write an answer&rdquo;. More on how it works with Greenhouse is on the <Link href="/for/greenhouse">Cover Me for Greenhouse</Link> page.
+                While a status sits unchanged, put your time into the next application. I build <Link href="/">Cover Me</Link>, a Chrome extension that gets your documents ready for a Greenhouse application. Open the posting on job-boards.greenhouse.io or on the company&rsquo;s careers page, and click the Cover Me icon. It reads the job and tailors your resume to it, writes a cover letter from your resume, and gives you an ATS score for how well the resume covers the posting&rsquo;s keywords. For a written question in the form, right-click its box and choose Cover Me&rsquo;s &ldquo;write an answer&rdquo;. More on how it works with Greenhouse is on the <Link href="/for/greenhouse">Cover Me for Greenhouse</Link> page.
               </p>
               <p>
                 Applied through Workday too? Its statuses work differently. See <Link href="/guides/workday-application-status">what your Workday application status means</Link>.

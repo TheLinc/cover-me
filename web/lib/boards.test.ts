@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BOARDS } from './boards'
+import { BOARDS, SUPPORTED_SITES } from './boards'
 
 async function renderBoard(slug: string) {
   const { renderToStaticMarkup } = await import('react-dom/server')
@@ -37,4 +39,97 @@ describe('board pages', () => {
     expect(link).toContain('target="_blank"')
     expect(link).toContain('rel="noopener noreferrer"')
   }, 20_000)
+
+  // Agencies often leave their client's name off a Loxo posting (#192)
+  it('tells Loxo applicants the letter goes to the agency when the posting names only the agency', async () => {
+    const { html } = await renderBoard('loxo')
+    expect(html).toContain('<h1')
+    expect(html).toMatch(/recruiting agenc/i)
+    expect(html).toContain('change the agency&#x27;s name everywhere it appears in the letter')
+  }, 20_000)
+})
+
+describe('/for, the page listing every supported job site', () => {
+  async function renderIndex() {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: SupportedSitesPage } = await import('../app/for/page')
+    return renderToStaticMarkup(SupportedSitesPage())
+  }
+
+  it('shows all twelve sites, linking the seven that have their own page', async () => {
+    const html = await renderIndex()
+    for (const name of ['LinkedIn', 'Indeed', 'Greenhouse', 'Lever', 'Workday', 'Ashby', 'BambooHR', 'Workable', 'Loxo', 'Rippling', 'Terminal', 'AppOne']) {
+      expect(html).toMatch(new RegExp(`<h2[^>]*>${name}</h2>`))
+    }
+    const links = [...html.matchAll(/href="\/for\/([a-z]+)"/g)].map((m) => m[1])
+    expect(new Set(links)).toEqual(new Set(['linkedin', 'indeed', 'greenhouse', 'lever', 'workday', 'ashby', 'loxo']))
+  }, 20_000)
+
+  // The extension's list decides which failed reads offer a bug report (#130)
+  it('lists every site the extension reads', () => {
+    const scrapers = readFileSync(join(__dirname, '../../extension/src/content/scrapers/index.ts'), 'utf8')
+    const block = scrapers.match(/export const SUPPORTED_SITES = \{([^}]*)\}/)![1]
+    const keys = [...block.matchAll(/(\w+)\s*:\s*'/g)].map((m) => m[1])
+    expect(
+      new Set(SUPPORTED_SITES.map((s) => s.name.toLowerCase())),
+      'Each key of SUPPORTED_SITES in extension/src/content/scrapers/index.ts needs an entry in web/lib/boards.ts (its name, lowercased) and a logo in web/public/boards/',
+    ).toEqual(new Set(keys))
+  })
+
+  it('lists every site that has its own page', async () => {
+    const links = [...(await renderIndex()).matchAll(/href="\/for\/([a-z]+)"/g)].map((m) => m[1])
+    expect(new Set(links)).toEqual(new Set(BOARDS.map((b) => b.slug)))
+  }, 20_000)
+
+  it('is in the sitemap', async () => {
+    const { default: sitemap } = await import('../app/sitemap')
+    expect(sitemap().map((e) => e.url)).toContain('https://www.cover-me.dev/for')
+  })
+
+  it('is linked from the homepage job-site strip', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { BoardsStrip } = await import('../components/landing/BoardsStrip')
+    expect(renderToStaticMarkup(BoardsStrip())).toMatch(/<a [^>]*href="\/for"[^>]*>See all supported job sites<\/a>/)
+  })
+
+  it('lists Loxo, Rippling, Terminal and AppOne, which the homepage strip leaves out', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { BoardsStrip } = await import('../components/landing/BoardsStrip')
+    const strip = renderToStaticMarkup(BoardsStrip())
+    expect(strip).toContain('Workable')
+    for (const name of ['Loxo', 'Rippling', 'Terminal', 'AppOne']) expect(strip).not.toContain(name)
+  })
+})
+
+// These lists are typed by hand, so adding a site to SUPPORTED_SITES doesn't update them (#192)
+describe('the homepage FAQ, structured data, About page and llms.txt name every supported site', () => {
+  const names = SUPPORTED_SITES.map((s) => s.name)
+  const expectAll = (where: string, text: string) => {
+    const missing = names.filter((n) => !text.includes(n))
+    expect(missing, `${where} doesn't name ${missing.join(', ')}. Add them, or every site in SUPPORTED_SITES (web/lib/boards.ts) if you added one there`).toEqual([])
+  }
+
+  it('the homepage FAQ', async () => {
+    const { FAQ_ITEMS } = await import('../components/landing/content')
+    expectAll('The homepage FAQ "What job boards does Cover Me support?"', FAQ_ITEMS.find((f) => f.q === 'What job boards does Cover Me support?')!.a.split('.')[0])
+  })
+
+  it('the structured data', async () => {
+    const { jsonLdWebSite, jsonLdApp, jsonLdHowTo } = await import('./structured-data')
+    expectAll('jsonLdWebSite in web/lib/structured-data.ts', JSON.stringify(jsonLdWebSite))
+    expectAll('jsonLdApp in web/lib/structured-data.ts', JSON.stringify(jsonLdApp(null)))
+    expectAll('jsonLdHowTo in web/lib/structured-data.ts', JSON.stringify(jsonLdHowTo))
+  })
+
+  it('the About page, with its site count', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: AboutPage } = await import('../app/about/page')
+    const html = renderToStaticMarkup(AboutPage())
+    expectAll('web/app/about/page.tsx', html)
+    expect(html, `web/app/about/page.tsx should say "${names.length} job sites"`).toContain(`${names.length} job sites`)
+  }, 20_000)
+
+  it('llms.txt', () => {
+    expectAll('web/public/llms.txt', readFileSync(join(__dirname, '../public/llms.txt'), 'utf8'))
+  })
 })

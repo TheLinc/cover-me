@@ -39,7 +39,7 @@ interface Groundable {
 // Capitalized tokens that name nothing a candidate could lack. (https://github.com/TheLinc/cover-me/commit/cb47a02)
 const GENERIC = new Set(['I', 'IT', 'HR', 'US', 'USA', 'UK', 'EU', 'OK', 'AM', 'PM', 'Inc', 'LLC', 'Ltd'])
 
-function escapeRe(s: string): string {
+export function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
@@ -84,12 +84,13 @@ export function candidateText(resume: unknown, supplemental?: string): string {
  * The candidate's note, plus the text of the version Regenerate starts from
  * when they edited it (#171): what they typed in the editor is theirs, like
  * the note. An unedited one is earlier model output, so it adds nothing. Its
- * gap lists name what the candidate lacks, so they never count.
+ * gap lists name what the candidate lacks, and its change list (#461) can name
+ * words they since deleted, so neither counts.
  */
 export function trustedNotes(supplemental: string | undefined, previous: unknown): string | undefined {
   const prev = editedVersion(previous)
   if (!prev) return supplemental
-  const { atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, ...rest } = prev
+  const { atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, changes: _c, ...rest } = prev
   return [supplemental, candidateText(rest)].filter(Boolean).join('\n')
 }
 

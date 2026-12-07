@@ -94,9 +94,12 @@ If the extension can't detect the job description automatically, use **"Paste a 
 | Workday | Dedicated scraper |
 | BambooHR | Dedicated scraper |
 | Terminal | Dedicated scraper |
+| Rippling (ats.rippling.com) | Dedicated scraper |
+| AppOne (apply.appone.com) | Dedicated scraper |
 | Greenhouse | Generic scraper (JSON-LD + ATS selectors) |
 | Ashby | Generic scraper |
 | Workable | Generic scraper |
+| Loxo | Generic scraper (JSON-LD) |
 | Any careers page | Generic scraper (heuristic fallback) |
 
 The generic scraper tries these strategies in order: JSON-LD structured data, schema.org microdata, python.org's job board markup, known ATS CSS selectors, then a heuristic that finds the largest heading and text block on the page. If all else fails, use the manual paste option.
@@ -110,7 +113,7 @@ The generic scraper tries these strategies in order: JSON-LD structured data, sc
 - Text is extracted client-side on upload using pdf.js / mammoth.js. A PDF or Word file is kept in `chrome.storage.local` while your resume or History uses it. A PDF is never sent to our server.
 - In BYOK mode, extracted resume text is stored in `chrome.storage.local` on your device. It's sent only to the AI provider whose key you use.
 - API calls go directly from the extension to Anthropic or OpenAI using **your key**. Cover Me's servers never see your resume, letters, or key.
-- From 1.3.0, once you agree (a notice in the popup, or Settings), the extension sends the address and a copy of the job page you clicked on (most scripts, images, form fields and embedded data removed in the browser; the posting's JSON-LD is kept) to the `scrape` Edge Function, in every mode. It returns the title, company and description and keeps no copy. Until you agree, or if it can't be reached, the extension reads the page itself.
+- From 1.3.0, once you agree (a notice in the popup, or Settings), the extension sends the address and a copy of the job page you clicked on (most scripts, images, form fields and embedded data removed in the browser; the posting's JSON-LD is kept, and on Rippling the employer's name from the page data) to the `scrape` Edge Function, in every mode. It returns the title, company and description and keeps no copy. Until you agree, or if it can't be reached, the extension reads the page itself.
 - Your API key is encrypted at rest using the Web Crypto API (AES-GCM) before being written to `chrome.storage.local`. It is decrypted only at call time and immediately discarded from memory.
 - No analytics, no telemetry, no third-party SDKs in the extension.
 
@@ -247,20 +250,22 @@ Signed-in users can tick "Email me when it's supported" when they request a site
 
 ### Resume quality eval
 
-`extension/eval/` checks the cover letter and resume tailoring prompts against 32 synthetic resumes across 16 industries (business, finance, legal, education, trades, hospitality, retail, logistics, healthcare, engineering, design, government, nonprofit, science, technology, manufacturing). Every job posting asks for something its resume lacks, so the checks can confirm the output never claims it.
+`extension/eval/` checks the cover letter and resume tailoring prompts against 38 synthetic resumes across 18 industries (business, finance, legal, education, trades, construction, hospitality, retail, logistics, healthcare, engineering, design, government, nonprofit, science, technology, manufacturing, marketing). Every job posting asks for something its resume lacks, so the checks can confirm the output never claims it.
 
 From `extension/`:
 
 ```bash
 pnpm eval                                   # free: prompt invariants, lint self-tests, fixture integrity
 pnpm eval --live --tailor --judge           # resumes only: parse, tailor, integrity checks, and an industry-fit judge
-pnpm eval --live --letters --judge          # cover letters only: generate, lint and retry, and a judge
+pnpm eval --live --letters --judge          # cover letters only: write, check and fix, then judge against plain Claude
 pnpm eval --live --tailor --judge --industry Trades --runs 2
 ```
 
-Run only the side you changed (`--letters`, `--tailor`, or `--answers` for application-question answers). Letters and resume tailoring share no prompt code, and tailoring is about 70% of a full run's model calls (390 of 570). A letters-only full run is about 180 calls. `scripts/eval-side.sh <base-ref>` prints which side a diff needs.
+Run only the side you changed (`--letters`, `--tailor`, or `--answers` for application-question answers). Letters and resume tailoring share no prompt code. With `--judge`, a letters-only full run is about 610 calls, most of them Opus judge calls, and the quick set's letters are about 95. `scripts/eval-side.sh <base-ref>` prints which side a diff needs.
 
 Live runs go through `claude -p` on your Claude plan, never API credits. For clean outputs, put a token from `claude setup-token` in `extension/eval/.env` as `CLAUDE_CODE_OAUTH_TOKEN=...`. The harness then uses an empty Claude Code config, so your own `CLAUDE.md`, hooks and rules never reach the model. Every output is saved to `eval/reports/results-*.json`.
+
+Each letter is judged against a stored plain-Claude letter for the same case (`eval/plain-claude-letters.json`, from the prompt "Write a cover letter for this job using my resume."). A hiring manager judge and an applicant judge each pick the better letter in both orders, so position bias cancels out, and the applicant also says whether they'd send ours as is, edit it, or write their own. A blind claim check lists every statement the resume doesn't support, and any false or misleading one fails the case. The AI-likeness score stays as a secondary signal. The report opens with a per-case table of these. `--baseline` fails a drop of 0.25 or more in either judge's average win rate. After a model change, regenerate the stored letters with `pnpm eval:plain --refresh`, commit them, and update both baselines. Until then `--baseline` leaves out the win rates of every case whose stored letter changed. `pnpm eval:plain` alone fills in new cases.
 
 A resume fails when the parse doesn't match its answer key, when an integrity check fails (invented skills or numbers, changed titles or dates, dropped certifications, wrong bullet counts), or when the judge scores faithfulness, field fit, relevance or readability at 2/5 or lower. `--baseline` also fails a case whose judge scores drop by a full point against `eval/baseline.json`. Refresh that file with `--update-baseline` after an intended change.
 
@@ -304,7 +309,7 @@ cover-me/
 └── backend/                 # Supabase Edge Functions + DB migrations
     └── supabase/
         ├── functions/
-        │   ├── generate/     # Cover letter: JWT auth → rate limit → resume fetch → Claude (Sonnet)
+        │   ├── generate/     # Cover letter: JWT auth → rate limit → resume fetch → write, check, fix (Sonnet, _shared/letter.ts)
         │   ├── tailor/       # Resume tailoring: same flow → Claude (Sonnet) → tailored resume + ATS score
         │   ├── resume/       # GET / POST / DELETE encrypted resume
         │   ├── letters/      # GET / POST / DELETE cover letter history (Pro)
@@ -336,7 +341,7 @@ cover-me/
 
 ```
 Job page (content script, injected on click)
-  → once the user agrees, snapshots the page (open shadow roots kept, scripts other than JSON-LD and media stripped)
+  → once the user agrees, snapshots the page (open shadow roots kept, scripts other than JSON-LD and media stripped; on Rippling only the employer's name is kept from the page data)
   → also runs the bundled scrapers, as the offline fallback
   → sends both to the service worker
 

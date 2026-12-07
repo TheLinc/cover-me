@@ -180,6 +180,9 @@ export default function Page() {
                 A practical test: could you talk about this bullet, as written, for two minutes in an interview? If not, leave it off the tailored resume.
               </p>
               <p>
+                If your resume is too thin to tailor, the fix is more true material, not made-up material. Keep a <Link href="/guides/master-resume">master resume</Link> with every role, bullet and result you have, and cut a copy down for each job.
+              </p>
+              <p>
                 AI tools get this wrong often. When a posting asks for a certification or tool, chatbots tend to add it to your resume, so read every line they write before you send it.
               </p>
             </>

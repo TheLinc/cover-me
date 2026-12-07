@@ -43,7 +43,7 @@ export default function ScoreRing({ score, from, grow = true, onGrow, size = 104
   const c = 2 * Math.PI * r
   const filled = (c * Math.max(0, Math.min(100, shown))) / 100
   const spoken = rose ? `Job match ${score} out of 100, up from ${from}` : `Job match ${score} out of 100`
-  return (
+  const ringSvg = (
     <svg className="score-ring" viewBox="0 0 132 132" width={size} height={size} role="img" aria-label={spoken}>
       <circle cx="66" cy="66" r={r} fill="none" stroke="var(--elevated)" strokeWidth="10" />
       <circle
@@ -56,13 +56,16 @@ export default function ScoreRing({ score, from, grow = true, onGrow, size = 104
       </> : <text x="66" y="81" textAnchor="middle" fill="var(--text)" fontSize="42" fontWeight="600">{shown}</text>}
     </svg>
   )
-}
-
-export function gainLine(score?: number, before?: number): string | null {
-  return scoreRose(score, before) ? `Up from ${before} before tailoring.` : null
-}
-
-export function ScoreGain({ score, before }: { score?: number; before?: number }) {
-  const line = gainLine(score, before)
-  return line && <p className="ats-gain">{line}</p>
+  if (!rose || from === undefined) return ringSvg
+  return (
+    <span className="score-ring-wrap">
+      {ringSvg}
+      <span
+        className={animate ? 'score-gain score-gain-pop' : 'score-gain'}
+        style={animate ? { animationDelay: `${GROW_MS}ms` } : undefined}
+        aria-hidden="true"
+        title={`Up from ${from} before tailoring`}
+      >{`+${score - from}`}</span>
+    </span>
+  )
 }

@@ -13,7 +13,7 @@ import { Ambient } from './Ambient'
 
 // Every layer reads one scroll position x, so the story also plays backwards (https://github.com/TheLinc/cover-me/commit/645b50e3).
 const CHAPTERS = [
-  { title: "Give it everything you've done", body: 'Upload it once, as a PDF or Word file. Cover Me only uses what is in it, so give it every role and project.' },
+  { title: 'Upload your master resume', body: 'Once, as a PDF or Word file. Cover Me only uses what is in it, so give it every role, project and skill.' },
   { title: 'Click Cover Me on the posting', body: 'LinkedIn, Indeed, Greenhouse, Lever, Workday and more. Anywhere else, paste it in.' },
   { title: 'It reads what the job asks for', body: 'Every requirement in the posting, sorted into must-haves and nice-to-haves.' },
   { title: "Your resume, in the posting's words", body: 'Same jobs, same facts, in the posting’s words. "Cut what doesn’t fit this job" drops the bullets and skills this job doesn’t need.' },

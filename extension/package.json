@@ -1,6 +1,6 @@
 {
   "name": "cover-me-extension",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,12 +10,24 @@
     "package:store": "node scripts/package-store.mjs",
     "preview": "vite preview",
     "eval": "tsx --env-file-if-exists=.env --env-file-if-exists=eval/.env eval/run.ts",
+    "eval:plain": "tsx --env-file-if-exists=eval/.env eval/plain-claude.ts",
     "check:prompts": "node ../scripts/check-prompt-sync.mjs",
     "test": "vitest run",
     "lint": "eslint . && node ../scripts/check-comments.mjs",
     "test:scrapers-live": "vitest run --mode smoke src/content/scrapers",
     "fixtures:save": "tsx scripts/scraper-fixtures.ts",
     "e2e:scrape": "tsx scripts/e2e-scrape.ts",
+    "e2e:linkedin-signed-out": "tsx scripts/e2e-linkedin-signed-out.ts",
+    "e2e:signup": "tsx scripts/e2e-signup.ts",
+    "e2e:web-sign-in": "tsx scripts/e2e-web-sign-in.ts",
+    "e2e:sign-out": "tsx scripts/e2e-sign-out.ts",
+    "e2e:session-ended": "tsx scripts/e2e-session-ended.ts",
+    "e2e:cancel": "tsx scripts/e2e-cancel.ts",
+    "e2e:score-gain": "tsx scripts/e2e-score-gain.ts",
+    "e2e:result-bar": "tsx scripts/e2e-result-bar.ts",
+    "e2e:appone": "tsx scripts/e2e-appone.ts",
+    "e2e:history-download": "tsx scripts/e2e-history-download.ts",
+    "e2e:chrome-extension-page": "tsx scripts/e2e-chrome-extension-page.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

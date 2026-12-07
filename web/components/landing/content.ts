@@ -15,7 +15,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: "What job boards does Cover Me support?",
-    a: "Cover Me reads the job description when you click, on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR and Workable, including postings that company career pages embed from those systems. On any other site, paste the job description into Cover Me.",
+    a: "Cover Me reads the job description when you click, on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, Rippling, Terminal and AppOne. That includes postings that company career pages embed from Greenhouse, Lever, Workday, Ashby, BambooHR and Workable. On any other site, paste the job description into Cover Me.",
   },
   {
     q: "How is Cover Me different from using ChatGPT or Claude directly?",
@@ -32,19 +32,10 @@ export const FAQ_ITEMS = [
   {
     q: "Should I give Cover Me a long master resume?",
     a: "Yes, if you have one. Cover Me only uses what's in your resume and removes any skill or claim your resume doesn't support, so more material gives it more to choose from. Put every role, project and skill in one file, then turn on \"Cut what doesn't fit this job\" and it keeps the bullets and skills that fit each job. It reads the first 20,000 characters, about 4,000 words.",
+    link: { href: "/guides/master-resume", label: "How to build a master resume" },
   },
   {
     q: "Do I need an account to use Cover Me?",
     a: "No. With your own API key, install the extension, add your resume and key, and start generating. You only need an account for the hosted free plan or Pro.",
   },
 ];
-
-export const faqJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: FAQ_ITEMS.map(({ q, a }) => ({
-    "@type": "Question",
-    name: q,
-    acceptedAnswer: { "@type": "Answer", text: a },
-  })),
-};

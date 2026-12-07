@@ -96,6 +96,7 @@ type MessagesBody = {
 const received: MessagesBody[] = []
 const failures: Array<{ status: number; body: string }> = []
 let delayNext = 0
+let delaySkip = 0
 let streamPause = 0
 let dropNextStream = false
 // A tailor delta a test set for the next streamed call, in place of MOCK_TAILOR_DELTA (#190).
@@ -186,6 +187,7 @@ export function startMockAnthropic(port: number): Promise<Server> {
       stripeState.discountError = null
       failures.length = 0
       delayNext = 0
+      delaySkip = 0
       streamPause = 0
       dropNextStream = false
       nextDelta = null
@@ -202,7 +204,7 @@ export function startMockAnthropic(port: number): Promise<Server> {
       return res.writeHead(204).end()
     }
     if (req.method === 'POST' && url === '/__mock/delay-next') {
-      delayNext = JSON.parse(await readBody(req)).ms
+      ({ ms: delayNext, skip: delaySkip = 0 } = JSON.parse(await readBody(req)))
       return res.writeHead(204).end()
     }
     if (req.method === 'POST' && url === '/__mock/drop-next-stream') {
@@ -222,7 +224,8 @@ export function startMockAnthropic(port: number): Promise<Server> {
       const body = JSON.parse(await readBody(req)) as MessagesBody
       const beta = req.headers['anthropic-beta']
       received.push({ ...body, betaHeader: typeof beta === 'string' ? beta : undefined })
-      if (delayNext) {
+      if (delayNext && delaySkip > 0) delaySkip--
+      else if (delayNext) {
         const ms = delayNext
         delayNext = 0
         await new Promise((r) => setTimeout(r, ms))
@@ -241,6 +244,10 @@ export function startMockAnthropic(port: number): Promise<Server> {
       if (/^TODAY'S DATE: [\d-]+\n\n<posting>/.test(prompt)) {
         res.writeHead(200, { 'content-type': 'application/json' })
         return res.end(messageJson(JSON.stringify(MOCK_ATS_REPORT), body.model))
+      }
+      if (prompt.includes('Check the cover letter below against the resume')) {
+        res.writeHead(200, { 'content-type': 'application/json' })
+        return res.end(messageJson(JSON.stringify({ unsupported: [], missing: [] }), body.model))
       }
       if (prompt.startsWith('SKILL CLAIM CHECK')) {
         // Approve every pair: the tests assert which skills survive grounding (https://github.com/TheLinc/cover-me/commit/0e9a09cd).

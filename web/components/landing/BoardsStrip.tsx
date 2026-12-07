@@ -1,21 +1,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { SUPPORTED_SITES } from '@/lib/boards'
 
-// Sites the extension reads automatically: dedicated scrapers or tested ATS
-// support (extension/src/content/scrapers, EMBEDDED_ATS_HOSTS). Keep in sync;
-// never claim "any job page" here. Everything else works through paste.
-const BOARDS = [
-  { name: 'LinkedIn', logo: '/boards/linkedin.svg', href: '/for/linkedin' },
-  { name: 'Indeed', logo: '/boards/indeed.svg', href: '/for/indeed' },
-  { name: 'Greenhouse', logo: '/boards/greenhouse.svg', href: '/for/greenhouse' },
-  { name: 'Lever', logo: '/boards/lever.png', href: '/for/lever' },
-  { name: 'Workday', logo: '/boards/workday.png', href: '/for/workday' },
-  { name: 'Ashby', logo: '/boards/ashby.png', href: '/for/ashby' },
-  { name: 'BambooHR', logo: '/boards/bamboohr.png' },
-  { name: 'Workable', logo: '/boards/workable.png' },
-]
-
-function Board({ name, logo, href }: (typeof BOARDS)[number]) {
+export function Board({ name, logo, href }: (typeof SUPPORTED_SITES)[number]) {
   const body = (
     <>
       <Image src={logo} width={20} height={20} alt="" className="rounded-[5px] object-contain opacity-70 grayscale transition group-hover:opacity-100 group-hover:grayscale-0" />
@@ -26,8 +13,7 @@ function Board({ name, logo, href }: (typeof BOARDS)[number]) {
   return href ? <Link href={href} className={cls}>{body}</Link> : <span className={cls}>{body}</span>
 }
 
-// Static, not a marquee: a skimmer has to see every site, LinkedIn and Indeed
-// first, without waiting for a loop.
+// No marquee, so a visitor sees every site at once with LinkedIn and Indeed first (#154).
 export function BoardsStrip() {
   return (
     <section aria-label="Supported job sites" className="container py-6">
@@ -36,8 +22,9 @@ export function BoardsStrip() {
           Reads postings on these sites. Anywhere else, <span className="font-medium text-ink">paste it in</span>.
         </p>
         <div className="grid grid-cols-4 gap-x-6 gap-y-3 max-sm:grid-cols-2 lg:flex lg:justify-between">
-          {BOARDS.map((b) => <Board key={b.name} {...b} />)}
+          {SUPPORTED_SITES.filter((b) => b.onHomepage !== false).map((b) => <Board key={b.name} {...b} />)}
         </div>
+        <Link href="/for" className="self-start text-[14px] font-medium text-brand-strong underline underline-offset-2 hover:text-brand-deep">See all supported job sites</Link>
       </div>
     </section>
   )

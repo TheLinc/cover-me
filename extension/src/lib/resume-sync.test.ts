@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { syncResume } from './auth'
+import { completeSignIn, syncResume } from './auth'
 import { sha256Hex } from './design'
 
 const session = { access_token: 'at', refresh_token: 'rt', expires_at: 2_000_000_000, user: { id: 'u1', email: 'a@b.co' } }
@@ -122,5 +122,47 @@ describe('syncResume finishes a re-read the account never got (#401)', () => {
     await syncResume(session)
     expect(uploads).toEqual([])
     expect(data.resume).toMatchObject({ text: 'from another computer' })
+  })
+})
+
+describe('syncResume and the links edited in Settings (#473)', () => {
+  test("a signed-out copy that loses to the account's copy takes its edited links with it", async () => {
+    const { data } = setup(
+      { text: 'theirs', filename: 'cv.pdf', updatedAt: '2026-10-05T00:00:00Z', signedOutUpload: true },
+      { text: 'mine', filename: 'cv.pdf', updated_at: '2026-10-01T00:00:00Z' },
+    )
+    data.profileLinks = { linkedin: 'linkedin.com/in/someone-else' }
+    await syncResume(session)
+    expect(data.resume).toMatchObject({ text: 'mine' })
+    expect(data.profileLinks).toBeUndefined()
+  })
+
+  test('links typed with no resume here are dropped on sign-in, since another account may have typed them', async () => {
+    const { data } = setup(null, null)
+    data.profileLinks = { linkedin: 'linkedin.com/in/last-account' }
+    await completeSignIn(session)
+    expect(data.session).toEqual(session)
+    expect(data.profileLinks).toBeUndefined()
+  })
+
+  test("another account's copy takes its edited links with it", async () => {
+    const { data } = setup(
+      { text: 'theirs', filename: 'cv.pdf', updatedAt: '2026-10-05T00:00:00Z', accountId: 'other' },
+      { text: 'mine', filename: 'cv.pdf', updated_at: '2026-10-01T00:00:00Z' },
+    )
+    data.profileLinks = { linkedin: 'linkedin.com/in/other' }
+    await syncResume(session)
+    expect(data.resume).toMatchObject({ text: 'mine' })
+    expect(data.profileLinks).toBeUndefined()
+  })
+
+  test("the account's own copy keeps its edited links", async () => {
+    const { data } = setup(
+      { text: 'same', filename: 'cv.pdf', updatedAt: '2026-10-05T00:00:00Z', accountId: 'u1' },
+      { text: 'same', filename: 'cv.pdf', updated_at: '2026-10-01T00:00:00Z' },
+    )
+    data.profileLinks = { linkedin: 'linkedin.com/in/pat' }
+    await syncResume(session)
+    expect(data.profileLinks).toEqual({ linkedin: 'linkedin.com/in/pat' })
   })
 })

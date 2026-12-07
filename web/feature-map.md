@@ -7,7 +7,7 @@ Site features under the names a visitor would use, with the route and how to rea
 - Guides index: `/guides`. Nav, Guides. A card for every entry in `lib/guides.ts`, newest update first.
 - Guide page: `/guides/<slug>`. From a card on the index. The layout is `components/site/GuideArticle.tsx`.
 - Tool reviews: `/guides/aiapply-review`, `/guides/jobscan-review`, `/guides/teal-review`, `/guides/jobright-review` (with a Jobright vs Simplify section), `/guides/careerflow-review` (with a Careerflow vs Teal section). The old `/guides/cover-me-vs-aiapply`, `-jobscan` and `-teal` addresses redirect here with a 308 (`next.config.ts`).
-- Tested comparison: `/guides/best-ai-for-resume-tailoring`. Six AI tools were given three resumes that lacked what the posting asked for, scored blind for made-up claims, with each tool's free limits and prices and their sources. Linked from the Jobscan and Teal reviews and the ChatGPT resume prompts guide.
+- Tested comparison: `/guides/best-ai-for-resume-tailoring`. Eight AI tools were given three resumes that lacked what the posting asked for, scored blind for made-up claims, with each tool's free limits and prices and their sources. Linked from the Jobscan and Teal reviews and the ChatGPT resume prompts guide.
 - Tested comparison: `/guides/best-ai-cover-letter-generators`. Eight tools wrote a cover letter from one made-up resume; openings, unsupported lines, free limits and sign-up. Linked from the ChatGPT cover letter prompts guide and Cover Me vs ChatGPT.
 - Comparisons: `/guides/cover-me-vs-chatgpt`, `/guides/cover-me-vs-rezi`.
 - Free ATS resume checkers list: `/guides/best-free-ats-resume-checkers`. Eleven checkers compared on free limits, account rules and results, each limit linked to its source. Linked from the ATS resume checker and the free Jobscan alternatives guide.
@@ -15,6 +15,7 @@ Site features under the names a visitor would use, with the route and how to rea
 - ChatGPT prompt guides: `/guides/chatgpt-resume-prompts`, `/guides/chatgpt-cover-letter-prompts`. Linked from the footer, the tailoring guide, the ATS score guide and the ATS resume checker.
 - Application questions guide: `/guides/how-to-answer-job-application-questions`. Five common written questions with a sample answer each, and a section on drafting answers with the right-click menu. Linked from the tailoring guide and the ChatGPT cover letter prompts guide.
 - Workday application status guide: `/guides/workday-application-status`. What Submitted, In Progress, Completed and Withdrew mean, sourced from HR guides and Workday's manual. Linked from `/for/workday` through the board's `related` field in `lib/boards.ts`.
+- Master resume guide: `/guides/master-resume`. What to put in a master resume, how long it can be, and how "Cut what doesn't fit this job" and "Compact to one page" cut it, with a tested run of a made-up resume. Linked from the homepage FAQ, the "Upload everything you've done" card in the features block, and the tailoring guide. `lib/guides.test.ts` fails when the character limit, bullet budgets or skill counts it states drift from the extension code.
 - Greenhouse application status guide: `/guides/greenhouse-application-status`. What Active, Inactive, Not sharing updates and the MyGreenhouse stages mean, quoted from Greenhouse's help pages. Linked from `/for/greenhouse` through the board's `related` field and from the Workday status guide.
 
 ## Tools
@@ -25,14 +26,17 @@ Site features under the names a visitor would use, with the route and how to rea
 ## Home
 
 - Homepage: `/`. The hero's install button, the "How it works" story with its bottom dock, Pricing (`#pricing`) and the closing section (`#get-started`).
+- Features: the block after the real recordings (`#features`, nav Features). Five picture cards, most of which play a short animation once on scroll, then a list of the other features (`components/landing/Features.tsx`). The application questions tile is `#answers`, linked from the footer and the extension's "New" banner.
 - Hero line: the small line under the hero's install button, with the free plan's limits (`components/landing/Hero.tsx`).
 - Questions: the homepage FAQ above the closing section, each answer folded open on click (`components/landing/Faq.tsx`, questions and answers in `content.ts`).
 - Privacy panel: the dark "Your resume stays yours" band above Pricing, with its own key / account switch and the "For developers" note (`components/landing/PrivacyBand.tsx`, facts in `privacy-modes.ts`).
-- Job board pages: `/for/<board>` (such as `/for/linkedin`). Linked from the guides and from search. One page per board in `lib/boards.ts`.
+- Chrome extension page: `/chrome-extension`. Footer, Product, "Chrome extension"; "resume tailor Chrome extension" links on `/for`, `/for/<board>`, and the Chrome extensions and resume tailoring guides. What the extension does on a posting, who it's for, the date it was updated and the current extension version, the real recordings, why not just paste into ChatGPT, the November 26, 2026 made-up-skills test, the job sites it reads, what it can read in plain words, the install box and its own questions (`app/chrome-extension/page.tsx`).
+- Supported job sites: `/for`. Every site the extension reads, from `SUPPORTED_SITES` in `lib/boards.ts`, linking the ones with a page. Homepage job-site strip, "See all supported job sites".
+- Job board pages: `/for/<board>` (such as `/for/linkedin`). Linked from `/for`, the guides and search. One page per board in `lib/boards.ts`.
 
 ## Install from a phone
 
-- Send to computer: on a touch screen, the hero, nav, dock, pricing, closing, guide and `/for/<board>` install buttons, and the ATS checker's, become a send button ("Send this to my computer", or "Send to computer" in the nav and dock) (`components/site/SendToComputer.tsx`). It opens the share sheet, or an email when there's none, with a link back to the same page tagged `utm_campaign=<placement>-phone-send`.
+- Send to computer: on a touch screen, the hero, nav, dock, pricing, closing, guide, `/for` and `/for/<board>` install buttons, and the ATS checker's, become a send button ("Send this to my computer", or "Send to computer" in the nav and dock) (`components/site/SendToComputer.tsx`). It opens the share sheet, or an email when there's none, with a link back to the same page tagged `utm_campaign=<placement>-phone-send`.
 - Return banner: that link opened on a computer shows "Sent from your phone?" under the header of any marketing page, with an install button.
 
 ## Site header
@@ -42,11 +46,13 @@ Site features under the names a visitor would use, with the route and how to rea
 ## Sign in
 
 - Sign in and sign up: `/auth`. Header, Sign in, or the footer's Sign in and Upgrade to Pro (`/auth?plan=pro`). Already signed in, it shows "You're signed in." and goes to the dashboard (`/dashboard?upgrade=1` with `plan=pro`, or the `next` path).
+- Signed in from the extension: `/auth/extension?next=<dashboard path>`. From the extension's Dashboard links. The page asks the extension (`NEXT_PUBLIC_EXTENSION_ID`, the store ID by default) for the one-time token it fetched for this tab; a signed-out browser signs in with it, then opens `next`. A browser already signed in just opens `next`.
 
 ## Account
 
 - Dashboard: `/dashboard`. After sign-in, or Nav, Dashboard. The Plan tile shows a gift trial's end or a paid plan's first payment (`lib/stripe-plan.ts`). A notice from `lib/notices.ts` shows under the greeting until it's closed on this device or until 00:00 UTC on its `until` date. A new ID shows again to people who closed an older one. With several open, the last entry wins.
 - Settings: `/dashboard/settings`. Account menu, Settings. The Plan section shows Pro with a Trial, Active or Ending pill, the next date (trial end, first payment, renewal or end) from Stripe, and Manage billing (opens the Stripe portal).
+- Sign out: Account menu (the avatar, top right), Sign out. Ends this browser's session only: the extension and other computers stay signed in (#420). Lands on `/`, or on the redeem page's own link.
 
 ## Pages reached from outside links
 

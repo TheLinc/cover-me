@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getPageReadChoice } from '../../lib/storage'
 import PageReadSetting from '../components/PageReadSetting'
 import AccountPanel from '../components/AccountPanel'
+import ProfileLinksSetting from '../components/ProfileLinksSetting'
 import { ReviewLinksSetting } from '../components/ReviewAsk'
 import { WhatsNewSetting } from '../components/WhatsNew'
 
@@ -16,6 +17,7 @@ export default function SettingsPage() {
         <p className="page-subtitle">Your account</p>
       </div>
       <AccountPanel />
+      <ProfileLinksSetting />
       {readingFirst !== null && <>
         {readingFirst && <PageReadSetting />}
         <ReviewLinksSetting />

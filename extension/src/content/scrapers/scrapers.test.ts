@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseHTML } from 'linkedom'
 import { afterAll, beforeAll, describe, expect, onTestFinished, test, vi } from 'vitest'
-import { FIXTURE_CASES, fixtureUrl } from './fixtures/cases.ts'
+import { FIXTURE_CASES, fixtureUrl, withoutJsonLd } from './fixtures/cases.ts'
 import { scrapeHtml } from './page.ts'
 
 const scrape = (url: string, html: string) => scrapeHtml(parseHTML, url, html)
@@ -26,12 +26,62 @@ describe('scrapers on saved postings', () => {
   })
 })
 
+test('a signed-in LinkedIn posting reads the About the company card, not the posting (#453)', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'linkedin-applied.html'), 'utf8')
+  const job = scrape(fixtureUrl(html), html)
+  expect(job.about).toMatch(/^We offer a hybrid schedule/)
+  expect(job.about).toMatch(/customers use every day\.$/)
+})
+
+test('a signed-out LinkedIn posting without JSON-LD reads from its markup (#432)', () => {
+  const html = withoutJsonLd(readFileSync(join(__dirname, 'fixtures', 'linkedin.html'), 'utf8'))
+  expect(html).not.toContain('application/ld+json')
+  const job = scrape(fixtureUrl(html), html)
+  expect(job).toMatchObject({ title: 'RN - SAU', company: 'INTEGRIS Health' })
+  expect(job.description).toMatch(/^Job Description/)
+  expect(job.description.trim().endsWith('including protected veteran or disability status.')).toBe(true)
+  expect(job.description).not.toMatch(/Show (more|less)/)
+})
+
+test('a posting without the card has no about', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'linkedin.html'), 'utf8')
+  expect(scrape(fixtureUrl(html), html).about).toBeUndefined()
+})
+
+test('an AppOne posting keeps its line breaks, decodes the escaped text and reads the About section (#494)', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'appone.html'), 'utf8')
+  const job = scrape(fixtureUrl(html), html)
+  expect(job.description).toContain('Responsibilities include\n*Plan and deliver')
+  expect(job.description).toContain('Faith & Community Expectations')
+  expect(job.about).toMatch(/^Christian Life School is a K2-12th grade/)
+})
+
+test('an AppOne posting without the employer name is still read', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'appone.html'), 'utf8').replace('simple.app.header.company.content', '')
+  const job = scrape(fixtureUrl(html), html)
+  expect(job.title).toBe('English Teacher')
+  expect(job.company).toBe('Unknown Company')
+})
+
+test('a short AppOne description is still read', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'appone.html'), 'utf8')
+    .replace(/(jobdescription\.content"[^>]*>)[^<]*/, '$1Cover classes as needed.')
+  expect(scrape(fixtureUrl(html), html).description).toBe('Cover classes as needed.')
+})
+
+// og:site_name reads "Loxo" on every agency's posting; the JSON-LD names the agency (#192)
+test('a Loxo posting from a recruiting agency names the agency, not Loxo', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'loxo.html'), 'utf8')
+    .replace('"hiringOrganization":{"@type":"Organization","name":"Loxo"}', '"hiringOrganization":{"@type":"Organization","name":"Northwind Staffing"}')
+  expect(html).toContain('Northwind Staffing')
+  expect(scrape('https://northwind.app.loxo.co/job/MjU4Mi14dnd2', html).company).toBe('Northwind Staffing')
+})
+
 describe('company and title when the page doesn\'t name them (#200)', () => {
   // An Ashby posting reached from the board's listing has no JSON-LD (only the
   // first page load renders it), so the company comes from the tab title "<job> @ OpenAI" (#208)
   test('Ashby posting without JSON-LD', () => {
-    const html = readFileSync(join(__dirname, 'fixtures', 'ashby.html'), 'utf8')
-      .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
+    const html = withoutJsonLd(readFileSync(join(__dirname, 'fixtures', 'ashby.html'), 'utf8'))
     expect(scrape(fixtureUrl(html), html)).toMatchObject({ title: 'AI Systems Engineer, Codex Agents', company: 'OpenAI' })
   })
 
@@ -508,6 +558,38 @@ describe('JSON-LD', () => {
   })
 })
 
+describe('Rippling (#365)', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'rippling.html'), 'utf8')
+  const url = fixtureUrl(html)
+
+  test('the description starts at the posting, after the breadcrumb and title', () => {
+    expect(scrape(url, html).description).toMatch(/^🤙🏼 About gaiia\n/)
+  })
+
+  test('a snapshot without the page data, from an older extension, still reads the posting', () => {
+    const job = scrape(url, html.replace(/<script id="__NEXT_DATA__"[\s\S]*?<\/script>/, ''))
+    expect(job).toMatchObject({ title: 'Technical Recruiter', company: 'Unknown Company' })
+    expect(job.description.trim().endsWith('#LI-DNI')).toBe(true)
+  })
+
+  test('page data of another shape falls back to the tab title', () => {
+    const job = scrape(url, html.replace(/"jobPost":\{[^}]*\}/, '"jobPost":{"company":{"name":"gaiia"}}'))
+    expect(job.company).toBe('Unknown Company')
+  })
+
+  test("a posting opened from the board's listing names the employer in the listing's data", () => {
+    const listing = '{"page":"/[jobBoardSlug]/jobs","props":{"pageProps":{"apiData":{"jobBoard":{"companyName":"gaiia"}}}}}'
+    const job = scrape(url, html.replace(/(<script id="__NEXT_DATA__"[^>]*>)[\s\S]*?<\/script>/, `$1${listing}</script>`))
+    expect(job.company).toBe('gaiia')
+  })
+
+  test('without an Apply button, the generic scraper reads the page', () => {
+    const job = scrape(url, html.replaceAll('data-testid="Apply now"', ''))
+    expect(job).toMatchObject({ title: 'Technical Recruiter', company: 'gaiia' })
+    expect(job.description).toContain('About gaiia')
+  })
+})
+
 describe.runIf(import.meta.env.MODE === 'smoke')('scrapers on live postings', async () => {
   const { BOARDS, fetchPosting, launchBrowsers, takeSnapshot } = await import('../../../scripts/scraper-fixtures')
   // The describe body runs even when the suite is skipped, so browsers launch in beforeAll (#2)
@@ -534,12 +616,31 @@ describe.runIf(import.meta.env.MODE === 'smoke')('scrapers on live postings', as
     expect(job).toMatchObject({ title: 'Senior Data Analyst', company: 'Acme Corp', description: description.trim() })
   })
 
+  test("snapshot keeps only the employer's name from Rippling's page data (#365)", async () => {
+    const page = await browser.headless.newPage()
+    const url = 'https://ats.rippling.com/acme/jobs/00000000-0000-0000-0000-000000000000'
+    const company = 'Acme </script><h1>Injected</h1>'
+    const listingData = { props: { pageProps: { apiData: { jobBoard: { companyName: company, secret: 'abc123' } }, session: 'tok321' } } }
+    await page.route(url, (route) => route.fulfill({ contentType: 'text/html', body: `<html><body><h1>Data Analyst</h1>
+      <script id="__NEXT_DATA__" type="application/json">${JSON.stringify(listingData).replace(/</g, '\\u003c')}</script></body></html>` }))
+    await page.goto(url)
+    const { html } = await takeSnapshot(page)
+    await page.close()
+    for (const secret of ['abc123', 'tok321']) expect(html).not.toContain(secret)
+    expect(html).not.toContain('Injected</h1>')
+    expect(html).toMatch(/<script id="__NEXT_DATA__" type="application\/json">\{"props":\{"pageProps":\{"apiData":\{"jobPost":\{"companyName":"Acme \\u003c\/script>\\u003ch1>Injected\\u003c\/h1>"\}\}\}\}\}<\/script>/)
+  })
+
   // Retried: LinkedIn sometimes serves a runner's IP an empty page, and a real
   // markup change fails every attempt (#18). Indeed needs a visible Chrome and
   // blocks IPs after a few visits, so it isn't scheduled (#2)
   test.each(BOARDS.filter((b) => !b.headed))('$name', { timeout: 120_000, retry: 2 }, async (board) => {
     const { url, html } = await fetchPosting(browser, board)
-    const job = scrape(url, html)
+    // Some signed-out LinkedIn pages carry JSON-LD and some don't; reading without
+    // it keeps the markup read tested either way (#432)
+    const page = board.name === 'linkedin' ? withoutJsonLd(html) : html
+    if (board.name === 'linkedin') expect(page, url).not.toContain('application/ld+json')
+    const job = scrape(url, page)
     expect(job.title, url).not.toBe('')
     expect(job.company, url).not.toBe('Unknown Company')
     expect(job.description.length, url).toBeGreaterThan(500)
