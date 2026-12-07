@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import { DeviceMobileIcon, GoogleChromeLogoIcon, StarIcon } from '@phosphor-icons/react/dist/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -8,6 +7,7 @@ import { InstallCta } from '@/components/site/InstallCta'
 import { SendToComputer } from '@/components/site/SendToComputer'
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { SiteNav } from '@/components/site/SiteNav'
+import { Board } from '@/components/landing/BoardsStrip'
 import { Faq } from '@/components/landing/Faq'
 import { RealRecordings } from '@/components/landing/RealRecordings'
 import { FAQ_ITEMS } from '@/components/landing/content'
@@ -147,21 +147,8 @@ export default async function ChromeExtensionPage() {
             Cover Me reads the posting when you click on these sites, including postings a company&apos;s careers page shows from them. On any
             other site, paste the job description.
           </p>
-          <ul className="mt-8 flex flex-wrap gap-3">
-            {SUPPORTED_SITES.map(({ name, logo, href }) => {
-              const chip = (
-                <>
-                  <Image src={logo} width={20} height={20} alt="" className="rounded-[5px] object-contain" />
-                  {name}
-                </>
-              )
-              const cls = 'inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-[15px] text-ink'
-              return (
-                <li key={name}>
-                  {href ? <Link href={href} className={`${cls} transition-colors hover:border-brand hover:text-brand-strong`}>{chip}</Link> : <span className={cls}>{chip}</span>}
-                </li>
-              )
-            })}
+          <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-4">
+            {SUPPORTED_SITES.map((b) => <li key={b.name}><Board {...b} /></li>)}
           </ul>
           <p className="mt-6 text-[15px]">
             <Link href="/for" className={LINK}>See every supported job site</Link>
@@ -185,11 +172,7 @@ export default async function ChromeExtensionPage() {
         </section>
 
         <div className="container py-10">
-          <InstallCta heading="Install Cover Me free" placement="chrome-extension">
-            <Link href="/#pricing" className="inline-flex items-center gap-2 rounded-[8px] border border-border px-5 py-2.5 text-[14px] font-semibold text-foreground transition-colors hover:bg-elevated">
-              See plans
-            </Link>
-          </InstallCta>
+          <InstallCta heading="Install Cover Me free" placement="chrome-extension" />
         </div>
 
         <Faq items={QUESTIONS} heading="Questions about the extension" />

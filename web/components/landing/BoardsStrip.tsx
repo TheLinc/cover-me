@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { SUPPORTED_SITES } from '@/lib/boards'
 
-function Board({ name, logo, href }: (typeof SUPPORTED_SITES)[number]) {
+export function Board({ name, logo, href }: (typeof SUPPORTED_SITES)[number]) {
   const body = (
     <>
       <Image src={logo} width={20} height={20} alt="" className="rounded-[5px] object-contain opacity-70 grayscale transition group-hover:opacity-100 group-hover:grayscale-0" />

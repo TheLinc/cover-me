@@ -3,10 +3,8 @@ import { PlusIcon } from '@phosphor-icons/react/dist/ssr'
 import { FAQ_ITEMS } from './content'
 import { Ambient } from './Ambient'
 
-type FaqItem = { q: string; a: string; link?: { href: string; label: string } }
-
 // Native <details> over a JS accordion, so answers stay in the HTML for crawlers (https://github.com/TheLinc/cover-me/commit/ad2c9263).
-export function Faq({ items = FAQ_ITEMS, heading = 'Questions' }: { items?: FaqItem[]; heading?: string }) {
+export function Faq({ items = FAQ_ITEMS, heading = 'Questions' }: { items?: typeof FAQ_ITEMS; heading?: string }) {
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
