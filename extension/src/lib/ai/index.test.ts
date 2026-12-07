@@ -29,7 +29,7 @@ test('Claude gets the resume and posting as cached blocks on every step', async 
     expect(content.map((b) => b.cache_control)).toEqual([{ type: 'ephemeral' }, { type: 'ephemeral' }, undefined])
     expect(content[0].text).toContain('Rebuilt the billing export')
   }
-  expect(claude.mock.calls.map((c) => c[3])).toEqual(['low', 'medium', 'medium'])
+  expect(claude.mock.calls.map((c) => c[3])).toEqual(['high', 'medium', 'medium'])
 })
 
 test('OpenAI gets each step as one plain-text prompt', async () => {

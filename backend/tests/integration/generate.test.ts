@@ -107,7 +107,7 @@ describe('generate', () => {
     expect(board.applications).toHaveLength(1)
   })
 
-  it('asks Sonnet 5.5 for the letter with adaptive thinking at low effort and server-side fallback', async () => {
+  it('asks Sonnet 5.5 for the letter with adaptive thinking at high effort and server-side fallback', async () => {
     user = await createUser()
     await uploadResume(user)
     await (await callFunction('generate', { token: user.token, body: { job: JOB } })).json()
@@ -116,10 +116,11 @@ describe('generate', () => {
     expect(first.model).toBe('claude-sonnet-5-5')
     expect(rest.length).toBeGreaterThan(0)
     expect(rest.map((r) => r.output_config)).toEqual(rest.map(() => ({ effort: 'medium' })))
-    // A low draft leaves its unsupported claims to check and fix (#519). Thinking
-    // counts toward max_tokens, so the limit must leave room for it (#1).
+    // With thinking off, letters cited posting requirements the resume lacks in
+    // 26 of 32 eval cases and read more like AI (#519). Thinking counts toward
+    // max_tokens, so the limit must leave room for it (#1).
     expect(first.thinking).toEqual({ type: 'adaptive' })
-    expect(first.output_config).toEqual({ effort: 'low' })
+    expect(first.output_config).toEqual({ effort: 'high' })
     expect(first.max_tokens).toBeGreaterThanOrEqual(8000)
     expect(first.fallbacks).toBe('default')
     expect(first.betaHeader).toBe('server-side-fallback-2026-07-01')

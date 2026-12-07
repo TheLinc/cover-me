@@ -30,10 +30,9 @@ export interface TextBlock {
 
 export type LetterStep = 'write' | 'check' | 'fix'
 
-// At high effort the write step thought for 30 to 63 s before its first word. A low
-// draft's false and misleading claims were all caught by check and fix: 0 false and
-// 0 misleading in 13 letters, against 0 and 1 with every step at high (#519).
-export const STEP_EFFORT: Record<LetterStep, 'high' | 'medium' | 'low'> = { write: 'low', check: 'medium', fix: 'medium' }
+// A draft written without thinking read more like AI (3.15 against 3.46 of 5) and won
+// fewer head-to-heads, so only the write step thinks (#519).
+export const STEP_EFFORT: Record<LetterStep, 'high' | 'medium' | 'low'> = { write: 'high', check: 'medium', fix: 'medium' }
 
 export const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
 
