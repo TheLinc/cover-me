@@ -65,13 +65,15 @@ describe('/for, the page listing every supported job site', () => {
     expect(new Set(links)).toEqual(new Set(['linkedin', 'indeed', 'greenhouse', 'lever', 'workday', 'ashby', 'loxo']))
   }, 20_000)
 
-  // The extension's list decides which failed reads offer a bug report (#130), so a
-  // site it reads can't go missing here again (#510)
+  // The extension's list decides which failed reads offer a bug report (#130)
   it('lists every site the extension reads', () => {
     const scrapers = readFileSync(join(__dirname, '../../extension/src/content/scrapers/index.ts'), 'utf8')
     const block = scrapers.match(/export const SUPPORTED_SITES = \{([^}]*)\}/)![1]
-    const keys = [...block.matchAll(/^\s*(\w+):/gm)].map((m) => m[1])
-    expect(new Set(SUPPORTED_SITES.map((s) => s.name.toLowerCase()))).toEqual(new Set(keys))
+    const keys = [...block.matchAll(/(\w+)\s*:\s*'/g)].map((m) => m[1])
+    expect(
+      new Set(SUPPORTED_SITES.map((s) => s.name.toLowerCase())),
+      'Each key of SUPPORTED_SITES in extension/src/content/scrapers/index.ts needs an entry in web/lib/boards.ts (its name, lowercased) and a logo in web/public/boards/',
+    ).toEqual(new Set(keys))
   })
 
   it('lists every site that has its own page', async () => {
