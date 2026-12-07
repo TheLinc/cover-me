@@ -18,18 +18,18 @@ const arg = (name: string) => (args.includes(`--${name}`) ? args[args.indexOf(`-
 const out = arg('out') ?? join(tmpdir(), 'cover-me-e2e-letter-questions')
 mkdirSync(out, { recursive: true })
 
-const RESUME = 'Jordan Example\njordan@example.com\nRegistered Nurse, Northside Hospital, 2021 to now\n- Cared for five patients a shift on a 30-bed med-surg unit\n- BLS certified\n- Charted in Epic\n- Trained four new nurses on the unit'
+const RESUME = 'Jordan Example\njordan@example.com\nRegistered Nurse, Birchwood Hospital, 2021 to now\n- Cared for five patients a shift on a 30-bed med-surg unit\n- BLS certified\n- Charted in Epic\n- Trained four new nurses on the unit'
 const ACLS_JOB = {
   title: 'Registered Nurse',
-  company: 'Mercy Health',
-  url: 'https://jobs.example.com/mercy/rn-1',
-  description: 'Mercy Health is hiring a registered nurse for our med-surg unit in Spokane.\n\nRequirements:\n- Current BLS and ACLS certification\n- Two years of med-surg experience\n- Epic charting',
+  company: 'Fernhill Health',
+  url: 'https://jobs.example.com/fernhill/rn-1',
+  description: 'Fernhill Health is hiring a registered nurse for our med-surg unit in Spokane.\n\nRequirements:\n- Current BLS and ACLS certification\n- Two years of med-surg experience\n- Epic charting',
 }
 const SECOND_JOB = {
   title: 'Charge Nurse',
-  company: 'Valley General',
-  url: 'https://jobs.example.com/valley/charge-2',
-  description: 'Valley General needs a charge nurse for its step-down unit.\n\nRequirements:\n- Current ACLS certification\n- Experience with Meditech charting\n- Two years of nursing experience',
+  company: 'Kestrel Valley Medical',
+  url: 'https://jobs.example.com/kestrel/charge-2',
+  description: 'Kestrel Valley Medical needs a charge nurse for its step-down unit.\n\nRequirements:\n- Current ACLS certification\n- Experience with Meditech charting\n- Two years of nursing experience',
 }
 
 let failed = 0
@@ -154,7 +154,7 @@ try {
   }, { ...MOCK_PARSED_RESUME, linksKept: true, parseVersion: 1 })
   await showTailoredResult(popup, {
     name: 'Jordan Example', phone: '', email: 'jordan@example.com', website: '',
-    experience: [{ title: 'Registered Nurse', company: 'Northside Hospital', location: '', dates: '2021 - now', bullets: ['Cared for five patients a shift.'] }],
+    experience: [{ title: 'Registered Nurse', company: 'Birchwood Hospital', location: '', dates: '2021 - now', bullets: ['Cared for five patients a shift.'] }],
     education: [],
     atsScore: 70,
     atsGaps: ['ACLS', 'PMP', 'Telemetry'],
