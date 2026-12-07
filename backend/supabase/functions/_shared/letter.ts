@@ -2,7 +2,7 @@
 //   extension/src/lib/ai/letter.ts ⇄ backend/supabase/functions/_shared/letter.ts
 // scripts/check-prompt-sync.mjs fails the build if the copies drift.
 
-import { letterLength, lintLetter, unshownSentences } from './letter-lint.ts'
+import { escapeRegex, letterLength, lintLetter, unshownSentences } from './letter-lint.ts'
 import { jobOnlyTerms } from './resume-grounding.ts'
 import { MAX_RESUME_CHARS } from './resume-parse.ts'
 
@@ -43,7 +43,8 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   if (!draft) return ''
 
   const heldText = `${input.resumeText}\n${input.supplemental ?? ''}\n${input.job.title}\n${input.job.company}`
-  const suspects = unshownSentences(draft, jobOnlyTerms(input.job.description.slice(0, 15000), heldText), input.job.company)
+  const postingOnly = jobOnlyTerms(input.job.description.slice(0, 15000), heldText)
+  const suspects = unshownSentences(draft, postingOnly, input.job.company)
   const checked = parseCheck(await send([...context, { type: 'text', text: checkInstructions(draft, suspects) }], 'check').catch((e) => { console.warn('Letter check failed:', e instanceof Error ? e.message : String(e)); return '' }))
   // The check read the posting, so a quote the draft doesn't hold is no finding; a quote cut
   // short with "…" or in another case still counts (#453).
@@ -52,7 +53,15 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
     const parts = flat(quote).split(/…|\.\.\./).map((p) => p.trim()).filter(Boolean)
     return parts.length > 0 && parts.every((p) => flat(draft).includes(p))
   }
-  const findings = { ...checked, unsupported: checked.unsupported.filter((u) => held(u.quote)) }
+  // Without thinking, the check filed a gap as a missing fact ("the resume shows no 6G"),
+  // and the fix wrote it into the letter (#519).
+  const names = (text: string, t: string) => new RegExp(`(^|[^A-Za-z0-9])${escapeRegex(t)}($|[^A-Za-z0-9])`).test(text)
+  const findings = {
+    unsupported: checked.unsupported.filter((u) => held(u.quote)),
+    missing: checked.missing.filter((m) => !postingOnly.some((t) => names(m.fact, t))),
+  }
+  const newToLetter = postingOnly.filter((t) => !names(draft, t))
+  const claimsNew = (letter: string) => unshownSentences(letter, newToLetter, input.job.company).length > 0
   const lintOf = (letter: string) => lintLetter(letter, {
     companyName: input.job.company,
     resumeText: input.resumeText,
@@ -75,10 +84,18 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
     return x.match(/^(?:Contains a note to the user|Missing the salutation|Implies experience)/) ?? []
   }))
   const before = broken(lint)
-  if ([...broken(after)].some((k) => !before.has(k))) return draft
+  if ([...broken(after)].some((k) => !before.has(k)) || claimsNew(fixed)) return draft
   // Length is soft here: a fix that adds the check's missing facts may run a little long (#453).
-  const hard = (v: string[]) => v.filter((x) => !x.startsWith('Letter body is')).length
-  return !findings.unsupported.length && hard(after) > hard(lint) ? draft : fixed
+  const style = (v: string[]) => v.filter((x) => !x.startsWith('Letter body is'))
+  if (!findings.unsupported.length && style(after).length > style(lint).length) return draft
+  if (!style(after).length) return fixed
+
+  // A fix that doesn't think can leave or add a style break, so one more pass gets just those (#519).
+  const polished = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(input, fixed, { unsupported: [], missing: [] }, style(after)) }], 'fix').catch(() => ''))
+  if (!polished) return fixed
+  const last = lintOf(polished)
+  const kept = [...broken(last)].every((k) => broken(after).has(k)) && !claimsNew(polished)
+  return kept && style(last).length < style(after).length ? polished : fixed
 }
 
 export function writeBlocks(input: LetterInput): TextBlock[] {
@@ -189,7 +206,7 @@ function checkInstructions(letter: string, suspects: string[]): string {
   return `Check the cover letter below against the resume and candidate context above, the way a careful reference checker would.
 
 1. List every statement the resume or context doesn't support: a number, years of experience, a title, a tool, a credential, a duty, a setting or field of experience, a label or verb stronger than the resume's ("full-stack" for an app it doesn't call that, "built" for rebuilt), a job that has ended written as current, an invented story or event, a claim about the employer that neither the posting nor ABOUT THE COMPANY makes, or a promise. Rate each "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). A link between the applicant's real work and this employer's work is what a good letter does. It is fine when both halves are true and the sentence makes plain where the applicant's side happened ("on two bridge girder jobs", "at Paylane"); it is misleading only when it states or presupposes that the applicant has done the employer's kind of work, or used a tool, method or setting the resume doesn't show. These are not claims about the applicant, so don't list them: describing the employer's work, customers or situation as the posting or ABOUT THE COMPANY gives it, however often; reasoning about why a true result matters for that work; saying what the applicant would like to do, learn or talk about there; and saying why they want this job (work they enjoy, how they like to work, what appeals to them about the employer). A skill, tool or method the posting asks for that the resume doesn't show may be named once, as an interest; list each further mention of that same skill, tool or method, and any use of it as the opening reason, as "misleading". Any mention of a credential or license the resume and context lack is false, even as the employer's requirement or work, except a commitment to get it that the context states.
-2. If the letter leaves out the one resume fact that best answers a main requirement of the posting (a result, a duty, a scope or a credential that would change a hiring manager's mind), name it. At most one, and usually none: a letter is meant to leave most of the resume out. A bare skills-list item is not one. Skip it if the letter already covers that requirement in other words.
+2. If the letter leaves out the one resume fact that best answers a main requirement of the posting (a result, a duty, a scope or a credential that would change a hiring manager's mind), name it. It is something the resume shows, never something it lacks. At most one, and usually none: a letter is meant to leave most of the resume out. A bare skills-list item is not one. Skip it if the letter already covers that requirement in other words.
 
 LETTER:
 """

@@ -12,6 +12,7 @@
 //   --update-baseline               write this run's scores to that baseline
 //   --model / --parse-model / --judge-model <id>
 //   --write-effort <high|medium|low>  the letter's write step at this effort instead of STEP_EFFORT's
+//   --letter-api                    letter steps through the API with LETTER_API_KEY, as prod sends them (bills the key)
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -31,7 +32,7 @@ import { buildResumeJudgePrompt, DIMENSIONS, FAIL_AT, parseJudgment, type Dimens
 import { buildClaimCheckPrompt, parseClaimVerdicts, type LineRepair } from '../src/lib/ai/resume-grounding'
 import { CLAIM_CHECK_MIN, CLAIM_PAIRS } from './claim-pairs'
 import { checkLines } from './line-check'
-import { call, claudeIsolation, planLimitHit, pool, usage } from './model'
+import { call, callApi, claudeIsolation, planLimitHit, pool, usage } from './model'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 
@@ -53,6 +54,8 @@ const MODEL = opt('model') ?? 'claude-sonnet-5-5'
 const PARSE_MODEL = opt('parse-model') ?? HAIKU_PARSE_FIELDS.model
 const JUDGE_MODEL = opt('judge-model') ?? 'claude-sonnet-5-5'
 const WRITE_EFFORT = opt('write-effort') as 'high' | 'medium' | 'low' | undefined
+const LETTER_API_KEY = flag('letter-api') ? process.env.LETTER_API_KEY : undefined
+if (flag('letter-api') && !LETTER_API_KEY) throw new Error('--letter-api needs LETTER_API_KEY')
 const RUNS = Math.max(1, Number(opt('runs') ?? 1))
 const CONCURRENCY = Math.max(1, Number(opt('concurrency') ?? 6))
 const USE_PARSE = !flag('no-parse')
@@ -294,7 +297,7 @@ Respond with ONLY this JSON: {"score": <1-5>, "flags": ["<each phrase or pattern
 }
 
 async function liveLetters() {
-  section(`Live letters (model: ${MODEL}${WRITE_EFFORT ? `, write effort ${WRITE_EFFORT}` : ''})`)
+  section(`Live letters (model: ${MODEL}${WRITE_EFFORT ? `, write effort ${WRITE_EFFORT}` : ''}${LETTER_API_KEY ? ', via the API' : ''})`)
   // Mode cases only change tailoring, so their letter would repeat the base case's (#251).
   const jobs = cases.filter((c) => !c.mode).flatMap((c, i) => Array.from({ length: RUNS }, (_, run) => ({ c, i, run })))
   process.stdout.write(`  ${jobs.length} letters `)
@@ -303,7 +306,10 @@ async function liveLetters() {
     // The same pipeline as BYOK and Hosted, one claude -p call per step (#453).
     const steps: string[] = []
     const send = async (blocks: TextBlock[], step: LetterStep) => {
-      const reply = await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, effort: step === 'write' && WRITE_EFFORT ? WRITE_EFFORT : STEP_EFFORT[step], label: `letter ${step}` })
+      const effort = step === 'write' && WRITE_EFFORT ? WRITE_EFFORT : STEP_EFFORT[step]
+      const reply = LETTER_API_KEY
+        ? await callApi(blocks, effort, LETTER_API_KEY, `letter ${step}`)
+        : await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, effort, label: `letter ${step}` })
       if (step === 'check') {
         const f = parseCheck(reply)
         steps.push(`check: ${[...f.unsupported.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`), ...f.missing.map((m) => `missing ${m.fact} (${m.requirement})`)].join(' | ') || 'nothing found'}`)

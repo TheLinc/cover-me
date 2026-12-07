@@ -2,6 +2,8 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, parse } from 'node:path'
+import { SONNET_BETA_HEADER, SONNET_FIELDS, SONNET_MAX_TOKENS } from '../src/lib/ai/claude'
+import type { TextBlock } from '../src/lib/ai/letter'
 
 export type Msg = { role: 'user' | 'assistant'; content: string }
 
@@ -121,4 +123,19 @@ export async function pool<T, R>(items: T[], limit: number, fn: (item: T, i: num
   }
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
   return results
+}
+
+// claude -p always thinks on the letter prompts, so prod's no-thinking steps need the API
+// itself; this bills the key and makes no retries (#519).
+export async function callApi(blocks: TextBlock[], effort: 'high' | 'medium' | 'low', apiKey: string, label?: string): Promise<string> {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', ...SONNET_BETA_HEADER },
+    body: JSON.stringify({ ...SONNET_FIELDS, output_config: { effort }, max_tokens: SONNET_MAX_TOKENS, messages: [{ role: 'user', content: blocks }] }),
+  })
+  const data = await res.json() as { content?: Array<{ type: string; text?: string }>; usage?: Record<string, number> }
+  if (!res.ok) throw new Error(`API ${res.status}: ${JSON.stringify(data).slice(0, 300)}`)
+  const u = data.usage ?? {}
+  record(SONNET_FIELDS.model, (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), u.output_tokens ?? 0, 0, label)
+  return (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('')
 }
