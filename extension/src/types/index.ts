@@ -149,6 +149,11 @@ export interface CoverJob {
   letter?: string
   thinResume?: boolean
   gaps?: string[]
+  detail?: { question: string; role: string }
+  /** Hosted: proves the letter came from a generation, for a free update (#454). */
+  reviseToken?: string
+  /** History entry the letter was saved as, so an update replaces it (#454). */
+  entryId?: string
   createdAt?: string
   error?: string
   errorCode?: 'RATE_LIMIT' | 'FAIR_USE'

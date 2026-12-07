@@ -1,7 +1,7 @@
-import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
-import { generateCoverLetter } from '../lib/ai'
+import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, reviseViaBackend, saveLetterToBackend, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
+import { generateCoverLetter, reviseCoverLetter } from '../lib/ai'
 import { letterGaps } from '../lib/ai/letter-gaps'
-import { recentLines } from '../lib/ai/letter'
+import { ANSWER_LABELS, recentLines } from '../lib/ai/letter'
 import { ownedBy } from '../lib/history'
 import { parseResumeStructure } from '../lib/ai/resume-parse'
 import { tailorResume } from '../lib/ai/resume-tailor'
@@ -9,9 +9,10 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/config'
 import { decryptApiKey } from '../lib/crypto'
 import { checkUploadedDesign, designForTailor, finishDesign, parseForTailor, uploadDesignIfPro } from '../lib/design'
 import { debugGroup } from '../lib/debug'
+import { heldOnly } from '../lib/gap-answers'
 import { resumeSource } from '../lib/resume-file'
 import { applySavedLook, getResumeLook } from '../lib/resume-template'
-import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getHistory, getResume, getSession, getSettings, hasAgreedToPageRead, PENDING_SIGN_UP_ALARM, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
+import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getHistory, getResume, getSession, getSettings, hasAgreedToPageRead, PENDING_SIGN_UP_ALARM, resolveMode, saveHistory, setEntryAccounts, watchSession } from '../lib/storage'
 import { handleInstalled, uninstallUrl } from './install'
 import { DELETE_PORT, handleDeletePort } from './delete'
 import { savePendingUpdate } from '../lib/update'
@@ -85,6 +86,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message.type === 'GENERATE_FROM_MANUAL') {
     keepAlive(handleGenerateManual(message.jobId as string | undefined, message.job as JobData, message.supplemental as string | undefined)).then(sendResponse)
+    return true
+  }
+  if (message.type === 'REVISE_LETTER') {
+    keepAlive(reviseCover(String(message.letter ?? ''), (message.answers as string[] | undefined) ?? [])).then(sendResponse)
     return true
   }
   if (message.type === 'TAILOR_FROM_TAB') {
@@ -417,7 +422,7 @@ async function tailorFromJob(job: JobData, compact: boolean, supplemental?: stri
     }
     fitLayout()
 
-    const candidateContext = (await getCandidateContext()).trim()
+    const candidateContext = heldOnly(await getCandidateContext()).trim()
     const merged = [candidateContext, supplemental?.trim()].filter(Boolean).join('\n\n') || undefined
     // A result made with a one-off note holds the user's own input, like an
     // editor edit: marked so the next Regenerate keeps what the note added,
@@ -541,7 +546,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
         return failCover(id, job, startedAt, 'Sign in to your Cover Me account in Settings.')
       }
       const source = await currentSource()
-      const [{ letter, ...gaps }, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal), checkedTier(session)])
+      const [{ letter, ...extra }, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal), checkedTier(session)])
       signal.throwIfAborted()
       const pro = tier === 'hosted_pro'
       const entry: CoverLetter = {
@@ -558,7 +563,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
           .then(() => setEntryAccounts({ letters: { [entry.id]: session.user.id } }))
           .catch(() => {})
       }
-      await setCoverJob({ id, status: 'done', job, letter, ...gaps, createdAt: entry.createdAt, startedAt })
+      await setCoverJob({ id, status: 'done', job, letter, ...extra, entryId: entry.id, createdAt: entry.createdAt, startedAt })
       return { success: true, letter, job }
     }
 
@@ -571,7 +576,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
     }
 
     const apiKey = await decryptApiKey(settings.apiKey)
-    const letter = await generateCoverLetter(job, resume.text, settings.provider, apiKey, merged, recent, signal)
+    const { letter, detail } = await generateCoverLetter(job, resume.text, settings.provider, apiKey, merged, recent, signal)
     signal.throwIfAborted()
     const entry: CoverLetter = {
       id: crypto.randomUUID(),
@@ -581,7 +586,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
       source: resumeSource(resume),
     }
     await addToHistory(entry)
-    await setCoverJob({ id, status: 'done', job, letter, ...letterGaps(resume.text, job, merged), createdAt: entry.createdAt, startedAt })
+    await setCoverJob({ id, status: 'done', job, letter, ...letterGaps(resume.text, job, merged), detail, entryId: entry.id, createdAt: entry.createdAt, startedAt })
     return { success: true, letter, job }
   } catch (err) {
     if (signal.aborted) return endCancelled('coverJob', id)
@@ -594,5 +599,34 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
     return { success: false, error }
   } finally {
     runs.delete(id)
+  }
+}
+
+// Edits the letter on screen, the user's own edits included. The gap and detail answers
+// are already in About you; the why-line isn't, as it is for this job only (#454).
+async function reviseCover(letter: string, answers: string[]): Promise<GenerateResponse> {
+  const cj = (await chrome.storage.local.get('coverJob')).coverJob as CoverJob | undefined
+  if (cj?.status !== 'done' || !letter.trim() || !answers.length) return { success: false, error: 'Write a letter first.' }
+  try {
+    const why = answers.filter((a) => a.startsWith(`${ANSWER_LABELS.why}: `))
+    const supplemental = [(await getCandidateContext()).trim(), ...why].filter(Boolean).join('\n\n') || undefined
+    const settings = await getSettings()
+    let revised: string
+    if (resolveMode(settings) === 'hosted') {
+      const session = await ensureValidSession()
+      if (!session) return { success: false, error: 'Sign in to your Cover Me account in Settings.' }
+      if (!cj.reviseToken) return { success: false, error: "This letter can't be updated. Write a new one to use your answers." }
+      revised = await reviseViaBackend(cj.job, session.access_token, supplemental, { token: cj.reviseToken, letter, answers })
+    } else {
+      const resume = await getResume()
+      if (!settings?.apiKey || !resume?.text) return { success: false, error: 'Open Settings to add your key and Resume to upload yours.' }
+      revised = await reviseCoverLetter(cj.job, resume.text, settings.provider, await decryptApiKey(settings.apiKey), supplemental, letter, answers)
+    }
+    const answeredDetail = answers.some((a) => !Object.values(ANSWER_LABELS).some((l) => a.startsWith(`${l}: `)))
+    await setCoverJob({ ...cj, letter: revised, ...(answeredDetail ? { detail: undefined } : {}) })
+    if (cj.entryId) await saveHistory((await getHistory()).map((e) => (e.id === cj.entryId ? { ...e, letter: revised } : e)))
+    return { success: true, letter: revised, job: cj.job }
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : 'Updating the letter failed. Please try again.' }
   }
 }
