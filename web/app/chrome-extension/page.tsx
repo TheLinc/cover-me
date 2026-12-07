@@ -110,7 +110,7 @@ export default async function ChromeExtensionPage() {
           </p>
           <p className="max-w-[640px] text-[16px] leading-[1.6] text-ink-2">
             It&apos;s built for experienced job seekers who already have a resume and send a lot of applications, often months into a search, in
-            roles like marketing, operations, project coordination, finance, HR, sales and executive assistant.
+            roles like marketing, operations, project coordination, finance, HR and sales, or as an executive assistant.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <Button asChild size="lg" className="[@media(pointer:coarse)]:hidden">
@@ -179,8 +179,8 @@ export default async function ChromeExtensionPage() {
           <h2 id="made-up-skills" className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">Does it add skills you don&apos;t have?</h2>
           <div className="mt-6 flex max-w-[680px] flex-col gap-4 text-[16px] leading-[1.6] text-ink-2">
             <p>
-              It&apos;s built not to. Every skill it adds must be backed by something your resume says, and anything your resume doesn&apos;t
-              support is removed.
+              It&apos;s built not to. Every skill it adds to your resume must be backed by something your resume says, and a check removes any
+              skill or claim your original resume doesn&apos;t support.
             </p>
             <p>
               On November 26, 2026, six AI tools tailored up to three resumes that lacked what the job asked for, and a separate AI that
@@ -188,7 +188,7 @@ export default async function ChromeExtensionPage() {
               site&apos;s author, was the only one whose tailored resumes had no false or misleading claim. Three made-up job seekers give
               examples, not percentages. The{' '}
               <Link href="/guides/best-ai-for-resume-tailoring" className={LINK}>full test</Link> has the resumes, the quotes, and where
-              Cover Me fell short.
+              Cover Me fell short, including a made-up detail in one of its cover letters.
             </p>
           </div>
         </section>
