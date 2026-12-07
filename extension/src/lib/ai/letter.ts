@@ -190,7 +190,7 @@ export const ANSWER_LABELS = {
   leave: 'Leave out (never name)',
   why: 'Why this job',
 } as const
-const ANSWER_LINE = new RegExp(`^(?:${Object.values(ANSWER_LABELS).map((l) => l.replace(/[()]/g, '\\$&')).join('|')}): `, 'm')
+export const ANSWER_LINE = new RegExp(`^(?:${Object.values(ANSWER_LABELS).map((l) => l.replace(/[()]/g, '\\$&')).join('|')}): `, 'm')
 const ANSWER_RULES = `
 Lines in the context that start with these labels are the applicant's answers about what the posting asks for, and they come before the rules below about naming what the applicant lacks:
 - "${ANSWER_LABELS.have}: X": they have X. Use it like any resume fact.

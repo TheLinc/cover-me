@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { ANSWER_LABELS, type Detail } from '../../lib/ai/letter'
-import { answerChoices, answeredItems, answerLine, type GapAnswer } from '../../lib/gap-answers'
+import { answerChoices, answerLine, unanswered, type GapAnswer } from '../../lib/gap-answers'
 import { ChevronIcon } from './icons'
 import { Reveal } from './TemplatePicker'
 
@@ -11,10 +11,7 @@ const CHOICE_TEXT: Record<GapAnswer, string> = {
   leave: 'Leave it out',
 }
 
-export const openItem = (gaps: string[], context: string) => {
-  const answered = new Set(answeredItems(context).map((a) => a.toLowerCase()))
-  return gaps.find((g) => !answered.has(g.toLowerCase()))
-}
+export const openItem = (gaps: string[], context: string): string | undefined => unanswered(gaps, context)[0]
 
 // The why-line alone is no reason to show the panel (#454).
 export const questionCount = (item: string | undefined, detail: Detail | undefined) => (item || detail ? Number(!!item) + Number(!!detail) + 1 : 0)

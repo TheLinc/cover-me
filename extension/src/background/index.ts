@@ -1,7 +1,7 @@
 import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, reviseViaBackend, saveLetterToBackend, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
 import { generateCoverLetter, reviseCoverLetter } from '../lib/ai'
 import { letterGaps } from '../lib/ai/letter-gaps'
-import { ANSWER_LABELS, recentLines } from '../lib/ai/letter'
+import { ANSWER_LABELS, ANSWER_LINE, recentLines } from '../lib/ai/letter'
 import { ownedBy } from '../lib/history'
 import { parseResumeStructure } from '../lib/ai/resume-parse'
 import { tailorResume } from '../lib/ai/resume-tailor'
@@ -622,7 +622,7 @@ async function reviseCover(letter: string, answers: string[]): Promise<GenerateR
       if (!settings?.apiKey || !resume?.text) return { success: false, error: 'Open Settings to add your key and Resume to upload yours.' }
       revised = await reviseCoverLetter(cj.job, resume.text, settings.provider, await decryptApiKey(settings.apiKey), supplemental, letter, answers)
     }
-    const answeredDetail = answers.some((a) => !Object.values(ANSWER_LABELS).some((l) => a.startsWith(`${l}: `)))
+    const answeredDetail = answers.some((a) => !ANSWER_LINE.test(a))
     await setCoverJob({ ...cj, letter: revised, ...(answeredDetail ? { detail: undefined } : {}) })
     if (cj.entryId) await saveHistory((await getHistory()).map((e) => (e.id === cj.entryId ? { ...e, letter: revised } : e)))
     return { success: true, letter: revised, job: cj.job }

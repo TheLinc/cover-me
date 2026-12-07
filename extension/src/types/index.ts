@@ -7,6 +7,7 @@ export interface Settings {
   mode: AppMode
 }
 
+import type { Detail } from '../lib/ai/letter'
 import type { ResumeEducation, ResumeExperience, ResumeProject, ResumeSection, ResumeSource, SectionKey, TailoredResume } from '../lib/pdf/types'
 export type { ResumeEducation, ResumeExperience, ResumeProject, ResumeSection, ResumeSource, TailoredResume } from '../lib/pdf/types'
 import type { DesignCheck } from '../lib/pdf/docx-design'
@@ -149,7 +150,7 @@ export interface CoverJob {
   letter?: string
   thinResume?: boolean
   gaps?: string[]
-  detail?: { question: string; role: string }
+  detail?: Detail
   /** Hosted: proves the letter came from a generation, for a free update (#454). */
   reviseToken?: string
   /** History entry the letter was saved as, so an update replaces it (#454). */

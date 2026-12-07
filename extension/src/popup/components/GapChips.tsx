@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { mentions } from '../../lib/ai/resume-grounding'
-import { answeredItems } from '../../lib/gap-answers'
+import { unanswered } from '../../lib/gap-answers'
 import { ChevronIcon } from './icons'
 import { AnswerChoices, choiceLine, type GapChoice } from './LetterQuestions'
 
@@ -18,11 +18,6 @@ export function splitGaps(gaps: string[], saved: string[] = []): { requirements:
   const requirements = saved.filter((r) => gaps.includes(r))
   const keywords = gaps.filter((g) => !requirements.some((r) => r === g || mentions(r, g)))
   return { requirements, keywords }
-}
-
-export function unanswered(gaps: string[], context: string): string[] {
-  const answered = new Set(answeredItems(context).map((a) => a.toLowerCase()))
-  return gaps.filter((g) => !answered.has(g.toLowerCase()))
 }
 
 // The same answers as the questions under a letter, kept in About you, so an

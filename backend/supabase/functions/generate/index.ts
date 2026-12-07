@@ -4,7 +4,7 @@ import { ANTHROPIC_MESSAGES_URL, SONNET_BETA_HEADER, SONNET_FIELDS, SONNET_MAX_T
 import { handleCors, json } from '../_shared/cors.ts'
 import { heartbeatJson } from '../_shared/heartbeat-json.ts'
 import { decrypt } from '../_shared/encrypt.ts'
-import { ANSWER_LABELS, reviseLetter, writeLetterWithDetail, type LetterStep, type TextBlock } from '../_shared/letter.ts'
+import { ANSWER_LABELS, ANSWER_LINE, reviseLetter, writeLetterWithDetail, type Detail, type LetterStep, type TextBlock } from '../_shared/letter.ts'
 import { letterGaps } from '../_shared/letter-gaps.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
@@ -124,15 +124,12 @@ Deno.serve(async (req) => {
   })
 })
 
-type Detail = { question: string; role: string }
-
 async function sha256(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const LABELLED = Object.values(ANSWER_LABELS).map((l) => `${l}: `)
 
 // An update adds the user's answers to a letter this account was charged for,
 // so it is free (#454). The token proves that, and the cap stops it being a free model call.
@@ -161,11 +158,11 @@ async function revise(
   return heartbeatJson('generate', 'Updating the letter failed. Please try again.', async (gone) => {
     const revised = await reviseLetter({ job, resumeText, supplemental }, letter, answers, (blocks, step) => callClaude(blocks, step, gone))
     if (!revised) return { error: 'Empty response from AI. Please try again.' }
-    const labelled = (prefix: string) => answers.some((a) => a.startsWith(prefix))
+    const why = (a: string) => a.startsWith(`${ANSWER_LABELS.why}: `)
     EdgeRuntime.waitUntil(captureUsage(supabase, 'letter_revised', userId, {
-      answered_gap: LABELLED.filter((l) => !l.startsWith(ANSWER_LABELS.why)).some(labelled),
-      answered_detail: answers.some((a) => !LABELLED.some((l) => a.startsWith(l))),
-      has_why_line: labelled(`${ANSWER_LABELS.why}: `),
+      answered_gap: answers.some((a) => ANSWER_LINE.test(a) && !why(a)),
+      answered_detail: answers.some((a) => !ANSWER_LINE.test(a)),
+      has_why_line: answers.some(why),
     }))
     return { letter: revised }
   })

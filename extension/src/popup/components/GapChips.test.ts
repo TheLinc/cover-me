@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { nextLimit, splitGaps, unanswered } from './GapChips'
+import { unanswered } from '../../lib/gap-answers'
+import { nextLimit, splitGaps } from './GapChips'
 
 describe('splitGaps', () => {
   it('shows each unmet requirement once, apart from the keywords', () => {
