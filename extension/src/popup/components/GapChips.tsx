@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { mentions } from '../../lib/ai/resume-grounding'
+import { answeredItems } from '../../lib/gap-answers'
 import { ChevronIcon } from './icons'
+import { AnswerChoices, choiceLine, type GapChoice } from './LetterQuestions'
 
 const MAX_ROWS = 3
 
@@ -18,9 +20,25 @@ export function splitGaps(gaps: string[], saved: string[] = []): { requirements:
   return { requirements, keywords }
 }
 
+export function unanswered(gaps: string[], context: string): string[] {
+  const answered = new Set(answeredItems(context).map((a) => a.toLowerCase()))
+  return gaps.filter((g) => !answered.has(g.toLowerCase()))
+}
+
+// The same answers as the questions under a letter, kept in About you, so an
+// answered item leaves both lists (#454).
+export interface ChipAnswers {
+  context: string
+  description: string
+  onAnswer: (item: string, line: string, retailor: boolean) => void
+}
+
 // Matched keywords aren't stored, so only the gaps show (#19).
-export default function GapChips({ gaps: all, requirements: saved, rows = MAX_ROWS }: { gaps: string[]; requirements?: string[]; rows?: number }) {
+export default function GapChips({ gaps: shownGaps, requirements: saved, rows = MAX_ROWS, answers }: { gaps: string[]; requirements?: string[]; rows?: number; answers?: ChipAnswers }) {
+  const all = answers ? unanswered(shownGaps, answers.context) : shownGaps
   const { requirements, keywords: gaps } = splitGaps(all, saved)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [choice, setChoice] = useState<GapChoice | null>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const growFrom = useRef<number | null>(null)
   const [limit, setLimit] = useState(gaps.length)
@@ -60,20 +78,28 @@ export default function GapChips({ gaps: all, requirements: saved, rows = MAX_RO
   if (gaps.length === 0 && requirements.length === 0) return null
   const hidden = gaps.length - limit
   const shown = expanded ? gaps : gaps.slice(0, limit)
+  const pick = (item: string) => {
+    setPicked((p) => (p === item ? null : item))
+    setChoice(null)
+  }
+  const chip = (item: string, className: string) => (answers ? (
+    <button type="button" className={`chip ${className} chip-button`} aria-expanded={picked === item} onClick={() => pick(item)}>{item}</button>
+  ) : item)
+  const open = picked && all.includes(picked) ? picked : null
   return (
     <div className="gap-chips">
       {requirements.length > 0 && (
         <div className="gap-requirements">
           <div className="chip-caption mono">Hard requirements</div>
           <ul className="chips">
-            {requirements.map((r) => <li key={r} className="chip chip-requirement">{r}</li>)}
+            {requirements.map((r) => <li key={r} className={answers ? undefined : 'chip chip-requirement'}>{chip(r, 'chip-requirement')}</li>)}
           </ul>
         </div>
       )}
       {gaps.length > 0 && <>
       <div className="chip-caption mono">The posting also mentions</div>
       <ul className="chips" ref={listRef} id="gap-chips">
-        {shown.map((g, i) => <li key={`${i}-${g}`} className="chip chip-gap">{g}</li>)}
+        {shown.map((g, i) => <li key={`${i}-${g}`} className={answers ? undefined : 'chip chip-gap'}>{chip(g, 'chip-gap')}</li>)}
         {/* Shown while expanded too: a late font re-measure can reset limit while open (#19). */}
         {(expanded || hidden > 0) && (
           <li>
@@ -92,6 +118,24 @@ export default function GapChips({ gaps: all, requirements: saved, rows = MAX_RO
         )}
       </ul>
       </>}
+      {answers && open && (
+        <div className="gap-answer">
+          <AnswerChoices item={open} description={answers.description} value={choice} onChange={setChoice} />
+          <div className="question-foot">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled={!choice}
+              onClick={() => {
+                answers.onAnswer(open, choiceLine(open, choice), choice?.answer !== 'leave')
+                setPicked(null)
+              }}
+            >
+              {choice?.answer === 'leave' ? 'Save' : 'Re-tailor with this'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

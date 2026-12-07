@@ -588,12 +588,28 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .letter-box::-webkit-scrollbar { width: 3px; }
 .letter-box::-webkit-scrollbar-thumb { background: var(--border); }
 .letter-gap-notice { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--border); font-size: 12px; line-height: 1.5; color: var(--text-2); }
-.letter-gap-notice.has-gaps { background: rgba(249, 115, 22, 0.07); border-color: rgba(249, 115, 22, 0.26); }
 .letter-gap-notice p { margin: 0; }
 .letter-gap-notice .upload-link { margin: 0; align-self: flex-start; }
-.chip-add { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 4px 10px 4px 8px; line-height: 1.2; background: var(--requirement-bg); color: var(--requirement-fg); border: 1px solid rgba(249, 115, 22, 0.32); font-family: inherit; font-weight: 500; cursor: pointer; transition: background 0.14s, border-color 0.14s; }
-.chip-add:hover { background: rgba(249, 115, 22, 0.26); border-color: rgba(249, 115, 22, 0.55); }
-.chip-add:focus-visible { outline: 2px solid var(--requirement-fg); outline-offset: 2px; }
+
+.letter-questions { display: flex; flex-direction: column; }
+.letter-questions > .template-reveal { margin: 0 -2px; }
+.question-list { display: flex; flex-direction: column; gap: 12px; margin: 8px 2px 2px; padding: 10px 12px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--border); }
+.question { display: flex; flex-direction: column; gap: 6px; }
+.question-text { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-2); }
+.question-text strong { color: var(--text); font-weight: 600; }
+.question .form-input { font-size: 12px; padding: 7px 10px; }
+.question-foot { display: flex; align-items: center; gap: 8px; }
+.question-foot .btn { width: auto; margin-left: auto; flex-shrink: 0; }
+.question-error { margin: 0; font-size: 11px; color: var(--error); }
+.answer-choices { display: flex; flex-direction: column; gap: 6px; }
+.chip-choice { position: relative; background: var(--elevated); color: var(--text-2); border: 1px solid transparent; cursor: pointer; transition: background 0.14s, border-color 0.14s, color 0.14s; }
+.chip-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chip-choice:hover { color: var(--text); }
+.chip-choice:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chip-choice.is-picked { background: var(--accent-dim); border-color: var(--accent); color: var(--text); }
+.chip-button { font-family: inherit; border: none; cursor: pointer; }
+.gap-answer { margin-top: 8px; }
+.gap-answer .question-foot { margin-top: 6px; }
 
 .letter-text {
   font-family: inherit;

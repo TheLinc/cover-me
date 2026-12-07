@@ -9,11 +9,13 @@ import { openResumeEditor, postingTitleInSummary, saveResumeEdit } from '../../l
 import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
 import { usingLine } from '../../lib/resume-file'
+import { withAnswer } from '../../lib/gap-answers'
 import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
 import { tailorSummary } from '../../lib/tailor-options'
 import DownloadMenu from '../components/DownloadMenu'
 import GapChips from '../components/GapChips'
-import LetterGapNotice, { unaddedGaps } from '../components/LetterGapNotice'
+import LetterGapNotice from '../components/LetterGapNotice'
+import LetterQuestions, { openItem } from '../components/LetterQuestions'
 import { ChevronIcon, EditIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
 import PostingCard, { PostingMain } from '../components/PostingCard'
@@ -55,10 +57,6 @@ function swapScreen(update: () => void): Promise<void> {
   return document.startViewTransition(() => flushSync(update)).updateCallbackDone
 }
 
-// An item added from the gap notice but not regenerated yet keeps the note
-// open, or its chip is gone and its line hidden. (#397)
-const noteAwaitsRegenerate = (gaps: string[] | undefined, note: string) => !!gaps && unaddedGaps(gaps, note).length < gaps.length
-
 function useFocusWhenOpened<T extends HTMLElement>(open: boolean) {
   const ref = useRef<T>(null)
   const mounted = useRef(false)
@@ -68,14 +66,11 @@ function useFocusWhenOpened<T extends HTMLElement>(open: boolean) {
     if (!el) return
     el.focus({ preventScroll: true })
     // Scrolled once it has grown, or it stops at its closed height, under the sticky actions (#342).
-    const t = setTimeout(() => scrollToComposer(el), 240)
+    const t = setTimeout(() => el.parentElement?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 240)
     return () => clearTimeout(t)
   }, [open])
   return ref
 }
-
-const scrollToComposer = (el: HTMLElement) =>
-  el.parentElement?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 
 // The account server cuts this plus a result-screen note at 10,000 characters (MAX_SUPPLEMENTAL),
 // so a long paste stops here instead of losing its end there (#342).
@@ -231,7 +226,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   const [state, setState] = useState<State>('idle')
   const [inputMode, setInputMode] = useState<InputMode>('auto')
   const [letter, setLetter] = useState('')
-  const [letterGaps, setLetterGaps] = useState<Pick<CoverJob, 'thinResume' | 'gaps'>>({})
+  const [letterGaps, setLetterGaps] = useState<Pick<CoverJob, 'thinResume' | 'gaps' | 'detail'>>({})
   const [job, setJob] = useState<JobData | null>(null)
   const [createdAt, setCreatedAt] = useState('')
   const [error, setError] = useState('')
@@ -287,6 +282,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   }
   const letterNoteRef = useFocusWhenOpened<HTMLTextAreaElement>(regenerateExpanded)
   const [activeResultTab, setActiveResultTab] = useState<'letter' | 'resume'>('letter')
+  const questionItem = openItem(letterGaps.gaps ?? [], initialContext)
   const [reviewAt, setReviewAt] = useState<'letter' | 'resume' | null>(null)
 
   const loaded = useRef(false)
@@ -333,11 +329,10 @@ export default function GeneratePage({ onNavigate }: Props) {
         tailorDismissedId.current = (s.tailorDismissedId as string) ?? null
         if (s.state === 'done' && s.letter && s.job && s.createdAt) {
           setLetter(s.letter as string)
-          setLetterGaps({ thinResume: s.thinResume as boolean | undefined, gaps: s.gaps as string[] | undefined })
+          setLetterGaps({ thinResume: s.thinResume as boolean | undefined, gaps: s.gaps as string[] | undefined, detail: s.detail as CoverJob['detail'] })
           setJob(s.job as JobData)
           setCreatedAt(s.createdAt as string)
           setLetterSupplemental((s.letterSupplemental as string) ?? '')
-          setRegenerateExpanded(noteAwaitsRegenerate(s.gaps as string[] | undefined, (s.letterSupplemental as string) ?? ''))
           setState('done')
           restoredCoverDone = true
         }
@@ -363,11 +358,10 @@ export default function GeneratePage({ onNavigate }: Props) {
           setState('error')
         } else if (cj.status === 'done' && !restoredCoverDone) {
           setLetter(cj.letter ?? '')
-          setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps })
+          setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps, detail: cj.detail })
           setJob(cj.job)
           setCreatedAt(cj.createdAt ?? new Date().toISOString())
           setLetterSupplemental((s?.letterSupplemental as string) ?? '')
-          setRegenerateExpanded(noteAwaitsRegenerate(cj.gaps, (s?.letterSupplemental as string) ?? ''))
           setState('done')
           setActiveResultTab('letter')
         }
@@ -424,7 +418,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           } else if (cj.status === 'done') {
             void swapScreen(() => {
               setLetter(cj.letter ?? '')
-              setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps })
+              setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps, detail: cj.detail })
               setJob(cj.job)
               setCreatedAt(cj.createdAt ?? new Date().toISOString())
               setState('done')
@@ -619,17 +613,20 @@ export default function GeneratePage({ onNavigate }: Props) {
     askForReview('resume')
   }
 
-  function addToLetterNote(line: string) {
-    setLetterSupplemental((cur) => (cur.trim() ? `${cur.trimEnd()}\n${line} ` : `${line} `))
-    const wasOpen = regenerateExpanded
-    setRegenerateExpanded(true)
-    setTimeout(() => {
-      const el = letterNoteRef.current
-      if (!el) return
-      el.focus({ preventScroll: true })
-      el.setSelectionRange(el.value.length, el.value.length)
-      if (wasOpen) scrollToComposer(el)
-    })
+  // Answers to the missing item and the detail question stay in About you, so
+  // later letters and resumes use them and don't ask again (#454).
+  async function updateLetter(a: { item?: string; gapLine: string; leave: boolean; detailLine: string; whyLine: string }): Promise<string | null> {
+    let context = initialContext
+    if (a.item && a.gapLine) context = withAnswer(context, a.item, a.gapLine)
+    if (a.detailLine) context = [context.trim(), a.detailLine].filter(Boolean).join('\n')
+    if (context !== initialContext) {
+      setInitialContext(context)
+      await saveCandidateContext(context)
+    }
+    const answers = [a.leave ? '' : a.gapLine, a.detailLine, a.whyLine].filter(Boolean)
+    if (!answers.length) return null
+    const res = await chrome.runtime.sendMessage({ type: 'REVISE_LETTER', letter, answers }).catch(() => null) as GenerateResponse | null
+    return res?.success ? null : (res?.error ?? 'Updating the letter failed. Please try again.')
   }
 
   async function regenerateLetter() {
@@ -666,7 +663,6 @@ export default function GeneratePage({ onNavigate }: Props) {
     setReading(false)
     // A cancelled regenerate returns to the letter it would have replaced. (#19)
     void swapScreen(() => {
-      setRegenerateExpanded(noteAwaitsRegenerate(letterGaps.gaps, letterSupplemental))
       setState(letter && job ? 'done' : 'idle')
       setLoadingJob(null)
     })
@@ -772,6 +768,13 @@ export default function GeneratePage({ onNavigate }: Props) {
       setTailorState('idle')
       setLoadingJob(null)
     })
+  }
+
+  async function answerChip(item: string, line: string, retailor: boolean) {
+    const context = withAnswer(initialContext, item, line)
+    setInitialContext(context)
+    await saveCandidateContext(context)
+    if (retailor) await regenerate()
   }
 
   async function regenerate() {
@@ -1175,7 +1178,11 @@ export default function GeneratePage({ onNavigate }: Props) {
                       <p className="letter-text">{letter}</p>
                     )}
                   </div>
-                  <LetterGapNotice gaps={letterGaps.gaps ?? []} thinResume={!!letterGaps.thinResume} note={letterSupplemental} onAdd={addToLetterNote} onOpenResume={() => onNavigate('resume')} />
+                  {questionItem || letterGaps.detail ? (
+                    <LetterQuestions key={createdAt} item={questionItem} description={job?.description ?? ''} detail={letterGaps.detail} onUpdate={updateLetter} />
+                  ) : (
+                    <LetterGapNotice thinResume={!!letterGaps.thinResume} onOpenResume={() => onNavigate('resume')} />
+                  )}
                   <div className="regen-expander">
                     <button
                       className="regen-toggle"
@@ -1276,7 +1283,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                           <p className="ats-strong">Strong match: no significant gaps.</p>
                         )}
                       </div>
-                      <GapChips gaps={tailoredResume.atsGaps ?? []} requirements={tailoredResume.atsRequirements} rows={2} />
+                      <GapChips gaps={tailoredResume.atsGaps ?? []} requirements={tailoredResume.atsRequirements} rows={2} answers={{ context: initialContext, description: tailoredJob?.description ?? '', onAnswer: (item, line, retailor) => void answerChip(item, line, retailor) }} />
                     </div>
                   )}
                   {reviewAt === 'resume' && reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}

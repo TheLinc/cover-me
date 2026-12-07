@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextLimit, splitGaps } from './GapChips'
+import { nextLimit, splitGaps, unanswered } from './GapChips'
 
 describe('splitGaps', () => {
   it('shows each unmet requirement once, apart from the keywords', () => {
@@ -56,5 +56,15 @@ describe('nextLimit', () => {
     const limit = settle([300, 300, 300, 300, 300])
     expect(new Set(layout([300, 300, 300, 300, 300], limit)).size).toBeLessThanOrEqual(3)
     expect(limit).toBe(2)
+  })
+})
+
+describe('unanswered (#454)', () => {
+  it('drops what the user answered under the letter or the resume, in any case', () => {
+    expect(unanswered(['PMP', 'Jira', 'Agile'], 'Has: pmp\nLeave out (never name): Agile')).toEqual(['Jira'])
+  })
+
+  it('keeps every gap when About you has no answers', () => {
+    expect(unanswered(['PMP', 'Jira'], 'Referred by Jane Chen. PMP study group.')).toEqual(['PMP', 'Jira'])
   })
 })
