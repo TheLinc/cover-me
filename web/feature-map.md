@@ -7,7 +7,7 @@ Site features under the names a visitor would use, with the route and how to rea
 - Guides index: `/guides`. Nav, Guides. A card for every entry in `lib/guides.ts`, newest update first.
 - Guide page: `/guides/<slug>`. From a card on the index. The layout is `components/site/GuideArticle.tsx`.
 - Tool reviews: `/guides/aiapply-review`, `/guides/jobscan-review`, `/guides/teal-review`, `/guides/jobright-review` (with a Jobright vs Simplify section), `/guides/careerflow-review` (with a Careerflow vs Teal section). The old `/guides/cover-me-vs-aiapply`, `-jobscan` and `-teal` addresses redirect here with a 308 (`next.config.ts`).
-- Tested comparison: `/guides/best-ai-for-resume-tailoring`. Six AI tools were given three resumes that lacked what the posting asked for, scored blind for made-up claims, with each tool's free limits and prices and their sources. Linked from the Jobscan and Teal reviews and the ChatGPT resume prompts guide.
+- Tested comparison: `/guides/best-ai-for-resume-tailoring`. Eight AI tools were given three resumes that lacked what the posting asked for, scored blind for made-up claims, with each tool's free limits and prices and their sources. Linked from the Jobscan and Teal reviews and the ChatGPT resume prompts guide.
 - Tested comparison: `/guides/best-ai-cover-letter-generators`. Eight tools wrote a cover letter from one made-up resume; openings, unsupported lines, free limits and sign-up. Linked from the ChatGPT cover letter prompts guide and Cover Me vs ChatGPT.
 - Comparisons: `/guides/cover-me-vs-chatgpt`, `/guides/cover-me-vs-rezi`.
 - Free ATS resume checkers list: `/guides/best-free-ats-resume-checkers`. Eleven checkers compared on free limits, account rules and results, each limit linked to its source. Linked from the ATS resume checker and the free Jobscan alternatives guide.
@@ -29,6 +29,7 @@ Site features under the names a visitor would use, with the route and how to rea
 - Hero line: the small line under the hero's install button, with the free plan's limits (`components/landing/Hero.tsx`).
 - Questions: the homepage FAQ above the closing section, each answer folded open on click (`components/landing/Faq.tsx`, questions and answers in `content.ts`).
 - Privacy panel: the dark "Your resume stays yours" band above Pricing, with its own key / account switch and the "For developers" note (`components/landing/PrivacyBand.tsx`, facts in `privacy-modes.ts`).
+- Chrome extension page: `/chrome-extension`. Footer, Product, "Chrome extension"; "resume tailor Chrome extension" links on `/for`, `/for/<board>`, and the Chrome extensions and resume tailoring guides. What the extension does on a posting, who it's for, the date it was updated and the current extension version, the real recordings, why not just paste into ChatGPT, the November 26, 2026 made-up-skills test, the job sites it reads, what it can read in plain words, the install box and its own questions (`app/chrome-extension/page.tsx`).
 - Supported job sites: `/for`. Every site the extension reads, from `SUPPORTED_SITES` in `lib/boards.ts`, linking the ones with a page. Homepage job-site strip, "See all supported job sites".
 - Job board pages: `/for/<board>` (such as `/for/linkedin`). Linked from `/for`, the guides and search. One page per board in `lib/boards.ts`.
 
@@ -50,6 +51,7 @@ Site features under the names a visitor would use, with the route and how to rea
 
 - Dashboard: `/dashboard`. After sign-in, or Nav, Dashboard. The Plan tile shows a gift trial's end or a paid plan's first payment (`lib/stripe-plan.ts`). A notice from `lib/notices.ts` shows under the greeting until it's closed on this device or until 00:00 UTC on its `until` date. A new ID shows again to people who closed an older one. With several open, the last entry wins.
 - Settings: `/dashboard/settings`. Account menu, Settings. The Plan section shows Pro with a Trial, Active or Ending pill, the next date (trial end, first payment, renewal or end) from Stripe, and Manage billing (opens the Stripe portal).
+- Sign out: Account menu (the avatar, top right), Sign out. Ends this browser's session only: the extension and other computers stay signed in (#420). Lands on `/`, or on the redeem page's own link.
 
 ## Pages reached from outside links
 

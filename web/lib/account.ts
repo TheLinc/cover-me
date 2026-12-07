@@ -1,5 +1,10 @@
 import { createClient } from '@/lib/supabase'
 
+// Local: the default global scope also revokes the extension's session, which is its own since #463 (#420).
+export async function signOutWebsite(): Promise<void> {
+  await createClient().auth.signOut({ scope: 'local' })
+}
+
 const FAILED = "Couldn't delete your account. Please try again."
 
 // Self-serve deletion (#144) through the account function, which cancels any
@@ -14,10 +19,8 @@ export async function deleteAccount(): Promise<{ deleted?: true; error?: string 
     method: 'DELETE',
     headers: { Authorization: `Bearer ${session.access_token}` },
   })
-  // An expired session, or an account already deleted (another tab, or a
-  // retry after the first reply was lost).
   if (res.status === 401) return { error: "Your session has ended. If you just deleted your account, it's gone. Otherwise, sign in again." }
-  // A gateway error (502/504) can come back as an HTML page, not JSON.
+  // The gateway answers a 502 or 504 with an HTML page that res.json() can't parse (#144).
   const data = (await res.json().catch(() => null)) as { deleted?: true; error?: string } | null
   if (!data?.deleted) return { error: data?.error ?? FAILED }
   await supabase.auth.signOut({ scope: 'local' })

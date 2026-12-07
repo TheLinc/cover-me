@@ -159,7 +159,9 @@ export default async function BoardPage({ params }: { params: Promise<{ board: s
         </InstallCta>
 
         <div className="text-[13px] text-muted-foreground leading-[1.9]">
-          <span className="font-semibold text-foreground">Also works on: </span>
+          <span className="font-semibold text-foreground">
+            The <Link href="/chrome-extension" className="text-brand-light hover:text-brand transition-colors">resume tailor Chrome extension</Link> also works on:{' '}
+          </span>
           {otherBoards.map((b, i) => (
             <span key={b.slug}>
               <Link href={`/for/${b.slug}`} className="text-brand-light hover:text-brand transition-colors">

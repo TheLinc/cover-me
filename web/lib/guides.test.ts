@@ -66,6 +66,15 @@ describe('newestFirst', () => {
 describe('GUIDES', () => {
   const llms = readFileSync(join(__dirname, '../public/llms.txt'), 'utf8')
 
+  it('the resume tailoring guide line in llms.txt names every tool in its results table', () => {
+    const page = readFileSync(join(__dirname, '../app/guides/best-ai-for-resume-tailoring/page.tsx'), 'utf8')
+    const table = page.slice(page.indexOf('const RESUMES = ['), page.indexOf(']', page.indexOf('const RESUMES = [')))
+    const tools = [...table.matchAll(/tool: '([^']+)'/g)].map((m) => m[1])
+    const line = llms.split('\n').find((l) => l.includes('/guides/best-ai-for-resume-tailoring)'))
+    expect(tools.length).toBeGreaterThanOrEqual(8)
+    for (const tool of tools) expect(line).toContain(tool)
+  })
+
   it.each(GUIDES.map((g) => g.slug))('%s has a page and a line in llms.txt', (slug) => {
     expect(existsSync(join(__dirname, '../app/guides', slug, 'page.tsx'))).toBe(true)
     expect(llms).toContain(`https://www.cover-me.dev/guides/${slug})`)

@@ -507,9 +507,12 @@ export default function GeneratePage({ onNavigate }: Props) {
       setError('')
       setErrorCode(undefined)
     })) return
+    const jobId = crypto.randomUUID()
+    coverJobId.current = jobId
     let scrapedJob: JobData
     try {
       const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })) as ScrapeResponse
+      if (coverDismissedId.current === jobId) return
       setReading(false)
       if (!scrape.success && scrape.failure) { await showScrapeFailure(scrape.failure, 'letter'); setState('idle'); return }
       if (!scrape.success) { setError(scrape.error); setState('error'); return }
@@ -518,12 +521,11 @@ export default function GeneratePage({ onNavigate }: Props) {
       setPosting(scrapedJob)
     } catch (err) {
       setReading(false)
+      if (coverDismissedId.current === jobId) return
       setError(err instanceof Error ? err.message : 'Could not read this page.')
       setState('error')
       return
     }
-    const jobId = crypto.randomUUID()
-    coverJobId.current = jobId
     try {
       await chrome.runtime.sendMessage({ type: 'GENERATE_FROM_MANUAL', jobId, job: scrapedJob }) as GenerateResponse
     } catch (err) {
@@ -630,7 +632,11 @@ export default function GeneratePage({ onNavigate }: Props) {
   }
 
   function cancelLetter() {
-    if (coverJobId.current) coverDismissedId.current = coverJobId.current
+    if (coverJobId.current) {
+      coverDismissedId.current = coverJobId.current
+      void chrome.runtime.sendMessage({ type: 'CANCEL_RUN', jobId: coverJobId.current })
+    }
+    setReading(false)
     // A cancelled regenerate returns to the letter it would have replaced. (#19)
     void swapScreen(() => {
       setState(letter && job ? 'done' : 'idle')
@@ -647,9 +653,12 @@ export default function GeneratePage({ onNavigate }: Props) {
       setReading(true)
       setTailorError('')
     })) return
+    const jobId = crypto.randomUUID()
+    tailorJobId.current = jobId
     let scrapedJob: JobData
     try {
       const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })) as ScrapeResponse
+      if (tailorDismissedId.current === jobId) return
       setReading(false)
       if (!scrape.success && scrape.failure) { await showScrapeFailure(scrape.failure, 'tailor'); setTailorState('idle'); return }
       if (!scrape.success) { setTailorError(scrape.error); setTailorState('error'); return }
@@ -658,12 +667,11 @@ export default function GeneratePage({ onNavigate }: Props) {
       setPosting(scrapedJob)
     } catch (err) {
       setReading(false)
+      if (tailorDismissedId.current === jobId) return
       setTailorError(err instanceof Error ? err.message : 'Could not read this page.')
       setTailorState('error')
       return
     }
-    const jobId = crypto.randomUUID()
-    tailorJobId.current = jobId
     try {
       await chrome.runtime.sendMessage({ type: 'TAILOR_FROM_MANUAL', jobId, job: scrapedJob, compact, trim, includeSummary }) as TailorResponse
     } catch (err) {
@@ -727,7 +735,11 @@ export default function GeneratePage({ onNavigate }: Props) {
   }
 
   function cancelTailor() {
-    if (tailorJobId.current) tailorDismissedId.current = tailorJobId.current
+    if (tailorJobId.current) {
+      tailorDismissedId.current = tailorJobId.current
+      void chrome.runtime.sendMessage({ type: 'CANCEL_RUN', jobId: tailorJobId.current })
+    }
+    setReading(false)
     void swapScreen(() => {
       setTailorState('idle')
       setLoadingJob(null)
@@ -950,12 +962,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                 onClick={state === 'loading' ? cancelLetter : cancelTailor}>
                 Cancel
               </button>
-              <p className="generate-hint">
-                {state === 'loading'
-                  ? 'This still counts as a generation. When it finishes, the letter is saved to your History.'
-                  : 'This still counts as a generation, even if you cancel.'
-                }
-              </p>
+              <p className="generate-hint">Cancel stops it and nothing is saved, but it still counts as a generation.</p>
             </div>
           )}
 
@@ -1257,7 +1264,6 @@ export default function GeneratePage({ onNavigate }: Props) {
                   )}
                   <div className="letter-actions">
                     <DownloadMenu
-                      up
                       options={tailoredResume.sourceHash
                         ? [{ label: 'Word', note: 'Your design', onSelect: () => void downloadResumeDocx() }, { label: 'PDF', note: 'Cover Me layout', onSelect: downloadResumePdf }]
                         : [{ label: 'PDF', onSelect: downloadResumePdf }, { label: 'Word', onSelect: () => void downloadResumeDocx() }]}
