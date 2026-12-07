@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { mentions } from '../../lib/ai/resume-grounding'
+import { unanswered } from '../../lib/gap-answers'
 import { ChevronIcon } from './icons'
+import { AnswerButtons, choiceLine, itemQuestion } from './LetterQuestions'
 
 const MAX_ROWS = 3
 
@@ -18,9 +20,18 @@ export function splitGaps(gaps: string[], saved: string[] = []): { requirements:
   return { requirements, keywords }
 }
 
+export interface ChipAnswers {
+  context: string
+  description: string
+  hosted: boolean
+  onAnswer: (item: string, line: string, retailor: boolean) => void
+}
+
 // Matched keywords aren't stored, so only the gaps show (#19).
-export default function GapChips({ gaps: all, requirements: saved, rows = MAX_ROWS }: { gaps: string[]; requirements?: string[]; rows?: number }) {
+export default function GapChips({ gaps: shownGaps, requirements: saved, rows = MAX_ROWS, answers }: { gaps: string[]; requirements?: string[]; rows?: number; answers?: ChipAnswers }) {
+  const all = answers ? unanswered(shownGaps, answers.context) : shownGaps
   const { requirements, keywords: gaps } = splitGaps(all, saved)
+  const [picked, setPicked] = useState<string | null>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const growFrom = useRef<number | null>(null)
   const [limit, setLimit] = useState(gaps.length)
@@ -60,20 +71,27 @@ export default function GapChips({ gaps: all, requirements: saved, rows = MAX_RO
   if (gaps.length === 0 && requirements.length === 0) return null
   const hidden = gaps.length - limit
   const shown = expanded ? gaps : gaps.slice(0, limit)
+  const pick = (item: string) => {
+    setPicked((p) => (p === item ? null : item))
+  }
+  const chip = (item: string, className: string) => (answers && itemQuestion(item, answers.description).askable ? (
+    <button type="button" className={`chip ${className} chip-button`} aria-expanded={picked === item} onClick={() => pick(item)}>{item}</button>
+  ) : item)
+  const open = picked && all.includes(picked) ? picked : null
   return (
     <div className="gap-chips">
       {requirements.length > 0 && (
         <div className="gap-requirements">
           <div className="chip-caption mono">Hard requirements</div>
           <ul className="chips">
-            {requirements.map((r) => <li key={r} className="chip chip-requirement">{r}</li>)}
+            {requirements.map((r) => <li key={r} className={answers ? undefined : 'chip chip-requirement'}>{chip(r, 'chip-requirement')}</li>)}
           </ul>
         </div>
       )}
       {gaps.length > 0 && <>
       <div className="chip-caption mono">The posting also mentions</div>
       <ul className="chips" ref={listRef} id="gap-chips">
-        {shown.map((g, i) => <li key={`${i}-${g}`} className="chip chip-gap">{g}</li>)}
+        {shown.map((g, i) => <li key={`${i}-${g}`} className={answers ? undefined : 'chip chip-gap'}>{chip(g, 'chip-gap')}</li>)}
         {/* Shown while expanded too: a late font re-measure can reset limit while open (#19). */}
         {(expanded || hidden > 0) && (
           <li>
@@ -92,6 +110,24 @@ export default function GapChips({ gaps: all, requirements: saved, rows = MAX_RO
         )}
       </ul>
       </>}
+      {answers && open && (
+        <div className="gap-answer">
+          <p className="question-text">{itemQuestion(open, answers.description).question}</p>
+          <AnswerButtons
+            key={open}
+            item={open}
+            description={answers.description}
+            haveLabel="Yes, add it"
+            next="Save"
+            onPick={(c) => {
+              // The tailor never sees the other answers (heldOnly), so re-tailoring for them would spend a generation on the same resume (#454).
+              answers.onAnswer(open, choiceLine(open, c), c.answer === 'have')
+              setPicked(null)
+            }}
+          />
+          <p className="lq-hint">&quot;Yes, add it&quot; tailors your resume again with it{answers.hosted ? ', which counts as a generation' : ''}. Other answers just save.</p>
+        </div>
+      )}
     </div>
   )
 }

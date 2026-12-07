@@ -57,8 +57,6 @@ function wholeNames(terms: string[], description: string, candidate: string): st
   return out.filter((t, i) => !out.some((o, j) => j !== i && o !== t && mentions(o, t)))
 }
 
-// Items under a requirements heading, or on a line that says required, come
-// before what the posting only mentions ("preparing for an IPO"). (#397)
 const REQUIRED = /requir|qualif|must|certif|licen|minimum/i
 const REQUIRED_HEADING = /^\W*(requirements|qualifications|what (you|we)('|’)?(ll)? need|must[- ]haves?|minimum|you have)\b/i
 const OTHER_HEADING = /^\W*(benefits|perks|nice to have|preferred|bonus|responsibilities|what you('|’)ll do|about (us|the role))\b/i
@@ -98,8 +96,8 @@ export function letterGaps(resumeText: string, job: { title: string; company: st
   const skipped = (w: string) => skip.has(w) || skip.has(w.replace(/s$/, ''))
   const terms = wholeNames(joinNames(found, description), description, candidate)
     .filter((t) => !words(t).every(skipped) && !company.has(words(t)[0].replace(/\+$/, '')))
+  // What the posting only mentions stays with the tailored resume's chips (#454).
   const required = requiredText(description)
-  const rank = (t: string) => (mentions(required, t) ? 0 : 2) + (named(t) ? 0 : 1)
-  const gaps = terms.sort((a, b) => rank(a) - rank(b)).slice(0, 3)
+  const gaps = terms.filter((t) => mentions(required, t)).sort((a, b) => Number(!named(a)) - Number(!named(b))).slice(0, 3)
   return { thinResume: !letterLength(resumeText).full, gaps }
 }

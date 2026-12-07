@@ -10,6 +10,7 @@ import { decryptApiKey } from '../lib/crypto'
 import { answerJobs, recentJobs } from '../lib/history'
 import { getProfileLinks, LINK_LABELS, type LinkSlot } from '../lib/profile-links'
 import { getCandidateContext, getHistory, getResume, getSession, getSettings, getTailoredHistory, resolveMode } from '../lib/storage'
+import { heldOnly } from '../lib/gap-answers'
 import type { JobData } from '../types'
 
 export const ANSWER_MENU_ID = 'cover-me-answer'
@@ -84,7 +85,7 @@ export interface AnswerRequest {
 export async function writeAnswer({ job, question, maxLength, jobSource, revision }: AnswerRequest): Promise<AnswerResult> {
   try {
     const settings = await getSettings()
-    const supplemental = (await getCandidateContext()).trim() || undefined
+    const supplemental = heldOnly(await getCandidateContext()).trim() || undefined
     if (resolveMode(settings) === 'hosted') {
       const session = await ensureValidSession()
       if (!session) return { error: 'Sign in to your Cover Me account: open Cover Me from the toolbar, then Settings.' }

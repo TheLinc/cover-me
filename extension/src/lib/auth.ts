@@ -472,7 +472,7 @@ function rateLimitError(data: Record<string, unknown>): RateLimitError {
   return new RateLimitError(((data.error as string) ?? 'Generation limit reached.').replace(OFFER_SENTENCE, ''), kind)
 }
 
-export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal): Promise<{ letter: string } & Pick<CoverJob, 'thinResume' | 'gaps'>> {
+export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal): Promise<{ letter: string } & Pick<CoverJob, 'thinResume' | 'gaps' | 'detail' | 'reviseToken'>> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/generate`, {
     method: 'POST',
     headers: {
@@ -493,7 +493,27 @@ export async function generateViaBackend(job: JobData, accessToken: string, supp
   }
   const letter = data.letter as string
   if (!letter) throw new Error('Empty response from server')
-  return { letter, thinResume: data.thinResume as boolean | undefined, gaps: data.gaps as string[] | undefined }
+  return {
+    letter,
+    thinResume: data.thinResume as boolean | undefined,
+    gaps: data.gaps as string[] | undefined,
+    detail: data.detail as CoverJob['detail'],
+    reviseToken: data.reviseToken as string | undefined,
+  }
+}
+
+// Free, so a 429 here is the per-letter cap, not the generation allowance (#454).
+export async function reviseViaBackend(job: JobData, accessToken: string, supplemental: string | undefined, revise: { token: string; letter: string; answers: string[] }, signal?: AbortSignal): Promise<string> {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/generate`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ job, supplemental: supplemental?.trim() || undefined, revise }),
+    signal,
+  }, 30_000)
+  const data = await res.json().catch(() => ({})) as Record<string, unknown>
+  if (!res.ok || data.error) throw new Error((data.error as string) ?? `Server error ${res.status}`)
+  if (!data.letter) throw new Error('The connection dropped before the letter arrived. Please try again.')
+  return data.letter as string
 }
 
 // An answer to an application question (#232). Counts against the answer

@@ -28,6 +28,7 @@
     "e2e:appone": "tsx scripts/e2e-appone.ts",
     "e2e:history-download": "tsx scripts/e2e-history-download.ts",
     "e2e:chrome-extension-page": "tsx scripts/e2e-chrome-extension-page.ts",
+    "e2e:letter-questions": "tsx scripts/e2e-letter-questions.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

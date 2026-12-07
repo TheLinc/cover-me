@@ -353,6 +353,11 @@ export default function PrivacyPage() {
                 A counter not updated for two days is deleted at the next cleanup, which runs during later requests.
               </Li>
               <Li>
+                <strong className="text-foreground">Letter update record (Hosted mode).</strong>{' '}
+                Each cover letter gets a record so you can update it with your answers for free: your account ID,
+                a hash of the job posting (not its text) and how many times you&apos;ve updated that letter. It is deleted with your account.
+              </Li>
+              <Li>
                 <strong className="text-foreground">Usage counts (Hosted mode, unless you opt out).</strong>{' '}
                 To decide what to improve, our server counts which features you use, such as the file type
                 you upload, the tailoring options you pick and whether you regenerate. Each count goes to
@@ -362,7 +367,9 @@ export default function PrivacyPage() {
                 the page or from your saved jobs, and whether it was a change you asked for, and reaching the answer allowance sends one
                 (answer_limit_hit) with which limit you reached. Writing a cover letter sends one (letter_generated) with
                 whether you added notes of your own, and copying, downloading or editing a cover letter or tailored
-                resume in the extension sends one (output_used) with which of the two it was and what you did: copy, PDF, Word or edit. Apart from your account ID and the time, a count holds only yes-or-no answers and choices from a fixed list. It
+                resume in the extension sends one (output_used) with which of the two it was and what you did: copy, PDF, Word or edit.
+                Updating a letter with your answers to the questions under it sends one (letter_revised) with whether you answered
+                the missing-item question, the detail question and the why question. Apart from your account ID and the time, a count holds only yes-or-no answers and choices from a fixed list. It
                 never includes your resume, letters, the context you add, job or company details, file names
                 or posting addresses. There are no usage counts in BYOK mode. To stop them for your account,
                 email{' '}

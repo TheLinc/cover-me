@@ -28,7 +28,7 @@ export interface TextBlock {
   cache_control?: { type: 'ephemeral' }
 }
 
-export type LetterStep = 'write' | 'check' | 'fix'
+export type LetterStep = 'write' | 'check' | 'fix' | 'detail' | 'revise'
 
 export const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
 
@@ -37,7 +37,7 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   const draft = stripMarkdown(await send(writeBlocks(input), 'write'))
   if (!draft) return ''
 
-  const heldText = `${input.resumeText}\n${input.supplemental ?? ''}\n${input.job.title}\n${input.job.company}`
+  const heldText = heldTextOf(input)
   const suspects = unshownSentences(draft, jobOnlyTerms(input.job.description.slice(0, 15000), heldText), input.job.company)
   const checked = parseCheck(await send([...context, { type: 'text', text: checkInstructions(draft, suspects) }], 'check').catch((e) => { console.warn('Letter check failed:', e instanceof Error ? e.message : String(e)); return '' }))
   // The check read the posting, so a quote the draft doesn't hold is no finding; a quote cut
@@ -48,32 +48,103 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
     return parts.length > 0 && parts.every((p) => flat(draft).includes(p))
   }
   const findings = { ...checked, unsupported: checked.unsupported.filter((u) => held(u.quote)) }
-  const lintOf = (letter: string) => lintLetter(letter, {
-    companyName: input.job.company,
-    resumeText: input.resumeText,
-    // The letter names the role and the employer, so a credential in either isn't a claim (#453).
-    heldText,
-    numberSources: [input.resumeText, input.job.title, input.job.description, input.job.about ?? '', input.supplemental ?? ''],
-  }).violations
+  const lintOf = lintFor(input)
   const lint = lintOf(draft)
   if (!findings.unsupported.length && !findings.missing.length && !lint.length) return draft
 
   const fixed = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(input, draft, findings, lint) }], 'fix').catch((e) => { console.warn('Letter fix failed:', e instanceof Error ? e.message : String(e)); return '' }))
   if (!fixed) return draft
-  // The fix sees the check's reply, so it can come back with a note to the user
-  // or a broken letter; a claim fix may cost style, never those, even when the draft was
-  // already broken the same way: each number and credential counts on its own (#453).
   const after = lintOf(fixed)
-  const broken = (v: string[]) => new Set(v.flatMap((x) => {
+  if (breaks(lint, after)) return draft
+  // Length is soft here: a fix that adds the check's missing facts may run a little long (#453).
+  const hard = (v: string[]) => v.filter((x) => !x.startsWith('Letter body is')).length
+  return !findings.unsupported.length && hard(after) > hard(lint) ? draft : fixed
+}
+
+const heldTextOf = (input: LetterInput) =>
+  `${input.resumeText}\n${(input.supplemental ?? '').replace(NOT_HELD_LINE, '')}\n${input.job.title}\n${input.job.company}`
+
+const lintFor = (input: LetterInput) => (letter: string) => lintLetter(letter, {
+  companyName: input.job.company,
+  resumeText: input.resumeText,
+  // The letter names the role and the employer, so a credential in either isn't a claim (#453).
+  heldText: heldTextOf(input),
+  numberSources: [input.resumeText, input.job.title, input.job.description, input.job.about ?? '', input.supplemental ?? ''],
+}).violations
+
+// A fix or an update sees model output, so it can come back with a note to the user
+// or a broken letter; it may cost style, never those, even when the letter was
+// already broken the same way: each number and credential counts on its own (#453).
+function breaks(before: string[], after: string[]): boolean {
+  const keys = (v: string[]) => new Set(v.flatMap((x) => {
     if (x.startsWith('Names a credential')) return [...x.matchAll(/"([^"]+)"/g)].map((m) => `credential ${m[1]}`)
     if (x.startsWith('Uses the number')) return [x]
     return x.match(/^(?:Contains a note to the user|Missing the salutation|Implies experience)/) ?? []
   }))
-  const before = broken(lint)
-  if ([...broken(after)].some((k) => !before.has(k))) return draft
-  // Length is soft here: a fix that adds the check's missing facts may run a little long (#453).
-  const hard = (v: string[]) => v.filter((x) => !x.startsWith('Letter body is')).length
-  return !findings.unsupported.length && hard(after) > hard(lint) ? draft : fixed
+  const was = keys(before)
+  return [...keys(after)].some((k) => !was.has(k))
+}
+
+export interface Detail {
+  question: string
+  role: string
+}
+
+// The detail question starts once the write step has cached the resume and
+// posting, and runs beside the check, so it adds no wait (#454).
+export async function writeLetterWithDetail(input: LetterInput, send: (blocks: TextBlock[], step: LetterStep) => Promise<string>): Promise<{ letter: string; detail?: Detail }> {
+  let detail: Promise<Detail | undefined> = Promise.resolve(undefined)
+  const letter = await writeLetter(input, async (blocks, step) => {
+    const reply = await send(blocks, step)
+    if (step === 'write') detail = askDetail(input, send)
+    return reply
+  })
+  return { letter, detail: letter ? await detail : undefined }
+}
+
+export async function askDetail(input: LetterInput, send: (blocks: TextBlock[], step: LetterStep) => Promise<string>): Promise<Detail | undefined> {
+  const raw = await send([...contextBlocks(input), { type: 'text', text: DETAIL_INSTRUCTIONS }], 'detail').catch(() => '')
+  const start = raw.indexOf('{')
+  const end = raw.lastIndexOf('}')
+  if (start === -1 || end <= start) return undefined
+  try {
+    const j = JSON.parse(raw.slice(start, end + 1)) as Record<string, unknown>
+    const question = typeof j.question === 'string' ? j.question.trim().slice(0, 300) : ''
+    return question ? { question, role: String(j.role ?? '').replace(/\s+/g, ' ').trim().slice(0, 120) } : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const DETAIL_INSTRUCTIONS = `Find the posting's main requirement, and the one resume fact that answers it but says least about what came of it (no result, number or scale). Write one short question asking the applicant for that result, in this form: "This posting's main need is <the requirement, in plain words>. Your resume mentions <the fact> at <employer>. What was the result?"
+Answer null instead when the resume or the candidate's context already gives that fact's result, or when no resume fact answers the main requirement.
+
+Respond with ONLY this JSON: {"question": "<the question>" | null, "role": "<the job title and employer of that fact, as the resume writes them, e.g. Office Manager, Northwind>"}`
+
+export async function reviseLetter(input: LetterInput, letter: string, answers: string[], send: (blocks: TextBlock[], step: LetterStep) => Promise<string>): Promise<string> {
+  const revised = stripMarkdown(await send([...contextBlocks(input), { type: 'text', text: reviseInstructions(input, letter, answers) }], 'revise'))
+  const lintOf = lintFor(input)
+  return revised && !breaks(lintOf(letter), lintOf(revised)) ? revised : ''
+}
+
+function reviseInstructions(input: LetterInput, letter: string, answers: string[]): string {
+  const length = letterLength(input.resumeText)
+  return `Below is a cover letter for the job above. The applicant has just answered questions about what it could say:
+"""
+${answers.join('\n')}
+"""
+Revise the letter to use these answers, the way the candidate's context says to use each kind. Put each new fact inside the paragraph it belongs to: a reason for wanting the job in the paragraph about why this employer, a result in the story of the job it describes. When an answer gives the applicant's reason for wanting this job, it becomes the letter's only reason: cut or reword any sentence that gives another one. Keep every other sentence word for word. Keep the body at ${length.aim} words: if the additions run over, tighten the sentences around them. Add no linking sentence, takeaway or summary.
+
+${VOICE}
+
+${TRUTH_RULES}
+
+LETTER:
+"""
+${letter}
+"""
+
+Output only the revised letter, nothing else.`
 }
 
 export function writeBlocks(input: LetterInput): TextBlock[] {
@@ -95,7 +166,7 @@ function contextBlocks({ job, resumeText, supplemental, now }: LetterInput): Tex
 SUPPLEMENTAL CANDIDATE CONTEXT (written by the candidate, true, and part of their record like the resume: real experience, a referral, a reason for wanting this job, a plan they have made):
 """
 ${supplemental.trim()}
-"""`
+"""${ANSWER_LINE.test(supplemental) ? ANSWER_RULES : ''}`
     : ''
   const about = job.about?.trim()
     ? `
@@ -120,6 +191,25 @@ ${job.description.slice(0, 15000)}
     },
   ]
 }
+
+export const ANSWER_LABELS = {
+  have: 'Has',
+  getting: 'Getting (not held yet)',
+  new: 'New to (may name once, as something to take on)',
+  leave: 'Leave out (never name)',
+  why: 'Why this job',
+} as const
+// A "New to" or "Leave out" answer names what the applicant lacks, so it never
+// counts as held; "Getting" does, so the letter may name it as in progress (#454).
+const NOT_HELD_LINE = new RegExp(`^(?:${[ANSWER_LABELS.new, ANSWER_LABELS.leave].map((l) => l.replace(/[()]/g, '\\$&')).join('|')}): .*$`, 'gm')
+export const ANSWER_LINE = new RegExp(`^(?:${Object.values(ANSWER_LABELS).map((l) => l.replace(/[()]/g, '\\$&')).join('|')}): `, 'm')
+const ANSWER_RULES = `
+Lines in the context that start with these labels are the applicant's answers about what the posting asks for, and they come before the rules below about naming what the applicant lacks:
+- "${ANSWER_LABELS.have}: X": they have X. Use it like any resume fact.
+- "${ANSWER_LABELS.getting}: X": they are working toward X. If the letter names it, say it once as in progress, in their terms ("I'm completing ACLS, expected March 2027"), never as held. A skill or tool goes in the same sentence as the closest thing they have done ("I manage state with Zustand and React Query, and I'm learning Redux now"), never in a sentence of its own.
+- "${ANSWER_LABELS.new}: X": name X at most once, in one plain sentence beside the closest thing they have done, as something they want to take on ("I've used Zustand, not Redux, and I want to take Redux on here"). Never an apology, never claimed as held.
+- "${ANSWER_LABELS.leave}: X": never name X.
+- "${ANSWER_LABELS.why}: ...": their reason for wanting this job. It is the reason the letter gives, in their words, with no other reason added.`
 
 const companyKnown = (job: LetterJob) => !!job.company && job.company !== 'Unknown Company'
 

@@ -99,20 +99,20 @@ export async function openEditor(page: Page, popupUrl: string, entry: TailoredHi
   await page.goto(popupUrl.replace('popup/index.html', `editor/index.html?id=${encodeURIComponent(entry.id)}`))
 }
 
-export async function showTailoredResult(popup: Page, tailoredResume: TailoredResume, opts: { firstView?: boolean } = {}) {
-  await popup.evaluate(async ({ tailoredResume, firstView }) => {
+export async function showTailoredResult(popup: Page, tailoredResume: TailoredResume, opts: { firstView?: boolean; description?: string } = {}) {
+  await popup.evaluate(async ({ tailoredResume, firstView, description }) => {
     await chrome.storage.local.set({
       activePage: 'generate',
       ringFilledFor: firstView ? 'an-older-result' : 'e2e-result',
       generatePage: {
         tailorState: 'done',
         tailoredResume,
-        tailoredJob: { title: 'Office Manager', company: 'Acme', description: 'Runs the office.', url: 'https://example.com/job' },
+        tailoredJob: { title: 'Office Manager', company: 'Acme', description, url: 'https://example.com/job' },
         tailoredEntryId: 'e2e-result',
         activeResultTab: 'resume',
       },
     })
-  }, { tailoredResume, firstView: !!opts.firstView })
+  }, { tailoredResume, firstView: !!opts.firstView, description: opts.description ?? 'Runs the office.' })
   await popup.reload()
   await popup.locator('.ats-result').waitFor()
 }
