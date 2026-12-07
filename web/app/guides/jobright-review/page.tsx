@@ -8,7 +8,7 @@ const guide = getGuide('jobright-review')
 
 export const metadata: Metadata = {
   title: { absolute: 'Jobright Review (2026): Turbo Pricing, Is It Legit, and vs Simplify' },
-  description: "Jobright's job board is free, and Turbo was $29.99 a month on a timed offer. Who runs Jobright, what users report, and how it compares with Simplify.",
+  description: "Jobright's job board is free, and Turbo is $49.99 a month or $17.99 a week. Who runs Jobright, what users report, and how it compares with Simplify.",
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'Jobright review: is it legit, and is Turbo worth paying for? | Cover Me',
@@ -43,7 +43,7 @@ const faqJsonLd = {
       name: 'How much does Jobright cost?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Jobright has no public pricing page for job seekers, so you see Turbo's price after you sign up. Signed in on November 21, 2026, its upgrade page showed $29.99 a month, $69.99 for 3 months or $17.99 a week. The monthly and quarterly prices were a timed special offer, against crossed-out prices of $49.99 a month and $149.97 for 3 months. Turbo renews automatically, and you can ask for a full refund within 7 days of a first monthly charge.",
+        text: "Jobright has no public pricing page for job seekers, so you see Turbo's price after you sign up. Signed in on December 7, 2026, its upgrade page listed Turbo at $17.99 a week, $49.99 a month or $149.97 every 3 months. Turbo renews automatically, and you can ask for a full refund within 7 days of a first monthly charge.",
       },
     },
     {
@@ -59,7 +59,7 @@ const faqJsonLd = {
       name: 'Is Jobright or Simplify better?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Neither is better for everyone: try both free plans with the same resume and keep the one whose matches you'd apply to. They do the same core job: a job board with matches, a tracker and an autofill extension, all free. Simplify lists Simplify+ at $39.99 a month with 20 auto-submitted applications a week; Jobright showed Turbo at $29.99 a month on a timed offer, $49.99 without it. Simplify's free autofill has no limit where Jobright's allows 4 a day, and Simplify's extension has 3,900 ratings to Jobright's 433.",
+        text: "Neither is better for everyone: try both free plans with the same resume and keep the one whose matches you'd apply to. They do the same core job: a job board with matches, a tracker and an autofill extension, all free. Simplify lists Simplify+ at $39.99 a month with 20 auto-submitted applications a week; Jobright lists Turbo at $49.99 a month after sign-in. Simplify's free autofill has no limit where Jobright's allows 4 a day, and Simplify's extension has 3,900 ratings to Jobright's 433.",
       },
     },
   ],
@@ -67,7 +67,7 @@ const faqJsonLd = {
 
 const VS_SIMPLIFY: { feature: string; jobright: string; simplify: string }[] = [
   { feature: 'Free', jobright: 'Job board, match scores and tracker; 2 AI resumes, 4 autofills and 2 cover letters a day', simplify: 'Job board, matches, tracker, unlimited autofill and a resume builder' },
-  { feature: 'Paid plan', jobright: 'Turbo: $17.99 a week, or $29.99 a month and $69.99 for 3 months on a timed offer; prices shown only after sign-up', simplify: 'Simplify+: $19.99 a week, $39.99 a month or $89.99 for 3 months' },
+  { feature: 'Paid plan', jobright: 'Turbo: $17.99 a week, $49.99 a month or $149.97 every 3 months; prices shown only after sign-up', simplify: 'Simplify+: $19.99 a week, $39.99 a month or $89.99 for 3 months' },
   { feature: 'Applies for you', jobright: 'The Agent: limited on the free plan, unlimited on Turbo', simplify: 'Autopilot, 20 applications a week on Simplify+' },
   { feature: 'Refunds', jobright: 'Full refund on request within 7 days of a first monthly charge, unless you’ve used Turbo heavily', simplify: 'Generally non-refundable once active' },
   { feature: 'Chrome extension', jobright: '4.9 from 433 ratings, 300,000 users', simplify: '4.8 from 3,900 ratings, 500,000 users' },
@@ -79,7 +79,7 @@ const COMPARISON: { feature: string; coverMe: string; them: string }[] = [
   { feature: 'Submits applications', coverMe: 'No, you review and send every one', them: 'Autofill for you to review, 4 a day free; the Agent can submit, limited on the free plan' },
   { feature: 'Resume tailoring', coverMe: 'One click, with an ATS match score and missing keywords shown before you use it', them: 'AI resumes, 2 a day on the free plan, unlimited on Turbo' },
   { feature: 'Invented skills', coverMe: 'A check removes skills your original resume does not support', them: 'Not described on its pages' },
-  { feature: 'Pricing', coverMe: 'Free for 10, then 5 a week · Pro $15 a month for 25 a day · prices on the site', them: 'Free plan with daily limits; Turbo $29.99 a month on a timed offer, prices shown only after sign-up' },
+  { feature: 'Pricing', coverMe: 'Free for 10, then 5 a week · Pro $15 a month for 25 a day · prices on the site', them: 'Free plan with daily limits; Turbo $49.99 a month, prices shown only after sign-up' },
   { feature: 'Open source', coverMe: 'Yes, MIT licensed', them: 'No' },
 ]
 
@@ -92,17 +92,17 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Jobright is legit: a Santa Clara company backed by $7.7 million in funding, including from Indeed&rsquo;s venture arm. Its job board, match scores and autofill are free. Turbo, the paid plan, showed $29.99 a month when I signed in, as a timed offer against a crossed-out $49.99. Whether it&rsquo;s worth paying for depends on how many of its matches turn into interviews for you.
+          Jobright is legit: a Santa Clara company backed by $7.7 million in funding, including from Indeed&rsquo;s venture arm. Its job board, match scores and autofill are free. Turbo, the paid plan, was $49.99 a month when I signed in on December 7, 2026. Whether it&rsquo;s worth paying for depends on how many of its matches turn into interviews for you.
         </>
       }
       tldr={[
         'Jobright pulls U.S. job listings into one board, scores how well each fits your resume, and fills in applications with a browser extension. Those parts are free with an account, with daily limits on AI resumes and autofill.',
-        'Turbo lifts the limits and unlocks the Agent that applies for you. Signed in, it showed $29.99 a month on a timed offer or $17.99 a week, and you can ask for a refund within 7 days of a first monthly charge.',
+        'Turbo lifts the limits and unlocks the Agent that applies for you. Signed in, it lists $49.99 a month or $17.99 a week, and you can ask for a refund within 7 days of a first monthly charge.',
         'Simplify does the same core job with prices you can read before signing up, unlimited free autofill and a larger extension user base. Pick on which job board finds better matches for your field.',
       ]}
       intro={
         <p>
-          I build Cover Me, which writes tailored resumes and cover letters but doesn&rsquo;t find jobs, so weigh this review with that in mind. Everything here is from Jobright&rsquo;s and Simplify&rsquo;s own pages, their App Store and Chrome Web Store listings, press coverage, Trustpilot and Reddit, checked on November 21, 2026. Jobright shows Turbo&rsquo;s prices only after you sign in, so I made a free account to read its upgrade page. I didn&rsquo;t pay for Turbo, so what it&rsquo;s like to use comes from what users report.
+          I build Cover Me, which writes tailored resumes and cover letters but doesn&rsquo;t find jobs, so weigh this review with that in mind. Everything here is from Jobright&rsquo;s and Simplify&rsquo;s own pages, their App Store and Chrome Web Store listings, press coverage, Trustpilot and Reddit, checked on November 21, 2026, with Turbo&rsquo;s prices checked again on December 7. Jobright shows Turbo&rsquo;s prices only after you sign in, so I made a free account to read its upgrade page. I didn&rsquo;t pay for Turbo, so what it&rsquo;s like to use comes from what users report.
         </p>
       }
       sections={[
@@ -128,17 +128,17 @@ export default function Page() {
             <>
               <p>
                 Jobright has no public pricing page for job seekers. <code>jobright.ai/pricing</code> returned a 404 on November 21, 2026, and the only <a href="https://jobright.ai/employers/pricing" {...ext}>pricing page</a> on the site is for employers. Its{' '}
-                <a href="https://jobright.ai/legal/service" {...ext}>terms</a> say paid subscriptions are sold for &ldquo;weekly, monthly, quarterly, six-month, or other billing periods&rdquo; at &ldquo;the amount shown at checkout&rdquo;. Signed in to a free account the same day, the upgrade page showed three Turbo plans:
+                <a href="https://jobright.ai/legal/service" {...ext}>terms</a> say paid subscriptions are sold for &ldquo;weekly, monthly, quarterly, six-month, or other billing periods&rdquo; at &ldquo;the amount shown at checkout&rdquo;. Signed in to a free account on December 7, 2026, the upgrade page listed three Turbo plans: $17.99 a week, $49.99 a month and $149.97 every 3 months. The weekly plan works out to $71.96 for four weeks, more than the monthly plan. On November 21 the same page showed a limited-time offer, which has since ended:
               </p>
               <GuideImage
                 src="/guides/jobright-review/turbo-pricing.png"
                 alt="Jobright's upgrade page. Monthly: $29.99 a month, crossed out from $49.99, save 40%. Quarterly: $69.99 for 3 months, crossed out from $149.97, save 53%. Both under a Your Special Offer banner with a 59:21 countdown. Weekly: $17.99 a week, $71.96 a month. Free plan: $0.00. Turbo gives unlimited AI custom resumes, autofill, AI Agent, AI cover letters, LinkedIn email finder, saved filters and job alerts, plus AI job search, office hours and a hidden jobs filter. The free plan gives 2 resume credits, 4 autofill credits, 2 cover letter credits and 2 email finder credits a day, limited access to the AI Agent, 1 saved filter and 1 alert a day."
                 width={1104}
                 height={650}
-                caption="Jobright's upgrade page, signed in to a free account on November 21, 2026."
+                caption="Jobright's upgrade page on November 21, 2026, during a limited-time offer that has since ended. The crossed-out prices are the regular ones."
               />
               <p>
-                The monthly and quarterly prices sat under a &ldquo;Your Special Offer&rdquo; banner with a countdown timer, next to crossed-out prices of $49.99 a month and $149.97 for 3 months. The weekly plan works out to $71.96 a month, more than twice the monthly offer. Other prices on record:
+                That offer put $29.99 a month and $69.99 for 3 months under a &ldquo;Your Special Offer&rdquo; banner with a countdown timer, next to the regular prices crossed out. Other prices on record:
               </p>
               <ul>
                 <li>
@@ -240,7 +240,7 @@ export default function Page() {
                 </div>
               </GuideFigure>
               <p>
-                Simplify&rsquo;s <a href="https://help.simplify.jobs/articles/5623502-whats-included-in-simplify-features-and-pricing" {...ext}>help center</a> lists Simplify+ at $39.99 a month, between Turbo&rsquo;s $29.99 offer and its crossed-out $49.99, and you can read it before signing up. Its refunds are stricter: its <a href="https://help.simplify.jobs/articles/8410005-manage-or-cancel-your-subscription" {...ext}>billing help</a> says &ldquo;Activated subscriptions are generally non-refundable&rdquo;, with exceptions in its refund policy. Its Autopilot submits &ldquo;without a review step&rdquo;, using one of 20 weekly credits per application, and its <a href="https://simplify.jobs/copilot" {...ext}>Copilot page</a> says of the free autofill, &ldquo;There is no limit on how many applications you can submit with Copilot!&rdquo;, where Jobright&rsquo;s free plan allows 4 autofills a day. Its{' '}
+                Simplify&rsquo;s <a href="https://help.simplify.jobs/articles/5623502-whats-included-in-simplify-features-and-pricing" {...ext}>help center</a> lists Simplify+ at $39.99 a month, $10 less than Turbo, and you can read it before signing up. Its refunds are stricter: its <a href="https://help.simplify.jobs/articles/8410005-manage-or-cancel-your-subscription" {...ext}>billing help</a> says &ldquo;Activated subscriptions are generally non-refundable&rdquo;, with exceptions in its refund policy. Its Autopilot submits &ldquo;without a review step&rdquo;, using one of 20 weekly credits per application, and its <a href="https://simplify.jobs/copilot" {...ext}>Copilot page</a> says of the free autofill, &ldquo;There is no limit on how many applications you can submit with Copilot!&rdquo;, where Jobright&rsquo;s free plan allows 4 autofills a day. Its{' '}
                 <a href="https://chromewebstore.google.com/detail/simplify-copilot-autofill/pbanhockgagggenencehbnadejlgchfc" {...ext}>extension</a> has more users and nine times as many ratings as Jobright&rsquo;s. On{' '}
                 <a href="https://www.trustpilot.com/review/simplify.jobs" {...ext}>Trustpilot</a> it has only 22 reviews and hasn&rsquo;t claimed the page, so its 2.7 says little either way.
               </p>
