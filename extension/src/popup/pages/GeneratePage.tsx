@@ -627,7 +627,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     }
     setLetterEditing(false)
     setUpdating(true)
-    const res = await chrome.runtime.sendMessage({ type: 'REVISE_LETTER', jobId: coverJobId.current, letter, answers, saves }).catch(() => null) as GenerateResponse | null
+    const res = await chrome.runtime.sendMessage({ type: 'REVISE_LETTER', createdAt, letter, answers, saves }).catch(() => null) as GenerateResponse | null
     setUpdating(false)
     if (!res?.success) return res?.error ?? 'Updating the letter failed. Please try again.'
     setInitialContext(await getCandidateContext())

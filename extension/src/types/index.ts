@@ -153,6 +153,8 @@ export interface CoverJob {
   detail?: Detail
   /** Hosted: proves the letter came from a generation, for a free update (#454). */
   reviseToken?: string
+  /** The "Anything to add?" note the letter was written with, so an update keeps it in view (#454). */
+  note?: string
   /** History entry the letter was saved as, so an update replaces it (#454). */
   entryId?: string
   createdAt?: string

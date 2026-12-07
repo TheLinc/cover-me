@@ -17,8 +17,6 @@ create index letter_revisions_user_id_idx on public.letter_revisions (user_id);
 alter table public.letter_revisions enable row level security;
 revoke all on public.letter_revisions from anon, authenticated;
 
--- 'ok' takes one update; 'used_up' when the letter has had p_cap; 'unknown'
--- when the token isn't this user's letter for this posting.
 create or replace function public.use_letter_revision(p_id uuid, p_user_id uuid, p_job_hash text, p_cap int)
 returns text
 language plpgsql

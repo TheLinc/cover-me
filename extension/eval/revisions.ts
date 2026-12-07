@@ -56,7 +56,6 @@ export function keptShare(before: string, after: string): number {
 
 export const KEPT_MIN = 0.6
 
-// The why-line is the reason, with nothing added (#408, #454).
 export const buildWhyJudgePrompt = (letter: string, why: string) => `The applicant told us why they want this job, in their words: "${why}"
 
 Read the cover letter below. List every other reason it gives for wanting this job or this employer: something the applicant wants, enjoys, is drawn to or cares about there, beyond that one reason. Restating their reason, or tying it to the employer's work, is not another reason. Facts about their experience are not reasons.

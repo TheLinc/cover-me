@@ -121,7 +121,6 @@ Answer null instead when the resume or the candidate's context already gives tha
 
 Respond with ONLY this JSON: {"question": "<the question>" | null, "role": "<the job title and employer of that fact, as the resume writes them, e.g. Office Manager, Northwind>"}`
 
-// '' when the update breaks the letter in a way it wasn't before, so the caller keeps the letter it has (#454).
 export async function reviseLetter(input: LetterInput, letter: string, answers: string[], send: (blocks: TextBlock[], step: LetterStep) => Promise<string>): Promise<string> {
   const revised = stripMarkdown(await send([...contextBlocks(input), { type: 'text', text: reviseInstructions(input, letter, answers) }], 'revise'))
   const lintOf = lintFor(input)

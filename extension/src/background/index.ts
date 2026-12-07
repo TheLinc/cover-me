@@ -563,7 +563,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
           .then(() => setEntryAccounts({ letters: { [entry.id]: session.user.id } }))
           .catch(() => {})
       }
-      await setCoverJob({ id, status: 'done', job, letter, ...extra, entryId: entry.id, createdAt: entry.createdAt, startedAt })
+      await setCoverJob({ id, status: 'done', job, letter, ...extra, note: supplemental?.trim() || undefined, entryId: entry.id, createdAt: entry.createdAt, startedAt })
       return { success: true, letter, job }
     }
 
@@ -586,7 +586,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
       source: resumeSource(resume),
     }
     await addToHistory(entry)
-    await setCoverJob({ id, status: 'done', job, letter, ...letterGaps(resume.text, job, merged), detail, entryId: entry.id, createdAt: entry.createdAt, startedAt })
+    await setCoverJob({ id, status: 'done', job, letter, ...letterGaps(resume.text, job, merged), detail, note: supplemental?.trim() || undefined, entryId: entry.id, createdAt: entry.createdAt, startedAt })
     return { success: true, letter, job }
   } catch (err) {
     if (signal.aborted) return endCancelled('coverJob', id)
@@ -603,7 +603,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
 }
 
 export interface RevisionRequest {
-  jobId: string
+  createdAt: string
   letter: string
   answers: string[]
   saves: Array<{ item?: string; line: string }>
@@ -611,15 +611,15 @@ export interface RevisionRequest {
 
 // The answers are saved only once the update works, so a failed one leaves About you
 // as it was; the why-line is for this job only and is never saved (#454).
-async function reviseCover({ jobId, letter, answers, saves }: RevisionRequest): Promise<GenerateResponse> {
+async function reviseCover({ createdAt, letter, answers, saves }: RevisionRequest): Promise<GenerateResponse> {
   const current = async () => (await chrome.storage.local.get('coverJob')).coverJob as CoverJob | undefined
   const cj = await current()
-  if (cj?.status !== 'done' || cj.id !== jobId || !letter.trim() || !answers.length) {
+  if (cj?.status !== 'done' || cj.createdAt !== createdAt || !letter.trim() || !answers.length) {
     return { success: false, error: "This letter can't be updated. Write a new one to use your answers." }
   }
   try {
     const context = (await getCandidateContext()).trim()
-    const supplemental = [context, ...answers].filter(Boolean).join('\n\n')
+    const supplemental = [context, cj.note, ...answers].filter(Boolean).join('\n\n')
     const settings = await getSettings()
     let revised: string
     if (resolveMode(settings) === 'hosted') {
@@ -635,7 +635,7 @@ async function reviseCover({ jobId, letter, answers, saves }: RevisionRequest): 
     await saveCandidateContext(saveAnswers(await getCandidateContext(), saves))
     const detail = answers.some((a) => !ANSWER_LINE.test(a)) ? { detail: undefined } : {}
     const latest = await current()
-    if (latest?.id === jobId) await setCoverJob({ ...latest, letter: revised, ...detail })
+    if (latest?.createdAt === createdAt) await setCoverJob({ ...latest, letter: revised, ...detail })
     // A popup closed during the update reopens on its saved screen, not on coverJob (#454).
     const { generatePage } = await chrome.storage.local.get('generatePage') as { generatePage?: Record<string, unknown> }
     if (generatePage?.letter === letter) await chrome.storage.local.set({ generatePage: { ...generatePage, letter: revised, ...detail } })
