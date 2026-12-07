@@ -186,6 +186,21 @@ export async function markAnswersNewsSeen(): Promise<void> {
   await chrome.storage.local.set({ answersNews: 'seen' })
 }
 
+export async function isPrivacyNewsPending(): Promise<boolean> {
+  const { privacyNews } = await chrome.storage.local.get('privacyNews')
+  return privacyNews === 'pending'
+}
+
+// Set once: by the first update to the build that adds the usage counts, or by a new install (#462).
+export async function settlePrivacyNews(reason: 'install' | 'update'): Promise<void> {
+  const { privacyNews } = await chrome.storage.local.get('privacyNews')
+  if (privacyNews === undefined) await chrome.storage.local.set({ privacyNews: reason === 'update' ? 'pending' : 'seen' })
+}
+
+export async function markPrivacyNewsSeen(): Promise<void> {
+  await chrome.storage.local.set({ privacyNews: 'seen' })
+}
+
 export async function setEntryAccounts(updates: { letters?: Record<string, string>; tailored?: Record<string, string> }): Promise<void> {
   // Write only the lists that change: the background may be adding to the
   // other one at the same moment (#24).

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ensureValidSession, fetchApplicationsFromBackend, saveResumeEditToBackend, saveSectionOrderToBackend } from '../lib/auth'
+import { ensureValidSession, fetchApplicationsFromBackend, recordUse, saveResumeEditToBackend, saveSectionOrderToBackend } from '../lib/auth'
 import { skillGroups, splitSkills } from '../lib/ai/resume-grounding'
 import { hasSectionOrder, withChosenOrder } from '../lib/ai/resume-parse'
 import { downloadTailoredResumePdf, tailoredResumePdf, templateOf } from '../lib/pdf/resume'
@@ -136,6 +136,8 @@ export default function Editor() {
       setTemplate(o.scored.template)
       setAccent(o.scored.accent)
       document.title = `Edit resume · ${o.jobTitle || 'Cover Me'}`
+      // Counted here, not on the Edit button: opening this tab closes the popup before its request starts (#462).
+      void recordUse('resume', 'edit')
       // Ready for a save as the tab closes, which can't wait for a refresh. (#118)
       void proSession().then((s) => { session.current = s }).catch(() => {})
     }).catch(() => setOpened('error'))
@@ -471,9 +473,9 @@ export default function Editor() {
         {previewing ? (
           <button type="button" className="btn btn-secondary btn-compact" disabled title={`${templateName(previewing)} downloads with Pro`}>Download</button>
         ) : <DownloadMenu className="btn btn-secondary btn-compact" options={[
-          { label: 'PDF', onSelect: () => { downloadTailoredResumePdf(current, opened.jobTitle); setReviewOpen(true) } },
+          { label: 'PDF', onSelect: () => { downloadTailoredResumePdf(current, opened.jobTitle); void recordUse('resume', 'pdf'); setReviewOpen(true) } },
           // docx is big, so it loads only when someone asks for the Word file. (#118)
-          { label: 'Word', onSelect: () => void import('../lib/pdf/resume-docx').then((m) => m.downloadTailoredResumeDocx(current, opened.jobTitle)).then(() => setReviewOpen(true)) },
+          { label: 'Word', onSelect: () => void import('../lib/pdf/resume-docx').then((m) => m.downloadTailoredResumeDocx(current, opened.jobTitle)).then(() => { void recordUse('resume', 'word'); setReviewOpen(true) }) },
         ]} />}
         <button className="btn btn-primary btn-compact" onClick={done}>Done</button>
       </header>

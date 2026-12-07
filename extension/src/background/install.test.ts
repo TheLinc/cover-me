@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { WEB_URL } from '../lib/config'
-import { getWhatsNew } from '../lib/storage'
+import { getWhatsNew, isPrivacyNewsPending, markPrivacyNewsSeen } from '../lib/storage'
 import { handleInstalled, uninstallUrl, WELCOME_PATH } from './install'
 
 function fakeChrome(resume?: unknown, version = '1.4.0') {
@@ -55,6 +55,27 @@ describe('handleInstalled', () => {
     await handleInstalled({ reason: 'update', previousVersion: '1.10.0' })
     await handleInstalled({ reason: 'chrome_update', previousVersion: '1.2.0' })
     expect(long.storage.local.set).not.toHaveBeenCalledWith(expect.objectContaining({ resume: expect.anything() }))
+  })
+  test('an update from an older build gets the privacy notice once (#462)', async () => {
+    fakeChrome()
+    await handleInstalled({ reason: 'update', previousVersion: '1.11.0' })
+    expect(await isPrivacyNewsPending()).toBe(true)
+    await markPrivacyNewsSeen()
+    await handleInstalled({ reason: 'update', previousVersion: '1.12.0' })
+    expect(await isPrivacyNewsPending()).toBe(false)
+  })
+  test('a new install never gets the privacy notice, on its later updates either: it signs up under the new policy (#462)', async () => {
+    fakeChrome()
+    await handleInstalled({ reason: 'install' })
+    await handleInstalled({ reason: 'update', previousVersion: '1.12.0' })
+    expect(await isPrivacyNewsPending()).toBe(false)
+  })
+  test('an own-key user from before keeps the privacy notice for when they return to their account (#462)', async () => {
+    fakeChrome()
+    await chrome.storage.local.set({ settings: { provider: 'claude', apiKey: 'sealed', mode: 'byok' } })
+    await handleInstalled({ reason: 'update', previousVersion: '1.11.0' })
+    await handleInstalled({ reason: 'update', previousVersion: '1.12.0' })
+    expect(await isPrivacyNewsPending()).toBe(true)
   })
 })
 

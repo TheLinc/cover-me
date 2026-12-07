@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { currentTier, ensureValidSession, fetchApplicationsFromBackend, refreshTier, uploadLocalHistory, UploadError } from '../../lib/auth'
+import { currentTier, ensureValidSession, fetchApplicationsFromBackend, recordUse, refreshTier, uploadLocalHistory, UploadError, type UseAction, type UseKind } from '../../lib/auth'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { openResumeEditor } from '../../lib/resume-edit'
@@ -222,8 +222,9 @@ export default function HistoryPage() {
     setTimeout(() => setCopiedId(null), 2000)
   }
 
-  const thenAsk = (id: string, action: () => unknown) => async () => {
+  const thenAsk = (id: string, kind: UseKind, use: UseAction, action: () => unknown) => async () => {
     await action()
+    void recordUse(kind, use)
     setReviewFor(id)
   }
 
@@ -392,12 +393,12 @@ export default function HistoryPage() {
                           <pre className="letter-text">{cl.letter}</pre>
                         </div>
                         <div className="artifact-actions">
-                          <button className="btn btn-secondary btn-sm" onClick={thenAsk(cl.id, () => copyLetter(cl))}>
+                          <button className="btn btn-secondary btn-sm" onClick={thenAsk(cl.id, 'letter', 'copy', () => copyLetter(cl))}>
                             {copiedId === cl.id ? '✓ Copied' : 'Copy'}
                           </button>
                           <button
                             className="btn btn-secondary btn-sm"
-                            onClick={thenAsk(cl.id, () => downloadCoverLetterPdf(cl.letter, { title: group.title, company: group.company }, cl.createdAt))}
+                            onClick={thenAsk(cl.id, 'letter', 'pdf', () => downloadCoverLetterPdf(cl.letter, { title: group.title, company: group.company }, cl.createdAt))}
                           >
                             PDF
                           </button>
@@ -425,8 +426,8 @@ export default function HistoryPage() {
                           <DownloadMenu
                             className="btn btn-secondary btn-sm"
                             options={tr.resume.sourceHash && designHashes.includes(tr.resume.sourceHash)
-                              ? [{ label: 'Word', note: 'Your design', onSelect: thenAsk(tr.id, () => downloadResumeWord(tr.resume, group.title)) }, { label: 'PDF', note: 'Cover Me layout', onSelect: thenAsk(tr.id, () => downloadTailoredResumePdf(tr.resume, group.title)) }]
-                              : [{ label: 'PDF', onSelect: thenAsk(tr.id, () => downloadTailoredResumePdf(tr.resume, group.title)) }, { label: 'Word', onSelect: thenAsk(tr.id, () => downloadResumeWord(tr.resume, group.title)) }]}
+                              ? [{ label: 'Word', note: 'Your design', onSelect: thenAsk(tr.id, 'resume', 'word', () => downloadResumeWord(tr.resume, group.title)) }, { label: 'PDF', note: 'Cover Me layout', onSelect: thenAsk(tr.id, 'resume', 'pdf', () => downloadTailoredResumePdf(tr.resume, group.title)) }]
+                              : [{ label: 'PDF', onSelect: thenAsk(tr.id, 'resume', 'pdf', () => downloadTailoredResumePdf(tr.resume, group.title)) }, { label: 'Word', onSelect: thenAsk(tr.id, 'resume', 'word', () => downloadResumeWord(tr.resume, group.title)) }]}
                           />
                           {/* Not for "Your design": its Word file takes only some edits, and the user can edit it in Word. (#118) */}
                           {!(tr.resume.sourceHash && designHashes.includes(tr.resume.sourceHash)) && (

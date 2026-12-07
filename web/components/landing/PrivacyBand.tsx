@@ -50,7 +50,7 @@ export function PrivacyBand() {
         <div className="relative flex min-w-0 flex-col gap-5">
           <h2 className="text-[clamp(32px,3.6vw,48px)] leading-[1.05] !text-[var(--on-night)]">Your resume stays yours</h2>
           <p className="text-[17px] leading-[1.6] text-[var(--on-night-2)]">
-            Pick how it runs. Either way the extension has no ads or tracking.
+            Pick how it runs. Either way the extension has no ads and no tracking code from other companies.
           </p>
           <div className="mt-2 flex flex-col gap-1.5 border-t border-white/10 pt-5">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--on-night-2)]">For developers</h3>
