@@ -56,7 +56,7 @@ try {
   })
 
   await step('It links each job site that has a page, and the full list at /for', page, async () => {
-    const sites = main.getByRole('region', { name: 'Where it works' })
+    const sites = main.getByRole('region', { name: 'Job sites it reads' })
     await sites.scrollIntoViewIfNeeded()
     const hrefs = await sites.getByRole('link').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
     console.log(`  ${hrefs.join(' ')}`)
@@ -71,7 +71,7 @@ try {
   })
 
   await step('It says in plain words what the extension can read and what Chrome asks at install', page, async () => {
-    const perms = main.getByRole('region', { name: 'What it can read' })
+    const perms = main.getByRole('region', { name: 'What it can read, in plain words' })
     await perms.scrollIntoViewIfNeeded()
     const text = await perms.innerText()
     return text.includes('Read and change your data on a number of websites') && /only the page you('|’)re on/i.test(text) && (await perms.getByRole('link', { name: /privacy policy/i }).getAttribute('href')) === '/privacy#permissions'

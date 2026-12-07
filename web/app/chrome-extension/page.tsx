@@ -16,7 +16,7 @@ import { getLatestVersion } from '@/lib/changelog'
 import { BASE, OG_IMAGE, STORE_RATING, jsonLdApp } from '@/lib/structured-data'
 import { storeUrl } from '@/lib/utils'
 
-// JSON-LD softwareVersion is the latest extension version, as on the homepage (#154).
+// JSON-LD softwareVersion is the latest extension version; revalidating hourly picks up a release without a deploy (#154).
 export const revalidate = 3600
 
 const PAGE_URL = `${BASE}/chrome-extension`
@@ -44,7 +44,7 @@ const STEPS = [
   { title: 'Open the job posting', body: 'On LinkedIn, Indeed, a company’s careers page or any of the job sites below.' },
   { title: 'Click the Cover Me icon', body: 'Cover Me opens on top of the page. On a site it can’t read, you can paste the job description instead.' },
   { title: 'Click Tailor Resume to Job', body: 'Cover Me reads the posting and rewrites your resume in its words. Your job titles, employers and dates stay as they are, and any skill your resume doesn’t support is removed. Download it as a PDF or Word file.' },
-  { title: 'Check your ATS match score', body: 'A score out of 100 for how well the tailored resume covers what the posting asks for, with every keyword you match and miss. An ATS (“applicant tracking system”) is the software many employers use to sort applications.' },
+  { title: 'Check your ATS match score', body: 'A score out of 100 for how well the tailored resume covers what the posting asks for, and the keywords you’re missing. An ATS (“applicant tracking system”) is the software many employers use to sort applications.' },
   { title: 'Click Generate Cover Letter', body: 'A cover letter for the same job, written from your resume. Edit it, copy it or download it as a PDF.' },
   { title: 'Answer the application’s questions', body: 'Right-click a question box on the application and choose “Cover Me: write an answer”. It types an answer from your resume and the posting into the box, for you to edit.' },
 ]
@@ -52,7 +52,7 @@ const STEPS = [
 const READS = [
   {
     title: 'The page you’re on, when you click',
-    body: 'Cover Me reads only the page you’re on, and only when you click Tailor Resume to Job or Generate Cover Letter, or choose “Cover Me: write an answer”. It doesn’t read your other tabs, your browsing history or your saved sign-ins (“cookies”).',
+    body: 'Cover Me reads only the page you’re on, and only after you click the Cover Me icon or choose “Cover Me: write an answer”. If you agree to it, a copy of that page goes to Cover Me’s server to read the posting, and the server deletes it once it’s read. The copy can include parts not on screen, like your name if you’re signed in to the site. It doesn’t read your other tabs, your browsing history or your saved sign-ins (“cookies”).',
   },
   {
     title: 'Job postings other job sites show inside a company’s page',
@@ -64,7 +64,7 @@ const READS = [
   },
   {
     title: 'Your resume and settings, on this computer',
-    body: 'They’re saved in Chrome on this computer, so you don’t upload your resume for every job. If you add your own AI key, it’s stored scrambled (“encrypted”).',
+    body: 'They’re saved in Chrome on this computer, so you don’t upload your resume for every job. If you add your own AI key, it’s stored scrambled (“encrypted”). With a Cover Me account, your resume is also stored on Cover Me’s server, encrypted.',
   },
   {
     title: 'Your Google account, only if you sign in with it',
@@ -83,7 +83,7 @@ const QUESTIONS = [
   },
   {
     q: 'Does Cover Me fill in or submit my application?',
-    a: 'No. It tailors your resume, writes the cover letter and drafts answers, and you attach, paste and submit them yourself. An answer is typed only into the box you right-clicked, where you can edit it or undo it with Ctrl+Z. Cover Me never submits a form.',
+    a: 'No. It tailors your resume, writes the cover letter and drafts answers, and you attach, paste and submit them yourself. An answer is typed only into the box you right-clicked, where you can edit it or undo it. Cover Me never submits a form.',
   },
   ...FAQ_ITEMS.filter((f) => ['Is Cover Me free to use?', 'Do I need an account to use Cover Me?'].includes(f.q)),
 ]
@@ -110,12 +110,12 @@ export default async function ChromeExtensionPage() {
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <Button asChild size="lg" className="[@media(pointer:coarse)]:hidden">
-              <a href={storeUrl('chrome-extension')} target="_blank" rel="noreferrer">
+              <a href={storeUrl('chrome-extension-hero')} target="_blank" rel="noreferrer">
                 <GoogleChromeLogoIcon size={18} />
                 Add to Chrome, it&apos;s free
               </a>
             </Button>
-            <SendToComputer placement="chrome-extension" className={buttonVariants({ size: 'lg', className: '[@media(pointer:fine)]:hidden' })}>
+            <SendToComputer placement="chrome-extension-hero" className={buttonVariants({ size: 'lg', className: '[@media(pointer:fine)]:hidden' })}>
               <DeviceMobileIcon size={18} aria-hidden />
               Send this to my computer
             </SendToComputer>
@@ -141,11 +141,11 @@ export default async function ChromeExtensionPage() {
 
         <RealRecordings />
 
-        <section aria-label="Where it works" className="container py-16">
-          <h2 className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">Job sites it reads</h2>
+        <section aria-labelledby="where-it-works" className="container py-16">
+          <h2 id="where-it-works" className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">Job sites it reads</h2>
           <p className="mt-4 max-w-[640px] text-[16px] leading-[1.6] text-ink-2">
-            Cover Me reads the posting when you click on these sites, including postings a company&apos;s careers page shows from them. On any
-            other site, paste the job description.
+            Cover Me reads the posting when you click on these sites. For all of them but Loxo, that includes postings a company&apos;s careers
+            page shows from them. On any other site, paste the job description.
           </p>
           <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-4">
             {SUPPORTED_SITES.map((b) => <li key={b.name}><Board {...b} /></li>)}
@@ -155,8 +155,8 @@ export default async function ChromeExtensionPage() {
           </p>
         </section>
 
-        <section aria-label="What it can read" className="container py-16">
-          <h2 className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">What it can read, in plain words</h2>
+        <section aria-labelledby="what-it-reads" className="container py-16">
+          <h2 id="what-it-reads" className="text-[clamp(28px,3.2vw,40px)] leading-[1.05]">What it can read, in plain words</h2>
           <div className="mt-10 grid gap-5 md:grid-cols-2">
             {READS.map((r) => (
               <div key={r.title} className="soft-card flex flex-col gap-2 p-7">
