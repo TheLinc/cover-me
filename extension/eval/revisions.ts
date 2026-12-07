@@ -48,7 +48,6 @@ export const REVISION_CASES: RevisionCase[] = [
   },
 ]
 
-// An update keeps every sentence it doesn't need to touch (#454).
 export function keptShare(before: string, after: string): number {
   const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
   const sentences = before.split(/(?<=[.!?])\s+|\n+/).map(flat).filter((s) => s.length > 20)

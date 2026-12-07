@@ -226,7 +226,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   const [state, setState] = useState<State>('idle')
   const [inputMode, setInputMode] = useState<InputMode>('auto')
   const [letter, setLetter] = useState('')
-  const [letterGaps, setLetterGaps] = useState<Pick<CoverJob, 'thinResume' | 'gaps' | 'detail'>>({})
+  const [letterGaps, setLetterGaps] = useState<Pick<CoverJob, 'thinResume' | 'gaps' | 'detail' | 'reviseToken'>>({})
   const [job, setJob] = useState<JobData | null>(null)
   const [createdAt, setCreatedAt] = useState('')
   const [error, setError] = useState('')
@@ -268,6 +268,7 @@ export default function GeneratePage({ onNavigate }: Props) {
 
   const [contextExpanded, setContextExpanded] = useState(false)
   const [letterEditing, setLetterEditing] = useState(false)
+  const [updating, setUpdating] = useState(false)
   const [regenerateExpanded, setRegenerateExpanded] = useState(false)
   // The preview shows the card's job at once, but the steps wait for the page's real read (#342).
   const [reading, setReading] = useState(false)
@@ -329,7 +330,7 @@ export default function GeneratePage({ onNavigate }: Props) {
         tailorDismissedId.current = (s.tailorDismissedId as string) ?? null
         if (s.state === 'done' && s.letter && s.job && s.createdAt) {
           setLetter(s.letter as string)
-          setLetterGaps({ thinResume: s.thinResume as boolean | undefined, gaps: s.gaps as string[] | undefined, detail: s.detail as CoverJob['detail'] })
+          setLetterGaps({ thinResume: s.thinResume as boolean | undefined, gaps: s.gaps as string[] | undefined, detail: s.detail as CoverJob['detail'], reviseToken: s.reviseToken as string | undefined })
           setJob(s.job as JobData)
           setCreatedAt(s.createdAt as string)
           setLetterSupplemental((s.letterSupplemental as string) ?? '')
@@ -358,7 +359,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           setState('error')
         } else if (cj.status === 'done' && !restoredCoverDone) {
           setLetter(cj.letter ?? '')
-          setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps, detail: cj.detail })
+          setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps, detail: cj.detail, reviseToken: cj.reviseToken })
           setJob(cj.job)
           setCreatedAt(cj.createdAt ?? new Date().toISOString())
           setLetterSupplemental((s?.letterSupplemental as string) ?? '')
@@ -402,8 +403,6 @@ export default function GeneratePage({ onNavigate }: Props) {
         setResumeData((changes.resume.newValue as ResumeData | undefined) ?? null)
         setHasResume(!!changes.resume.newValue)
       }
-      // The worker saves the answers under a letter once the update works (#454).
-      if (changes.candidateContext) setInitialContext((changes.candidateContext.newValue as string | undefined) ?? '')
       if (changes.coverJob) {
         const cj = changes.coverJob.newValue as CoverJob | undefined
         if (cj && cj.id !== coverDismissedId.current) {
@@ -420,7 +419,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           } else if (cj.status === 'done') {
             void swapScreen(() => {
               setLetter(cj.letter ?? '')
-              setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps, detail: cj.detail })
+              setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps, detail: cj.detail, reviseToken: cj.reviseToken })
               setJob(cj.job)
               setCreatedAt(cj.createdAt ?? new Date().toISOString())
               setState('done')
@@ -626,8 +625,13 @@ export default function GeneratePage({ onNavigate }: Props) {
       setInitialContext(saveAnswers(initialContext, saves))
       return null
     }
+    setLetterEditing(false)
+    setUpdating(true)
     const res = await chrome.runtime.sendMessage({ type: 'REVISE_LETTER', jobId: coverJobId.current, letter, answers, saves }).catch(() => null) as GenerateResponse | null
-    return res?.success ? null : (res?.error ?? 'Updating the letter failed. Please try again.')
+    setUpdating(false)
+    if (!res?.success) return res?.error ?? 'Updating the letter failed. Please try again.'
+    setInitialContext(await getCandidateContext())
+    return null
   }
 
   async function regenerateLetter() {
@@ -1162,6 +1166,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                     )}
                     <button
                       className={`letter-edit-btn${letterEditing ? ' active' : ''}`}
+                      disabled={updating}
                       onClick={() => { if (!letterEditing) void recordUse('letter', 'edit'); setLetterEditing(v => !v) }}
                     >
                       {letterEditing ? 'Done' : 'Edit'}
@@ -1179,7 +1184,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                       <p className="letter-text">{letter}</p>
                     )}
                   </div>
-                  {questionItem || letterGaps.detail ? (
+                  {(questionItem || letterGaps.detail) && (appMode === 'byok' || letterGaps.reviseToken) ? (
                     <LetterQuestions key={createdAt} item={questionItem} description={job?.description ?? ''} detail={letterGaps.detail} onUpdate={updateLetter} />
                   ) : (
                     <LetterGapNotice thinResume={!!letterGaps.thinResume} onOpenResume={() => onNavigate('resume')} />

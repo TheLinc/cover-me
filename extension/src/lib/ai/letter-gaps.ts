@@ -57,8 +57,6 @@ function wholeNames(terms: string[], description: string, candidate: string): st
   return out.filter((t, i) => !out.some((o, j) => j !== i && o !== t && mentions(o, t)))
 }
 
-// Items under a requirements heading, or on a line that says required, come
-// before what the posting only mentions ("preparing for an IPO"). (#397)
 const REQUIRED = /requir|qualif|must|certif|licen|minimum/i
 const REQUIRED_HEADING = /^\W*(requirements|qualifications|what (you|we)('|’)?(ll)? need|must[- ]haves?|minimum|you have)\b/i
 const OTHER_HEADING = /^\W*(benefits|perks|nice to have|preferred|bonus|responsibilities|what you('|’)ll do|about (us|the role))\b/i

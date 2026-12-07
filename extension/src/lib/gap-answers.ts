@@ -3,7 +3,7 @@ import { mentions } from './ai/resume-grounding'
 
 export type GapAnswer = 'have' | 'getting' | 'new' | 'leave'
 
-const ANSWER_LINE = new RegExp(`^(${Object.values(ANSWER_LABELS).map((l) => l.replace(/[()]/g, '\\$&')).join('|')}): (.+?)(?:, .*)?$`)
+const ITEM_LINE = new RegExp(`^(${Object.values(ANSWER_LABELS).map((l) => l.replace(/[()]/g, '\\$&')).join('|')}): (.+?)(?:, .*)?$`)
 const NOT_HELD = new Set<string>([ANSWER_LABELS.getting, ANSWER_LABELS.new, ANSWER_LABELS.leave])
 
 export function answerLine(item: string, answer: GapAnswer, note = ''): string {
@@ -11,7 +11,7 @@ export function answerLine(item: string, answer: GapAnswer, note = ''): string {
 }
 
 const lines = (context: string) => context.split('\n')
-const itemOf = (line: string) => ANSWER_LINE.exec(line.trim())?.[2]
+const itemOf = (line: string) => ITEM_LINE.exec(line.trim())?.[2]
 
 export function answeredItems(context: string): string[] {
   return lines(context).flatMap((l) => itemOf(l) ?? [])
@@ -35,7 +35,7 @@ export function saveAnswers(context: string, saves: Array<{ item?: string; line:
 
 // A tailored resume only lists what the user holds, so it never sees these lines (tailor rule 3, #454).
 export function heldOnly(context: string): string {
-  return lines(context).filter((l) => !NOT_HELD.has(ANSWER_LINE.exec(l.trim())?.[1] ?? '')).join('\n')
+  return lines(context).filter((l) => !NOT_HELD.has(ITEM_LINE.exec(l.trim())?.[1] ?? '')).join('\n')
 }
 
 const CREDENTIAL = /certif|licen[cs]|credential|registered|accredit/i

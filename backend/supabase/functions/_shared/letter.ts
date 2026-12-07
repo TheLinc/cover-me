@@ -193,7 +193,6 @@ ${job.description.slice(0, 15000)}
   ]
 }
 
-// Lines the extension writes when the applicant answers a question under a letter (#454).
 export const ANSWER_LABELS = {
   have: 'Has',
   getting: 'Getting (not held yet)',

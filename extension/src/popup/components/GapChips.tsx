@@ -20,8 +20,6 @@ export function splitGaps(gaps: string[], saved: string[] = []): { requirements:
   return { requirements, keywords }
 }
 
-// The same answers as the questions under a letter, kept in About you, so an
-// answered item leaves both lists (#454).
 export interface ChipAnswers {
   context: string
   description: string

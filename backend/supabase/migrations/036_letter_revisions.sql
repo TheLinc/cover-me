@@ -11,6 +11,8 @@ create table public.letter_revisions (
   created_at timestamptz not null default now()
 );
 
+create index letter_revisions_user_id_idx on public.letter_revisions (user_id);
+
 -- Server-only, like answer_counts in 032: RLS with no policies, and no client grants.
 alter table public.letter_revisions enable row level security;
 revoke all on public.letter_revisions from anon, authenticated;
