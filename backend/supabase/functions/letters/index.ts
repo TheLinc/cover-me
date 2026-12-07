@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { handleCors, json } from '../_shared/cors.ts'
 import { decrypt, encrypt } from '../_shared/encrypt.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
-import { MAX_JOB_FIELD, MAX_LETTER_CHARS } from '../_shared/history-upload.ts'
+import { isUuid, MAX_JOB_FIELD, MAX_LETTER_CHARS } from '../_shared/history-upload.ts'
 import { MAX_BODY_BYTES, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
 
@@ -113,6 +113,32 @@ Deno.serve(async (req) => {
     }, { onConflict: 'id', ignoreDuplicates: true })
 
     if (error) return json({ error: 'Failed to save letter' }, 500)
+    return json({ success: true })
+  }
+
+  // POST never overwrites a saved id (#24), so "Update letter" replaces the text here (#514).
+  if (req.method === 'PATCH') {
+    if (!isUuid(letterId)) return json({ error: 'Invalid id' }, 400)
+    let letter: unknown
+    try {
+      const raw = await readBody(req, MAX_BODY_BYTES)
+      if (raw === null) return json({ error: 'Request too large' }, 413)
+      letter = (JSON.parse(raw) as { letter?: unknown } | null)?.letter
+    } catch {
+      return json({ error: 'Invalid request body' }, 400)
+    }
+    if (typeof letter !== 'string' || !letter) return json({ error: 'Missing required fields' }, 400)
+    if (letter.length > MAX_LETTER_CHARS) return json({ error: 'Letter too long' }, 400)
+
+    const { data, error } = await supabase
+      .from('cover_letters')
+      .update({ letter_encrypted: await encrypt(letter) })
+      .eq('id', letterId)
+      .eq('user_id', userId)
+      .select('id')
+      .maybeSingle()
+    if (error) return json({ error: 'Failed to update letter' }, 500)
+    if (!data) return json({ error: 'Not found' }, 404)
     return json({ success: true })
   }
 
