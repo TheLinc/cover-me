@@ -21,7 +21,7 @@ export class EmailConfirmationRequiredError extends Error {}
 
 // The functions answer an ended session and a merely expired token (a slow
 // clock, a refresh that failed offline) alike, so a refresh tells them apart (#490).
-async function fetchHosted(url: string, init: Omit<RequestInit, 'signal'>, ms: number): Promise<Response> {
+async function fetchHosted(url: string, init: RequestInit, ms: number): Promise<Response> {
   const res = await fetchUntilQuiet(url, init, ms)
   if (res.status !== 401) return res
   const data = await res.clone().json().catch(() => ({})) as Record<string, unknown>
@@ -472,7 +472,7 @@ function rateLimitError(data: Record<string, unknown>): RateLimitError {
   return new RateLimitError(((data.error as string) ?? 'Generation limit reached.').replace(OFFER_SENTENCE, ''), kind)
 }
 
-export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[]): Promise<string> {
+export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal): Promise<string> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/generate`, {
     method: 'POST',
     headers: {
@@ -480,6 +480,7 @@ export async function generateViaBackend(job: JobData, accessToken: string, supp
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ job, supplemental: supplemental?.trim() || undefined, recent }),
+    signal,
   }, 30_000)
   const data = await res.json() as Record<string, unknown>
   if (res.status === 429) {
@@ -633,7 +634,7 @@ export async function fetchFirstMonthOffer(accessToken: string): Promise<FirstMo
 // sourceHash is saved on a Pro account's copy for the dashboard's download.
 export interface TailorDesign { layout: 'yours' | 'cover-me'; fellBack: boolean; sourceHash?: string }
 
-export async function tailorViaBackend(job: JobData, accessToken: string, compact = false, supplemental?: string, trim = false, includeSummary = true, previous?: TailoredResume, onProgress?: (label: string) => void, localId?: string, design?: TailorDesign, look?: ResumeLook): Promise<{ resume: TailoredResume; savedId?: string }> {
+export async function tailorViaBackend(job: JobData, accessToken: string, compact = false, supplemental?: string, trim = false, includeSummary = true, previous?: TailoredResume, onProgress?: (label: string) => void, localId?: string, design?: TailorDesign, look?: ResumeLook, signal?: AbortSignal): Promise<{ resume: TailoredResume; savedId?: string }> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/tailor`, {
     method: 'POST',
     headers: {
@@ -645,6 +646,7 @@ export async function tailorViaBackend(job: JobData, accessToken: string, compac
       ...RESUME_FIELDS,
     },
     body: JSON.stringify({ job, compact, supplemental: supplemental?.trim() || undefined, trim, includeSummary, previous, localId, ...design, ...look }),
+    signal,
   }, 30_000)
 
   // Pre-stream failures (auth, rate limit, missing resume) and any older

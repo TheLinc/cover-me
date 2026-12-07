@@ -72,21 +72,23 @@ Deno.serve(async (req) => {
     if (error) console.error('Rate limit refund RPC error:', error.message)
   }
 
-  return heartbeatJson('generate', 'AI generation failed. Please try again.', async () => {
+  // A hang-up is the user's Cancel (#482). It isn't refunded, or dropping the connection is a free run (#10).
+  return heartbeatJson('generate', 'AI generation failed. Please try again.', async (gone) => {
     let letter: string
     try {
       // Supabase stops a function at 150 s, after the generation is charged: a check or fix
       // still running at 130 s is cut off, and the draft goes out instead (#453).
       const started = Date.now()
-      const deadline = (step: LetterStep) => step === 'write' ? undefined : AbortSignal.timeout(Math.max(1, 130_000 - (Date.now() - started)))
+      const deadline = (step: LetterStep) => step === 'write' ? gone : AbortSignal.any([gone, AbortSignal.timeout(Math.max(1, 130_000 - (Date.now() - started)))])
       letter = await writeLetter({ job, resumeText, supplemental, recent }, (blocks, step) => callClaude(blocks, step, deadline(step)))
     } catch (err) {
       console.error('Claude error:', err instanceof Error ? err.message : String(err))
-      await refund()
+      if (!gone.aborted) await refund()
       return { error: 'AI generation failed. Please try again.' }
     }
 
     if (!letter) return { error: 'Empty response from AI. Please try again.' }
+    gone.throwIfAborted()
 
     // Every account's job goes on its board (title, company, link, dates).
     // The letter isn't stored here: a Pro account's extension saves it next
