@@ -27,7 +27,6 @@ const BYOK_LINE = /API key|BYOK|own key|API cost/i
 // With a link saved, the right-click item sits in a Cover Me submenu as "Write an answer";
 // the landing mockup shows the no-links menu (#474, #475).
 const OLD_MENU_ITEM = /Cover Me:\s+write an answer/i
-const MENU_MOCKUP = join('components', 'landing', 'Features.tsx')
 
 const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(join(p, f))) : [p])
 const lineOf = (src, idx) => src.slice(0, idx).split('\n').length
@@ -39,7 +38,7 @@ const files = (targets.length ? targets : ['app', 'components', 'lib'])
 
 for (const f of files) {
   const src = readFileSync(f, 'utf8')
-  const oldItem = f.endsWith(MENU_MOCKUP) ? null : src.match(OLD_MENU_ITEM)
+  const oldItem = f.endsWith(join('components', 'landing', 'Features.tsx')) ? null : src.match(OLD_MENU_ITEM)
   if (oldItem) errors.push(`${f}:${lineOf(src, oldItem.index)} names "Cover Me: write an answer"; write Cover Me's "write an answer", which fits the menu with and without saved links`)
   const [extStart, extEnd] = block(src, 'extension-palette')
   let offset = 0
