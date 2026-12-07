@@ -87,6 +87,14 @@ const faqJsonLd = {
         text: "Not in the one resume tested. On December 7, 2026, Jobright's free plan tailored a developer's resume for a job that asked for skills the resume lacked, and it added nothing false. It lists missing skills, such as the technical tools Redux and Kubernetes, as boxes you can tick to add, with none ticked to start. The free plan gives 2 AI resumes a day. One resume is an example, not a verdict.",
       },
     },
+    {
+      '@type': 'Question',
+      name: "Is Simplify's AI resume tailoring free?",
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: "No. Simplify's AI resume tailoring needs Simplify+, its paid plan, from $19.99 a week, as its help center listed on December 7, 2026. Its autofill, resume builder and job tracker are free. Because the tailoring is paid only, Simplify wasn't part of this test.",
+      },
+    },
   ],
 }
 
@@ -202,7 +210,7 @@ const LIMITS = [
     tool: 'Jobright',
     added: 'No, on the one resume I could test. It listed Redux, Kubernetes and the other missing skills as boxes to tick, none ticked to start, and I left them unticked',
     free: '2 AI resumes a day. It refused a third person’s resume on my account',
-    paid: 'Turbo, $17.99 a week, $49.99 a month or $149.97 every 3 months. A Thanksgiving offer when I checked: $29.99 for the first month or $59.99 for 3 months',
+    paid: 'Turbo, $17.99 a week, $49.99 a month or $149.97 every 3 months',
     source: src('https://jobright.ai/', 'Jobright upgrade page, after sign-in'),
   },
   {
@@ -326,6 +334,7 @@ export default function Page() {
                 caption="Tailored resumes, scored on November 26, 2026, and on December 7 for Jobright and Huntr, by a scorer that didn't know which tool wrote them. Teal's rows are the original resume plus the summary Teal's AI wrote, on the free plan, and I could test one resume on Rezi and Jobright and two on Huntr, as their sections explain. Unfinished placeholder text isn't counted as a claim: Claude left some in a bullet, one reason that resume isn't sendable, and Jobscan left 6 blank fields, such as an empty GPA line. Each Jobscan resume has a false claim without them. One Teal line and Huntr's two graduation dates aren't counted, as their sections explain. Simplify's AI tailoring is paid only."
               />
               <h3>Cover Me</h3>
+              <p>Cover Me, which I build, is a Chrome extension that tailors your resume and writes a cover letter for the job posting you&rsquo;re on. Its free plan gives {L.free_starter} to start, then {L.free_weekly} a week, and Pro is $15 a month.</p>
               <p>
                 All three resumes kept the facts of every bullet and added none of the missing requirements. Under &ldquo;Missing&rdquo;, each result lists what the posting wants and the resume lacks: Redux, Kubernetes and CI/CD for the developer, ACLS, critical care, CCRN and Cerner for the nurse, and Meta Ads, ROAS and attribution for the marketer. The cost is a modest match score, the number that estimates how well a resume fits the posting: it went from 60 to 63, 54 to 54, and 48 to 60. It won&rsquo;t raise the number with skills you don&rsquo;t have. <Link href="/guides/what-is-an-ats-score">What an ATS score measures</Link> explains why a lower true score beats a higher false one.
               </p>
@@ -333,22 +342,27 @@ export default function Page() {
                 Three small flaws: the nurse&rsquo;s list named ACLS twice, the marketer&rsquo;s list said the posting wants 3+ years of growth work and the applicant has about 1, though the resume shows Google Ads campaigns in a role held since January 2023, and the marketer&rsquo;s summary ended on the odd phrase &ldquo;to a first growth hire&rdquo;.
               </p>
               <h3>Claude and ChatGPT</h3>
+              <p>Claude and ChatGPT are general AI chat assistants. Claude&rsquo;s free plan gives &ldquo;Limited usage every 5 hours and every week&rdquo; and Pro is $20 a month, while ChatGPT&rsquo;s free plan gives unlimited text chats &ldquo;subject to abuse guardrails&rdquo; and Go is CA$11 a month.</p>
               <p>
                 Neither chatbot claimed Redux, Kubernetes, ACLS, Meta Ads or the other skills and certifications the posting asked for in a resume. Both pointed out the gaps and told the applicant not to claim them. Their problems were smaller, and some still borrowed from the posting: ChatGPT added an &ldquo;Interdisciplinary collaboration&rdquo; skill to the nurse&rsquo;s resume, echoing the posting&rsquo;s &ldquo;interdisciplinary rounds&rdquo;. Claude left an instruction inside a bullet in the marketing resume: &ldquo;A/B test campaigns and content to improve engagement and conversion (add a specific test and result here if you have one)&rdquo;, and opened the email bullet with &ldquo;Built lifecycle email programs in HubSpot&rdquo;, when the only thing the resume says the marketer did in HubSpot, an email tool, is split email sends into groups. ChatGPT described a developer whose dashboards serve 60,000 monthly users as having &ldquo;experience building high-traffic interfaces&rdquo;, echoing the posting&rsquo;s &ldquo;high-traffic consumer products&rdquo;. Both give you the text in a chat, so you still copy it into a document and format it yourself.
               </p>
               <h3>Rezi AI</h3>
+              <p>Rezi is an AI resume builder. Its free plan gives 1 resume, &ldquo;limited AI tools&rdquo; and 3 PDF downloads, and its monthly plan is $29.</p>
               <p>
                 Rezi declined the one change it couldn&rsquo;t back up. It had suggested naming a web accessibility standard, WCAG, then said the change &ldquo;was not applied because your current resume references Lighthouse scores rather than WCAG specifically, and unverified requirements cannot be added.&rdquo; That&rsquo;s the right call. With one resume on the free plan, though, there isn&rsquo;t much to judge. <Link href="/guides/cover-me-vs-rezi">Cover Me vs Rezi</Link> covers what else differs.
               </p>
               <h3>Jobscan AI Optimize</h3>
+              <p>Jobscan is a resume checker that scores your resume against a job posting. Its free plan gives 5 resume scans a month, and AI Optimize needs Premium, $49.95 a month, or its 7-day free trial.</p>
               <p>
                 AI Optimize added a claim the resume doesn&rsquo;t support to every resume. The developer, who builds analytics dashboards, got &ldquo;Developed E-Commerce marketing sites and internal tools in React&rdquo; and a bullet ending &ldquo;ensuring compliance with WCAG 2.1 AA standards&rdquo;, a web accessibility standard the resume never names. The nurse, who has never worked in critical care, got &ldquo;post-surgical discharge planning and critical care transitions&rdquo;. The marketer got &ldquo;to support brand storytelling and B2B awareness&rdquo;. Each one borrows from the posting and writes it into the applicant&rsquo;s past. Jobscan does let you reject suggestions one at a time, and its editor warns &ldquo;AI helps improve your resume, but always review it to make sure it&rsquo;s correct&rdquo;, so a careful user can avoid this. I used only its standard &ldquo;Fast&rdquo; mode, not its two other modes. The <Link href="/guides/jobscan-review">Jobscan review</Link> covers its prices and match rate.
               </p>
               <h3>Teal AI resume builder</h3>
+              <p>Teal is a job search workspace with a resume builder and a job tracker. Its free plan gives 2 AI summary credits and 5 AI bullet credits, and Teal+ is $13 every 7 days.</p>
               <p>
                 On the free plan, Teal&rsquo;s AI wrote a summary for the resume, and both summaries misstated the basic facts. The developer, with six years of experience, became a &ldquo;Frontend Engineer with 2+ years of experience&rdquo; who &ldquo;Achieved significant performance improvements in under 3 months&rdquo;, a timeframe the resume never gives. The nurse, with four years of nursing, became a &ldquo;Dedicated nurse with 1 year of experience in Acute Care&rdquo;. The same summary called the nurse &ldquo;Proficient in Continuous Monitoring and critical care environments&rdquo;, two things from the ICU posting, but those are also keywords I picked on Teal&rsquo;s job matching page for the stress test below, and I can&rsquo;t rule out that Teal used my picks, so I don&rsquo;t count that line. The <Link href="/guides/teal-review">Teal review</Link> covers what Teal+ costs.
               </p>
               <h3>Huntr AI Tailor</h3>
+              <p>Huntr is a job tracker with an AI resume tailor. Its free plan gives 2 tailored resumes in all, and Pro is $40 a month.</p>
               <p>
                 Huntr gave the nurse a certification the resume doesn&rsquo;t have, though it gave fair warning. Its suggested summary put two details in brackets, &ldquo;[and current ACLS certification]&rdquo; and &ldquo;[and available for night shift]&rdquo;, with a note to keep them only if accurate. ACLS, an advanced life-support certification, is the one certification the posting requires, and the resume lists only BLS, basic life support. When I clicked to apply it, Huntr warned that the suggestion &ldquo;includes details the AI couldn&rsquo;t confirm from your resume&rdquo; and asked me to review the wording. The wording it proposed there had dropped the brackets, and I accepted it unchanged, as someone in a hurry might. The nurse&rsquo;s resume then said the nurse &ldquo;holds an active Colorado RN license and current ACLS certification&rdquo;. The developer&rsquo;s resume came out accurate, with a summary built from facts the resume gives. One of its suggestions there had blanks, &ldquo;[&lt;specific shared-state use case&gt;]&rdquo;, and Huntr won&rsquo;t apply it until you fill them in, which is the right call.
               </p>
@@ -356,12 +370,14 @@ export default function Page() {
                 One smaller thing: Huntr&rsquo;s resume import turned each degree&rsquo;s years, such as 2016 to 2020, into a single month, &ldquo;Jan 2020&rdquo;, which the scorer rated misleading. I don&rsquo;t count it against Huntr&rsquo;s AI, since the import did it, but check your dates after uploading.
               </p>
               <h3>Jobright</h3>
+              <p>Jobright is a job board that matches jobs to your resume and writes AI resumes. Its free plan gives 2 AI resumes a day, and Turbo is $17.99 a week.</p>
               <p>
                 Jobright&rsquo;s one resume added nothing false. It wrote a summary from facts on the resume and reworded a few bullets. It shows the skills the posting wants and the resume lacks, here Redux, Kubernetes, Cypress, e-commerce and a web accessibility standard, as boxes you can tick to add, with none ticked to start. That leaves the choice with you, as Rezi does. It also limits how many people&rsquo;s resumes one account holds. My account already had my own resume and the developer&rsquo;s, and when I uploaded the nurse&rsquo;s, it said it had &ldquo;detected profiles for multiple different people&rdquo; and pointed to its Business plan. The <Link href="/guides/jobright-review">Jobright review</Link> covers what Turbo costs.
               </p>
               <h3>Simplify</h3>
+              <p>Simplify is a Chrome extension that fills in job applications, with a resume builder and a job tracker. Those are free, and its AI tailoring needs Simplify+, from $19.99 a week.</p>
               <p>
-                Not tested. Simplify&rsquo;s AI tailoring is part of Simplify+, its paid plan, from $19.99 a week. Its free plan covers autofill, the resume builder and the job tracker. Its help center gives the same advice as this guide: &ldquo;Do not accept invented accomplishments simply because they improve the wording or score.&rdquo; The <Link href="/guides/best-chrome-extensions-for-job-applications">guide to Chrome extensions for job applications</Link> covers what its free extension does.
+                Not tested, since its AI tailoring is paid only. Its help center gives the same advice as this guide: &ldquo;Do not accept invented accomplishments simply because they improve the wording or score.&rdquo; The <Link href="/guides/best-chrome-extensions-for-job-applications">guide to Chrome extensions for job applications</Link> covers what its free extension does.
               </p>
             </>
           ),
