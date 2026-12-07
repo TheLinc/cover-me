@@ -5,6 +5,7 @@ import { handleCors, json } from '../_shared/cors.ts'
 import { heartbeatJson } from '../_shared/heartbeat-json.ts'
 import { decrypt } from '../_shared/encrypt.ts'
 import { writeLetter, type LetterStep, type TextBlock } from '../_shared/letter.ts'
+import { letterGaps } from '../_shared/letter-gaps.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
@@ -99,7 +100,14 @@ Deno.serve(async (req) => {
       console.error('Failed to save job application')
     }
 
-    return { letter }
+    // The generation is already charged, so a gap-check bug must not cost the
+    // user the letter; the extension shows no notice without the fields (#397).
+    try {
+      return { letter, ...letterGaps(resumeText, job, supplemental) }
+    } catch (err) {
+      console.error('Letter gaps error:', err instanceof Error ? err.message : String(err))
+      return { letter }
+    }
   })
 })
 

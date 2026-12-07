@@ -1,5 +1,6 @@
 import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
 import { generateCoverLetter } from '../lib/ai'
+import { letterGaps } from '../lib/ai/letter-gaps'
 import { recentLines } from '../lib/ai/letter'
 import { ownedBy } from '../lib/history'
 import { parseResumeStructure } from '../lib/ai/resume-parse'
@@ -540,7 +541,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
         return failCover(id, job, startedAt, 'Sign in to your Cover Me account in Settings.')
       }
       const source = await currentSource()
-      const [letter, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal), checkedTier(session)])
+      const [{ letter, ...gaps }, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal), checkedTier(session)])
       signal.throwIfAborted()
       const pro = tier === 'hosted_pro'
       const entry: CoverLetter = {
@@ -557,7 +558,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
           .then(() => setEntryAccounts({ letters: { [entry.id]: session.user.id } }))
           .catch(() => {})
       }
-      await setCoverJob({ id, status: 'done', job, letter, createdAt: entry.createdAt, startedAt })
+      await setCoverJob({ id, status: 'done', job, letter, ...gaps, createdAt: entry.createdAt, startedAt })
       return { success: true, letter, job }
     }
 
@@ -580,7 +581,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
       source: resumeSource(resume),
     }
     await addToHistory(entry)
-    await setCoverJob({ id, status: 'done', job, letter, createdAt: entry.createdAt, startedAt })
+    await setCoverJob({ id, status: 'done', job, letter, ...letterGaps(resume.text, job, merged), createdAt: entry.createdAt, startedAt })
     return { success: true, letter, job }
   } catch (err) {
     if (signal.aborted) return endCancelled('coverJob', id)

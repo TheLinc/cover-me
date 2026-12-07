@@ -5,7 +5,7 @@ import { resetProfileLinks } from './profile-links'
 import { clearFailedRuns, clearPendingSignUp, clearResume, endSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, takeSessionEnded, type DesignFile } from './storage'
 import { isValidResume } from './ai/resume-tailor'
 import { derivePlanningProgress, deriveTailorProgress } from './ai/tailor-progress'
-import type { ApplicationRecord, AuthSession, CoverLetter, JobData, ParsedResume, ResumeData, TailoredHistoryEntry, TailoredResume } from '../types'
+import type { ApplicationRecord, AuthSession, CoverJob, CoverLetter, JobData, ParsedResume, ResumeData, TailoredHistoryEntry, TailoredResume } from '../types'
 import type { ResumeLook } from './resume-template'
 import type { AnswerRevision } from './ai/answer'
 
@@ -472,7 +472,7 @@ function rateLimitError(data: Record<string, unknown>): RateLimitError {
   return new RateLimitError(((data.error as string) ?? 'Generation limit reached.').replace(OFFER_SENTENCE, ''), kind)
 }
 
-export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal): Promise<string> {
+export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal): Promise<{ letter: string } & Pick<CoverJob, 'thinResume' | 'gaps'>> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/generate`, {
     method: 'POST',
     headers: {
@@ -493,7 +493,7 @@ export async function generateViaBackend(job: JobData, accessToken: string, supp
   }
   const letter = data.letter as string
   if (!letter) throw new Error('Empty response from server')
-  return letter
+  return { letter, thinResume: data.thinResume as boolean | undefined, gaps: data.gaps as string[] | undefined }
 }
 
 // An answer to an application question (#232). Counts against the answer
