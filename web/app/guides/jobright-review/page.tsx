@@ -135,10 +135,10 @@ export default function Page() {
                 alt="Jobright's upgrade page. Monthly: $29.99 a month, crossed out from $49.99, save 40%. Quarterly: $69.99 for 3 months, crossed out from $149.97, save 53%. Both under a Your Special Offer banner with a 59:21 countdown. Weekly: $17.99 a week, $71.96 a month. Free plan: $0.00. Turbo gives unlimited AI custom resumes, autofill, AI Agent, AI cover letters, LinkedIn email finder, saved filters and job alerts, plus AI job search, office hours and a hidden jobs filter. The free plan gives 2 resume credits, 4 autofill credits, 2 cover letter credits and 2 email finder credits a day, limited access to the AI Agent, 1 saved filter and 1 alert a day."
                 width={1104}
                 height={650}
-                caption="Jobright's upgrade page on November 21, 2026, during a limited-time offer that has since ended. The crossed-out prices are the regular ones."
+                caption="Jobright's upgrade page on November 21, 2026."
               />
               <p>
-                That offer put $29.99 a month and $69.99 for 3 months under a &ldquo;Your Special Offer&rdquo; banner with a countdown timer, next to the regular prices crossed out. Other prices on record:
+                That offer put $29.99 a month and $69.99 for 3 months under a &ldquo;Your Special Offer&rdquo; banner with a countdown timer, with the regular prices crossed out beside them. Other prices on record:
               </p>
               <ul>
                 <li>
@@ -217,7 +217,7 @@ export default function Page() {
                 <a href="https://simplify.jobs" {...ext}>Simplify</a> is the closest match to Jobright: a job board with personal matches, a tracker, and an autofill extension, all free, plus a paid plan for AI writing and automatic applying. It was started by Michael Yan, Rushil Srivastava and Ethan Horoschak, who made{' '}
                 <a href="https://www.forbes.com/profile/simplify-jobs/" {...ext}>Forbes 30 Under 30</a> in 2023. The difference is in the details:
               </p>
-              <GuideFigure caption="From each company's own pages, the App Store, the Chrome Web Store and Trustpilot, checked November 21, 2026.">
+              <GuideFigure caption="From each company's own pages, the App Store, the Chrome Web Store and Trustpilot, checked November 21, 2026, with Turbo's prices from December 7.">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[560px] text-[13.5px] bg-white border border-border rounded-[8px] overflow-hidden" style={{ borderCollapse: 'collapse' }}>
                     <thead>
@@ -270,7 +270,7 @@ export default function Page() {
               <p>
                 Cover Me does the part after you&rsquo;ve found the job. On a posting on <Link href="/for/linkedin">LinkedIn</Link>, <Link href="/for/indeed">Indeed</Link>, <Link href="/for/greenhouse">Greenhouse</Link>, <Link href="/for/lever">Lever</Link>, <Link href="/for/workday">Workday</Link> or <Link href="/for/ashby">Ashby</Link>, including one you found through Jobright, it writes a tailored resume with an <Link href="/guides/what-is-an-ats-score">ATS score</Link> and a cover letter for you to edit and send. A check removes any skill your original resume doesn&rsquo;t support, so it won&rsquo;t write a project you never did.
               </p>
-              <ComparisonTable name="Jobright" rows={COMPARISON} caption="Jobright details are from its terms, refund policy, signed-in upgrade page, store listings and blog, checked November 21, 2026." />
+              <ComparisonTable name="Jobright" rows={COMPARISON} caption="Jobright details are from its terms, refund policy, signed-in upgrade page, store listings and blog, checked November 21, 2026, with Turbo's prices from December 7." />
               <p>
                 The free plan gives 10 generations to start, then 5 a week, and Pro is $15 a month. With{' '}
                 <Link href="/guides/use-your-own-api-key-for-cover-letters">your own OpenAI or Claude API key</Link> it&rsquo;s free and unlimited, and you pay the AI provider for what you use. For a tool that applies for you, see the <Link href="/guides/aiapply-review">AIApply review</Link>. For a resume builder with a job tracker and LinkedIn tools, see the <Link href="/guides/careerflow-review">Careerflow review</Link>. To check a resume against a posting for free, try Cover Me&rsquo;s <Link href="/ats-checker">free ATS resume checker</Link> or see <Link href="/guides/free-jobscan-alternatives">free Jobscan alternatives</Link>.
