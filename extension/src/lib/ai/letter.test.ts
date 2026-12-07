@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { lintLetter } from './letter-lint'
-import { recentLines, writeLetter, yearsOfWork, type LetterStep, type TextBlock } from './letter'
+import { askDetail, recentLines, reviseLetter, writeBlocks, writeLetter, writeLetterWithDetail, yearsOfWork, type LetterStep, type TextBlock } from './letter'
 
 const JOB = { title: 'Backend Engineer', company: 'Acme Payments', description: 'Build billing pipelines in TypeScript. Own the nightly export.' }
 const RESUME = `Sam Lee
@@ -286,4 +286,60 @@ test('recentLines takes the first sentence and the close of each letter', () => 
     'I ran the desk.',
     'Could we talk?',
   ])
+})
+
+describe('answers to the questions under a letter (#454)', () => {
+  const text = (blocks: TextBlock[]) => blocks.map((b) => b.text).join('\n')
+  const ANSWERS = 'Referred by Jane Chen\nGetting (not held yet): ACLS, expected March 2027\nNew to (may name once, as something to take on): Redux'
+
+  test('the prompt says how to use each kind of answer when the context holds one', () => {
+    const prompt = text(writeBlocks({ job: JOB, resumeText: RESUME, supplemental: ANSWERS }))
+    expect(prompt).toContain('"Getting (not held yet): X"')
+    expect(prompt).toContain('never as held')
+  })
+
+  test('a context without answers gets no answer rules, so its letter is the same as before', () => {
+    const prompt = text(writeBlocks({ job: JOB, resumeText: RESUME, supplemental: 'Referred by Jane Chen' }))
+    expect(prompt).not.toContain('Getting (not held yet)')
+    expect(prompt).toContain('Referred by Jane Chen')
+  })
+
+  test('reviseLetter makes one call with the letter and the answers, and returns the edited letter', async () => {
+    const edited = CLEAN.replace("I'd welcome an interview", "I'm completing ACLS, expected March 2027. I'd welcome an interview")
+    const { send, calls } = fakeSend({ revise: `# Revised letter\n\n${edited}` })
+    await expect(reviseLetter({ job: JOB, resumeText: RESUME, supplemental: ANSWERS }, CLEAN, ['Getting (not held yet): ACLS, expected March 2027', 'Why this job: I want to work closer to patients'], send)).resolves.toBe(edited)
+    expect(calls.map((c) => c.step)).toEqual(['revise'])
+    const prompt = text(calls[0].blocks)
+    expect(prompt).toContain(CLEAN)
+    expect(prompt).toContain('Why this job: I want to work closer to patients')
+    expect(prompt).toContain('Keep every other sentence word for word')
+  })
+
+  test('askDetail returns the question and the role it is about', async () => {
+    const { send, calls } = fakeSend({ detail: 'Here: {"question": "This posting\'s main need is billing pipelines. Your resume mentions the nightly export at Initech. What was the result?", "role": "Software Engineer, Initech"}' })
+    await expect(askDetail({ job: JOB, resumeText: RESUME }, send)).resolves.toEqual({
+      question: "This posting's main need is billing pipelines. Your resume mentions the nightly export at Initech. What was the result?",
+      role: 'Software Engineer, Initech',
+    })
+    expect(calls.map((c) => c.step)).toEqual(['detail'])
+  })
+
+  test('askDetail gives nothing when the resume already tells the result, or the call fails', async () => {
+    await expect(askDetail({ job: JOB, resumeText: RESUME }, fakeSend({ detail: '{"question": null, "role": ""}' }).send)).resolves.toBeUndefined()
+    await expect(askDetail({ job: JOB, resumeText: RESUME }, fakeSend({ detail: 'not json' }).send)).resolves.toBeUndefined()
+    await expect(askDetail({ job: JOB, resumeText: RESUME }, fakeSend({ detail: new Error('overloaded') }).send)).resolves.toBeUndefined()
+  })
+
+  test('writeLetterWithDetail asks the detail question after the write step, from the same cached context', async () => {
+    const { send, calls } = fakeSend({ write: CLEAN, check: NO_FINDINGS, detail: '{"question": "What was the result?", "role": "Software Engineer, Initech"}' })
+    await expect(writeLetterWithDetail({ job: JOB, resumeText: RESUME }, send)).resolves.toEqual({ letter: CLEAN, detail: { question: 'What was the result?', role: 'Software Engineer, Initech' } })
+    expect(calls[0].step).toBe('write')
+    const detail = calls.find((c) => c.step === 'detail')!
+    expect(detail.blocks.slice(0, 2)).toEqual(calls[0].blocks.slice(0, 2))
+  })
+
+  test('a failed detail call still returns the letter', async () => {
+    const { send } = fakeSend({ write: CLEAN, check: NO_FINDINGS, detail: new Error('overloaded') })
+    await expect(writeLetterWithDetail({ job: JOB, resumeText: RESUME }, send)).resolves.toEqual({ letter: CLEAN, detail: undefined })
+  })
 })

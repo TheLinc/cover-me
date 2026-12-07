@@ -1,13 +1,9 @@
+import { ANSWER_LABELS } from './ai/letter'
 import { mentions } from './ai/resume-grounding'
 
 export type GapAnswer = 'have' | 'getting' | 'new' | 'leave'
 
-const LABELS: Record<GapAnswer, string> = {
-  have: 'Has',
-  getting: 'Getting (not held yet)',
-  new: 'New to (may name once, as something to take on)',
-  leave: 'Leave out (never name)',
-}
+const LABELS: Record<GapAnswer, string> = ANSWER_LABELS
 
 const ANSWER_LINE = new RegExp(`^(${Object.values(LABELS).map((l) => l.replace(/[()]/g, '\\$&')).join('|')}): (.+?)(?:, .*)?$`)
 const NOT_HELD = new Set([LABELS.getting, LABELS.new, LABELS.leave])
