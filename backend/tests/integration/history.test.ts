@@ -38,6 +38,36 @@ describe('history sync', () => {
     expect(apps.applications[0].coverLetters.map((c: { id: string }) => c.id)).toEqual([id])
   })
 
+  it('updating a saved letter replaces the text the account returns', async () => {
+    user = await createUser('hosted_pro')
+    const id = randomUUID()
+    await callFunction('letters', { token: user.token, body: { id, job: JOB, letter: 'Before the answers', createdAt: new Date().toISOString() } })
+
+    const update = await callFunction('letters', { method: 'PATCH', token: user.token, query: { id }, body: { letter: 'With the answers' } })
+    expect(update.status).toBe(200)
+
+    const letters = await (await callFunction('letters', { token: user.token })).json()
+    expect(letters.letters).toHaveLength(1)
+    expect(letters.letters[0]).toMatchObject({ id, letter: 'With the answers', job: { company: 'Acme' } })
+  })
+
+  it("cannot update another user's letter", async () => {
+    const other = await createUser('hosted_pro')
+    try {
+      user = await createUser('hosted_pro')
+      const id = randomUUID()
+      await callFunction('letters', { token: other.token, body: { id, job: JOB, letter: 'original', createdAt: new Date().toISOString() } })
+
+      const res = await callFunction('letters', { method: 'PATCH', token: user.token, query: { id }, body: { letter: 'replaced' } })
+      expect(res.status).toBe(404)
+
+      const theirs = await (await callFunction('letters', { token: other.token })).json()
+      expect(theirs.letters[0].letter).toBe('original')
+    } finally {
+      await deleteUser(other)
+    }
+  })
+
   it('rejects a letter over 20,000 characters', async () => {
     user = await createUser('hosted_pro')
     const res = await callFunction('letters', {
