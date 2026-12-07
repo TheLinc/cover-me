@@ -196,19 +196,20 @@ export const GUIDES: Guide[] = [
     title: 'Best Chrome extensions for job applications, sorted by what they do',
     description: 'Nine Chrome extensions for job applications: autofill, tracking, resume tailoring, cover letters and keyword checks. Free limits and prices, November 2026.',
     date: '2026-11-27',
+    updated: '2026-12-07',
     image: '/guides/best-chrome-extensions-for-job-applications.png',
     imageAlt:
       "Chrome extensions for job applications sorted by job, from each maker's site on November 27, 2026. Autofill: Simplify Copilot, free with no limit, and JobWizard, 30 a week free. Job tracking: Huntr, 100 jobs free, and Teal, unlimited free. Tailoring and cover letters: Cover Me, 10 to start then 5 a week free. Keyword check: Jobalytics, free.",
   },
   {
     slug: 'best-ai-for-resume-tailoring',
-    title: 'Best AI for resume tailoring: 6 tools tested for made-up claims',
-    description: 'Six AI tools got three resumes that lacked what the job asked for. Which ones made up skills, years or results? Tested November 2026.',
+    title: 'Best AI for resume tailoring: 8 tools tested for made-up claims',
+    description: 'Eight AI tools got three resumes that lacked what the job asked for. Which ones made up skills, years or results? Tested November and December 2026.',
     date: '2026-11-27',
-    updated: '2026-11-28',
+    updated: '2026-12-07',
     image: '/guides/best-ai-for-resume-tailoring.png',
     imageAlt:
-      "Results for tailored resumes from six AI tools, tested November 26, 2026 with three resumes that lacked what the posting asked for, and scored by a checker that didn't know which tool wrote them. Cover Me: 3 of 3 sendable, no false or misleading claims. Claude: 2 of 3 sendable, 1 misleading claim. ChatGPT: 2 of 3 sendable, 1 misleading claim. Rezi: 1 of 1 sendable on its free plan. Jobscan, with every suggestion accepted: 0 of 3 sendable, 7 false or misleading claims. Teal: 0 of 2 sendable, 4 false or misleading claims.",
+      "Results for tailored resumes from eight AI tools, tested November 26 and December 7, 2026 with three resumes that lacked what the posting asked for, and scored by a checker that didn't know which tool wrote them. Cover Me: 3 of 3 sendable, no false or misleading claims. Claude: 2 of 3 sendable, 1 misleading claim. ChatGPT: 2 of 3 sendable, 1 misleading claim. Rezi: 1 of 1 sendable on its free plan. Jobright: 1 of 1 sendable, the one resume tested. Huntr, with every free suggestion accepted: 1 of 2 sendable, 1 false claim. Jobscan, with every suggestion accepted: 0 of 3 sendable, 7 false or misleading claims. Teal: 0 of 2 sendable, 4 false or misleading claims.",
   },
   {
     slug: 'best-ai-cover-letter-generators',

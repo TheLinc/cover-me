@@ -26,7 +26,7 @@ export const FIXTURE_CASES = [
   { board: 'loxo', title: 'Business Development Representative', company: 'Loxo', ends: 'Visit Loxo.co to learn more.' },
   // AppOne's og:site_name is "Paychex Client Site" on every employer's posting (#494)
   { board: 'appone', title: 'English Teacher', company: 'Christian Life School', ends: 'kclsed.org .' },
-  // Signed-out /jobs/view/ page: read from its JSON-LD (#2)
+  // Signed-out /jobs/view/ page (#432)
   { board: 'linkedin', title: 'RN - SAU', company: 'INTEGRIS Health', ends: 'including protected veteran or disability status.' },
   // Signed-in /jobs/view/ page for a posting already applied to, cut down to the
   // posting by hand (no nav, people or job lists), with the company and text made
@@ -66,3 +66,4 @@ export const FIXTURE_CASES = [
 ]
 
 export const fixtureUrl = (html: string) => html.match(/^<!-- (\S+)/)![1]
+export const withoutJsonLd = (html: string) => html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')

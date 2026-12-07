@@ -184,8 +184,8 @@ export const mockClaude = {
   dropNextStream: () => fetch(`${MOCK_URL}/__mock/drop-next-stream`, { method: 'POST' }),
   streamPause: (ms: number) =>
     fetch(`${MOCK_URL}/__mock/stream-pause`, { method: 'POST', body: JSON.stringify({ ms }) }),
-  delayNext: (ms: number) =>
-    fetch(`${MOCK_URL}/__mock/delay-next`, { method: 'POST', body: JSON.stringify({ ms }) }),
+  delayNext: (ms: number, skip = 0) =>
+    fetch(`${MOCK_URL}/__mock/delay-next`, { method: 'POST', body: JSON.stringify({ ms, skip }) }),
   requests: async (): Promise<ClaudeRequest[]> => (await fetch(`${MOCK_URL}/__mock/requests`)).json(),
   // The delta the next tailor call streams back, in place of MOCK_TAILOR_DELTA (#190).
   tailorDelta: (delta: unknown) => fetch(`${MOCK_URL}/__mock/tailor-delta`, { method: 'POST', body: JSON.stringify(delta) }),

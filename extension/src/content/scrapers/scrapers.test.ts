@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseHTML } from 'linkedom'
 import { afterAll, beforeAll, describe, expect, onTestFinished, test, vi } from 'vitest'
-import { FIXTURE_CASES, fixtureUrl } from './fixtures/cases.ts'
+import { FIXTURE_CASES, fixtureUrl, withoutJsonLd } from './fixtures/cases.ts'
 import { scrapeHtml } from './page.ts'
 
 const scrape = (url: string, html: string) => scrapeHtml(parseHTML, url, html)
@@ -31,6 +31,16 @@ test('a signed-in LinkedIn posting reads the About the company card, not the pos
   const job = scrape(fixtureUrl(html), html)
   expect(job.about).toMatch(/^We offer a hybrid schedule/)
   expect(job.about).toMatch(/customers use every day\.$/)
+})
+
+test('a signed-out LinkedIn posting without JSON-LD reads from its markup (#432)', () => {
+  const html = withoutJsonLd(readFileSync(join(__dirname, 'fixtures', 'linkedin.html'), 'utf8'))
+  expect(html).not.toContain('application/ld+json')
+  const job = scrape(fixtureUrl(html), html)
+  expect(job).toMatchObject({ title: 'RN - SAU', company: 'INTEGRIS Health' })
+  expect(job.description).toMatch(/^Job Description/)
+  expect(job.description.trim().endsWith('including protected veteran or disability status.')).toBe(true)
+  expect(job.description).not.toMatch(/Show (more|less)/)
 })
 
 test('a posting without the card has no about', () => {
@@ -71,8 +81,7 @@ describe('company and title when the page doesn\'t name them (#200)', () => {
   // An Ashby posting reached from the board's listing has no JSON-LD (only the
   // first page load renders it), so the company comes from the tab title "<job> @ OpenAI" (#208)
   test('Ashby posting without JSON-LD', () => {
-    const html = readFileSync(join(__dirname, 'fixtures', 'ashby.html'), 'utf8')
-      .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
+    const html = withoutJsonLd(readFileSync(join(__dirname, 'fixtures', 'ashby.html'), 'utf8'))
     expect(scrape(fixtureUrl(html), html)).toMatchObject({ title: 'AI Systems Engineer, Codex Agents', company: 'OpenAI' })
   })
 
@@ -627,7 +636,11 @@ describe.runIf(import.meta.env.MODE === 'smoke')('scrapers on live postings', as
   // blocks IPs after a few visits, so it isn't scheduled (#2)
   test.each(BOARDS.filter((b) => !b.headed))('$name', { timeout: 120_000, retry: 2 }, async (board) => {
     const { url, html } = await fetchPosting(browser, board)
-    const job = scrape(url, html)
+    // Some signed-out LinkedIn pages carry JSON-LD and some don't; reading without
+    // it keeps the markup read tested either way (#432)
+    const page = board.name === 'linkedin' ? withoutJsonLd(html) : html
+    if (board.name === 'linkedin') expect(page, url).not.toContain('application/ld+json')
+    const job = scrape(url, page)
     expect(job.title, url).not.toBe('')
     expect(job.company, url).not.toBe('Unknown Company')
     expect(job.description.length, url).toBeGreaterThan(500)

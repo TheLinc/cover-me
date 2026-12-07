@@ -336,8 +336,8 @@ function tryEmbeddedJson(): JobData | null {
   return null
 }
 
-// LinkedIn's class names from before it obfuscated them, kept in case they come back
-// or a page is an older cached one (https://github.com/TheLinc/cover-me/commit/b5c6d602).
+// LinkedIn's class names from before it obfuscated them. The signed-out /jobs/view/
+// page still uses them, often with no JSON-LD (#432).
 function tryLegacySelectors(): JobData | null {
   const titleSelectors = [
     'h1.top-card-layout__title',
@@ -353,6 +353,7 @@ function tryLegacySelectors(): JobData | null {
     '.jobs-description-content__text--stretch',
     '[class*="description__content"]',
     '[class*="jobs-description"]',
+    '.show-more-less-html__markup',
   ]
   const companySelectors = [
     'a.topcard__org-name-link',
