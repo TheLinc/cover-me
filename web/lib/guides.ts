@@ -229,6 +229,15 @@ export const GUIDES: Guide[] = [
     imageAlt:
       "A made-up master resume role, Marketing Lead at Brightline, has 14 bullets. Tailored to a sample Marketing Manager posting at Northwind with Cut what doesn't fit this job on, it keeps 6: campaign strategy with 38% more qualified leads, the $1.2M budget, 64% more organic traffic, lead scoring, A/B tests and the team of 3. The other 8, including the webinars, trade shows, conference, case studies and website copy, are cut.",
   },
+  {
+    slug: 'greenhouse-application-status',
+    title: 'What your Greenhouse application status means',
+    description: "What Active, Inactive and Not sharing updates mean on a Greenhouse application, what stages like In review mean, and why Inactive can arrive with no email. From Greenhouse's own help pages.",
+    date: '2026-11-30',
+    image: '/guides/greenhouse-application-status.png',
+    imageAlt:
+      "Greenhouse application statuses and what they mean in MyGreenhouse. Active: MyGreenhouse doesn't show your application as closed, and every application starts there. Inactive: the company closed it, usually because they're no longer considering you, and Greenhouse doesn't notify you of the change. Not sharing updates: the company doesn't share statuses, so it won't change. From Greenhouse's help pages, November 2026.",
+  },
 ]
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
