@@ -37,6 +37,6 @@ export async function reviseCoverLetter(
   signal?: AbortSignal,
 ): Promise<string> {
   const revised = await reviseLetter({ job, resumeText, supplemental }, letter, answers, sender(provider, apiKey, signal))
-  if (!revised) throw new Error('Empty response from AI. Please try again.')
+  if (!revised) throw new Error("The update didn't come out right, so your letter is unchanged. Please try again.")
   return revised
 }

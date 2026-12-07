@@ -1,7 +1,7 @@
 import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, reviseViaBackend, saveLetterToBackend, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
 import { generateCoverLetter, reviseCoverLetter } from '../lib/ai'
 import { letterGaps } from '../lib/ai/letter-gaps'
-import { ANSWER_LABELS, ANSWER_LINE, recentLines } from '../lib/ai/letter'
+import { ANSWER_LINE, recentLines } from '../lib/ai/letter'
 import { ownedBy } from '../lib/history'
 import { parseResumeStructure } from '../lib/ai/resume-parse'
 import { tailorResume } from '../lib/ai/resume-tailor'
@@ -9,10 +9,10 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/config'
 import { decryptApiKey } from '../lib/crypto'
 import { checkUploadedDesign, designForTailor, finishDesign, parseForTailor, uploadDesignIfPro } from '../lib/design'
 import { debugGroup } from '../lib/debug'
-import { heldOnly } from '../lib/gap-answers'
+import { heldOnly, saveAnswers } from '../lib/gap-answers'
 import { resumeSource } from '../lib/resume-file'
 import { applySavedLook, getResumeLook } from '../lib/resume-template'
-import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getHistory, getResume, getSession, getSettings, hasAgreedToPageRead, PENDING_SIGN_UP_ALARM, resolveMode, saveHistory, setEntryAccounts, watchSession } from '../lib/storage'
+import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getHistory, getResume, getSession, getSettings, hasAgreedToPageRead, PENDING_SIGN_UP_ALARM, resolveMode, saveCandidateContext, saveHistory, setEntryAccounts, watchSession } from '../lib/storage'
 import { handleInstalled, uninstallUrl } from './install'
 import { DELETE_PORT, handleDeletePort } from './delete'
 import { savePendingUpdate } from '../lib/update'
@@ -89,7 +89,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true
   }
   if (message.type === 'REVISE_LETTER') {
-    keepAlive(reviseCover(String(message.letter ?? ''), (message.answers as string[] | undefined) ?? [])).then(sendResponse)
+    keepAlive(reviseCover(message as RevisionRequest)).then(sendResponse)
     return true
   }
   if (message.type === 'TAILOR_FROM_TAB') {
@@ -602,14 +602,24 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
   }
 }
 
-// Edits the letter on screen, the user's own edits included. The gap and detail answers
-// are already in About you; the why-line isn't, as it is for this job only (#454).
-async function reviseCover(letter: string, answers: string[]): Promise<GenerateResponse> {
-  const cj = (await chrome.storage.local.get('coverJob')).coverJob as CoverJob | undefined
-  if (cj?.status !== 'done' || !letter.trim() || !answers.length) return { success: false, error: 'Write a letter first.' }
+export interface RevisionRequest {
+  jobId: string
+  letter: string
+  answers: string[]
+  saves: Array<{ item?: string; line: string }>
+}
+
+// The answers are saved only once the update works, so a failed one leaves About you
+// as it was; the why-line is for this job only and is never saved (#454).
+async function reviseCover({ jobId, letter, answers, saves }: RevisionRequest): Promise<GenerateResponse> {
+  const current = async () => (await chrome.storage.local.get('coverJob')).coverJob as CoverJob | undefined
+  const cj = await current()
+  if (cj?.status !== 'done' || cj.id !== jobId || !letter.trim() || !answers.length) {
+    return { success: false, error: "This letter can't be updated. Write a new one to use your answers." }
+  }
   try {
-    const why = answers.filter((a) => a.startsWith(`${ANSWER_LABELS.why}: `))
-    const supplemental = [(await getCandidateContext()).trim(), ...why].filter(Boolean).join('\n\n') || undefined
+    const context = (await getCandidateContext()).trim()
+    const supplemental = [context, ...answers].filter(Boolean).join('\n\n')
     const settings = await getSettings()
     let revised: string
     if (resolveMode(settings) === 'hosted') {
@@ -622,8 +632,13 @@ async function reviseCover(letter: string, answers: string[]): Promise<GenerateR
       if (!settings?.apiKey || !resume?.text) return { success: false, error: 'Open Settings to add your key and Resume to upload yours.' }
       revised = await reviseCoverLetter(cj.job, resume.text, settings.provider, await decryptApiKey(settings.apiKey), supplemental, letter, answers)
     }
-    const answeredDetail = answers.some((a) => !ANSWER_LINE.test(a))
-    await setCoverJob({ ...cj, letter: revised, ...(answeredDetail ? { detail: undefined } : {}) })
+    await saveCandidateContext(saveAnswers(await getCandidateContext(), saves))
+    const detail = answers.some((a) => !ANSWER_LINE.test(a)) ? { detail: undefined } : {}
+    const latest = await current()
+    if (latest?.id === jobId) await setCoverJob({ ...latest, letter: revised, ...detail })
+    // A popup closed during the update reopens on its saved screen, not on coverJob (#454).
+    const { generatePage } = await chrome.storage.local.get('generatePage') as { generatePage?: Record<string, unknown> }
+    if (generatePage?.letter === letter) await chrome.storage.local.set({ generatePage: { ...generatePage, letter: revised, ...detail } })
     if (cj.entryId) await saveHistory((await getHistory()).map((e) => (e.id === cj.entryId ? { ...e, letter: revised } : e)))
     return { success: true, letter: revised, job: cj.job }
   } catch (err) {

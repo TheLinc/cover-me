@@ -123,11 +123,12 @@ export default function GapChips({ gaps: shownGaps, requirements: saved, rows = 
               className="btn btn-secondary btn-sm"
               disabled={!choice}
               onClick={() => {
-                answers.onAnswer(open, choiceLine(open, choice), choice?.answer !== 'leave')
+                // The tailor never sees the other answers (heldOnly), so re-tailoring for them would spend a generation on the same resume (#454).
+                answers.onAnswer(open, choiceLine(open, choice), choice?.answer === 'have')
                 setPicked(null)
               }}
             >
-              {choice?.answer === 'leave' ? 'Save' : 'Re-tailor with this'}
+              {choice?.answer === 'have' ? 'Re-tailor with this' : 'Save'}
             </button>
           </div>
         </div>

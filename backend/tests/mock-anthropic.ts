@@ -147,7 +147,7 @@ export const MOCK_DETAIL = {
   role: 'Software Engineer, Initech',
 }
 
-export const MOCK_THINKING =['**Matching the posting**\n\nThe posting asks for Kafka.', ' The resume has data pipelines.']
+export const MOCK_THINKING = ['**Matching the posting**\n\nThe posting asks for Kafka.', ' The resume has data pipelines.']
 
 // Several deltas so the NDJSON relay forwards more than one; thinking comes first, as the real API sends it
 // (https://github.com/TheLinc/cover-me/commit/f2256d02).

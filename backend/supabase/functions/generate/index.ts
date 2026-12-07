@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
     const extra = { ...(detail ? { detail } : {}), ...(revision ? { reviseToken: revision.id } : {}) }
 
     // The generation is already charged, so a gap-check bug must not cost the
-    // user the letter; the extension shows no notice without the fields (#397).
+    // user the letter; the extension asks no gap question without the fields (#397).
     try {
       return { letter, ...extra, ...letterGaps(resumeText, job, supplemental) }
     } catch (err) {
@@ -142,7 +142,7 @@ async function revise(
 ): Promise<Response> {
   const r = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {}
   const token = text(r.token, 64)
-  const letter = text(r.letter, 12_000).trim()
+  const letter = text(r.letter, 6_000).trim()
   const answers = (Array.isArray(r.answers) ? r.answers : []).slice(0, 5).map((a) => text(a, 600).trim()).filter(Boolean)
   if (!letter || !answers.length) return json({ error: 'Invalid request body' }, 400)
 
@@ -158,7 +158,7 @@ async function revise(
 
   return heartbeatJson('generate', 'Updating the letter failed. Please try again.', async (gone) => {
     const revised = await reviseLetter({ job, resumeText, supplemental }, letter, answers, (blocks, step) => callClaude(blocks, step, gone))
-    if (!revised) return { error: 'Empty response from AI. Please try again.' }
+    if (!revised) return { error: "The update didn't come out right, so your letter is unchanged. Please try again." }
     const why = (a: string) => a.startsWith(`${ANSWER_LABELS.why}: `)
     EdgeRuntime.waitUntil(captureUsage(supabase, 'letter_revised', userId, {
       answered_gap: answers.some((a) => ANSWER_LINE.test(a) && !why(a)),

@@ -9,7 +9,7 @@ import { openResumeEditor, postingTitleInSummary, saveResumeEdit } from '../../l
 import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
 import { usingLine } from '../../lib/resume-file'
-import { withAnswer } from '../../lib/gap-answers'
+import { saveAnswers } from '../../lib/gap-answers'
 import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
 import { tailorSummary } from '../../lib/tailor-options'
 import DownloadMenu from '../components/DownloadMenu'
@@ -402,6 +402,8 @@ export default function GeneratePage({ onNavigate }: Props) {
         setResumeData((changes.resume.newValue as ResumeData | undefined) ?? null)
         setHasResume(!!changes.resume.newValue)
       }
+      // The worker saves the answers under a letter once the update works (#454).
+      if (changes.candidateContext) setInitialContext((changes.candidateContext.newValue as string | undefined) ?? '')
       if (changes.coverJob) {
         const cj = changes.coverJob.newValue as CoverJob | undefined
         if (cj && cj.id !== coverDismissedId.current) {
@@ -617,19 +619,14 @@ export default function GeneratePage({ onNavigate }: Props) {
     askForReview('resume')
   }
 
-  // Answers to the missing item and the detail question stay in About you, so
-  // later letters and resumes use them and don't ask again (#454).
   async function updateLetter(a: { item?: string; gapLine: string; leave: boolean; detailLine: string; whyLine: string }): Promise<string | null> {
-    let context = initialContext
-    if (a.item && a.gapLine) context = withAnswer(context, a.item, a.gapLine)
-    if (a.detailLine) context = [context.trim(), a.detailLine].filter(Boolean).join('\n')
-    if (context !== initialContext) {
-      setInitialContext(context)
-      await saveCandidateContext(context)
-    }
+    const saves = [...(a.item && a.gapLine ? [{ item: a.item, line: a.gapLine }] : []), ...(a.detailLine ? [{ line: a.detailLine }] : [])]
     const answers = [a.leave ? '' : a.gapLine, a.detailLine, a.whyLine].filter(Boolean)
-    if (!answers.length) return null
-    const res = await chrome.runtime.sendMessage({ type: 'REVISE_LETTER', letter, answers }).catch(() => null) as GenerateResponse | null
+    if (!answers.length) {
+      setInitialContext(saveAnswers(initialContext, saves))
+      return null
+    }
+    const res = await chrome.runtime.sendMessage({ type: 'REVISE_LETTER', jobId: coverJobId.current, letter, answers, saves }).catch(() => null) as GenerateResponse | null
     return res?.success ? null : (res?.error ?? 'Updating the letter failed. Please try again.')
   }
 
@@ -775,7 +772,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   }
 
   async function answerChip(item: string, line: string, retailor: boolean) {
-    const context = withAnswer(initialContext, item, line)
+    const context = saveAnswers(initialContext, [{ item, line }])
     setInitialContext(context)
     await saveCandidateContext(context)
     if (retailor) await regenerate()

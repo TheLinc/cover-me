@@ -56,7 +56,7 @@ test('an update is one call with the letter and the answers (#454)', async () =>
   expect(text(claude.mock.calls[0][0])).toContain(FIXED)
 })
 
-test('an empty update is an error, not a blank letter (#454)', async () => {
+test('an empty or broken update is an error, not a blank letter (#454)', async () => {
   claude.mockResolvedValue('')
-  await expect(reviseCoverLetter(JOB, RESUME, 'claude', 'sk-test', undefined, FIXED, ['Has: PMP'])).rejects.toThrow('Empty response')
+  await expect(reviseCoverLetter(JOB, RESUME, 'claude', 'sk-test', undefined, FIXED, ['Has: PMP'])).rejects.toThrow("didn't come out right")
 })

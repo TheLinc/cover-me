@@ -342,4 +342,23 @@ describe('answers to the questions under a letter (#454)', () => {
     const { send } = fakeSend({ write: CLEAN, check: NO_FINDINGS, detail: new Error('overloaded') })
     await expect(writeLetterWithDetail({ job: JOB, resumeText: RESUME }, send)).resolves.toEqual({ letter: CLEAN, detail: undefined })
   })
+
+  const withAcls = CLEAN.replace('Billing work is most of my week now.', "Billing work is most of my week now. I'm completing ACLS, expected March 2027.")
+
+  test('a "Getting" answer lets the letter name the credential as in progress', async () => {
+    const { send, calls } = fakeSend({ write: withAcls, check: NO_FINDINGS })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME, supplemental: 'Getting (not held yet): ACLS, expected March 2027' }, send)).resolves.toBe(withAcls)
+    expect(calls.map((c) => c.step)).toEqual(['write', 'check'])
+  })
+
+  test('a "Leave out" answer never counts as holding the credential', async () => {
+    const { send, calls } = fakeSend({ write: withAcls, check: NO_FINDINGS, fix: CLEAN })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME, supplemental: 'Leave out (never name): ACLS' }, send)).resolves.toBe(CLEAN)
+    expect(text(calls.find((c) => c.step === 'fix')!.blocks)).toContain('Names a credential')
+  })
+
+  test('an update that names a credential the applicant lacks is refused', async () => {
+    const broken = CLEAN.replace("I'd welcome an interview", "I hold CCRN. I'd welcome an interview")
+    await expect(reviseLetter({ job: JOB, resumeText: RESUME }, CLEAN, ['Why this job: I like billing work'], fakeSend({ revise: broken }).send)).resolves.toBe('')
+  })
 })

@@ -50,13 +50,16 @@ export function AnswerChoices({ item, description, value, onChange }: { item: st
 
 export const choiceLine = (item: string, choice: GapChoice | null) => (choice ? answerLine(item, choice.answer, choice.answer === 'getting' ? choice.note : '') : '')
 
-export default function LetterQuestions({ item, description, detail, onUpdate }: {
+export default function LetterQuestions({ item: openNow, description, detail, onUpdate }: {
   item?: string
   description: string
   detail?: Detail
   onUpdate: (a: { item?: string; gapLine: string; leave: boolean; detailLine: string; whyLine: string }) => Promise<string | null>
 }) {
   const [open, setOpen] = useState(false)
+  // One missing item per letter; the next waits for a later letter (#454).
+  const [first] = useState(openNow)
+  const item = openNow === first ? openNow : undefined
   const [choice, setChoice] = useState<GapChoice | null>(null)
   const [result, setResult] = useState('')
   const [why, setWhy] = useState('')

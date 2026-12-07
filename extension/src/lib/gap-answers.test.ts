@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { answerChoices, answerLine, answeredItems, heldOnly, withAnswer } from './gap-answers'
+import { answerChoices, answerLine, answeredItems, heldOnly, saveAnswers, unanswered, withAnswer } from './gap-answers'
 
 describe('answerLine', () => {
   test('labels each answer so the model reads it the right way', () => {
@@ -53,5 +53,26 @@ describe('answerChoices', () => {
 
   test('offers only "Leave it out" for a count of years', () => {
     expect(answerChoices('5+ years managing a team', '5+ years managing a team')).toEqual(['leave'])
+  })
+})
+
+describe('withAnswer keeps the rest of About you as written', () => {
+  test('keeps blank lines between the user\'s paragraphs', () => {
+    expect(withAnswer('Referred by Jane Chen\n\nOpen to relocating\n', 'PMP', 'Has: PMP')).toBe('Referred by Jane Chen\n\nOpen to relocating\nHas: PMP')
+  })
+})
+
+describe('saveAnswers', () => {
+  test('replaces an item\'s earlier answer and adds a detail answer once', () => {
+    const saved = saveAnswers('Has: Excel\nGetting (not held yet): PMP', [{ item: 'PMP', line: 'Has: PMP' }, { line: 'Office Manager, Northwind: cut supply spend 12%' }])
+    expect(saved).toBe('Has: Excel\nHas: PMP\nOffice Manager, Northwind: cut supply spend 12%')
+    expect(saveAnswers(saved, [{ line: 'Office Manager, Northwind: cut supply spend 12%' }])).toBe(saved)
+  })
+})
+
+describe('unanswered', () => {
+  test('matches the letter\'s item names to the tailor\'s, either way round', () => {
+    expect(unanswered(['PMP certification', 'Jira'], 'Has: PMP')).toEqual(['Jira'])
+    expect(unanswered(['PMP', 'Jira'], 'Has: PMP certification')).toEqual(['Jira'])
   })
 })

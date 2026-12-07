@@ -37,7 +37,7 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   const draft = stripMarkdown(await send(writeBlocks(input), 'write'))
   if (!draft) return ''
 
-  const heldText = `${input.resumeText}\n${input.supplemental ?? ''}\n${input.job.title}\n${input.job.company}`
+  const heldText = heldTextOf(input)
   const suspects = unshownSentences(draft, jobOnlyTerms(input.job.description.slice(0, 15000), heldText), input.job.company)
   const checked = parseCheck(await send([...context, { type: 'text', text: checkInstructions(draft, suspects) }], 'check').catch((e) => { console.warn('Letter check failed:', e instanceof Error ? e.message : String(e)); return '' }))
   // The check read the posting, so a quote the draft doesn't hold is no finding; a quote cut
@@ -48,32 +48,41 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
     return parts.length > 0 && parts.every((p) => flat(draft).includes(p))
   }
   const findings = { ...checked, unsupported: checked.unsupported.filter((u) => held(u.quote)) }
-  const lintOf = (letter: string) => lintLetter(letter, {
-    companyName: input.job.company,
-    resumeText: input.resumeText,
-    // The letter names the role and the employer, so a credential in either isn't a claim (#453).
-    heldText,
-    numberSources: [input.resumeText, input.job.title, input.job.description, input.job.about ?? '', input.supplemental ?? ''],
-  }).violations
+  const lintOf = lintFor(input)
   const lint = lintOf(draft)
   if (!findings.unsupported.length && !findings.missing.length && !lint.length) return draft
 
   const fixed = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(input, draft, findings, lint) }], 'fix').catch((e) => { console.warn('Letter fix failed:', e instanceof Error ? e.message : String(e)); return '' }))
   if (!fixed) return draft
-  // The fix sees the check's reply, so it can come back with a note to the user
-  // or a broken letter; a claim fix may cost style, never those, even when the draft was
-  // already broken the same way: each number and credential counts on its own (#453).
   const after = lintOf(fixed)
-  const broken = (v: string[]) => new Set(v.flatMap((x) => {
+  if (breaks(lint, after)) return draft
+  // Length is soft here: a fix that adds the check's missing facts may run a little long (#453).
+  const hard = (v: string[]) => v.filter((x) => !x.startsWith('Letter body is')).length
+  return !findings.unsupported.length && hard(after) > hard(lint) ? draft : fixed
+}
+
+const heldTextOf = (input: LetterInput) =>
+  `${input.resumeText}\n${(input.supplemental ?? '').replace(NOT_HELD_LINE, '')}\n${input.job.title}\n${input.job.company}`
+
+const lintFor = (input: LetterInput) => (letter: string) => lintLetter(letter, {
+  companyName: input.job.company,
+  resumeText: input.resumeText,
+  // The letter names the role and the employer, so a credential in either isn't a claim (#453).
+  heldText: heldTextOf(input),
+  numberSources: [input.resumeText, input.job.title, input.job.description, input.job.about ?? '', input.supplemental ?? ''],
+}).violations
+
+// A fix or an update sees model output, so it can come back with a note to the user
+// or a broken letter; it may cost style, never those, even when the letter was
+// already broken the same way: each number and credential counts on its own (#453).
+function breaks(before: string[], after: string[]): boolean {
+  const keys = (v: string[]) => new Set(v.flatMap((x) => {
     if (x.startsWith('Names a credential')) return [...x.matchAll(/"([^"]+)"/g)].map((m) => `credential ${m[1]}`)
     if (x.startsWith('Uses the number')) return [x]
     return x.match(/^(?:Contains a note to the user|Missing the salutation|Implies experience)/) ?? []
   }))
-  const before = broken(lint)
-  if ([...broken(after)].some((k) => !before.has(k))) return draft
-  // Length is soft here: a fix that adds the check's missing facts may run a little long (#453).
-  const hard = (v: string[]) => v.filter((x) => !x.startsWith('Letter body is')).length
-  return !findings.unsupported.length && hard(after) > hard(lint) ? draft : fixed
+  const was = keys(before)
+  return [...keys(after)].some((k) => !was.has(k))
 }
 
 export interface Detail {
@@ -112,8 +121,11 @@ Answer null instead when the resume or the candidate's context already gives tha
 
 Respond with ONLY this JSON: {"question": "<the question>" | null, "role": "<the job title and employer of that fact, as the resume writes them, e.g. Office Manager, Northwind>"}`
 
+// '' when the update breaks the letter in a way it wasn't before, so the caller keeps the letter it has (#454).
 export async function reviseLetter(input: LetterInput, letter: string, answers: string[], send: (blocks: TextBlock[], step: LetterStep) => Promise<string>): Promise<string> {
-  return stripMarkdown(await send([...contextBlocks(input), { type: 'text', text: reviseInstructions(input, letter, answers) }], 'revise'))
+  const revised = stripMarkdown(await send([...contextBlocks(input), { type: 'text', text: reviseInstructions(input, letter, answers) }], 'revise'))
+  const lintOf = lintFor(input)
+  return revised && !breaks(lintOf(letter), lintOf(revised)) ? revised : ''
 }
 
 function reviseInstructions(input: LetterInput, letter: string, answers: string[]): string {
@@ -181,8 +193,7 @@ ${job.description.slice(0, 15000)}
   ]
 }
 
-// Lines the extension writes when the applicant answers a question under a
-// letter. They override the rules about naming what the applicant lacks (#454).
+// Lines the extension writes when the applicant answers a question under a letter (#454).
 export const ANSWER_LABELS = {
   have: 'Has',
   getting: 'Getting (not held yet)',
@@ -190,6 +201,9 @@ export const ANSWER_LABELS = {
   leave: 'Leave out (never name)',
   why: 'Why this job',
 } as const
+// A "New to" or "Leave out" answer names what the applicant lacks, so it never
+// counts as held; "Getting" does, so the letter may name it as in progress (#454).
+const NOT_HELD_LINE = new RegExp(`^(?:${[ANSWER_LABELS.new, ANSWER_LABELS.leave].map((l) => l.replace(/[()]/g, '\\$&')).join('|')}): .*$`, 'gm')
 export const ANSWER_LINE = new RegExp(`^(?:${Object.values(ANSWER_LABELS).map((l) => l.replace(/[()]/g, '\\$&')).join('|')}): `, 'm')
 const ANSWER_RULES = `
 Lines in the context that start with these labels are the applicant's answers about what the posting asks for, and they come before the rules below about naming what the applicant lacks:
