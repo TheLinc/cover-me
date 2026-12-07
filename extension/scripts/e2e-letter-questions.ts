@@ -123,6 +123,15 @@ try {
   check(!(await popup.getByRole('radiogroup', { name: 'ACLS: your answer' }).isVisible().catch(() => false)), 'ACLS is not asked again')
   await popup.screenshot({ path: join(out, '3-updated.png') })
 
+  console.log('-- Answer the detail question with a result and a number')
+  const beforeDetail = await letterText(popup)
+  await popup.getByLabel(/What was the result\?$/).fill('Cut the nightly report run from 3 hours to 20 minutes')
+  await popup.getByRole('button', { name: 'Update letter' }).click()
+  await until('the detail update', async () => (await letterText(popup)) !== beforeDetail, 60_000)
+  check((await letterText(popup)).includes('3 hours to 20 minutes'), 'the updated letter tells the result with its numbers')
+  check(!(await popup.getByText("This posting's main need is").isVisible().catch(() => false)), 'the detail question is not asked again')
+  check((await stored<string>(popup, 'candidateContext')).includes('Software Engineer, Initech: Cut the nightly report run from 3 hours to 20 minutes'), 'About you holds the result against the role it describes')
+
   console.log('-- The update token can only update this letter, three times')
   const cj = await stored<{ job: typeof ACLS_JOB; reviseToken: string; letter: string }>(popup, 'coverJob')
   const revise = (token: string, job = cj.job) => fetch(`${API}/functions/v1/generate`, {
@@ -132,10 +141,8 @@ try {
   })
   check((await revise(randomBytes(16).toString('hex').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/, '$1-$2-$3-$4-$5'))).status === 403, 'a made-up token is rejected')
   check((await revise(cj.reviseToken, SECOND_JOB)).status === 403, 'the token is rejected for another posting')
-  for (let i = 2; i <= 3; i++) {
-    const res = await revise(cj.reviseToken)
-    check(res.status === 200 && !!(await res.json()).letter, `update ${i} of 3 is allowed`)
-  }
+  const third = await revise(cj.reviseToken)
+  check(third.status === 200 && !!(await third.json()).letter, 'update 3 of 3 is allowed')
   check((await revise(cj.reviseToken)).status === 429, 'a fourth update is rejected')
   const stale = await popup.evaluate(() => chrome.runtime.sendMessage({ type: 'REVISE_LETTER', createdAt: '2020-01-01T00:00:00.000Z', letter: 'Dear team', answers: ['Has: BLS'], saves: [] })) as { success: boolean }
   check(!stale.success, 'an update for a letter that is no longer on screen is refused')

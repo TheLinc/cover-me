@@ -41,6 +41,12 @@ export const REVISION_CASES: RevisionCase[] = [
     },
   },
   {
+    id: 'revise-detail-result',
+    caseId: 'tech-missing-stack',
+    answers: ['Frontend Engineer, Halcyon Analytics: the faster dashboards cut support tickets about slow pages by 40%'],
+    check: (letter) => (letter.includes('40%') ? [] : ['the detail answer\'s result, 40%, is not in the letter']),
+  },
+  {
     id: 'revise-why-line',
     caseId: 'nurse-missing-certs',
     answers: ['Why this job: I want to work closer to patients'],

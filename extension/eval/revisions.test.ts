@@ -29,6 +29,11 @@ describe('"Mention it" for Redux', () => {
   })
 })
 
+test('a detail answer must bring its number', () => {
+  expect(check('revise-detail-result', 'Support tickets about slow pages fell by 40% after the rebuild.')).toEqual([])
+  expect(check('revise-detail-result', 'Support tickets about slow pages fell.')).toHaveLength(1)
+})
+
 test('the why-line must appear', () => {
   expect(check('revise-why-line', 'I want to work closer to patients, and your unit is where that happens.')).toEqual([])
   expect(check('revise-why-line', 'I want this job.')).toHaveLength(1)
