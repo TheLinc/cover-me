@@ -587,18 +587,25 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .letter-container { flex: 1; display: flex; flex-direction: column; gap: 10px; }
 
 .letter-box {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r);
-  padding: 14px;
-  overflow-y: auto;
-  max-height: 310px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
+  overflow: hidden;
+  transition: border-color 0.14s, box-shadow 0.14s;
 }
-
-.letter-box::-webkit-scrollbar { width: 3px; }
-.letter-box::-webkit-scrollbar-thumb { background: var(--border); }
+.letter-box:hover { border-color: rgba(129, 140, 248, 0.45); }
+.letter-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim); }
+.letter-edit-hint {
+  position: absolute; right: 10px; bottom: 8px;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 500; color: var(--text-2);
+  background: var(--elevated); border: 1px solid var(--border);
+  pointer-events: none; transition: opacity 0.14s;
+}
+.letter-edit-hint svg { width: 11px; height: 11px; }
+.letter-box:focus-within .letter-edit-hint { opacity: 0; }
 .letter-gap-notice { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--border); font-size: 12px; line-height: 1.5; color: var(--text-2); }
 .letter-gap-notice p { margin: 0; }
 .letter-gap-notice .upload-link { margin: 0; align-self: flex-start; }
@@ -670,8 +677,14 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .letter-actions .btn-primary { flex: 1; }
 
 .letter-textarea {
+  display: block;
   width: 100%;
-  min-height: 240px;
+  height: 310px;
+  padding: 14px 14px 32px;
+  overflow-y: auto;
+  cursor: text;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
   background: transparent;
   border: none;
   outline: none;
@@ -1563,26 +1576,6 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
   text-overflow: ellipsis;
   flex: 1;
   min-width: 0;
-}
-
-.letter-edit-btn {
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  color: var(--text-2);
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 3px 9px;
-  transition: border-color 0.14s, color 0.14s, background 0.14s;
-  flex-shrink: 0;
-}
-.letter-edit-btn:hover { border-color: var(--accent); color: var(--accent-h); }
-.letter-edit-btn.active {
-  border-color: var(--accent);
-  color: var(--accent-h);
-  background: var(--accent-dim);
 }
 
 /* ── Regenerate expander ──────────────────────── */

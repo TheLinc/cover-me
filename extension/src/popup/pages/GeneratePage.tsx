@@ -267,7 +267,8 @@ export default function GeneratePage({ onNavigate }: Props) {
   const [appMode, setAppMode] = useState<'byok' | 'hosted'>('hosted')
 
   const [contextExpanded, setContextExpanded] = useState(false)
-  const [letterEditing, setLetterEditing] = useState(false)
+  // The letter whose first edit was counted, so typing counts one edit (output_used, #462).
+  const editedLetter = useRef<string | null>(null)
   const [updating, setUpdating] = useState(false)
   const [regenerateExpanded, setRegenerateExpanded] = useState(false)
   // The preview shows the card's job at once, but the steps wait for the page's real read (#342).
@@ -628,7 +629,6 @@ export default function GeneratePage({ onNavigate }: Props) {
       setInitialContext(saveAnswers(initialContext, saves))
       return null
     }
-    setLetterEditing(false)
     setUpdating(true)
     const res = await chrome.runtime.sendMessage({ type: 'REVISE_LETTER', createdAt, letter, answers, saves }).catch(() => null) as GenerateResponse | null
     setUpdating(false)
@@ -828,7 +828,6 @@ export default function GeneratePage({ onNavigate }: Props) {
     setManualCompany('')
     setManualDescription('')
     setLetterSupplemental('')
-    setLetterEditing(false)
     setRegenerateExpanded(false)
     coverJobId.current = null
     chrome.storage.local.remove('coverJob')
@@ -846,7 +845,6 @@ export default function GeneratePage({ onNavigate }: Props) {
     setManualCompany('')
     setManualDescription('')
     setLetterSupplemental('')
-    setLetterEditing(false)
     setRegenerateExpanded(false)
     coverJobId.current = null
     chrome.storage.local.remove('coverJob')
@@ -1167,25 +1165,23 @@ export default function GeneratePage({ onNavigate }: Props) {
                         {job.title}{job.company && job.company !== 'Unknown Company' ? ` · ${job.company}` : ''}
                       </span>
                     )}
-                    <button
-                      className={`letter-edit-btn${letterEditing ? ' active' : ''}`}
-                      disabled={updating}
-                      onClick={() => { if (!letterEditing) void recordUse('letter', 'edit'); setLetterEditing(v => !v) }}
-                    >
-                      {letterEditing ? 'Done' : 'Edit'}
-                    </button>
                   </div>
                   <div className="letter-box">
-                    {letterEditing ? (
-                      <textarea
-                        className="letter-textarea"
-                        value={letter}
-                        onChange={e => setLetter(e.target.value)}
-                        spellCheck={false}
-                      />
-                    ) : (
-                      <p className="letter-text">{letter}</p>
-                    )}
+                    <textarea
+                      className="letter-textarea"
+                      aria-label="Your cover letter"
+                      value={letter}
+                      readOnly={updating}
+                      onChange={e => {
+                        if (editedLetter.current !== createdAt) {
+                          editedLetter.current = createdAt
+                          void recordUse('letter', 'edit')
+                        }
+                        setLetter(e.target.value)
+                      }}
+                      spellCheck={false}
+                    />
+                    <span className="letter-edit-hint" aria-hidden="true"><EditIcon />Click to edit</span>
                   </div>
                   <LetterQuestions
                     key={createdAt}

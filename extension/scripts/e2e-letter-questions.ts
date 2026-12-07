@@ -60,7 +60,7 @@ async function generationsToday(userId: string): Promise<number> {
 }
 
 const stored = <T>(popup: Page, key: string) => popup.evaluate(async (k) => (await chrome.storage.local.get(k))[k], key) as Promise<T>
-const letterText = (popup: Page) => popup.locator('.letter-text').innerText()
+const letterText = (popup: Page) => popup.getByLabel('Your cover letter').inputValue()
 
 // Screen changes cross-fade; a looping animation (the updating dot) never ends, so it doesn't count (#454).
 const settled = (popup: Page) => popup.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity))
@@ -75,7 +75,7 @@ async function newLetter(popup: Page, job: typeof ACLS_JOB, clear: string[] = []
   await x.ctx.serviceWorkers()[0].evaluate((keys) => chrome.storage.local.remove(['coverJob', 'tailorJob', 'generatePage', ...keys]), clear)
   await popup.goto(x.popupUrl)
   await generateFromPastedJob(popup, job)
-  await popup.locator('.letter-text').waitFor({ timeout: 60_000 })
+  await popup.getByLabel('Your cover letter').waitFor({ timeout: 60_000 })
 }
 
 const email = `e2e-questions-${Date.now()}-${randomBytes(2).toString('hex')}@example.test`
@@ -102,6 +102,8 @@ try {
   await newLetter(popup, ACLS_JOB)
   const first = await letterText(popup)
   const used = await generationsToday(user.id)
+  check(await popup.getByLabel('Your cover letter').isEditable(), 'the letter takes typing straight away')
+  check(!(await popup.locator('.letter-header-row').getByRole('button', { name: 'Edit' }).isVisible().catch(() => false)), 'with no Edit button to press first')
   const card = popup.getByRole('region', { name: 'Make this letter stronger' })
   check(await card.isVisible().catch(() => false), 'under the letter, the "Make this letter stronger" card shows without a click')
   check(await card.getByText('1 of 3').isVisible().catch(() => false), 'it asks one question at a time, 1 of 3')
