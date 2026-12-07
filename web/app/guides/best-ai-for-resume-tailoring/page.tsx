@@ -36,7 +36,7 @@ const faqJsonLd = {
       name: 'Which AI is best for tailoring a resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "In a November and December 2026 test of eight AI tools on three resumes that lacked what the posting asked for, Cover Me was the most accurate: none of its three tailored resumes had a false or misleading claim. ChatGPT and Claude each made one of three misleading, and Jobscan, Teal and Huntr added false claims. Rezi and Jobright, tested on one resume each, added nothing false. The author builds Cover Me, and three cases are enough for examples, not percentages.",
+        text: "In a November and December 2026 test of eight AI tools on three resumes that lacked what the posting asked for, Cover Me was the only tool tested on all three whose tailored resumes had no false or misleading claim. ChatGPT and Claude each made one of their three resumes misleading. Jobscan, with every suggestion accepted, and Teal added a false claim to every resume, and Huntr to one of its two. Rezi and Jobright, tested on one resume each, added nothing false. The author builds Cover Me, and three cases are enough for examples, not percentages.",
       },
     },
     {
@@ -76,7 +76,7 @@ const faqJsonLd = {
       name: "Is Huntr's AI resume tailoring accurate?",
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Not always. In a test on December 7, 2026, on Huntr's free plan with every free suggestion accepted, a developer's tailored resume was accurate, but a nurse's summary claimed \"current ACLS certification\", a life-support certification the posting required and the resume didn't show. Huntr had put those words in brackets and warned that it couldn't confirm them, so read its suggestions before you apply them. The free plan allows two tailored resumes.",
+        text: "Not always. In a test on December 7, 2026, on Huntr's free plan with every free suggestion accepted, a developer's tailored resume was accurate, but a nurse's summary claimed \"current ACLS certification\", a life-support certification the posting required and the resume didn't show. Huntr had put those words in brackets and warned that it couldn't confirm them, so read its suggestions before you apply them. The free plan allows 2 tailored resumes in all.",
       },
     },
     {
@@ -84,7 +84,7 @@ const faqJsonLd = {
       name: "Does Jobright's AI resume make things up?",
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Not in the one resume tested. On December 7, 2026, Jobright's free plan tailored a developer's resume for a job that asked for skills the resume lacked, and it added nothing false. It lists missing skills, such as Redux and Kubernetes, as boxes you can tick to add, with none ticked to start. The free plan gives 2 AI resumes a day. One resume is an example, not a verdict.",
+        text: "Not in the one resume tested. On December 7, 2026, Jobright's free plan tailored a developer's resume for a job that asked for skills the resume lacked, and it added nothing false. It lists missing skills, such as the technical tools Redux and Kubernetes, as boxes you can tick to add, with none ticked to start. The free plan gives 2 AI resumes a day. One resume is an example, not a verdict.",
       },
     },
   ],
