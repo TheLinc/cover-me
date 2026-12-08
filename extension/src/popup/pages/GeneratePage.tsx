@@ -241,6 +241,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   type TailorState = 'idle' | 'loading' | 'done' | 'error'
   const [tailorState, setTailorState] = useState<TailorState>('idle')
   const [tailorProgress, setTailorProgress] = useState('')
+  const [letterProgress, setLetterProgress] = useState('')
   const [tailorError, setTailorError] = useState('')
   const [tailorErrorCode, setTailorErrorCode] = useState<'RATE_LIMIT' | 'FAIR_USE' | undefined>()
   const [tailoredResume, setTailoredResume] = useState<TailoredResume | null>(null)
@@ -356,6 +357,7 @@ export default function GeneratePage({ onNavigate }: Props) {
         coverJobId.current = cj.id
         if (cj.status === 'loading') {
           setLoadingJob(cj.job)
+          setLetterProgress(cj.progress ?? '')
           setState('loading')
         } else if (cj.status === 'error') {
           setError(cj.error ?? 'Generation failed.')
@@ -414,6 +416,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           coverJobId.current = cj.id
           if (cj.status === 'loading') {
             setLoadingJob(cj.job)
+            setLetterProgress(cj.progress ?? '')
             setState('loading')
           } else if (cj.status === 'error') {
             void swapScreen(() => {
@@ -984,7 +987,7 @@ export default function GeneratePage({ onNavigate }: Props) {
           {(state === 'loading' || tailorState === 'loading') && (
             <div className="loading">
               <ProgressSteps
-                steps={state === 'loading' ? letterSteps(!!loadingJob && !reading) : tailorSteps(tailorProgress, !!loadingJob && !reading, includeSummary && !(designOption?.yours && !designOption.summary))}
+                steps={state === 'loading' ? letterSteps(letterProgress, !!loadingJob && !reading) : tailorSteps(tailorProgress, !!loadingJob && !reading, includeSummary && !(designOption?.yours && !designOption.summary))}
               />
               {loadingJob && (
                 <div className="loading-job-preview">

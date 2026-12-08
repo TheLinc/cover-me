@@ -160,7 +160,7 @@ export interface ClaudeRequest {
   model: string
   stream?: boolean
   messages: Array<{ role: string; content: string }>
-  thinking?: { type: string }
+  thinking?: { type: string; display?: string }
   output_config?: { effort?: string }
   max_tokens?: number
   fallbacks?: unknown

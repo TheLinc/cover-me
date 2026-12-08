@@ -38,9 +38,9 @@ export const SONNET_MAX_TOKENS = 16000
 
 export const SONNET_BETA_HEADER = { 'anthropic-beta': 'server-side-fallback-2026-07-01' }
 
-export async function callClaude(prompt: string | ChatMessage[], apiKey: string, signal?: AbortSignal, effort?: 'high' | 'medium' | 'low'): Promise<string> {
+export async function callClaude(prompt: string | ChatMessage[], apiKey: string, signal?: AbortSignal, effort?: 'high' | 'medium' | 'low', onThinking?: (text: string) => void): Promise<string> {
   const messages = typeof prompt === 'string' ? [{ role: 'user' as const, content: prompt }] : prompt
-  const text = await streamSonnet(messages, apiKey, undefined, undefined, signal, effort)
+  const text = await streamSonnet(messages, apiKey, undefined, onThinking, signal, effort)
   if (!text) throw new Error('Empty response from Claude')
   return text
 }

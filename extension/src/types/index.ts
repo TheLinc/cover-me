@@ -153,6 +153,7 @@ export interface CoverJob {
   error?: string
   errorCode?: 'RATE_LIMIT' | 'FAIR_USE'
   startedAt: number
+  progress?: string
 }
 
 export interface TailorJob {

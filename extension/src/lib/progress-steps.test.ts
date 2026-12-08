@@ -6,9 +6,18 @@ const states = (steps: { state: string }[]) => steps.map((s) => s.state)
 const active = (progress: string) => tailorSteps(progress, true, true).find((s) => s.state === 'active')
 
 describe('letterSteps', () => {
-  test('reading the posting, then writing', () => {
-    expect(states(letterSteps(false))).toEqual(['active', 'todo'])
-    expect(states(letterSteps(true))).toEqual(['done', 'active'])
+  test('reading the posting, then writing, then the check (#519)', () => {
+    expect(letterSteps('', false).map((s) => s.label)).toEqual(['Read the posting', 'Write the letter', 'Check it against your resume'])
+    expect(states(letterSteps('', false))).toEqual(['active', 'todo', 'todo'])
+    expect(states(letterSteps('', true))).toEqual(['done', 'active', 'todo'])
+    expect(states(letterSteps('Checking', true))).toEqual(['done', 'done', 'active'])
+  })
+
+  test('the write step shows its thinking, and the fix is the check step\'s detail (#519)', () => {
+    expect(letterSteps('Planning: Matching the night-shift ICU duties to her med-surg work.', true)[1]).toEqual({
+      label: 'Write the letter', state: 'active', detail: 'Matching the night-shift ICU duties to her med-surg work.', thought: true,
+    })
+    expect(letterSteps('Fixing', true)[2]).toEqual({ label: 'Check it against your resume', state: 'active', detail: 'Fixing what it found' })
   })
 })
 

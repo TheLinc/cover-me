@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   admin, callFunction, createUser, deleteUser, JOB, mockClaude, mockPosthog, quotaUsedToday, setQuotaUsedToday, setUsage, type TestUser, uploadResume,
 } from './helpers'
+import { MOCK_THINKING } from '../mock-anthropic'
 
 describe('generate', () => {
   let user: TestUser | undefined
@@ -39,8 +40,9 @@ describe('generate', () => {
     const res = await callFunction('generate', { token: user.token, body: { job: JOB, recent } })
     expect((await res.json()).letter).toContain('Dear Acme Team')
 
+    // The mock's fix hands back the draft, style breaks and all, so they get one more pass (#519).
     const requests = await mockClaude.requests()
-    expect(requests).toHaveLength(3)
+    expect(requests).toHaveLength(4)
     const blocks = requests.map((r) => r.messages[0].content as unknown as Array<{ text: string; cache_control?: unknown }>)
     for (const b of blocks) {
       expect(b.map((x) => !!x.cache_control)).toEqual([true, true, false])
@@ -48,6 +50,7 @@ describe('generate', () => {
     }
     expect(blocks[0][2].text).toContain(recent[0])
     expect(blocks[1][2].text).toContain('Check the cover letter below')
+    expect(blocks[3][2].text).toContain('STYLE PROBLEMS')
     expect(await quotaUsedToday(user.id)).toBe(1)
   })
 
@@ -119,11 +122,34 @@ describe('generate', () => {
     // With thinking off, letters cited posting requirements the resume lacks in
     // 26 of 32 eval cases and read more like AI (#519). Thinking counts toward
     // max_tokens, so the limit must leave room for it (#1).
-    expect(first.thinking).toEqual({ type: 'adaptive' })
+    // The write step streams its summarized thinking for the popup's progress (#519).
+    expect(first.thinking).toEqual({ type: 'adaptive', display: 'summarized' })
+    expect(first.stream).toBe(true)
     expect(first.output_config).toEqual({ effort: 'high' })
     expect(first.max_tokens).toBeGreaterThanOrEqual(8000)
     expect(first.fallbacks).toBe('default')
     expect(first.betaHeader).toBe('server-side-fallback-2026-07-01')
+  })
+
+  it("streams each step and the write step's thinking to a client that asks for progress (#519)", async () => {
+    user = await createUser()
+    await uploadResume(user)
+    const res = await callFunction('generate', { token: user.token, body: { job: JOB }, headers: { Accept: 'application/x-ndjson' } })
+    expect(res.headers.get('content-type')).toContain('application/x-ndjson')
+    const events = (await res.text()).split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l) as Record<string, string>)
+    expect(events.filter((e) => e.type === 'step').map((e) => e.step).slice(0, 2)).toEqual(['write', 'check'])
+    expect(events.filter((e) => e.type === 'thinking').map((e) => e.text).join('')).toBe(MOCK_THINKING.join(''))
+    expect(events.at(-1)).toMatchObject({ type: 'done', letter: expect.stringContaining('Dear Acme Team') })
+    expect(await quotaUsedToday(user.id)).toBe(1)
+  })
+
+  it('a failure inside the progress stream ends it with the error (#519)', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    await mockClaude.refuseNext()
+    const res = await callFunction('generate', { token: user.token, body: { job: JOB }, headers: { Accept: 'application/x-ndjson' } })
+    const events = (await res.text()).split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l) as Record<string, string>)
+    expect(events.at(-1)).toMatchObject({ type: 'error', error: expect.stringMatching(/Empty response/) })
   })
 
   // Chrome stops an extension service worker whose fetch() gets no response for
