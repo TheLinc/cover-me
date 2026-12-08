@@ -20,7 +20,7 @@ export const LETTER_PROGRESS = { write: '', check: 'Checking', fix: 'Fixing' } a
 
 export function letterSteps(progress: string, hasJob: boolean): Step[] {
   if (!hasJob) return mark(LETTER_STEPS, 0)
-  if (progress === LETTER_PROGRESS.fix) return mark(LETTER_STEPS, 2, 'Fixing what it found')
+  if (progress === LETTER_PROGRESS.fix) return mark(LETTER_STEPS, 2, 'Making corrections')
   if (progress === LETTER_PROGRESS.check) return mark(LETTER_STEPS, 2)
   if (progress.startsWith('Planning: ')) {
     return mark(LETTER_STEPS, 1).map((s, i) => (i === 1 ? { ...s, detail: progress.slice('Planning: '.length), thought: true } : s))

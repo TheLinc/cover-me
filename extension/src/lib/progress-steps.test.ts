@@ -17,7 +17,7 @@ describe('letterSteps', () => {
     expect(letterSteps('Planning: Matching the night-shift ICU duties to her med-surg work.', true)[1]).toEqual({
       label: 'Write the letter', state: 'active', detail: 'Matching the night-shift ICU duties to her med-surg work.', thought: true,
     })
-    expect(letterSteps('Fixing', true)[2]).toEqual({ label: 'Check it against your resume', state: 'active', detail: 'Fixing what it found' })
+    expect(letterSteps('Fixing', true)[2]).toEqual({ label: 'Check it against your resume', state: 'active', detail: 'Making corrections' })
   })
 })
 

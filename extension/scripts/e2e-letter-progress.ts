@@ -45,6 +45,37 @@ async function until(what: string, ok: () => Promise<boolean>, ms = 20_000) {
 
 const activeStep = (popup: Page) => popup.locator('.step[aria-current="step"]').first()
 
+// Heights of the write step's thought row, frame by frame for half a second from the moment
+// it opens (or, with closing, from the moment the write step is done), to see it ease (#519).
+const thoughtHeights = (popup: Page, closing: boolean): Promise<number[]> => popup.evaluate(`(async () => {
+  const closing = ${closing}
+  const writeStep = () => [...document.querySelectorAll('.step')].find((s) => s.textContent.includes('Write the letter'))
+  const row = await new Promise((resolve) => {
+    const look = () => {
+      const step = writeStep()
+      const el = step && step.querySelector('.step-thought')
+      if (el && (!closing || !step.hasAttribute('aria-current'))) resolve(el)
+      else requestAnimationFrame(look)
+    }
+    look()
+  })
+  const heights = []
+  const t0 = performance.now()
+  await new Promise((resolve) => {
+    const sample = () => {
+      heights.push(Math.round(row.isConnected ? row.getBoundingClientRect().height : -1))
+      if (performance.now() - t0 < 500) requestAnimationFrame(sample)
+      else resolve()
+    }
+    sample()
+  })
+  return heights
+})()`)
+const eases = (hs: number[], from: 'small' | 'big') => {
+  const [first, last] = from === 'small' ? [hs[0], hs.at(-1)!] : [hs.at(-1)!, hs[0]]
+  return !hs.includes(-1) && first < 4 && last > 15 && hs.some((h) => h > first && h < last)
+}
+
 const email = `e2e-letter-progress-${Date.now()}-${randomBytes(2).toString('hex')}@example.test`
 const password = `pw-${randomBytes(9).toString('base64url')}`
 const user = await (await fetch(`${API}/auth/v1/admin/users`, { method: 'POST', headers: admin, body: JSON.stringify({ email, password, email_confirm: true }) })).json() as { id: string }
@@ -71,9 +102,13 @@ try {
 
   await mockPost('stream-pause', { ms: HOLD_MS })
   await mockPost('delay-next', { ms: HOLD_MS, skip: 1 })
+  const opening = thoughtHeights(popup, false)
   await popup.getByRole('button', { name: 'Generate Cover Letter' }).click()
 
   await popup.getByText('The posting asks for Kafka.').waitFor({ timeout: 20_000 })
+  const opened = await opening
+  check(eases(opened, 'small'), `The thought row eases open under "Write the letter" (heights ${opened.join(', ')})`)
+  const closing = thoughtHeights(popup, true)
   check((await activeStep(popup).textContent())?.includes('Write the letter') ?? false, 'While the model thinks, "Write the letter" is the active step')
   await popup.waitForTimeout(800)
   await popup.screenshot({ path: join(out, '1-writing-thinking.png') })
@@ -82,11 +117,13 @@ try {
   await mockPost('delay-next', { ms: HOLD_MS })
   await until('the check step in the popup', async () => (await activeStep(popup).textContent())?.includes('Check it against your resume') ?? false)
   check(true, 'While the check runs, "Check it against your resume" is the active step')
+  const closed = await closing
+  check(eases(closed, 'big'), `The thought row eases shut when the write step is done (heights ${closed.join(', ')})`)
   await popup.screenshot({ path: join(out, '2-checking.png') })
 
   await until('the fix call', async () => (await modelCalls()) === 3)
-  await popup.getByText('Fixing what it found').waitFor({ timeout: 10_000 })
-  check(true, 'While the fix runs, the check step says "Fixing what it found"')
+  await popup.getByText('Making corrections').waitFor({ timeout: 10_000 })
+  check(true, 'While the fix runs, the check step says "Making corrections"')
   await popup.screenshot({ path: join(out, '3-fixing.png') })
   await popup.emulateMedia({ colorScheme: 'dark' })
   await popup.screenshot({ path: join(out, '3-fixing-dark.png') })
