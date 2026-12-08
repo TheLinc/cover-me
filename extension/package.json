@@ -23,6 +23,7 @@
     "e2e:sign-out": "tsx scripts/e2e-sign-out.ts",
     "e2e:session-ended": "tsx scripts/e2e-session-ended.ts",
     "e2e:cancel": "tsx scripts/e2e-cancel.ts",
+    "e2e:letter-progress": "tsx scripts/e2e-letter-progress.ts",
     "e2e:score-gain": "tsx scripts/e2e-score-gain.ts",
     "e2e:result-bar": "tsx scripts/e2e-result-bar.ts",
     "e2e:appone": "tsx scripts/e2e-appone.ts",

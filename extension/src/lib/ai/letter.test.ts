@@ -26,11 +26,12 @@ Sam Lee`
 
 const NO_FINDINGS = '{"unsupported": [], "missing": []}'
 
-function fakeSend(replies: Partial<Record<LetterStep, string | Error>>) {
+function fakeSend(replies: Partial<Record<LetterStep, string | Error | string[]>>) {
   const calls: Array<{ step: LetterStep; blocks: TextBlock[] }> = []
   const send = async (blocks: TextBlock[], step: LetterStep) => {
     calls.push({ step, blocks })
-    const reply = replies[step]
+    const queued = replies[step]
+    const reply = Array.isArray(queued) ? queued[calls.filter((c) => c.step === step).length - 1] : queued
     if (reply instanceof Error) throw reply
     return reply ?? ''
   }
@@ -140,6 +141,67 @@ describe('writeLetter', () => {
       await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(CLEAN)
       expect(calls.find((c) => c.step === 'fix')!.blocks[2].text).toContain('"leveraged"')
     }
+  })
+
+  test('a missing "fact" that names what the resume lacks never reaches the fix (#519)', async () => {
+    const job = { ...JOB, description: JOB.description + ' Hold a 6G certification.' }
+    const check = JSON.stringify({ unsupported: [], missing: [{ fact: 'The resume shows no 6G certification', requirement: '6G' }] })
+    const { send, calls } = fakeSend({ write: CLEAN, check })
+    await expect(writeLetter({ job, resumeText: RESUME }, send)).resolves.toBe(CLEAN)
+    expect(calls.map((c) => c.step)).toEqual(['write', 'check'])
+  })
+
+  test('keeps the draft when the fix names something from the posting the draft and resume never did (#519)', async () => {
+    const job = { ...JOB, description: JOB.description + ' Hold a 6G certification.' }
+    const check = JSON.stringify({ unsupported: [{ quote: 'almost two years', problem: 'a year and a half', rating: 'stretch' }], missing: [] })
+    const fix = CLEAN.replace('Billing work is most of my week now.', "I don't hold a 6G certification yet.")
+    const { send } = fakeSend({ write: CLEAN, check, fix })
+    await expect(writeLetter({ job, resumeText: RESUME }, send)).resolves.toBe(CLEAN)
+  })
+
+  test('sends a fix that left a style problem back for one more pass on just that (#519)', async () => {
+    const check = JSON.stringify({ unsupported: [{ quote: 'almost two years', problem: 'a year and a half', rating: 'stretch' }], missing: [] })
+    const fixed = CLEAN.replace('almost two years', 'a year and a half')
+    const leveraged = fixed.replace('I rebuilt', 'I leveraged TypeScript and rebuilt')
+    const { send, calls } = fakeSend({ write: CLEAN, check, fix: [leveraged, fixed] })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(fixed)
+    expect(calls.map((c) => c.step)).toEqual(['write', 'check', 'fix', 'fix'])
+    expect(calls[3].blocks[2].text).toContain(leveraged)
+    expect(calls[3].blocks[2].text).toContain('"leveraged"')
+    expect(calls[3].blocks[2].text).not.toContain('almost two years')
+  })
+
+  test.each([
+    ['is no better', (leveraged: string) => leveraged],
+    ['names something only the posting has', (leveraged: string) => leveraged.replace('I leveraged TypeScript and rebuilt', "I rebuilt").replace('Billing work is most of my week now.', "I don't hold a 6G certification yet.")],
+    ['fails', () => new Error('overloaded')],
+    ['cuts the letter short', () => 'Dear Hiring Manager,\n\nAt Initech I rebuilt the billing export in TypeScript.\n\nKind regards,\n\nSam Lee'],
+  ] as const)('keeps the first fix when the style pass %s (#519)', async (_, second) => {
+    const job = { ...JOB, description: JOB.description + ' Hold a 6G certification.' }
+    const check = JSON.stringify({ unsupported: [{ quote: 'almost two years', problem: 'a year and a half', rating: 'stretch' }], missing: [] })
+    const leveraged = CLEAN.replace('almost two years', 'a year and a half').replace('I rebuilt', 'I leveraged TypeScript and rebuilt')
+    const reply = second(leveraged)
+    const calls: LetterStep[] = []
+    const send = async (_blocks: TextBlock[], step: LetterStep) => {
+      calls.push(step)
+      if (step === 'write') return CLEAN
+      if (step === 'check') return check
+      if (calls.filter((s) => s === 'fix').length === 1) return leveraged
+      if (reply instanceof Error) throw reply
+      return reply
+    }
+    await expect(writeLetter({ job, resumeText: RESUME }, send)).resolves.toBe(leveraged)
+    expect(calls).toEqual(['write', 'check', 'fix', 'fix'])
+  })
+
+  test('keeps a too-long first fix over a style pass that makes it too short (#519)', async () => {
+    const check = JSON.stringify({ unsupported: [{ quote: 'almost two years', problem: 'a year and a half', rating: 'stretch' }], missing: [] })
+    const padding = Array.from({ length: 30 }, (_, i) => `on night ${String.fromCharCode(97 + (i % 26))} the export ran and the team read it in the morning.`).join(' ')
+    const long = CLEAN.replace('almost two years', 'a year and a half').replace('I rebuilt', 'I leveraged TypeScript and rebuilt').replace('Kind regards,', `${padding}\n\nKind regards,`)
+    const short = 'Dear Hiring Manager,\n\nAt Initech I rebuilt the billing export in TypeScript.\n\nKind regards,\n\nSam Lee'
+    const { send, calls } = fakeSend({ write: CLEAN, check, fix: [long, short] })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(long)
+    expect(calls.map((c) => c.step)).toEqual(['write', 'check', 'fix', 'fix'])
   })
 
   test('keeps the draft when a lint-only fix comes back with more lint problems', async () => {

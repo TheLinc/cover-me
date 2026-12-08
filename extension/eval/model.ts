@@ -2,6 +2,8 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, parse } from 'node:path'
+import { SONNET_BETA_HEADER, SONNET_FIELDS, SONNET_MAX_TOKENS } from '../src/lib/ai/claude'
+import type { TextBlock } from '../src/lib/ai/letter'
 
 export type Msg = { role: 'user' | 'assistant'; content: string }
 
@@ -9,16 +11,18 @@ export interface CallOptions {
   model: string
   maxTokens: number
   think?: boolean
+  effort?: 'high' | 'medium' | 'low'
   label?: string
+  outputId?: string
 }
 
 export const usage = {
   calls: 0, inputTokens: 0, outputTokens: 0, costUsd: 0,
-  log: [] as Array<{ label?: string; model: string; input: number; output: number }>,
+  log: [] as Array<{ label?: string; outputId?: string; model: string; input: number; output: number }>,
 }
 
-function record(model: string, input: number, output: number, cost: number, label?: string) {
-  usage.log.push({ label, model, input, output })
+function record(model: string, input: number, output: number, cost: number, label?: string, outputId?: string) {
+  usage.log.push({ label, outputId, model, input, output })
   usage.calls++
   usage.inputTokens += input
   usage.outputTokens += output
@@ -59,7 +63,7 @@ function runClaude(prompt: string, opts: CallOptions): Promise<string> {
   delete env.ANTHROPIC_API_KEY
   if (CLEAN_CONFIG) env.CLAUDE_CONFIG_DIR = CLEAN_CONFIG
   // Matches SONNET_FIELDS and HAIKU_PARSE_FIELDS in src/lib/ai/claude.ts (#203, #298).
-  if (opts.model === 'claude-sonnet-5-5' && !opts.think) args.push('--effort', 'high')
+  if (opts.model === 'claude-sonnet-5-5' && !opts.think) args.push('--effort', opts.effort ?? 'high')
   else if (opts.model === 'claude-haiku-5-5' && !opts.think) args.push('--effort', 'low')
   else if (!opts.think) env.MAX_THINKING_TOKENS = '0'
 
@@ -82,7 +86,7 @@ function runClaude(prompt: string, opts: CallOptions): Promise<string> {
       if (data.is_error) return reject(new Error(`claude -p error: ${String(data.result).slice(0, 500)}`))
       const u = data.usage ?? {}
       const input = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0)
-      record(opts.model, input, u.output_tokens ?? 0, data.total_cost_usd ?? 0, opts.label)
+      record(opts.model, input, u.output_tokens ?? 0, data.total_cost_usd ?? 0, opts.label, opts.outputId)
       resolve(data.result ?? '')
     })
     child.stdin.end(prompt)
@@ -120,4 +124,19 @@ export async function pool<T, R>(items: T[], limit: number, fn: (item: T, i: num
   }
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
   return results
+}
+
+// claude -p always thinks on the letter prompts, so prod's no-thinking steps need the API
+// itself; this bills the key and makes no retries (#519).
+export async function callApi(blocks: TextBlock[], effort: 'high' | 'medium' | 'low', apiKey: string, label?: string, outputId?: string): Promise<string> {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', ...SONNET_BETA_HEADER },
+    body: JSON.stringify({ ...SONNET_FIELDS, output_config: { effort }, max_tokens: SONNET_MAX_TOKENS, messages: [{ role: 'user', content: blocks }] }),
+  })
+  const data = await res.json() as { content?: Array<{ type: string; text?: string }>; usage?: Record<string, number> }
+  if (!res.ok) throw new Error(`API ${res.status}: ${JSON.stringify(data).slice(0, 300)}`)
+  const u = data.usage ?? {}
+  record(SONNET_FIELDS.model, (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), u.output_tokens ?? 0, 0, label, outputId)
+  return (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('')
 }

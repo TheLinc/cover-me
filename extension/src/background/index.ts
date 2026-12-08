@@ -516,6 +516,12 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
   const signal = startRun(id)
   const startedAt = Date.now()
   await setCoverJob({ id, status: 'loading', job, startedAt })
+  let lastProgress = ''
+  const onProgress = (progress: string): void => {
+    if (progress === lastProgress || signal.aborted) return
+    lastProgress = progress
+    void setCoverJob({ id, status: 'loading', job, startedAt, progress })
+  }
   try {
     const settings = await getSettings()
 
@@ -541,7 +547,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
         return failCover(id, job, startedAt, 'Sign in to your Cover Me account in Settings.')
       }
       const source = await currentSource()
-      const [{ letter, ...gaps }, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal), checkedTier(session)])
+      const [{ letter, ...gaps }, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal, onProgress), checkedTier(session)])
       signal.throwIfAborted()
       const pro = tier === 'hosted_pro'
       const entry: CoverLetter = {
@@ -571,7 +577,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
     }
 
     const apiKey = await decryptApiKey(settings.apiKey)
-    const letter = await generateCoverLetter(job, resume.text, settings.provider, apiKey, merged, recent, signal)
+    const letter = await generateCoverLetter(job, resume.text, settings.provider, apiKey, merged, recent, signal, onProgress)
     signal.throwIfAborted()
     const entry: CoverLetter = {
       id: crypto.randomUUID(),
