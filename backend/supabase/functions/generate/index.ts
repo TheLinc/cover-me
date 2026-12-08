@@ -123,9 +123,7 @@ Deno.serve(async (req) => {
 // Sonnet for cover letters: the letter is the product's flagship "must sound
 // human" artifact. Tailoring is on Sonnet too (https://github.com/TheLinc/cover-me/commit/46f809a).
 // Logs the cache counts so a deploy can confirm the check and fix steps read
-// the write step's cached resume and posting (#453), and each step's time (#519).
-// With onThinking, the call streams and passes on the summarized thinking, so the popup
-// shows the write step's progress; the thinking and its cost are the same (#519).
+// the write step's cached resume and posting (#453).
 async function callClaude(blocks: TextBlock[], step: LetterStep, signal?: AbortSignal, onThinking?: (text: string) => void): Promise<string> {
   const started = Date.now()
   const res = await fetch(ANTHROPIC_MESSAGES_URL, {

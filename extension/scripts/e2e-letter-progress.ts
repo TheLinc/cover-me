@@ -45,8 +45,6 @@ async function until(what: string, ok: () => Promise<boolean>, ms = 20_000) {
 
 const activeStep = (popup: Page) => popup.locator('.step[aria-current="step"]').first()
 
-// Heights of the write step's thought row, frame by frame for half a second from the moment
-// it opens (or, with closing, from the moment the write step is done), to see it ease (#519).
 const thoughtHeights = (popup: Page, closing: boolean): Promise<number[]> => popup.evaluate(`(async () => {
   const closing = ${closing}
   const writeStep = () => [...document.querySelectorAll('.step')].find((s) => s.textContent.includes('Write the letter'))
@@ -72,7 +70,8 @@ const thoughtHeights = (popup: Page, closing: boolean): Promise<number[]> => pop
   return heights
 })()`)
 const eases = (hs: number[], from: 'small' | 'big') => {
-  const [first, last] = from === 'small' ? [hs[0], hs.at(-1)!] : [hs.at(-1)!, hs[0]]
+  const end = hs[hs.length - 1]
+  const [first, last] = from === 'small' ? [hs[0], end] : [end, hs[0]]
   return !hs.includes(-1) && first < 4 && last > 15 && hs.some((h) => h > first && h < last)
 }
 

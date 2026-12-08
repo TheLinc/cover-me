@@ -13,9 +13,8 @@ function mark(labels: string[], active: number, detail?: string): Step[] {
 
 const LETTER_STEPS = ['Read the posting', 'Write the letter', 'Check it against your resume']
 
-// The progress each letter step reports when it starts; the write step's thinking
-// replaces its '' with "Planning: …" lines. The fix runs only after a check that found
-// something, so it is the check's detail rather than a step that may never come (#519).
+// The fix runs only after a check that found something, so it is the check's detail
+// rather than a step that may never come (#519).
 export const LETTER_PROGRESS = { write: '', check: 'Checking', fix: 'Fixing' } as const
 
 export function letterSteps(progress: string, hasJob: boolean): Step[] {

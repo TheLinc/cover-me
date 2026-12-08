@@ -519,6 +519,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     if (!await startScreen(() => {
       setScrapeFailure(null)
       setState('loading')
+      setLetterProgress('')
       setLoadingJob(posting ?? null)
       setReading(true)
       setError('')
@@ -563,6 +564,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     if (!await startScreen(() => {
       setScrapeFailure(null)
       setState('loading')
+      setLetterProgress('')
       setLoadingJob(jobData)
       setError('')
       setErrorCode(undefined)
@@ -643,6 +645,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     if (!job) return
     if (!await startScreen(() => {
       setState('loading')
+      setLetterProgress('')
       setLoadingJob(job)
       setError('')
       setErrorCode(undefined)

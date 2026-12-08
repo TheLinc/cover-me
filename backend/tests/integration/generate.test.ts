@@ -122,7 +122,6 @@ describe('generate', () => {
     // With thinking off, letters cited posting requirements the resume lacks in
     // 26 of 32 eval cases and read more like AI (#519). Thinking counts toward
     // max_tokens, so the limit must leave room for it (#1).
-    // The write step streams its summarized thinking for the popup's progress (#519).
     expect(first.thinking).toEqual({ type: 'adaptive', display: 'summarized' })
     expect(first.stream).toBe(true)
     expect(first.output_config).toEqual({ effort: 'high' })

@@ -11,9 +11,6 @@ import { corsHeaders } from './cors.ts'
 // should stop the run's model calls within a second or two (#482).
 export const HEARTBEAT_MS = 1000
 
-// With ndjson, the heartbeat is a blank line, each emit() is a line of its own, and the
-// result ends the stream as {type:'done',…} or {type:'error',error}, so a client that asked
-// for it can show progress; without it emit() does nothing (#519).
 export function heartbeatJson(
   name: string,
   failure: string,

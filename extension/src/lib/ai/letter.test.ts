@@ -171,6 +171,28 @@ describe('writeLetter', () => {
     expect(calls[3].blocks[2].text).not.toContain('almost two years')
   })
 
+  test.each([
+    ['is no better', (leveraged: string) => leveraged],
+    ['names something only the posting has', (leveraged: string) => leveraged.replace('I leveraged TypeScript and rebuilt', "I rebuilt").replace('Billing work is most of my week now.', "I don't hold a 6G certification yet.")],
+    ['fails', () => new Error('overloaded')],
+  ] as const)('keeps the first fix when the style pass %s (#519)', async (_, second) => {
+    const job = { ...JOB, description: JOB.description + ' Hold a 6G certification.' }
+    const check = JSON.stringify({ unsupported: [{ quote: 'almost two years', problem: 'a year and a half', rating: 'stretch' }], missing: [] })
+    const leveraged = CLEAN.replace('almost two years', 'a year and a half').replace('I rebuilt', 'I leveraged TypeScript and rebuilt')
+    const reply = second(leveraged)
+    const calls: LetterStep[] = []
+    const send = async (_blocks: TextBlock[], step: LetterStep) => {
+      calls.push(step)
+      if (step === 'write') return CLEAN
+      if (step === 'check') return check
+      if (calls.filter((s) => s === 'fix').length === 1) return leveraged
+      if (reply instanceof Error) throw reply
+      return reply
+    }
+    await expect(writeLetter({ job, resumeText: RESUME }, send)).resolves.toBe(leveraged)
+    expect(calls).toEqual(['write', 'check', 'fix', 'fix'])
+  })
+
   test('keeps the draft when a lint-only fix comes back with more lint problems', async () => {
     const leveraged = CLEAN.replace('I rebuilt', 'I leveraged TypeScript and rebuilt')
     const worse = `Note: I removed the word you flagged.\n\n${leveraged.replace('Billing work', 'Moreover, billing work')}`

@@ -501,8 +501,6 @@ export async function generateViaBackend(job: JobData, accessToken: string, supp
   return { letter, thinResume: data.thinResume as boolean | undefined, gaps: data.gaps as string[] | undefined }
 }
 
-// Steps and thinking only move the progress label; the last line, {type:'done',letter,…}
-// or {type:'error',error}, comes back as the plain JSON body would (#519).
 async function readLetterStream(body: ReadableStream<Uint8Array>, onProgress?: (progress: string) => void): Promise<Record<string, unknown>> {
   const reader = body.getReader()
   const decoder = new TextDecoder()

@@ -90,7 +90,7 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   if (!style(after).length) return fixed
 
   // A fix that doesn't think can leave or add a style break, so one more pass gets just those (#519).
-  const polished = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(input, fixed, { unsupported: [], missing: [] }, style(after)) }], 'fix').catch(() => ''))
+  const polished = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(input, fixed, { unsupported: [], missing: [] }, style(after)) }], 'fix').catch((e) => { console.warn('Letter style pass failed:', e instanceof Error ? e.message : String(e)); return '' }))
   if (!polished) return fixed
   const last = lintOf(polished)
   const kept = [...broken(last)].every((k) => broken(after).has(k)) && !claimsNew(polished)

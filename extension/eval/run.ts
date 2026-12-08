@@ -12,7 +12,7 @@
 //   --update-baseline               write this run's scores and generation times to that baseline
 //   --update-timing                 write only this run's generation times to that baseline
 //   --model / --parse-model / --judge-model <id>
-//   --effort <step>=<level>,...     letter steps at these efforts instead of STEP_EFFORT's (write=high,check=high)
+//   --effort <step>=<level>,...     letter steps at these efforts instead of STEP_EFFORT's, e.g. write=low,check=high
 //   --letter-api                    letter steps through the API with LETTER_API_KEY, as prod sends them (bills the key)
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
