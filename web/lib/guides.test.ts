@@ -208,6 +208,67 @@ describe('the Workday application status guide', () => {
   }, 20_000)
 })
 
+describe('the Greenhouse application status guide', () => {
+  const slug = 'greenhouse-application-status'
+  const render = async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page } = await import(`../app/guides/${slug}/page.tsx`)
+    return renderToStaticMarkup(h(Page))
+  }
+
+  it('has one H1 naming "Greenhouse application status" and a full page title under 60 characters', async () => {
+    const html = await render()
+    const h1s = [...html.matchAll(/<h1[^>]*>(.*?)<\/h1>/g)].map((m) => m[1])
+    expect(h1s).toHaveLength(1)
+    expect(h1s[0]).toMatch(/Greenhouse application status/i)
+    const { metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { metadata: Metadata }
+    expect(`${metadata.title} | Cover Me`.length).toBeLessThan(60)
+  }, 20_000)
+
+  it('puts the 4-day Inactive rule in the lede and the TL;DR, with a description Google shows whole', async () => {
+    const html = await render()
+    const lede = html.match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1]
+    const tldr = html.split('id="tldr"')[1].split('</ul>')[0]
+    for (const text of [lede, tldr]) expect(text).toMatch(/Inactive 4 days after the rejection/)
+    const { metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { metadata: Metadata }
+    expect((metadata.description as string).length).toBeLessThanOrEqual(155)
+  }, 20_000)
+
+  it('cites a Greenhouse help page on every status row and on the stage table', async () => {
+    const html = await render()
+    const source = /<a href="https:\/\/support\.greenhouse\.io\/hc\/en-us\/articles\/\d+-[^"]+"/
+    const [statusTable, stageTable] = [...html.matchAll(/<figure.*?<\/figure>/g)].map((m) => m[0])
+    const rows = statusTable.split('<tbody>')[1].split('</tr>').filter((r) => r.includes('<td'))
+    expect(rows.map((r) => r.match(/<td[^>]*>(.*?)<\/td>/)?.[1])).toEqual(['Active', 'Inactive', 'Not sharing updates'])
+    for (const row of rows) expect(row).toMatch(source)
+    expect(stageTable).toContain('In review')
+    expect(stageTable.split('<figcaption')[1]).toMatch(source)
+  }, 20_000)
+
+  it('links to /for/greenhouse, and /for/greenhouse and the Workday status guide link back', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    expect(await render()).toContain('href="/for/greenhouse"')
+    const { default: BoardPage } = await import('../app/for/[board]/page')
+    const board = renderToStaticMarkup(await BoardPage({ params: Promise.resolve({ board: 'greenhouse' }) }))
+    expect(board).toContain(`href="/guides/${slug}"`)
+    const { default: Workday } = await import('../app/guides/workday-application-status/page')
+    expect(renderToStaticMarkup(h(Workday))).toContain(`href="/guides/${slug}"`)
+  }, 20_000)
+
+  it('answers the status questions people search for in its FAQ markup', async () => {
+    const html = await render()
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]))
+    const faq = blocks.find((b) => b['@type'] === 'FAQPage')
+    expect(faq.mainEntity.map((q: { name: string }) => q.name)).toEqual([
+      'What does "Inactive" mean on a Greenhouse application?',
+      'Does Greenhouse tell you when you are rejected?',
+      'What does "Active" mean on Greenhouse?',
+      'What does "In review" mean on Greenhouse?',
+      'What does "Not sharing updates" mean on MyGreenhouse?',
+    ])
+  }, 20_000)
+})
+
 describe('the AI cover letter generators guide', () => {
   const slug = 'best-ai-cover-letter-generators'
   const render = async () => {
@@ -465,5 +526,30 @@ describe('the master resume guide', () => {
   ])('is linked from %s', async (_, element) => {
     const { renderToStaticMarkup } = await import('react-dom/server')
     expect(renderToStaticMarkup(await element())).toContain(`href="/guides/${slug}"`)
+  }, 20_000)
+})
+
+describe("the guides that price Jobright's Turbo plan", () => {
+  const render = async (slug: string) => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page, metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { default: () => null; metadata: Metadata }
+    const guide = GUIDES.find((g) => g.slug === slug)!
+    return [renderToStaticMarkup(h(Page)), metadata.description, guide.description, guide.imageAlt].join('\n')
+  }
+
+  it.each(['jobright-review', 'best-chrome-extensions-for-job-applications'])(
+    '%s gives the regular Turbo prices from December 7, 2026, with no timed offer or sale',
+    async (slug) => {
+      const text = await render(slug)
+      expect(text).not.toMatch(/timed offer|Black Friday/i)
+      expect(text).toContain('$17.99 a week')
+      expect(text).toContain('$49.99 a month')
+      expect(text).toContain('December 7, 2026')
+    },
+    20_000,
+  )
+
+  it('gives the 3-month price in the Jobright review', async () => {
+    expect(await render('jobright-review')).toContain('$149.97 every 3 months')
   }, 20_000)
 })

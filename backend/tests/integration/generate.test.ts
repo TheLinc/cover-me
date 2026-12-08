@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  admin, callFunction, createUser, deleteUser, JOB, mockClaude, quotaUsedToday, setQuotaUsedToday, setUsage, type TestUser, uploadResume,
+  admin, callFunction, createUser, deleteUser, JOB, mockClaude, mockPosthog, quotaUsedToday, setQuotaUsedToday, setUsage, type TestUser, uploadResume,
 } from './helpers'
+import { MOCK_THINKING } from '../mock-anthropic'
 
 describe('generate', () => {
   let user: TestUser | undefined
@@ -39,8 +40,9 @@ describe('generate', () => {
     const res = await callFunction('generate', { token: user.token, body: { job: JOB, recent } })
     expect((await res.json()).letter).toContain('Dear Acme Team')
 
+    // The mock's fix hands back the draft, style breaks and all, so they get one more pass (#519).
     const requests = await mockClaude.requests()
-    expect(requests).toHaveLength(3)
+    expect(requests).toHaveLength(4)
     const blocks = requests.map((r) => r.messages[0].content as unknown as Array<{ text: string; cache_control?: unknown }>)
     for (const b of blocks) {
       expect(b.map((x) => !!x.cache_control)).toEqual([true, true, false])
@@ -48,7 +50,17 @@ describe('generate', () => {
     }
     expect(blocks[0][2].text).toContain(recent[0])
     expect(blocks[1][2].text).toContain('Check the cover letter below')
+    expect(blocks[3][2].text).toContain('STYLE PROBLEMS')
     expect(await quotaUsedToday(user.id)).toBe(1)
+  })
+
+  it('returns what the posting names that the resume and note leave out', async () => {
+    user = await createUser()
+    await uploadResume(user)
+
+    const job = { ...JOB, description: `${JOB.description} You will run our deploys on AWS and our queues on Kafka.` }
+    const res = await callFunction('generate', { token: user.token, body: { job, supplemental: 'I ran Kafka at Initech.' } })
+    expect(await res.json()).toMatchObject({ thinResume: true, gaps: ['AWS'] })
   })
 
   // Every account's generation is tracked on the board; the letter itself
@@ -89,7 +101,7 @@ describe('generate', () => {
   it('the full list leaves out applications with no documents; the board keeps them', async () => {
     user = await createUser()
     await uploadResume(user)
-    await callFunction('generate', { token: user.token, body: { job: JOB } })
+    await (await callFunction('generate', { token: user.token, body: { job: JOB } })).json()
     await admin.from('users').update({ tier: 'hosted_pro' }).eq('id', user.id)
 
     const full = await (await callFunction('applications', { token: user.token })).json()
@@ -101,18 +113,42 @@ describe('generate', () => {
   it('asks Sonnet 5.5 for the letter with adaptive thinking at high effort and server-side fallback', async () => {
     user = await createUser()
     await uploadResume(user)
-    await callFunction('generate', { token: user.token, body: { job: JOB } })
+    await (await callFunction('generate', { token: user.token, body: { job: JOB } })).json()
 
-    const [first] = await mockClaude.requests()
+    const [first, ...rest] = await mockClaude.requests()
     expect(first.model).toBe('claude-sonnet-5-5')
+    expect(rest.length).toBeGreaterThan(0)
+    expect(rest.map((r) => r.output_config)).toEqual(rest.map(() => ({ effort: 'medium' })))
     // With thinking off, letters cited posting requirements the resume lacks in
-    // 26 of 32 eval cases; at high effort, 0 of 32. Thinking counts toward
+    // 26 of 32 eval cases and read more like AI (#519). Thinking counts toward
     // max_tokens, so the limit must leave room for it (#1).
-    expect(first.thinking).toEqual({ type: 'adaptive' })
+    expect(first.thinking).toEqual({ type: 'adaptive', display: 'summarized' })
+    expect(first.stream).toBe(true)
     expect(first.output_config).toEqual({ effort: 'high' })
     expect(first.max_tokens).toBeGreaterThanOrEqual(8000)
     expect(first.fallbacks).toBe('default')
     expect(first.betaHeader).toBe('server-side-fallback-2026-07-01')
+  })
+
+  it("streams each step and the write step's thinking to a client that asks for progress (#519)", async () => {
+    user = await createUser()
+    await uploadResume(user)
+    const res = await callFunction('generate', { token: user.token, body: { job: JOB }, headers: { Accept: 'application/x-ndjson' } })
+    expect(res.headers.get('content-type')).toContain('application/x-ndjson')
+    const events = (await res.text()).split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l) as Record<string, string>)
+    expect(events.filter((e) => e.type === 'step').map((e) => e.step).slice(0, 2)).toEqual(['write', 'check'])
+    expect(events.filter((e) => e.type === 'thinking').map((e) => e.text).join('')).toBe(MOCK_THINKING.join(''))
+    expect(events.at(-1)).toMatchObject({ type: 'done', letter: expect.stringContaining('Dear Acme Team') })
+    expect(await quotaUsedToday(user.id)).toBe(1)
+  })
+
+  it('a failure inside the progress stream ends it with the error (#519)', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    await mockClaude.refuseNext()
+    const res = await callFunction('generate', { token: user.token, body: { job: JOB }, headers: { Accept: 'application/x-ndjson' } })
+    const events = (await res.text()).split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l) as Record<string, string>)
+    expect(events.at(-1)).toMatchObject({ type: 'error', error: expect.stringMatching(/Empty response/) })
   })
 
   // Chrome stops an extension service worker whose fetch() gets no response for
@@ -321,5 +357,31 @@ describe('generate', () => {
     const res = await callFunction('generate', { token: user.token, body: { job: { title: 'Engineer' } } })
     expect(res.status).toBe(400)
     expect(await quotaUsedToday(user.id)).toBe(5)
+  })
+
+  it('counts each letter in PostHog with whether context was added, never the context', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    const res = await callFunction('generate', { token: user.token, body: { job: JOB, supplemental: 'Referred by Jane Chen' } })
+    expect(res.status).toBe(200)
+    await res.json()
+
+    expect(await mockPosthog.eventsFor('letter_generated', user.id)).toEqual([{
+      api_key: 'phc_mock',
+      event: 'letter_generated',
+      distinct_id: user.id,
+      properties: { tier: 'hosted_free', hasContext: true, $process_person_profile: false, $geoip_disable: true },
+    }])
+  })
+
+  it('an account that opted out of usage counts sends no letter count', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    await admin.from('users').update({ usage_counts_opted_out_at: new Date().toISOString() }).eq('id', user.id)
+
+    const res = await callFunction('generate', { token: user.token, body: { job: JOB } })
+    expect(res.status).toBe(200)
+    await res.json()
+    expect(await mockPosthog.eventsFor('letter_generated', user.id)).toEqual([])
   })
 })

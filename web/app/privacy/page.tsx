@@ -298,7 +298,7 @@ export default function PrivacyPage() {
                 in every mode including BYOK, once you agree. The extension asks you until
                 you choose, and reads postings on your device only until you agree. You can turn this on or off at
                 any time in the extension&apos;s Settings. The
-                server reads the job title, company name, job description and the employer&apos;s own profile where the page shows one (LinkedIn&apos;s &quot;About the company&quot; section, the sidebar on Workday postings) from it and sends those
+                server reads the job title, company name, job description and, on LinkedIn, AppOne and Workday, the employer&apos;s own description of itself (LinkedIn&apos;s &quot;About the company&quot;, AppOne&apos;s &quot;About us&quot;, the sidebar on Workday postings) from it and sends those
                 back; the page itself is discarded as soon as it is read and is never logged or
                 stored. The copy covers the page and any frames in it from the same site or from the six
                 job-board services listed below. Scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name from the page&apos;s data), form
@@ -360,7 +360,9 @@ export default function PrivacyPage() {
                 profile of you from it. Writing an answer to an application question sends one count
                 (answer_generated) with whether the box had a character limit, whether the job came from
                 the page or from your saved jobs, and whether it was a change you asked for, and reaching the answer allowance sends one
-                (answer_limit_hit) with which limit you reached. Apart from your account ID and the time, a count holds only yes-or-no answers and choices from a fixed list. It
+                (answer_limit_hit) with which limit you reached. Writing a cover letter sends one (letter_generated) with
+                whether you added notes of your own, and copying, downloading or editing a cover letter or tailored
+                resume in the extension sends one (output_used) with which of the two it was and what you did: copy, PDF, Word or edit. Apart from your account ID and the time, a count holds only yes-or-no answers and choices from a fixed list. It
                 never includes your resume, letters, the context you add, job or company details, file names
                 or posting addresses. There are no usage counts in BYOK mode. To stop them for your account,
                 email{' '}
@@ -449,7 +451,7 @@ export default function PrivacyPage() {
             <H3>Information we do NOT collect</H3>
             <Ul>
               <Li>We do not track your browsing history. We receive a page&apos;s address only when you activate the extension on it.</Li>
-              <Li>The extension contains no analytics or telemetry code. It only gives Chrome the uninstall survey&apos;s address, which records the removal if you were signed in (see above). The Rate Cover Me and Send feedback links in its rating card and in Settings carry campaign tags (<code className="text-brand-light font-mono text-[13px]">utm_</code> parameters) naming the button, so when you click one, the Chrome Web Store&apos;s dashboard or our website visit count (see Website visits above) can tell where the visit came from. The extension itself sends no count. In BYOK mode the only things it sends to Cover Me are the job page you activate it on, once you have agreed, so we can read the posting, and what Request this site or Report bug sends if you press one. Your resume and API key never reach us.</Li>
+              <Li>The extension contains no analytics tools or third-party tracking code. On a Cover Me account, it tells our server when you copy, download or edit a cover letter or tailored resume, which becomes a usage count (see Usage counts above) and never includes what the letter or resume says. It also gives Chrome the uninstall survey&apos;s address, which records the removal if you were signed in (see above). The Rate Cover Me and Send feedback links in its rating card and in Settings carry campaign tags (<code className="text-brand-light font-mono text-[13px]">utm_</code> parameters) naming the button, so when you click one, the Chrome Web Store&apos;s dashboard or our website visit count (see Website visits above) can tell where the visit came from. Clicking one of those links sends no count. In BYOK mode the only things it sends to Cover Me are the job page you activate it on, once you have agreed, so we can read the posting, and what Request this site or Report bug sends if you press one. Your resume and API key never reach us.</Li>
               <Li>In hosted mode our servers count how many letters and resumes you generate, to enforce the generation limits, count which features you use unless you opt out (see Usage counts above), and log errors, which also go to Sentry (see Third-Party Services). Logs, error reports and counts never contain your resume, letters, or job descriptions.</Li>
               <Li>We do not use cookies for tracking or advertising.</Li>
               <Li>We do not collect any data from tabs other than the active job posting tab, and only when you explicitly activate the extension.</Li>
@@ -529,7 +531,7 @@ export default function PrivacyPage() {
               <strong className="text-foreground">Exactly how it is used:</strong> When you click
               Generate or Tailor Resume, the service worker injects the job-posting reader from the
               extension&apos;s own package into the page you are viewing and reads the job title,
-              company name, and description, and the employer&apos;s own profile where the page shows one (LinkedIn&apos;s &quot;About the company&quot; section, the sidebar on Workday postings). From version 1.3.0, once you agree, it also sends the page&apos;s address
+              company name, and description, and on LinkedIn, AppOne and Workday the employer&apos;s own description of itself (LinkedIn&apos;s &quot;About the company&quot;, AppOne&apos;s &quot;About us&quot;, the sidebar on Workday postings). From version 1.3.0, once you agree, it also sends the page&apos;s address
               and a stripped copy of the page to our server to read the posting (see Job posting data
               above). When you choose Cover Me&apos;s &quot;write an answer&quot; from the right-click menu, it also reads
               the question and character limit of the box you right-clicked, and types the answer into that
@@ -554,7 +556,7 @@ export default function PrivacyPage() {
               <code className="text-brand-light font-mono text-[12px]">content.js</code>) into the
               active tab. If that fails, it injects a smaller self-contained scraper function from
               the same bundle. No code is fetched from any remote source. Both read only DOM text,
-              JSON-LD structured data and, on Rippling, the employer&apos;s name from the page&apos;s data to extract job title, company name, and description, and the employer&apos;s own profile where the page shows one (LinkedIn&apos;s &quot;About the company&quot; section, the sidebar on Workday postings). From
+              JSON-LD structured data and, on Rippling, the employer&apos;s name from the page&apos;s data to extract job title, company name, and description, and on LinkedIn, AppOne and Workday the employer&apos;s own description of itself (LinkedIn&apos;s &quot;About the company&quot;, AppOne&apos;s &quot;About us&quot;, the sidebar on Workday postings). From
               version 1.3.0, once you agree, the reader also returns the page&apos;s address and a copy of the page with
               scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name), form fields, images and link query
               strings removed, which our server reads with

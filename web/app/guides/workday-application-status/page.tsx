@@ -282,6 +282,9 @@ export default function Page() {
               <p>
                 Upload the resume as a text PDF or a Word file. In my test of <Link href="/guides/ats-friendly-resume-format">six resume formats in four ATSs</Link>, Workday read nothing from an image-only PDF. From our <Link href="/guides/ats-resume-template">free ATS resume template</Link>, a Word file, Workday filled in every job title, company and date.
               </p>
+              <p>
+                Applied through Greenhouse too? It shows different statuses. See <Link href="/guides/greenhouse-application-status">what your Greenhouse application status means</Link>.
+              </p>
             </>
           ),
         },

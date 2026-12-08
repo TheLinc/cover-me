@@ -274,5 +274,19 @@
       "relevance": 3,
       "readability": 3
     }
+  },
+  "timing": {
+    "letters": {
+      "p50Seconds": 57.8,
+      "p90Seconds": 69.7,
+      "p50Output": 7602,
+      "samples": 13
+    },
+    "tailor": {
+      "p50Seconds": 30.4,
+      "p90Seconds": 38.1,
+      "p50Output": 3884,
+      "samples": 14
+    }
   }
 }

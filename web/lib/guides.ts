@@ -142,9 +142,10 @@ export const GUIDES: Guide[] = [
     title: 'Jobright review: is it legit, and is Turbo worth paying for?',
     description: "Jobright is a real Santa Clara company with a free job board and a paid Turbo plan. What Turbo costs, what users report on Trustpilot and Reddit, and how it compares with Simplify.",
     date: '2026-11-21',
+    updated: '2026-12-07',
     image: '/guides/jobright-review.png',
     imageAlt:
-      "Jobright at a glance, checked November 21, 2026. Free: job matches and tracking, with 2 AI resumes a day. Turbo: $29.99 a month on a timed offer, $49.99 crossed out, shown only after sign-in. Trustpilot: 4.8 from 3,811 reviews, with recent ones invited by Jobright. Run by Jobright Inc. in Santa Clara, founded in 2023, $7.7 million raised.",
+      "Jobright at a glance. Free: job matches and tracking, with 2 AI resumes a day. Turbo: $49.99 a month or $17.99 a week, shown only after sign-in, checked December 7, 2026. Trustpilot: 4.8 from 3,811 reviews on November 21, 2026, with recent ones invited by Jobright. Run by Jobright Inc. in Santa Clara, founded in 2023, $7.7 million raised.",
   },
   {
     slug: 'how-to-answer-job-application-questions',
@@ -228,6 +229,15 @@ export const GUIDES: Guide[] = [
     image: '/guides/master-resume.png',
     imageAlt:
       "A made-up master resume role, Marketing Lead at Brightline, has 14 bullets. Tailored to a sample Marketing Manager posting at Northwind with Cut what doesn't fit this job on, it keeps 6: campaign strategy with 38% more qualified leads, the $1.2M budget, 64% more organic traffic, lead scoring, A/B tests and the team of 3. The other 8, including the webinars, trade shows, conference, case studies and website copy, are cut.",
+  },
+  {
+    slug: 'greenhouse-application-status',
+    title: 'What your Greenhouse application status means',
+    description: "What Active, Inactive and Not sharing updates mean on a Greenhouse application, what stages like In review mean, and why Inactive can arrive with no email. From Greenhouse's own help pages.",
+    date: '2026-12-07',
+    image: '/guides/greenhouse-application-status.png',
+    imageAlt:
+      "Greenhouse application statuses and what they mean in MyGreenhouse. Active: MyGreenhouse doesn't show your application as closed, and every application starts there. Inactive: the company closed it, usually because they're no longer considering you, and Greenhouse doesn't notify you of the change. Not sharing updates: the company doesn't share statuses, so it won't change. From Greenhouse's help pages, November 2026.",
   },
 ]
 

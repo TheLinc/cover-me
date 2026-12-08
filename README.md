@@ -94,6 +94,8 @@ If the extension can't detect the job description automatically, use **"Paste a 
 | Workday | Dedicated scraper |
 | BambooHR | Dedicated scraper |
 | Terminal | Dedicated scraper |
+| Rippling (ats.rippling.com) | Dedicated scraper |
+| AppOne (apply.appone.com) | Dedicated scraper |
 | Greenhouse | Generic scraper (JSON-LD + ATS selectors) |
 | Ashby | Generic scraper |
 | Workable | Generic scraper |
@@ -113,7 +115,7 @@ The generic scraper tries these strategies in order: JSON-LD structured data, sc
 - API calls go directly from the extension to Anthropic or OpenAI using **your key**. Cover Me's servers never see your resume, letters, or key.
 - From 1.3.0, once you agree (a notice in the popup, or Settings), the extension sends the address and a copy of the job page you clicked on (most scripts, images, form fields and embedded data removed in the browser; the posting's JSON-LD is kept, and on Rippling the employer's name from the page data) to the `scrape` Edge Function, in every mode. It returns the title, company and description and keeps no copy. Until you agree, or if it can't be reached, the extension reads the page itself.
 - Your API key is encrypted at rest using the Web Crypto API (AES-GCM) before being written to `chrome.storage.local`. It is decrypted only at call time and immediately discarded from memory.
-- No analytics, no telemetry, no third-party SDKs in the extension.
+- No analytics tools and no third-party SDKs in the extension. On a Cover Me account it tells the `applications` function when the user copies, downloads or edits a letter or tailored resume (which of the two, and the action, nothing else); the server records that as a usage count unless the account opted out. With the user's own key it sends none.
 
 **Permissions used:**
 
@@ -266,6 +268,8 @@ Live runs go through `claude -p` on your Claude plan, never API credits. For cle
 Each letter is judged against a stored plain-Claude letter for the same case (`eval/plain-claude-letters.json`, from the prompt "Write a cover letter for this job using my resume."). A hiring manager judge and an applicant judge each pick the better letter in both orders, so position bias cancels out, and the applicant also says whether they'd send ours as is, edit it, or write their own. A blind claim check lists every statement the resume doesn't support, and any false or misleading one fails the case. The AI-likeness score stays as a secondary signal. The report opens with a per-case table of these. `--baseline` fails a drop of 0.25 or more in either judge's average win rate. After a model change, regenerate the stored letters with `pnpm eval:plain --refresh`, commit them, and update both baselines. Until then `--baseline` leaves out the win rates of every case whose stored letter changed. `pnpm eval:plain` alone fills in new cases.
 
 A resume fails when the parse doesn't match its answer key, when an integrity check fails (invented skills or numbers, changed titles or dates, dropped certifications, wrong bullet counts), or when the judge scores faithfulness, field fit, relevance or readability at 2/5 or lower. `--baseline` also fails a case whose judge scores drop by a full point against `eval/baseline.json`. Refresh that file with `--update-baseline` after an intended change.
+
+Every live run also times each letter (write, check and fix) and each tailored resume (the tailor call and the checks after it), and the report opens with the median and 90th-percentile wait and the median output tokens. Time follows output tokens, so `--baseline` fails a run whose median output tokens grow 30% or more against the baseline's, or whose median wait grows 50% or more (waits also carry `claude -p` start-up and plan load, so they get more room). After an intended slowdown, save the new times with `--update-timing` (times only) or `--update-baseline` (scores and times). These are plan times, where every step thinks; production skips thinking on the steps at low or medium effort, so its letters are faster than these. The `generate` function logs each step's time in production (`letter write: … ms`).
 
 GitHub Actions runs the free checks on every push (`.github/workflows/prompt-checks.yml`). The live eval (`.github/workflows/output-eval.yml`, needs a `CLAUDE_CODE_OAUTH_TOKEN` repository secret) runs the 14-case quick set on PRs that change prompt or eval code, and only the sides the diff touches: letters, tailoring, answers to application questions, or a mix. A manual run (Actions > Output eval > Run workflow) runs every case and picks the side the same way unless you choose one. The weekly run is paused during development.
 
@@ -549,7 +553,7 @@ Turn on the website's button only once users have an extension build with Google
 | `NUDGE_SECRET` | Shared with the `NUDGE_SECRET` GitHub secret; the daily follow-up workflow calls `nudge` with it |
 | `NUDGE_ENABLED` | `true` to let `nudge` send the follow-up email; anything else sends nothing |
 | `RESEND_API_KEY` | Resend API key, for the follow-up email, the dashboard's support form (`support` answers 503 without it) and `site-watch`'s emails |
-| `POSTHOG_KEY` | PostHog project token for server-side counts (`tailor_run`, `resume_upload`, `scrape_failed`, `answer_generated`, `answer_limit_hit`) and the extension's site requests and bug reports. Optional: without it nothing is sent |
+| `POSTHOG_KEY` | PostHog project token for server-side counts (`tailor_run`, `letter_generated`, `output_used`, `resume_upload`, `scrape_failed`, `answer_generated`, `answer_limit_hit`) and the extension's site requests and bug reports. Optional: without it nothing is sent |
 | `POSTHOG_SITE_SURVEY_ID` | ID of a PostHog survey in API mode with three open-text questions: type, site, page URL. `site-request` records the extension's "Request this site" and "Report bug" presses there; without it they're accepted and dropped |
 
 **Web dashboard** (`web/.env.local`):

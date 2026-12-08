@@ -240,7 +240,7 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 .loading .generate-hint { margin-top: -6px; }
 
 .steps { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.step { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 13px; animation: step-in 0.2s ease both; }
+.step { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 13px; animation: step-in 0.2s ease both; }
 .step:nth-child(2) { animation-delay: 40ms; }
 .step:nth-child(3) { animation-delay: 80ms; }
 .step:nth-child(4) { animation-delay: 120ms; }
@@ -263,7 +263,7 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 }
 .step-thought.open { height: 2.8em; margin-top: 4px; }
 @starting-style { .step-thought.open { height: 0; margin-top: 0; } }
-.step-icon { width: 16px; height: 16px; flex-shrink: 0; border-radius: 5px; display: flex; align-items: center; justify-content: center; }
+.step-icon { width: 16px; height: 16px; flex-shrink: 0; align-self: center; border-radius: 5px; display: flex; align-items: center; justify-content: center; }
 .step-icon-done { background: rgba(99, 102, 241, 0.28); color: var(--accent-h); }
 .step-icon-todo { border: 1px dashed var(--border); }
 .step-spinner {
@@ -408,12 +408,11 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
   cursor: pointer;
 }
 .news-dismiss:hover { background: var(--border); color: var(--text); }
-.answers-news {
+.news-card {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  margin-bottom: 14px;
   background: var(--elevated);
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
@@ -421,10 +420,23 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
   font-size: 12px;
   line-height: 1.45;
 }
-.answers-news .news-icon { width: 24px; height: 24px; }
-.answers-news-text { flex: 1; min-width: 0; }
-.answers-news-title { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 1px; }
-.answers-news .news-dismiss { margin: -3px -5px 0 0; }
+.news-card .news-icon { width: 24px; height: 24px; }
+.news-card-text { flex: 1; min-width: 0; }
+.news-card-title { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 1px; }
+.news-card .news-dismiss { margin: -3px -5px 0 0; }
+.news-stack { position: relative; margin-bottom: 14px; }
+.news-stack .news-card { position: relative; z-index: 1; }
+.news-stack-more { margin-bottom: 22px; }
+.news-stack-more::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px -8px;
+  height: 24px;
+  background: var(--elevated);
+  opacity: 0.6;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
 .news-icon {
   flex-shrink: 0;
   display: grid;
@@ -587,6 +599,13 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 
 .letter-box::-webkit-scrollbar { width: 3px; }
 .letter-box::-webkit-scrollbar-thumb { background: var(--border); }
+.letter-gap-notice { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--border); font-size: 12px; line-height: 1.5; color: var(--text-2); }
+.letter-gap-notice.has-gaps { background: rgba(249, 115, 22, 0.07); border-color: rgba(249, 115, 22, 0.26); }
+.letter-gap-notice p { margin: 0; }
+.letter-gap-notice .upload-link { margin: 0; align-self: flex-start; }
+.chip-add { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 4px 10px 4px 8px; line-height: 1.2; background: var(--requirement-bg); color: var(--requirement-fg); border: 1px solid rgba(249, 115, 22, 0.32); font-family: inherit; font-weight: 500; cursor: pointer; transition: background 0.14s, border-color 0.14s; }
+.chip-add:hover { background: rgba(249, 115, 22, 0.26); border-color: rgba(249, 115, 22, 0.55); }
+.chip-add:focus-visible { outline: 2px solid var(--requirement-fg); outline-offset: 2px; }
 
 .letter-text {
   font-family: inherit;
@@ -1551,6 +1570,8 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
   padding: 0;
   transition: color 0.14s;
   text-align: left;
+  max-width: 100%;
+  white-space: nowrap;
 }
 .regen-toggle:hover { color: var(--text-2); }
 .regen-toggle[aria-expanded="true"] .chevron { transform: rotate(180deg); }

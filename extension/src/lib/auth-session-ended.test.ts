@@ -40,7 +40,7 @@ test('a token that had only expired is refreshed and the call made again, still 
   const data = storage({ session })
   const fresh = { access_token: 'fresh', refresh_token: 'refresh-2', expires_at: 2_000_000_100, user: session.user }
   const fetch = backend([invalidToken(), new Response(JSON.stringify({ letter: 'Dear Acme' }), { status: 200 })], new Response(JSON.stringify(fresh), { status: 200 }))
-  expect(await generateViaBackend(job, 'token')).toBe('Dear Acme')
+  expect((await generateViaBackend(job, 'token')).letter).toBe('Dear Acme')
   expect((fetch.mock.calls[2][1]?.headers as Headers).get('Authorization')).toBe('Bearer fresh')
   expect(data.session).toEqual(fresh)
   expect(await takeSessionEnded()).toBe(false)
@@ -58,7 +58,7 @@ test("a call still holding the token another call just refreshed is made again w
   const jwt = (sub: string, n: number) => `x.${btoa(JSON.stringify({ sub, n }))}.y`
   const data = storage({ session: { ...session, access_token: jwt('user-1', 2) } })
   const fetch = backend([invalidToken(), new Response(JSON.stringify({ letter: 'Dear Acme' }), { status: 200 })])
-  expect(await generateViaBackend(job, jwt('user-1', 1))).toBe('Dear Acme')
+  expect((await generateViaBackend(job, jwt('user-1', 1))).letter).toBe('Dear Acme')
   expect((fetch.mock.calls[1][1]?.headers as Headers).get('Authorization')).toBe(`Bearer ${jwt('user-1', 2)}`)
   expect(data.session).toBeDefined()
 })
@@ -129,7 +129,7 @@ test("another call's refresh for the same account, landing during this one's, is
     return new Headers(init?.headers).get('Authorization') === 'Bearer other' ? new Response(JSON.stringify({ letter: 'Dear Acme' }), { status: 200 }) : invalidToken()
   })
   vi.stubGlobal('fetch', fetch)
-  expect(await generateViaBackend(job, 'token')).toBe('Dear Acme')
+  expect((await generateViaBackend(job, 'token')).letter).toBe('Dear Acme')
   expect(data.session).toEqual(other)
 })
 

@@ -147,10 +147,13 @@ export interface CoverJob {
   status: 'loading' | 'done' | 'error'
   job: JobData
   letter?: string
+  thinResume?: boolean
+  gaps?: string[]
   createdAt?: string
   error?: string
   errorCode?: 'RATE_LIMIT' | 'FAIR_USE'
   startedAt: number
+  progress?: string
 }
 
 export interface TailorJob {

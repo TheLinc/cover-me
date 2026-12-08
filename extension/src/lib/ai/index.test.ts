@@ -29,6 +29,19 @@ test('Claude gets the resume and posting as cached blocks on every step', async 
     expect(content.map((b) => b.cache_control)).toEqual([{ type: 'ephemeral' }, { type: 'ephemeral' }, undefined])
     expect(content[0].text).toContain('Rebuilt the billing export')
   }
+  expect(claude.mock.calls.map((c) => c[3])).toEqual(['high', 'medium', 'medium'])
+})
+
+test('the own-key letter reports each step, and thinking lines only from the write step (#519)', async () => {
+  claude.mockImplementation(async (_messages, _key, _signal, effort, onThinking) => {
+    onThinking?.('Matching the posting. The resume ')
+    onThinking?.('shows billing work. ')
+    return [DRAFT, CHECK, FIXED][claude.mock.calls.length - 1]
+  })
+  const progress: string[] = []
+  await expect(generateCoverLetter(JOB, RESUME, 'claude', 'sk-test', undefined, undefined, undefined, (p) => progress.push(p))).resolves.toBe(FIXED)
+  expect(progress).toEqual(['', 'Planning: Matching the posting.', 'Planning: The resume shows billing work.', 'Checking', 'Fixing'])
+  expect(claude.mock.calls.map((c) => typeof c[4])).toEqual(['function', 'undefined', 'undefined'])
 })
 
 test('OpenAI gets each step as one plain-text prompt', async () => {

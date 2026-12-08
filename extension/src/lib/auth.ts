@@ -2,10 +2,11 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, WEB_URL } from './config'
 import { fetchUntilQuiet } from './fetch-until-quiet'
 import { restoreDesign, sha256Hex } from './design'
 import { resetProfileLinks } from './profile-links'
-import { clearFailedRuns, clearPendingSignUp, clearResume, endSession, getCachedTier, getPendingSignUp, getResume, getSession, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, takeSessionEnded, type DesignFile } from './storage'
+import { clearFailedRuns, clearPendingSignUp, clearResume, endSession, getCachedTier, getPendingSignUp, getResume, getSession, getMode, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, takeSessionEnded, type DesignFile } from './storage'
 import { isValidResume } from './ai/resume-tailor'
 import { derivePlanningProgress, deriveTailorProgress } from './ai/tailor-progress'
-import type { ApplicationRecord, AuthSession, CoverLetter, JobData, ParsedResume, ResumeData, TailoredHistoryEntry, TailoredResume } from '../types'
+import { LETTER_PROGRESS } from './progress-steps'
+import type { ApplicationRecord, AuthSession, CoverJob, CoverLetter, JobData, ParsedResume, ResumeData, TailoredHistoryEntry, TailoredResume } from '../types'
 import type { ResumeLook } from './resume-template'
 import type { AnswerRevision } from './ai/answer'
 
@@ -472,17 +473,21 @@ function rateLimitError(data: Record<string, unknown>): RateLimitError {
   return new RateLimitError(((data.error as string) ?? 'Generation limit reached.').replace(OFFER_SENTENCE, ''), kind)
 }
 
-export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal): Promise<string> {
+export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal, onProgress?: (progress: string) => void): Promise<{ letter: string } & Pick<CoverJob, 'thinResume' | 'gaps'>> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/generate`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
+      // Opts into the step and thinking stream; a function from before it answers with plain JSON (#519).
+      Accept: 'application/x-ndjson',
     },
     body: JSON.stringify({ job, supplemental: supplemental?.trim() || undefined, recent }),
     signal,
   }, 30_000)
-  const data = await res.json() as Record<string, unknown>
+  const data = (res.ok && (res.headers.get('content-type') ?? '').includes('ndjson') && res.body
+    ? await readLetterStream(res.body, onProgress)
+    : await res.json()) as Record<string, unknown>
   if (res.status === 429) {
     throw rateLimitError(data)
   }
@@ -493,7 +498,45 @@ export async function generateViaBackend(job: JobData, accessToken: string, supp
   }
   const letter = data.letter as string
   if (!letter) throw new Error('Empty response from server')
-  return letter
+  return { letter, thinResume: data.thinResume as boolean | undefined, gaps: data.gaps as string[] | undefined }
+}
+
+async function readLetterStream(body: ReadableStream<Uint8Array>, onProgress?: (progress: string) => void): Promise<Record<string, unknown>> {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let lineBuf = ''
+  let thought = ''
+  let result: Record<string, unknown> = { error: 'Invalid response from server. Please try again.' }
+  const handleLine = (line: string): void => {
+    if (!line.trim()) return
+    let ev: Record<string, unknown>
+    try {
+      ev = JSON.parse(line) as Record<string, unknown>
+    } catch {
+      return
+    }
+    if (ev.type === 'step' && typeof ev.step === 'string' && Object.prototype.hasOwnProperty.call(LETTER_PROGRESS, ev.step)) {
+      thought = ''
+      onProgress?.(LETTER_PROGRESS[ev.step as keyof typeof LETTER_PROGRESS])
+    } else if (ev.type === 'thinking' && typeof ev.text === 'string') {
+      thought += ev.text
+      const planning = derivePlanningProgress(thought)
+      if (planning) onProgress?.(planning)
+    } else if (ev.type === 'done' || ev.type === 'error') {
+      const { type: _, ...rest } = ev
+      result = rest
+    }
+  }
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    lineBuf += decoder.decode(value, { stream: true })
+    const lines = lineBuf.split('\n')
+    lineBuf = lines.pop() ?? ''
+    for (const line of lines) handleLine(line)
+  }
+  handleLine(lineBuf)
+  return result
 }
 
 // An answer to an application question (#232). Counts against the answer
@@ -794,6 +837,23 @@ export async function saveResumeEditToBackend(accessToken: string, id: string, r
     body: JSON.stringify({ resume }),
   }, 15_000)
   if (!res.ok && res.status !== 404) throw new Error(`Server error ${res.status}`)
+}
+
+export type UseKind = 'letter' | 'resume'
+export type UseAction = 'copy' | 'pdf' | 'word' | 'edit'
+
+// keepalive: copying and then closing the popup is the usual case (#462).
+export async function recordUse(kind: UseKind, action: UseAction): Promise<void> {
+  if (await getMode() !== 'hosted') return
+  const session = await ensureValidSession()
+  if (!session) return
+  await fetch(`${SUPABASE_URL}/functions/v1/applications?use=1`, {
+    method: 'POST',
+    keepalive: true,
+    headers: { ...authHeaders(session.access_token), ...RESUME_FIELDS },
+    body: JSON.stringify({ kind, action }),
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => {})
 }
 
 // The section order the user chose in the editor, for the account's later

@@ -154,7 +154,7 @@ const PHONE_RE = /(\+?\d[\d ().-]{8,}\d)/
 const MARKDOWN_RE = /(\*\*|^#{1,6}\s|^[-*]\s|\[.+?\]\(.+?\))/m
 const URL_RE = /\b(https?:\/\/|www\.)\S+/i
 
-function escapeRegex(s: string): string {
+export function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 

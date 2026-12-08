@@ -60,6 +60,27 @@ test('a Workday posting without a sidebar has no about', () => {
   expect(scrape(fixtureUrl(html), html).about).toBeUndefined()
 })
 
+test('an AppOne posting keeps its line breaks, decodes the escaped text and reads the About section (#494)', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'appone.html'), 'utf8')
+  const job = scrape(fixtureUrl(html), html)
+  expect(job.description).toContain('Responsibilities include\n*Plan and deliver')
+  expect(job.description).toContain('Faith & Community Expectations')
+  expect(job.about).toMatch(/^Christian Life School is a K2-12th grade/)
+})
+
+test('an AppOne posting without the employer name is still read', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'appone.html'), 'utf8').replace('simple.app.header.company.content', '')
+  const job = scrape(fixtureUrl(html), html)
+  expect(job.title).toBe('English Teacher')
+  expect(job.company).toBe('Unknown Company')
+})
+
+test('a short AppOne description is still read', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'appone.html'), 'utf8')
+    .replace(/(jobdescription\.content"[^>]*>)[^<]*/, '$1Cover classes as needed.')
+  expect(scrape(fixtureUrl(html), html).description).toBe('Cover classes as needed.')
+})
+
 // og:site_name reads "Loxo" on every agency's posting; the JSON-LD names the agency (#192)
 test('a Loxo posting from a recruiting agency names the agency, not Loxo', () => {
   const html = readFileSync(join(__dirname, 'fixtures', 'loxo.html'), 'utf8')
