@@ -44,3 +44,9 @@ test('a failure inside the progress stream comes back as that error (#519)', asy
   const job = { title: 'Nurse', company: 'Mercy', description: 'x', url: '' }
   await expect(generateViaBackend(job, 'token')).rejects.toThrow('AI generation failed. Please try again.')
 })
+
+test('a progress stream that stops before its result fails the letter (#519)', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => ndjson([{ type: 'step', step: 'write' }, { type: 'thinking', text: 'Reading the posting. ' }])))
+  const job = { title: 'Nurse', company: 'Mercy', description: 'x', url: '' }
+  await expect(generateViaBackend(job, 'token')).rejects.toThrow('Invalid response from server. Please try again.')
+})

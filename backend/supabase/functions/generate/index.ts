@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
     let letter: string
     try {
       // Supabase stops a function at 150 s, after the generation is charged: a check or fix
-      // still running at 130 s is cut off, and the draft goes out instead (#453).
+      // still running at 130 s is cut off, and the letter as it stood goes out instead (#453).
       const started = Date.now()
       const deadline = (step: LetterStep) => step === 'write' ? gone : AbortSignal.any([gone, AbortSignal.timeout(Math.max(1, 130_000 - (Date.now() - started)))])
       letter = await writeLetter({ job, resumeText, supplemental, recent }, (blocks, step) => {

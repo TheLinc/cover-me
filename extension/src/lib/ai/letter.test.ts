@@ -175,6 +175,7 @@ describe('writeLetter', () => {
     ['is no better', (leveraged: string) => leveraged],
     ['names something only the posting has', (leveraged: string) => leveraged.replace('I leveraged TypeScript and rebuilt', "I rebuilt").replace('Billing work is most of my week now.', "I don't hold a 6G certification yet.")],
     ['fails', () => new Error('overloaded')],
+    ['cuts the letter short', () => 'Dear Hiring Manager,\n\nAt Initech I rebuilt the billing export in TypeScript.\n\nKind regards,\n\nSam Lee'],
   ] as const)('keeps the first fix when the style pass %s (#519)', async (_, second) => {
     const job = { ...JOB, description: JOB.description + ' Hold a 6G certification.' }
     const check = JSON.stringify({ unsupported: [{ quote: 'almost two years', problem: 'a year and a half', rating: 'stretch' }], missing: [] })

@@ -240,7 +240,6 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 .loading .generate-hint { margin-top: -6px; }
 
 .steps { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-/* A step's label and its smaller detail share a text baseline (#519). */
 .step { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 13px; animation: step-in 0.2s ease both; }
 .step:nth-child(2) { animation-delay: 40ms; }
 .step:nth-child(3) { animation-delay: 80ms; }
