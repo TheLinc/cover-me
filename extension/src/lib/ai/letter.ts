@@ -94,8 +94,9 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   if (!polished) return fixed
   const last = lintOf(polished)
   const kept = [...broken(last)].every((k) => broken(after).has(k)) && !claimsNew(polished)
-  const lengthBreaks = (v: string[]) => v.length - style(v).length
-  return kept && style(last).length < style(after).length && lengthBreaks(last) <= lengthBreaks(after) ? polished : fixed
+  const lengthBreaks = (v: string[]) => new Set(v.filter((x) => x.startsWith('Letter body is')).map((x) => x.includes('too short') ? 'short' : 'long'))
+  const fixedLength = lengthBreaks(after)
+  return kept && style(last).length < style(after).length && [...lengthBreaks(last)].every((k) => fixedLength.has(k)) ? polished : fixed
 }
 
 export function writeBlocks(input: LetterInput): TextBlock[] {

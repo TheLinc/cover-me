@@ -194,6 +194,16 @@ describe('writeLetter', () => {
     expect(calls).toEqual(['write', 'check', 'fix', 'fix'])
   })
 
+  test('keeps a too-long first fix over a style pass that makes it too short (#519)', async () => {
+    const check = JSON.stringify({ unsupported: [{ quote: 'almost two years', problem: 'a year and a half', rating: 'stretch' }], missing: [] })
+    const padding = Array.from({ length: 30 }, (_, i) => `on night ${String.fromCharCode(97 + (i % 26))} the export ran and the team read it in the morning.`).join(' ')
+    const long = CLEAN.replace('almost two years', 'a year and a half').replace('I rebuilt', 'I leveraged TypeScript and rebuilt').replace('Kind regards,', `${padding}\n\nKind regards,`)
+    const short = 'Dear Hiring Manager,\n\nAt Initech I rebuilt the billing export in TypeScript.\n\nKind regards,\n\nSam Lee'
+    const { send, calls } = fakeSend({ write: CLEAN, check, fix: [long, short] })
+    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(long)
+    expect(calls.map((c) => c.step)).toEqual(['write', 'check', 'fix', 'fix'])
+  })
+
   test('keeps the draft when a lint-only fix comes back with more lint problems', async () => {
     const leveraged = CLEAN.replace('I rebuilt', 'I leveraged TypeScript and rebuilt')
     const worse = `Note: I removed the word you flagged.\n\n${leveraged.replace('Billing work', 'Moreover, billing work')}`
