@@ -3,7 +3,7 @@
 // mock Anthropic server, which holds each model call open long enough to screenshot it.
 // Usage, from extension/, with the local stack running and an extension built
 // with `vite build --mode localdb` (stops any running `functions serve`):
-//   pnpm e2e:letter-progress [--out <dir>]
+//   pnpm e2e:letter-progress [--out <dir>] [--video <dir>]
 import { randomBytes } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -16,6 +16,7 @@ import { launchExtension, seedHostedSession } from './e2e'
 const args = process.argv.slice(2)
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'cover-me-e2e-letter-progress')
 mkdirSync(out, { recursive: true })
+const videoDir = args.includes('--video') ? args[args.indexOf('--video') + 1] : undefined
 const RESUME = 'Alex Example\nSoftware Engineer, Initech, 2022 to now\n- Built billing export pipeline\n- Maintained customer dashboard'
 const JOB = { title: 'Data Engineer', company: 'Acme', description: 'Acme is hiring a data engineer to build TypeScript and Postgres pipelines. '.repeat(6) }
 const HOLD_MS = 6000
@@ -87,7 +88,7 @@ const uploaded = await fetch(`${API}/functions/v1/resume`, {
 if (!uploaded.ok) throw new Error(`resume upload failed: ${uploaded.status} ${await uploaded.text()}`)
 await uploaded.text()
 
-const x = await launchExtension()
+const x = await launchExtension({ videoDir })
 try {
   const popup: Page = await x.ctx.newPage()
   await popup.goto(x.popupUrl)
@@ -101,13 +102,15 @@ try {
 
   await mockPost('stream-pause', { ms: HOLD_MS })
   await mockPost('delay-next', { ms: HOLD_MS, skip: 1 })
-  const opening = thoughtHeights(popup, false)
+  const opening = thoughtHeights(popup, false).catch(() => [] as number[])
   await popup.getByRole('button', { name: 'Generate Cover Letter' }).click()
 
-  await popup.getByText('The posting asks for Kafka.').waitFor({ timeout: 20_000 })
+  const thinking = await popup.getByText('The posting asks for Kafka.').waitFor({ timeout: 20_000 }).then(() => true, () => false)
+  check(thinking, 'While the model thinks, its thinking shows under "Write the letter"')
+  if (!thinking) throw new Error('the write step never showed its thinking')
   const opened = await opening
   check(eases(opened, 'small'), `The thought row eases open under "Write the letter" (heights ${opened.join(', ')})`)
-  const closing = thoughtHeights(popup, true)
+  const closing = thoughtHeights(popup, true).catch(() => [] as number[])
   check((await activeStep(popup).textContent())?.includes('Write the letter') ?? false, 'While the model thinks, "Write the letter" is the active step')
   await popup.waitForTimeout(800)
   await popup.screenshot({ path: join(out, '1-writing-thinking.png') })
