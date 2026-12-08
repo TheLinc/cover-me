@@ -515,7 +515,7 @@ async function readLetterStream(body: ReadableStream<Uint8Array>, onProgress?: (
     } catch {
       return
     }
-    if (ev.type === 'step' && typeof ev.step === 'string' && Object.hasOwn(LETTER_PROGRESS, ev.step)) {
+    if (ev.type === 'step' && typeof ev.step === 'string' && Object.prototype.hasOwnProperty.call(LETTER_PROGRESS, ev.step)) {
       thought = ''
       onProgress?.(LETTER_PROGRESS[ev.step as keyof typeof LETTER_PROGRESS])
     } else if (ev.type === 'thinking' && typeof ev.text === 'string') {
