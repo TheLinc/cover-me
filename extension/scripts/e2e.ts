@@ -58,15 +58,14 @@ export async function seedHostedSession(popup: Page, session: AuthSession, resum
   await popup.reload()
 }
 
-// The Generate page restores a failed read only on the active tab it happened
-// on, so this pins it to the popup's own tab, in front of the welcome tab
-// install opens (#130, #195).
+// The Generate page keeps a failed read with the tab it happened on, so this
+// pins it to the popup's own tab, in front of the welcome tab install opens (#130, #195, #522).
 export async function showUnreadSite(popup: Page, host: string) {
   await popup.evaluate(async (host) => {
     const tab = (await chrome.tabs.getCurrent())!
     await chrome.tabs.update(tab.id!, { active: true })
     await chrome.storage.local.set({
-      generatePage: { state: 'idle', inputMode: 'auto', scrapeFailure: { reason: 'unsupported', host, flow: 'letter', tabId: tab.id, tabUrl: tab.url } },
+      [`generatePage:${tab.id}`]: { state: 'idle', inputMode: 'auto', scrapeFailure: { reason: 'unsupported', host, flow: 'letter', tabId: tab.id, tabUrl: tab.url } },
     })
   }, host)
   await popup.reload()
@@ -101,10 +100,12 @@ export async function openEditor(page: Page, popupUrl: string, entry: TailoredHi
 
 export async function showTailoredResult(popup: Page, tailoredResume: TailoredResume, opts: { firstView?: boolean } = {}) {
   await popup.evaluate(async ({ tailoredResume, firstView }) => {
+    const tab = (await chrome.tabs.getCurrent())!
+    await chrome.tabs.update(tab.id!, { active: true })
     await chrome.storage.local.set({
       activePage: 'generate',
       ringFilledFor: firstView ? 'an-older-result' : 'e2e-result',
-      generatePage: {
+      [`generatePage:${tab.id}`]: {
         tailorState: 'done',
         tailoredResume,
         tailoredJob: { title: 'Office Manager', company: 'Acme', description: 'Runs the office.', url: 'https://example.com/job' },
@@ -115,4 +116,6 @@ export async function showTailoredResult(popup: Page, tailoredResume: TailoredRe
   }, { tailoredResume, firstView: !!opts.firstView })
   await popup.reload()
   await popup.locator('.ats-result').waitFor()
+  // The page slides in when it opens; measurements need it settled (#522).
+  await popup.locator('.page').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
 }

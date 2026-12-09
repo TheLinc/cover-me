@@ -18,7 +18,7 @@ export function usePanelTab(): PanelTab | null {
     let alive = true
 
     const show = (t: chrome.tabs.Tab | undefined) => {
-      if (!alive || t?.id === undefined || t.id === selfId) return
+      if (!alive || t?.id === undefined || (t.id === selfId && index >= 0)) return
       const slide = index < 0 || t.index === index ? '' : t.index > index ? 'right' : 'left'
       index = t.index
       setTab((cur) => (cur?.id === t.id ? cur : { id: t.id!, slide, pageLoads: 0 }))
