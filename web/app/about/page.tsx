@@ -113,13 +113,16 @@ export default function AboutPage() {
             <p>
               Every privacy claim on this page can be checked in the code, so you don&apos;t have to take it on trust.
             </p>
-            {/* Open Source Alternatives and Toolradar check for these badges during review. Plain imgs: the images live on their hosts. (#86) */}
+            {/* Open Source Alternatives, Toolradar and dofollow.tools check for these badges during review, and dofollow.tools drops its link to nofollow if its badge goes. Plain imgs: the images live on their hosts. (#86) */}
             <div className="flex flex-wrap items-center gap-4">
               <a href="https://www.opensourcealternatives.to/item/cover-me" target="_blank" rel="noopener" className="inline-block">
                 <img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives" width={270} height={20} />
               </a>
               <a href="https://toolradar.com/tools/cover-me" target="_blank" rel="noopener" className="inline-block">
                 <img src="https://toolradar.com/api/badge/cover-me?type=review&style=light&v=5" alt="Cover Me on Toolradar" width={280} height={80} />
+              </a>
+              <a href="https://dofollow.tools" target="_blank" rel="noopener noreferrer" className="inline-block">
+                <img src="https://dofollow.tools/badge/badge_light.svg" alt="Featured on Dofollow.Tools" width={200} height={54} />
               </a>
             </div>
           </div>
