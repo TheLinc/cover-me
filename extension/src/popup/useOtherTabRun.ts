@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { isRunKey } from '../lib/tab-state'
 import type { CoverJob, TailorJob } from '../types'
 
@@ -13,23 +13,31 @@ type Run = CoverJob | TailorJob
 
 const tabOf = (key: string) => Number(key.split(':')[1])
 
-// A run on another tab keeps going while the user is elsewhere; the panel says
-// so, and says when it's ready until they go back to that tab (#522).
 export function useOtherTabRun(current: number | undefined): OtherTabRun | null {
   const [runs, setRuns] = useState<Record<string, Run>>({})
   const [ready, setReady] = useState<string[]>([])
+  const viewing = useRef(current)
+  viewing.current = current
 
   useEffect(() => {
-    const load = () => void chrome.storage.local.get(null).then((all) => {
+    void chrome.storage.local.get(null).then((all) => {
       setRuns(Object.fromEntries(Object.entries(all).filter(([k]) => isRunKey(k))) as Record<string, Run>)
     })
-    load()
+    // Progress lands a few times a second, and storage also holds Word files, so
+    // changes are applied rather than everything read again (#522).
     const changed = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       if (area !== 'local') return
       const keys = Object.keys(changes).filter(isRunKey)
       if (!keys.length) return
-      load()
-      const finished = keys.filter((k) => (changes[k].oldValue as Run | undefined)?.status === 'loading' && (changes[k].newValue as Run | undefined)?.status === 'done')
+      setRuns((cur) => {
+        const next = { ...cur }
+        for (const k of keys) {
+          if (changes[k].newValue) next[k] = changes[k].newValue as Run
+          else delete next[k]
+        }
+        return next
+      })
+      const finished = keys.filter((k) => tabOf(k) !== viewing.current && (changes[k].oldValue as Run | undefined)?.status === 'loading' && (changes[k].newValue as Run | undefined)?.status === 'done')
       const gone = keys.filter((k) => !changes[k].newValue)
       if (finished.length || gone.length) setReady((cur) => [...cur.filter((k) => !gone.includes(k)), ...finished])
     }

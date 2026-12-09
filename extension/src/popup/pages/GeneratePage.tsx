@@ -916,12 +916,16 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRun, onNavi
   const setupLoaded = hasResume !== null && hasApiKey !== null && hasSession !== null
   const showStart = setupLoaded && setupComplete && state === 'idle' && tailorState === 'idle' && inputMode === 'auto' && !scrapeFailure
 
+  // A page load can start a read while one is still out; only the newest one shows (#522).
+  const reads = useRef(0)
   async function readTab() {
+    const read = ++reads.current
     const now = await tabAccess(tabId)
+    if (read !== reads.current) return
     setAccess(now)
     if (now !== 'read') return setPosting(null)
     const found = await chrome.runtime.sendMessage({ type: 'PREVIEW_TAB', tabId }).catch(() => null) as JobData | null
-    setPosting(found)
+    if (read === reads.current) setPosting(found)
   }
 
   useEffect(() => {

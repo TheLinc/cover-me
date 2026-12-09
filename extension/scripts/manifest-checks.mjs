@@ -13,6 +13,8 @@ export function permissionProblems(manifest) {
   for (const war of manifest.web_accessible_resources ?? []) {
     if ((war.matches ?? []).some(broad)) problems.push(`web_accessible_resources exposed to all sites: ${war.resources.join(', ')}`)
   }
+  // chrome.sidePanel.open, which the icon click calls, arrived in Chrome 116 (https://developer.chrome.com/docs/extensions/reference/api/sidePanel).
+  if (manifest.side_panel && !(Number.parseInt(manifest.minimum_chrome_version) >= 116)) problems.push('side_panel needs minimum_chrome_version 116 or later')
   for (const host of ATS) {
     if (!manifest.host_permissions?.includes(`https://*.${host}/*`)) problems.push(`missing host permission https://*.${host}/*`)
   }

@@ -1668,7 +1668,7 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 
 /* Reduced motion: spinners hold still (the arc still marks the active step). */
 @media (prefers-reduced-motion: reduce) {
-  .spinner, .spin, .step, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo, .page, .access-card.nudge, .recent-row { animation: none; }
+  .spinner, .spin, .step, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo, .page, .access-card.nudge, .recent-row, .access-waiting, .made-before { animation: none; }
   .context-panel, .nav-bar, .job-card-reveal, .job-card-reveal > div, .chevron, .step-thought, .tailor-details::details-content, .setting-details::details-content, .setting-summary { transition: none; }
   .tailor-details[open]::details-content, .setting-details[open]::details-content { transition: none; }
 }

@@ -9,7 +9,7 @@ interface Props {
 
 export default function AccessCard({ onlySite, waiting, nudge, canAskSite, onOnlySite, onPaste }: Props) {
   const how = !onlySite
-    ? 'Press Generate and Chrome asks once to let Cover Me read job pages on any site. Cover Me reads a page only when you press Generate or Tailor.'
+    ? "Press Generate and Chrome asks once to let Cover Me read job pages on any site. It reads only the tab you're on, and sends nothing until you press Generate or Tailor."
     : canAskSite
       ? 'Click Allow at the top of Chrome, next to the Cover Me icon. You do this once per site.'
       : 'Click the Cover Me icon at the top of Chrome to let it read this page.'

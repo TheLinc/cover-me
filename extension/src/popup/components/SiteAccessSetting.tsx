@@ -28,8 +28,8 @@ export default function SiteAccessSetting() {
         </summary>
         <p className="page-read-setting-hint">
           {all
-            ? 'Cover Me reads a page only when you press Generate or Tailor on it.'
-            : 'On a site it can\'t read yet, Cover Me asks Chrome first. You can allow every site here, and it still reads a page only when you press Generate or Tailor.'}
+            ? "While its panel is open, Cover Me reads the tab you're on, on your device, to show the posting. It sends nothing until you press Generate or Tailor."
+            : "On a site it can't read yet, Cover Me asks Chrome first. If you allow every site here, it still reads only the tab you're on, and sends nothing until you press Generate or Tailor."}
         </p>
         <button
           type="button"

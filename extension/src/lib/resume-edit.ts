@@ -171,7 +171,7 @@ export async function saveResumeEdit(id: string, saved: TailoredResume): Promise
 // The editor tab, a page of its own (vite.config.ts builds it) (#118).
 const EDITOR_PATH = 'src/editor/index.html'
 
-// Opens next to the tab the popup was on (the job posting), and passes that
+// Opens next to the tab Cover Me is showing (the job posting), and passes that
 // tab's id so Done can go back to it (#223).
 export async function openResumeEditor(id: string): Promise<void> {
   const [from] = await chrome.tabs.query({ active: true, currentWindow: true })

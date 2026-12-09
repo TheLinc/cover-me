@@ -6,8 +6,8 @@ export interface PanelTab {
   pageLoads: number
 }
 
-// The tab the panel works on: its window's active tab. Opened as a tab of its
-// own, it follows the focused window instead, the way the e2e suite drives it (#522).
+// Opened as a tab of its own instead of in the side panel, the page follows the
+// focused window's active tab, the way the e2e suite drives it (#522).
 export function usePanelTab(): PanelTab | null {
   const [tab, setTab] = useState<PanelTab | null>(null)
 

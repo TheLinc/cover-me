@@ -1,5 +1,4 @@
-// Each browser tab keeps its own Generate screen and runs, so a letter for one
-// posting never shows on another tab (#522). Tab ids last one browser session.
+// Tab ids last one browser session, so the worker forgets every tab's keys when Chrome starts (#522).
 export type RunKind = 'coverJob' | 'tailorJob'
 
 export const runKey = (kind: RunKind, tabId: number) => `${kind}:${tabId}`

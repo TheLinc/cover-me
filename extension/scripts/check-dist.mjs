@@ -13,7 +13,7 @@ if (!existsSync(join(DIST, 'src/welcome/index.html'))) errors.push('missing src/
 if (!existsSync(join(DIST, 'src/editor/index.html'))) errors.push('missing src/editor/index.html (the resume editor tab)')
 // The bundled fonts are SIL OFL, so their license ships with them (https://github.com/TheLinc/cover-me/commit/af385c6e).
 if (!existsSync(join(DIST, 'fonts/OFL.txt'))) errors.push('missing fonts/OFL.txt (the bundled Geist fonts\' license)')
-// Opening Cover Me must not call Google for fonts (https://github.com/TheLinc/cover-me/commit/6ff54ce7).
+// A remote font would send every user's IP address to Google (https://github.com/TheLinc/cover-me/commit/6ff54ce7).
 for (const file of readdirSync(DIST, { recursive: true }).map(String).filter((f) => /\.(html|css|js|json)$/.test(f))) {
   if (/fonts\.(googleapis|gstatic)\.com/.test(readFileSync(join(DIST, file), 'utf8'))) errors.push(`remote font URL in ${file}`)
 }

@@ -137,13 +137,14 @@ async function endCancelled(key: string, id: string): Promise<{ success: false; 
 }
 
 // The run's status is stored so it survives the popup closing (https://github.com/TheLinc/cover-me/commit/9f4ea308).
-async function setCoverJob(tabId: number, rec: CoverJob): Promise<void> {
-  await chrome.storage.local.set({ [runKey('coverJob', tabId)]: rec })
+// A closed tab's keys are already gone (forgetTab); writing would bring back a
+// run no tab can show (#522). The letter still reaches History.
+async function saveRun(key: string, tabId: number, rec: CoverJob | TailorJob): Promise<void> {
+  if (await chrome.tabs.get(tabId).then(() => true, () => false)) await chrome.storage.local.set({ [key]: rec })
 }
 
-async function setTailorJob(tabId: number, rec: TailorJob): Promise<void> {
-  await chrome.storage.local.set({ [runKey('tailorJob', tabId)]: rec })
-}
+const setCoverJob = (tabId: number, rec: CoverJob) => saveRun(runKey('coverJob', tabId), tabId, rec)
+const setTailorJob = (tabId: number, rec: TailorJob) => saveRun(runKey('tailorJob', tabId), tabId, rec)
 
 async function failCover(tabId: number, id: string, job: JobData, startedAt: number, error: string): Promise<GenerateResponse> {
   await setCoverJob(tabId, { id, status: 'error', job, error, startedAt })

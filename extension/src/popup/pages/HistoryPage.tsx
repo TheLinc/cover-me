@@ -20,14 +20,15 @@ import { DELETE_PORT, UNDO_MS, type DeletePortMessage, type DeleteResult } from 
 export default function HistoryPage({ openJob }: { openJob?: string }) {
   const [groups, setGroups] = useState<JobGroup[]>([])
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
-  const jumped = useRef(false)
-  // A job picked from the Generate page's recent list opens expanded (#522).
+  const toggled = useRef(false)
+  // Pro accounts swap the device's list for the server's, with other keys, so
+  // the job is found again in each until the user opens a card themselves (#522).
   useEffect(() => {
-    const group = openJob && !jumped.current ? groups.find((g) => jobKey(g) === openJob) : undefined
+    const group = openJob && !toggled.current ? groups.find((g) => jobKey(g) === openJob) : undefined
     if (!group) return
-    jumped.current = true
     setExpandedKey(group.key)
-    requestAnimationFrame(() => document.getElementById(`job-${group.key}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    requestAnimationFrame(() => document.getElementById(`job-${group.key}`)?.scrollIntoView({ block: 'nearest', behavior }))
   }, [groups, openJob])
   // A card stays mounted once opened so it can shrink shut instead of vanishing (#342).
   const opened = useRef(new Set<string>()).current
@@ -375,7 +376,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
                     <button
                       className="btn btn-secondary btn-sm"
                       aria-expanded={isExpanded}
-                      onClick={() => setExpandedKey(isExpanded ? null : group.key)}
+                      onClick={() => { toggled.current = true; setExpandedKey(isExpanded ? null : group.key) }}
                     >
                       {isExpanded ? 'Collapse' : 'View'}
                     </button>

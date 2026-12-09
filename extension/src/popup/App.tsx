@@ -21,7 +21,7 @@ export default function App() {
   const otherRun = useOtherTabRun(tab?.id)
 
   useEffect(() => {
-    // The popup opens on the last page used, often not Settings (#458).
+    // Cover Me opens on the last page used, often not Settings (#458).
     void tryPendingSignUp()
     void refreshResume().catch(() => {})
     void Promise.all([chrome.storage.local.get(['activePage', 'readerNote', 'sessionEnded']), getResume()]).then(([r, resume]) => {

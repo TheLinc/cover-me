@@ -684,10 +684,10 @@ export default function PrivacyPage() {
               <br /><br />
               <strong className="text-foreground">Exactly how it is used:</strong> The first time Cover
               Me can&apos;t read a tab, clicking Generate or Tailor Resume shows Chrome&apos;s own prompt
-              for all sites. If you allow it, Cover Me still reads a page only when you click Generate or
-              Tailor Resume on it, or choose a Cover Me item from the right-click menu, exactly as with{' '}
-              <code className="text-brand-light font-mono text-[12px]">activeTab</code>. Nothing runs on
-              pages in the background. You can choose &quot;Only this site&quot; instead, which asks
+              for all sites. If you allow it, Cover Me reads only the tab you&apos;re viewing while its
+              panel is open, on your device, to show the posting there. It sends a page&apos;s content or
+              address only when you click Generate or Tailor Resume on it, or choose a Cover Me item from
+              the right-click menu. Nothing runs on other tabs. You can choose &quot;Only this site&quot; instead, which asks
               Chrome for one site at a time, or paste the job description. To take the access back, use
               Settings, then &quot;Sites Cover Me can read&quot; in the extension, or Chrome&apos;s
               extension settings.

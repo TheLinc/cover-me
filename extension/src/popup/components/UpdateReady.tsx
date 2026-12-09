@@ -6,11 +6,20 @@ export default function UpdateReady() {
   const [state, setState] = useState<UpdateState>({})
 
   useEffect(() => {
-    const load = () => void chrome.storage.local.get(null).then((r) => setState(r as UpdateState))
-    load()
+    const wanted = (k: string) => k === 'pendingUpdate' || isRunKey(k)
+    void chrome.storage.local.get(null).then((r) => setState(Object.fromEntries(Object.entries(r).filter(([k]) => wanted(k)))))
     void checkForUpdate()
     const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-      if (area === 'local' && Object.keys(changes).some((k) => k === 'pendingUpdate' || isRunKey(k))) load()
+      const keys = area === 'local' ? Object.keys(changes).filter(wanted) : []
+      if (!keys.length) return
+      setState((cur) => {
+        const next = { ...cur }
+        for (const k of keys) {
+          if (changes[k].newValue === undefined) delete next[k]
+          else next[k] = changes[k].newValue
+        }
+        return next
+      })
     }
     chrome.storage.onChanged.addListener(listener)
     return () => chrome.storage.onChanged.removeListener(listener)
