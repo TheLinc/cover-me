@@ -32,7 +32,7 @@ export function usePanelTab(): PanelTab | null {
     const focused = () => { if (windowId === undefined) void look() }
     const updated = (id: number, change: chrome.tabs.TabChangeInfo) => {
       if (change.status !== 'complete' && !change.url) return
-      setTab((cur) => (cur?.id === id ? { ...cur, slide: '', pageLoads: cur.pageLoads + 1 } : cur))
+      setTab((cur) => (cur?.id === id ? { ...cur, pageLoads: cur.pageLoads + 1 } : cur))
     }
 
     void (async () => {

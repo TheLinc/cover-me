@@ -1,6 +1,6 @@
 import type { AppMode, AuthSession, CoverLetter, ParsedResume, ResumeData, Settings, TailoredHistoryEntry } from '../types'
 import type { GenerationCount, ReviewAsk } from './review-ask'
-import { runsWith } from './tab-state'
+import { runRecords, runsWith } from './tab-state'
 
 export const HISTORY_LIMIT = 50
 
@@ -291,7 +291,7 @@ export async function endSession(): Promise<void> {
 }
 
 export async function clearFailedRuns(): Promise<void> {
-  const failed = runsWith(await chrome.storage.local.get(null), 'error')
+  const failed = runsWith(await runRecords(), 'error')
   if (failed.length) await chrome.storage.local.remove(failed)
 }
 

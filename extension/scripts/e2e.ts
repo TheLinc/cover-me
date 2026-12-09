@@ -5,8 +5,9 @@ import { chromium, type Page } from 'playwright'
 import type { TailoredResume } from '../src/lib/pdf/types'
 import type { AuthSession, ScrapeResponse, TailoredHistoryEntry } from '../src/types'
 
-// Clicking the toolbar icon grants activeTab on the job's site, and Playwright
-// can't click it, so `hosts` loads a copy of the build with those sites added (#192).
+// Clicking the toolbar icon grants activeTab on the job's site. Playwright can't
+// click it, so `hosts` loads a copy of the build with those sites added (#192), or
+// `clickIcon` turns on the CDP call that clicks it (#522).
 export async function launchExtension(opts: { dist?: string; headless?: boolean; videoDir?: string; hosts?: string[]; clickIcon?: boolean } = {}) {
   let dist = resolve(opts.dist ?? 'dist')
   const profile = mkdtempSync(join(tmpdir(), 'cover-me-e2e-'))
@@ -33,7 +34,7 @@ export async function launchExtension(opts: { dist?: string; headless?: boolean;
     const { targetInfos } = await cdp.send('Target.getTargets', { filter: [{ type: 'tab' }] })
     const tab = targetInfos.find((t) => t.url === url)
     if (!tab) throw new Error(`No tab at ${url}`)
-    await cdp.send('Extensions.triggerAction' as 'Target.activateTarget', { id, targetId: tab.targetId } as never)
+    await cdp.send('Extensions.triggerAction', { id, targetId: tab.targetId })
   }
   return { ctx, profile, popupUrl: `chrome-extension://${id}/src/popup/index.html`, clickIcon }
 }

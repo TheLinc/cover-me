@@ -355,6 +355,8 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRun, onNavi
         if (typeof s.compact === 'boolean') setCompact(s.compact)
         if (typeof s.trim === 'boolean') setTrim(s.trim)
         if (typeof s.includeSummary === 'boolean') setIncludeSummary(s.includeSummary)
+        if (s.onlySite === true) setOnlySite(true)
+        if (s.waiting === 'letter' || s.waiting === 'tailor') setWaiting(s.waiting)
         if (s.activeResultTab) setActiveResultTab(s.activeResultTab as 'letter' | 'resume')
         coverDismissedId.current = (s.coverDismissedId as string) ?? null
         tailorDismissedId.current = (s.tailorDismissedId as string) ?? null
@@ -513,9 +515,13 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRun, onNavi
         activeResultTab,
         coverDismissedId: coverDismissedId.current,
         tailorDismissedId: tailorDismissedId.current,
+        onlySite,
+        waiting,
       },
     })
-  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, letterGaps, job, createdAt, compact, trim, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab])
+  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, letterGaps, job, createdAt, compact, trim, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab, onlySite, waiting])
+
+  useEffect(() => setPasteTip(false), [createdAt])
 
   // History holds what the editor tab saved since this page did: an edit (#118) or a template (#119).
   useEffect(() => {
