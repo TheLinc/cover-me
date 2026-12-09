@@ -59,7 +59,7 @@ try {
     await panel.evaluate((id) => chrome.tabs.update(id, { active: true }), tabId)
     await panel.waitForTimeout(pause)
   }
-  const title = panel.locator('.posting-card .posting-title')
+  const title = panel.locator('.posting-card:not(.access-card) .posting-title')
 
   await title.filter({ hasText: JOBS[0].title }).waitFor({ timeout: 10_000 }).catch(() => {})
   check(await title.innerText().catch(() => '') === JOBS[0].title, 'opening on a job tab shows that posting')

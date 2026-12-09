@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { accountUpdates, capWarning, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
+import { accountUpdates, capWarning, jobMadeLine, madeForPosting, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
 
 const job = (url: string, company = 'Northwind', title = 'Engineer') => ({ title, company, url, description: '' })
 const resume = { name: 'Pat', phone: '', email: '', website: '', experience: [], education: [] }
@@ -334,4 +334,29 @@ test('ownedBy keeps only entries no other account holds', () => {
   const entries = [{ account: 'u1' }, { account: 'other' }, {}, { saveTo: 'u2' }]
   expect(entries.filter(ownedBy('u1'))).toEqual([{ account: 'u1' }, {}])
   expect(entries.filter(ownedBy(undefined))).toEqual([{}])
+})
+
+describe('recent jobs in the side panel (#522)', () => {
+  const job = { title: 'Office Manager', company: 'Northwind', description: 'Runs the office.', url: 'https://jobs.example/1' }
+  const letter = (id: string, createdAt: string, j = job) => ({ id, job: j, letter: 'Dear Northwind', createdAt })
+  const resume = (id: string, createdAt: string, atsScore?: number) => ({ id, job, resume: { name: 'A', phone: '', email: '', website: '', experience: [], education: [], atsScore }, createdAt })
+
+  test('a row says what was made for the job', () => {
+    expect(jobMadeLine(groupLocalHistory([letter('l', '2026-12-01')], [])[0])).toBe('Letter')
+    expect(jobMadeLine(groupLocalHistory([], [resume('r', '2026-12-01', 86)])[0])).toBe('Resume 86')
+    expect(jobMadeLine(groupLocalHistory([letter('l', '2026-12-01')], [resume('r', '2026-12-02', 86)])[0])).toBe('Letter, resume 86')
+    expect(jobMadeLine(groupLocalHistory([], [resume('r', '2026-12-02')])[0])).toBe('Resume')
+  })
+
+  test('the posting on the tab finds what was already made for it', () => {
+    const groups = groupLocalHistory([letter('l', '2026-12-01')], [])
+    expect(madeForPosting(groups, job)?.coverLetters[0].id).toBe('l')
+    expect(madeForPosting(groups, { ...job, url: 'https://jobs.example/2' })).toBeNull()
+    expect(madeForPosting(groups, null)).toBeNull()
+  })
+
+  test('a pasted job, saved with no address, never matches a posting', () => {
+    const groups = groupLocalHistory([letter('l', '2026-12-01', { ...job, url: '' })], [])
+    expect(madeForPosting(groups, { ...job, url: '' })).toBeNull()
+  })
 })

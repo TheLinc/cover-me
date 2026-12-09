@@ -4,7 +4,7 @@ import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { openResumeEditor } from '../../lib/resume-edit'
 import { downloadStoredFile, fromLine } from '../../lib/resume-file'
-import { accountUpdates, capWarning, filterGroups, groupLocalHistory, groupsFromApplications, historyDate, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from '../../lib/history'
+import { accountUpdates, capWarning, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from '../../lib/history'
 import { getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts } from '../../lib/storage'
 import type { AuthSession, CoverLetter, CoverLetterEntry, ResumeSource, TailoredHistoryEntry } from '../../types'
 import DashboardLink from '../components/DashboardLink'
@@ -17,9 +17,18 @@ import { downloadResumeWord, uploadDesignIfPro } from '../../lib/design'
 import { DELETE_PORT, UNDO_MS, type DeletePortMessage, type DeleteResult } from '../../background/delete'
 
 
-export default function HistoryPage() {
+export default function HistoryPage({ openJob }: { openJob?: string }) {
   const [groups, setGroups] = useState<JobGroup[]>([])
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  const jumped = useRef(false)
+  // A job picked from the Generate page's recent list opens expanded (#522).
+  useEffect(() => {
+    const group = openJob && !jumped.current ? groups.find((g) => jobKey(g) === openJob) : undefined
+    if (!group) return
+    jumped.current = true
+    setExpandedKey(group.key)
+    requestAnimationFrame(() => document.getElementById(`job-${group.key}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
+  }, [groups, openJob])
   // A card stays mounted once opened so it can shrink shut instead of vanishing (#342).
   const opened = useRef(new Set<string>()).current
   const [deleting, setDeleting] = useState<{ key: string; undo: boolean }[]>([])
@@ -341,7 +350,7 @@ export default function HistoryPage() {
               </div>
             )
             return (
-              <div key={group.key} className="job-card">
+              <div key={group.key} id={`job-${group.key}`} className="job-card">
                 <div className="job-card-header">
                   <div className="job-card-title">{group.title || 'Unknown Role'}</div>
                   {group.company && group.company !== 'Unknown Company' && <div className="job-card-company">{group.company}</div>}

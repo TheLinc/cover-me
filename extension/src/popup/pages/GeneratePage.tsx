@@ -10,6 +10,13 @@ import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
 import { usingLine } from '../../lib/resume-file'
 import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
+import { madeForPosting } from '../../lib/history'
+import { ALL_SITES, tabAccess, type TabAccess } from '../../lib/tab-access'
+import { pageKey, runKey } from '../../lib/tab-state'
+import AccessCard from '../components/AccessCard'
+import OtherRunPill from '../components/OtherRunPill'
+import RecentJobs, { MadeBefore, useLocalJobs } from '../components/RecentJobs'
+import type { OtherTabRun } from '../useOtherTabRun'
 import { tailorSummary } from '../../lib/tailor-options'
 import DownloadMenu from '../components/DownloadMenu'
 import GapChips from '../components/GapChips'
@@ -31,14 +38,24 @@ import { GenerateOffer } from '../components/FirstMonthOffer'
 import { WhatsNewLink } from '../components/WhatsNew'
 import type { AuthSession, CoverJob, GenerateResponse, JobData, ResumeData, Settings, ScrapeFailure, ScrapeResponse, TailorJob, TailorResponse, TailoredResume } from '../../types'
 import logoIcon from '../../public/icon/48.png'
-import type { Page } from '../App'
+import type { Navigate } from '../App'
 
 type State = 'idle' | 'loading' | 'done' | 'error'
 type InputMode = 'auto' | 'manual'
 
 interface Props {
-  onNavigate: (page: Page) => void
+  tabId: number
+  slide: '' | 'left' | 'right'
+  pageLoads: number
+  otherRun: OtherTabRun | null
+  onNavigate: Navigate
 }
+
+// Not in @types/chrome 0.0.290 yet; Chrome 133+ shows an Allow button by the
+// toolbar icon for this tab's site (https://developer.chrome.com/docs/extensions/reference/api/permissions).
+const hostAccess = () => (chrome.permissions as { addHostAccessRequest?: (request: { tabId: number }) => Promise<void> }).addHostAccessRequest
+
+const pasteKeys = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘V' : 'Ctrl+V'
 
 interface ContextExpanderProps {
   contextExpanded: boolean
@@ -227,7 +244,10 @@ function noteAfterRun(current: string, used: string | undefined): string {
   return used && current.trim() === used ? '' : current
 }
 
-export default function GeneratePage({ onNavigate }: Props) {
+export default function GeneratePage({ tabId, slide, pageLoads, otherRun, onNavigate }: Props) {
+  const pk = pageKey(tabId)
+  const ck = runKey('coverJob', tabId)
+  const tk = runKey('tailorJob', tabId)
   const [state, setState] = useState<State>('idle')
   const [inputMode, setInputMode] = useState<InputMode>('auto')
   const [letter, setLetter] = useState('')
@@ -237,6 +257,12 @@ export default function GeneratePage({ onNavigate }: Props) {
   const [error, setError] = useState('')
   const [errorCode, setErrorCode] = useState<'RATE_LIMIT' | 'FAIR_USE' | undefined>()
   const [copied, setCopied] = useState(false)
+  const [pasteTip, setPasteTip] = useState(false)
+  const [access, setAccess] = useState<TabAccess>()
+  const [onlySite, setOnlySite] = useState(false)
+  const [waiting, setWaiting] = useState<'letter' | 'tailor' | null>(null)
+  const [nudge, setNudge] = useState(0)
+  const jobs = useLocalJobs()
 
   type TailorState = 'idle' | 'loading' | 'done' | 'error'
   const [tailorState, setTailorState] = useState<TailorState>('idle')
@@ -298,7 +324,7 @@ export default function GeneratePage({ onNavigate }: Props) {
 
   useEffect(() => {
     getCandidateContext().then(setInitialContext)
-    chrome.storage.local.get(['generatePage', 'resume', 'settings', 'session', 'coverJob', 'tailorJob', 'ringFilledFor']).then((r) => {
+    chrome.storage.local.get([pk, 'resume', 'settings', 'session', ck, tk, 'ringFilledFor']).then((r) => {
       setRingFilledFor((r.ringFilledFor as string | undefined) ?? null)
       const storedSettings = r.settings as Settings | undefined
       setHasResume(!!r.resume)
@@ -307,19 +333,19 @@ export default function GeneratePage({ onNavigate }: Props) {
       setHasSession(!!(r.session as AuthSession | undefined)?.access_token)
       setAppMode(resolveMode(storedSettings))
 
-      const s = r.generatePage as Record<string, unknown> | undefined
+      const s = r[pk] as Record<string, unknown> | undefined
       let restoredCoverDone = false
       let restoredTailorDone = false
       if (s) {
         if (s.inputMode) setInputMode(s.inputMode as InputMode)
-        // Shown again only on the same tab, still on that site or page (a bug report is about one URL) (#150).
+        // Shown again only while the tab is still on that site or page (a bug report is about one URL) (#150).
         const failure = s.scrapeFailure as ShownFailure | undefined
         if (failure) {
-          void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+          void chrome.tabs.get(tabId).catch(() => undefined).then((tab) => {
             const same = failure.reason === 'unsupported'
               ? (tab?.url && URL.canParse(tab.url) ? new URL(tab.url).hostname : undefined) === (failure.tabUrl && new URL(failure.tabUrl).hostname)
               : tab?.url === failure.tabUrl
-            if (tab?.id === failure.tabId && same) setScrapeFailure(failure)
+            if (same) setScrapeFailure(failure)
             else if (!s.manualTitle && !s.manualDescription) setInputMode('auto')
           })
         }
@@ -352,7 +378,7 @@ export default function GeneratePage({ onNavigate }: Props) {
         }
       }
 
-      const cj = r.coverJob as CoverJob | undefined
+      const cj = r[ck] as CoverJob | undefined
       if (cj && cj.id !== coverDismissedId.current) {
         coverJobId.current = cj.id
         if (cj.status === 'loading') {
@@ -375,7 +401,7 @@ export default function GeneratePage({ onNavigate }: Props) {
         }
       }
 
-      const tj = r.tailorJob as TailorJob | undefined
+      const tj = r[tk] as TailorJob | undefined
       if (tj && tj.id !== tailorDismissedId.current) {
         tailorJobId.current = tj.id
         if (tj.status === 'loading') {
@@ -410,8 +436,8 @@ export default function GeneratePage({ onNavigate }: Props) {
         setResumeData((changes.resume.newValue as ResumeData | undefined) ?? null)
         setHasResume(!!changes.resume.newValue)
       }
-      if (changes.coverJob) {
-        const cj = changes.coverJob.newValue as CoverJob | undefined
+      if (changes[ck]) {
+        const cj = changes[ck].newValue as CoverJob | undefined
         if (cj && cj.id !== coverDismissedId.current) {
           coverJobId.current = cj.id
           if (cj.status === 'loading') {
@@ -436,8 +462,8 @@ export default function GeneratePage({ onNavigate }: Props) {
           }
         }
       }
-      if (changes.tailorJob) {
-        const tj = changes.tailorJob.newValue as TailorJob | undefined
+      if (changes[tk]) {
+        const tj = changes[tk].newValue as TailorJob | undefined
         if (tj && tj.id !== tailorDismissedId.current) {
           tailorJobId.current = tj.id
           if (tj.status === 'loading') {
@@ -475,7 +501,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     if (state === 'loading' || state === 'error') return
     if (tailorState === 'loading') return
     chrome.storage.local.set({
-      generatePage: {
+      [pk]: {
         state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, ...letterGaps, job, createdAt,
         compact, trim, includeSummary,
         tailorState: tailorState === 'done' ? 'done' : 'idle',
@@ -510,12 +536,33 @@ export default function GeneratePage({ onNavigate }: Props) {
   const markReported = () => setScrapeFailure((f) => f && { ...f, reported: true })
 
   async function showScrapeFailure(failure: ScrapeFailure, flow: ShownFailure['flow']) {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    const tab = await chrome.tabs.get(tabId).catch(() => undefined)
     setScrapeFailure({ ...failure, flow, tabId: tab?.id, tabUrl: tab?.url })
     setInputMode(failure.reason === 'unsupported' ? 'manual' : 'auto')
   }
 
+  // Chrome asks only inside the click, so the request is the first thing a press does (#522).
+  async function mayRead(flow: 'letter' | 'tailor'): Promise<boolean> {
+    if (access !== 'ask') return true
+    if (!onlySite) {
+      if (await chrome.permissions.request({ origins: ALL_SITES }).catch(() => false)) {
+        setAccess('read')
+        return true
+      }
+      chooseOnlySite()
+    }
+    setWaiting(flow)
+    setNudge((n) => n + 1)
+    return false
+  }
+
+  function chooseOnlySite() {
+    setOnlySite(true)
+    void hostAccess()?.({ tabId }).catch(() => {})
+  }
+
   async function generate() {
+    if (!await mayRead('letter')) return
     if (!await startScreen(() => {
       setScrapeFailure(null)
       setState('loading')
@@ -529,7 +576,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     coverJobId.current = jobId
     let scrapedJob: JobData
     try {
-      const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })) as ScrapeResponse
+      const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB', tabId })) as ScrapeResponse
       if (coverDismissedId.current === jobId) return
       setReading(false)
       if (!scrape.success && scrape.failure) { await showScrapeFailure(scrape.failure, 'letter'); setState('idle'); return }
@@ -545,7 +592,7 @@ export default function GeneratePage({ onNavigate }: Props) {
       return
     }
     try {
-      await chrome.runtime.sendMessage({ type: 'GENERATE_FROM_MANUAL', jobId, job: scrapedJob }) as GenerateResponse
+      await chrome.runtime.sendMessage({ type: 'GENERATE_FROM_MANUAL', tabId, jobId, job: scrapedJob }) as GenerateResponse
     } catch (err) {
       if (coverJobId.current === jobId && coverDismissedId.current !== jobId) {
         setError(err instanceof Error ? err.message : 'Something went wrong')
@@ -572,7 +619,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     const jobId = crypto.randomUUID()
     coverJobId.current = jobId
     try {
-      await chrome.runtime.sendMessage({ type: 'GENERATE_FROM_MANUAL', jobId, job: jobData }) as GenerateResponse
+      await chrome.runtime.sendMessage({ type: 'GENERATE_FROM_MANUAL', tabId, jobId, job: jobData }) as GenerateResponse
     } catch (err) {
       if (coverJobId.current === jobId && coverDismissedId.current !== jobId) {
         setError(err instanceof Error ? err.message : 'Something went wrong')
@@ -592,6 +639,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   async function copy() {
     await navigator.clipboard.writeText(letter)
     setCopied(true)
+    setPasteTip(true)
     setTimeout(() => setCopied(false), 2000)
     void recordUse('letter', 'copy')
     askForReview('letter')
@@ -656,6 +704,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     try {
       await chrome.runtime.sendMessage({
         type: 'GENERATE_FROM_MANUAL',
+        tabId,
         jobId,
         job,
         supplemental: letterSupplemental.trim() || undefined,
@@ -683,6 +732,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   }
 
   async function tailor() {
+    if (!await mayRead('tailor')) return
     if (!await startScreen(() => {
       setScrapeFailure(null)
       setTailorState('loading')
@@ -695,7 +745,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     tailorJobId.current = jobId
     let scrapedJob: JobData
     try {
-      const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })) as ScrapeResponse
+      const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB', tabId })) as ScrapeResponse
       if (tailorDismissedId.current === jobId) return
       setReading(false)
       if (!scrape.success && scrape.failure) { await showScrapeFailure(scrape.failure, 'tailor'); setTailorState('idle'); return }
@@ -711,7 +761,7 @@ export default function GeneratePage({ onNavigate }: Props) {
       return
     }
     try {
-      await chrome.runtime.sendMessage({ type: 'TAILOR_FROM_MANUAL', jobId, job: scrapedJob, compact, trim, includeSummary }) as TailorResponse
+      await chrome.runtime.sendMessage({ type: 'TAILOR_FROM_MANUAL', tabId, jobId, job: scrapedJob, compact, trim, includeSummary }) as TailorResponse
     } catch (err) {
       if (tailorJobId.current === jobId && tailorDismissedId.current !== jobId) {
         setTailorError(err instanceof Error ? err.message : 'Something went wrong')
@@ -739,6 +789,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     try {
       await chrome.runtime.sendMessage({
         type: 'TAILOR_FROM_MANUAL',
+        tabId,
         jobId,
         job: jobData,
         compact,
@@ -757,7 +808,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   // or a user who just paid stays on the limit warning (https://github.com/TheLinc/cover-me/commit/4db12bd).
   function dismissLetterError() {
     setState(letter && job ? 'done' : 'idle')
-    chrome.storage.local.remove('coverJob')
+    chrome.storage.local.remove(ck)
   }
 
   const upgradePrompt = <UpgradePrompt />
@@ -769,7 +820,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     setTailoredJob(null)
     setSupplemental('')
     tailorJobId.current = null
-    chrome.storage.local.remove('tailorJob')
+    chrome.storage.local.remove(tk)
   }
 
   function cancelTailor() {
@@ -799,6 +850,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     try {
       await chrome.runtime.sendMessage({
         type: 'TAILOR_FROM_MANUAL',
+        tabId,
         jobId,
         job: tailoredJob,
         compact,
@@ -830,7 +882,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     setLetterEditing(false)
     setRegenerateExpanded(false)
     coverJobId.current = null
-    chrome.storage.local.remove('coverJob')
+    chrome.storage.local.remove(ck)
   }
 
   function resetAll() {
@@ -848,13 +900,13 @@ export default function GeneratePage({ onNavigate }: Props) {
     setLetterEditing(false)
     setRegenerateExpanded(false)
     coverJobId.current = null
-    chrome.storage.local.remove('coverJob')
+    chrome.storage.local.remove(ck)
     setTailorState('idle')
     setTailoredResume(null)
     setTailoredJob(null)
     setSupplemental('')
     tailorJobId.current = null
-    chrome.storage.local.remove('tailorJob')
+    chrome.storage.local.remove(tk)
   }
 
   const designOption = resumeData?.design ? { yours: usesDesign(resumeData), summary: !!resumeData.design.check?.summary } : null
@@ -864,15 +916,38 @@ export default function GeneratePage({ onNavigate }: Props) {
   const setupLoaded = hasResume !== null && hasApiKey !== null && hasSession !== null
   const showStart = setupLoaded && setupComplete && state === 'idle' && tailorState === 'idle' && inputMode === 'auto' && !scrapeFailure
 
-  const previewed = useRef(false)
+  async function readTab() {
+    const now = await tabAccess(tabId)
+    setAccess(now)
+    if (now !== 'read') return setPosting(null)
+    const found = await chrome.runtime.sendMessage({ type: 'PREVIEW_TAB', tabId }).catch(() => null) as JobData | null
+    setPosting(found)
+  }
+
   useEffect(() => {
-    if (!showStart || previewed.current) return
-    previewed.current = true
-    chrome.runtime.sendMessage({ type: 'PREVIEW_TAB' }).then(
-      (found: JobData | null) => setPosting((p) => (p === undefined ? found : p)),
-      () => setPosting((p) => (p === undefined ? null : p)),
-    )
-  }, [showStart])
+    if (!showStart) return
+    setPosting(undefined)
+    void readTab()
+  }, [showStart, pageLoads])
+
+  // An icon click on this tab, Allow by the icon, or every site allowed from
+  // another tab all make it readable without a press in the panel (#522).
+  useEffect(() => {
+    const recheck = () => void readTab()
+    const clicked = (message: { type?: string; tabId?: number }) => { if (message?.type === 'TAB_READABLE' && message.tabId === tabId) recheck() }
+    chrome.runtime.onMessage.addListener(clicked)
+    chrome.permissions.onAdded.addListener(recheck)
+    return () => {
+      chrome.runtime.onMessage.removeListener(clicked)
+      chrome.permissions.onAdded.removeListener(recheck)
+    }
+  }, [tabId])
+
+  useEffect(() => {
+    if (access !== 'read' || !waiting) return
+    setWaiting(null)
+    void (waiting === 'letter' ? generate() : tailor())
+  }, [access, waiting])
   const tryAnyway = posting === null ? 'Try anyway: ' : ''
 
   const bothDone = state === 'done' && tailorState === 'done'
@@ -881,6 +956,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   const postingTitle = tailorState === 'done' && tailoredResume && tailoredJob ? postingTitleInSummary(tailoredResume, tailoredJob.title) : undefined
 
   const status = !setupComplete ? ''
+    : waiting ? 'Waiting for access…'
     : state === 'loading' ? (loadingJob && !reading ? 'Writing…' : 'Reading the posting…')
     : tailorState === 'loading' ? (loadingJob && !reading ? 'Tailoring…' : 'Reading the posting…')
     : state === 'error' ? 'Letter failed'
@@ -888,8 +964,10 @@ export default function GeneratePage({ onNavigate }: Props) {
     : state === 'done' || tailorState === 'done' ? 'Done'
     : ''
 
+  const madeBefore = madeForPosting(jobs, posting)
+
   return (
-    <div className="page">
+    <div className={`page${slide ? ` slide-${slide}` : ''}`}>
       <header className="popup-bar">
         <img src={logoIcon} width="20" height="20" alt="" className="logo-icon" />
         <span className="logo-text">Cover Me</span>
@@ -908,6 +986,7 @@ export default function GeneratePage({ onNavigate }: Props) {
         )}
         <UpdateReady />
       </header>
+      <OtherRunPill run={otherRun} />
 
       {/* After setup, so a new user's first screen stays the checklist. (#242) */}
       {setupLoaded && setupComplete && <NewsStack hosted={appMode === 'hosted'} />}
@@ -1019,7 +1098,10 @@ export default function GeneratePage({ onNavigate }: Props) {
 
               {showStart && (
                 <div className="generate-cta">
-                  <PostingCard posting={posting} onPaste={() => setInputMode('manual')} />
+                  {access === 'ask'
+                    ? <AccessCard onlySite={onlySite} waiting={waiting} nudge={nudge} canAskSite={!!hostAccess()} onOnlySite={chooseOnlySite} onPaste={() => { setWaiting(null); setInputMode('manual') }} />
+                    : <PostingCard posting={posting} onPaste={() => setInputMode('manual')} />}
+                  {madeBefore && <MadeBefore group={madeBefore} onOpen={(key) => onNavigate('history', key)} />}
                   <ContextExpander
                     contextExpanded={contextExpanded}
                     setContextExpanded={setContextExpanded}
@@ -1048,6 +1130,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                     onChangeLayout={() => onNavigate('resume')}
                   />
                   <GenerateOffer hosted={appMode === 'hosted'} />
+                  <RecentJobs groups={jobs} onOpen={(key) => onNavigate('history', key)} />
                 </div>
               )}
 
@@ -1221,6 +1304,12 @@ export default function GeneratePage({ onNavigate }: Props) {
                       </div>
                     </Reveal>
                   </div>
+                  <Reveal shown={pasteTip}>
+                    <p className="paste-tip">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4" /></svg>
+                      <span>Click the cover letter box on the page and press <kbd>{pasteKeys}</kbd>. This panel stays open.</span>
+                    </p>
+                  </Reveal>
                   <div className="letter-actions">
                     <button className="btn btn-primary" onClick={copy}>
                       {copied ? (

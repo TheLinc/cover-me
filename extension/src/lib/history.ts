@@ -18,6 +18,18 @@ export interface JobGroup {
 
 export const jobKey = (job: Pick<JobData, 'url' | 'company' | 'title'>) => job.url || `${job.company}|||${job.title}`
 
+export function jobMadeLine(group: JobGroup): string {
+  const score = group.tailoredResumes[0]?.resume.atsScore
+  const resume = group.tailoredResumes.length ? `resume${typeof score === 'number' ? ` ${score}` : ''}` : ''
+  if (!group.coverLetters.length) return resume.charAt(0).toUpperCase() + resume.slice(1)
+  return resume ? `Letter, ${resume}` : 'Letter'
+}
+
+export function madeForPosting(groups: JobGroup[], posting: JobData | null | undefined): JobGroup | null {
+  if (!posting?.url) return null
+  return groups.find((g) => g.url === posting.url) ?? null
+}
+
 export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHistoryEntry[]): JobGroup[] {
   const map = new Map<string, JobGroup>()
   const groupFor = (job: CoverLetter['job'], createdAt: string): JobGroup => {

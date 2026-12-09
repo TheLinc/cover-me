@@ -1,10 +1,3 @@
-// Post-build guard on dist/ for the on-click scraping model.
-//
-//   node scripts/check-dist.mjs
-//
-// Fails if the built extension runs code on pages the user hasn't clicked on,
-// asks for every site at install, or if the content
-// script that the background injects on click can't be injected as a file.
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { permissionProblems } from './manifest-checks.mjs'
@@ -18,9 +11,9 @@ if (manifest.content_scripts?.length) {
 }
 if (!existsSync(join(DIST, 'src/welcome/index.html'))) errors.push('missing src/welcome/index.html (the onInstalled welcome tab)')
 if (!existsSync(join(DIST, 'src/editor/index.html'))) errors.push('missing src/editor/index.html (the resume editor tab)')
-// The bundled fonts are SIL OFL: their license travels with them.
+// The bundled fonts are SIL OFL, so their license ships with them (https://github.com/TheLinc/cover-me/commit/af385c6e).
 if (!existsSync(join(DIST, 'fonts/OFL.txt'))) errors.push('missing fonts/OFL.txt (the bundled Geist fonts\' license)')
-// Fonts ship in the package: opening the popup must not call Google.
+// Opening Cover Me must not call Google for fonts (https://github.com/TheLinc/cover-me/commit/6ff54ce7).
 for (const file of readdirSync(DIST, { recursive: true }).map(String).filter((f) => /\.(html|css|js|json)$/.test(f))) {
   if (/fonts\.(googleapis|gstatic)\.com/.test(readFileSync(join(DIST, file), 'utf8'))) errors.push(`remote font URL in ${file}`)
 }
@@ -28,9 +21,8 @@ for (const file of readdirSync(DIST, { recursive: true }).map(String).filter((f)
 errors.push(...permissionProblems(manifest))
 if (!manifest.side_panel?.default_path || !existsSync(join(DIST, manifest.side_panel.default_path))) errors.push('missing the side panel page (side_panel.default_path)')
 
-// The service worker must reference the content-script file it injects, and
-// that file must be a classic script (executeScript can't run an ES module).
-// CRXJS's service worker is a loader that imports the real background chunk.
+// executeScript can't run an ES module, and CRXJS's service worker is a loader
+// that imports the real background chunk (https://github.com/TheLinc/cover-me/commit/50badfd9).
 const loader = readFileSync(join(DIST, manifest.background.service_worker), 'utf8')
 const sw = [loader, ...[...loader.matchAll(/import\s*["']\.?\/?([^"']+\.js)["']/g)].map((m) => readFileSync(join(DIST, m[1]), 'utf8'))].join('\n')
 const injected = [...sw.matchAll(/["']([\w./-]*content[\w.-]*\.js)["']/g)].map((m) => m[1])
