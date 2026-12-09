@@ -71,16 +71,16 @@ export async function showUnreadSite(popup: Page, host: string) {
   await popup.reload()
 }
 
-// The worker reads the active tab of the focused window, so the job's tab
-// moves to its own focused window first, as clicking the toolbar icon would.
-// Matching a tab by URL needs host permission for its site (#365).
+// The popup page, opened as a tab, shows the focused window's active tab, so
+// the job's tab moves to its own focused window first. Matching a tab by URL
+// needs host permission for its site (#365, #522).
 export async function readTab(popup: Page, job: Page, opts: { pageReadAgreed: boolean }): Promise<ScrapeResponse> {
   return popup.evaluate(async ({ jobUrl, agreed }) => {
     const [tab] = await chrome.tabs.query({ url: jobUrl.split('#')[0] + '*' })
     if (!tab) throw new Error(`No tab matches ${jobUrl}: add its site to the build's host_permissions`)
     await chrome.windows.create({ tabId: tab.id, focused: true })
     await chrome.storage.local.set({ pageReadAgreed: agreed })
-    return chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })
+    return chrome.runtime.sendMessage({ type: 'SCRAPE_TAB', tabId: tab.id })
   }, { jobUrl: job.url(), agreed: opts.pageReadAgreed })
 }
 

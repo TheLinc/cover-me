@@ -5,9 +5,9 @@ export type RunKind = 'coverJob' | 'tailorJob'
 export const runKey = (kind: RunKind, tabId: number) => `${kind}:${tabId}`
 export const pageKey = (tabId: number) => `generatePage:${tabId}`
 
-const TAB_KEY = /^(coverJob|tailorJob|generatePage):\d+$/
+// Also matches the keys builds before #522 kept for the one popup.
+const TAB_KEY = /^(coverJob|tailorJob|generatePage)(:\d+)?$/
 const RUN_KEY = /^(coverJob|tailorJob):\d+$/
-const BEFORE_TABS = ['coverJob', 'tailorJob', 'generatePage']
 
 export const isRunKey = (key: string) => RUN_KEY.test(key)
 
@@ -21,5 +21,5 @@ export async function forgetTab(tabId: number): Promise<void> {
 
 export async function forgetAllTabs(): Promise<void> {
   const all = await chrome.storage.local.get(null)
-  await chrome.storage.local.remove([...Object.keys(all).filter((k) => TAB_KEY.test(k)), ...BEFORE_TABS])
+  await chrome.storage.local.remove(Object.keys(all).filter((k) => TAB_KEY.test(k)))
 }

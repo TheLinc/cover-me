@@ -80,7 +80,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true
   }
   if (message.type === 'SCRAPE_TAB') {
-    handleScrapeTab(message.tabId as number | undefined).then(sendResponse)
+    handleScrapeTab(message.tabId as number).then(sendResponse)
     return true
   }
   if (message.type === 'PREVIEW_TAB') {
@@ -352,11 +352,9 @@ function inlineScraper(): { title: string; company: string; description: string;
   return null
 }
 
-async function handleScrapeTab(tabId?: number): Promise<ScrapeResponse> {
-  const id = tabId ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id
-  if (!id) return { success: false, error: 'Could not access the current tab.' }
+async function handleScrapeTab(tabId: number): Promise<ScrapeResponse> {
   try {
-    const job = await scrapeTab(id)
+    const job = await scrapeTab(tabId)
     return { success: true, job }
   } catch (err) {
     if (err instanceof ScrapeError) return { success: false, error: err.message, failure: err.failure }

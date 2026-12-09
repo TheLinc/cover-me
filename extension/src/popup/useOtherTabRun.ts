@@ -20,21 +20,15 @@ export function useOtherTabRun(current: number | undefined): OtherTabRun | null 
   const [ready, setReady] = useState<string[]>([])
 
   useEffect(() => {
-    void chrome.storage.local.get(null).then((all) => {
+    const load = () => void chrome.storage.local.get(null).then((all) => {
       setRuns(Object.fromEntries(Object.entries(all).filter(([k]) => isRunKey(k))) as Record<string, Run>)
     })
+    load()
     const changed = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       if (area !== 'local') return
       const keys = Object.keys(changes).filter(isRunKey)
       if (!keys.length) return
-      setRuns((cur) => {
-        const next = { ...cur }
-        for (const k of keys) {
-          if (changes[k].newValue) next[k] = changes[k].newValue as Run
-          else delete next[k]
-        }
-        return next
-      })
+      load()
       const finished = keys.filter((k) => (changes[k].oldValue as Run | undefined)?.status === 'loading' && (changes[k].newValue as Run | undefined)?.status === 'done')
       const gone = keys.filter((k) => !changes[k].newValue)
       if (finished.length || gone.length) setReady((cur) => [...cur.filter((k) => !gone.includes(k)), ...finished])
