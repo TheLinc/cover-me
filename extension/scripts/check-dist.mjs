@@ -3,10 +3,11 @@
 //   node scripts/check-dist.mjs
 //
 // Fails if the built extension runs code on pages the user hasn't clicked on,
-// asks for broader host access than the embedded-ATS list, or if the content
+// asks for every site at install, or if the content
 // script that the background injects on click can't be injected as a file.
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { permissionProblems } from './manifest-checks.mjs'
 
 const DIST = 'dist'
 const errors = []
@@ -24,19 +25,8 @@ for (const file of readdirSync(DIST, { recursive: true }).map(String).filter((f)
   if (/fonts\.(googleapis|gstatic)\.com/.test(readFileSync(join(DIST, file), 'utf8'))) errors.push(`remote font URL in ${file}`)
 }
 
-const broad = (p) => /<all_urls>|^\*:\/\/\*\/|^https?:\/\/\*\/\*$/.test(p)
-for (const p of [...(manifest.host_permissions ?? []), ...(manifest.optional_host_permissions ?? [])]) {
-  if (broad(p)) errors.push(`broad host permission: ${p}`)
-}
-for (const war of manifest.web_accessible_resources ?? []) {
-  if ((war.matches ?? []).some(broad)) errors.push(`web_accessible_resources exposed to all sites: ${war.resources.join(', ')}`)
-}
-
-// Embedded ATS iframes need host access because activeTab only covers the main frame.
-const ATS = ['greenhouse.io', 'lever.co', 'myworkdayjobs.com', 'ashbyhq.com', 'bamboohr.com', 'workable.com']
-for (const host of ATS) {
-  if (!manifest.host_permissions?.includes(`https://*.${host}/*`)) errors.push(`missing host permission https://*.${host}/*`)
-}
+errors.push(...permissionProblems(manifest))
+if (!manifest.side_panel?.default_path || !existsSync(join(DIST, manifest.side_panel.default_path))) errors.push('missing the side panel page (side_panel.default_path)')
 
 // The service worker must reference the content-script file it injects, and
 // that file must be a classic script (executeScript can't run an ES module).

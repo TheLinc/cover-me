@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { chosenOrder, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, returnToTab, saveResumeEdit, shownSections, withSections } from './resume-edit'
+import { chosenOrder, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, withSections } from './resume-edit'
 import { getTailoredHistory } from './storage'
 import type { TailoredResume } from '../types'
 
@@ -286,7 +286,7 @@ describe('the editor tab returns to the job tab (#223)', () => {
         update: vi.fn(async (id: number) => ({ id, windowId: 7 })),
       },
       windows: { update: vi.fn(async () => ({})) },
-      action: { openPopup: vi.fn(async () => {}) },
+      sidePanel: { open: vi.fn(async () => {}) },
     }
     vi.stubGlobal('chrome', chrome)
     return chrome
@@ -306,20 +306,24 @@ describe('the editor tab returns to the job tab (#223)', () => {
     expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'chrome-extension://id/src/editor/index.html?id=x' })
   })
 
-  test('Done makes the job tab active and opens the popup in its window', async () => {
+  test('Done makes the job tab active in a focused window', async () => {
     const chrome = fakeTabs(undefined)
     await returnToTab(42)
     expect(chrome.tabs.update).toHaveBeenCalledWith(42, { active: true })
     expect(chrome.windows.update).toHaveBeenCalledWith(7, { focused: true })
-    expect(chrome.action.openPopup).toHaveBeenCalledWith({ windowId: 7 })
   })
 
-  test('a closed job tab or an old Chrome never throws', async () => {
+  test('Done opens the side panel on the job tab, inside the click (#522)', () => {
+    const chrome = fakeTabs(undefined)
+    openPanelOn(42)
+    expect(chrome.sidePanel.open).toHaveBeenCalledWith({ tabId: 42 })
+  })
+
+  test('a closed job tab never throws', async () => {
     const chrome = fakeTabs(undefined)
     chrome.tabs.update.mockRejectedValueOnce(new Error('No tab with id: 42'))
     await expect(returnToTab(42)).resolves.toBeUndefined()
-    expect(chrome.action.openPopup).not.toHaveBeenCalled()
-    chrome.action.openPopup.mockRejectedValueOnce(new Error('not available'))
-    await expect(returnToTab(42)).resolves.toBeUndefined()
+    chrome.sidePanel.open.mockRejectedValueOnce(new Error('No tab with id: 42'))
+    expect(() => openPanelOn(42)).not.toThrow()
   })
 })

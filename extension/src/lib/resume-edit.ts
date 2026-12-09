@@ -179,13 +179,16 @@ export async function openResumeEditor(id: string): Promise<void> {
   await chrome.tabs.create(from?.id === undefined ? { url } : { url: `${url}&from=${from.id}`, openerTabId: from.id, index: from.index + 1 })
 }
 
-// Done in the editor: back to the job tab with the popup open. The tab may be
-// closed by now, and openPopup needs Chrome 127+; either way the editor still
-// closes, so this never throws (#223).
+// Chrome opens the panel only inside the click, so Done calls this before it
+// saves; a closed job tab just leaves the panel shut (#522).
+export function openPanelOn(tabId: number): void {
+  chrome.sidePanel.open({ tabId }).catch(() => {})
+}
+
+// The job tab may be closed by now; the editor still closes, so this never throws (#223).
 export async function returnToTab(from: number): Promise<void> {
   try {
     const { windowId } = await chrome.tabs.update(from, { active: true })
     await chrome.windows.update(windowId, { focused: true })
-    await chrome.action.openPopup({ windowId })
   } catch { /* the editor closes anyway (#223) */ }
 }

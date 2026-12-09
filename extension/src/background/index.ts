@@ -18,6 +18,7 @@ import { savePendingUpdate } from '../lib/update'
 import { handleAnswerClick, handleLinkClick, registerAnswerMenu, watchProfileLinks, writeAnswer, type AnswerRequest } from './answer'
 import { scrapeFailure } from './scrape-failure'
 import { acceptsMessage } from './sender'
+import { forgetAllTabs, forgetTab, runKey } from '../lib/tab-state'
 import { openWebsite, takeWebSignIn } from './web-handoff'
 import { bestJob, CONTENT_SCRIPT_FILE, listScrapableFrames, previewTab, readFrames, topFrameUrl, withServerRead, type FrameScrape } from './frames'
 import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeSource, ScrapeFailure, ScrapeResponse, TailoredResume, TailorJob, TailorResponse } from '../types'
@@ -25,7 +26,17 @@ import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeSource, Sc
 chrome.runtime.onInstalled.addListener((details) => {
   void handleInstalled(details)
   void registerAnswerMenu()
+  if (details.reason === 'update') void forgetAllTabs()
 })
+
+// Opening the panel here rather than with setPanelBehavior is what makes the
+// click grant activeTab on the tab (checked in Chrome 156, #522).
+chrome.action.onClicked.addListener((tab) => {
+  void chrome.sidePanel.open({ windowId: tab.windowId })
+  if (tab.id !== undefined) chrome.runtime.sendMessage({ type: 'TAB_READABLE', tabId: tab.id }).catch(() => {})
+})
+chrome.tabs.onRemoved.addListener((tabId) => void forgetTab(tabId))
+chrome.runtime.onStartup.addListener(() => void forgetAllTabs())
 watchProfileLinks()
 
 chrome.runtime.onUpdateAvailable.addListener((details) => {
@@ -69,30 +80,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true
   }
   if (message.type === 'SCRAPE_TAB') {
-    handleScrapeTab().then(sendResponse)
+    handleScrapeTab(message.tabId as number | undefined).then(sendResponse)
     return true
   }
   if (message.type === 'PREVIEW_TAB') {
-    chrome.tabs.query({ active: true, currentWindow: true })
-      .then(([tab]) => (tab?.id ? previewTab(tab.id) : null))
-      .catch(() => null)
-      .then(sendResponse)
-    return true
-  }
-  if (message.type === 'GENERATE_FROM_TAB') {
-    keepAlive(handleGenerate()).then(sendResponse)
+    previewTab(message.tabId as number).catch(() => null).then(sendResponse)
     return true
   }
   if (message.type === 'GENERATE_FROM_MANUAL') {
-    keepAlive(handleGenerateManual(message.jobId as string | undefined, message.job as JobData, message.supplemental as string | undefined)).then(sendResponse)
-    return true
-  }
-  if (message.type === 'TAILOR_FROM_TAB') {
-    keepAlive(handleTailorFromTab(!!message.compact)).then(sendResponse)
+    keepAlive(generateFromJob(message.tabId as number, message.job as JobData, message.supplemental as string | undefined, message.jobId as string | undefined)).then(sendResponse)
     return true
   }
   if (message.type === 'TAILOR_FROM_MANUAL') {
-    keepAlive(handleTailorFromManual(message.jobId as string | undefined, message.job as JobData, !!message.compact, message.supplemental as string | undefined, !!message.trim, message.includeSummary !== false, message.previous as TailoredResume | undefined)).then(sendResponse)
+    keepAlive(tailorFromJob(message.tabId as number, message.job as JobData, !!message.compact, message.supplemental as string | undefined, !!message.trim, message.includeSummary !== false, message.jobId as string | undefined, message.previous as TailoredResume | undefined)).then(sendResponse)
     return true
   }
   if (message.type === 'CHECK_DESIGN') {
@@ -130,23 +130,23 @@ function startRun(id: string): AbortSignal {
 }
 
 // A stored "loading" status holds back the update prompt (lib/update.ts), so a cancelled run clears its own (#482).
-async function endCancelled(key: 'coverJob' | 'tailorJob', id: string): Promise<{ success: false; error: string }> {
+async function endCancelled(key: string, id: string): Promise<{ success: false; error: string }> {
   const stored = (await chrome.storage.local.get(key))[key] as { id?: string } | undefined
   if (stored?.id === id) await chrome.storage.local.remove(key)
   return { success: false, error: 'Cancelled.' }
 }
 
 // The run's status is stored so it survives the popup closing (https://github.com/TheLinc/cover-me/commit/9f4ea308).
-async function setCoverJob(rec: CoverJob): Promise<void> {
-  await chrome.storage.local.set({ coverJob: rec })
+async function setCoverJob(tabId: number, rec: CoverJob): Promise<void> {
+  await chrome.storage.local.set({ [runKey('coverJob', tabId)]: rec })
 }
 
-async function setTailorJob(rec: TailorJob): Promise<void> {
-  await chrome.storage.local.set({ tailorJob: rec })
+async function setTailorJob(tabId: number, rec: TailorJob): Promise<void> {
+  await chrome.storage.local.set({ [runKey('tailorJob', tabId)]: rec })
 }
 
-async function failCover(id: string, job: JobData, startedAt: number, error: string): Promise<GenerateResponse> {
-  await setCoverJob({ id, status: 'error', job, error, startedAt })
+async function failCover(tabId: number, id: string, job: JobData, startedAt: number, error: string): Promise<GenerateResponse> {
+  await setCoverJob(tabId, { id, status: 'error', job, error, startedAt })
   return { success: false, error }
 }
 
@@ -168,8 +168,8 @@ async function currentSource(): Promise<ResumeSource | undefined> {
   return resume ? resumeSource(resume) : undefined
 }
 
-async function failTailor(id: string, job: JobData, startedAt: number, error: string): Promise<TailorResponse> {
-  await setTailorJob({ id, status: 'error', job, error, startedAt })
+async function failTailor(tabId: number, id: string, job: JobData, startedAt: number, error: string): Promise<TailorResponse> {
+  await setTailorJob(tabId, { id, status: 'error', job, error, startedAt })
   return { success: false, error }
 }
 
@@ -352,12 +352,11 @@ function inlineScraper(): { title: string; company: string; description: string;
   return null
 }
 
-async function handleScrapeTab(): Promise<ScrapeResponse> {
-  const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
-  const tab = tabs[0]
-  if (!tab?.id) return { success: false, error: 'Could not access the current tab.' }
+async function handleScrapeTab(tabId?: number): Promise<ScrapeResponse> {
+  const id = tabId ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id
+  if (!id) return { success: false, error: 'Could not access the current tab.' }
   try {
-    const job = await scrapeTab(tab.id)
+    const job = await scrapeTab(id)
     return { success: true, job }
   } catch (err) {
     if (err instanceof ScrapeError) return { success: false, error: err.message, failure: err.failure }
@@ -365,41 +364,11 @@ async function handleScrapeTab(): Promise<ScrapeResponse> {
   }
 }
 
-async function handleGenerate(): Promise<GenerateResponse> {
-  const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
-  const tab = tabs[0]
-  if (!tab?.id) return { success: false, error: 'Could not access the current tab.' }
-  try {
-    return generateFromJob(await scrapeTab(tab.id))
-  } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : 'Could not read this page.' }
-  }
-}
-
-async function handleGenerateManual(jobId: string | undefined, job: JobData, supplemental?: string): Promise<GenerateResponse> {
-  return generateFromJob(job, supplemental, jobId)
-}
-
-async function handleTailorFromTab(compact: boolean): Promise<TailorResponse> {
-  const tabs = await chrome.tabs.query({ active: true, currentWindow: true })
-  const tab = tabs[0]
-  if (!tab?.id) return { success: false, error: 'Could not access the current tab.' }
-  try {
-    return tailorFromJob(await scrapeTab(tab.id), compact)
-  } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : 'Could not read this page.' }
-  }
-}
-
-async function handleTailorFromManual(jobId: string | undefined, job: JobData, compact: boolean, supplemental?: string, trim = false, includeSummary = true, previous?: TailoredResume): Promise<TailorResponse> {
-  return tailorFromJob(job, compact, supplemental, trim, includeSummary, jobId, previous)
-}
-
-async function tailorFromJob(job: JobData, compact: boolean, supplemental?: string, trim = false, includeSummary = true, jobId?: string, lastResult?: TailoredResume): Promise<TailorResponse> {
+async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supplemental?: string, trim = false, includeSummary = true, jobId?: string, lastResult?: TailoredResume): Promise<TailorResponse> {
   const id = jobId ?? crypto.randomUUID()
   const signal = startRun(id)
   const startedAt = Date.now()
-  await setTailorJob({ id, status: 'loading', job, startedAt })
+  await setTailorJob(tabId, { id, status: 'loading', job, startedAt })
   const source = await currentSource()
   // Which file a result came from (#131, #401), its PDF template and accent (#119) and its change list (#461) aren't resume content for the model to revise
   const { sourceHash: _h, designFellBack: _f, source: _s, template: _t, accent: _a, changes: _c, ...previous } = lastResult ?? {} as TailoredResume
@@ -439,13 +408,13 @@ async function tailorFromJob(job: JobData, compact: boolean, supplemental?: stri
     const onProgress = (progress: string): void => {
       if (progress === lastProgress) return
       lastProgress = progress
-      void setTailorJob({ id, status: 'loading', job, startedAt, progress })
+      void setTailorJob(tabId, { id, status: 'loading', job, startedAt, progress })
     }
 
     if (resolveMode(settings) === 'hosted') {
       const session = await ensureValidSession()
       if (!session) {
-        return failTailor(id, job, startedAt, 'Sign in to your Cover Me account in Settings.')
+        return failTailor(tabId, id, job, startedAt, 'Sign in to your Cover Me account in Settings.')
       }
       const localId = crypto.randomUUID()
       const tier = checkedTier(session)
@@ -460,16 +429,16 @@ async function tailorFromJob(job: JobData, compact: boolean, supplemental?: stri
         ...(savedId === localId ? { account: session.user.id } : {}),
         ...(pro ? { saveTo: session.user.id } : {}),
       }, source)
-      await setTailorJob({ id, status: 'done', job, resume, startedAt, entryId: localId, note })
+      await setTailorJob(tabId, { id, status: 'done', job, resume, startedAt, entryId: localId, note })
       return { success: true, resume, job }
     }
 
     if (!settings?.apiKey) {
-      return failTailor(id, job, startedAt, 'No API key set. Open Settings to add your key.')
+      return failTailor(tabId, id, job, startedAt, 'No API key set. Open Settings to add your key.')
     }
     const resumeData = await getResume()
     if (!resumeData?.text) {
-      return failTailor(id, job, startedAt, 'No resume uploaded. Open Resume to upload yours.')
+      return failTailor(tabId, id, job, startedAt, 'No resume uploaded. Open Resume to upload yours.')
     }
     const apiKey = await decryptApiKey(settings.apiKey)
 
@@ -495,32 +464,32 @@ async function tailorFromJob(job: JobData, compact: boolean, supplemental?: stri
     if (note) tailored.hasEdits = true
     const entryId = crypto.randomUUID()
     await recordTailored(job, tailored, entryId, undefined, source)
-    await setTailorJob({ id, status: 'done', job, resume: tailored, startedAt, entryId, note })
+    await setTailorJob(tabId, { id, status: 'done', job, resume: tailored, startedAt, entryId, note })
     return { success: true, resume: tailored, job }
   } catch (err) {
-    if (signal.aborted) return endCancelled('tailorJob', id)
+    if (signal.aborted) return endCancelled(runKey('tailorJob', tabId), id)
     if (err instanceof RateLimitError) {
-      await setTailorJob({ id, status: 'error', job, error: err.message, errorCode: limitErrorCode(err), startedAt })
+      await setTailorJob(tabId, { id, status: 'error', job, error: err.message, errorCode: limitErrorCode(err), startedAt })
       return { success: false, error: err.message, errorCode: limitErrorCode(err) }
     }
     const error = err instanceof Error ? err.message : 'Resume tailoring failed. Please try again.'
-    await setTailorJob({ id, status: 'error', job, error, startedAt })
+    await setTailorJob(tabId, { id, status: 'error', job, error, startedAt })
     return { success: false, error }
   } finally {
     runs.delete(id)
   }
 }
 
-async function generateFromJob(job: JobData, supplemental?: string, jobId?: string): Promise<GenerateResponse> {
+async function generateFromJob(tabId: number, job: JobData, supplemental?: string, jobId?: string): Promise<GenerateResponse> {
   const id = jobId ?? crypto.randomUUID()
   const signal = startRun(id)
   const startedAt = Date.now()
-  await setCoverJob({ id, status: 'loading', job, startedAt })
+  await setCoverJob(tabId, { id, status: 'loading', job, startedAt })
   let lastProgress = ''
   const onProgress = (progress: string): void => {
     if (progress === lastProgress || signal.aborted) return
     lastProgress = progress
-    void setCoverJob({ id, status: 'loading', job, startedAt, progress })
+    void setCoverJob(tabId, { id, status: 'loading', job, startedAt, progress })
   }
   try {
     const settings = await getSettings()
@@ -544,7 +513,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
     if (resolveMode(settings) === 'hosted') {
       const session = await ensureValidSession()
       if (!session) {
-        return failCover(id, job, startedAt, 'Sign in to your Cover Me account in Settings.')
+        return failCover(tabId, id, job, startedAt, 'Sign in to your Cover Me account in Settings.')
       }
       const source = await currentSource()
       const [{ letter, ...gaps }, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal, onProgress), checkedTier(session)])
@@ -564,16 +533,16 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
           .then(() => setEntryAccounts({ letters: { [entry.id]: session.user.id } }))
           .catch(() => {})
       }
-      await setCoverJob({ id, status: 'done', job, letter, ...gaps, createdAt: entry.createdAt, startedAt })
+      await setCoverJob(tabId, { id, status: 'done', job, letter, ...gaps, createdAt: entry.createdAt, startedAt })
       return { success: true, letter, job }
     }
 
     if (!settings?.apiKey) {
-      return failCover(id, job, startedAt, 'No API key set. Open Settings to add your key.')
+      return failCover(tabId, id, job, startedAt, 'No API key set. Open Settings to add your key.')
     }
     const resume = await getResume()
     if (!resume?.text) {
-      return failCover(id, job, startedAt, 'No resume uploaded. Open Resume to upload yours.')
+      return failCover(tabId, id, job, startedAt, 'No resume uploaded. Open Resume to upload yours.')
     }
 
     const apiKey = await decryptApiKey(settings.apiKey)
@@ -587,16 +556,16 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
       source: resumeSource(resume),
     }
     await addToHistory(entry)
-    await setCoverJob({ id, status: 'done', job, letter, ...letterGaps(resume.text, job, merged), createdAt: entry.createdAt, startedAt })
+    await setCoverJob(tabId, { id, status: 'done', job, letter, ...letterGaps(resume.text, job, merged), createdAt: entry.createdAt, startedAt })
     return { success: true, letter, job }
   } catch (err) {
-    if (signal.aborted) return endCancelled('coverJob', id)
+    if (signal.aborted) return endCancelled(runKey('coverJob', tabId), id)
     if (err instanceof RateLimitError) {
-      await setCoverJob({ id, status: 'error', job, error: err.message, errorCode: limitErrorCode(err), startedAt })
+      await setCoverJob(tabId, { id, status: 'error', job, error: err.message, errorCode: limitErrorCode(err), startedAt })
       return { success: false, error: err.message, errorCode: limitErrorCode(err) }
     }
     const error = err instanceof Error ? err.message : 'Generation failed. Please try again.'
-    await setCoverJob({ id, status: 'error', job, error, startedAt })
+    await setCoverJob(tabId, { id, status: 'error', job, error, startedAt })
     return { success: false, error }
   } finally {
     runs.delete(id)
