@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Source_Serif_4 } from 'next/font/google'
 import { ArrowLeftIcon } from '@phosphor-icons/react/dist/ssr'
 import { storeUrl, cn, longDate } from '@/lib/utils'
+import { scriptJson } from '@/lib/structured-data'
 import { type Guide, guideArticleJsonLd, guideBreadcrumbJsonLd, readingMinutes, slugify } from '@/lib/guides'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { PhoneSignUp } from './SendToComputer'
@@ -139,10 +140,10 @@ export function GuideArticle({
 
   return (
     <main className="mx-auto max-w-[1040px] px-8 pb-24 pt-16 max-md:px-5 max-md:pt-10 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-x-16">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(guideArticleJsonLd(guide)) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(guideBreadcrumbJsonLd(guide)) }} />
-      {howTo && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(howTo) }} />}
-      {faq && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq) }} />}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(guideArticleJsonLd(guide)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(guideBreadcrumbJsonLd(guide)) }} />
+      {howTo && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(howTo) }} />}
+      {faq && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(faq) }} />}
 
       <aside className="pt-[52px] max-lg:hidden">
         <GuideToc items={contents} />
