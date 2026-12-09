@@ -6,7 +6,7 @@ import { ArrowLeftIcon } from '@phosphor-icons/react/dist/ssr'
 import { storeUrl, cn, longDate } from '@/lib/utils'
 import { type Guide, guideArticleJsonLd, guideBreadcrumbJsonLd, readingMinutes, slugify } from '@/lib/guides'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { SendToComputer } from './SendToComputer'
+import { PhoneSignUp } from './SendToComputer'
 import { CopyPromptButton } from './CopyPromptButton'
 import { GuideToc, GuideTocCollapsed } from './GuideToc'
 
@@ -225,9 +225,9 @@ export function GuideArticle({
               Install free · Chrome
             </a>
           </Button>
-          <SendToComputer placement="guide" className={buttonVariants({ className: '[@media(pointer:fine)]:hidden' })}>
-            Send this to my computer
-          </SendToComputer>
+          <PhoneSignUp placement="guide" className={buttonVariants({ className: '[@media(pointer:fine)]:hidden' })}>
+            Create a free account
+          </PhoneSignUp>
         </div>
       </article>
     </main>

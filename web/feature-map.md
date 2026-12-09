@@ -36,7 +36,9 @@ Site features under the names a visitor would use, with the route and how to rea
 
 ## Install from a phone
 
-- Send to computer: on a touch screen, the hero, nav, dock, pricing, closing, guide, `/for` and `/for/<board>` install buttons, and the ATS checker's, become a send button ("Send this to my computer", or "Send to computer" in the nav and dock) (`components/site/SendToComputer.tsx`). It opens the share sheet, or an email when there's none, with a link back to the same page tagged `utm_campaign=<placement>-phone-send`.
+- Sign up on a phone: on a touch screen, the hero, nav, dock, pricing, closing, guide, `/for` and `/for/<board>` install buttons, and the ATS checker's, become "Create a free account" ("Sign up free" in the nav and dock) (`PhoneSignUp` in `components/site/SendToComputer.tsx`). It opens `/auth?view=signup&from=phone`, which says Cover Me installs on a computer and that the install link comes by email: the next-day follow-up's no-resume version carries it (`backend/supabase/functions/nudge/email.ts`).
+- Send to computer: the phone sign-up form's "Rather not sign up?" link. It opens the share sheet, or an email when there's none, with a link to the homepage tagged `utm_campaign=signup-phone-send`.
+- Dashboard on a phone: no store links. With no applications, it says to sign in on a computer to install.
 - Return banner: that link opened on a computer shows "Sent from your phone?" under the header of any marketing page, with an install button.
 
 ## Site header

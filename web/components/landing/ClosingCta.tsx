@@ -1,6 +1,6 @@
-import { DeviceMobileIcon, GoogleChromeLogoIcon, StarIcon } from '@phosphor-icons/react/dist/ssr'
+import { GoogleChromeLogoIcon, StarIcon } from '@phosphor-icons/react/dist/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { SendToComputer } from '@/components/site/SendToComputer'
+import { PhoneSignUp } from '@/components/site/SendToComputer'
 import { STORE_RATING } from '@/lib/structured-data'
 import { storeUrl } from '@/lib/utils'
 import { TailorRun } from './TailorRun'
@@ -23,10 +23,9 @@ export function ClosingCta() {
             </a>
           </Button>
           <div className="flex flex-col gap-2 self-start max-lg:items-center max-lg:self-center [@media(pointer:fine)]:hidden">
-            <SendToComputer placement="closing" className={buttonVariants({ size: 'lg' })}>
-              <DeviceMobileIcon size={18} aria-hidden />
-              Send this to my computer
-            </SendToComputer>
+            <PhoneSignUp placement="closing" className={buttonVariants({ size: 'lg' })}>
+              Create a free account
+            </PhoneSignUp>
           </div>
           <a
             href={storeUrl('closing-rating')}

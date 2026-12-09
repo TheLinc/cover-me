@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { SendToComputer } from '@/components/site/SendToComputer'
+import { PhoneSignUp } from '@/components/site/SendToComputer'
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { SiteNav } from '@/components/site/SiteNav'
 import { KINDS, MIN_COMPANIES, PER_COMPANY, TOP, kindOf } from '@/lib/role-keywords'
@@ -198,12 +198,12 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
             >
               Install free · Chrome
             </a>
-            <SendToComputer
+            <PhoneSignUp
               placement="resume-keywords"
               className={cn(OUTLINE, '[@media(pointer:fine)]:hidden')}
             >
-              Send this to my computer
-            </SendToComputer>
+              Create a free account
+            </PhoneSignUp>
           </div>
         </div>
 
