@@ -1,0 +1,13 @@
+export const ALL_SITES = ['https://*/*', 'http://*/*']
+
+export type TabAccess = 'read' | 'ask' | 'not_web'
+
+// Chrome hides a tab's address until Cover Me may read that site (activeTab
+// from an icon click, a granted site, or all sites), so a hidden address is
+// the sign that access is missing (#522).
+export async function tabAccess(tabId: number): Promise<TabAccess> {
+  const tab = await chrome.tabs.get(tabId).catch(() => null)
+  if (!tab) return 'not_web'
+  if (tab.url) return /^https?:/.test(tab.url) ? 'read' : 'not_web'
+  return (await chrome.permissions.contains({ origins: ALL_SITES })) ? 'not_web' : 'ask'
+}

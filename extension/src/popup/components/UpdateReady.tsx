@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react'
+import { isRunKey } from '../../lib/tab-state'
 import { checkForUpdate, updateReady, type UpdateState } from '../../lib/update'
-
-const KEYS = ['pendingUpdate', 'coverJob', 'tailorJob'] as const
 
 export default function UpdateReady() {
   const [state, setState] = useState<UpdateState>({})
 
   useEffect(() => {
-    const load = () => void chrome.storage.local.get([...KEYS]).then((r) => setState(r as UpdateState))
+    const load = () => void chrome.storage.local.get(null).then((r) => setState(r as UpdateState))
     load()
     void checkForUpdate()
     const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-      if (area === 'local' && KEYS.some((k) => k in changes)) load()
+      if (area === 'local' && Object.keys(changes).some((k) => k === 'pendingUpdate' || isRunKey(k))) load()
     }
     chrome.storage.onChanged.addListener(listener)
     return () => chrome.storage.onChanged.removeListener(listener)
