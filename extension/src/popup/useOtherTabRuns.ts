@@ -7,13 +7,14 @@ export interface OtherTabRun {
   company: string
   kind: 'letter' | 'resume'
   ready: boolean
+  startedAt: number
 }
 
 type Run = CoverJob | TailorJob
 
 const tabOf = (key: string) => Number(key.split(':')[1])
 
-export function useOtherTabRun(current: number | undefined): OtherTabRun | null {
+export function useOtherTabRuns(current: number | undefined): OtherTabRun[] {
   const [runs, setRuns] = useState<Record<string, Run>>({})
   const [ready, setReady] = useState<string[]>([])
   const viewing = useRef(current)
@@ -46,9 +47,8 @@ export function useOtherTabRun(current: number | undefined): OtherTabRun | null 
     if (current !== undefined) setReady((cur) => cur.filter((k) => tabOf(k) !== current))
   }, [current])
 
-  const others = Object.entries(runs).filter(([k]) => tabOf(k) !== current)
-  const pick = others.find(([, r]) => r.status === 'loading') ?? others.find(([k]) => ready.includes(k))
-  if (!pick) return null
-  const [key, run] = pick
-  return { tabId: tabOf(key), company: run.job.company, kind: key.startsWith('coverJob') ? 'letter' : 'resume', ready: run.status !== 'loading' }
+  return Object.entries(runs)
+    .filter(([k, r]) => tabOf(k) !== current && (r.status === 'loading' || ready.includes(k)))
+    .map(([k, r]) => ({ tabId: tabOf(k), company: r.job.company, kind: k.startsWith('coverJob') ? 'letter' as const : 'resume' as const, ready: r.status !== 'loading', startedAt: r.startedAt }))
+    .sort((p, q) => Number(q.ready) - Number(p.ready) || p.startedAt - q.startedAt)
 }

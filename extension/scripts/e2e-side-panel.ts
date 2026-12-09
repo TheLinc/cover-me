@@ -26,6 +26,7 @@ const JOBS = [
   { url: 'https://careers.fabrikam.example/jobs/ops-coordinator', title: 'Operations Coordinator', company: 'Fabrikam' },
 ]
 
+let slow = 800
 const mockPort = Number(await freePort())
 const mock = await startMockAnthropic(mockPort)
 // Northwind and Contoso stand in for sites Cover Me may read; Fabrikam is one it can't yet (#522).
@@ -33,7 +34,7 @@ const x = await launchExtension({ headless: false, videoDir: video, clickIcon: t
 try {
   await x.ctx.route('https://api.anthropic.com/**', async (route) => {
     const req = route.request()
-    await new Promise((r) => setTimeout(r, 800))
+    await new Promise((r) => setTimeout(r, slow))
     const res = await fetch(`http://127.0.0.1:${mockPort}${new URL(req.url()).pathname}`, { method: req.method(), headers: { 'content-type': 'application/json' }, body: req.postData() ?? undefined })
     await route.fulfill({ status: res.status, contentType: 'application/json', body: await res.text() })
   })
@@ -122,12 +123,27 @@ try {
   check((await siteAccess.innerText().catch(() => '')).includes('Sites you allow'), 'Settings shows which sites Cover Me can read')
   await panel.locator('.nav-item', { hasText: 'Generate' }).click()
   await title.filter({ hasText: JOBS[0].title }).waitFor({ timeout: 10_000 }).catch(() => {})
+  slow = 2500
   await panel.getByRole('button', { name: 'Generate Cover Letter' }).click()
   await switchTo(b)
-  const elsewhere = panel.locator('.tab-run', { hasText: `${JOBS[0].company} letter` })
-  await elsewhere.waitFor({ timeout: 10_000 }).catch(() => {})
-  check(await elsewhere.isVisible(), 'a letter being written on another tab is shown, with the way back')
-  await elsewhere.getByRole('button', { name: 'Show' }).click({ timeout: 10_000 }).catch(() => {})
+  const elsewhere = panel.locator('.tab-run')
+  await elsewhere.filter({ hasText: `${JOBS[0].company} letter` }).waitFor({ timeout: 10_000 }).catch(() => {})
+  check((await elsewhere.innerText().catch(() => '')).includes(`Writing your ${JOBS[0].company} letter in another tab`), 'a letter being written on another tab is shown, with the way back')
+
+  await switchTo(c)
+  await panel.getByRole('button', { name: 'Write another' }).click({ timeout: 10_000 }).catch(() => {})
+  await panel.getByRole('button', { name: 'Generate Cover Letter' }).click({ timeout: 10_000 }).catch(() => {})
+  await switchTo(b)
+  const head = elsewhere.getByRole('button', { name: /2 writing in other tabs/ })
+  await head.waitFor({ timeout: 10_000 }).catch(() => {})
+  check(await head.getAttribute('aria-expanded').catch(() => null) === 'false', 'two runs on other tabs show as one closed row with the count')
+  await head.click({ timeout: 10_000 }).catch(() => {})
+  const items = elsewhere.locator('.tab-run-item')
+  check(await head.getAttribute('aria-expanded').catch(() => null) === 'true' && (await items.allInnerTexts()).map((t) => t.split(' · ')[0]).join() === `${JOBS[0].company},${JOBS[2].company}`, 'the row opens into one line per tab, oldest first')
+  await items.filter({ hasText: 'Ready' }).first().waitFor({ timeout: 30_000 }).catch(() => {})
+  check(/1 ready/.test(await elsewhere.innerText().catch(() => '')) && (await items.first().innerText().catch(() => '')).includes('Ready'), 'a finished run says ready and stays at the top')
+  await panel.waitForTimeout(pause)
+  await elsewhere.getByRole('button', { name: `Show ${JOBS[0].company} letter` }).click({ timeout: 10_000 }).catch(() => {})
   await panel.locator('.letter-job-label', { hasText: JOBS[0].company }).waitFor({ timeout: 30_000 }).catch(() => {})
   check(await panel.locator('.letter-job-label', { hasText: JOBS[0].company }).count() === 1, 'Show goes back to that tab and its letter')
   await panel.waitForTimeout(pause)

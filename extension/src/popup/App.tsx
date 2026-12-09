@@ -7,7 +7,7 @@ import GeneratePage from './pages/GeneratePage'
 import HistoryPage from './pages/HistoryPage'
 import ResumePage from './pages/ResumePage'
 import SettingsPage from './pages/SettingsPage'
-import { useOtherTabRun } from './useOtherTabRun'
+import { useOtherTabRuns } from './useOtherTabRuns'
 import { usePanelTab } from './usePanelTab'
 
 export type Page = 'generate' | 'resume' | 'settings' | 'history'
@@ -18,7 +18,7 @@ export default function App() {
   const [readerDot, setReaderDot] = useState(false)
   const [openJob, setOpenJob] = useState<string>()
   const tab = usePanelTab()
-  const otherRun = useOtherTabRun(tab?.id)
+  const otherRuns = useOtherTabRuns(tab?.id)
 
   useEffect(() => {
     // Cover Me opens on the last page used, often not Settings (#458).
@@ -48,7 +48,7 @@ export default function App() {
   return (
     <div className="app">
       <div className="page-content">
-        {page === 'generate' && tab && <GeneratePage key={tab.id} tabId={tab.id} slide={tab.slide} pageLoads={tab.pageLoads} otherRun={otherRun} onNavigate={navigate} />}
+        {page === 'generate' && tab && <GeneratePage key={tab.id} tabId={tab.id} slide={tab.slide} pageLoads={tab.pageLoads} otherRuns={otherRuns} onNavigate={navigate} />}
         {page === 'resume' && <ResumePage />}
         {page === 'settings' && <SettingsPage />}
         {page === 'history' && <HistoryPage openJob={openJob} />}

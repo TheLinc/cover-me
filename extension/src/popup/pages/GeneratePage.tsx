@@ -14,9 +14,9 @@ import { madeForPosting } from '../../lib/history'
 import { ALL_SITES, tabAccess, type TabAccess } from '../../lib/tab-access'
 import { pageKey, runKey } from '../../lib/tab-state'
 import AccessCard from '../components/AccessCard'
-import OtherRunPill from '../components/OtherRunPill'
+import OtherTabRuns from '../components/OtherTabRuns'
 import RecentJobs, { MadeBefore, useLocalJobs } from '../components/RecentJobs'
-import type { OtherTabRun } from '../useOtherTabRun'
+import type { OtherTabRun } from '../useOtherTabRuns'
 import { tailorSummary } from '../../lib/tailor-options'
 import DownloadMenu from '../components/DownloadMenu'
 import GapChips from '../components/GapChips'
@@ -47,7 +47,7 @@ interface Props {
   tabId: number
   slide: '' | 'left' | 'right'
   pageLoads: number
-  otherRun: OtherTabRun | null
+  otherRuns: OtherTabRun[]
   onNavigate: Navigate
 }
 
@@ -244,7 +244,7 @@ function noteAfterRun(current: string, used: string | undefined): string {
   return used && current.trim() === used ? '' : current
 }
 
-export default function GeneratePage({ tabId, slide, pageLoads, otherRun, onNavigate }: Props) {
+export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNavigate }: Props) {
   const pk = pageKey(tabId)
   const ck = runKey('coverJob', tabId)
   const tk = runKey('tailorJob', tabId)
@@ -996,7 +996,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRun, onNavi
         )}
         <UpdateReady />
       </header>
-      <OtherRunPill run={otherRun} />
+      <OtherTabRuns runs={otherRuns} />
 
       {/* After setup, so a new user's first screen stays the checklist. (#242) */}
       {setupLoaded && setupComplete && <NewsStack hosted={appMode === 'hosted'} />}
