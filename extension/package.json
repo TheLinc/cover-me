@@ -30,6 +30,7 @@
     "e2e:history-download": "tsx scripts/e2e-history-download.ts",
     "e2e:chrome-extension-page": "tsx scripts/e2e-chrome-extension-page.ts",
     "e2e:company-about": "tsx scripts/e2e-company-about.ts",
+    "e2e:side-panel": "tsx scripts/e2e-side-panel.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -1,0 +1,106 @@
+// Cover Me in the side panel follows the tab the user is on (#522): each job tab
+// keeps its own screen, a site it can't read asks first, and the recent list
+// opens History. Letters come from the mock Anthropic server, so no API credit
+// is spent and no local stack is needed.
+// Usage, from extension/ after `pnpm build`:
+//   pnpm e2e:side-panel [--video <dir>]
+import { startMockAnthropic } from '../../backend/tests/mock-anthropic'
+import { freePort } from '../../backend/scripts/serve-test-functions.mjs'
+import { launchExtension, seedOwnKey } from './e2e'
+
+const args = process.argv.slice(2)
+const video = args.includes('--video') ? args[args.indexOf('--video') + 1] : undefined
+const pause = video ? 1200 : 0
+let failed = 0
+function check(ok: boolean, what: string) {
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`)
+  if (!ok) failed++
+}
+
+const posting = (title: string, company: string) => `<!doctype html><title>${title}</title>
+<script type="application/ld+json">${JSON.stringify({ '@type': 'JobPosting', title, hiringOrganization: { name: company }, description: `${company} is hiring a ${title} to keep the office running, order supplies, book travel and greet visitors. `.repeat(4) })}</script>
+<main><h1>${title}</h1><p>${company}</p></main>`
+const JOBS = [
+  { url: 'https://careers.northwind.example/jobs/office-manager', title: 'Office Manager', company: 'Northwind Traders' },
+  { url: 'https://jobs.contoso.example/viewjob/support-lead', title: 'Customer Support Lead', company: 'Contoso' },
+  { url: 'https://careers.fabrikam.example/jobs/ops-coordinator', title: 'Operations Coordinator', company: 'Fabrikam' },
+]
+
+const mockPort = Number(await freePort())
+const mock = await startMockAnthropic(mockPort)
+// Northwind and Contoso stand in for sites Cover Me may read; Fabrikam is one it can't yet (#522).
+const x = await launchExtension({ headless: false, videoDir: video, hosts: [new URL(JOBS[0].url).origin + '/*', new URL(JOBS[1].url).origin + '/*'] })
+try {
+  await x.ctx.route('https://api.anthropic.com/**', async (route) => {
+    const req = route.request()
+    const res = await fetch(`http://127.0.0.1:${mockPort}${new URL(req.url()).pathname}`, { method: req.method(), headers: { 'content-type': 'application/json' }, body: req.postData() ?? undefined })
+    await route.fulfill({ status: res.status, contentType: 'application/json', body: await res.text() })
+  })
+  for (const job of JOBS) await x.ctx.route(job.url, (route) => route.fulfill({ contentType: 'text/html', body: posting(job.title, job.company) }))
+
+  const panel = await x.ctx.newPage()
+  await panel.setViewportSize({ width: 400, height: 760 })
+  await panel.goto(x.popupUrl)
+  for (const p of x.ctx.pages()) if (p !== panel) await p.close()
+  await seedOwnKey(panel, { provider: 'claude', apiKey: 'sk-ant-e2e', resumeText: 'Jordan Reyes\nOffice Manager, Lakeside Dental, 2021 to now\n- Ran ordering and vendor contracts' })
+  for (const job of JOBS) await (await x.ctx.newPage()).goto(job.url)
+
+  // The panel page, opened as a tab, follows the focused window's active tab,
+  // so the job tabs get a focused window of their own (#522).
+  const [a, b, c] = await panel.evaluate(async () => {
+    const self = (await chrome.tabs.getCurrent())!
+    const jobs = (await chrome.tabs.query({ windowId: self.windowId })).filter((t) => t.id !== self.id).sort((p, q) => p.index - q.index).map((t) => t.id!)
+    const win = await chrome.windows.create({ tabId: jobs[0], focused: true })
+    await chrome.tabs.move(jobs.slice(1), { windowId: win!.id!, index: -1 })
+    await chrome.tabs.update(jobs[0], { active: true })
+    return jobs
+  })
+  const switchTo = async (tabId: number) => {
+    await panel.evaluate((id) => chrome.tabs.update(id, { active: true }), tabId)
+    await panel.waitForTimeout(pause)
+  }
+  const title = panel.locator('.posting-card .posting-title')
+
+  await title.filter({ hasText: JOBS[0].title }).waitFor({ timeout: 10_000 }).catch(() => {})
+  check(await title.innerText().catch(() => '') === JOBS[0].title, 'opening on a job tab shows that posting')
+  check(await panel.getByText("Cover Me can't read this page yet").count() === 0, 'a site Cover Me may read shows no access card')
+
+  await switchTo(b)
+  await title.filter({ hasText: JOBS[1].title }).waitFor({ timeout: 10_000 }).catch(() => {})
+  check(await title.innerText().catch(() => '') === JOBS[1].title, 'switching tabs shows the new tab\'s posting')
+  await panel.getByRole('button', { name: 'Generate Cover Letter' }).click()
+  await panel.locator('.letter-text').waitFor({ timeout: 60_000 }).catch(() => {})
+  check((await panel.locator('.letter-job-label').innerText().catch(() => '')).includes(JOBS[1].company), 'Generate after the switch writes a letter for the new tab\'s posting')
+
+  await switchTo(a)
+  await title.filter({ hasText: JOBS[0].title }).waitFor({ timeout: 10_000 }).catch(() => {})
+  check(await panel.locator('.letter-text').count() === 0 && await title.innerText().catch(() => '') === JOBS[0].title, 'the first tab shows its own start screen, not the other tab\'s letter')
+  const recent = panel.locator('.recent-row', { hasText: JOBS[1].title })
+  check(await recent.count() === 1, 'the recent list shows the new letter')
+
+  await switchTo(b)
+  await panel.locator('.letter-text').waitFor({ timeout: 10_000 }).catch(() => {})
+  check(await panel.locator('.letter-text').count() === 1, 'switching back shows that tab\'s letter again')
+
+  await switchTo(c)
+  await panel.getByText("Cover Me can't read this page yet").waitFor({ timeout: 10_000 }).catch(() => {})
+  check(await panel.getByText("Cover Me can't read this page yet").count() === 1, 'a site Cover Me can\'t read shows the access card')
+  // Chrome's own prompt can't be clicked from a test; this stands in for Deny (#522).
+  await panel.evaluate(() => { chrome.permissions.request = (async () => false) as typeof chrome.permissions.request })
+  await panel.getByRole('button', { name: 'Generate Cover Letter' }).click({ timeout: 10_000 }).catch(() => {})
+  await panel.getByText('Click Allow at the top of Chrome').waitFor({ timeout: 10_000 }).catch(() => {})
+  check(await panel.getByText('Click Allow at the top of Chrome').count() === 1 && await title.count() === 0, 'refusing the prompt reads nothing and offers this site only')
+  await panel.getByRole('button', { name: 'Paste the job instead' }).click({ timeout: 10_000 }).catch(() => {})
+  check(await panel.getByPlaceholder('Paste the full job description here…').isVisible(), 'the paste box opens')
+
+  await switchTo(a)
+  await recent.click({ timeout: 10_000 }).catch(() => {})
+  await panel.locator('.job-card-reveal.open').waitFor({ timeout: 10_000 }).catch(() => {})
+  check((await panel.locator('.job-card', { has: panel.locator('.job-card-reveal.open') }).innerText().catch(() => '')).includes(JOBS[1].company), 'a recent job opens History with it expanded')
+  await panel.waitForTimeout(pause)
+} finally {
+  await x.ctx.close()
+  mock.close()
+}
+console.log(failed ? `${failed} check(s) failed` : 'all checks passed')
+process.exit(failed ? 1 : 0)
