@@ -948,7 +948,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRun, onNavi
     setWaiting(null)
     void (waiting === 'letter' ? generate() : tailor())
   }, [access, waiting])
-  const tryAnyway = posting === null ? 'Try anyway: ' : ''
+  const tryAnyway = posting === null && access === 'read' ? 'Try anyway: ' : ''
 
   const bothDone = state === 'done' && tailorState === 'done'
   // A good score is the moment to ask, so the card goes right under it. (#266)
