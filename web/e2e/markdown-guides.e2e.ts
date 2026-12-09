@@ -27,3 +27,9 @@ test('a markdown guide shows up like a hand-written one', async ({ page, request
     expect(sitemap).toContain('/guides/how-to-follow-up-on-a-job-application</loc>')
   })
 })
+
+test('a hand-written guide keeps the gap above a heading that starts a section', async ({ page }) => {
+  await page.goto('/guides/ats-friendly-resume-format')
+  const heading = page.getByRole('heading', { level: 3, name: '1. A resume saved as a picture' })
+  await expect(heading).toHaveCSS('margin-top', '42px')
+})

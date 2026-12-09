@@ -44,6 +44,7 @@ describe('parseGuide', () => {
   it('fails the build on a missing field or an image outside the site', () => {
     expect(() => parseGuide('a-guide', article(FRONT.replace('title: "A guide"', '')))).toThrow('missing title')
     expect(() => parseGuide('a-guide', article(FRONT.replace('/guides/a-guide.png', 'https://cdn.example.com/a.png')))).toThrow('image must be a file in web/public')
+    expect(() => parseGuide('a-guide', article(FRONT.replace('2026-07-08', '2026-02-30')))).toThrow('not a date')
   })
 })
 
@@ -52,6 +53,15 @@ describe('loadGuides', () => {
     const dir = mkdtempSync(join(tmpdir(), 'guides-'))
     writeFileSync(join(dir, 'jobscan-review.md'), article(FRONT))
     expect(() => loadGuides(dir)).toThrow('same slug')
+  })
+
+  it('refuses a file name that is not a URL slug, and an image missing from web/public', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'guides-'))
+    writeFileSync(join(dir, 'A Guide.md'), article(FRONT))
+    expect(() => loadGuides(dir)).toThrow('lowercase words joined by hyphens')
+    const other = mkdtempSync(join(tmpdir(), 'guides-'))
+    writeFileSync(join(other, 'a-guide.md'), article(FRONT))
+    expect(() => loadGuides(other)).toThrow('no image at web/public/guides/a-guide.png')
   })
 
   it('reads nothing when the folder is missing', () => {

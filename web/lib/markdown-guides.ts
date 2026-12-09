@@ -24,7 +24,7 @@ const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/
 
 function day(value: unknown, field: string, slug: string): string {
   const date = String(value).slice(0, 10)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`${slug}.md: ${field} is not a date: ${value}`)
+  if (Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) throw new Error(`${slug}.md: ${field} is not a date: ${value}`)
   return date
 }
 
@@ -72,8 +72,11 @@ export function loadGuides(dir: string): MarkdownGuide[] {
     .filter((file) => file.endsWith('.md'))
     .map((file) => {
       const slug = file.slice(0, -'.md'.length)
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw new Error(`${file}: a guide's file name must be lowercase words joined by hyphens`)
       if (GUIDES.some((g) => g.slug === slug)) throw new Error(`${file} has the same slug as a guide in lib/guides.ts`)
-      return parseGuide(slug, readFileSync(join(dir, file), 'utf8'))
+      const parsed = parseGuide(slug, readFileSync(join(dir, file), 'utf8'))
+      if (!existsSync(join(process.cwd(), 'public', parsed.guide.image))) throw new Error(`${file}: no image at web/public${parsed.guide.image}`)
+      return parsed
     })
 }
 
