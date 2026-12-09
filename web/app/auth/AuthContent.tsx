@@ -23,6 +23,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Card } from "@/components/ui/card";
 import { ProgressStep } from "@/components/landing/ExtensionPopup";
+import { SendToComputer } from "@/components/site/SendToComputer";
 import { EmailConfirmed } from "./EmailConfirmed";
 
 type View = "signin" | "signup" | "forgot" | "reset" | "confirmed";
@@ -57,7 +58,7 @@ function AuthForm() {
   // An email link with the token in the hash starts on its own view, not the form.
   // `next dev` also renders /auth on the server, hence the window check (#43).
   const [fromHash] = useState(() => hashReturn(typeof window === "undefined" ? "" : window.location.hash));
-  const [view, setView] = useState<View>(fromHash.view ?? "signin");
+  const [view, setView] = useState<View>(fromHash.view ?? (params.get("view") === "signup" ? "signup" : "signin"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -703,6 +704,15 @@ function AuthForm() {
                   {subtext}
                 </p>
               </div>
+
+              {view === "signup" && from === "phone" && (
+                <div className="mb-[18px] rounded-[10px] border border-border px-4 py-3 text-[13px] leading-[1.55] text-muted-foreground">
+                  <p>Cover Me runs in Chrome on a computer. Make your account now and we&apos;ll email you the link to install it.</p>
+                  <SendToComputer placement="signup" page="/" className="mt-1.5 block text-left font-medium text-foreground underline underline-offset-2">
+                    Rather not sign up? Send this to your computer
+                  </SendToComputer>
+                </div>
+              )}
 
               {/* Above both buttons so it reads as applying to Google too (#114). */}
               {view === "signup" && (

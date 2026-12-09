@@ -29,7 +29,6 @@ async function nudgeSentAt(userId: string) {
 
 describe('nudge', () => {
   const users: TestUser[] = []
-  // An account two days old with no generations: the one this email is for.
   async function signedUpTwoDaysAgo(): Promise<TestUser> {
     const user = await createUser()
     users.push(user)
@@ -72,9 +71,8 @@ describe('nudge', () => {
     })
     expect(email.body.text).toContain('You added your resume to Cover Me yesterday')
     expect(email.body.text).toContain('press Tailor')
-    // "-- " with its space is the signature separator mail clients fold.
+    // "-- " keeps its space so mail clients fold the signature: https://www.rfc-editor.org/rfc/rfc3676#section-4.3
     expect(email.body.text).toContain("\nLincoln\n\n-- \nDon't want emails like this?")
-    // The HTML copy, in the auth emails' card: heading, opening, numbered steps.
     expect(email.body.html).toContain('>Try it on one job</h1>')
     expect(email.body.html).toContain('You added your resume to Cover Me yesterday but haven&#39;t tailored it to a job yet.')
     expect(email.body.html).toMatch(/3\.<\/strong>&nbsp; Press Tailor\./)
@@ -93,6 +91,8 @@ describe('nudge', () => {
     expect(email.body.html).toContain('>One step left: add your resume</h1>')
     expect(email.body.html).toContain('add your resume in Settings.')
     expect(email.body.text).toContain('press Tailor')
+    expect(email.body.text).toContain("Haven't installed it yet? On your computer, open this link and add it to Chrome: https://chromewebstore.google.com/detail/")
+    expect(email.body.html).toMatch(/Haven&rsquo;t installed it yet\? On your computer, <a href="https:\/\/chromewebstore\.google\.com\/detail\/[^"]+"[^>]*>add it to Chrome<\/a>/)
   })
 
   it('carries an unsubscribe link and one-click headers that work', async () => {
@@ -108,7 +108,7 @@ describe('nudge', () => {
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     })
 
-    // The mail client's one-click POST, to the local gateway.
+    // The header names the functions' own host, which tests reach through the local gateway (#113).
     const oneClick = email.body.headers['List-Unsubscribe'].slice(1, -1).replace(/^https?:\/\/[^/]+/, API_URL)
     const res = await fetch(oneClick, { method: 'POST', body: 'List-Unsubscribe=One-Click', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
     expect(res.status).toBe(200)
@@ -155,7 +155,7 @@ describe('nudge', () => {
     expect(await nudgeSentAt(user.id)).not.toBeNull()
   })
 
-  // Resend may have delivered it, so it is never sent again.
+  // With no answer Resend may have delivered it, so it is never sent again (#113).
   it('keeps the claim when a send ends with no answer', async () => {
     const user = await signedUpTwoDaysAgo()
     await mockResend.dropNext()

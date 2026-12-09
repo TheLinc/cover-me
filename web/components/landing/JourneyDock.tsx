@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
-import { DeviceMobileIcon, GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/ssr'
-import { SendToComputer } from '@/components/site/SendToComputer'
+import { GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/ssr'
+import { PhoneSignUp } from '@/components/site/SendToComputer'
 import { cn, storeUrl } from '@/lib/utils'
 import { scrollProgress } from './useScrollProgress'
 import { EXAMPLE } from './visuals'
@@ -77,10 +77,9 @@ export function JourneyDock() {
           <span className="max-sm:hidden">Add to Chrome, free</span>
           <span className="sm:hidden">Install</span>
         </a>
-        <SendToComputer placement="dock" className={cn(action, '[@media(pointer:fine)]:hidden')}>
-          <DeviceMobileIcon size={16} aria-hidden />
-          Send to computer
-        </SendToComputer>
+        <PhoneSignUp placement="dock" className={cn(action, '[@media(pointer:fine)]:hidden')}>
+          Sign up free
+        </PhoneSignUp>
       </div>
     </div>
   )

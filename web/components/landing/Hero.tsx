@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRightIcon, CheckIcon, DeviceMobileIcon, FilePdfIcon, GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/ssr'
+import { ArrowRightIcon, CheckIcon, FilePdfIcon, GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { SendToComputer } from '@/components/site/SendToComputer'
+import { PhoneSignUp } from '@/components/site/SendToComputer'
 import { badgeVariants } from '@/components/ui/badge'
 import { storeUrl, cn } from '@/lib/utils'
 import { PLAN_LIMITS as L } from '@/lib/limits'
@@ -186,10 +186,9 @@ export function Hero() {
                 Add to Chrome, it&apos;s free
               </a>
             </Button>
-            <SendToComputer placement="hero" className={buttonVariants({ size: 'lg', className: '[@media(pointer:fine)]:hidden' })}>
-              <DeviceMobileIcon size={18} aria-hidden />
-              Send this to my computer
-            </SendToComputer>
+            <PhoneSignUp placement="hero" className={buttonVariants({ size: 'lg', className: '[@media(pointer:fine)]:hidden' })}>
+              Create a free account
+            </PhoneSignUp>
             <Button asChild size="lg" variant="outline" className="max-sm:hidden">
               <a href="#how-it-works">See how it works</a>
             </Button>
