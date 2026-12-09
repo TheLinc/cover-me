@@ -781,6 +781,12 @@ export default function PrivacyPage() {
                   receives: 'Standard web server access logs (IP address, browser, requested URL) for every page of cover-me.dev. Vercel also runs the website\'s server code: for anyone signed in to the dashboard it reads your email, profile picture link, sign-up date, plan and generation count from our backend to build the page; for Pro users it passes your saved applications (job details, cover letters and tailored resumes) from our backend to your browser; and it receives Stripe\'s billing notifications (your customer ID, subscription status and the checkout details Stripe holds). It stores none of these.',
                 },
                 {
+                  name: 'ChatFeatured',
+                  url: 'https://chatfeatured.com/privacy-policy',
+                  when: 'When an AI or search engine crawler (such as GPTBot, ClaudeBot, PerplexityBot or Googlebot) requests a page of cover-me.dev. Never for requests from people.',
+                  receives: 'Vercel\'s access log line for each crawler request: the time, the page address, the crawler\'s user agent and IP address, and the response status. Vercel drops every request whose browser doesn\'t name a known crawler before anything is sent, so visits from people never reach ChatFeatured. We use it to see which pages AI tools read.',
+                },
+                {
                   name: 'YouTube (Google)',
                   url: 'https://policies.google.com/privacy',
                   when: 'Only if you play one of the videos on the cover-me.dev home page',
