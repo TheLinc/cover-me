@@ -187,8 +187,9 @@ export function Hero() {
               <a href="#how-it-works">See how it works</a>
             </Button>
           </div>
-          <p className="-mt-2 text-[13px] text-subtle [@media(pointer:fine)]:hidden">
-            A free Chrome extension for your computer. No credit card.
+          <p className="-mt-2 inline-flex items-center gap-1.5 text-[13px] text-subtle [@media(pointer:fine)]:hidden">
+            <GoogleChromeLogoIcon size={14} aria-hidden="true" />
+            Free Chrome extension for your computer.
           </p>
           <ul className="flex flex-wrap [@media(pointer:coarse)]:hidden items-center gap-x-4 gap-y-1 font-mono text-[11.5px] text-subtle max-xl:justify-center">
             {['Free, no credit card', `${L.free_starter} resumes or letters, then ${L.free_weekly} a week`, 'Never invents experience'].map((t) => (
