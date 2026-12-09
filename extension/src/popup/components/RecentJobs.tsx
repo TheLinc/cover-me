@@ -24,7 +24,7 @@ export default function RecentJobs({ groups, onOpen }: { groups: JobGroup[]; onO
     <section className="recent" aria-labelledby="recent-heading">
       <div className="recent-head">
         <h2 className="recent-heading" id="recent-heading">Recent</h2>
-        {groups.length > 3 && <button type="button" className="upload-link" onClick={() => onOpen()}>View all ({groups.length})</button>}
+        {groups.length > 3 && <button type="button" className="text-button" onClick={() => onOpen()}>View all ({groups.length})</button>}
       </div>
       {groups.slice(0, 3).map((g) => (
         <button type="button" key={g.key} className="recent-row" onClick={() => onOpen(jobKey(g))}>
@@ -54,7 +54,7 @@ export function MadeBefore({ group, onOpen }: { group: JobGroup; onOpen: (job: s
         <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
       </svg>
       <span>You already {made} for this job {onDay(group.latestAt)}. A new one counts as another generation.</span>
-      <button type="button" className="upload-link" onClick={() => onOpen(jobKey(group))}>Open it</button>
+      <button type="button" className="text-button" onClick={() => onOpen(jobKey(group))}>Open it</button>
     </div>
   )
 }

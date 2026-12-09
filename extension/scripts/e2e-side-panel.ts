@@ -99,7 +99,13 @@ try {
   check(await panel.getByPlaceholder('Paste the full job description here…').isVisible(), 'the paste box opens')
   await panel.getByRole('button', { name: '← Auto-detect' }).click({ timeout: 10_000 }).catch(() => {})
   // Chrome's own prompt can't be clicked from a test; this stands in for Deny (#522).
-  await panel.evaluate(() => { chrome.permissions.request = (async () => false) as typeof chrome.permissions.request })
+  await panel.evaluate(() => {
+    const w = window as unknown as { asked: number }
+    w.asked = 0
+    chrome.permissions.request = (async () => { w.asked++; return false }) as typeof chrome.permissions.request
+  })
+  await panel.getByRole('button', { name: 'Allow all sites' }).click({ timeout: 10_000 }).catch(() => {})
+  check(await panel.evaluate(() => (window as unknown as { asked: number }).asked) === 1 && await panel.getByText('starts as soon as').count() === 0, 'Allow all sites asks Chrome without starting a letter')
   await panel.getByRole('button', { name: 'Generate Cover Letter' }).click({ timeout: 10_000 }).catch(() => {})
   await panel.getByText('Click Allow at the top of Chrome').waitFor({ timeout: 10_000 }).catch(() => {})
   check(await panel.getByText('Click Allow at the top of Chrome').count() === 1 && await title.count() === 0, 'refusing the prompt reads nothing and offers this site only')

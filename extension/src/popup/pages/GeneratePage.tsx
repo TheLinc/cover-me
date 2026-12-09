@@ -562,6 +562,10 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
     return false
   }
 
+  function allowAllSites() {
+    void chrome.permissions.request({ origins: ALL_SITES }).catch(() => false)
+  }
+
   function chooseOnlySite() {
     setOnlySite(true)
     void hostAccess()?.({ tabId }).catch(() => {})
@@ -1109,7 +1113,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
               {showStart && (
                 <div className="generate-cta">
                   {access === 'ask'
-                    ? <AccessCard onlySite={onlySite} waiting={waiting} nudge={nudge} canAskSite={!!hostAccess()} onOnlySite={chooseOnlySite} onPaste={() => { setWaiting(null); setInputMode('manual') }} />
+                    ? <AccessCard onlySite={onlySite} waiting={waiting} nudge={nudge} canAskSite={!!hostAccess()} onAllowAll={allowAllSites} onOnlySite={chooseOnlySite} onPaste={() => { setWaiting(null); setInputMode('manual') }} />
                     : <PostingCard posting={posting} onPaste={() => setInputMode('manual')} />}
                   {madeBefore && <MadeBefore group={madeBefore} onOpen={(key) => onNavigate('history', key)} />}
                   <ContextExpander
