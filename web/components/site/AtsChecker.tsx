@@ -75,6 +75,7 @@ function morph(update: () => void, then?: () => void) {
   root.classList.add('ats-morph')
   const t = (morphing = document.startViewTransition(() => flushSync(update)))
   if (then) void t.updateCallbackDone.then(then)
+  t.ready.catch(() => {})
   void t.finished.finally(() => {
     if (morphing === t) root.classList.remove('ats-morph')
   })
