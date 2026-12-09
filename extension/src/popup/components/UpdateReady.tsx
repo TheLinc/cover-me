@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { isRunKey } from '../../lib/tab-state'
+import { isRunKey, runRecords } from '../../lib/tab-state'
 import { checkForUpdate, updateReady, type UpdateState } from '../../lib/update'
 
 export default function UpdateReady() {
@@ -7,7 +7,7 @@ export default function UpdateReady() {
 
   useEffect(() => {
     const wanted = (k: string) => k === 'pendingUpdate' || isRunKey(k)
-    void chrome.storage.local.get(null).then((r) => setState(Object.fromEntries(Object.entries(r).filter(([k]) => wanted(k)))))
+    void Promise.all([chrome.storage.local.get('pendingUpdate'), runRecords()]).then(([update, runs]) => setState({ ...update, ...runs }))
     void checkForUpdate()
     const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       const keys = area === 'local' ? Object.keys(changes).filter(wanted) : []

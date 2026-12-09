@@ -11,7 +11,6 @@ if (manifest.content_scripts?.length) {
 }
 if (!existsSync(join(DIST, 'src/welcome/index.html'))) errors.push('missing src/welcome/index.html (the onInstalled welcome tab)')
 if (!existsSync(join(DIST, 'src/editor/index.html'))) errors.push('missing src/editor/index.html (the resume editor tab)')
-// The bundled fonts are SIL OFL, so their license ships with them (https://github.com/TheLinc/cover-me/commit/af385c6e).
 if (!existsSync(join(DIST, 'fonts/OFL.txt'))) errors.push('missing fonts/OFL.txt (the bundled Geist fonts\' license)')
 // A remote font would send every user's IP address to Google (https://github.com/TheLinc/cover-me/commit/6ff54ce7).
 for (const file of readdirSync(DIST, { recursive: true }).map(String).filter((f) => /\.(html|css|js|json)$/.test(f))) {

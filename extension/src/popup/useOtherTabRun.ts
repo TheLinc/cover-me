@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { isRunKey } from '../lib/tab-state'
+import { isRunKey, runRecords } from '../lib/tab-state'
 import type { CoverJob, TailorJob } from '../types'
 
 export interface OtherTabRun {
@@ -20,11 +20,8 @@ export function useOtherTabRun(current: number | undefined): OtherTabRun | null 
   viewing.current = current
 
   useEffect(() => {
-    void chrome.storage.local.get(null).then((all) => {
-      setRuns(Object.fromEntries(Object.entries(all).filter(([k]) => isRunKey(k))) as Record<string, Run>)
-    })
-    // Progress lands a few times a second, and storage also holds Word files, so
-    // changes are applied rather than everything read again (#522).
+    void runRecords().then((all) => setRuns(all as Record<string, Run>))
+    // Progress lands a few times a second, so changes are applied, not read again (#522).
     const changed = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       if (area !== 'local') return
       const keys = Object.keys(changes).filter(isRunKey)

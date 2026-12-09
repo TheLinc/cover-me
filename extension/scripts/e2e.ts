@@ -7,7 +7,7 @@ import type { AuthSession, ScrapeResponse, TailoredHistoryEntry } from '../src/t
 
 // Clicking the toolbar icon grants activeTab on the job's site, and Playwright
 // can't click it, so `hosts` loads a copy of the build with those sites added (#192).
-export async function launchExtension(opts: { dist?: string; headless?: boolean; videoDir?: string; hosts?: string[] } = {}) {
+export async function launchExtension(opts: { dist?: string; headless?: boolean; videoDir?: string; hosts?: string[]; clickIcon?: boolean } = {}) {
   let dist = resolve(opts.dist ?? 'dist')
   const profile = mkdtempSync(join(tmpdir(), 'cover-me-e2e-'))
   if (opts.hosts) {
@@ -23,10 +23,19 @@ export async function launchExtension(opts: { dist?: string; headless?: boolean;
     headless: opts.headless ?? false,
     viewport: { width: 420, height: 640 },
     ...(opts.videoDir ? { recordVideo: { dir: opts.videoDir, size: { width: 1280, height: 800 } } } : {}),
-    args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
+    // CDP's Extensions.triggerAction, the one way to click the toolbar icon from a test, needs this flag (#522).
+    args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`, ...(opts.clickIcon ? ['--enable-unsafe-extension-debugging'] : [])],
   })
   const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent('serviceworker')
-  return { ctx, profile, popupUrl: `chrome-extension://${new URL(sw.url()).host}/src/popup/index.html` }
+  const id = new URL(sw.url()).host
+  const clickIcon = async (url: string) => {
+    const cdp = await ctx.browser()!.newBrowserCDPSession()
+    const { targetInfos } = await cdp.send('Target.getTargets', { filter: [{ type: 'tab' }] })
+    const tab = targetInfos.find((t) => t.url === url)
+    if (!tab) throw new Error(`No tab at ${url}`)
+    await cdp.send('Extensions.triggerAction' as 'Target.activateTarget', { id, targetId: tab.targetId } as never)
+  }
+  return { ctx, profile, popupUrl: `chrome-extension://${id}/src/popup/index.html`, clickIcon }
 }
 
 // The key format must match getMasterKey and decryptApiKey in lib/crypto.ts (#286).

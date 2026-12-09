@@ -29,7 +29,7 @@ const JOBS = [
 const mockPort = Number(await freePort())
 const mock = await startMockAnthropic(mockPort)
 // Northwind and Contoso stand in for sites Cover Me may read; Fabrikam is one it can't yet (#522).
-const x = await launchExtension({ headless: false, videoDir: video, hosts: [new URL(JOBS[0].url).origin + '/*', new URL(JOBS[1].url).origin + '/*'] })
+const x = await launchExtension({ headless: false, videoDir: video, clickIcon: true, hosts: [new URL(JOBS[0].url).origin + '/*', new URL(JOBS[1].url).origin + '/*'] })
 try {
   await x.ctx.route('https://api.anthropic.com/**', async (route) => {
     const req = route.request()
@@ -94,13 +94,17 @@ try {
   await switchTo(c)
   await panel.getByText("Cover Me can't read this page yet").waitFor({ timeout: 10_000 }).catch(() => {})
   check(await panel.getByText("Cover Me can't read this page yet").count() === 1, 'a site Cover Me can\'t read shows the access card')
+  await panel.getByRole('button', { name: 'Paste the job instead' }).click({ timeout: 10_000 }).catch(() => {})
+  check(await panel.getByPlaceholder('Paste the full job description here…').isVisible(), 'the paste box opens')
+  await panel.getByRole('button', { name: '← Auto-detect' }).click({ timeout: 10_000 }).catch(() => {})
   // Chrome's own prompt can't be clicked from a test; this stands in for Deny (#522).
   await panel.evaluate(() => { chrome.permissions.request = (async () => false) as typeof chrome.permissions.request })
   await panel.getByRole('button', { name: 'Generate Cover Letter' }).click({ timeout: 10_000 }).catch(() => {})
   await panel.getByText('Click Allow at the top of Chrome').waitFor({ timeout: 10_000 }).catch(() => {})
   check(await panel.getByText('Click Allow at the top of Chrome').count() === 1 && await title.count() === 0, 'refusing the prompt reads nothing and offers this site only')
-  await panel.getByRole('button', { name: 'Paste the job instead' }).click({ timeout: 10_000 }).catch(() => {})
-  check(await panel.getByPlaceholder('Paste the full job description here…').isVisible(), 'the paste box opens')
+  await x.clickIcon(JOBS[2].url)
+  await panel.locator('.letter-job-label', { hasText: JOBS[2].company }).waitFor({ timeout: 30_000 }).catch(() => {})
+  check(await panel.locator('.letter-job-label', { hasText: JOBS[2].company }).count() === 1, 'clicking the Cover Me icon on that tab lets it read the page, and the waiting letter starts by itself')
 
   await switchTo(a)
   await recent.click({ timeout: 10_000 }).catch(() => {})

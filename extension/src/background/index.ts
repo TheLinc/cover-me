@@ -18,7 +18,7 @@ import { savePendingUpdate } from '../lib/update'
 import { handleAnswerClick, handleLinkClick, registerAnswerMenu, watchProfileLinks, writeAnswer, type AnswerRequest } from './answer'
 import { scrapeFailure } from './scrape-failure'
 import { acceptsMessage } from './sender'
-import { forgetAllTabs, forgetTab, runKey } from '../lib/tab-state'
+import { forgetAllTabs, forgetStoppedRuns, forgetTab, runKey, saveRun } from '../lib/tab-state'
 import { openWebsite, takeWebSignIn } from './web-handoff'
 import { bestJob, CONTENT_SCRIPT_FILE, listScrapableFrames, previewTab, readFrames, topFrameUrl, withServerRead, type FrameScrape } from './frames'
 import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeSource, ScrapeFailure, ScrapeResponse, TailoredResume, TailorJob, TailorResponse } from '../types'
@@ -26,7 +26,7 @@ import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeSource, Sc
 chrome.runtime.onInstalled.addListener((details) => {
   void handleInstalled(details)
   void registerAnswerMenu()
-  if (details.reason === 'update') void forgetAllTabs()
+  if (details.reason === 'update') void forgetStoppedRuns()
 })
 
 // Opening the panel here rather than with setPanelBehavior is what makes the
@@ -136,15 +136,8 @@ async function endCancelled(key: string, id: string): Promise<{ success: false; 
   return { success: false, error: 'Cancelled.' }
 }
 
-// The run's status is stored so it survives the popup closing (https://github.com/TheLinc/cover-me/commit/9f4ea308).
-// A closed tab's keys are already gone (forgetTab); writing would bring back a
-// run no tab can show (#522). The letter still reaches History.
-async function saveRun(key: string, tabId: number, rec: CoverJob | TailorJob): Promise<void> {
-  if (await chrome.tabs.get(tabId).then(() => true, () => false)) await chrome.storage.local.set({ [key]: rec })
-}
-
-const setCoverJob = (tabId: number, rec: CoverJob) => saveRun(runKey('coverJob', tabId), tabId, rec)
-const setTailorJob = (tabId: number, rec: TailorJob) => saveRun(runKey('tailorJob', tabId), tabId, rec)
+const setCoverJob = (tabId: number, rec: CoverJob) => saveRun('coverJob', tabId, rec)
+const setTailorJob = (tabId: number, rec: TailorJob) => saveRun('tailorJob', tabId, rec)
 
 async function failCover(tabId: number, id: string, job: JobData, startedAt: number, error: string): Promise<GenerateResponse> {
   await setCoverJob(tabId, { id, status: 'error', job, error, startedAt })

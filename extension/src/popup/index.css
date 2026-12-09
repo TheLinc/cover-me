@@ -1666,9 +1666,9 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 /* The nav sits on the popup bottom edge, so its ring goes inside. */
 .nav-item:focus-visible { outline-offset: -3px; }
 
-/* Reduced motion: spinners hold still (the arc still marks the active step). */
+/* Reduced motion: nothing slides or pulses, and spinners hold still (the arc still marks the active step). */
 @media (prefers-reduced-motion: reduce) {
-  .spinner, .spin, .step, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo, .page, .access-card.nudge, .recent-row, .access-waiting, .made-before { animation: none; }
+  .spinner, .spin, .step, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo, .page, .page.slide-left, .page.slide-right, .access-card.nudge, .recent-row, .access-waiting, .made-before { animation: none; }
   .context-panel, .nav-bar, .job-card-reveal, .job-card-reveal > div, .chevron, .step-thought, .tailor-details::details-content, .setting-details::details-content, .setting-summary { transition: none; }
   .tailor-details[open]::details-content, .setting-details[open]::details-content { transition: none; }
 }
@@ -1867,8 +1867,6 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .template-accent .btn { width: auto; margin-left: auto; }
 .template-accent .hint { flex-basis: 100%; margin: 0; }
 .template-accent .hint:empty { display: none; }
-
-/* ── Side panel (#522) ────────────────────────── */
 
 .access-card { background: var(--accent-dim); border-color: rgba(99, 102, 241, 0.38); }
 .access-card .posting-logo { background: rgba(99, 102, 241, 0.22); color: var(--accent-h); }

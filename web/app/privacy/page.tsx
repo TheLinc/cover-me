@@ -542,8 +542,9 @@ export default function PrivacyPage() {
               Chrome grants this access when you click the Cover Me icon (from version 1.14.0 this opens
               Cover Me in Chrome&apos;s side panel) or choose a Cover Me item from the right-click menu,
               and it ends when you leave the page or close the tab. The
-              extension uses it only when you click Generate or Tailor Resume, or choose a Cover Me item
-              from the right-click menu. It has no access to any other tab.
+              extension uses it to show the posting on that tab, read on your device, and to read the
+              page when you click Generate or Tailor Resume, or choose a Cover Me item from the
+              right-click menu. It has no access to any other tab.
             </PermissionCard>
 
             <PermissionCard name="scripting">
@@ -582,8 +583,9 @@ export default function PrivacyPage() {
               <br /><br />
               <strong className="text-foreground">Exactly how it is used:</strong> The extension opens
               the panel when you click its icon, and when you click Done in its resume editor. The
-              panel shows the same screens the popup did, for the tab you&apos;re on. It reads nothing
-              from a page until you click Generate or Tailor Resume.
+              panel shows the same screens the popup did, for the tab you&apos;re on. While it&apos;s
+              open, it reads the posting on the tab you&apos;re viewing, on your device, to show it, and
+              sends nothing until you click Generate or Tailor Resume.
             </PermissionCard>
 
             <PermissionCard name="contextMenus">
