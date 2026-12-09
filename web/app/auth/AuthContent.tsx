@@ -400,10 +400,9 @@ function AuthForm() {
         )}
 
         {/* Top-aligned so the heading stays put when the view changes height.
-            The offsets match where the centred form had it: a 429px column on
-            desktop, measured, plus the logo on phones (#42). */}
+            The offset matches where the centred 429px column sat on desktop (#42). */}
         <div
-          className="relative z-[1] w-full max-w-[340px] mt-[max(0px,calc(50vh-262px))] max-md:max-w-full max-md:mt-[max(0px,calc(50vh-291px))]"
+          className="relative z-[1] w-full max-w-[340px] mt-[max(0px,calc(50vh-262px))] max-md:max-w-full max-md:mt-0"
           style={{ animation: "fadeUp 0.5s ease 0.15s both" }}
         >
           <p role="status" className="sr-only">
