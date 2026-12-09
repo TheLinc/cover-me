@@ -3,7 +3,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { serif } from '@/components/site/GuideArticle'
 import { Card, CardContent } from '@/components/ui/card'
-import { GUIDES, newestFirst } from '@/lib/guides'
+import { newestFirst } from '@/lib/guides'
+import { ALL_GUIDES } from '@/lib/markdown-guides'
 import { cn, longDate } from '@/lib/utils'
 import { OG_IMAGE } from '@/lib/structured-data'
 
@@ -57,7 +58,7 @@ export default function GuidesPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {newestFirst(GUIDES).map((g, i) => (
+        {newestFirst(ALL_GUIDES).map((g, i) => (
           <Link key={g.slug} href={`/guides/${g.slug}`} className="group rounded-[16px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Card className="h-full overflow-hidden rounded-[16px] transition-colors group-hover:border-brand">
               <Image
