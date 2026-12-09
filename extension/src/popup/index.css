@@ -1908,3 +1908,4 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .paste-tip { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 10px; border-radius: var(--r-sm); background: var(--success-dim); color: #a7f3d0; font-size: 12px; line-height: 1.5; }
 .paste-tip svg { flex-shrink: 0; margin-top: 2px; }
 .paste-tip kbd { font-family: inherit; font-size: 11px; padding: 0 5px; border-radius: 4px; border: 1px solid rgba(167, 243, 208, 0.4); }
+.site-access-button { width: auto; margin-top: 10px; }

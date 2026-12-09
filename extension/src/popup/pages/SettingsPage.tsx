@@ -3,6 +3,7 @@ import { getPageReadChoice } from '../../lib/storage'
 import PageReadSetting from '../components/PageReadSetting'
 import AccountPanel from '../components/AccountPanel'
 import ProfileLinksSetting from '../components/ProfileLinksSetting'
+import SiteAccessSetting from '../components/SiteAccessSetting'
 import { ReviewLinksSetting } from '../components/ReviewAsk'
 import { WhatsNewSetting } from '../components/WhatsNew'
 
@@ -22,6 +23,7 @@ export default function SettingsPage() {
         {readingFirst && <PageReadSetting />}
         <ReviewLinksSetting />
         {!readingFirst && <PageReadSetting />}
+        <SiteAccessSetting />
         <WhatsNewSetting />
       </>}
     </div>
