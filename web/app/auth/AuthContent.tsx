@@ -44,10 +44,10 @@ function authRedirectUrl(next: string | null = null) {
 
 const FALLING = [
   { letter: false, x: "36%", r: -7, s: 0.58, gsm: 18, yaw: -15, spin: 0, turn: 9 },
-  { letter: true, x: "64%", r: 5, s: 0.46, gsm: 14, yaw: 12, spin: 95, turn: -12 },
-  { letter: false, x: "50%", r: 3, s: 0.52, gsm: 24, yaw: 5, spin: -40, turn: 6 },
-  { letter: true, x: "28%", r: -4, s: 0.5, gsm: 16, yaw: -8, spin: 170, turn: -8 },
-  { letter: false, x: "70%", r: -9, s: 0.6, gsm: 22, yaw: 15, spin: -100, turn: 14 },
+  { letter: true, x: "64%", r: 5, s: 0.46, gsm: 12, yaw: 12, spin: 95, turn: -12 },
+  { letter: false, x: "50%", r: 3, s: 0.52, gsm: 28, yaw: 5, spin: -40, turn: 6 },
+  { letter: true, x: "28%", r: -4, s: 0.5, gsm: 15, yaw: -8, spin: 170, turn: -8 },
+  { letter: false, x: "70%", r: -9, s: 0.6, gsm: 24, yaw: 15, spin: -100, turn: 14 },
   { letter: true, x: "44%", r: 8, s: 0.44, gsm: 20, yaw: -12, spin: 60, turn: -10 },
 ];
 
@@ -57,7 +57,7 @@ const SPAN = 520;
 
 const STEP = 1 / 240;
 // ponytail: calibration knobs, tuned by eye on recordings (#552).
-const TIME = 0.35;
+const TIME = 0.45;
 const TILT = -50;
 const BEND = 400;
 const CUP = 20;
@@ -88,7 +88,7 @@ function FallingDocs() {
         doc, swing: doc.firstElementChild as HTMLElement, strips: [...doc.firstElementChild!.children].slice(1) as HTMLElement[],
         shadow: doc.firstElementChild!.firstElementChild as HTMLElement,
         letter: f.letter, spin: f.spin, turn: f.turn, s, p, w: 280 * f.s, px: (280 * f.s) / s.chord, yaw: rad(f.yaw),
-        x0: p.x, y0: p.y, top: START + (i * (el.clientHeight * FADED - START)) / FALLING.length, shift: 0, y: 0,
+        x0: p.x, y0: p.y, top: START + ((i + Math.random() - 0.5) * (el.clientHeight * FADED - START)) / FALLING.length, shift: 0, y: 0,
         track: [] as [number, number][], t0: 0, base: 0,
       };
     });
@@ -183,9 +183,10 @@ function FallingDocs() {
       for (; spare >= STEP; spare -= STEP, tick++) for (const q of papers) { q.p = step(q.p, q.s, STEP); q.spin += q.turn * STEP; }
       for (const q of papers) {
         if (q.y > el.clientHeight * FADED) {
-          // Queued above the highest sheet, so sheets arrive evenly, not in waves (#552).
+          // Queued above the highest sheet at an uneven gap, so sheets neither arrive in
+          // waves nor march down like a conveyor (#552).
           const highest = Math.min(...papers.map((o) => o.y));
-          q.top = Math.min(START, highest - (el.clientHeight * FADED - START) / FALLING.length) - Math.random() * 40;
+          q.top = Math.min(START, highest - ((el.clientHeight * FADED - START) / FALLING.length) * (0.4 + Math.random() * 1.2));
           for (let t = Math.random() * 2; t > 0; t -= STEP) q.p = step(q.p, q.s, STEP);
           q.x0 = q.p.x; q.y0 = q.p.y;
           place(q);
