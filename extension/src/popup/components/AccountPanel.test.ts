@@ -276,7 +276,7 @@ describe('AccountPanel email sign-up code (#534)', () => {
     expect(resendButton(el)!.disabled).toBe(false)
     await act(async () => { resendButton(el)!.click() })
 
-    expect(auth.sendSignUpCode).toHaveBeenCalledWith('new@example.com', 'popup')
+    expect(auth.sendSignUpCode).toHaveBeenCalledWith('new@example.com')
     expect(vi.mocked(storage.savePendingSignUp).mock.lastCall![0].sentAt).toBeGreaterThan(Date.now() - 1000)
     expect(resendButton(el)!.disabled).toBe(true)
     expect(el.textContent).toContain('We sent a new code.')
@@ -299,7 +299,7 @@ describe('AccountPanel email sign-up code (#534)', () => {
     })
     await act(async () => { button(el, 'Sign In')!.click() })
 
-    expect(auth.sendSignUpCode).toHaveBeenCalledWith('later@example.com', 'extension')
+    expect(auth.sendSignUpCode).toHaveBeenCalledWith('later@example.com')
     expect(codeInput(el)).not.toBeNull()
     expect(el.textContent).toContain('later@example.com')
     expect(JSON.stringify(vi.mocked(storage.savePendingSignUp).mock.calls)).not.toContain('secret1')
