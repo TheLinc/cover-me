@@ -24,6 +24,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Card } from "@/components/ui/card";
 import { ProgressStep } from "@/components/landing/ExtensionPopup";
 import { SendToComputer } from "@/components/site/SendToComputer";
+import { ConfirmCode } from "./ConfirmCode";
 import { EmailConfirmed } from "./EmailConfirmed";
 
 type View = "signin" | "signup" | "forgot" | "reset" | "confirmed";
@@ -85,6 +86,7 @@ function AuthForm() {
   const [announce, setAnnounce] = useState(false);
   const [accountEmail, setAccountEmail] = useState("");
   const [switchTo, setSwitchTo] = useState<{ tokens: LinkTokens; email: string; current: string } | null>(null);
+  const [codeFor, setCodeFor] = useState<{ email: string; error: string } | null>(null);
 
   const supabase = createClient();
 
@@ -214,10 +216,15 @@ function AuthForm() {
           email,
           password,
         });
+        if (error?.code === "email_not_confirmed") {
+          const { error: sendError } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: authRedirectUrl(next) } });
+          askForCode(sendError?.message ?? "");
+          return;
+        }
         if (error) throw error;
         window.location.href = next ?? "/dashboard";
       } else {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
             email,
             password,
             // The signup trigger (migration 022) saves the box wherever the
@@ -225,16 +232,28 @@ function AuthForm() {
             options: { emailRedirectTo: authRedirectUrl(next), ...(productUpdates ? { data: { product_updates: true } } : {}) },
           });
         if (error) throw error;
-        if (plan === "pro") {
-          window.location.href = "/dashboard?upgrade=1";
-        } else {
-          setStatus("success");
-        }
+        // An address that already has an account gets a stand-in user and no email,
+        // so whoever knows its password is signed in instead (#534).
+        const session = data.session ?? (await supabase.auth.signInWithPassword({ email, password })).data.session;
+        if (session) window.location.href = afterOAuth(plan, next);
+        else askForCode("");
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Something went wrong");
       setStatus("idle");
     }
+  }
+
+  function askForCode(error: string) {
+    setCodeFor({ email, error });
+    setPassword("");
+    setStatus("idle");
+  }
+
+  function leaveCode(to: "signin" | "signup") {
+    setEmail(to === "signin" ? codeFor?.email ?? "" : "");
+    setCodeFor(null);
+    switchView(to);
   }
 
   async function handleGoogle() {
@@ -471,6 +490,16 @@ function AuthForm() {
               </Card>}
             </div>
           ) :
+          codeFor ? (
+            <ConfirmCode
+              email={codeFor.email}
+              emailRedirectTo={authRedirectUrl(next)}
+              initialError={codeFor.error}
+              onDone={() => { window.location.href = afterOAuth(plan, next); }}
+              onSignIn={() => leaveCode("signin")}
+              onStartOver={() => leaveCode("signup")}
+            />
+          ) :
           view === "confirmed" ? (
             <EmailConfirmed accountEmail={accountEmail} next={next} from={from} />
           ) :
@@ -488,16 +517,10 @@ function AuthForm() {
                       <>
                         Your password has been changed. You&apos;re now signed in{accountEmail ? <> as <strong className="text-foreground">{accountEmail}</strong></> : null}.
                       </>
-                    ) : view === "forgot" ? (
+                    ) : (
                       <>
                         We sent a password reset link to{" "}
                         <strong className="text-foreground">{email}</strong>.
-                      </>
-                    ) : (
-                      <>
-                        We sent a confirmation link to{" "}
-                        <strong className="text-foreground">{email}</strong>.
-                        Click it to activate your account.
                       </>
                     )}
                   </p>
@@ -511,9 +534,7 @@ function AuthForm() {
                 <p className="text-[14px] text-muted-foreground leading-[1.65]">
                   {view === "reset"
                     ? "Head to your dashboard to continue."
-                    : view === "forgot"
-                      ? "If your email is registered, the link will arrive within a minute. Check your spam folder if you don't see it."
-                      : "Once confirmed, sign in below to access your dashboard."}
+                    : "If your email is registered, the link will arrive within a minute. Check your spam folder if you don't see it."}
                 </p>
                 {view === "reset" ? (
                   <Button

@@ -29,8 +29,7 @@
     "activeTab",
     "scripting",
     "identity",
-    "contextMenus",
-    "alarms"
+    "contextMenus"
   ],
   "externally_connectable": {
     "matches": ["https://www.cover-me.dev/*"]

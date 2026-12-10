@@ -253,7 +253,7 @@ otp_expiry = 3600
 
 # Same templates as the hosted projects, so local signup/reset emails render the real copy.
 [auth.email.template.confirmation]
-subject = "Confirm your Cover Me account"
+subject = "{{ .Token }} is your Cover Me code"
 content_path = "./supabase/email-templates/confirm-signup.html"
 
 [auth.email.template.recovery]
