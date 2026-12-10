@@ -27,8 +27,13 @@ describe('ConfirmCode (#534)', () => {
     expect(html).toMatch(/role="alert"[^>]*>For security purposes, you can only request this after 41 seconds\.</)
   })
 
+  it('opened after a resend that failed, lets the user try Send a new code at once', () => {
+    const html = renderToStaticMarkup(h(ConfirmCode, { ...props, initialError: 'Network error' }))
+    expect(html).toMatch(/<button(?![^>]*disabled="")[^>]*>Send a new code<\/button>/)
+  })
+
   it('says a wrong, old or expired code should be the newest one, and passes other errors through', () => {
-    expect(codeErrorMessage({ code: 'otp_expired', message: 'Token has expired or is invalid' })).toBe("That code didn't work. Use the newest code from your email, or send a new one.")
+    expect(codeErrorMessage({ code: 'otp_expired', message: 'Token has expired or is invalid' })).toBe("That code didn't work. Use the newest code from your email, or send a new one. If your email is already confirmed, sign in instead.")
     expect(codeErrorMessage({ code: 'over_request_rate_limit', message: 'Request rate limit reached' })).toBe('Request rate limit reached')
   })
 })

@@ -44,7 +44,6 @@ function setUninstallUrl(userId?: string) {
 void getSession().then((session) => setUninstallUrl(session?.user?.id))
 watchSession((session) => {
   setUninstallUrl(session?.user?.id)
-  // Any sign-in, Google's or from another page, ends a waiting email sign-up (#458, #534).
   if (session) void clearPendingSignUp()
 })
 

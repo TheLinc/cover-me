@@ -35,7 +35,7 @@ test('the code from the email signs the new account in (#534)', async () => {
 
 test('a wrong, old or expired code says to use the newest one or send another (#534)', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' }), { status: 403 })))
-  await expect(verifySignUpCode('a@b.co', '000000')).rejects.toThrow("That code didn't work. Use the newest code from your email, or send a new one.")
+  await expect(verifySignUpCode('a@b.co', '000000')).rejects.toThrow("That code didn't work. Use the newest code from your email, or send a new one. If your email is already confirmed, sign in instead.")
 })
 
 test('Send a new code asks Supabase to resend the sign-up email, with the link back to the right place (#534)', async () => {
@@ -51,7 +51,7 @@ test('Send a new code asks Supabase to resend the sign-up email, with the link b
 
 test('a code sent too soon after the last carries Supabase Auth\'s wait message (#534)', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ code: 429, error_code: 'over_email_send_rate_limit', msg: 'For security purposes, you can only request this after 41 seconds.' }), { status: 429 })))
-  await expect(sendSignUpCode('a@b.co')).rejects.toThrow('For security purposes, you can only request this after 41 seconds.')
+  await expect(sendSignUpCode('a@b.co', 'extension')).rejects.toThrow('For security purposes, you can only request this after 41 seconds.')
 })
 
 test('signing in to an address that was never confirmed asks for the code, not a password retry (#534)', async () => {

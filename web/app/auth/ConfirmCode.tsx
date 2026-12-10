@@ -12,7 +12,7 @@ import { Spinner } from "@/components/ui/spinner";
 const RESEND_WAIT_MS = 60_000;
 
 export function codeErrorMessage(error: { code?: string; message: string }): string {
-  return error.code === "otp_expired" ? "That code didn't work. Use the newest code from your email, or send a new one." : error.message;
+  return error.code === "otp_expired" ? "That code didn't work. Use the newest code from your email, or send a new one. If your email is already confirmed, sign in instead." : error.message;
 }
 
 export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone, onSignIn, onStartOver }: {
@@ -27,8 +27,8 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
   const [error, setError] = useState(initialError);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<"verify" | "resend" | null>(null);
-  const [sentAt, setSentAt] = useState(Date.now);
-  const [now, setNow] = useState(sentAt);
+  const [sentAt, setSentAt] = useState(() => (initialError ? 0 : Date.now()));
+  const [now, setNow] = useState(Date.now);
   const wait = Math.max(0, Math.ceil((sentAt + RESEND_WAIT_MS - now) / 1000));
 
   useEffect(() => {

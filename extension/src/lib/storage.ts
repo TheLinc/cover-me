@@ -344,8 +344,6 @@ export async function snoozePageReadNotice(): Promise<void> {
   await chrome.storage.session.set({ pageReadNotNow: true })
 }
 
-// A sign-up waiting for its emailed code, so a reopened popup still asks for
-// it. sentAt spaces out "Send a new code" (#534).
 export type PendingSignUp = { email: string; sentAt: number }
 
 export async function getPendingSignUp(): Promise<PendingSignUp | null> {

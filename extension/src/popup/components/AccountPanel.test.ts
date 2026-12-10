@@ -208,7 +208,20 @@ describe('AccountPanel email sign-up code (#534)', () => {
     expect(el.querySelector('.error-box')?.textContent).toBe("That code didn't work. Use the newest code from your email, or send a new one.")
     expect(codeInput(el)!.value).toBe('000000')
     expect(button(el, 'Confirm')!.disabled).toBe(false)
+    expect(button(el, 'Sign in →')).toBeDefined()
     expect(auth.completeSignIn).not.toHaveBeenCalled()
+  })
+
+  it('Enter pressed twice checks the code once', async () => {
+    let finish: (s: AuthSession) => void = () => {}
+    vi.mocked(auth.verifySignUpCode).mockReturnValueOnce(new Promise((r) => { finish = r }))
+    const el = await signUpPendingConfirmation()
+    await act(async () => { type(el, '#signup-code', '123456') })
+    const enter = () => codeInput(el)!.dispatchEvent(Object.assign(new (window as unknown as typeof globalThis).Event('keydown', { bubbles: true }), { key: 'Enter' }))
+    await act(async () => { enter() })
+    await act(async () => { enter() })
+    await act(async () => { finish({ access_token: 'new', refresh_token: 'r', expires_at: 0, user: { id: 'user-2', email: 'new@example.com' } }) })
+    expect(auth.verifySignUpCode).toHaveBeenCalledTimes(1)
   })
 
   it('opened again, still asks for the code, and Send a new code waits out the minute since the last email', async () => {
@@ -253,6 +266,22 @@ describe('AccountPanel email sign-up code (#534)', () => {
     expect(codeInput(el)).not.toBeNull()
     expect(el.textContent).toContain('later@example.com')
     expect(JSON.stringify(vi.mocked(storage.savePendingSignUp).mock.calls)).not.toContain('secret1')
+    expect(resendButton(el)!.disabled).toBe(true)
+  })
+
+  it('when that new code fails to send, says why and lets the user try again at once', async () => {
+    vi.mocked(auth.signIn).mockRejectedValueOnce(new auth.EmailConfirmationRequiredError())
+    vi.mocked(auth.sendSignUpCode).mockRejectedValueOnce(new Error('Failed to fetch'))
+    const el = await render({ onWelcomeTab: true })
+    await act(async () => {
+      type(el, 'input[type=email]', 'later@example.com')
+      type(el, 'input[type=password]', 'secret1')
+    })
+    await act(async () => { button(el, 'Sign In')!.click() })
+
+    expect(codeInput(el)).not.toBeNull()
+    expect(el.querySelector('.error-box')?.textContent).toBe('Failed to fetch')
+    expect(resendButton(el)!.disabled).toBe(false)
   })
 
   it('Clicked the link? Sign in goes to the sign-in form with the address filled in', async () => {

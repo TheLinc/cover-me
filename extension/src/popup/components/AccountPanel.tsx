@@ -135,10 +135,10 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     }
   }
 
-  function startWaiting(address: string) {
-    const pending = { email: address, sentAt: Date.now() }
+  function startWaiting(address: string, sent = true) {
+    const pending = { email: address, sentAt: sent ? Date.now() : 0 }
     setWaiting(pending)
-    setNow(pending.sentAt)
+    setNow(Date.now())
     setCode('')
     setPassword('')
     void savePendingSignUp(pending)
@@ -193,8 +193,11 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
       await finishSignIn(sess)
     } catch (err) {
       if (err instanceof EmailConfirmationRequiredError) {
-        if (authView === 'signin') await sendSignUpCode(email, from).catch((e) => setAuthError(e instanceof Error ? e.message : "Couldn't send a new code."))
-        startWaiting(email)
+        const sent = authView === 'signup' || await sendSignUpCode(email, from).then(() => true, (e) => {
+          setAuthError(e instanceof Error ? e.message : "Couldn't send a new code.")
+          return false
+        })
+        startWaiting(email, sent)
       } else {
         setAuthError(err instanceof Error ? err.message : 'Authentication failed')
       }
@@ -413,7 +416,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
                   placeholder="123456"
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  onKeyDown={(e) => { if (e.key === 'Enter' && code.length === 6) handleCode() }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && code.length === 6 && authStatus !== 'loading') handleCode() }}
                 />
               </div>
 

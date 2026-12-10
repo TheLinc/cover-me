@@ -107,7 +107,7 @@ export async function verifySignUpCode(email: string, code: string): Promise<Aut
     body: JSON.stringify({ type: 'email', email, token: code }),
   }, 15_000)
   const data = await res.json() as Record<string, unknown>
-  if (data.error_code === 'otp_expired') throw new Error("That code didn't work. Use the newest code from your email, or send a new one.")
+  if (data.error_code === 'otp_expired') throw new Error("That code didn't work. Use the newest code from your email, or send a new one. If your email is already confirmed, sign in instead.")
   if (!res.ok) throw new Error(authMessage(data, "Couldn't check the code. Please try again."))
   return parseSession(data)
 }
@@ -116,7 +116,7 @@ type SignUpFrom = 'extension' | 'popup'
 
 const confirmRedirect = (from: SignUpFrom) => encodeURIComponent(`${WEB_URL}/auth?from=${from}`)
 
-export async function sendSignUpCode(email: string, from: SignUpFrom = 'extension'): Promise<void> {
+export async function sendSignUpCode(email: string, from: SignUpFrom): Promise<void> {
   const res = await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/resend?redirect_to=${confirmRedirect(from)}`, {
     method: 'POST',
     headers: authHeaders(),
