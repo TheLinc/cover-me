@@ -15,9 +15,6 @@ import type { AnswerRevision } from './ai/answer'
 // it they come folded into the old ones (backend/.../_shared/resume-fields.ts) (#190).
 const RESUME_FIELDS = { 'X-Resume-Fields': '2' }
 
-// Thrown by signUp() when the account was created but needs email confirmation
-// before it can sign in — not a failure, so callers should render it as a
-// neutral/success notice rather than an error (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
 export class EmailConfirmationRequiredError extends Error {}
 
 // The functions answer an ended session and a merely expired token (a slow
@@ -82,7 +79,7 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
     body: JSON.stringify({ email, password }),
   }, 15_000)
   const data = await res.json() as Record<string, unknown>
-  if (data.error_code === 'email_not_confirmed') throw new EmailConfirmationRequiredError('Confirm your email to sign in.')
+  if (data.error_code === 'email_not_confirmed') throw new EmailConfirmationRequiredError()
   if (!res.ok) throw new Error(authMessage(data, 'Sign in failed'))
   return parseSession(data)
 }
@@ -99,9 +96,7 @@ export async function signUp(email: string, password: string, productUpdates = f
   }, 15_000)
   const data = await res.json() as Record<string, unknown>
   if (!res.ok) throw new Error(authMessage(data, 'Sign up failed'))
-  if (!data.access_token) {
-    throw new EmailConfirmationRequiredError('Check your email for a 6-digit code.')
-  }
+  if (!data.access_token) throw new EmailConfirmationRequiredError()
   return parseSession(data)
 }
 

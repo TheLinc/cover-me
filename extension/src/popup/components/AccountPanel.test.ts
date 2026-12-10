@@ -136,7 +136,7 @@ function button(el: HTMLElement, text: string) {
 }
 
 async function signUpPendingConfirmation(email = 'new@example.com', props: { onWelcomeTab?: boolean } = { onWelcomeTab: true }) {
-  vi.mocked(auth.signUp).mockRejectedValueOnce(new auth.EmailConfirmationRequiredError('Check your email'))
+  vi.mocked(auth.signUp).mockRejectedValueOnce(new auth.EmailConfirmationRequiredError())
   const el = await render({ initialView: 'signup', ...props })
   await act(async () => {
     type(el, 'input[type=email]', email)
@@ -241,7 +241,7 @@ describe('AccountPanel email sign-up code (#534)', () => {
   })
 
   it('signing in with an address that was never confirmed sends a new code and asks for it', async () => {
-    vi.mocked(auth.signIn).mockRejectedValueOnce(new auth.EmailConfirmationRequiredError('Confirm your email to sign in.'))
+    vi.mocked(auth.signIn).mockRejectedValueOnce(new auth.EmailConfirmationRequiredError())
     const el = await render({ onWelcomeTab: true })
     await act(async () => {
       type(el, 'input[type=email]', 'later@example.com')

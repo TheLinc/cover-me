@@ -4,7 +4,7 @@ import type { GoogleSignInResponse } from '../../lib/auth'
 import { GOOGLE_SIGNIN } from '../../lib/config'
 import { encryptApiKey } from '../../lib/crypto'
 import { inboxFor } from '../../lib/inbox'
-import { clearPendingSignUp, clearSession, getCachedTier, getPendingSignUp, getMode, getSettings, resolveMode, saveCachedTier, savePendingSignUp, saveSettings, takeGoogleSignInError, watchGoogleSignInError, takeSessionEnded, watchSession } from '../../lib/storage'
+import { clearPendingSignUp, clearSession, getCachedTier, getPendingSignUp, getMode, getSettings, resolveMode, saveCachedTier, savePendingSignUp, saveSettings, takeGoogleSignInError, watchGoogleSignInError, takeSessionEnded, watchSession, type PendingSignUp } from '../../lib/storage'
 import type { AIProvider, AppMode, AuthSession } from '../../types'
 import DashboardLink from './DashboardLink'
 import GoogleIcon from './GoogleIcon'
@@ -47,8 +47,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   const [googleBusy, setGoogleBusy] = useState(false)
   const [authError, setAuthError] = useState('')
   const [authNotice, setAuthNotice] = useState('')
-  const [waitingFor, setWaitingFor] = useState<string | null>(null)
-  const [sentAt, setSentAt] = useState(0)
+  const [waiting, setWaiting] = useState<PendingSignUp | null>(null)
   const [code, setCode] = useState('')
   const [resending, setResending] = useState(false)
   const [now, setNow] = useState(Date.now)
@@ -68,8 +67,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
       if (sess) signedIn(sess)
       else void noticeIfEnded()
       if (!sess && pending) {
-        setWaitingFor(pending.email)
-        setSentAt(pending.sentAt)
+        setWaiting(pending)
       }
       setLoaded(true)
     })
@@ -98,12 +96,12 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     return () => { stopSession(); stopError() }
   }, [])
 
-  const resendWait = Math.max(0, Math.ceil((sentAt + RESEND_WAIT_MS - now) / 1000))
+  const resendWait = waiting ? Math.max(0, Math.ceil((waiting.sentAt + RESEND_WAIT_MS - now) / 1000)) : 0
   useEffect(() => {
-    if (!waitingFor || !resendWait) return
+    if (!resendWait) return
     const tick = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(tick)
-  }, [waitingFor, resendWait > 0])
+  }, [resendWait > 0])
 
   async function switchMode(next: AppMode) {
     stopWaiting()
@@ -138,24 +136,23 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   }
 
   function startWaiting(address: string) {
-    const at = Date.now()
-    setWaitingFor(address)
-    setSentAt(at)
-    setNow(at)
+    const pending = { email: address, sentAt: Date.now() }
+    setWaiting(pending)
+    setNow(pending.sentAt)
     setCode('')
     setPassword('')
-    void savePendingSignUp({ email: address, sentAt: at })
+    void savePendingSignUp(pending)
   }
 
   function stopWaiting() {
-    setWaitingFor(null)
+    setWaiting(null)
     setCode('')
     void clearPendingSignUp()
   }
 
   function signedIn(sess: AuthSession) {
     setSession(sess)
-    setWaitingFor(null)
+    setWaiting(null)
     setAuthNotice('')
     setEmail('')
     setPassword('')
@@ -207,12 +204,12 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   }
 
   async function handleCode() {
-    if (!waitingFor) return
+    if (!waiting) return
     setAuthStatus('loading')
     setAuthError('')
     setAuthNotice('')
     try {
-      await finishSignIn(await verifySignUpCode(waitingFor, code))
+      await finishSignIn(await verifySignUpCode(waiting.email, code))
       stopWaiting()
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Couldn't check the code. Please try again.")
@@ -222,13 +219,13 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   }
 
   async function handleResend() {
-    if (!waitingFor) return
+    if (!waiting) return
     setResending(true)
     setAuthError('')
     setAuthNotice('')
     try {
-      await sendSignUpCode(waitingFor, from)
-      startWaiting(waitingFor)
+      await sendSignUpCode(waiting.email, from)
+      startWaiting(waiting.email)
       setAuthNotice('We sent a new code. Use the newest one.')
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Couldn't send a new code. Please try again.")
@@ -238,12 +235,10 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   }
 
   function leaveCode(view: AuthView) {
-    const address = waitingFor ?? ''
+    const address = waiting?.email ?? ''
     stopWaiting()
-    setAuthView(view)
-    setAuthError('')
-    setAuthNotice('')
-    setEmail(view === 'signin' ? address : '')
+    switchAuthView(view)
+    if (view === 'signin') setEmail(address)
   }
 
   async function finishSignIn(sess: AuthSession) {
@@ -293,7 +288,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   }
 
   const emailInitial = session?.user.email?.[0]?.toUpperCase() ?? '?'
-  const inbox = waitingFor ? inboxFor(waitingFor) : null
+  const inbox = waiting ? inboxFor(waiting.email) : null
   const isPro = tier === 'hosted_pro'
 
   // Until the first read, a signed-in user would see the sign-in form for a frame (#342).
@@ -400,10 +395,10 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
                 </>
               )}
             </div>
-          ) : waitingFor ? (
+          ) : waiting ? (
             <>
               <div className="notice-box">
-                We emailed a 6-digit code to <strong>{waitingFor}</strong>.
+                We emailed a 6-digit code to <strong>{waiting.email}</strong>.
                 {inbox && <> Open <a href={inbox.url} target="_blank" rel="noreferrer">{inbox.name}</a>.</>}
               </div>
 
