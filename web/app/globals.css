@@ -291,9 +291,9 @@ img, svg, video { display: block; }
 .guide-prose :where(section, .guide-md) > :is(ul, ol) > li::marker { color: var(--subtle); }
 .guide-prose :where(section, .guide-md) > :is(p, ul, ol) strong { color: var(--ink); font-weight: 600; }
 .guide-prose > p a,
-.guide-prose :where(section, .guide-md) > :is(p, ul, ol) a { color: var(--brand-strong); text-decoration: underline; text-decoration-color: rgba(79, 70, 229, 0.35); text-underline-offset: 3px; }
+.guide-prose :where(section, .guide-md) > :is(p, ul, ol, table) a { color: var(--brand-strong); text-decoration: underline; text-decoration-color: rgba(79, 70, 229, 0.35); text-underline-offset: 3px; }
 .guide-prose > p a:hover,
-.guide-prose :where(section, .guide-md) > :is(p, ul, ol) a:hover { color: var(--brand-deep); text-decoration-color: currentColor; }
+.guide-prose :where(section, .guide-md) > :is(p, ul, ol, table) a:hover { color: var(--brand-deep); text-decoration-color: currentColor; }
 .guide-md table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
 .guide-md :is(th, td) { border: 1px solid var(--line); padding: 0.5em 0.75em; text-align: left; vertical-align: top; }
 .guide-md th { color: var(--ink); font-weight: 600; }
