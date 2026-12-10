@@ -1,4 +1,4 @@
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, WEB_URL } from './config'
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config'
 import { fetchUntilQuiet } from './fetch-until-quiet'
 import { restoreDesign, sha256Hex } from './design'
 import { resetProfileLinks } from './profile-links'
@@ -86,10 +86,8 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
 
 // productUpdates: the signup box (#114), sent as user metadata so the signup
 // trigger records it (migration 022). Unticked sends nothing.
-// from: the confirm page sends a welcome-tab sign-up back to its tab, and a
-// popup one, whose popup has closed, to the toolbar button (#458).
-export async function signUp(email: string, password: string, productUpdates = false, from: SignUpFrom = 'extension'): Promise<AuthSession> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/signup?redirect_to=${confirmRedirect(from)}`, {
+export async function signUp(email: string, password: string, productUpdates = false): Promise<AuthSession> {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/signup`, {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify(productUpdates ? { email, password, data: { product_updates: true } } : { email, password }),
@@ -116,12 +114,8 @@ export async function verifySignUpCode(email: string, code: string): Promise<Aut
   return parseSession(data)
 }
 
-type SignUpFrom = 'extension' | 'popup'
-
-const confirmRedirect = (from: SignUpFrom) => encodeURIComponent(`${WEB_URL}/auth?from=${from}`)
-
-export async function sendSignUpCode(email: string, from: SignUpFrom): Promise<void> {
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/resend?redirect_to=${confirmRedirect(from)}`, {
+export async function sendSignUpCode(email: string): Promise<void> {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/resend`, {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify({ type: 'signup', email }),

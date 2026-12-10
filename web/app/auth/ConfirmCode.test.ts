@@ -7,7 +7,7 @@ vi.mock('@/lib/supabase', () => ({ createClient: () => ({ auth: {} }) }))
 const { ConfirmCode, codeErrorMessage, codeFromClipboard } = await import('./ConfirmCode')
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ')
-const props = { email: 'new@example.com', emailRedirectTo: 'http://localhost:3100/auth', onDone: () => {}, onSignIn: () => {}, onStartOver: () => {} }
+const props = { email: 'new@example.com', onDone: () => {}, onSignIn: () => {}, onStartOver: () => {} }
 
 describe('ConfirmCode (#534)', () => {
   it('asks for the code sent to the new address, with a labelled field', () => {
@@ -21,6 +21,12 @@ describe('ConfirmCode (#534)', () => {
     const html = renderToStaticMarkup(h(ConfirmCode, props))
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Confirm<\/button>/)
     expect(text(html)).not.toContain('Paste code')
+  })
+
+  it('offers sign-in to someone who already has an account, with no mention of a link (#550)', () => {
+    const shown = text(renderToStaticMarkup(h(ConfirmCode, props)))
+    expect(shown).toContain('Already have an account? Sign in')
+    expect(shown).not.toContain('clicked the link')
   })
 
   it('takes the 6-digit code out of copied text', () => {

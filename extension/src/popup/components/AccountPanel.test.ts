@@ -276,7 +276,7 @@ describe('AccountPanel email sign-up code (#534)', () => {
     expect(resendButton(el)!.disabled).toBe(false)
     await act(async () => { resendButton(el)!.click() })
 
-    expect(auth.sendSignUpCode).toHaveBeenCalledWith('new@example.com', 'popup')
+    expect(auth.sendSignUpCode).toHaveBeenCalledWith('new@example.com')
     expect(vi.mocked(storage.savePendingSignUp).mock.lastCall![0].sentAt).toBeGreaterThan(Date.now() - 1000)
     expect(resendButton(el)!.disabled).toBe(true)
     expect(el.textContent).toContain('We sent a new code.')
@@ -299,7 +299,7 @@ describe('AccountPanel email sign-up code (#534)', () => {
     })
     await act(async () => { button(el, 'Sign In')!.click() })
 
-    expect(auth.sendSignUpCode).toHaveBeenCalledWith('later@example.com', 'extension')
+    expect(auth.sendSignUpCode).toHaveBeenCalledWith('later@example.com')
     expect(codeInput(el)).not.toBeNull()
     expect(el.textContent).toContain('later@example.com')
     expect(JSON.stringify(vi.mocked(storage.savePendingSignUp).mock.calls)).not.toContain('secret1')
@@ -321,8 +321,10 @@ describe('AccountPanel email sign-up code (#534)', () => {
     expect(resendButton(el)!.disabled).toBe(false)
   })
 
-  it('Clicked the link? Sign in goes to the sign-in form with the address filled in', async () => {
+  it('Already have an account? Sign in goes to the sign-in form with the address filled in', async () => {
     const el = await signUpPendingConfirmation()
+    expect(el.textContent).toContain('Already have an account? Sign in →')
+    expect(el.textContent).not.toContain('clicked the link')
     await act(async () => { button(el, 'Sign in →')!.click() })
     expect(storage.clearPendingSignUp).toHaveBeenCalledTimes(1)
     expect((el.querySelector('input[type=email]') as HTMLInputElement).value).toBe('new@example.com')

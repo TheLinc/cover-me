@@ -1,4 +1,4 @@
-// The oauth flag tells /auth a ?code= return is a Google sign-in, not an email confirmation (#16).
+// The oauth flag tells /auth a ?code= return is a Google sign-in, not a password reset link (#16).
 export function oauthRedirectUrl(site: string, plan: string | null, next: string | null = null): string {
   const back = safeNext(next)
   return `${site}/auth?oauth=1${plan === 'pro' ? '&plan=pro' : ''}${back ? `&next=${encodeURIComponent(back)}` : ''}`
@@ -19,18 +19,17 @@ export function oauthErrorDescription(search: string, hash: string): string {
 }
 
 // /auth opens on the view an email link names from its first render, so the sign-in form never flashes (#43).
-export function hashReturn(hash: string): { view: 'confirmed' | 'reset' | null; error: string } {
+export function hashReturn(hash: string): { view: 'reset' | null; error: string } {
   const h = new URLSearchParams(hash.replace(/^#/, ''))
   if (h.get('error')) {
     const code = h.get('error_code')
-    if (code === 'otp_expired') return { view: null, error: 'That confirmation link has expired. Sign in or sign up again to get a new one.' }
+    if (code === 'otp_expired') return { view: null, error: 'That link has expired. Sign in, or request a new link.' }
     if (code === 'access_denied') return { view: null, error: 'This link is invalid or has already been used. Sign in or request a new link.' }
     const desc = h.get('error_description')
     return { view: null, error: desc || 'Something went wrong. Please try again.' }
   }
   if (!h.get('access_token')) return { view: null, error: '' }
-  const type = h.get('type')
-  return { view: type === 'signup' ? 'confirmed' : type === 'recovery' ? 'reset' : null, error: '' }
+  return { view: h.get('type') === 'recovery' ? 'reset' : null, error: '' }
 }
 
 function returnParams(search: string, hash: string): URLSearchParams[] {
@@ -47,8 +46,7 @@ export function hashTokens(hash: string): LinkTokens | null {
   const h = new URLSearchParams(hash.replace(/^#/, ''))
   const access_token = h.get('access_token')
   const refresh_token = h.get('refresh_token')
-  const type = h.get('type')
-  return !h.get('error') && access_token && refresh_token && (type === 'signup' || type === 'recovery') ? { access_token, refresh_token } : null
+  return !h.get('error') && access_token && refresh_token && h.get('type') === 'recovery' ? { access_token, refresh_token } : null
 }
 
 export function sessionSwitch(incomingId: string | undefined, currentId: string | undefined, sessionStored: boolean): 'set' | 'ask' {
