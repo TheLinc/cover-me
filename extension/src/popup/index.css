@@ -487,6 +487,8 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
   text-underline-offset: 2px;
 }
 
+.notice-box a svg { margin-left: 2px; vertical-align: -1px; }
+
 .notice-box {
   background: var(--success-dim);
   border: 1px solid rgba(52, 211, 153, 0.2);

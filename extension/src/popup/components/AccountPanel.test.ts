@@ -175,7 +175,8 @@ describe('AccountPanel email sign-up code (#534)', () => {
   it('links the inbox of a big provider, opening the account that signed up', async () => {
     const el = await signUpPendingConfirmation('sam@gmail.com')
     const link = el.querySelector('.notice-box a') as HTMLAnchorElement
-    expect(link.textContent).toBe('Gmail')
+    expect(link.textContent).toBe('Gmail (opens in a new tab)')
+    expect(link.querySelector('svg')).not.toBeNull()
     expect(link.getAttribute('href')).toBe('https://mail.google.com/mail/u/?authuser=sam%40gmail.com')
     expect(link.getAttribute('target')).toBe('_blank')
   })

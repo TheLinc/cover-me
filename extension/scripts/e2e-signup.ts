@@ -180,7 +180,7 @@ await withExtension(async ({ ctx, profile, requests }) => {
   await welcome.screenshot({ path: join(out, '1-welcome-code-field.png'), fullPage: true })
 
   const link = welcome.locator('.notice-box a')
-  check(await link.textContent() === 'Gmail', 'the notice names Gmail')
+  check(await link.textContent() === 'Gmail (opens in a new tab)', 'the notice names Gmail and says it opens a new tab')
   check(await link.getAttribute('href') === `https://mail.google.com/mail/u/?authuser=${encodeURIComponent(email)}`, 'the Gmail link opens the account that signed up')
 
   const stored = await sessionStore(ctx)

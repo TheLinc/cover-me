@@ -423,7 +423,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
             <>
               <div className="notice-box">
                 We emailed a 6-digit code to <strong>{waiting.email}</strong>.
-                {inbox && <> Open <a href={inbox.url} target="_blank" rel="noreferrer">{inbox.name}</a>.</>}
+                {inbox && <> Open <a href={inbox.url} target="_blank" rel="noreferrer">{inbox.name}<span className="sr-only"> (opens in a new tab)</span><ArrowUpRightIcon /></a>.</>}
               </div>
 
               <div className="form-group">
