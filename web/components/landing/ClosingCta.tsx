@@ -14,7 +14,7 @@ export function ClosingCta() {
             Tailor your next application in 30 seconds
           </h2>
           <p className="max-w-[460px] text-[17px] leading-[1.55] text-ink-2">
-            That was Northwind. Install Cover Me, open your next posting and click the icon. The first one is free.
+            That was Harbor &amp; Pine. Install Cover Me, open your next posting and click the icon. The first one is free.
           </p>
           <Button asChild size="lg" className="self-start max-lg:self-center [@media(pointer:coarse)]:hidden">
             <a href={storeUrl('closing')} target="_blank" rel="noreferrer">

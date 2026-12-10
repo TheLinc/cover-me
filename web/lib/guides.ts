@@ -21,7 +21,7 @@ export const GUIDES: Guide[] = [
     updated: '2026-10-29',
     image: '/guides/what-is-an-ats-score.png',
     imageAlt:
-      "Diagram of an 86 ATS match score for a Marketing Manager posting at Northwind, a sample company. Four of five must-have keywords are covered (SEO, Campaign strategy, Google Analytics and Budget management) and HubSpot is missing, for 56 of 70 points. All three nice-to-have keywords are covered, for 30 of 30.",
+      "Diagram of an 86 ATS match score for a Marketing Manager posting at Harbor & Pine, a sample company. Four of five must-have keywords are covered (SEO, Campaign strategy, Google Analytics and Budget management) and HubSpot is missing, for 56 of 70 points. All three nice-to-have keywords are covered, for 30 of 30.",
   },
   {
     slug: 'cover-me-vs-chatgpt',

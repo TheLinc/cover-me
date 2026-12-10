@@ -32,7 +32,7 @@ function Posting() {
   return (
     <div className="flex flex-col gap-3 p-5 pb-14 max-sm:p-4 max-sm:pb-14">
       <div className="flex items-center gap-2.5">
-        <span className="flex size-7 items-center justify-center rounded-[7px] bg-ink text-[13px] font-semibold text-white">N</span>
+        <span className="flex size-7 items-center justify-center rounded-[7px] bg-ink text-[13px] font-semibold text-white">{EXAMPLE.company[0]}</span>
         <span className="flex flex-col">
           <span className="text-[15px] font-semibold leading-tight text-ink">{EXAMPLE.role}</span>
           <span className="text-[12px] text-subtle">{EXAMPLE.company} · Denver, CO<span className="max-sm:hidden"> · Full-time</span></span>
@@ -206,7 +206,7 @@ export function Hero() {
             ATS match is {EXAMPLE.score} with {EXAMPLE.gaps.join(', ')} missing, and the cover letter is ready.
           </p>
           <div inert aria-hidden="true">
-            <BrowserFrame url={`boards.greenhouse.io/${EXAMPLE.company.toLowerCase()}`} toolbar={<ToolbarIcon />} className={`bg-paper ${SHADOW}`}>
+            <BrowserFrame url={`boards.greenhouse.io/${EXAMPLE.company.toLowerCase().replace(/\W/g, '')}`} toolbar={<ToolbarIcon />} className={`bg-paper ${SHADOW}`}>
               <Posting />
             </BrowserFrame>
             <Resume />
