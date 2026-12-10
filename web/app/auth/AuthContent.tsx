@@ -23,6 +23,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Card } from "@/components/ui/card";
 import { ProgressStep } from "@/components/landing/ExtensionPopup";
+import { LetterDoc, ResumeDoc } from "@/components/landing/visuals";
 import { SendToComputer } from "@/components/site/SendToComputer";
 import { EmailConfirmed } from "./EmailConfirmed";
 
@@ -38,6 +39,41 @@ const SIGNUP_UPDATES_KEY = "cover-me:signup-updates";
 function authRedirectUrl(next: string | null = null) {
   const url = `${process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin}/auth`;
   return next ? `${url}?next=${encodeURIComponent(next)}` : url;
+}
+
+const FALLING = [
+  { letter: false, x: "36%", r: -7, s: 0.86 },
+  { letter: true, x: "68%", r: 5, s: 0.76 },
+  { letter: false, x: "52%", r: 3, s: 0.8 },
+  { letter: true, x: "30%", r: -4, s: 0.78 },
+  { letter: false, x: "74%", r: -9, s: 0.84 },
+  { letter: true, x: "46%", r: 8, s: 0.8 },
+];
+
+function FallingDocs() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0"
+      style={{ maskImage: "linear-gradient(to bottom, #000 25%, transparent 58%)" }}
+    >
+      {FALLING.map(({ letter, x, r, s }, i) => {
+        const style = {
+          "--x": x,
+          "--r": `${r}deg`,
+          "--s": s,
+          "--rest": `${i * 80 - 160}px`,
+          "--delay": `${(-26 * i) / FALLING.length}s`,
+          "--swing": `${3.4 + (i % 3) * 0.5}s`,
+        } as React.CSSProperties;
+        return (
+          <div key={i} className="auth-doc" style={style}>
+            {letter ? <LetterDoc /> : <ResumeDoc />}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function AuthContent() {
@@ -324,6 +360,7 @@ function AuthForm() {
           backgroundSize: "26px 26px",
         }}
       >
+        <FallingDocs />
 
         <div className="relative z-[1] h-full min-h-screen flex flex-col pt-[38px] px-[52px] pb-11">
           <a

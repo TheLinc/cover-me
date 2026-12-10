@@ -187,6 +187,20 @@ img, svg, video { display: block; }
 @keyframes fadeUp  { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
 
+/* Sign-in page (AuthContent). Reduced motion leaves the papers where they rest. */
+.auth-doc { position: absolute; top: 0; left: var(--x); width: 280px; scale: var(--s); translate: 0 var(--rest); transform: rotate(var(--r)); }
+@media (prefers-reduced-motion: no-preference) {
+  .auth-doc {
+    animation: auth-fall 26s linear var(--delay) infinite,
+               auth-sway var(--swing) ease-in-out var(--delay) infinite alternate;
+  }
+}
+@keyframes auth-fall { from { translate: 0 -110%; } to { translate: 0 65vh; } }
+@keyframes auth-sway {
+  from { transform: translateX(-40px) rotate(calc(var(--r) - 8deg)); }
+  to   { transform: translateX(40px) rotate(calc(var(--r) + 8deg)); }
+}
+
 /* Time-based motion. Without it (reduced motion) everything is in its end state. */
 @media (prefers-reduced-motion: no-preference) {
   .flow-line { animation: flow 0.56s linear infinite; }
