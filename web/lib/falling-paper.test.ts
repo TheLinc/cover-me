@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { sheet, step, type Paper } from "./falling-paper";
 
 test("a sheet flutters: it glides side to side, tips at each end and keeps falling", () => {
-  const s = sheet(0.21, 40);
+  const s = sheet(0.21, 20);
   let p: Paper = { x: 0, y: 0, th: 0.3, u: 0, v: 0, w: 0 };
   const xs: number[] = [];
   let maxTilt = 0;
@@ -14,5 +14,5 @@ test("a sheet flutters: it glides side to side, tips at each end and keeps falli
   expect(turns).toBeGreaterThanOrEqual(4);
   expect(maxTilt).toBeGreaterThan(0.4);
   expect(maxTilt).toBeLessThan(Math.PI / 2);
-  expect(p.y).toBeLessThan(-1);
+  expect(p.y).toBeLessThan(-0.5);
 });

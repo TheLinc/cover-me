@@ -43,24 +43,27 @@ function authRedirectUrl(next: string | null = null) {
 }
 
 const FALLING = [
-  { letter: false, x: "36%", r: -7, s: 0.58, gsm: 45, yaw: -15 },
-  { letter: true, x: "64%", r: 5, s: 0.46, gsm: 35, yaw: 12 },
-  { letter: false, x: "50%", r: 3, s: 0.52, gsm: 55, yaw: 5 },
-  { letter: true, x: "28%", r: -4, s: 0.5, gsm: 40, yaw: -8 },
-  { letter: false, x: "70%", r: -9, s: 0.6, gsm: 50, yaw: 15 },
-  { letter: true, x: "44%", r: 8, s: 0.44, gsm: 38, yaw: -12 },
-  { letter: false, x: "58%", r: 6, s: 0.48, gsm: 42, yaw: 10 },
-  { letter: true, x: "32%", r: -6, s: 0.56, gsm: 48, yaw: -5 },
+  { letter: false, x: "36%", r: -7, s: 0.58, gsm: 18, yaw: -15, spin: 0, turn: 9 },
+  { letter: true, x: "64%", r: 5, s: 0.46, gsm: 14, yaw: 12, spin: 95, turn: -12 },
+  { letter: false, x: "50%", r: 3, s: 0.52, gsm: 24, yaw: 5, spin: -40, turn: 6 },
+  { letter: true, x: "28%", r: -4, s: 0.5, gsm: 16, yaw: -8, spin: 170, turn: -8 },
+  { letter: false, x: "70%", r: -9, s: 0.6, gsm: 22, yaw: 15, spin: -100, turn: 14 },
+  { letter: true, x: "44%", r: 8, s: 0.44, gsm: 20, yaw: -12, spin: 60, turn: -10 },
 ];
+
+const STRIPS = 12;
+// A turned page reaches past its upright width, so the strips cover that reach too (#552).
+const SPAN = 520;
 
 const STEP = 1 / 240;
 // ponytail: calibration knobs, tuned by eye on recordings (#552).
-const TIME = 0.7;
+const TIME = 0.35;
 const TILT = -50;
-const BEND = 50;
+const BEND = 400;
+const CUP = 20;
 const FADED = 0.62;
-const SEEN = 0.45;
 const SAMPLE = 24;
+const FADE_IN = 120;
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
@@ -76,10 +79,11 @@ function FallingDocs() {
       // A bigger sheet swings slower, as a longer chord does (#552).
       const s = sheet(0.21 * (f.s / 0.52), f.gsm);
       let p: Paper = { x: 0, y: 0, th: 0.3 * (i % 2 ? 1 : -1), u: 0, v: 0, w: 0 };
-      for (let t = 0; t < 2 + i * 0.7; t += STEP) p = step(p, s, STEP);
+      for (let t = 0; t < 2 + Math.random() * 2; t += STEP) p = step(p, s, STEP);
       return {
-        doc, swing: doc.firstElementChild as HTMLElement, halves: [...doc.firstElementChild!.children] as HTMLElement[],
-        letter: f.letter, s, p, w: 280 * f.s, px: (280 * f.s) / s.chord, yaw: rad(f.yaw),
+        doc, swing: doc.firstElementChild as HTMLElement, strips: [...doc.firstElementChild!.children].slice(1) as HTMLElement[],
+        shadow: doc.firstElementChild!.firstElementChild as HTMLElement,
+        letter: f.letter, spin: f.spin, turn: f.turn, s, p, w: 280 * f.s, px: (280 * f.s) / s.chord, yaw: rad(f.yaw),
         x0: p.x, y0: p.y, top: START + (i * (el.clientHeight * FADED - START)) / FALLING.length, shift: 0, y: 0,
         track: [] as [number, number][], t0: 0,
       };
@@ -89,7 +93,7 @@ function FallingDocs() {
 
     // A real sheet can drift most of the panel sideways in one fall, so each fall is
     // simulated ahead and placed where its path stays clear of the others' paths.
-    // It may leave by the screen edge, not past the form (#552).
+    // It must not drift over the form (#552).
     const place = (q: Fall) => {
       const W = el.clientWidth, H = el.clientHeight;
       const path: [number, number][] = [];
@@ -98,11 +102,11 @@ function FallingDocs() {
         const dx = (p.x - q.x0) * q.px;
         const y = q.top + (q.y0 - p.y) * q.px + dx * Math.sin(q.yaw) * Math.sin(rad(TILT));
         path.push([dx * Math.cos(q.yaw), y]);
-        if (y > H * SEEN) break;
+        if (y > H * FADED) break;
       }
       const lo = Math.min(...path.map(([x]) => x)), hi = Math.max(...path.map(([x]) => x));
       const mid = (lo + hi) / 2, fit = (hi - lo) / 2, max = W - q.w / 2 - fit;
-      const min = fit <= max ? fit : fit - q.w / 2;
+      const min = Math.min(max, fit + 0.9 * q.w);
       const clearance = (c: number) => {
         let d = 2 * q.w;
         for (const o of papers) {
@@ -114,12 +118,14 @@ function FallingDocs() {
         }
         return d;
       };
-      const preferred = min + Math.random() * (max - min);
-      let centre = max;
-      for (let c = min, best = -Infinity; c <= max; c += 16) {
-        const d = clearance(c) - Math.abs(c - preferred) / 100;
-        if (d > best) { best = d; centre = c; }
-      }
+      // Any clear spot at random, not the clearest: sheets swinging in step keep a
+      // steady gap, so the clearest spot tends to pair them up (#552).
+      const spots: [number, number][] = [];
+      for (let c = min; c <= max; c += 16) spots.push([c, clearance(c)]);
+      const clear = spots.filter(([, d]) => d >= 1.2 * q.w);
+      let centre = clear.length
+        ? clear[Math.floor(Math.random() * clear.length)][0]
+        : spots.reduce((a, b) => (b[1] > a[1] ? b : a), [max, -Infinity])[0];
       centre -= mid;
       q.shift = centre - (q.doc.offsetLeft + 140);
       q.track = path.map(([x, y]) => [centre + x, y]);
@@ -131,13 +137,29 @@ function FallingDocs() {
       const x = q.shift + dx * Math.cos(q.yaw);
       q.y = q.top + (q.y0 - q.p.y) * q.px + dx * Math.sin(q.yaw) * Math.sin(rad(TILT));
       const facing = Math.cos(q.p.th) * Math.sin(rad(-TILT)) + Math.sin(q.p.th) * Math.sin(q.yaw) * Math.cos(rad(TILT));
-      const bend = Math.max(-14, Math.min(14, BEND * q.p.v * Math.abs(q.p.v))) * Math.max(0, facing);
+      // Air pushes on the middle of the page, so its edges lag behind into a curve (#552).
+      const edge = rad(Math.max(-50, Math.min(50, CUP - BEND * q.p.v * Math.abs(q.p.v))) * Math.min(1, Math.max(0, 2 * facing)));
+      const curve = edge / 180;
       q.doc.style.translate = `${x}px ${q.y}px`;
       q.doc.style.rotate = "none";
-      q.doc.style.visibility = "visible";
+      // Chrome drops parts of a 3D sheet that hangs off the screen, so sheets fade in
+      // below the top edge and keep clear of the left edge (#552).
+      const seen = Math.min(1, Math.max(0, q.y / FADE_IN));
+      q.doc.style.opacity = `${seen}`;
+      q.doc.style.visibility = seen ? "visible" : "hidden";
       q.swing.style.transform = `rotateX(${TILT}deg) rotateY(${q.yaw}rad) rotateZ(${-q.p.th}rad) rotateX(90deg)`;
-      q.halves[0].style.transform = `rotateY(${bend}deg)`;
-      q.halves[1].style.transform = `rotateY(${-bend}deg)`;
+      let lowest = 0;
+      q.strips.forEach((strip, k) => {
+        const at = ((k + 0.5) / STRIPS - 0.5) * SPAN, a = curve * at;
+        const lift = curve ? (1 - Math.cos(a)) / curve : 0, along = curve ? Math.sin(a) / curve - at : 0;
+        lowest = Math.min(lowest, lift - (SPAN / STRIPS / 2) * Math.abs(Math.sin(a)));
+        strip.style.transform = `translate3d(${along}px, 0, ${lift}px) rotateY(${-a}rad)`;
+        const page = strip.firstElementChild as HTMLElement;
+        page.style.rotate = `${q.spin}deg`;
+        (page.lastElementChild as HTMLElement).style.opacity = `${0.2 * (1 - Math.cos(a)) + 0.03 * Math.sin(a)}`;
+      });
+      q.shadow.style.rotate = `${q.spin}deg`;
+      q.shadow.style.transform = `translateZ(${lowest - 6}px)`;
     };
 
     for (const q of papers) { place(q); draw(q); }
@@ -145,12 +167,13 @@ function FallingDocs() {
     const frame = (now: number) => {
       spare += (Math.min(now - last, 50) / 1000) * TIME;
       last = now;
-      for (; spare >= STEP; spare -= STEP, tick++) for (const q of papers) q.p = step(q.p, q.s, STEP);
+      for (; spare >= STEP; spare -= STEP, tick++) for (const q of papers) { q.p = step(q.p, q.s, STEP); q.spin += q.turn * STEP; }
       for (const q of papers) {
         if (q.y > el.clientHeight * FADED) {
           // Queued above the highest sheet, so sheets arrive evenly, not in waves (#552).
           const highest = Math.min(...papers.map((o) => o.y));
           q.top = Math.min(START, highest - (el.clientHeight * FADED - START) / FALLING.length) - Math.random() * 40;
+          for (let t = Math.random() * 2; t > 0; t -= STEP) q.p = step(q.p, q.s, STEP);
           q.x0 = q.p.x; q.y0 = q.p.y;
           place(q);
         }
@@ -180,8 +203,25 @@ function FallingDocs() {
         return (
           <div key={i} className="auth-doc" style={style}>
             <div className="auth-swing">
-              <div className="auth-half-l">{doc}</div>
-              <div className="auth-half-r">{doc}</div>
+              <div className="auth-shadow" />
+              {Array.from({ length: STRIPS }, (_, k) => {
+                // Each strip is a narrow box, not a clipped full page: Chrome drops parts of
+                // clipped layers that cross each other in 3D (#552).
+                const edge = 140 - SPAN / 2;
+                const from = k ? edge + (k * SPAN) / STRIPS - 1 : -260, to = k < STRIPS - 1 ? edge + ((k + 1) * SPAN) / STRIPS + 1 : 540;
+                return (
+                  <div
+                    key={k}
+                    className="auth-strip"
+                    style={{ marginLeft: from, width: to - from, transformOrigin: `${edge + ((k + 0.5) * SPAN) / STRIPS - from}px 50%` }}
+                  >
+                    <div className="auth-page" style={{ width: 280, marginLeft: -from }}>
+                      {doc}
+                      <div className="auth-dim" />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         );

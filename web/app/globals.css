@@ -189,11 +189,18 @@ img, svg, video { display: block; }
 
 /* Sign-in page (AuthContent). Reduced motion leaves the papers where they rest. */
 .auth-doc { position: absolute; top: 0; left: var(--x); width: 280px; scale: var(--s); translate: 0 var(--rest); rotate: var(--r); perspective: 1200px; }
-.auth-swing { transform-style: preserve-3d; }
+.auth-swing { display: grid; grid-template-columns: 280px; transform-style: preserve-3d; }
 /* FallingDocs shows each sheet once it has placed it, so the still pile never flashes first (#552). */
 @media (prefers-reduced-motion: no-preference) { .auth-doc { visibility: hidden; } }
-.auth-half-l { clip-path: inset(-80px 50% -80px -80px); }
-.auth-half-r { position: absolute; inset: 0; clip-path: inset(-80px -80px -80px 50%); }
+.auth-strip, .auth-shadow { grid-area: 1 / 1; }
+/* Room above and below for a turned page's corners (#552). */
+.auth-strip { overflow: clip; padding-block: 140px; margin-block: -140px; }
+.auth-page { position: relative; }
+/* One soft shadow under the whole curved sheet; per-strip shadows cut into steps,
+ * and a filter on the sheet costs too many frames (#552). */
+.auth-page > :first-child { box-shadow: 0 0 0 1px rgba(30, 27, 75, 0.07); }
+.auth-shadow { transform: translateZ(-6px); border-radius: 16px; background: rgba(30, 27, 75, 0.05); box-shadow: 0 0 28px 10px rgba(30, 27, 75, 0.07); }
+.auth-dim { position: absolute; inset: 0; border-radius: 16px; background: #1e1b4b; opacity: 0; }
 
 /* Time-based motion. Without it (reduced motion) everything is in its end state. */
 @media (prefers-reduced-motion: no-preference) {
