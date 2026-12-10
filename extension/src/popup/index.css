@@ -1380,6 +1380,40 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 
 .signup-resend { margin-top: 8px; }
 
+.code-boxes { position: relative; display: flex; gap: 6px; }
+
+.code-boxes-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  cursor: text;
+}
+
+.code-box {
+  flex: 1;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.code-box:nth-of-type(3) { margin-right: 8px; }
+
+.code-boxes:focus-within .code-box-next {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-dim);
+}
+
 .auth-switch {
   text-align: center;
   font-size: 11px;

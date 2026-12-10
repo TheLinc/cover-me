@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/supabase', () => ({ createClient: () => ({ auth: {} }) }))
 
-const { ConfirmCode, codeErrorMessage } = await import('./ConfirmCode')
+const { ConfirmCode, codeErrorMessage, codeFromClipboard } = await import('./ConfirmCode')
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ')
 const props = { email: 'new@example.com', emailRedirectTo: 'http://localhost:3100/auth', onDone: () => {}, onSignIn: () => {}, onStartOver: () => {} }
@@ -14,7 +14,23 @@ describe('ConfirmCode (#534)', () => {
     const html = renderToStaticMarkup(h(ConfirmCode, props))
     expect(text(html)).toContain('We emailed a 6-digit code to new@example.com')
     expect(html).toMatch(/<label[^>]*for="signup-code"[^>]*>6-digit code<\/label>/)
-    expect(html).toMatch(/<input[^>]*id="signup-code"[^>]*autoComplete="one-time-code"/i)
+    expect(html).toMatch(/<input[^>]*autoComplete="one-time-code"[^>]*id="signup-code"|<input[^>]*id="signup-code"[^>]*autoComplete="one-time-code"/i)
+  })
+
+  it('offers Paste code, not Confirm, before six digits are typed', () => {
+    const html = renderToStaticMarkup(h(ConfirmCode, props))
+    expect(text(html)).toContain('Paste code')
+    expect(text(html)).not.toMatch(/\bConfirm\b/)
+  })
+
+  it('takes the 6-digit code out of copied text', () => {
+    expect(codeFromClipboard('482913')).toBe('482913')
+    expect(codeFromClipboard(' 482913\n')).toBe('482913')
+    expect(codeFromClipboard('Your code is 482913. It expires in 1 hour.')).toBe('482913')
+    expect(codeFromClipboard('4 8 2 9 1 3')).toBe('482913')
+    expect(codeFromClipboard('hello')).toBeNull()
+    expect(codeFromClipboard('12345')).toBeNull()
+    expect(codeFromClipboard('1234567')).toBeNull()
   })
 
   it('holds Send a new code for a minute after the email went out', () => {

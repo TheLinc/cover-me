@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowRightIcon } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRightIcon, ClipboardTextIcon } from "@phosphor-icons/react";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { createClient } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -15,6 +16,13 @@ export function codeErrorMessage(error: { code?: string; message: string }): str
   return error.code === "otp_expired" ? "That code didn't work. Use the newest code from your email, or send a new one. If your email is already confirmed, sign in instead." : error.message;
 }
 
+export function codeFromClipboard(text: string): string | null {
+  const digits = text.replace(/\D/g, "");
+  return text.match(/(?<!\d)\d{6}(?!\d)/)?.[0] ?? (digits.length === 6 ? digits : null);
+}
+
+const SLOT = "h-14 w-11 sm:w-12 rounded-md border border-input bg-background font-mono text-2xl text-foreground first:rounded-md last:rounded-md";
+
 export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone, onSignIn, onStartOver }: {
   email: string;
   emailRedirectTo: string;
@@ -24,6 +32,7 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
   onStartOver: () => void;
 }) {
   const [code, setCode] = useState("");
+  const codeField = useRef<HTMLInputElement>(null);
   const [error, setError] = useState(initialError);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<"verify" | "resend" | null>(null);
@@ -39,6 +48,7 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
 
   async function verify(e: React.FormEvent) {
     e.preventDefault();
+    if (code.length !== 6 || busy) return;
     setBusy("verify");
     setError("");
     setNotice("");
@@ -47,6 +57,20 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
       setError(codeErrorMessage(error));
       setBusy(null);
     } else onDone();
+  }
+
+  async function paste() {
+    setError("");
+    setNotice("");
+    const text = await navigator.clipboard.readText().catch(() => null);
+    if (text === null) {
+      setNotice(`Press ${/Mac/.test(navigator.platform) ? "⌘V" : "Ctrl+V"} to paste the code.`);
+      codeField.current?.focus();
+      return;
+    }
+    const pasted = codeFromClipboard(text);
+    if (pasted) setCode(pasted);
+    else setError("There's no 6-digit code on your clipboard. Copy the code from the email, then try again.");
   }
 
   async function resend() {
@@ -76,16 +100,24 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
       <form onSubmit={verify}>
         <div className="flex flex-col gap-2 mb-[18px]">
           <Label htmlFor="signup-code">6-digit code</Label>
-          <Input
+          <InputOTP
             id="signup-code"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            placeholder="123456"
+            ref={codeField}
+            maxLength={6}
+            pattern={REGEXP_ONLY_DIGITS}
+            pasteTransformer={(text) => codeFromClipboard(text) ?? text.replace(/\D/g, "").slice(0, 6)}
+            autoFocus
             value={code}
-            className="font-mono text-base tracking-[0.3em]"
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          />
+            onChange={setCode}
+            containerClassName="gap-4"
+          >
+            <InputOTPGroup className="gap-2">
+              {[0, 1, 2].map((i) => <InputOTPSlot key={i} index={i} className={SLOT} />)}
+            </InputOTPGroup>
+            <InputOTPGroup className="gap-2">
+              {[3, 4, 5].map((i) => <InputOTPSlot key={i} index={i} className={SLOT} />)}
+            </InputOTPGroup>
+          </InputOTP>
         </div>
 
         {error && (
@@ -94,9 +126,15 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
         {notice && <p role="status" className="text-[13px] text-muted-foreground mb-3.5 leading-[1.5]">{notice}</p>}
 
         <div className="flex flex-col gap-2.5">
-          <Button type="submit" size="lg" className="w-full" disabled={busy !== null || code.length !== 6}>
-            {busy === "verify" ? <><Spinner />Confirming</> : "Confirm"}
-          </Button>
+          {code.length === 6 ? (
+            <Button type="submit" size="lg" className="w-full" disabled={busy !== null}>
+              {busy === "verify" ? <><Spinner />Confirming</> : "Confirm"}
+            </Button>
+          ) : (
+            <Button type="button" size="lg" className="w-full" disabled={busy !== null} onClick={paste}>
+              <ClipboardTextIcon size={16} aria-hidden="true" />Paste code
+            </Button>
+          )}
           <Button type="button" size="lg" variant="outline" className="w-full" disabled={busy !== null || wait > 0} onClick={resend}>
             {wait > 0 ? `Send a new code (${wait} s)` : "Send a new code"}
           </Button>

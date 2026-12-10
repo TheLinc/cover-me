@@ -66,6 +66,18 @@ async function signUp(page: Page, email: string, password: string) {
 }
 
 const codeField = (page: Page) => page.getByLabel('6-digit code')
+
+async function pasteCode(page: Page, code: string): Promise<boolean> {
+  await codeField(page).fill('')
+  const paste = page.getByRole('button', { name: 'Paste code' })
+  if (!await paste.isVisible()) return false
+  // Stands in for the user clicking Allow on Chrome's clipboard prompt (#534).
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.evaluate((c) => navigator.clipboard.writeText(c), code)
+  await paste.click()
+  const confirm = await page.getByRole('button', { name: 'Confirm' }).waitFor({ timeout: 5_000 }).then(() => true, () => false)
+  return confirm && await codeField(page).inputValue() === code
+}
 const showsCodeField = (page: Page) => codeField(page).waitFor({ timeout: 10_000 }).then(() => true, () => false)
 
 async function openPopup(ctx: BrowserContext, popupUrl: string, page: 'settings' | 'generate'): Promise<Page> {
@@ -167,9 +179,10 @@ await withExtension(async ({ ctx, profile, requests }) => {
   const error = welcome.locator('.error-box')
   check(await error.waitFor({ timeout: 10_000 }).then(() => true, () => false), `a wrong code shows an error (${(await error.textContent().catch(() => ''))?.trim()})`)
   check(await codeField(welcome).isEditable(), 'after a wrong code, the field can still be typed in')
+  await welcome.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
   await welcome.screenshot({ path: join(out, '2-welcome-wrong-code.png'), fullPage: true })
 
-  await codeField(welcome).fill(code)
+  check(await pasteCode(welcome, code), 'with the field empty, Paste code fills the six boxes with the copied code and turns into Confirm')
   await welcome.getByRole('button', { name: 'Confirm' }).click()
   const movedOn = await welcome.getByText(`Signed in as ${email}`).waitFor({ timeout: 20_000 }).then(() => true, () => false)
   check(movedOn, 'typing the code from the email moves the welcome tab to the resume step, signed in')
@@ -296,7 +309,7 @@ await withExtension(async ({ ctx }) => {
   const newCode = await codeIn(email, 2).catch(() => '')
   check(!!newCode, `a minute later, Send a new code on the website delivers a second email (${(await emailsTo(email)).length} emails)`)
 
-  await codeField(page).fill(newCode)
+  check(await pasteCode(page, newCode), 'on the website, Paste code fills the six boxes with the copied code and turns into Confirm')
   await page.getByRole('button', { name: 'Confirm' }).click()
   check(await page.waitForURL(/\/dashboard/, { timeout: 30_000 }).then(() => true, () => false), 'the right code opens the dashboard')
   check(await page.getByText(email).first().waitFor({ timeout: 30_000 }).then(() => true, () => false), 'signed in as the new account')
