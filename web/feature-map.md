@@ -49,6 +49,7 @@ Site features under the names a visitor would use, with the route and how to rea
 ## Sign in
 
 - Sign in and sign up: `/auth`. Header, Sign in, or the footer's Sign in and Upgrade to Pro (`/auth?plan=pro`). Already signed in, it shows "You're signed in." and goes to the dashboard (`/dashboard?upgrade=1` with `plan=pro`, or the `next` path).
+- Confirm a new account with its code: `/auth?view=signup`, Create free account, or Sign in with an address that was never confirmed (which sends a new code). "Check your inbox." asks for the 6-digit code from the confirmation email (`app/auth/ConfirmCode.tsx`), with "Send a new code" after a minute. The right code opens the dashboard (`/dashboard?upgrade=1` with `plan=pro`, or the `next` path). The email's button still works; that path ends on "Email confirmed." `pnpm e2e:signup` in extension/ covers both forms (#534).
 - Signed in from the extension: `/auth/extension?next=<dashboard path>`. From the extension's Dashboard links. The page asks the extension (`NEXT_PUBLIC_EXTENSION_ID`, the store ID by default) for the one-time token it fetched for this tab; a signed-out browser signs in with it, then opens `next`. A browser already signed in just opens `next`.
 
 ## Account
