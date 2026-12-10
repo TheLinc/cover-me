@@ -28,7 +28,6 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   // The welcome tab leaves out the upgrade and dashboard links so onboarding
   // stays on the first letter (#25).
   const links = !onWelcomeTab
-  const from = onWelcomeTab ? 'extension' : 'popup'
   const [mode, setMode] = useState<AppMode>('hosted')
   const [loaded, setLoaded] = useState(false)
 
@@ -194,11 +193,11 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     try {
       const sess = authView === 'signin'
         ? await signIn(email, password)
-        : await signUp(email, password, productUpdates, from)
+        : await signUp(email, password, productUpdates)
       await finishSignIn(sess)
     } catch (err) {
       if (err instanceof EmailConfirmationRequiredError) {
-        const sent = authView === 'signup' || await sendSignUpCode(email, from).then(() => true, (e) => {
+        const sent = authView === 'signup' || await sendSignUpCode(email).then(() => true, (e) => {
           setAuthError(e instanceof Error ? e.message : "Couldn't send a new code.")
           return false
         })
@@ -232,7 +231,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     setAuthError('')
     setAuthNotice('')
     try {
-      await sendSignUpCode(waiting.email, from)
+      await sendSignUpCode(waiting.email)
       startWaiting(waiting.email)
       setAuthNotice('We sent a new code. Use the newest one.')
     } catch (err) {
@@ -449,7 +448,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
               </button>
 
               <p className="auth-switch">
-                Already have an account, or clicked the link in the email?{' '}
+                Already have an account?{' '}
                 <button className="auth-link" onClick={() => leaveCode('signin')}>Sign in →</button>
               </p>
               <p className="auth-switch">
