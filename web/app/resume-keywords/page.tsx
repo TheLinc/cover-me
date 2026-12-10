@@ -71,7 +71,7 @@ export default function ResumeKeywordsPage() {
         <section className="mt-16 max-w-[680px] space-y-4 text-[15px] leading-[1.85] text-muted-foreground">
           <h2 className="text-[26px] text-ink">How the counts work</h2>
           <p>
-            These pages read {ROLES.reduce((n, r) => n + r.counts.postings, 0)} job postings for {ROLES.length} kinds of jobs on {longDate(FETCHED)}, from
+            These pages read {ROLES.reduce((n, r) => n + r.counts.postings, 0).toLocaleString('en-US')} job postings for {ROLES.length} kinds of jobs on {longDate(FETCHED)}, from
             companies&apos; public job boards on Greenhouse and Lever. A keyword counts when a posting asks for it as a requirement or a nice-to-have, read
             with the same rules as the free ATS checker. Its share is the number of postings that ask for it out of all the postings read for that job.
           </p>
