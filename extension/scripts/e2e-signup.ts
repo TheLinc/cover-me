@@ -177,7 +177,7 @@ await withExtension(async ({ ctx, profile, requests }) => {
   check(await pendingIn(ctx) === undefined, 'after sign-in, nothing about the sign-up is left in storage')
 
   const carrying = requests.filter((r) => r.body.includes(password) || r.url.includes(password))
-  check(carrying.length > 0 && carrying.every((r) => r.url.includes('/auth/v1/signup')), `the password went only to Supabase sign-up (${carrying.map((r) => new URL(r.url).pathname).join(', ') || 'no requests'})`)
+  check(carrying.some((r) => r.url.includes('/auth/v1/signup')) && carrying.every((r) => /\/auth\/v1\/(signup|token)\b/.test(r.url)), `the password went only to Supabase sign-up and sign-in (${carrying.map((r) => new URL(r.url).pathname).join(', ') || 'no requests'})`)
 
   const canary = `canary-${randomBytes(9).toString('base64url')}`
   await (await worker(ctx)).evaluate((c) => chrome.storage.local.set({ e2eCanary: c }), canary)

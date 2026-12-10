@@ -410,7 +410,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
                 <input
                   id="signup-code"
                   type="text"
-                  className="form-input signup-code"
+                  className="form-input"
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   placeholder="123456"

@@ -232,7 +232,10 @@ function AuthForm() {
             options: { emailRedirectTo: authRedirectUrl(next), ...(productUpdates ? { data: { product_updates: true } } : {}) },
           });
         if (error) throw error;
-        if (data.session) window.location.href = afterOAuth(plan, next);
+        // An address that already has an account gets a stand-in user and no email,
+        // so whoever knows its password is signed in instead (#534).
+        const session = data.session ?? (await supabase.auth.signInWithPassword({ email, password })).data.session;
+        if (session) window.location.href = afterOAuth(plan, next);
         else askForCode("");
       }
     } catch (err: unknown) {

@@ -96,8 +96,12 @@ export async function signUp(email: string, password: string, productUpdates = f
   }, 15_000)
   const data = await res.json() as Record<string, unknown>
   if (!res.ok) throw new Error(authMessage(data, 'Sign up failed'))
-  if (!data.access_token) throw new EmailConfirmationRequiredError()
-  return parseSession(data)
+  if (data.access_token) return parseSession(data)
+  // An address that already has an account gets a stand-in user and no email,
+  // so whoever knows its password is signed in instead (#534).
+  const existing = await signIn(email, password).catch(() => null)
+  if (existing) return existing
+  throw new EmailConfirmationRequiredError()
 }
 
 export async function verifySignUpCode(email: string, code: string): Promise<AuthSession> {

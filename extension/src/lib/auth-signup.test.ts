@@ -8,8 +8,9 @@ test('the confirmation link tells the site whether the sign-up came from the wel
   vi.stubGlobal('fetch', fetchMock)
   await signUp('a@b.co', 'secret1').catch(() => {})
   await signUp('a@b.co', 'secret1', false, 'popup').catch(() => {})
+  const signUps = () => fetchMock.mock.calls.filter(([url]) => url.includes('/auth/v1/signup'))
   const from = (call: number) => {
-    const redirect = new URL(fetchMock.mock.calls[call][0], 'https://supabase.test').searchParams.get('redirect_to')
+    const redirect = new URL(signUps()[call][0], 'https://supabase.test').searchParams.get('redirect_to')
     return new URL(redirect ?? '', 'https://site.test').searchParams.get('from')
   }
   expect(from(0)).toBe('extension')
@@ -57,4 +58,17 @@ test('a code sent too soon after the last carries Supabase Auth\'s wait message 
 test('signing in to an address that was never confirmed asks for the code, not a password retry (#534)', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ code: 400, error_code: 'email_not_confirmed', msg: 'Email not confirmed' }), { status: 400 })))
   await expect(signIn('a@b.co', 'secret1')).rejects.toBeInstanceOf(EmailConfirmationRequiredError)
+})
+
+test('Create account with an address that already has an account signs its owner in, since Supabase sends that address no email (#534)', async () => {
+  const session = { access_token: 'at', refresh_token: 'rt', expires_at: 2_000_000_000, user: { id: 'u1', email: 'a@b.co' } }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('/signup') ? { id: 'stand-in', email: 'a@b.co' } : session), { status: 200 })))
+  await expect(signUp('a@b.co', 'secret1')).resolves.toEqual(session)
+})
+
+test('a new address still waits for its code after sign-up (#534)', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/signup')
+    ? new Response(JSON.stringify({ id: 'u1', email: 'a@b.co' }), { status: 200 })
+    : new Response(JSON.stringify({ code: 400, error_code: 'email_not_confirmed', msg: 'Email not confirmed' }), { status: 400 })))
+  await expect(signUp('a@b.co', 'secret1')).rejects.toBeInstanceOf(EmailConfirmationRequiredError)
 })
