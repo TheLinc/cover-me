@@ -13,7 +13,7 @@ await vi.hoisted(async () => {
   Object.assign(globalThis, { window, document })
 })
 
-const state = vi.hoisted(() => ({ ended: false, session: null as AuthSession | null, tier: null as string | null, pending: null as { email: string; password: string; until: number } | null, onPending: null as ((p: unknown) => void) | null, onSession: null as ((s: AuthSession | null) => void) | null }))
+const state = vi.hoisted(() => ({ ended: false, session: null as AuthSession | null, tier: null as string | null, pending: null as { email: string; sentAt: number } | null, onSession: null as ((s: AuthSession | null) => void) | null }))
 
 vi.mock('../../lib/auth', () => ({
   EmailConfirmationRequiredError: class extends Error {},
@@ -22,8 +22,9 @@ vi.mock('../../lib/auth', () => ({
   fetchTier: () => Promise.resolve(state.tier),
   signIn: vi.fn(),
   signOut: vi.fn(),
+  sendSignUpCode: vi.fn(),
   signUp: vi.fn(),
-  tryPendingSignUp: vi.fn(),
+  verifySignUpCode: vi.fn(),
 }))
 
 vi.mock('../../lib/storage', () => ({
@@ -40,7 +41,6 @@ vi.mock('../../lib/storage', () => ({
   takeGoogleSignInError: () => Promise.resolve(''),
   takeSessionEnded: () => { const ended = state.ended; state.ended = false; return Promise.resolve(ended) },
   watchGoogleSignInError: () => () => {},
-  watchPendingSignUp: (cb: (p: unknown) => void) => { state.onPending = cb; return () => { state.onPending = null } },
   watchSession: (cb: (s: AuthSession | null) => void) => { state.onSession = cb; return () => { state.onSession = null } },
 }))
 
@@ -135,64 +135,47 @@ function button(el: HTMLElement, text: string) {
   return [...el.querySelectorAll('button')].find((b) => b.textContent === text)
 }
 
-async function signUpPendingConfirmation() {
+async function signUpPendingConfirmation(email = 'new@example.com', props: { onWelcomeTab?: boolean } = { onWelcomeTab: true }) {
   vi.mocked(auth.signUp).mockRejectedValueOnce(new auth.EmailConfirmationRequiredError('Check your email'))
-  const el = await render({ initialView: 'signup', onWelcomeTab: true })
+  const el = await render({ initialView: 'signup', ...props })
   await act(async () => {
-    type(el, 'input[type=email]', 'new@example.com')
+    type(el, 'input[type=email]', email)
     type(el, 'input[type=password]', 'secret1')
   })
   await act(async () => { button(el, 'Create Free Account')!.click() })
   return el
 }
 
-describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
+const codeInput = (el: HTMLElement) => el.querySelector('#signup-code') as HTMLInputElement | null
+const resendButton = (el: HTMLElement) => [...el.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Send a new code'))
+
+describe('AccountPanel email sign-up code (#534)', () => {
   beforeEach(() => {
-    vi.mocked(auth.tryPendingSignUp).mockReset()
     vi.mocked(storage.savePendingSignUp).mockReset()
     vi.mocked(storage.clearPendingSignUp).mockReset()
+    vi.mocked(auth.sendSignUpCode).mockReset().mockResolvedValue(undefined)
+    vi.mocked(auth.verifySignUpCode).mockReset()
+    vi.mocked(auth.completeSignIn).mockReset()
   })
 
-  it("keeps the fields, offers Sign In, and hands the wait to Chrome's memory-only storage for 30 minutes", async () => {
+  it('after sign-up, asks for the code and keeps only the email, never the password', async () => {
     const before = Date.now()
     const el = await signUpPendingConfirmation()
 
-    expect((el.querySelector('input[type=email]') as HTMLInputElement).value).toBe('new@example.com')
-    expect((el.querySelector('input[type=password]') as HTMLInputElement).value).toBe('secret1')
-    expect(button(el, 'Sign In')).toBeDefined()
-    expect(el.textContent).toContain('Click the link in your email. This tab moves on once you do.')
+    expect(codeInput(el)).not.toBeNull()
+    expect(el.querySelector('input[type=password]')).toBeNull()
+    expect(el.textContent).toContain('new@example.com')
     const saved = vi.mocked(storage.savePendingSignUp).mock.calls[0][0]
-    expect(saved).toMatchObject({ email: 'new@example.com', password: 'secret1' })
-    expect(saved.until - before).toBeGreaterThanOrEqual(30 * 60_000)
-    expect(saved.until - Date.now()).toBeLessThanOrEqual(30 * 60_000)
-  })
-
-  it('in the popup, which closes when the user leaves for their email, says the link finishes the sign-in', async () => {
-    vi.mocked(auth.signUp).mockRejectedValueOnce(new auth.EmailConfirmationRequiredError('Check your email'))
-    const el = await render()
-    await act(async () => { [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Create one free'))!.click() })
-    await act(async () => {
-      type(el, 'input[type=email]', 'new@example.com')
-      type(el, 'input[type=password]', 'secret1')
-    })
-    await act(async () => { button(el, 'Create Free Account')!.click() })
-
-    expect(el.textContent).toContain('Click the link in your email to finish signing in.')
-    expect(el.textContent).not.toContain('This tab moves on')
-    expect(auth.signUp).toHaveBeenLastCalledWith('new@example.com', 'secret1', false, 'popup')
+    expect(Object.keys(saved).sort()).toEqual(['email', 'sentAt'])
+    expect(saved.email).toBe('new@example.com')
+    expect(saved.sentAt).toBeGreaterThanOrEqual(before)
+    expect(JSON.stringify(vi.mocked(storage.savePendingSignUp).mock.calls)).not.toContain('secret1')
   })
 
   it('links the inbox of a big provider, opening the account that signed up', async () => {
-    vi.mocked(auth.signUp).mockRejectedValueOnce(new auth.EmailConfirmationRequiredError('Check your email'))
-    const el = await render({ initialView: 'signup', onWelcomeTab: true })
-    await act(async () => {
-      type(el, 'input[type=email]', 'sam@gmail.com')
-      type(el, 'input[type=password]', 'secret1')
-    })
-    await act(async () => { button(el, 'Create Free Account')!.click() })
-
-    expect(el.querySelector('.notice-box')?.textContent).toBe('Click the link in your Gmail. This tab moves on once you do.')
+    const el = await signUpPendingConfirmation('sam@gmail.com')
     const link = el.querySelector('.notice-box a') as HTMLAnchorElement
+    expect(link.textContent).toBe('Gmail')
     expect(link.getAttribute('href')).toBe('https://mail.google.com/mail/u/?authuser=sam%40gmail.com')
     expect(link.getAttribute('target')).toBe('_blank')
   })
@@ -202,68 +185,104 @@ describe('AccountPanel email sign-up waiting for confirmation (#458)', () => {
     expect(el.querySelector('.notice-box a')).toBeNull()
   })
 
-  it('tries at once when it opens and when the user comes back to the tab', async () => {
-    await signUpPendingConfirmation()
-    expect(auth.tryPendingSignUp).toHaveBeenCalledTimes(1)
-
-    await act(async () => { document.dispatchEvent(new (window as unknown as typeof globalThis).Event('visibilitychange')) })
-    expect(auth.tryPendingSignUp).toHaveBeenCalledTimes(2)
-  })
-
-  it('opened again while waiting, shows the filled form', async () => {
-    state.pending = { email: 'new@example.com', password: 'secret1', until: Date.now() + 10 * 60_000 }
-    const el = await render()
-
-    expect((el.querySelector('input[type=email]') as HTMLInputElement).value).toBe('new@example.com')
-    expect((el.querySelector('input[type=password]') as HTMLInputElement).value).toBe('secret1')
-    expect(button(el, 'Sign In')).toBeDefined()
-    expect(el.textContent).toContain('Click the link in your email to finish signing in.')
-  })
-
-  it('opened after the wait ran out, shows an empty form', async () => {
-    state.pending = { email: 'new@example.com', password: 'secret1', until: Date.now() - 1 }
-    const el = await render()
-
-    expect((el.querySelector('input[type=password]') as HTMLInputElement).value).toBe('')
-    expect(auth.tryPendingSignUp).toHaveBeenCalled()
-  })
-
-  it('when the wait ends without a sign-in, asks the user to sign in', async () => {
+  it('the right code signs in and forgets the waiting sign-up', async () => {
+    const session: AuthSession = { access_token: 'new', refresh_token: 'r', expires_at: 0, user: { id: 'user-2', email: 'new@example.com' } }
+    vi.mocked(auth.verifySignUpCode).mockResolvedValueOnce(session)
     const el = await signUpPendingConfirmation()
+    await act(async () => { type(el, '#signup-code', '12 34-56') })
+    expect(codeInput(el)!.value).toBe('123456')
+    await act(async () => { button(el, 'Confirm')!.click() })
 
-    await act(async () => { state.onPending!(null) })
+    expect(auth.verifySignUpCode).toHaveBeenCalledWith('new@example.com', '123456')
+    expect(auth.completeSignIn).toHaveBeenCalledWith(session)
+    expect(storage.clearPendingSignUp).toHaveBeenCalled()
+    expect(el.textContent).toContain('Sign out')
+  })
 
-    expect(el.textContent).toContain("Once you've clicked the link in your email, sign in.")
+  it('a wrong code shows the error and leaves the field as typed', async () => {
+    vi.mocked(auth.verifySignUpCode).mockRejectedValueOnce(new Error("That code didn't work. Use the newest code from your email, or send a new one."))
+    const el = await signUpPendingConfirmation()
+    await act(async () => { type(el, '#signup-code', '000000') })
+    await act(async () => { button(el, 'Confirm')!.click() })
+
+    expect(el.querySelector('.error-box')?.textContent).toBe("That code didn't work. Use the newest code from your email, or send a new one.")
+    expect(codeInput(el)!.value).toBe('000000')
+    expect(button(el, 'Confirm')!.disabled).toBe(false)
+    expect(auth.completeSignIn).not.toHaveBeenCalled()
+  })
+
+  it('opened again, still asks for the code, and Send a new code waits out the minute since the last email', async () => {
+    state.pending = { email: 'new@example.com', sentAt: Date.now() - 45_000 }
+    const el = await render()
+    expect(codeInput(el)).not.toBeNull()
+    expect(el.textContent).toContain('new@example.com')
+    expect(resendButton(el)!.disabled).toBe(true)
+    expect(resendButton(el)!.textContent).toMatch(/^Send a new code \(1[45] s\)$/)
+  })
+
+  it('a minute later, Send a new code resends from the popup and starts the wait again', async () => {
+    state.pending = { email: 'new@example.com', sentAt: Date.now() - 61_000 }
+    const el = await render()
+    expect(resendButton(el)!.disabled).toBe(false)
+    await act(async () => { resendButton(el)!.click() })
+
+    expect(auth.sendSignUpCode).toHaveBeenCalledWith('new@example.com', 'popup')
+    expect(vi.mocked(storage.savePendingSignUp).mock.lastCall![0].sentAt).toBeGreaterThan(Date.now() - 1000)
+    expect(resendButton(el)!.disabled).toBe(true)
+    expect(el.textContent).toContain('We sent a new code.')
+  })
+
+  it("Send a new code shows Supabase's refusal", async () => {
+    state.pending = { email: 'new@example.com', sentAt: 0 }
+    vi.mocked(auth.sendSignUpCode).mockRejectedValueOnce(new Error('For security purposes, you can only request this after 41 seconds.'))
+    const el = await render()
+    await act(async () => { resendButton(el)!.click() })
+    expect(el.querySelector('.error-box')?.textContent).toBe('For security purposes, you can only request this after 41 seconds.')
+  })
+
+  it('signing in with an address that was never confirmed sends a new code and asks for it', async () => {
+    vi.mocked(auth.signIn).mockRejectedValueOnce(new auth.EmailConfirmationRequiredError('Confirm your email to sign in.'))
+    const el = await render({ onWelcomeTab: true })
+    await act(async () => {
+      type(el, 'input[type=email]', 'later@example.com')
+      type(el, 'input[type=password]', 'secret1')
+    })
+    await act(async () => { button(el, 'Sign In')!.click() })
+
+    expect(auth.sendSignUpCode).toHaveBeenCalledWith('later@example.com', 'extension')
+    expect(codeInput(el)).not.toBeNull()
+    expect(el.textContent).toContain('later@example.com')
+    expect(JSON.stringify(vi.mocked(storage.savePendingSignUp).mock.calls)).not.toContain('secret1')
+  })
+
+  it('Clicked the link? Sign in goes to the sign-in form with the address filled in', async () => {
+    const el = await signUpPendingConfirmation()
+    await act(async () => { button(el, 'Sign in →')!.click() })
+    expect(storage.clearPendingSignUp).toHaveBeenCalledTimes(1)
+    expect((el.querySelector('input[type=email]') as HTMLInputElement).value).toBe('new@example.com')
+    expect((el.querySelector('input[type=password]') as HTMLInputElement).value).toBe('')
     expect(button(el, 'Sign In')).toBeDefined()
   })
 
-  it('forgets the password when the user switches to their own API key', async () => {
+  it('Use a different email goes back to an empty sign-up form', async () => {
+    const el = await signUpPendingConfirmation()
+    await act(async () => { button(el, 'Use a different email')!.click() })
+    expect(storage.clearPendingSignUp).toHaveBeenCalledTimes(1)
+    expect((el.querySelector('input[type=email]') as HTMLInputElement).value).toBe('')
+    expect(button(el, 'Create Free Account')).toBeDefined()
+  })
+
+  it('forgets the waiting sign-up when the user switches to their own API key', async () => {
     const el = await signUpPendingConfirmation()
     await act(async () => { keyLink(el)!.click() })
     expect(storage.clearPendingSignUp).toHaveBeenCalledTimes(1)
   })
 
-  it('forgets the password when the user starts over, but leaves alone a wait it never showed', async () => {
-    const idle = await render()
-    await act(async () => { [...idle.querySelectorAll('button')].find((b) => b.textContent?.includes('Create one free'))!.click() })
-    expect(storage.clearPendingSignUp).not.toHaveBeenCalled()
-    act(() => unmount())
-
+  it('signed in elsewhere while waiting, shows the account', async () => {
     const el = await signUpPendingConfirmation()
-    await act(async () => { [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Create one free'))!.click() })
-    expect(storage.clearPendingSignUp).toHaveBeenCalledTimes(1)
-  })
-
-  it('signed in by the worker, keeps no password in the form, so signing out shows an empty one', async () => {
-    const el = await signUpPendingConfirmation()
-    const session: AuthSession = { access_token: 'new', refresh_token: 'r', expires_at: 0, user: { id: 'user-2', email: 'new@example.com' } }
-
-    await act(async () => { state.onSession!(session) })
-    expect(el.querySelector('input[type=password]')).toBeNull()
-    vi.mocked(auth.signOut).mockResolvedValueOnce(undefined)
-    await act(async () => { button(el, 'Sign out')!.click() })
-
-    expect((el.querySelector('input[type=password]') as HTMLInputElement).value).toBe('')
+    await act(async () => { state.onSession!({ access_token: 'new', refresh_token: 'r', expires_at: 0, user: { id: 'user-2', email: 'new@example.com' } }) })
+    expect(codeInput(el)).toBeNull()
+    expect(el.textContent).toContain('Sign out')
   })
 })
 

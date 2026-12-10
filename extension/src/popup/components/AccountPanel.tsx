@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { completeSignIn, EmailConfirmationRequiredError, ensureValidSession, fetchTier, signIn, signOut, signUp, tryPendingSignUp } from '../../lib/auth'
+import { completeSignIn, EmailConfirmationRequiredError, ensureValidSession, fetchTier, sendSignUpCode, signIn, signOut, signUp, verifySignUpCode } from '../../lib/auth'
 import type { GoogleSignInResponse } from '../../lib/auth'
 import { GOOGLE_SIGNIN } from '../../lib/config'
 import { encryptApiKey } from '../../lib/crypto'
 import { inboxFor } from '../../lib/inbox'
-import { clearPendingSignUp, clearSession, getCachedTier, getPendingSignUp, getMode, getSettings, resolveMode, saveCachedTier, savePendingSignUp, saveSettings, takeGoogleSignInError, watchGoogleSignInError, takeSessionEnded, watchPendingSignUp, watchSession } from '../../lib/storage'
+import { clearPendingSignUp, clearSession, getCachedTier, getPendingSignUp, getMode, getSettings, resolveMode, saveCachedTier, savePendingSignUp, saveSettings, takeGoogleSignInError, watchGoogleSignInError, takeSessionEnded, watchSession } from '../../lib/storage'
 import type { AIProvider, AppMode, AuthSession } from '../../types'
 import DashboardLink from './DashboardLink'
 import GoogleIcon from './GoogleIcon'
@@ -16,11 +16,14 @@ type AuthStatus = 'idle' | 'loading'
 type AuthView = 'signin' | 'signup'
 
 const MASKED = '••••••••••••••••'
+// Supabase's default wait between sign-up emails to one address (#534).
+const RESEND_WAIT_MS = 60_000
 
 export default function AccountPanel({ initialView = 'signin', onWelcomeTab = false }: { initialView?: AuthView; onWelcomeTab?: boolean }) {
   // The welcome tab leaves out the upgrade and dashboard links so onboarding
   // stays on the first letter (#25).
   const links = !onWelcomeTab
+  const from = onWelcomeTab ? 'extension' : 'popup'
   const [mode, setMode] = useState<AppMode>('hosted')
   const [loaded, setLoaded] = useState(false)
 
@@ -44,8 +47,11 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   const [googleBusy, setGoogleBusy] = useState(false)
   const [authError, setAuthError] = useState('')
   const [authNotice, setAuthNotice] = useState('')
-  // The address of a sign-up waiting on its confirmation link (#458).
   const [waitingFor, setWaitingFor] = useState<string | null>(null)
+  const [sentAt, setSentAt] = useState(0)
+  const [code, setCode] = useState('')
+  const [resending, setResending] = useState(false)
+  const [now, setNow] = useState(Date.now)
   const [avatarFailed, setAvatarFailed] = useState(false) // offline, or Google's link expired (#16)
   // The load, the sign-in handlers and the session watcher can all report the
   // same session; fetch the tier once per session (#16).
@@ -61,15 +67,12 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
       }
       if (sess) signedIn(sess)
       else void noticeIfEnded()
-      if (!sess && pending && pending.until > Date.now()) {
-        setEmail(pending.email)
-        setPassword(pending.password)
-        setAuthView('signin')
+      if (!sess && pending) {
         setWaitingFor(pending.email)
+        setSentAt(pending.sentAt)
       }
       setLoaded(true)
     })
-    void tryPendingSignUp()
     // A Google sign-in started from the popup fails after the popup closed (#16).
     takeGoogleSignInError().then((msg) => { if (msg && !shownToken.current) setAuthError(msg) })
     // The worker may finish a Google sign-in after this panel opened, and the
@@ -95,18 +98,12 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     return () => { stopSession(); stopError() }
   }, [])
 
+  const resendWait = Math.max(0, Math.ceil((sentAt + RESEND_WAIT_MS - now) / 1000))
   useEffect(() => {
-    if (!waitingFor) return
-    // Back from the email: try now rather than on the worker's next alarm (#458).
-    const onVisible = () => { if (!document.hidden) void tryPendingSignUp() }
-    document.addEventListener('visibilitychange', onVisible)
-    const stopWatch = watchPendingSignUp((pending) => {
-      if (pending) return
-      setWaitingFor(null)
-      if (!shownToken.current) setAuthNotice("Once you've clicked the link in your email, sign in.")
-    })
-    return () => { document.removeEventListener('visibilitychange', onVisible); stopWatch() }
-  }, [waitingFor])
+    if (!waitingFor || !resendWait) return
+    const tick = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(tick)
+  }, [waitingFor, resendWait > 0])
 
   async function switchMode(next: AppMode) {
     stopWaiting()
@@ -140,8 +137,19 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     }
   }
 
+  function startWaiting(address: string) {
+    const at = Date.now()
+    setWaitingFor(address)
+    setSentAt(at)
+    setNow(at)
+    setCode('')
+    setPassword('')
+    void savePendingSignUp({ email: address, sentAt: at })
+  }
+
   function stopWaiting() {
     setWaitingFor(null)
+    setCode('')
     void clearPendingSignUp()
   }
 
@@ -184,20 +192,58 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     try {
       const sess = authView === 'signin'
         ? await signIn(email, password)
-        : await signUp(email, password, productUpdates, onWelcomeTab ? 'extension' : 'popup')
+        : await signUp(email, password, productUpdates, from)
       await finishSignIn(sess)
     } catch (err) {
       if (err instanceof EmailConfirmationRequiredError) {
-        // Sign In, so a click before the link resends nothing (#458).
-        setAuthView('signin')
-        setWaitingFor(email)
-        void savePendingSignUp({ email, password, until: Date.now() + 30 * 60_000 })
+        if (authView === 'signin') await sendSignUpCode(email, from).catch((e) => setAuthError(e instanceof Error ? e.message : "Couldn't send a new code."))
+        startWaiting(email)
       } else {
         setAuthError(err instanceof Error ? err.message : 'Authentication failed')
       }
     } finally {
       setAuthStatus('idle')
     }
+  }
+
+  async function handleCode() {
+    if (!waitingFor) return
+    setAuthStatus('loading')
+    setAuthError('')
+    setAuthNotice('')
+    try {
+      await finishSignIn(await verifySignUpCode(waitingFor, code))
+      stopWaiting()
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Couldn't check the code. Please try again.")
+    } finally {
+      setAuthStatus('idle')
+    }
+  }
+
+  async function handleResend() {
+    if (!waitingFor) return
+    setResending(true)
+    setAuthError('')
+    setAuthNotice('')
+    try {
+      await sendSignUpCode(waitingFor, from)
+      startWaiting(waitingFor)
+      setAuthNotice('We sent a new code. Use the newest one.')
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Couldn't send a new code. Please try again.")
+    } finally {
+      setResending(false)
+    }
+  }
+
+  function leaveCode(view: AuthView) {
+    const address = waitingFor ?? ''
+    stopWaiting()
+    setAuthView(view)
+    setAuthError('')
+    setAuthNotice('')
+    setEmail(view === 'signin' ? address : '')
   }
 
   async function finishSignIn(sess: AuthSession) {
@@ -239,7 +285,6 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     setAuthError('')
     setAuthNotice('')
     setShowPassword(false)
-    if (waitingFor) stopWaiting()
     if (v === 'signup') {
       setEmail('')
       setPassword('')
@@ -355,6 +400,49 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
                 </>
               )}
             </div>
+          ) : waitingFor ? (
+            <>
+              <div className="notice-box">
+                We emailed a 6-digit code to <strong>{waitingFor}</strong>.
+                {inbox && <> Open <a href={inbox.url} target="_blank" rel="noreferrer">{inbox.name}</a>.</>}
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="signup-code">6-digit code</label>
+                <input
+                  id="signup-code"
+                  type="text"
+                  className="form-input signup-code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder="123456"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && code.length === 6) handleCode() }}
+                />
+              </div>
+
+              {authError && <div className="error-box">{authError}</div>}
+              {authNotice && <div className="notice-box">{authNotice}</div>}
+
+              <button className="btn btn-primary" onClick={handleCode} disabled={authStatus === 'loading' || code.length !== 6}>
+                {authStatus === 'loading' ? 'Confirming…' : 'Confirm'}
+              </button>
+              <button className="btn btn-secondary signup-resend" onClick={handleResend} disabled={resending || resendWait > 0}>
+                {resendWait > 0 ? `Send a new code (${resendWait} s)` : 'Send a new code'}
+              </button>
+
+              <p className="auth-switch">
+                Clicked the link in the email?{' '}
+                <button className="auth-link" onClick={() => leaveCode('signin')}>Sign in →</button>
+              </p>
+              <p className="auth-switch">
+                <button className="auth-link" onClick={() => leaveCode('signup')}>Use a different email</button>
+              </p>
+              <p className="auth-switch">
+                <button className="auth-link" onClick={() => switchMode('byok')}>I have an API key →</button>
+              </p>
+            </>
           ) : (
             <>
               {/* Above both ways in, so it reads as applying to Google too (#114). */}
@@ -419,12 +507,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
               </div>
 
               {authError && <div className="error-box">{authError}</div>}
-              {waitingFor ? (
-                <div className="notice-box">
-                  Click the link in your {inbox ? <a href={inbox.url} target="_blank" rel="noreferrer">{inbox.name}</a> : 'email'}
-                  {onWelcomeTab ? '. This tab moves on once you do.' : ' to finish signing in.'}
-                </div>
-              ) : authNotice && <div className="notice-box">{authNotice}</div>}
+              {authNotice && <div className="notice-box">{authNotice}</div>}
 
               <button
                 className={GOOGLE_SIGNIN ? 'btn btn-secondary' : 'btn btn-primary'}
