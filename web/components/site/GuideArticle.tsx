@@ -161,7 +161,7 @@ export function GuideArticle({
               Updated {longDate(updated)}
             </time>
             <span aria-hidden>·</span>
-            <span>Lincoln Laylor</span>
+            <Link href="/about" className="transition-colors hover:text-ink">Lincoln Laylor</Link>
             <span aria-hidden>·</span>
             <span>{readMinutes} min read</span>
           </p>
@@ -215,6 +215,14 @@ export function GuideArticle({
             </div>
           </section>}
         </div>
+
+        <p className="mt-12 border-t border-line pt-6 text-[15px] leading-[1.6] text-ink-2">
+          Written by{' '}
+          <Link href="/about" className="font-semibold text-ink underline decoration-line underline-offset-[3px] hover:decoration-current">
+            Lincoln Laylor
+          </Link>
+          , a software developer in Canada who builds Cover Me.
+        </p>
 
         <div className="mt-16 rounded-[16px] border border-line bg-surface px-8 py-10 text-center max-sm:px-5">
           <h2 id="get-cover-me" className={cn(serif.className, 'mb-3 scroll-mt-24 text-[28px] leading-[1.2]')}>

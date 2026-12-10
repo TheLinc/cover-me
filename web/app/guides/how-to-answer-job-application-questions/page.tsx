@@ -8,7 +8,7 @@ const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 const guide = getGuide('how-to-answer-job-application-questions')
 
 export const metadata: Metadata = {
-  title: 'Why Are You Interested in This Position? Sample Answers',
+  title: { absolute: 'Why Are You Interested in This Position? Sample Answers' },
   description: 'How to answer "Why do you want to work here?", "Why are you interested in this position?" and three more application questions, with example answers.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {

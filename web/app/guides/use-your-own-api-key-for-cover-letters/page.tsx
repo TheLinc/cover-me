@@ -39,7 +39,7 @@ const faqJsonLd = {
       name: 'Is Cover Me really free with my own API key?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Cover Me charges nothing in this mode and sets no limit on how many letters or tailored resumes you make. Your AI provider bills you for what you use at its published per-token prices, so the cost depends on how often you generate. You can see the usage on your Anthropic or OpenAI account.",
+        text: "Cover Me charges nothing in this mode and sets no limit on how many letters or tailored resumes you make. Your AI provider bills you for what you use at its published per-token prices. With a Claude key, two cover letters measured on December 9, 2026 cost about 6 and 10 cents each at Claude Sonnet 5.5's prices. You can see the usage on your Anthropic or OpenAI account.",
       },
     },
     {
@@ -167,6 +167,12 @@ export default function Page() {
                 <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener noreferrer">Anthropic&rsquo;s pricing page</a>{' '}
                 and{' '}
                 <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener noreferrer">OpenAI&rsquo;s pricing page</a>.
+              </p>
+              <p>
+                What one letter costs: on December 9, 2026, two cover letters made with Claude Sonnet 5.5 used 3,900 and 5,300 output tokens, counting
+                the AI&rsquo;s thinking, plus about 19,000 and 47,000 input tokens across the write, check and fix steps, some of it repeated input billed at
+                a lower cached rate. At Anthropic&rsquo;s prices that day, $2 per million input tokens and $10 per million output tokens, they cost
+                about 6 and 10 cents. A letter with GPT-6.1 Sol wasn&rsquo;t measured, so check OpenAI&rsquo;s pricing page for its rate.
               </p>
             </>
           ),
