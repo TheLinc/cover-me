@@ -170,9 +170,9 @@ export default function Page() {
               </p>
               <p>
                 What one letter costs: on December 9, 2026, two cover letters made with Claude Sonnet 5.5 used 3,900 and 5,300 output tokens, counting
-                the AI&rsquo;s thinking, plus about 19,000 and 47,000 input tokens across the write, check and fix steps, some of it repeated input billed at
-                a lower cached rate. At Anthropic&rsquo;s prices that day, $2 per million input tokens and $10 per million output tokens, they cost
-                about 6 and 10 cents. A letter with GPT-6.1 Sol wasn&rsquo;t measured, so check OpenAI&rsquo;s pricing page for its rate.
+                the AI&rsquo;s thinking, plus about 19,000 and 47,000 input tokens across the write, check and fix steps, some of it written to or read from the
+                cache. At Anthropic&rsquo;s prices that day, $2 per million input tokens, $10 per million output tokens, $2.50 per million for cache
+                writes and $0.10 per million for cache reads, they cost about 6 and 10 cents. A letter with GPT-6.1 Sol wasn&rsquo;t measured, so check OpenAI&rsquo;s pricing page for its rate.
               </p>
             </>
           ),

@@ -161,7 +161,7 @@ export function GuideArticle({
               Updated {longDate(updated)}
             </time>
             <span aria-hidden>·</span>
-            <Link href="/about" className="transition-colors hover:text-ink">Lincoln Laylor</Link>
+            <Link href="/about" className="underline decoration-line underline-offset-[3px] transition-colors hover:text-ink">Lincoln Laylor</Link>
             <span aria-hidden>·</span>
             <span>{readMinutes} min read</span>
           </p>
