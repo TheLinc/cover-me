@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase";
@@ -8,6 +8,7 @@ import { afterOAuth, hashReturn, hashTokens, type LinkTokens, oauthCancelled, oa
 import { saveProductUpdates } from "@/lib/email-preferences";
 import { hasSessionCookie } from "@/lib/session-cookie";
 import { PLAN_LIMITS } from "@/lib/limits";
+import { sheet, step, type Paper } from "@/lib/falling-paper";
 import { Button } from "@/components/ui/button";
 import { GoogleIcon } from "@/components/ui/google-icon";
 import { Input } from "@/components/ui/input";
@@ -42,17 +43,128 @@ function authRedirectUrl(next: string | null = null) {
 }
 
 const FALLING = [
-  { letter: false, x: "36%", r: -7, s: 0.86 },
-  { letter: true, x: "68%", r: 5, s: 0.76 },
-  { letter: false, x: "52%", r: 3, s: 0.8 },
-  { letter: true, x: "30%", r: -4, s: 0.78 },
-  { letter: false, x: "74%", r: -9, s: 0.84 },
-  { letter: true, x: "46%", r: 8, s: 0.8 },
+  { letter: false, x: "36%", r: -7, s: 0.58, gsm: 45, yaw: -15 },
+  { letter: true, x: "64%", r: 5, s: 0.46, gsm: 35, yaw: 12 },
+  { letter: false, x: "50%", r: 3, s: 0.52, gsm: 55, yaw: 5 },
+  { letter: true, x: "28%", r: -4, s: 0.5, gsm: 40, yaw: -8 },
+  { letter: false, x: "70%", r: -9, s: 0.6, gsm: 50, yaw: 15 },
+  { letter: true, x: "44%", r: 8, s: 0.44, gsm: 38, yaw: -12 },
+  { letter: false, x: "58%", r: 6, s: 0.48, gsm: 42, yaw: 10 },
+  { letter: true, x: "32%", r: -6, s: 0.56, gsm: 48, yaw: -5 },
 ];
 
+const STEP = 1 / 240;
+// ponytail: calibration knobs, tuned by eye on recordings (#552).
+const TIME = 0.7;
+const TILT = -50;
+const BEND = 50;
+const FADED = 0.62;
+const SEEN = 0.45;
+const SAMPLE = 24;
+
+const rad = (deg: number) => (deg * Math.PI) / 180;
+
 function FallingDocs() {
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const START = -340;
+    const papers = FALLING.map((f, i) => {
+      const doc = el.children[i] as HTMLElement;
+      // A bigger sheet swings slower, as a longer chord does (#552).
+      const s = sheet(0.21 * (f.s / 0.52), f.gsm);
+      let p: Paper = { x: 0, y: 0, th: 0.3 * (i % 2 ? 1 : -1), u: 0, v: 0, w: 0 };
+      for (let t = 0; t < 2 + i * 0.7; t += STEP) p = step(p, s, STEP);
+      return {
+        doc, swing: doc.firstElementChild as HTMLElement, halves: [...doc.firstElementChild!.children] as HTMLElement[],
+        letter: f.letter, s, p, w: 280 * f.s, px: (280 * f.s) / s.chord, yaw: rad(f.yaw),
+        x0: p.x, y0: p.y, top: START + (i * (el.clientHeight * FADED - START)) / FALLING.length, shift: 0, y: 0,
+        track: [] as [number, number][], t0: 0,
+      };
+    });
+    type Fall = (typeof papers)[number];
+    let tick = 0;
+
+    // A real sheet can drift most of the panel sideways in one fall, so each fall is
+    // simulated ahead and placed where its path stays clear of the others' paths.
+    // It may leave by the screen edge, not past the form (#552).
+    const place = (q: Fall) => {
+      const W = el.clientWidth, H = el.clientHeight;
+      const path: [number, number][] = [];
+      for (let p = q.p, n = 0; n < 40000; n++, p = step(p, q.s, STEP)) {
+        if (n % SAMPLE) continue;
+        const dx = (p.x - q.x0) * q.px;
+        const y = q.top + (q.y0 - p.y) * q.px + dx * Math.sin(q.yaw) * Math.sin(rad(TILT));
+        path.push([dx * Math.cos(q.yaw), y]);
+        if (y > H * SEEN) break;
+      }
+      const lo = Math.min(...path.map(([x]) => x)), hi = Math.max(...path.map(([x]) => x));
+      const mid = (lo + hi) / 2, fit = (hi - lo) / 2, max = W - q.w / 2 - fit;
+      const min = fit <= max ? fit : fit - q.w / 2;
+      const clearance = (c: number) => {
+        let d = 2 * q.w;
+        for (const o of papers) {
+          if (o === q) continue;
+          path.forEach(([x, y], j) => {
+            const at = o.track[Math.round((tick - o.t0) / SAMPLE) + j];
+            if (at && y > 0) d = Math.min(d, Math.hypot(c - mid + x - at[0], y - at[1]) * (o.letter === q.letter ? 0.6 : 1));
+          });
+        }
+        return d;
+      };
+      const preferred = min + Math.random() * (max - min);
+      let centre = max;
+      for (let c = min, best = -Infinity; c <= max; c += 16) {
+        const d = clearance(c) - Math.abs(c - preferred) / 100;
+        if (d > best) { best = d; centre = c; }
+      }
+      centre -= mid;
+      q.shift = centre - (q.doc.offsetLeft + 140);
+      q.track = path.map(([x, y]) => [centre + x, y]);
+      q.t0 = tick;
+    };
+
+    const draw = (q: Fall) => {
+      const dx = (q.p.x - q.x0) * q.px;
+      const x = q.shift + dx * Math.cos(q.yaw);
+      q.y = q.top + (q.y0 - q.p.y) * q.px + dx * Math.sin(q.yaw) * Math.sin(rad(TILT));
+      const facing = Math.cos(q.p.th) * Math.sin(rad(-TILT)) + Math.sin(q.p.th) * Math.sin(q.yaw) * Math.cos(rad(TILT));
+      const bend = Math.max(-14, Math.min(14, BEND * q.p.v * Math.abs(q.p.v))) * Math.max(0, facing);
+      q.doc.style.translate = `${x}px ${q.y}px`;
+      q.doc.style.rotate = "none";
+      q.doc.style.visibility = "visible";
+      q.swing.style.transform = `rotateX(${TILT}deg) rotateY(${q.yaw}rad) rotateZ(${-q.p.th}rad) rotateX(90deg)`;
+      q.halves[0].style.transform = `rotateY(${bend}deg)`;
+      q.halves[1].style.transform = `rotateY(${-bend}deg)`;
+    };
+
+    for (const q of papers) { place(q); draw(q); }
+    let last = performance.now(), spare = 0, raf = 0;
+    const frame = (now: number) => {
+      spare += (Math.min(now - last, 50) / 1000) * TIME;
+      last = now;
+      for (; spare >= STEP; spare -= STEP, tick++) for (const q of papers) q.p = step(q.p, q.s, STEP);
+      for (const q of papers) {
+        if (q.y > el.clientHeight * FADED) {
+          // Queued above the highest sheet, so sheets arrive evenly, not in waves (#552).
+          const highest = Math.min(...papers.map((o) => o.y));
+          q.top = Math.min(START, highest - (el.clientHeight * FADED - START) / FALLING.length) - Math.random() * 40;
+          q.x0 = q.p.x; q.y0 = q.p.y;
+          place(q);
+        }
+        draw(q);
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
   return (
     <div
+      ref={root}
       aria-hidden="true"
       className="pointer-events-none absolute inset-0"
       style={{ maskImage: "linear-gradient(to bottom, #000 25%, transparent 58%)" }}
@@ -63,12 +175,14 @@ function FallingDocs() {
           "--r": `${r}deg`,
           "--s": s,
           "--rest": `${i * 80 - 160}px`,
-          "--delay": `${(-26 * i) / FALLING.length}s`,
-          "--swing": `${3.4 + (i % 3) * 0.5}s`,
         } as React.CSSProperties;
+        const doc = letter ? <LetterDoc /> : <ResumeDoc />;
         return (
           <div key={i} className="auth-doc" style={style}>
-            {letter ? <LetterDoc /> : <ResumeDoc />}
+            <div className="auth-swing">
+              <div className="auth-half-l">{doc}</div>
+              <div className="auth-half-r">{doc}</div>
+            </div>
           </div>
         );
       })}

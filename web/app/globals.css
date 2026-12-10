@@ -188,18 +188,12 @@ img, svg, video { display: block; }
 @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
 
 /* Sign-in page (AuthContent). Reduced motion leaves the papers where they rest. */
-.auth-doc { position: absolute; top: 0; left: var(--x); width: 280px; scale: var(--s); translate: 0 var(--rest); transform: rotate(var(--r)); }
-@media (prefers-reduced-motion: no-preference) {
-  .auth-doc {
-    animation: auth-fall 26s linear var(--delay) infinite,
-               auth-sway var(--swing) ease-in-out var(--delay) infinite alternate;
-  }
-}
-@keyframes auth-fall { from { translate: 0 -110%; } to { translate: 0 65vh; } }
-@keyframes auth-sway {
-  from { transform: translateX(-40px) rotate(calc(var(--r) - 8deg)); }
-  to   { transform: translateX(40px) rotate(calc(var(--r) + 8deg)); }
-}
+.auth-doc { position: absolute; top: 0; left: var(--x); width: 280px; scale: var(--s); translate: 0 var(--rest); rotate: var(--r); perspective: 1200px; }
+.auth-swing { transform-style: preserve-3d; }
+/* FallingDocs shows each sheet once it has placed it, so the still pile never flashes first (#552). */
+@media (prefers-reduced-motion: no-preference) { .auth-doc { visibility: hidden; } }
+.auth-half-l { clip-path: inset(-80px 50% -80px -80px); }
+.auth-half-r { position: absolute; inset: 0; clip-path: inset(-80px -80px -80px 50%); }
 
 /* Time-based motion. Without it (reduced motion) everything is in its end state. */
 @media (prefers-reduced-motion: no-preference) {
