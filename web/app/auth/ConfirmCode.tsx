@@ -104,7 +104,7 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
       </form>
 
       <p className="text-center text-[13px] text-dim mt-4">
-        Clicked the link in the email?{" "}
+        Already have an account, or clicked the link in the email?{" "}
         <button
           type="button"
           className="inline-flex items-center gap-1 align-baseline bg-transparent border-none text-brand-light font-semibold text-[13px] cursor-pointer p-0 hover:text-foreground transition-colors"

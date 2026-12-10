@@ -262,7 +262,7 @@ export default function PrivacyPage() {
                 From version 1.14.0 you type the code from that email instead, and the extension keeps
                 only your email address in Chrome&apos;s memory while it waits, never the password. It is
                 never written to disk, web pages can&apos;t read it, and it is deleted once you&apos;re
-                signed in, when you choose another email, or when Chrome closes.
+                signed in, when you leave the code screen, or when Chrome closes.
               </Li>
               <Li>
                 <strong className="text-foreground">API keys (BYOK mode only).</strong>{' '}

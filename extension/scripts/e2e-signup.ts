@@ -272,10 +272,12 @@ await withExtension(async ({ ctx }) => {
   const email = `e2e534-web-${stamp()}@example.com`
   const page = await ctx.newPage()
   await page.setViewportSize({ width: 1100, height: 800 })
+  await page.clock.install()
   await page.goto(`${WEBSITE}/auth?view=signup`)
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill(newPassword())
   await page.getByRole('button', { name: 'Create free account' }).click()
+  const signedUpAt = Date.now()
   check(await showsCodeField(page), 'the website asks for the 6-digit code after Create free account')
   await page.screenshot({ path: join(out, '7-website-code-field.png') })
 
@@ -286,7 +288,14 @@ await withExtension(async ({ ctx }) => {
   check(await error.waitFor({ timeout: 10_000 }).then(() => true, () => false), `a wrong code shows an error on the website (${(await error.textContent().catch(() => ''))?.trim()})`)
   check(await codeField(page).isEditable(), 'and the field can still be typed in')
 
-  await codeField(page).fill(code)
+  check(await page.getByRole('button', { name: /Send a new code/ }).isDisabled(), 'Send a new code waits a minute on the website too')
+  await page.clock.fastForward('01:01')
+  await pastEmailGap(signedUpAt)
+  await page.getByRole('button', { name: 'Send a new code' }).click()
+  const newCode = await codeIn(email, 2).catch(() => '')
+  check(!!newCode, `a minute later, Send a new code on the website delivers a second email (${(await emailsTo(email)).length} emails)`)
+
+  await codeField(page).fill(newCode)
   await page.getByRole('button', { name: 'Confirm' }).click()
   check(await page.waitForURL(/\/dashboard/, { timeout: 30_000 }).then(() => true, () => false), 'the right code opens the dashboard')
   check(await page.getByText(email).first().waitFor({ timeout: 30_000 }).then(() => true, () => false), 'signed in as the new account')

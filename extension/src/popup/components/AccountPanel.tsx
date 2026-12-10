@@ -431,7 +431,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
               </button>
 
               <p className="auth-switch">
-                Clicked the link in the email?{' '}
+                Already have an account, or clicked the link in the email?{' '}
                 <button className="auth-link" onClick={() => leaveCode('signin')}>Sign in →</button>
               </p>
               <p className="auth-switch">
