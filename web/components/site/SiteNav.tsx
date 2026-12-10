@@ -27,11 +27,12 @@ export function SiteNav({ actions, links }: { actions?: ReactNode; links?: NavLi
   const [menuOpen, setMenuOpen] = useState(false)
   useEffect(() => setMenuOpen(false), [pathname])
   const [signedIn, setSignedIn] = useState(false)
+  const showsAccount = !actions
   useEffect(() => {
-    if (!hasSessionCookie(document.cookie)) return
+    if (!showsAccount || !hasSessionCookie(document.cookie)) return
     // The cookie can outlive a session the server dropped, so ask the server (#112).
     createClient().auth.getUser().then(({ data: { user } }) => setSignedIn(!!user))
-  }, [])
+  }, [showsAccount])
   const account = signedIn ? { href: '/dashboard', label: 'Dashboard' } : { href: '/auth', label: 'Sign in' }
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
