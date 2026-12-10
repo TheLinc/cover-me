@@ -44,7 +44,7 @@ Site features under the names a visitor would use, with the route and how to rea
 
 ## Site header
 
-- Header: every marketing page (`components/site/SiteNav.tsx`). "Sign in" goes to `/auth`. A browser with a session cookie sees "Dashboard" there instead, to `/dashboard`. Phones get the same links from the menu button.
+- Header: every marketing page (`components/site/SiteNav.tsx`). "Sign in" goes to `/auth`. A signed-in browser sees "Dashboard" there instead, to `/dashboard`. Phones get the same links from the menu button.
 
 ## Sign in
 
