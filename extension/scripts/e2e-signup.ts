@@ -3,7 +3,7 @@
 // the same on the website's sign-up form.
 // Usage, from extension/ with the local stack and the website on :3100 running
 // and an extension built with `vite build --mode localdb`:
-//   pnpm e2e:signup [--out <dir>]
+//   pnpm e2e:signup [--out <dir>] [--video <dir>]
 // MAILPIT_URL and SUPABASE_URL point it at a stack on other ports. Accounts
 // are made up and every email stays in Mailpit.
 import { randomBytes } from 'node:crypto'
@@ -16,6 +16,7 @@ import { launchExtension } from './e2e'
 const args = process.argv.slice(2)
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'cover-me-e2e-signup')
 mkdirSync(out, { recursive: true })
+const videoDir = args.includes('--video') ? args[args.indexOf('--video') + 1] : undefined
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324'
 const SUPABASE = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321'
 const PUBLISHABLE_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'
@@ -116,7 +117,7 @@ function filesHolding(dir: string, text: string): { hits: string[]; unread: numb
 }
 
 async function withExtension(run: (x: Awaited<ReturnType<typeof launchExtension>> & { requests: { url: string; body: string }[] }) => Promise<void>) {
-  const x = await launchExtension({ headless: false })
+  const x = await launchExtension({ headless: false, videoDir })
   const requests: { url: string; body: string }[] = []
   x.ctx.on('request', (req) => requests.push({ url: req.url(), body: req.postData() ?? '' }))
   try {
