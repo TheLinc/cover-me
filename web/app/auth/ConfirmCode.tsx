@@ -81,6 +81,7 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
     if (error) setError(error.message);
     else {
       const at = Date.now();
+      setCode("");
       setSentAt(at);
       setNow(at);
       setNotice("We sent a new code. Use the newest one.");
@@ -105,16 +106,21 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
             ref={codeField}
             maxLength={6}
             pattern={REGEXP_ONLY_DIGITS}
-            pasteTransformer={(text) => codeFromClipboard(text) ?? text.replace(/\D/g, "").slice(0, 6)}
+            onPaste={(e) => {
+              const pasted = codeFromClipboard(e.clipboardData.getData("text"));
+              if (!pasted) return;
+              setCode(pasted);
+              setNotice("");
+            }}
             autoFocus
             value={code}
             onChange={setCode}
             containerClassName="gap-4"
           >
-            <InputOTPGroup className="gap-2">
+            <InputOTPGroup className="gap-2" aria-hidden="true">
               {[0, 1, 2].map((i) => <InputOTPSlot key={i} index={i} className={SLOT} />)}
             </InputOTPGroup>
-            <InputOTPGroup className="gap-2">
+            <InputOTPGroup className="gap-2" aria-hidden="true">
               {[3, 4, 5].map((i) => <InputOTPSlot key={i} index={i} className={SLOT} />)}
             </InputOTPGroup>
           </InputOTP>

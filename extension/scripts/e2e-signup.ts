@@ -67,16 +67,26 @@ async function signUp(page: Page, email: string, password: string) {
 
 const codeField = (page: Page) => page.getByLabel('6-digit code')
 
+const copy = (page: Page, text: string) => page.evaluate((t) => navigator.clipboard.writeText(t), text)
+const copied = (code: string) => `Your Cover Me code is ${code}. It expires in 1 hour.`
+const showsCode = (page: Page, code: string) => waitFor(async () => await codeField(page).inputValue() === code, 5_000)
+
 async function pasteCode(page: Page, code: string): Promise<boolean> {
-  await codeField(page).fill('')
   const paste = page.getByRole('button', { name: 'Paste code' })
   if (!await paste.isVisible()) return false
   // Stands in for the user clicking Allow on Chrome's clipboard prompt (#534).
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.evaluate((c) => navigator.clipboard.writeText(c), code)
+  await copy(page, copied(code))
   await paste.click()
   const confirm = await page.getByRole('button', { name: 'Confirm' }).waitFor({ timeout: 5_000 }).then(() => true, () => false)
-  return confirm && await codeField(page).inputValue() === code
+  return confirm && await showsCode(page, code)
+}
+
+async function pasteWithKeys(page: Page, code: string): Promise<boolean> {
+  await copy(page, copied(code))
+  await codeField(page).click()
+  await page.keyboard.press('Control+V')
+  return showsCode(page, code)
 }
 const showsCodeField = (page: Page) => codeField(page).waitFor({ timeout: 10_000 }).then(() => true, () => false)
 
@@ -182,7 +192,7 @@ await withExtension(async ({ ctx, profile, requests }) => {
   await welcome.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
   await welcome.screenshot({ path: join(out, '2-welcome-wrong-code.png'), fullPage: true })
 
-  check(await pasteCode(welcome, code), 'with the field empty, Paste code fills the six boxes with the copied code and turns into Confirm')
+  check(await pasteWithKeys(welcome, code), 'Ctrl+V into the boxes holding the wrong code replaces it with the code copied from the email')
   await welcome.getByRole('button', { name: 'Confirm' }).click()
   const movedOn = await welcome.getByText(`Signed in as ${email}`).waitFor({ timeout: 20_000 }).then(() => true, () => false)
   check(movedOn, 'typing the code from the email moves the welcome tab to the resume step, signed in')
@@ -232,13 +242,13 @@ await withExtension(async ({ ctx, popupUrl }) => {
   check(!!secondCode, `a minute later, Send a new code delivers a second email to Mailpit (${(await emailsTo(email)).length} emails)`)
   check(await later.getByRole('button', { name: /Send a new code/ }).isDisabled(), 'Send a new code waits again after sending')
 
-  await codeField(later).fill(firstCode)
+  check(await pasteCode(later, firstCode), 'with the boxes empty, Paste code fills them with the copied code and turns into Confirm')
   await later.getByRole('button', { name: 'Confirm' }).click()
   const error = later.locator('.error-box')
   await error.waitFor({ timeout: 10_000 }).catch(() => {})
   check(/new code|newest/i.test(await error.textContent().catch(() => '') ?? ''), `the code from the first email no longer works, and the error says to use the newest (${(await error.textContent().catch(() => ''))?.trim()})`)
 
-  await codeField(later).fill(secondCode)
+  check(await pasteWithKeys(later, secondCode), 'Ctrl+V replaces the old code in the boxes with the newest one')
   await later.getByRole('button', { name: 'Confirm' }).click()
   check(await waitFor(() => signedIn(ctx), 15_000), 'the newest code signs the popup in')
   check(await later.getByText(email).isVisible(), 'the popup shows the signed-in account')
@@ -308,6 +318,7 @@ await withExtension(async ({ ctx }) => {
   await page.getByRole('button', { name: 'Send a new code' }).click()
   const newCode = await codeIn(email, 2).catch(() => '')
   check(!!newCode, `a minute later, Send a new code on the website delivers a second email (${(await emailsTo(email)).length} emails)`)
+  check(await codeField(page).inputValue() === '', 'and empties the boxes, since the old code stops working')
 
   check(await pasteCode(page, newCode), 'on the website, Paste code fills the six boxes with the copied code and turns into Confirm')
   await page.getByRole('button', { name: 'Confirm' }).click()
@@ -330,7 +341,8 @@ await withExtension(async ({ ctx }) => {
   check(await showsCodeField(page), 'signing in on the website with an unconfirmed address asks for the code')
   const code = await codeIn(email, 2).catch(() => '')
   check(!!code, `and sends a new code (${(await emailsTo(email)).length} emails)`)
-  await codeField(page).fill(code)
+  await codeField(page).fill(wrongCode(code))
+  check(await pasteWithKeys(page, code), 'on the website, Ctrl+V into full boxes replaces what was typed with the copied code')
   await page.getByRole('button', { name: 'Confirm' }).click()
   check(await page.waitForURL(/\/dashboard/, { timeout: 30_000 }).then(() => true, () => false), 'that code opens the dashboard')
 })

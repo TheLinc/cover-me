@@ -229,6 +229,26 @@ describe('AccountPanel email sign-up code (#534)', () => {
     expect(button(el, 'Confirm')).toBeDefined()
   })
 
+  it('pasting into boxes that hold a wrong code replaces it with the copied code', async () => {
+    const el = await signUpPendingConfirmation()
+    await act(async () => { type(el, '#signup-code', '111111') })
+    const paste = Object.assign(new (window as unknown as typeof globalThis).Event('paste', { bubbles: true, cancelable: true }), {
+      clipboardData: { getData: () => 'Your Cover Me code is 482913. It expires in 1 hour.' },
+    })
+    await act(async () => { codeInput(el)!.dispatchEvent(paste) })
+    expect(codeInput(el)!.value).toBe('482913')
+    expect(paste.defaultPrevented).toBe(true)
+  })
+
+  it('Send a new code empties the boxes, since the old code stops working', async () => {
+    state.pending = { email: 'new@example.com', sentAt: 0 }
+    const el = await render()
+    await act(async () => { type(el, '#signup-code', '111111') })
+    await act(async () => { resendButton(el)!.click() })
+    expect(codeInput(el)!.value).toBe('')
+    expect(button(el, 'Paste code')).toBeDefined()
+  })
+
   describe('Paste code', () => {
     const clipboard = (readText: () => Promise<string>) => vi.stubGlobal('navigator', { clipboard: { readText }, platform: 'Win32' })
     afterEach(() => { vi.unstubAllGlobals() })
@@ -246,14 +266,14 @@ describe('AccountPanel email sign-up code (#534)', () => {
       const el = await signUpPendingConfirmation()
       await act(async () => { button(el, 'Paste code')!.click() })
       expect(codeInput(el)!.value).toBe('')
-      expect(el.querySelector('.error-box')?.textContent).toBe("There's no 6-digit code on your clipboard. Copy the code from the email, then try again.")
+      expect(el.querySelector('[role=alert]')?.textContent).toBe("There's no 6-digit code on your clipboard. Copy the code from the email, then try again.")
     })
 
     it("says to press Ctrl+V when Chrome won't let it read the clipboard", async () => {
       clipboard(() => Promise.reject(new Error('Read permission denied.')))
       const el = await signUpPendingConfirmation()
       await act(async () => { button(el, 'Paste code')!.click() })
-      expect([...el.querySelectorAll('.notice-box')].map((b) => b.textContent)).toContain('Press Ctrl+V to paste the code.')
+      expect(el.querySelector('[role=status]')?.textContent).toBe('Press Ctrl+V to paste the code.')
       expect(el.querySelector('.error-box')).toBeNull()
     })
   })

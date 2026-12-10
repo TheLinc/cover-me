@@ -441,6 +441,13 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     onKeyDown={(e) => { if (e.key === 'Enter' && code.length === 6 && authStatus !== 'loading') handleCode() }}
+                    onPaste={(e) => {
+                      const pasted = codeIn(e.clipboardData.getData('text'))
+                      if (!pasted) return
+                      e.preventDefault()
+                      setCode(pasted)
+                      setAuthNotice('')
+                    }}
                   />
                   {[0, 1, 2, 3, 4, 5].map((i) => (
                     <span key={i} className={i === Math.min(code.length, 5) ? 'code-box code-box-next' : 'code-box'} aria-hidden="true">{code[i]}</span>
@@ -448,8 +455,8 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
                 </div>
               </div>
 
-              {authError && <div className="error-box">{authError}</div>}
-              {authNotice && <div className="notice-box">{authNotice}</div>}
+              {authError && <div className="error-box" role="alert">{authError}</div>}
+              {authNotice && <div className="notice-box" role="status">{authNotice}</div>}
 
               {code.length === 6 ? (
                 <button className="btn btn-primary" onClick={handleCode} disabled={authStatus === 'loading'}>
