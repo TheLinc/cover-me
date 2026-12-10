@@ -216,7 +216,7 @@ export function GuideArticle({
           </section>}
         </div>
 
-        <p className="mt-12 border-t border-line pt-6 text-[15px] leading-[1.6] text-ink-2">
+        <p className="mt-10 text-[15px] leading-[1.6] text-ink-2">
           Written by{' '}
           <Link href="/about" className="font-semibold text-ink underline decoration-line underline-offset-[3px] hover:decoration-current">
             Lincoln Laylor
