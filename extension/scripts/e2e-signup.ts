@@ -49,6 +49,11 @@ async function codeIn(email: string, count = 1): Promise<string> {
   throw new Error(`no email with a code for ${email} (wanted ${count})`)
 }
 
+async function subjectOf(email: string): Promise<string> {
+  const [id] = await emailsTo(email)
+  return (await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json() as { Subject: string }).Subject
+}
+
 const wrongCode = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, '0')
 
 async function welcomeTab(ctx: BrowserContext): Promise<Page> {
@@ -184,6 +189,8 @@ await withExtension(async ({ ctx, profile, requests }) => {
   check(!JSON.stringify(stored).includes(password), 'nothing in session storage holds the password')
 
   const code = await codeIn(email)
+  const subject = await subjectOf(email)
+  check(subject === `${code} is your Cover Me code`, `the email's subject shows the code, so the inbox and notifications show it too (${subject})`)
   await codeField(welcome).fill(wrongCode(code))
   await welcome.getByRole('button', { name: 'Confirm' }).click()
   const error = welcome.locator('.error-box')
