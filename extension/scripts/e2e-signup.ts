@@ -36,34 +36,33 @@ async function emailsTo(email: string): Promise<string[]> {
   return (search.messages ?? []).map((m) => m.ID)
 }
 
-async function codeIn(email: string, count = 1): Promise<string> {
+async function newestMessage(email: string): Promise<{ HTML: string; Text: string; Subject: string }> {
+  const [id] = await emailsTo(email)
+  return await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json()
+}
+
+async function newestMatch(email: string, count: number, pattern: RegExp): Promise<string> {
   for (let i = 0; i < 30; i++) {
-    const ids = await emailsTo(email)
-    if (ids.length >= count) {
-      const msg = await (await fetch(`${MAILPIT}/api/v1/message/${ids[0]}`)).json() as { HTML: string }
-      const code = msg.HTML.match(/>\s*(\d{6})\s*</)?.[1]
-      if (code) return code
+    if ((await emailsTo(email)).length >= count) {
+      const found = (await newestMessage(email)).HTML.match(pattern)?.[1]
+      if (found) return found
     }
     await new Promise((r) => setTimeout(r, 1000))
   }
-  throw new Error(`no email with a code for ${email} (wanted ${count})`)
+  throw new Error(`no email matching ${pattern} for ${email} (wanted ${count})`)
 }
 
+const codeIn = (email: string, count = 1) => newestMatch(email, count, />\s*(\d{6})\s*</)
+
 async function confirmLinksIn(email: string): Promise<number> {
-  const [id] = await emailsTo(email)
-  const msg = await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json() as { HTML: string; Text: string }
-  return (`${msg.HTML}\n${msg.Text}`.match(/\/auth\/v1\/verify/g) ?? []).length
+  const { HTML, Text } = await newestMessage(email)
+  return (`${HTML}\n${Text}`.match(/\/auth\/v1\/verify/g) ?? []).length
 }
 
 const redirectsIn = (requests: { url: string }[], path: string) =>
   requests.filter((r) => r.url.includes(path)).map((r) => new URL(r.url).searchParams.get('redirect_to'))
 
 const noRedirect = (sent: (string | null)[]) => sent.length > 0 && sent.every((r) => r === null)
-
-async function subjectOf(email: string): Promise<string> {
-  const [id] = await emailsTo(email)
-  return (await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json() as { Subject: string }).Subject
-}
 
 const wrongCode = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, '0')
 
@@ -195,7 +194,7 @@ await withExtension(async ({ ctx, profile, requests }) => {
   check(!JSON.stringify(stored).includes(password), 'nothing in session storage holds the password')
 
   const code = await codeIn(email)
-  const subject = await subjectOf(email)
+  const { Subject: subject } = await newestMessage(email)
   check(subject === `${code} is your Cover Me code`, `the email's subject shows the code, so the inbox and notifications show it too (${subject})`)
   const links = await confirmLinksIn(email)
   check(links === 0, `the email has the code and no confirmation link a scanner could use up (${links} found) (#550)`)
@@ -392,15 +391,7 @@ await withExtension(async ({ ctx }) => {
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByRole('button', { name: 'Send reset link' }).click()
   check(await page.getByText('Check your inbox.').waitFor({ timeout: 10_000 }).then(() => true, () => false), 'Forgot password sends a reset link')
-  let link = ''
-  for (let i = 0; i < 30 && !link; i++) {
-    const ids = await emailsTo(email)
-    if (ids.length >= 2) {
-      const msg = await (await fetch(`${MAILPIT}/api/v1/message/${ids[0]}`)).json() as { HTML: string }
-      link = msg.HTML.match(/href="([^"]*\/auth\/v1\/verify[^"]*)"/)?.[1].replaceAll('&amp;', '&') ?? ''
-    }
-    if (!link) await new Promise((r) => setTimeout(r, 1000))
-  }
+  const link = (await newestMatch(email, 2, /href="([^"]*\/auth\/v1\/verify[^"]*)"/).catch(() => '')).replaceAll('&amp;', '&')
   check(!!link, 'the reset email still carries its link')
   await page.goto(link)
   check(await page.getByText('Set a new password.').waitFor({ timeout: 20_000 }).then(() => true, () => false), 'the reset link opens "Set a new password."')

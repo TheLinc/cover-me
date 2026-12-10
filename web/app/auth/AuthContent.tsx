@@ -33,12 +33,6 @@ const GOOGLE_SIGNIN = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "1";
 
 const SIGNUP_UPDATES_KEY = "cover-me:signup-updates";
 
-// window.location.origin differs between www and non-www, and an origin missing
-// from Supabase's Redirect URL allowlist silently lands on the homepage. https://github.com/TheLinc/cover-me/commit/3af70b9
-function authRedirectUrl() {
-  return `${process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin}/auth`;
-}
-
 export default function AuthContent() {
   return (
     <Suspense>
@@ -267,7 +261,9 @@ function AuthForm() {
     setError("");
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: authRedirectUrl(),
+        // window.location.origin differs between www and non-www, and an origin missing
+        // from Supabase's Redirect URL allowlist silently lands on the homepage. https://github.com/TheLinc/cover-me/commit/3af70b9
+        redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin}/auth`,
       });
       if (error) throw error;
       setStatus("success");
