@@ -8,7 +8,6 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { cn, storeUrl } from '@/lib/utils'
 import { hasSessionCookie } from '@/lib/session-cookie'
-import { createClient } from '@/lib/supabase'
 import type { NavLink } from './app-links'
 import { BAR, SiteLogo } from './LogoHeader'
 import { PhoneReturnBanner, PhoneSignUp } from './SendToComputer'
@@ -31,7 +30,9 @@ export function SiteNav({ actions, links }: { actions?: ReactNode; links?: NavLi
   useEffect(() => {
     if (!showsAccount || !hasSessionCookie(document.cookie)) return
     // The cookie can outlive a session the server dropped, so ask the server (#112).
-    createClient().auth.getUser().then(({ data: { user } }) => setSignedIn(!!user))
+    import('@/lib/supabase')
+      .then(({ createClient }) => createClient().auth.getUser())
+      .then(({ data: { user } }) => setSignedIn(!!user))
   }, [showsAccount])
   const account = signedIn ? { href: '/dashboard', label: 'Dashboard' } : { href: '/auth', label: 'Sign in' }
   useEffect(() => {
