@@ -1380,7 +1380,7 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 
 .signup-resend { margin-top: 8px; }
 
-.code-boxes { position: relative; display: flex; gap: 6px; }
+.code-boxes { position: relative; display: flex; gap: 8px; }
 
 .code-boxes-input {
   position: absolute;
@@ -1393,7 +1393,8 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 }
 
 .code-box {
-  flex: 1;
+  flex: 0 1 48px;
+  min-width: 0;
   height: 56px;
   display: flex;
   align-items: center;
