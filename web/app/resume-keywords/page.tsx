@@ -4,13 +4,14 @@ import { Card, CardContent } from '@/components/ui/card'
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { SiteNav } from '@/components/site/SiteNav'
 import { FETCHED, ROLES } from '@/lib/roles'
+import { MIN_COMPANIES, PER_COMPANY, TOP } from '@/lib/role-keywords'
 import { BASE, OG_IMAGE } from '@/lib/structured-data'
 import { longDate } from '@/lib/utils'
 
 const PAGE_URL = `${BASE}/resume-keywords`
 const TITLE = 'Resume Keywords by Job, From Real Postings'
 const DESCRIPTION =
-  'The skills, tools and degrees job postings ask for most, counted from real postings for sales, marketing and engineering jobs, with the share of postings for each.'
+  'The skills, tools and degrees job postings ask for most, counted from real sales, marketing and engineering postings, with the share of postings for each.'
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -66,6 +67,25 @@ export default function ResumeKeywordsPage() {
             </Link>
           ))}
         </div>
+
+        <section className="mt-16 max-w-[680px] space-y-4 text-[15px] leading-[1.85] text-muted-foreground">
+          <h2 className="text-[26px] text-ink">How the counts work</h2>
+          <p>
+            These pages read {ROLES.reduce((n, r) => n + r.counts.postings, 0).toLocaleString('en-US')} job postings for {ROLES.length} kinds of jobs on {longDate(FETCHED)}, from
+            companies&apos; public job boards on Greenhouse and Lever. A keyword counts when a posting asks for it as a requirement or a nice-to-have, read
+            with the same rules as the free ATS checker. Its share is the number of postings that ask for it out of all the postings read for that job.
+          </p>
+          <p>
+            At most {PER_COMPANY} postings come from any one company, so one large employer can&apos;t fill a list. A keyword fewer than {MIN_COMPANIES}{' '}
+            companies ask for is left out, and each list stops at the top {TOP}.
+          </p>
+          <h2 className="pt-4 text-[26px] text-ink">How to use them on your resume</h2>
+          <p>
+            Pick the keywords that match work you have done. Name two or three in your summary, list the tools you have used by name in your skills
+            section, and put each keyword next to a result in an experience bullet, so a recruiter sees what you did with it. Leave out any keyword your
+            experience can&apos;t back up, because an interviewer can ask about it.
+          </p>
+        </section>
       </main>
 
       <SiteFooter />

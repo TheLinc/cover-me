@@ -8,7 +8,7 @@ const guide = getGuide('free-jobscan-alternatives')
 
 export const metadata: Metadata = {
   title: { absolute: 'Free Jobscan Alternatives: 6 Resume Checkers Compared (2026)' },
-  description: 'Jobscan gives 5 free scans a month. Six free alternatives that check your resume against a job posting, and which ones also rewrite it or write the cover letter.',
+  description: 'Jobscan gives 5 free scans a month. Six free alternatives that check your resume against a job posting, and which also rewrite it or write the cover letter.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'Free Jobscan alternatives | Cover Me',

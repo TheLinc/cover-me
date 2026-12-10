@@ -111,7 +111,7 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
             employers.
           </p>
           <p className="text-[14px] text-muted-foreground leading-[1.8] mb-8 max-w-[680px]">
-            Counted by <a href={AUTHOR.url} className={LINK}>{AUTHOR.name}</a> with an{' '}
+            Counted by <Link href="/about" className={LINK}>{AUTHOR.name}</Link> with an{' '}
             <a href={SCRIPT} className={LINK}>open-source script</a>. You can reuse these counts with credit to Cover Me under{' '}
             <a href={LICENSE} className={LINK}>CC BY 4.0</a>. <a href={`/resume-keywords/${role.slug}/keywords.csv`} className={LINK}>Download the table as CSV</a>.
           </p>
