@@ -12,6 +12,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}/guides`,
     timeout: 180_000,
     reuseExistingServer: false,
-    env: { MARKDOWN_GUIDES_DIR: 'e2e/fixtures/guides' },
+    env: { MARKDOWN_GUIDES_DIR: 'e2e/fixtures/guides', NEXT_PUBLIC_TURNSTILE_SITE_KEY: '' },
   },
 })
