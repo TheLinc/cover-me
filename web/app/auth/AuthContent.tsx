@@ -67,7 +67,7 @@ const SEEN = 0.45;
 const CLEAR = 1.4;
 const WAIT = 60;
 const TRIES = 5;
-const SETTLE = 120;
+const SETTLE = 40;
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
@@ -152,8 +152,9 @@ function FallingDocs() {
       const facing = Math.cos(q.p.th) * Math.sin(rad(-TILT)) + Math.sin(q.p.th) * Math.sin(q.yaw) * Math.cos(rad(TILT));
       // Air pushes on the middle of the page, so its edges lag behind into a curve (#552).
       // Chrome drops parts of a bent sheet that hangs off the screen, so a sheet stays
-      // flat until it is fully on screen (#552).
-      const onScreen = Math.min(1, Math.max(0, Math.min(q.y, q.base + x - 0.85 * q.w) / SETTLE));
+      // flat until it is fully on screen. Its visible top is always 30px or more below
+      // its anchor (#552).
+      const onScreen = Math.min(1, Math.max(0, Math.min(q.y + 30, q.base + x - 0.85 * q.w) / SETTLE));
       const edge = rad(Math.max(-50, Math.min(50, CUP - BEND * q.p.v * Math.abs(q.p.v))) * Math.min(1, Math.max(0, 2 * facing)) * onScreen);
       const curve = edge / 180;
       q.doc.style.translate = `${x}px ${q.y}px`;
@@ -531,7 +532,7 @@ function AuthForm() {
         <div className="relative z-[1] h-full min-h-screen flex flex-col pt-[38px] px-[52px] pb-11">
           <a
             href="/"
-            className="flex items-center gap-[9px]"
+            className="flex items-center gap-[9px] self-start rounded-full bg-surface shadow-[0_0_20px_14px_var(--surface)]"
             style={{ animation: "fadeUp 0.5s ease 0.05s both" }}
           >
             <Image src="/logo.png" width={26} height={26} alt="Cover Me" />
