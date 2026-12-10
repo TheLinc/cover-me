@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowRightIcon, ClipboardTextIcon } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { createClient } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,6 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
   onStartOver: () => void;
 }) {
   const [code, setCode] = useState("");
-  const codeField = useRef<HTMLInputElement>(null);
   const [error, setError] = useState(initialError);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<"verify" | "resend" | null>(null);
@@ -56,20 +55,6 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
       setError(codeErrorMessage(error));
       setBusy(null);
     } else onDone();
-  }
-
-  async function paste() {
-    setError("");
-    setNotice("");
-    const text = (await navigator.clipboard?.readText().catch(() => null)) ?? null;
-    if (text === null) {
-      setNotice(`Press ${/Mac/.test(navigator.platform) ? "⌘V" : "Ctrl+V"} to paste the code.`);
-      codeField.current?.focus();
-      return;
-    }
-    const pasted = codeFromClipboard(text);
-    if (pasted) setCode(pasted);
-    else setError("There's no 6-digit code on your clipboard. Copy the code from the email, then try again.");
   }
 
   async function resend() {
@@ -102,7 +87,6 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
           <Label htmlFor="signup-code">6-digit code</Label>
           <InputOTP
             id="signup-code"
-            ref={codeField}
             maxLength={6}
             pattern={REGEXP_ONLY_DIGITS}
             onPaste={(e) => {
@@ -133,15 +117,9 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
         <p role="status" className={notice ? "text-[13px] text-muted-foreground mb-3.5 leading-[1.5]" : undefined}>{notice}</p>
 
         <div className="flex flex-col gap-2.5">
-          {code.length === 6 ? (
-            <Button type="submit" size="lg" className="w-full" disabled={busy !== null}>
-              {busy === "verify" ? <><Spinner />Confirming</> : "Confirm"}
-            </Button>
-          ) : (
-            <Button type="button" size="lg" className="w-full" disabled={busy !== null} onClick={paste}>
-              <ClipboardTextIcon size={16} aria-hidden="true" />Paste code
-            </Button>
-          )}
+          <Button type="submit" size="lg" className="w-full" disabled={code.length !== 6 || busy !== null}>
+            {busy === "verify" ? <><Spinner />Confirming</> : "Confirm"}
+          </Button>
           <Button type="button" size="lg" variant="outline" className="w-full" disabled={busy !== null || wait > 0} onClick={resend}>
             {wait > 0 ? `Send a new code (${wait} s)` : "Send a new code"}
           </Button>

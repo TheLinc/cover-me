@@ -8,7 +8,7 @@ import { clearPendingSignUp, clearSession, getCachedTier, getPendingSignUp, getM
 import type { AIProvider, AppMode, AuthSession } from '../../types'
 import DashboardLink from './DashboardLink'
 import GoogleIcon from './GoogleIcon'
-import { ArrowUpRightIcon, ClaudeIcon, OpenAIIcon, PasteIcon } from './icons'
+import { ArrowUpRightIcon, ClaudeIcon, OpenAIIcon } from './icons'
 import UpgradePrompt from './UpgradePrompt'
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -19,7 +19,6 @@ const MASKED = '••••••••••••••••'
 // Supabase's default wait between sign-up emails to one address (#534).
 const RESEND_WAIT_MS = 60_000
 
-const pasteKeys = () => /Mac/.test(navigator.platform) ? '⌘V' : 'Ctrl+V'
 
 function codeIn(text: string): string | null {
   return text.match(/(?<!\d)\d(?:[\s-]?\d){5}(?!\d)/)?.[0].replace(/\D/g, '') ?? null
@@ -55,7 +54,6 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   const [authNotice, setAuthNotice] = useState('')
   const [waiting, setWaiting] = useState<PendingSignUp | null>(null)
   const [code, setCode] = useState('')
-  const codeField = useRef<HTMLInputElement>(null)
   const [resending, setResending] = useState(false)
   const [now, setNow] = useState(Date.now)
   const [avatarFailed, setAvatarFailed] = useState(false) // offline, or Google's link expired (#16)
@@ -226,20 +224,6 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     } finally {
       setAuthStatus('idle')
     }
-  }
-
-  async function handlePaste() {
-    setAuthError('')
-    setAuthNotice('')
-    const text = (await navigator.clipboard?.readText().catch(() => null)) ?? null
-    if (text === null) {
-      setAuthNotice(`Press ${pasteKeys()} to paste the code.`)
-      codeField.current?.focus()
-      return
-    }
-    const pasted = codeIn(text)
-    if (pasted) setCode(pasted)
-    else setAuthError("There's no 6-digit code on your clipboard. Copy the code from the email, then try again.")
   }
 
   async function handleResend() {
@@ -431,7 +415,6 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
                 <div className="code-boxes">
                   <input
                     id="signup-code"
-                    ref={codeField}
                     type="text"
                     className="code-boxes-input"
                     inputMode="numeric"
@@ -458,13 +441,9 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
               {authError && <div className="error-box" role="alert">{authError}</div>}
               <div className={authNotice ? 'notice-box' : undefined} role="status">{authNotice}</div>
 
-              {code.length === 6 ? (
-                <button className="btn btn-primary" onClick={handleCode} disabled={authStatus === 'loading'}>
-                  {authStatus === 'loading' ? 'Confirming…' : 'Confirm'}
-                </button>
-              ) : (
-                <button className="btn btn-primary" onClick={handlePaste}><PasteIcon />Paste code</button>
-              )}
+              <button className="btn btn-primary" onClick={handleCode} disabled={code.length !== 6 || authStatus === 'loading'}>
+                {authStatus === 'loading' ? 'Confirming…' : 'Confirm'}
+              </button>
               <button className="btn btn-secondary signup-resend" onClick={handleResend} disabled={resending || resendWait > 0}>
                 {resendWait > 0 ? `Send a new code (${resendWait} s)` : 'Send a new code'}
               </button>

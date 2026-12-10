@@ -17,10 +17,10 @@ describe('ConfirmCode (#534)', () => {
     expect(html).toMatch(/<input[^>]*autoComplete="one-time-code"[^>]*id="signup-code"|<input[^>]*id="signup-code"[^>]*autoComplete="one-time-code"/i)
   })
 
-  it('offers Paste code, not Confirm, before six digits are typed', () => {
+  it('holds Confirm until six digits are typed, with no Paste code button', () => {
     const html = renderToStaticMarkup(h(ConfirmCode, props))
-    expect(text(html)).toContain('Paste code')
-    expect(text(html)).not.toMatch(/\bConfirm\b/)
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Confirm<\/button>/)
+    expect(text(html)).not.toContain('Paste code')
   })
 
   it('takes the 6-digit code out of copied text', () => {

@@ -213,21 +213,20 @@ describe('AccountPanel email sign-up code (#534)', () => {
     expect(auth.completeSignIn).not.toHaveBeenCalled()
   })
 
-  it('shows one box per digit, and Paste code until all six are typed', async () => {
+  it('shows one box per digit, and Confirm turns on once all six are typed', async () => {
     const el = await signUpPendingConfirmation()
     const boxes = () => [...el.querySelectorAll('.code-box')].map((b) => b.textContent)
     expect(boxes()).toEqual(['', '', '', '', '', ''])
-    expect(button(el, 'Paste code')).toBeDefined()
-    expect(button(el, 'Confirm')).toBeUndefined()
+    expect(button(el, 'Confirm')!.disabled).toBe(true)
 
     await act(async () => { type(el, '#signup-code', '123') })
     expect(boxes()).toEqual(['1', '2', '3', '', '', ''])
-    expect(button(el, 'Paste code')).toBeDefined()
+    expect(button(el, 'Confirm')!.disabled).toBe(true)
 
     await act(async () => { type(el, '#signup-code', '123456') })
     expect(boxes()).toEqual(['1', '2', '3', '4', '5', '6'])
+    expect(button(el, 'Confirm')!.disabled).toBe(false)
     expect(button(el, 'Paste code')).toBeUndefined()
-    expect(button(el, 'Confirm')).toBeDefined()
   })
 
   it('pasting into boxes that hold a wrong code replaces it with the copied code', async () => {
@@ -247,36 +246,7 @@ describe('AccountPanel email sign-up code (#534)', () => {
     await act(async () => { type(el, '#signup-code', '111111') })
     await act(async () => { resendButton(el)!.click() })
     expect(codeInput(el)!.value).toBe('')
-    expect(button(el, 'Paste code')).toBeDefined()
-  })
-
-  describe('Paste code', () => {
-    const clipboard = (readText: () => Promise<string>) => vi.stubGlobal('navigator', { clipboard: { readText }, platform: 'Win32' })
-    afterEach(() => { vi.unstubAllGlobals() })
-
-    it('fills the boxes with the code copied from the email', async () => {
-      clipboard(() => Promise.resolve('Your code is 482913. It expires in 1 hour.'))
-      const el = await signUpPendingConfirmation()
-      await act(async () => { button(el, 'Paste code')!.click() })
-      expect(codeInput(el)!.value).toBe('482913')
-      expect(button(el, 'Confirm')).toBeDefined()
-    })
-
-    it('says so when the clipboard holds no 6-digit code', async () => {
-      clipboard(() => Promise.resolve('hello'))
-      const el = await signUpPendingConfirmation()
-      await act(async () => { button(el, 'Paste code')!.click() })
-      expect(codeInput(el)!.value).toBe('')
-      expect(el.querySelector('[role=alert]')?.textContent).toBe("There's no 6-digit code on your clipboard. Copy the code from the email, then try again.")
-    })
-
-    it("says to press Ctrl+V when Chrome won't let it read the clipboard", async () => {
-      clipboard(() => Promise.reject(new Error('Read permission denied.')))
-      const el = await signUpPendingConfirmation()
-      await act(async () => { button(el, 'Paste code')!.click() })
-      expect(el.querySelector('[role=status]')?.textContent).toBe('Press Ctrl+V to paste the code.')
-      expect(el.querySelector('.error-box')).toBeNull()
-    })
+    expect(button(el, 'Confirm')!.disabled).toBe(true)
   })
 
   it('Enter pressed twice checks the code once', async () => {

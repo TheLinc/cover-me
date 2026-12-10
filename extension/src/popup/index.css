@@ -485,6 +485,7 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
+  white-space: nowrap;
 }
 
 .notice-box a svg { margin-left: 2px; vertical-align: -1px; }
