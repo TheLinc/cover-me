@@ -10,7 +10,7 @@ import { cn, storeUrl } from '@/lib/utils'
 import { hasSessionCookie } from '@/lib/session-cookie'
 import type { NavLink } from './app-links'
 import { BAR, SiteLogo } from './LogoHeader'
-import { PhoneReturnBanner, SendToComputer } from './SendToComputer'
+import { PhoneReturnBanner, PhoneSignUp } from './SendToComputer'
 
 const MARKETING_LINKS: NavLink[] = [
   { href: '/#how-it-works', label: 'How it works' },
@@ -26,7 +26,14 @@ export function SiteNav({ actions, links }: { actions?: ReactNode; links?: NavLi
   const [menuOpen, setMenuOpen] = useState(false)
   useEffect(() => setMenuOpen(false), [pathname])
   const [signedIn, setSignedIn] = useState(false)
-  useEffect(() => setSignedIn(hasSessionCookie(document.cookie)), [])
+  const showsAccount = !actions
+  useEffect(() => {
+    if (!showsAccount || !hasSessionCookie(document.cookie)) return
+    // The cookie can outlive a session the server dropped, so ask the server (#112).
+    import('@/lib/supabase')
+      .then(({ createClient }) => createClient().auth.getUser())
+      .then(({ data: { user } }) => setSignedIn(!!user))
+  }, [showsAccount])
   const account = signedIn ? { href: '/dashboard', label: 'Dashboard' } : { href: '/auth', label: 'Sign in' }
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -63,10 +70,10 @@ export function SiteNav({ actions, links }: { actions?: ReactNode; links?: NavLi
                     Install free
                   </a>
                 </Button>
-                <SendToComputer placement="nav" className={buttonVariants({ size: 'sm', className: '[@media(pointer:fine)]:hidden' })}>
-                  <span className="max-[359px]:hidden">Send to computer</span>
-                  <span className="min-[360px]:hidden">Send link</span>
-                </SendToComputer>
+                <PhoneSignUp placement="nav" className={buttonVariants({ size: 'sm', className: '[@media(pointer:fine)]:hidden' })}>
+                  <span className="max-[359px]:hidden">Sign up free</span>
+                  <span className="min-[360px]:hidden">Sign up</span>
+                </PhoneSignUp>
               </>
             )}
             {!links && (

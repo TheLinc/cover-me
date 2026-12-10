@@ -1,10 +1,9 @@
 import { CheckIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 
-// The extension keeps its own session (#463) and signs itself in once the
-// address is confirmed, so its sign-ups are sent back to it (#458).
+// The extension keeps its own session (#463), so its sign-ups go back to it to sign in (#458, #534).
 export function EmailConfirmed({ accountEmail, next, from }: { accountEmail: string; next: string | null; from: string | null }) {
-  const extensionStep = from === "extension" ? "Go back to the Cover Me tab." : from === "popup" ? "Open Cover Me from Chrome's toolbar." : null;
+  const extensionStep = from === "extension" ? "Go back to the Cover Me tab and sign in." : from === "popup" ? "Open Cover Me from Chrome's toolbar and sign in." : null;
   return (
     <>
       <div className="w-12 h-12 rounded-full bg-[rgba(79,70,229,0.1)] border border-[rgba(79,70,229,0.25)] flex items-center justify-center mb-6">

@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { DeviceMobileIcon, GoogleChromeLogoIcon, StarIcon } from '@phosphor-icons/react/dist/ssr'
+import { GoogleChromeLogoIcon, StarIcon } from '@phosphor-icons/react/dist/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Eyebrow } from '@/components/site/Eyebrow'
 import { InstallCta } from '@/components/site/InstallCta'
-import { SendToComputer } from '@/components/site/SendToComputer'
+import { PhoneSignUp } from '@/components/site/SendToComputer'
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { SiteNav } from '@/components/site/SiteNav'
 import { Board } from '@/components/landing/BoardsStrip'
@@ -79,7 +79,7 @@ const QUESTIONS = [
   },
   {
     q: 'Does it work on my phone?',
-    a: 'No. Chrome on phones and tablets doesn’t run extensions, so Cover Me works in Chrome on a Windows, Mac, Linux or Chromebook computer. On a phone, Send this to my computer lets you send yourself the link to open later.',
+    a: 'No. Chrome on phones and tablets doesn’t run extensions, so Cover Me works in Chrome on a Windows, Mac, Linux or Chromebook computer. On a phone, Create a free account lets you send yourself the link to open later.',
   },
   {
     q: 'Does Cover Me fill in or submit my application?',
@@ -119,10 +119,9 @@ export default async function ChromeExtensionPage() {
                 Add to Chrome, it&apos;s free
               </a>
             </Button>
-            <SendToComputer placement="chrome-extension-hero" className={buttonVariants({ size: 'lg', className: '[@media(pointer:fine)]:hidden' })}>
-              <DeviceMobileIcon size={18} aria-hidden />
-              Send this to my computer
-            </SendToComputer>
+            <PhoneSignUp placement="chrome-extension-hero" className={buttonVariants({ size: 'lg', className: '[@media(pointer:fine)]:hidden' })}>
+              Create a free account
+            </PhoneSignUp>
             <a href={storeUrl('chrome-extension-rating')} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[13px] text-subtle underline underline-offset-2">
               <StarIcon size={14} weight="fill" className="text-brand-strong" aria-hidden />
               {STORE_RATING.value.toFixed(1)} on the Chrome Web Store

@@ -7,7 +7,7 @@ const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 const guide = getGuide('jobright-review')
 
 export const metadata: Metadata = {
-  title: { absolute: 'Jobright Review (2026): Turbo Pricing, Is It Legit, and vs Simplify' },
+  title: { absolute: 'Jobright Review (2026): Turbo Pricing and Is It Legit' },
   description: "Jobright's job board is free, and Turbo is $49.99 a month or $17.99 a week. Who runs Jobright, what users report, and how it compares with Simplify.",
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {

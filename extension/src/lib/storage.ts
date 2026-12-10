@@ -344,12 +344,7 @@ export async function snoozePageReadNotice(): Promise<void> {
   await chrome.storage.session.set({ pageReadNotNow: true })
 }
 
-// A sign-up waiting on its confirmation link. Session storage is held in memory,
-// gone when Chrome closes and out of content scripts' reach, so the password
-// never reaches disk. The worker's alarm retries it and enforces `until` with
-// every Cover Me page closed; 0.5 minutes is Chrome's shortest alarm (#458).
-export type PendingSignUp = { email: string; password: string; until: number; triedAt?: number }
-export const PENDING_SIGN_UP_ALARM = 'pending-sign-up'
+export type PendingSignUp = { email: string; sentAt: number }
 
 export async function getPendingSignUp(): Promise<PendingSignUp | null> {
   const { pendingSignUp } = await chrome.storage.session.get('pendingSignUp')
@@ -357,21 +352,11 @@ export async function getPendingSignUp(): Promise<PendingSignUp | null> {
 }
 
 export async function savePendingSignUp(pending: PendingSignUp): Promise<void> {
-  await chrome.alarms.create(PENDING_SIGN_UP_ALARM, { periodInMinutes: 0.5 })
   await chrome.storage.session.set({ pendingSignUp: pending })
 }
 
 export async function clearPendingSignUp(): Promise<void> {
   await chrome.storage.session.remove('pendingSignUp')
-  await chrome.alarms.clear(PENDING_SIGN_UP_ALARM)
-}
-
-export function watchPendingSignUp(onChange: (pending: PendingSignUp | null) => void): () => void {
-  const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-    if (area === 'session' && 'pendingSignUp' in changes) onChange((changes.pendingSignUp.newValue as PendingSignUp) ?? null)
-  }
-  chrome.storage.onChanged.addListener(listener)
-  return () => chrome.storage.onChanged.removeListener(listener)
 }
 
 export async function getCachedTier(): Promise<string | null> {

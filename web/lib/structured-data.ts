@@ -6,7 +6,12 @@ export const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.de
 // Must match the Chrome Web Store listing; update when reviews change. (#269)
 export const STORE_RATING = { value: 5, count: 5 }
 
-export const AUTHOR = { '@type': 'Person', name: 'Lincoln Laylor', url: 'https://www.linkedin.com/in/lincolnlaylor/' }
+export const AUTHOR = {
+  '@type': 'Person',
+  name: 'Lincoln Laylor',
+  url: `${BASE}/about`,
+  sameAs: ['https://www.linkedin.com/in/lincolnlaylor/', 'https://github.com/TheLinc'],
+}
 
 export const ORG_ID = `${BASE}/#organization`
 
@@ -150,3 +155,5 @@ export const jsonLdSpeakable = {
   },
   url: BASE,
 }
+
+export const scriptJson = (data: object) => JSON.stringify(data).replace(/</g, '\\u003c')
