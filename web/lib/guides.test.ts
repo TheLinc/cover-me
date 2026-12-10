@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import JSZip from 'jszip'
 import { ATS_RESUME_TEMPLATE } from './ats-resume-template'
 import { GUIDES, newestFirst, readingMinutes, slugify } from './guides'
+import { ALL_GUIDES, MARKDOWN_GUIDES } from './markdown-guides'
 import { buildResumeDocx } from './pdf/resume-docx'
 
 vi.mock('next/font/google', () => ({ Source_Serif_4: () => ({ className: '' }) }))
@@ -118,11 +119,12 @@ describe('internal links', () => {
     .map((file) => ({ file, text: readFileSync(join(root, file), 'utf8') }))
 
   it('every link to a guide points at a guide that exists', () => {
-    const slugs = new Set(GUIDES.map((g) => g.slug))
+    const slugs = new Set(ALL_GUIDES.map((g) => g.slug))
     const libFiles = readdirSync(join(root, 'lib'))
       .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
       .map((f) => ({ file: join('lib', f), text: readFileSync(join(root, 'lib', f), 'utf8') }))
-    const broken = [...files, ...libFiles].flatMap(({ file, text }) =>
+    const markdown = MARKDOWN_GUIDES.map((g) => ({ file: `content/guides/${g.guide.slug}.md`, text: [g.intro, ...g.sections.map((s) => s.html)].join('') }))
+    const broken = [...files, ...libFiles, ...markdown].flatMap(({ file, text }) =>
       [...text.matchAll(/["']\/guides\/([a-z0-9-]+)["'#]/g)].filter((m) => !slugs.has(m[1])).map((m) => `${file}: /guides/${m[1]}`),
     )
     expect(broken).toEqual([])
