@@ -150,3 +150,5 @@ export const jsonLdSpeakable = {
   },
   url: BASE,
 }
+
+export const scriptJson = (data: object) => JSON.stringify(data).replace(/</g, '\\u003c')

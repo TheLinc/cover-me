@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { jsonLdApp, jsonLdOrg, jsonLdWebSite } from './structured-data'
+import { jsonLdApp, jsonLdOrg, jsonLdWebSite, scriptJson } from './structured-data'
 import { GUIDES, guideArticleJsonLd } from './guides'
 
 describe('Organization @id', () => {
@@ -35,5 +35,13 @@ describe('llms.txt', () => {
     const sections = llms.slice(llms.indexOf('\n## ')).split(/\r?\n/)
     const stray = sections.filter((line) => line.trim() && !line.startsWith('## ') && !line.startsWith('- ['))
     expect(stray).toEqual([])
+  })
+})
+
+describe('scriptJson', () => {
+  it('cannot close the script tag it is written into', () => {
+    const out = scriptJson({ headline: 'A </script><script>alert(1)</script> title' })
+    expect(out).not.toContain('</script')
+    expect(JSON.parse(out)).toEqual({ headline: 'A </script><script>alert(1)</script> title' })
   })
 })
