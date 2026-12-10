@@ -63,7 +63,11 @@ const BEND = 400;
 const CUP = 20;
 const FADED = 0.62;
 const SAMPLE = 24;
-const FADE_IN = 120;
+const SEEN = 0.45;
+const CLEAR = 1.4;
+const WAIT = 60;
+const TRIES = 5;
+const SETTLE = 120;
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
@@ -85,7 +89,7 @@ function FallingDocs() {
         shadow: doc.firstElementChild!.firstElementChild as HTMLElement,
         letter: f.letter, spin: f.spin, turn: f.turn, s, p, w: 280 * f.s, px: (280 * f.s) / s.chord, yaw: rad(f.yaw),
         x0: p.x, y0: p.y, top: START + (i * (el.clientHeight * FADED - START)) / FALLING.length, shift: 0, y: 0,
-        track: [] as [number, number][], t0: 0,
+        track: [] as [number, number][], t0: 0, base: 0,
       };
     });
     type Fall = (typeof papers)[number];
@@ -93,42 +97,51 @@ function FallingDocs() {
 
     // A real sheet can drift most of the panel sideways in one fall, so each fall is
     // simulated ahead and placed where its path stays clear of the others' paths.
-    // It must not drift over the form (#552).
+    // It may leave by the screen edge, not past the form (#552).
     const place = (q: Fall) => {
       const W = el.clientWidth, H = el.clientHeight;
-      const path: [number, number][] = [];
+      const fall: [number, number][] = [];
       for (let p = q.p, n = 0; n < 40000; n++, p = step(p, q.s, STEP)) {
         if (n % SAMPLE) continue;
         const dx = (p.x - q.x0) * q.px;
-        const y = q.top + (q.y0 - p.y) * q.px + dx * Math.sin(q.yaw) * Math.sin(rad(TILT));
-        path.push([dx * Math.cos(q.yaw), y]);
-        if (y > H * FADED) break;
+        const y = (q.y0 - p.y) * q.px + dx * Math.sin(q.yaw) * Math.sin(rad(TILT));
+        fall.push([dx * Math.cos(q.yaw), y]);
+        if (q.top - WAIT * TRIES + y > H * FADED) break;
       }
-      const lo = Math.min(...path.map(([x]) => x)), hi = Math.max(...path.map(([x]) => x));
-      const mid = (lo + hi) / 2, fit = (hi - lo) / 2, max = W - q.w / 2 - fit;
-      const min = Math.min(max, fit + 0.9 * q.w);
-      const clearance = (c: number) => {
-        let d = 2 * q.w;
-        for (const o of papers) {
-          if (o === q) continue;
-          path.forEach(([x, y], j) => {
-            const at = o.track[Math.round((tick - o.t0) / SAMPLE) + j];
-            if (at && y > 0) d = Math.min(d, Math.hypot(c - mid + x - at[0], y - at[1]) * (o.letter === q.letter ? 0.6 : 1));
-          });
-        }
-        return d;
-      };
-      // Any clear spot at random, not the clearest: sheets swinging in step keep a
-      // steady gap, so the clearest spot tends to pair them up (#552).
-      const spots: [number, number][] = [];
-      for (let c = min; c <= max; c += 16) spots.push([c, clearance(c)]);
-      const clear = spots.filter(([, d]) => d >= 1.2 * q.w);
-      let centre = clear.length
-        ? clear[Math.floor(Math.random() * clear.length)][0]
-        : spots.reduce((a, b) => (b[1] > a[1] ? b : a), [max, -Infinity])[0];
-      centre -= mid;
-      q.shift = centre - (q.doc.offsetLeft + 140);
-      q.track = path.map(([x, y]) => [centre + x, y]);
+      // With no clear spot, the sheet waits a little longer above the screen (#552).
+      let best = { d: -Infinity, top: q.top, centre: 0, path: fall };
+      for (let k = 0; k <= TRIES && best.d < Infinity; k++) {
+        const top = q.top - k * WAIT;
+        const path = fall.map(([x, y]) => [x, top + y] as [number, number]);
+        path.splice(path.findIndex(([, y]) => y > H * FADED) + 1 || path.length);
+        const lo = Math.min(...path.map(([x]) => x)), hi = Math.max(...path.map(([x]) => x));
+        const mid = (lo + hi) / 2, fit = (hi - lo) / 2, max = W - q.w / 2 - fit;
+        const min = fit <= max ? fit : fit - q.w / 2;
+        const clearance = (c: number) => {
+          let d = 2 * q.w;
+          for (const o of papers) {
+            if (o === q) continue;
+            path.forEach(([x, y], j) => {
+              const at = o.track[Math.round((tick - o.t0) / SAMPLE) + j];
+              if (at && y > 0 && y < H * SEEN) d = Math.min(d, Math.hypot(c - mid + x - at[0], y - at[1]));
+            });
+          }
+          return d;
+        };
+        // Any clear spot at random, not the clearest: sheets swinging in step keep a
+        // steady gap, so the clearest spot tends to pair them up (#552).
+        const spots: [number, number][] = [];
+        for (let c = min; c <= max; c += 16) spots.push([c, clearance(c)]);
+        const clear = spots.filter(([, d]) => d >= CLEAR * q.w);
+        const [c, d] = clear.length
+          ? [clear[Math.floor(Math.random() * clear.length)][0], Infinity]
+          : spots.reduce((a, b) => (b[1] > a[1] ? b : a), [max, -Infinity]);
+        if (d > best.d) best = { d, top, centre: c - mid, path };
+      }
+      q.top = best.top;
+      q.base = q.doc.offsetLeft + 140;
+      q.shift = best.centre - q.base;
+      q.track = best.path.map(([x, y]) => [best.centre + x, y]);
       q.t0 = tick;
     };
 
@@ -138,15 +151,14 @@ function FallingDocs() {
       q.y = q.top + (q.y0 - q.p.y) * q.px + dx * Math.sin(q.yaw) * Math.sin(rad(TILT));
       const facing = Math.cos(q.p.th) * Math.sin(rad(-TILT)) + Math.sin(q.p.th) * Math.sin(q.yaw) * Math.cos(rad(TILT));
       // Air pushes on the middle of the page, so its edges lag behind into a curve (#552).
-      const edge = rad(Math.max(-50, Math.min(50, CUP - BEND * q.p.v * Math.abs(q.p.v))) * Math.min(1, Math.max(0, 2 * facing)));
+      // Chrome drops parts of a bent sheet that hangs off the screen, so a sheet stays
+      // flat until it is fully on screen (#552).
+      const onScreen = Math.min(1, Math.max(0, Math.min(q.y, q.base + x - 0.85 * q.w) / SETTLE));
+      const edge = rad(Math.max(-50, Math.min(50, CUP - BEND * q.p.v * Math.abs(q.p.v))) * Math.min(1, Math.max(0, 2 * facing)) * onScreen);
       const curve = edge / 180;
       q.doc.style.translate = `${x}px ${q.y}px`;
       q.doc.style.rotate = "none";
-      // Chrome drops parts of a 3D sheet that hangs off the screen, so sheets fade in
-      // below the top edge and keep clear of the left edge (#552).
-      const seen = Math.min(1, Math.max(0, q.y / FADE_IN));
-      q.doc.style.opacity = `${seen}`;
-      q.doc.style.visibility = seen ? "visible" : "hidden";
+      q.doc.style.visibility = "visible";
       q.swing.style.transform = `rotateX(${TILT}deg) rotateY(${q.yaw}rad) rotateZ(${-q.p.th}rad) rotateX(90deg)`;
       let lowest = 0;
       q.strips.forEach((strip, k) => {
