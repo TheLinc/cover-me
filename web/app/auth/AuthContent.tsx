@@ -65,8 +65,9 @@ const FADED = 0.62;
 const SAMPLE = 24;
 const SEEN = 0.45;
 const CLEAR = 1.4;
-const WAIT = 60;
-const TRIES = 5;
+const SECOND = TIME / STEP;
+const GAP = 3.5;
+const TRIES = 6;
 const SETTLE = 40;
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -88,32 +89,41 @@ function FallingDocs() {
         doc, swing: doc.firstElementChild as HTMLElement, strips: [...doc.firstElementChild!.children].slice(1) as HTMLElement[],
         shadow: doc.firstElementChild!.firstElementChild as HTMLElement,
         letter: f.letter, spin: f.spin, turn: f.turn, s, p, w: 280 * f.s, px: (280 * f.s) / s.chord, yaw: rad(f.yaw),
-        x0: p.x, y0: p.y, top: START + ((i + Math.random() - 0.5) * (el.clientHeight * FADED - START)) / FALLING.length, shift: 0, y: 0,
-        track: [] as [number, number][], t0: 0, base: 0,
+        x0: p.x, y0: p.y, top: START + ((i + (Math.random() - 0.5) / 2) * (el.clientHeight * FADED - START)) / FALLING.length, shift: 0, y: 0,
+        track: [] as [number, number][], t0: 0, base: 0, h: doc.offsetHeight,
       };
     });
     type Fall = (typeof papers)[number];
     let tick = 0;
+    // When the last queued sheet enters the screen. Sheets queue by entry time, not
+    // height: a heavy sheet queued above a light one would catch it and arrive with it (#552).
+    let entered = 0;
 
     // A real sheet can drift most of the panel sideways in one fall, so each fall is
     // simulated ahead and placed where its path stays clear of the others' paths.
     // It may leave by the screen edge, not past the form (#552).
-    const place = (q: Fall) => {
+    // An uneven gap, so sheets neither arrive in waves nor march down like a conveyor (#552).
+    const gap = () => GAP * SECOND * (0.6 + Math.random() * 0.8);
+    // A sheet that starts on screen keeps its spot only if that spot is clear (#552).
+    const place = (q: Fall, enter?: number): void => {
       const W = el.clientWidth, H = el.clientHeight;
+      const from = enter === undefined ? q.top : -q.h / 2;
+      const at = (k: number) => Math.round(((enter ?? tick) - tick + k * SECOND) / SAMPLE);
       const fall: [number, number][] = [];
-      for (let p = q.p, n = 0; n < 40000; n++, p = step(p, q.s, STEP)) {
+      for (let p = q.p, n = 0; n < 1e6; n++, p = step(p, q.s, STEP)) {
         if (n % SAMPLE) continue;
         const dx = (p.x - q.x0) * q.px;
         const y = (q.y0 - p.y) * q.px + dx * Math.sin(q.yaw) * Math.sin(rad(TILT));
         fall.push([dx * Math.cos(q.yaw), y]);
-        if (q.top - WAIT * TRIES + y > H * FADED) break;
+        if (fall.length > at(TRIES) && from - fall[at(TRIES)][1] + y > H * FADED) break;
       }
       // With no clear spot, the sheet waits a little longer above the screen (#552).
       let best = { d: -Infinity, top: q.top, centre: 0, path: fall };
       for (let k = 0; k <= TRIES && best.d < Infinity; k++) {
-        const top = q.top - k * WAIT;
-        const path = fall.map(([x, y]) => [x, top + y] as [number, number]);
-        path.splice(path.findIndex(([, y]) => y > H * FADED) + 1 || path.length);
+        const top = from - fall[at(k)][1];
+        // Tracks follow the middle of each sheet, since resumes and letters differ in height (#552).
+        const path = fall.map(([x, y]) => [x, top + q.h / 2 + y] as [number, number]);
+        path.splice(path.findIndex(([, y]) => y - q.h / 2 > H * FADED) + 1 || path.length);
         const lo = Math.min(...path.map(([x]) => x)), hi = Math.max(...path.map(([x]) => x));
         const mid = (lo + hi) / 2, fit = (hi - lo) / 2, max = W - q.w / 2 - fit;
         const min = fit <= max ? fit : fit - q.w / 2;
@@ -123,7 +133,7 @@ function FallingDocs() {
             if (o === q) continue;
             path.forEach(([x, y], j) => {
               const at = o.track[Math.round((tick - o.t0) / SAMPLE) + j];
-              if (at && y > 0 && y < H * SEEN) d = Math.min(d, Math.hypot(c - mid + x - at[0], y - at[1]));
+              if (at && y > -q.w && y < H * SEEN + q.h / 2) d = Math.min(d, Math.hypot(c - mid + x - at[0], y - at[1]));
             });
           }
           return d;
@@ -131,18 +141,20 @@ function FallingDocs() {
         // Any clear spot at random, not the clearest: sheets swinging in step keep a
         // steady gap, so the clearest spot tends to pair them up (#552).
         const spots: [number, number][] = [];
-        for (let c = min; c <= max; c += 16) spots.push([c, clearance(c)]);
+        for (let c = Math.min(min, max); c <= max; c += 16) spots.push([c, clearance(c)]);
         const clear = spots.filter(([, d]) => d >= CLEAR * q.w);
         const [c, d] = clear.length
           ? [clear[Math.floor(Math.random() * clear.length)][0], Infinity]
           : spots.reduce((a, b) => (b[1] > a[1] ? b : a), [max, -Infinity]);
         if (d > best.d) best = { d, top, centre: c - mid, path };
       }
+      if (enter === undefined && best.d < Infinity) return place(q, Math.max(tick, entered + gap()));
       q.top = best.top;
       q.base = q.doc.offsetLeft + 140;
       q.shift = best.centre - q.base;
       q.track = best.path.map(([x, y]) => [best.centre + x, y]);
       q.t0 = tick;
+      entered = Math.max(entered, tick + SAMPLE * best.path.findIndex(([, y]) => y > 0));
     };
 
     const draw = (q: Fall) => {
@@ -175,7 +187,11 @@ function FallingDocs() {
       q.shadow.style.transform = `translateZ(${lowest - 6}px)`;
     };
 
-    for (const q of papers) { place(q); draw(q); }
+    for (const q of [...papers].sort((a, b) => b.top - a.top)) {
+      if (q.top + q.h / 2 > 0) place(q);
+      else place(q, Math.max(tick, entered + gap()));
+      draw(q);
+    }
     let last = performance.now(), spare = 0, raf = 0;
     const frame = (now: number) => {
       spare += (Math.min(now - last, 50) / 1000) * TIME;
@@ -183,13 +199,9 @@ function FallingDocs() {
       for (; spare >= STEP; spare -= STEP, tick++) for (const q of papers) { q.p = step(q.p, q.s, STEP); q.spin += q.turn * STEP; }
       for (const q of papers) {
         if (q.y > el.clientHeight * FADED) {
-          // Queued above the highest sheet at an uneven gap, so sheets neither arrive in
-          // waves nor march down like a conveyor (#552).
-          const highest = Math.min(...papers.map((o) => o.y));
-          q.top = Math.min(START, highest - ((el.clientHeight * FADED - START) / FALLING.length) * (0.4 + Math.random() * 1.2));
           for (let t = Math.random() * 2; t > 0; t -= STEP) q.p = step(q.p, q.s, STEP);
           q.x0 = q.p.x; q.y0 = q.p.y;
-          place(q);
+          place(q, Math.max(tick, entered + gap()));
         }
         draw(q);
       }
