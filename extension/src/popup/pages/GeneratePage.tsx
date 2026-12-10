@@ -928,20 +928,28 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
 
   // A page load can start a read while one is still out; only the newest one shows (#522).
   const reads = useRef(0)
-  async function readTab() {
+  // LinkedIn changes the address before it draws the job picked in its list,
+  // so a read after a page change tries again for a few seconds (#522).
+  async function readTab(retry = false) {
     const read = ++reads.current
-    const now = await tabAccess(tabId)
-    if (read !== reads.current) return
-    setAccess(now)
-    if (now !== 'read') return setPosting(null)
-    const found = await chrome.runtime.sendMessage({ type: 'PREVIEW_TAB', tabId }).catch(() => null) as JobData | null
-    if (read === reads.current) setPosting(found)
+    for (const wait of retry ? [0, 500, 1000, 2000] : [0]) {
+      if (wait) await new Promise((r) => setTimeout(r, wait))
+      if (read !== reads.current) return
+      const now = await tabAccess(tabId)
+      if (read !== reads.current) return
+      setAccess(now)
+      if (now !== 'read') return setPosting(null)
+      const found = await chrome.runtime.sendMessage({ type: 'PREVIEW_TAB', tabId }).catch(() => null) as JobData | null
+      if (read !== reads.current) return
+      if (found) return setPosting(found)
+    }
+    setPosting(null)
   }
 
   useEffect(() => {
     if (!showStart) return
     setPosting(undefined)
-    void readTab()
+    void readTab(pageLoads > 0)
   }, [showStart, pageLoads])
 
   // An icon click on this tab, Allow by the icon, or every site allowed from
@@ -999,6 +1007,11 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
           </span>
         )}
         <UpdateReady />
+        <button type="button" className="news-dismiss panel-close" aria-label="Close Cover Me" title="Close" onClick={() => window.close()}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
       </header>
       <OtherTabRuns runs={otherRuns} />
 

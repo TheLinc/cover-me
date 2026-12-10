@@ -235,6 +235,8 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 .popup-status svg { vertical-align: -1px; margin-right: 4px; }
 .popup-bar .update-ready { flex-shrink: 0; width: auto; margin-left: auto; padding: 4px 10px; font-size: 12px; gap: 5px; }
 .popup-status + .update-ready { margin-left: 0; }
+.popup-bar .panel-close { width: 26px; height: 26px; margin: -4px -6px -4px auto; }
+.popup-status ~ .panel-close, .update-ready ~ .panel-close { margin-left: 0; }
 /* After a minor or major update (components/WhatsNew.tsx). */
 .popup-bar .whats-new { display: inline-flex; align-self: center; align-items: center; gap: 5px; }
 .whats-new-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }

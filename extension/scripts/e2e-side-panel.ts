@@ -67,6 +67,22 @@ try {
   check(await title.innerText().catch(() => '') === JOBS[0].title, 'opening on a job tab shows that posting')
   check(await panel.getByText("Cover Me can't read this page yet").count() === 0, 'a site Cover Me may read shows no access card')
 
+  const northwind = x.ctx.pages().find((p) => p.url() === JOBS[0].url)!
+  await northwind.evaluate((desc) => {
+    document.querySelector('script[type="application/ld+json"]')!.remove()
+    document.querySelector('main')!.innerHTML = ''
+    history.pushState(null, '', '?currentJobId=2')
+    setTimeout(() => {
+      const ld = Object.assign(document.createElement('script'), { type: 'application/ld+json', textContent: JSON.stringify({ '@type': 'JobPosting', title: 'Front Desk Lead', hiringOrganization: { name: 'Northwind Traders' }, description: desc }) })
+      document.head.append(ld)
+      document.querySelector('main')!.innerHTML = '<h1>Front Desk Lead</h1><p>Northwind Traders</p>'
+    }, 1200)
+  }, 'Northwind Traders is hiring a Front Desk Lead to greet visitors, answer phones and keep the front desk running. '.repeat(4))
+  await title.filter({ hasText: 'Front Desk Lead' }).waitFor({ timeout: 10_000 }).catch(() => {})
+  check(await title.innerText().catch(() => '') === 'Front Desk Lead', 'picking another job in the page\'s own list shows it once the page draws it')
+  await northwind.goto(JOBS[0].url)
+  await title.filter({ hasText: JOBS[0].title }).waitFor({ timeout: 10_000 }).catch(() => {})
+
   await switchTo(b)
   await title.filter({ hasText: JOBS[1].title }).waitFor({ timeout: 10_000 }).catch(() => {})
   check(await title.innerText().catch(() => '') === JOBS[1].title, 'switching tabs shows the new tab\'s posting')
