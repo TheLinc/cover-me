@@ -30,7 +30,6 @@
     "e2e:history-download": "tsx scripts/e2e-history-download.ts",
     "e2e:chrome-extension-page": "tsx scripts/e2e-chrome-extension-page.ts",
     "e2e:company-about": "tsx scripts/e2e-company-about.ts",
-    "e2e:ats-hidden-tab": "tsx scripts/e2e-ats-hidden-tab.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
