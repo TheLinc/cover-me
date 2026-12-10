@@ -128,6 +128,7 @@ async function withExtension(run: (x: Awaited<ReturnType<typeof launchExtension>
 }
 
 async function unconfirmedAccount(email: string, password: string) {
+  const signedUpAt = Date.now()
   const res = await fetch(`${SUPABASE}/auth/v1/signup`, {
     method: 'POST',
     headers: { apikey: PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
@@ -135,7 +136,11 @@ async function unconfirmedAccount(email: string, password: string) {
   })
   if (!res.ok) throw new Error(`sign-up for ${email} failed: ${res.status}`)
   await codeIn(email)
+  await pastEmailGap(signedUpAt)
 }
+
+// The local stack refuses a second email to one address within max_frequency (1 s, backend/supabase/config.toml) (#534).
+const pastEmailGap = (sentAt: number) => new Promise((r) => setTimeout(r, Math.max(0, sentAt + 2000 - Date.now())))
 
 console.log('-- Welcome tab: sign up, type the code from the email')
 await withExtension(async ({ ctx, profile, requests }) => {
@@ -190,6 +195,7 @@ await withExtension(async ({ ctx, popupUrl }) => {
   const popup = await openPopup(ctx, popupUrl, 'settings')
   await popup.getByRole('button', { name: 'Create one free →' }).click()
   await signUp(popup, email, newPassword())
+  const signedUpAt = Date.now()
   check(await showsCodeField(popup), 'after Create Free Account, the popup asks for the 6-digit code')
   check(await popup.getByRole('button', { name: /Send a new code/ }).isDisabled(), 'Send a new code waits a minute after the first email')
   await popup.screenshot({ path: join(out, '4-popup-code-field.png') })
@@ -206,6 +212,7 @@ await withExtension(async ({ ctx, popupUrl }) => {
   })
   const later = await openPopup(ctx, popupUrl, 'settings')
   const firstCode = await codeIn(email)
+  await pastEmailGap(signedUpAt)
   await later.getByRole('button', { name: 'Send a new code' }).click()
   const secondCode = await codeIn(email, 2).catch(() => '')
   check(!!secondCode, `a minute later, Send a new code delivers a second email to Mailpit (${(await emailsTo(email)).length} emails)`)
@@ -266,8 +273,8 @@ await withExtension(async ({ ctx }) => {
   const page = await ctx.newPage()
   await page.setViewportSize({ width: 1100, height: 800 })
   await page.goto(`${WEBSITE}/auth?view=signup`)
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(newPassword())
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByLabel('Password', { exact: true }).fill(newPassword())
   await page.getByRole('button', { name: 'Create free account' }).click()
   check(await showsCodeField(page), 'the website asks for the 6-digit code after Create free account')
   await page.screenshot({ path: join(out, '7-website-code-field.png') })
@@ -275,7 +282,7 @@ await withExtension(async ({ ctx }) => {
   const code = await codeIn(email)
   await codeField(page).fill(wrongCode(code))
   await page.getByRole('button', { name: 'Confirm' }).click()
-  const error = page.getByRole('alert')
+  const error = page.getByRole('alert').filter({ hasText: /\S/ })
   check(await error.waitFor({ timeout: 10_000 }).then(() => true, () => false), `a wrong code shows an error on the website (${(await error.textContent().catch(() => ''))?.trim()})`)
   check(await codeField(page).isEditable(), 'and the field can still be typed in')
 
@@ -294,8 +301,8 @@ await withExtension(async ({ ctx }) => {
   const page = await ctx.newPage()
   await page.setViewportSize({ width: 1100, height: 800 })
   await page.goto(`${WEBSITE}/auth`)
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(password)
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   check(await showsCodeField(page), 'signing in on the website with an unconfirmed address asks for the code')
   const code = await codeIn(email, 2).catch(() => '')

@@ -1378,6 +1378,8 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 
 /* ── Auth switch link ─────────────────────────────────────────────────── */
 
+.signup-resend { margin-top: 8px; }
+
 .auth-switch {
   text-align: center;
   font-size: 11px;
