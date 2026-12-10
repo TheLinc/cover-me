@@ -22,9 +22,8 @@ export function codeFromClipboard(text: string): string | null {
 
 const SLOT = "h-14 w-11 sm:w-12 rounded-md border border-input bg-background font-mono text-2xl text-foreground first:rounded-md last:rounded-md";
 
-export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone, onSignIn, onStartOver }: {
+export function ConfirmCode({ email, initialError = "", onDone, onSignIn, onStartOver }: {
   email: string;
-  emailRedirectTo: string;
   initialError?: string;
   onDone: () => void;
   onSignIn: () => void;
@@ -61,7 +60,7 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
     setBusy("resend");
     setError("");
     setNotice("");
-    const { error } = await createClient().auth.resend({ type: "signup", email, options: { emailRedirectTo } });
+    const { error } = await createClient().auth.resend({ type: "signup", email });
     if (error) setError(error.message);
     else {
       const at = Date.now();
@@ -127,7 +126,7 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
       </form>
 
       <p className="text-center text-[13px] text-dim mt-4">
-        Already have an account, or clicked the link in the email?{" "}
+        Already have an account?{" "}
         <button
           type="button"
           className="inline-flex items-center gap-1 align-baseline bg-transparent border-none text-brand-light font-semibold text-[13px] cursor-pointer p-0 hover:text-foreground transition-colors"

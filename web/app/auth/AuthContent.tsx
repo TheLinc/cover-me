@@ -25,9 +25,8 @@ import { Card } from "@/components/ui/card";
 import { ProgressStep } from "@/components/landing/ExtensionPopup";
 import { SendToComputer } from "@/components/site/SendToComputer";
 import { ConfirmCode } from "./ConfirmCode";
-import { EmailConfirmed } from "./EmailConfirmed";
 
-type View = "signin" | "signup" | "forgot" | "reset" | "confirmed";
+type View = "signin" | "signup" | "forgot" | "reset";
 
 // A flag because merging deploys the site, and Google sign-in fails until Supabase has the provider (#16).
 const GOOGLE_SIGNIN = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "1";
@@ -36,9 +35,8 @@ const SIGNUP_UPDATES_KEY = "cover-me:signup-updates";
 
 // window.location.origin differs between www and non-www, and an origin missing
 // from Supabase's Redirect URL allowlist silently lands on the homepage. https://github.com/TheLinc/cover-me/commit/3af70b9
-function authRedirectUrl(next: string | null = null) {
-  const url = `${process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin}/auth`;
-  return next ? `${url}?next=${encodeURIComponent(next)}` : url;
+function authRedirectUrl() {
+  return `${process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin}/auth`;
 }
 
 export default function AuthContent() {
@@ -53,8 +51,7 @@ function AuthForm() {
   const params = useSearchParams();
   const plan = params.get("plan");
   const next = safeNext(params.get("next"));
-  // Read once: the link handling below strips the query (#458).
-  const [from] = useState(() => params.get("from"));
+  const from = params.get("from");
 
   // An email link with the token in the hash starts on its own view, not the form.
   // `next dev` also renders /auth on the server, hence the window check (#43).
@@ -93,8 +90,8 @@ function AuthForm() {
   useEffect(() => {
     setAnnounce(true);
     const searchParams = new URLSearchParams(window.location.search);
-    // Google returns with ?oauth=1&code=…. A code without oauth is an email
-    // confirmation, which createBrowserClient exchanges by itself (#16).
+    // Google returns with ?oauth=1&code=…. A code without oauth is a password
+    // reset link, which createBrowserClient exchanges by itself (#16).
     const isOAuth = searchParams.has("oauth");
     // Read before replaceState below strips the query and the hash (#16).
     const cancelledOAuth = isOAuth && oauthCancelled(window.location.search, window.location.hash);
@@ -103,8 +100,8 @@ function AuthForm() {
     // link can't opt anyone in (#114).
     const oauthUpdates = isOAuth && sessionStorage.getItem(SIGNUP_UPDATES_KEY) === "1";
     sessionStorage.removeItem(SIGNUP_UPDATES_KEY);
-    const isConfirmation = searchParams.has("code") && !isOAuth;
-    if (isConfirmation || isOAuth) {
+    const isEmailLink = searchParams.has("code") && !isOAuth;
+    if (isEmailLink || isOAuth) {
       // Keeps plan and next, since a cancelled Google sign-in leaves the user here to retry (#16).
       const keep = new URLSearchParams();
       for (const key of ["plan", "next"]) {
@@ -115,7 +112,7 @@ function AuthForm() {
       window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : ""));
     }
 
-    // Extension signups use the implicit flow and come back with #access_token=….
+    // An implicit-flow reset link comes back with #access_token=….
     // fromHash already read the view and any error (#43).
     const hash = window.location.hash;
     const tokens = hashTokens(hash);
@@ -141,7 +138,6 @@ function AuthForm() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setAccountEmail(session?.user.email ?? "");
       if (event === "PASSWORD_RECOVERY") setView("reset");
-      if (event === "SIGNED_IN" && isConfirmation) setView("confirmed");
       if (event === "SIGNED_IN" && isOAuth) openDashboard();
     });
 
@@ -160,17 +156,13 @@ function AuthForm() {
 
     // The exchange can finish before the listener attaches, which fires
     // INITIAL_SESSION, not SIGNED_IN. https://github.com/TheLinc/cover-me/commit/7278c73
-    if (isConfirmation) {
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        // A recovery link also comes back with ?code= and has already set "reset" (#40).
-        if (session) setView((v) => (v === "signin" ? "confirmed" : v));
-        setWaiting(null);
-      });
+    if (isEmailLink) {
+      supabase.auth.getSession().then(() => setWaiting(null));
     }
 
     // location.replace so Back skips /auth. getUser, not getSession, because a cookie
     // for a session the server dropped would bounce between here and the dashboard (#112).
-    if (!isOAuth && !isConfirmation && !hash) {
+    if (!isOAuth && !isEmailLink && !hash) {
       supabase.auth.getUser().then(({ data: { user } }) => {
         if (user) window.location.replace(afterOAuth(searchParams.get("plan"), searchParams.get("next")));
         else setWaiting(null);
@@ -181,8 +173,7 @@ function AuthForm() {
   }, []);
 
   // The PKCE client ignores implicit-flow tokens and the dashboard checks
-  // cookies. Without setSession the user lands on "confirmed" signed out,
-  // and a password reset has no session. https://github.com/TheLinc/cover-me/commit/3af70b9
+  // cookies. Without setSession a password reset has no session. https://github.com/TheLinc/cover-me/commit/3af70b9
   function adoptLinkSession(tokens: LinkTokens) {
     setSwitchTo(null);
     setWaiting("email");
@@ -217,7 +208,7 @@ function AuthForm() {
           password,
         });
         if (error?.code === "email_not_confirmed") {
-          const { error: sendError } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: authRedirectUrl(next) } });
+          const { error: sendError } = await supabase.auth.resend({ type: "signup", email });
           askForCode(sendError?.message ?? "");
           return;
         }
@@ -227,9 +218,8 @@ function AuthForm() {
         const { data, error } = await supabase.auth.signUp({
             email,
             password,
-            // The signup trigger (migration 022) saves the box wherever the
-            // confirmation link is opened (#114).
-            options: { emailRedirectTo: authRedirectUrl(next), ...(productUpdates ? { data: { product_updates: true } } : {}) },
+            // The signup trigger (migration 022) saves the box (#114).
+            ...(productUpdates ? { options: { data: { product_updates: true } } } : {}),
           });
         if (error) throw error;
         // An address that already has an account gets a stand-in user and no email,
@@ -493,15 +483,11 @@ function AuthForm() {
           codeFor ? (
             <ConfirmCode
               email={codeFor.email}
-              emailRedirectTo={authRedirectUrl(next)}
               initialError={codeFor.error}
               onDone={() => { window.location.href = afterOAuth(plan, next); }}
               onSignIn={() => leaveCode("signin")}
               onStartOver={() => leaveCode("signup")}
             />
-          ) :
-          view === "confirmed" ? (
-            <EmailConfirmed accountEmail={accountEmail} next={next} from={from} />
           ) :
           status === "success" ? (
             <>
