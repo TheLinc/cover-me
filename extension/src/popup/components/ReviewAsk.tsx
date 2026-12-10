@@ -69,14 +69,10 @@ export default function ReviewAsk({ onClose }: { onClose: () => void }) {
 
 export function ReviewLinksSetting() {
   return (
-    <section className="page-read-setting" aria-labelledby="review-links-title">
-      <h2 id="review-links-title" className="page-read-setting-title">Like Cover Me?</h2>
-      <p className="page-read-setting-hint">A rating on the Chrome Web Store helps other job seekers find it.</p>
-      <div className="review-links">
-        <a className="btn btn-secondary btn-sm review-rate" href={tagged(RATE_URL, 'settings')} target="_blank" rel="noreferrer" onClick={endReviewAsk}><StarIcon />Rate Cover Me</a>
-        <a className="btn btn-secondary btn-sm" href="https://github.com/TheLinc/cover-me" target="_blank" rel="noreferrer" aria-label="Star Cover Me on GitHub" title="Star Cover Me on GitHub">GitHub</a>
-        <a className="btn btn-secondary btn-sm" href={tagged(`${WEB_URL}/support`, 'settings')} target="_blank" rel="noreferrer">Feedback</a>
-      </div>
-    </section>
+    <nav className="settings-foot" aria-label="Cover Me links">
+      <a className="text-button" href={tagged(RATE_URL, 'settings')} target="_blank" rel="noreferrer" onClick={endReviewAsk}><StarIcon />Rate Cover Me</a>
+      <a className="text-button" href="https://github.com/TheLinc/cover-me" target="_blank" rel="noreferrer" title="Star Cover Me on GitHub">GitHub</a>
+      <a className="text-button" href={tagged(`${WEB_URL}/support`, 'settings')} target="_blank" rel="noreferrer">Feedback</a>
+    </nav>
   )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SUPABASE_URL, WEB_URL } from '../../lib/config'
 import { getPageReadChoice, setPageReadChoice, watchPageReadChoice } from '../../lib/storage'
-import { ChevronIcon } from './icons'
+import { ChevronIcon, RowIcon } from './icons'
 
 const OPEN_KEY = 'pageReadSettingOpen'
 
@@ -24,10 +24,12 @@ export default function PageReadSetting() {
     <section className="page-read-setting" aria-labelledby="page-read-setting-title">
       <details className="setting-details" open={startOpen}>
       <summary className="setting-summary" onClick={(e) => { void chrome.storage.local.set({ [OPEN_KEY]: !(e.currentTarget.parentElement as HTMLDetailsElement).open }) }}>
+        <RowIcon name="page" />
         <h2 id="page-read-setting-title" className="page-read-setting-title">Reading job pages</h2>
         <span className="setting-state">{agreed ? 'On' : 'Off'}</span>
         <ChevronIcon />
       </summary>
+      <div className="setting-body">
       <label className="compact-toggle">
         <input type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); void setPageReadChoice(e.target.checked) }} />
         Send the job page's address and a copy of it to Cover Me's server to read it
@@ -37,6 +39,7 @@ export default function PageReadSetting() {
         page, even parts not on screen, like your name if you're signed in to the site. The server deletes the copy once it's read. Off: postings are read on
         your device only, and a site's change waits for the next extension update. <a className="text-link" href={`${WEB_URL}/privacy`} target="_blank" rel="noreferrer">Privacy policy</a>
       </p>
+      </div>
       </details>
     </section>
   )

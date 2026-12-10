@@ -43,6 +43,8 @@ try {
   const panel = await x.ctx.newPage()
   await panel.setViewportSize({ width: 400, height: 760 })
   await panel.goto(x.popupUrl)
+  // Install opens the welcome tab, sometimes after this point; left open, the panel can follow it instead of the job tabs (#522).
+  for (let i = 0; i < 50 && !x.ctx.pages().some((p) => p.url().includes('src/welcome/')); i++) await panel.waitForTimeout(200)
   for (const p of x.ctx.pages()) if (p !== panel) await p.close()
   await seedOwnKey(panel, { provider: 'claude', apiKey: 'sk-ant-e2e', resumeText: 'Jordan Reyes\nOffice Manager, Lakeside Dental, 2021 to now\n- Ran ordering and vendor contracts' })
   for (const job of JOBS) await (await x.ctx.newPage()).goto(job.url)
@@ -142,7 +144,10 @@ try {
   await panel.locator('.nav-item', { hasText: 'Settings' }).click()
   const siteAccess = panel.locator('.setting-summary', { hasText: 'Sites Cover Me can read' })
   await siteAccess.waitFor({ timeout: 10_000 }).catch(() => {})
-  check((await siteAccess.innerText().catch(() => '')).includes('Sites you allow'), 'Settings shows which sites Cover Me can read')
+  check((await siteAccess.innerText().catch(() => '')).includes('Asks first'), 'Settings shows which sites Cover Me can read')
+  await siteAccess.click()
+  await panel.getByRole('button', { name: 'Allow all sites' }).waitFor({ timeout: 5_000 }).catch(() => {})
+  check(await panel.getByRole('button', { name: 'Allow all sites' }).isVisible(), 'the sites row opens to show the choice')
   await panel.locator('.nav-item', { hasText: 'Generate' }).click()
   await title.filter({ hasText: JOBS[0].title }).waitFor({ timeout: 10_000 }).catch(() => {})
   slow = 2500
@@ -168,6 +173,15 @@ try {
   await elsewhere.getByRole('button', { name: `Show ${JOBS[0].company} letter` }).click({ timeout: 10_000 }).catch(() => {})
   await panel.locator('.letter-job-label', { hasText: JOBS[0].company }).waitFor({ timeout: 30_000 }).catch(() => {})
   check(await panel.locator('.letter-job-label', { hasText: JOBS[0].company }).count() === 1, 'Show goes back to that tab and its letter')
+  await panel.waitForTimeout(pause)
+
+  await panel.evaluate(async () => {
+    const { settings } = await chrome.storage.local.get('settings')
+    await chrome.storage.local.set({ settings: { ...settings, apiKey: '' } })
+  })
+  await panel.locator('.nav-item', { hasText: 'Settings' }).click()
+  await panel.locator('.settings-later').waitFor({ timeout: 10_000 }).catch(() => {})
+  check(await panel.locator('.settings-later').isVisible() && await panel.locator('.settings-list').count() === 0 && await panel.locator('#profile-links-title').count() === 0, 'with no key saved, Settings shows only the way in')
   await panel.waitForTimeout(pause)
 } finally {
   await x.ctx.close()
