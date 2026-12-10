@@ -321,8 +321,10 @@ describe('AccountPanel email sign-up code (#534)', () => {
     expect(resendButton(el)!.disabled).toBe(false)
   })
 
-  it('Clicked the link? Sign in goes to the sign-in form with the address filled in', async () => {
+  it('Already have an account? Sign in goes to the sign-in form with the address filled in', async () => {
     const el = await signUpPendingConfirmation()
+    expect(el.textContent).toContain('Already have an account? Sign in →')
+    expect(el.textContent).not.toContain('clicked the link')
     await act(async () => { button(el, 'Sign in →')!.click() })
     expect(storage.clearPendingSignUp).toHaveBeenCalledTimes(1)
     expect((el.querySelector('input[type=email]') as HTMLInputElement).value).toBe('new@example.com')

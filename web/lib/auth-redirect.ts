@@ -1,4 +1,4 @@
-// The oauth flag tells /auth a ?code= return is a Google sign-in, not an email confirmation (#16).
+// The oauth flag tells /auth a ?code= return is a Google sign-in, not a password reset link (#16).
 export function oauthRedirectUrl(site: string, plan: string | null, next: string | null = null): string {
   const back = safeNext(next)
   return `${site}/auth?oauth=1${plan === 'pro' ? '&plan=pro' : ''}${back ? `&next=${encodeURIComponent(back)}` : ''}`

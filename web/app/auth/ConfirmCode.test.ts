@@ -23,6 +23,12 @@ describe('ConfirmCode (#534)', () => {
     expect(text(html)).not.toContain('Paste code')
   })
 
+  it('offers sign-in to someone who already has an account, with no mention of a link (#550)', () => {
+    const shown = text(renderToStaticMarkup(h(ConfirmCode, props)))
+    expect(shown).toContain('Already have an account? Sign in')
+    expect(shown).not.toContain('clicked the link')
+  })
+
   it('takes the 6-digit code out of copied text', () => {
     expect(codeFromClipboard('482913')).toBe('482913')
     expect(codeFromClipboard(' 482913\n')).toBe('482913')

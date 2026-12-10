@@ -1,6 +1,6 @@
 // Email sign-up end to end (#534): sign up, type the code from the email,
 // in a visible Chrome with the built extension against the local stack, then
-// the same on the website's sign-up form.
+// the same on the website's sign-up form, and a website password reset (#550).
 // Usage, from extension/ with the local stack and the website on :3100 running
 // and an extension built with `vite build --mode localdb`:
 //   pnpm e2e:signup [--out <dir>] [--video <dir>]
