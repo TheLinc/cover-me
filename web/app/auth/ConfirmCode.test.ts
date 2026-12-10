@@ -31,6 +31,8 @@ describe('ConfirmCode (#534)', () => {
     expect(codeFromClipboard('hello')).toBeNull()
     expect(codeFromClipboard('12345')).toBeNull()
     expect(codeFromClipboard('1234567')).toBeNull()
+    expect(codeFromClipboard('482-913')).toBe('482913')
+    expect(codeFromClipboard('Order 12, item 3456')).toBeNull()
   })
 
   it('holds Send a new code for a minute after the email went out', () => {

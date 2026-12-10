@@ -85,7 +85,7 @@ async function pasteCode(page: Page, code: string): Promise<boolean> {
 async function pasteWithKeys(page: Page, code: string): Promise<boolean> {
   await copy(page, copied(code))
   await codeField(page).click()
-  await page.keyboard.press('Control+V')
+  await page.keyboard.press('ControlOrMeta+V')
   return showsCode(page, code)
 }
 const showsCodeField = (page: Page) => codeField(page).waitFor({ timeout: 10_000 }).then(() => true, () => false)
@@ -195,7 +195,7 @@ await withExtension(async ({ ctx, profile, requests }) => {
   check(await pasteWithKeys(welcome, code), 'Ctrl+V into the boxes holding the wrong code replaces it with the code copied from the email')
   await welcome.getByRole('button', { name: 'Confirm' }).click()
   const movedOn = await welcome.getByText(`Signed in as ${email}`).waitFor({ timeout: 20_000 }).then(() => true, () => false)
-  check(movedOn, 'typing the code from the email moves the welcome tab to the resume step, signed in')
+  check(movedOn, 'the code from the email moves the welcome tab to the resume step, signed in')
   await welcome.screenshot({ path: join(out, '3-welcome-signed-in.png'), fullPage: true })
 
   check(await pendingIn(ctx) === undefined, 'after sign-in, nothing about the sign-up is left in storage')

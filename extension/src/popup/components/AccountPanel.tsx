@@ -22,8 +22,7 @@ const RESEND_WAIT_MS = 60_000
 const pasteKeys = () => /Mac/.test(navigator.platform) ? '⌘V' : 'Ctrl+V'
 
 function codeIn(text: string): string | null {
-  const digits = text.replace(/\D/g, '')
-  return text.match(/(?<!\d)\d{6}(?!\d)/)?.[0] ?? (digits.length === 6 ? digits : null)
+  return text.match(/(?<!\d)\d(?:[\s-]?\d){5}(?!\d)/)?.[0].replace(/\D/g, '') ?? null
 }
 
 export default function AccountPanel({ initialView = 'signin', onWelcomeTab = false }: { initialView?: AuthView; onWelcomeTab?: boolean }) {
@@ -232,7 +231,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   async function handlePaste() {
     setAuthError('')
     setAuthNotice('')
-    const text = await navigator.clipboard.readText().catch(() => null)
+    const text = (await navigator.clipboard?.readText().catch(() => null)) ?? null
     if (text === null) {
       setAuthNotice(`Press ${pasteKeys()} to paste the code.`)
       codeField.current?.focus()
@@ -446,6 +445,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
                       if (!pasted) return
                       e.preventDefault()
                       setCode(pasted)
+                      setAuthError('')
                       setAuthNotice('')
                     }}
                   />
@@ -456,7 +456,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
               </div>
 
               {authError && <div className="error-box" role="alert">{authError}</div>}
-              {authNotice && <div className="notice-box" role="status">{authNotice}</div>}
+              <div className={authNotice ? 'notice-box' : undefined} role="status">{authNotice}</div>
 
               {code.length === 6 ? (
                 <button className="btn btn-primary" onClick={handleCode} disabled={authStatus === 'loading'}>

@@ -17,8 +17,7 @@ export function codeErrorMessage(error: { code?: string; message: string }): str
 }
 
 export function codeFromClipboard(text: string): string | null {
-  const digits = text.replace(/\D/g, "");
-  return text.match(/(?<!\d)\d{6}(?!\d)/)?.[0] ?? (digits.length === 6 ? digits : null);
+  return text.match(/(?<!\d)\d(?:[\s-]?\d){5}(?!\d)/)?.[0].replace(/\D/g, "") ?? null;
 }
 
 const SLOT = "h-14 w-11 sm:w-12 rounded-md border border-input bg-background font-mono text-2xl text-foreground first:rounded-md last:rounded-md";
@@ -62,7 +61,7 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
   async function paste() {
     setError("");
     setNotice("");
-    const text = await navigator.clipboard.readText().catch(() => null);
+    const text = (await navigator.clipboard?.readText().catch(() => null)) ?? null;
     if (text === null) {
       setNotice(`Press ${/Mac/.test(navigator.platform) ? "⌘V" : "Ctrl+V"} to paste the code.`);
       codeField.current?.focus();
@@ -109,7 +108,9 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
             onPaste={(e) => {
               const pasted = codeFromClipboard(e.clipboardData.getData("text"));
               if (!pasted) return;
+              e.preventDefault();
               setCode(pasted);
+              setError("");
               setNotice("");
             }}
             autoFocus
@@ -129,7 +130,7 @@ export function ConfirmCode({ email, emailRedirectTo, initialError = "", onDone,
         {error && (
           <p role="alert" className="text-[13px] text-destructive bg-destructive/10 border border-destructive/20 rounded-[var(--r)] px-[13px] py-2.5 mb-3.5 leading-[1.5]">{error}</p>
         )}
-        {notice && <p role="status" className="text-[13px] text-muted-foreground mb-3.5 leading-[1.5]">{notice}</p>}
+        <p role="status" className={notice ? "text-[13px] text-muted-foreground mb-3.5 leading-[1.5]" : undefined}>{notice}</p>
 
         <div className="flex flex-col gap-2.5">
           {code.length === 6 ? (
