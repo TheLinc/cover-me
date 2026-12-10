@@ -31,6 +31,16 @@ test('a leftover auth cookie for a dropped session still shows Sign in in the he
   })
 })
 
+test('a visitor with no auth cookie sees Sign in without an auth request', async ({ page }) => {
+  let asked = 0
+  page.on('request', (r) => {
+    if (r.url().includes('/auth/v1/')) asked++
+  })
+  await page.goto('/guides', { waitUntil: 'networkidle' })
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toBeVisible()
+  expect(asked).toBe(0)
+})
+
 test('a live session shows Dashboard in the header', async ({ page, context, baseURL }) => {
   await test.step('A signed-in visitor opens the guides', async () => {
     await visitWithCookie(page, context, baseURL!, { status: 200, json: USER })
