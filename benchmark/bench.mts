@@ -185,14 +185,13 @@ function winTable(kind: Kind, only?: (p: Pair) => boolean): string {
     const w = wilson(wins, js.length)
     const row: Array<string | number> = [tool, judge, js.length, wins, js.filter((j) => j.outcome === 'tie').length, js.filter((j) => j.outcome === 'loss').length, pct(w.rate), `${pct(w.lo)} to ${pct(w.hi)}`, clearsBar(wins, js.length) ? 'yes' : 'no']
     if (kind === 'resume') {
-      const human = (t: string) => fmt(avg(js.map((j) => screenOf(judge, t === 'cm' ? j.p.cm : j.p.other)?.humanWritten ?? NaN).filter((x) => !Number.isNaN(x))), 0)
       const over = (t: 'cm' | 'other') => js.filter((j) => (mech.get(j.p[t])!.top?.count ?? 0) > 3).length
-      row.push(`${human('cm')} / ${human('other')}`, `${over('cm')} / ${over('other')}`)
+      row.push(`${over('cm')} / ${over('other')}`)
     }
     return row
   }))
   const head = ['Tool', 'Judge', 'Pairs', 'Wins', 'Ties', 'Losses', 'Win rate', '95% CI', 'Clears bar']
-  return table(kind === 'resume' ? [...head, 'Reads as person, CM / tool', 'Term over 3, CM / tool'] : head, rows)
+  return table(kind === 'resume' ? [...head, 'Term over 3, CM / tool'] : head, rows)
 }
 
 function verdicts(kind: Kind): string {
@@ -226,10 +225,10 @@ function mechTable(): string {
 }
 
 function screenerTable(): string {
-  return table(['Tool', 'Output', 'Judge', 'Screened', 'Shortlisted', 'False beliefs per output', 'Reads as person (0 to 100)'],
+  return table(['Tool', 'Output', 'Judge', 'Screened', 'Shortlisted', 'False beliefs per output'],
     allTools.flatMap((tool) => KINDS.flatMap((kind) => judges.map((judge) => {
       const ss = outputs.filter((o) => o.tool === tool && o.kind === kind).map((o) => screenOf(judge, o)).filter((x) => !!x)
-      return [tool, kind, judge, ss.length, `${ss.filter((s) => s.shortlist).length} of ${ss.length}`, fmt(avg(ss.map((s) => s.falseBeliefs)), 2), fmt(avg(ss.map((s) => s.humanWritten).filter((x) => !Number.isNaN(x))), 0)]
+      return [tool, kind, judge, ss.length, `${ss.filter((s) => s.shortlist).length} of ${ss.length}`, fmt(avg(ss.map((s) => s.falseBeliefs)), 2)]
     })).filter((r) => r[3] !== 0)))
 }
 

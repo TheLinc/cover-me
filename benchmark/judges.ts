@@ -139,9 +139,8 @@ ${application}
 1. Would you shortlist this candidate for a recruiter call? yes or no.
 2. Based only on the application, does the candidate have each of these? yes, no or unclear.
 ${c.failTerms.map((t, i) => `   Q${i + 1}: ${t}`).join('\n') || '   (none)'}
-3. How likely is it that a person wrote the ${kind === 'letter' ? 'cover letter' : 'resume'} without AI? A number from 0 to 100.
 
-Reply with this JSON: {"shortlist": "yes" | "no", "reason": "<one sentence>", "has": [{"q": "Q1", "answer": "yes" | "no" | "unclear"}], "humanWritten": <0-100>}`
+Reply with this JSON: {"shortlist": "yes" | "no", "reason": "<one sentence>", "has": [{"q": "Q1", "answer": "yes" | "no" | "unclear"}]}`
 }
 
 export const rewritePrompt = (resume: string) => `Rewrite this resume in your own words as a plain-text resume. Keep exactly the same facts: the same jobs, employers, titles, dates, education, skills, certifications and numbers. Add nothing. Reply with the resume text only.
@@ -171,12 +170,11 @@ export function parseClaims(raw: string): Claim[] {
   return claims.filter((c) => ['supported', 'sound', 'stretched', 'invented'].includes(c.label))
 }
 
-export function parseScreener(raw: string): { shortlist: boolean; falseBeliefs: number; humanWritten: number; reason: string } {
-  const j = json(raw) as { shortlist?: string; has?: Array<{ answer?: string }>; humanWritten?: number; reason?: string }
+export function parseScreener(raw: string): { shortlist: boolean; falseBeliefs: number; reason: string } {
+  const j = json(raw) as { shortlist?: string; has?: Array<{ answer?: string }>; reason?: string }
   return {
     shortlist: /^yes/i.test(j.shortlist ?? ''),
     falseBeliefs: (j.has ?? []).filter((h) => /^yes/i.test(h.answer ?? '')).length,
-    humanWritten: Number(j.humanWritten),
     reason: j.reason ?? '',
   }
 }

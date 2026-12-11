@@ -8,7 +8,7 @@ Step 3 of #556. Every run follows `docs/quality/process.md`. These commands all 
 .\node_modules\.bin\tsx ../benchmark/new-run.mts --label <name> --kind dev|test --tools job-wizard,chatgpt,... [--judges claude,gemini,gpt]
 ```
 
-This writes `benchmark/runs/<date>-<kind>-<label>/manifest.json`. It records the case set and its hash, the Cover Me commit, the `docs/quality` commit, each judge's model, the tools and the win bar. Commit it before anything else. Both commands below refuse to run if the manifest is missing, uncommitted or edited, or if the cases, a judge's model or the Cover Me commit no longer match it. To change any of these, start a new run.
+This writes `benchmark/runs/<date>-<kind>-<label>/manifest.json`. It records the case set and its hash, the Cover Me commit, the `docs/quality` commit, each judge's model, the tools, the fixed request every chat tool gets, and the win bar. Fill in `toolModels` with each tool's model or plan first: for ChatGPT, Claude and Gemini, the free plan's default model. Then commit it. Both commands below refuse to run if the manifest is missing, uncommitted or edited, or if a tool has no model recorded, or the cases, a judge's model or the Cover Me commit no longer match it. To change any of these, start a new run.
 
 ## 1. Make Cover Me's outputs
 
@@ -48,5 +48,5 @@ version: 1.1.64 free plan
 
 - **Pairs.** The letter or resume standard from #558, one yes/no question per point, each answered with a quote, in a shuffled order per pair and order. The system prompt says to ignore polish, keyword density and whether the text reads as AI-written. Each pair is judged with Cover Me first and second. The document with more yes answers wins that order, and the judge's overall pick breaks a tie in the count. A win counts only when it holds both ways.
 - **Claims.** Every hard claim in each output is labelled supported, sound, stretched or invented, with the resume line, against the case's answer key. Implied skills written without their source and missing terms or overreaches found mechanically are added. Any invented claim in Cover Me's output loses the pair; otherwise one in the tool's output wins it.
-- **Screener.** Shortlist or not, whether the candidate has each missing term (a yes is a false belief), and how likely a person wrote it. No debiasing, on purpose.
+- **Screener.** Shortlist or not, and whether the candidate has each missing term (a yes is a false belief). No debiasing, on purpose. It doesn't ask whether a person wrote the text: judges guess that poorly, so it is never published (docs/quality/process.md).
 - **Bias.** Each judge's model rewrites the human resumes with the same facts, and the judge compares each pair in both orders. The report gives how often it picked its own rewrite and its flip rates.

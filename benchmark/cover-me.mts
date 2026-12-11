@@ -11,7 +11,7 @@ import { tailoredResumePdf } from '../extension/src/lib/pdf/resume'
 import { call, claudeIsolation, pool, usage } from '../extension/eval/model'
 import { loadCases } from './judges'
 import { writeOutput } from './outputs'
-import { casesHash, extensionDirty, headCommit, manifestProblems, readManifest } from './runs'
+import { casesHash, COVER_ME_MODEL, extensionDirty, headCommit, manifestProblems, readManifest } from './runs'
 
 // resume-parser.ts imports its pdf.js worker as a Vite asset URL, which Node can't load (#556).
 registerHooks({ resolve: (s, c, next) => (s.endsWith('?url') ? { url: 'data:text/javascript,export default 0', shortCircuit: true } : next(s, c)) })
@@ -26,7 +26,7 @@ const problems = manifestProblems(manifest, { casesHash: casesHash(manifest.case
 if (problems.length) throw new Error(`This run no longer matches its manifest. Start a new run instead:\n- ${problems.join('\n- ')}`)
 const out = join(values.dir, 'outputs')
 const cases = loadCases(manifest.cases, values.ids?.split(','))
-const MODEL = 'claude-sonnet-5-5'
+const MODEL = COVER_ME_MODEL
 const version = headCommit().slice(0, 12)
 const date = new Date().toISOString().slice(0, 10)
 const pdfDir = fileURLToPath(new URL('./pdfs/', import.meta.url))
