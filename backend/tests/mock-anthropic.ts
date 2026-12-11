@@ -101,6 +101,8 @@ let streamPause = 0
 let dropNextStream = false
 // A tailor delta a test set for the next streamed call, in place of MOCK_TAILOR_DELTA (#190).
 let nextDelta: unknown = null
+// A parse a test set for the next resume parse, in place of MOCK_PARSED_RESUME (#236).
+let nextParse: unknown = null
 
 type StripeCall = { path: string; params: Record<string, string>; idempotencyKey: string | null }
 const stripeCalls: StripeCall[] = []
@@ -191,6 +193,11 @@ export function startMockAnthropic(port: number): Promise<Server> {
       streamPause = 0
       dropNextStream = false
       nextDelta = null
+      nextParse = null
+      return res.writeHead(204).end()
+    }
+    if (req.method === 'POST' && url === '/__mock/parse') {
+      nextParse = JSON.parse(await readBody(req))
       return res.writeHead(204).end()
     }
     if (req.method === 'POST' && url === '/__mock/tailor-delta') {
@@ -290,7 +297,11 @@ export function startMockAnthropic(port: number): Promise<Server> {
         return res.end(sse)
       }
       res.writeHead(200, { 'content-type': 'application/json' })
-      if (body.model?.includes('haiku')) return res.end(messageJson(JSON.stringify(MOCK_PARSED_RESUME), body.model))
+      if (body.model?.includes('haiku')) {
+        const parse = nextParse ?? MOCK_PARSED_RESUME
+        nextParse = null
+        return res.end(messageJson(JSON.stringify(parse), body.model))
+      }
       return res.end(messageJson(MOCK_LETTER, body.model))
     }
 
