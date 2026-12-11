@@ -32,7 +32,7 @@ The list is the competitors tracked for the Cover Me project in ChatFeatured, pl
 
 The runs use three Google sign-ins, called test account A, B and C here. A is the shared test account. B and C are the developer's extra accounts, used only on tools whose terms allow more than one account per person. Where the terms forbid it, or bar getting past a usage limit, only A is used. Which address is which letter is kept off the repo.
 
-When a run spends a free generation, update that account's entry. Teal's free credits and Resume Worded's free letter are once per account and don't come back. Jobright runs on the developer's own account, keyed `developer`.
+When a run spends a free generation, update that account's entry. Teal's free credits and Resume Worded's free letter are once per account and don't come back. Jobright runs on B and C. The developer's personal Jobright account holds their real job search: never use it for a run, never upload a persona to it, and sign it back in after each run.
 
 ## Keeping it in step with ChatFeatured
 

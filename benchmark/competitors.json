@@ -319,16 +319,17 @@
       "resumes": "2 AI custom resumes a day; 5 saved resume slots"
     },
     "accounts": {
-      "developer": { "letters": "2 a day", "resumes": "2 a day", "note": "The browser is signed in to the developer's own account, not A, B or C." }
+      "B": { "letters": "2 a day", "resumes": "2 a day", "note": "New account made 2026-12-11 with Continue with Google. Onboarding not finished: no job function and no resume. Nothing used. Signed out afterwards." },
+      "C": { "letters": "2 a day", "resumes": "2 a day", "note": "New account made 2026-12-11 with Continue with Google. Onboarding not finished: no job function and no resume. Nothing used. Signed out afterwards." }
     },
     "method": "web app: Jobs, External, Add Job, then Custom Resume; an autofill extension also exists",
     "pdfUpload": { "accepted": "unverified", "where": "not checked" },
     "pdfExport": { "letter": "unverified", "resume": "unverified" },
     "trial": "Not checked; the free tier covers a run at 2 a day.",
-    "multipleAccounts": { "allowed": false, "terms": "https://jobright.ai/legal/service", "termsUpdated": "2026-07-29", "note": "No one-account rule, but bars circumventing features that \"enforce limitations on the use of the Services\". Extra accounts to get past the daily limit would do that." },
-    "signedIn": true,
+    "multipleAccounts": { "allowed": false, "terms": "https://jobright.ai/legal/service", "termsUpdated": "2026-07-29", "note": "No one-account rule, but bars circumventing features that \"enforce limitations on the use of the Services\". The owner chose to ignore competitors' terms for this benchmark (#556), so runs use B and C." },
+    "signedIn": false,
     "checked": "2026-12-11",
-    "notes": "The signed-in account has the developer's own resume as PRIMARY. Whether Custom Resume uses the primary resume is unverified: set the persona as primary, then restore. Where the cover letter button sits is unverified. The terms also bar job seekers from uploading false resumes, and the benchmark personas are made up.",
+    "notes": "Runs use test accounts B and C only. The browser stays signed in to the developer's personal account, which they use for their real job search: sign out of it before a run, sign in with B or C, and sign the personal account back in afterwards. Never upload a persona, set a resume or generate anything on the personal account. Each new account must finish onboarding (job function, location, resume upload) before its first run. Whether Custom Resume uses the primary resume is unverified. Where the cover letter button sits is unverified. The terms also bar job seekers from uploading false resumes, and the benchmark personas are made up.",
     "sources": ["https://jobright.ai/jobs/resume", "https://jobright.ai/jobs/external", "https://jobright.ai/legal/service"]
   },
   {
