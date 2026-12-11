@@ -336,9 +336,9 @@ describe.each([
     const r = (await load())({
       ...LINKED_PARSE,
       website: 'acme.com/billing',
-      links: ['acme.com/billing', 'https://ada.dev', 'https://www.github.com/ada/thesis/'],
+      links: ['acme.com/billing', 'https://ada.dev', 'https://www.github.com/ada/thesis/', 'thesis.ada.dev'],
       experience: [{ ...LINKED_PARSE.experience[0]!, link: 'acme.com/billing' }],
-      education: [{ ...LINKED_PARSE.education[0]!, link: 'github.com/ada/thesis' }],
+      education: [{ ...LINKED_PARSE.education[0]!, link: 'github.com/ada/thesis | thesis.ada.dev' }],
     } as ParsedResume)
     expect(r.links).toEqual(['https://ada.dev'])
     expect(r.website).toBe('https://ada.dev')

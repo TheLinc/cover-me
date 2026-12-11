@@ -45,6 +45,10 @@ describe('groundTailored', () => {
       ['Built APIs in Node.js and Vue.js', 'Built REST APIs in Node'],
       ['Built REST APIs in ASP.NET Core and VB.NET', 'Built REST APIs in C#'],
       ['Pushed live updates with Socket.IO', 'Pushed live updates over websockets'],
+      ['Built APIs in ASP.NET/C# for billing', 'Built C# APIs for billing'],
+      ['Cached sessions with Socket.IO/Redis', 'Cached sessions in Redis'],
+      ['Earned a B.Tech while working', 'Earned an engineering degree while working'],
+      ['Answered support mail at help@acme.com', 'Answered support mail'],
     ])('a tool name that looks like a domain is not a URL: %s', (orig, rewrite) => {
       expect(kept(orig, rewrite)).toBe(rewrite)
     })
@@ -53,6 +57,8 @@ describe('groundTailored', () => {
       ['Shared the deck at bit.ly/q3-deck', 'Shared the quarterly deck'],
       ['Wrote the wiki at notion.so/team-wiki', 'Wrote the team wiki'],
       ['Ran the vendor site acme.com', 'Ran the vendor site'],
+      ['Portfolio at ada.github.io', 'Built a portfolio site'],
+      ['Shipped the API at acme.io/docs', 'Shipped the public API'],
     ])('a short link, or a domain on its own, is a URL: %s', (orig, rewrite) => {
       expect(kept(orig, rewrite)).toBe(orig)
     })

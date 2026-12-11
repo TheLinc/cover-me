@@ -16,7 +16,7 @@ export function buildParsePrompt(resumeText: string): string {
   return `You are a resume parser. Convert the resume text below into structured JSON.
 
 RULES:
-1. Copy all text verbatim — do not rephrase, summarize, or improve any content. A URL written in a section stays with the entry it was written under: one on a job's, degree's or project's own lines (beside its title, employer, school or name, or on a line of its own) goes in that entry's "link", verbatim; one inside a bullet, a certification or a line of an extra section stays in that text
+1. Copy all text verbatim — do not rephrase, summarize, or improve any content. A URL written in a section stays with the entry it was written under: one on a job's, degree's or project's own lines (beside its title, employer, school or name, or on a line of its own) goes in that entry's "link", verbatim, several joined by " | "; one inside a bullet, a certification or a line of an extra section stays in that text
 2. Only include these optional fields when the matching section is actually present in the resume:
    - "projects": only if the resume has a personal projects, side projects, portfolio, or open source section
    - "skills": only if the resume has a skills, technical skills, or core competencies section
@@ -163,7 +163,7 @@ export function shownInSection(parsed: ParsedResume, resumeText: string, url: st
 
 function entryLinks(parsed: ParsedResume): Set<string> {
   const entries = [...parsed.experience, ...(parsed.projects ?? []), ...parsed.education, ...(parsed.otherSections ?? []).flatMap((o) => o?.entries ?? [])]
-  return new Set(entries.map((e) => (typeof e?.link === 'string' ? urlCore(e.link) : '')).filter(Boolean))
+  return new Set(entries.flatMap((e) => (typeof e?.link === 'string' ? e.link.split(' | ').map(urlCore) : [])).filter(Boolean))
 }
 
 // Every contact-line URL, with website first and set, so a build that prints

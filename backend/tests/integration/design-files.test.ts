@@ -130,8 +130,6 @@ describe('design files', () => {
     expect(marks.sort()).toEqual([[false, null], [true, hash('a')]])
   })
 
-  // #190, #236: a client that doesn't send the current X-Resume-Fields (the
-  // store extension until its next release) gets the new fields folded into ones it prints.
   it('every resume the functions send back folds the new fields unless the client asks for them', async () => {
     user = await createUser('hosted_pro')
     await uploadResume(user)
