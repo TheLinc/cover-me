@@ -1,7 +1,6 @@
 // A job's and a degree's link (#236), end to end: the built extension in a visible
 // Chrome, signed in to the local stack, with the functions served against the mock
-// Anthropic server. The mock's parse puts the job's link on the contact line too, as
-// the model can, and its tailor drops a bullet's URL, so that job keeps its own bullets.
+// Anthropic server.
 // Usage, from extension/, with the local stack running and an extension built
 // with `vite build --mode localdb` (stops any running `functions serve`):
 //   pnpm e2e:entry-links [--out <dir>] [--video <dir>]

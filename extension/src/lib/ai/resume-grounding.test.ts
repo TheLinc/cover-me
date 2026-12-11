@@ -38,10 +38,11 @@ describe('groundTailored', () => {
       expect(r.experience[0].bullets).toEqual(mine.experience[0].bullets)
     })
 
-    test('a trimmed entry that lost a URL keeps as many bullets as the trim left, the URL bullet among them', () => {
-      const mine = { experience: [{ title: 'Developer', company: 'Acme', bullets: ['Ran weekly demos', 'Wrote the onboarding guide', 'Built the billing page, live at acme.com/billing'] }] }
-      const r = groundTailored({ ...mine, experience: [{ ...mine.experience[0], bullets: ['Built the billing page for 4k customers', 'Led weekly demos'] }] }, mine, candidateText(mine), 'Hiring.').resume
-      expect(r.experience[0].bullets).toEqual(['Ran weekly demos', 'Built the billing page, live at acme.com/billing'])
+    test("a trim that cuts the URL bullet keeps the model's picks: a cut isn't a lost URL", () => {
+      const mine = { experience: [{ title: 'Developer', company: 'Acme', bullets: ['Ran weekly demos for sales', 'Wrote the onboarding guide', 'Cut checkout time 40% by caching carts', 'Built the billing page, live at acme.com/billing'] }] }
+      const trimmed = ['Cut checkout time 40% with cart caching', 'Authored the developer onboarding guide']
+      const r = groundTailored({ ...mine, experience: [{ ...mine.experience[0], bullets: trimmed }] }, mine, candidateText(mine), 'Hiring.').resume
+      expect(r.experience[0].bullets).toEqual(trimmed)
     })
 
     test('a rewrite that keeps the URL, in any case or without its protocol, stays', () => {
