@@ -16,7 +16,7 @@ Follow the README: tiers, owner decisions, myths, and a "Date checked" line. A r
 
 ## Tuning
 
-1. **One change per PR.** The PR names the rule it serves (`R9`, `L4`, `T12`, `A7`) and says what it expects to improve, before any result is in.
+1. **One change per PR.** The PR names the rule it serves (`R9`, `L4`, `T12`, `A7`) and says what it expects to improve, before any result is in. CI checks this. `scripts/check-quality-refs.mjs` fails a PR that changes a prompt, lint, ATS score, eval check or benchmark judge unless a commit message cites a rule id or the PR updates `docs/quality/`. A change with no effect on output, such as a rename, says so in a commit message line: `Rule: none (<reason>)`.
 2. **Every PR runs the quick eval in CI.** That's the extension eval's quick set of 14 cases on the Claude plan, through `claude -p`, never the API. A failing case is fixed, or explained in the PR, before merge.
 3. **A change meant to win the benchmark also runs on the dev set.** Use the free judges and record, before and after:
    - wins per judge family;

@@ -33,3 +33,18 @@ jobs:
       - run: pnpm check:prompts
       - run: bash ../scripts/eval-side.test.sh
       - run: pnpm eval
+
+  quality-refs:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: node --test scripts/check-quality-refs.test.mjs
+      - run: node scripts/check-quality-refs.mjs origin/${{ github.base_ref }}
