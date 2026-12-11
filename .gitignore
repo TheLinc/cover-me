@@ -91,3 +91,6 @@ chrome-store/
 
 # Benchmark resume PDFs (benchmark/render-pdfs.mts)
 benchmark/pdfs/
+
+# Public resumes the benchmark bias test downloads (benchmark/judging.md)
+benchmark/**/bias-human.json

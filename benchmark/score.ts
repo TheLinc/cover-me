@@ -22,10 +22,11 @@ export function pairOutcome(first: Pick, second: Pick, cmInvented: number, other
   return bothOrders(first, second)
 }
 
-export function pickFromAnswers(answers: Array<{ A: boolean; B: boolean }>): Pick {
+// The criteria decide; the judge's overall pick only breaks a tie in the count (#556).
+export function pickFromAnswers(answers: Array<{ A: boolean; B: boolean }>, overall: Pick = 'tie'): Pick {
   const a = answers.filter((x) => x.A).length
   const b = answers.filter((x) => x.B).length
-  return a > b ? 'A' : b > a ? 'B' : 'tie'
+  return a > b ? 'A' : b > a ? 'B' : overall
 }
 
 export function wilson(k: number, n: number, z = 1.96): { rate: number; lo: number; hi: number } {

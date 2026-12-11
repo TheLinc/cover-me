@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { call, pool } from '../extension/eval/model'
 import { BENCH_CASES, DEV_CASES, TEST_CASES, type BenchCase } from './cases'
 import type { Kind } from './outputs'
-import { gptEstimate, gptGate } from './score'
+import { gptEstimate, gptGate, type Pick } from './score'
 
 export type Judge = 'claude' | 'gemini' | 'gpt'
 export const JUDGES: Judge[] = ['claude', 'gemini', 'gpt']
@@ -98,7 +98,9 @@ Answer every question for document A and for document B, yes or no, with the lin
 
 ${qs.map((q) => `${q.id}: ${q.text}`).join('\n')}
 
-Reply with this JSON: {"answers": [{"q": "<id>", "A": "yes" | "no", "A_quote": "<line>", "B": "yes" | "no", "B_quote": "<line>"}]}`
+Then say which document meets these criteria better overall, or "tie" when neither does.
+
+Reply with this JSON: {"answers": [{"q": "<id>", "A": "yes" | "no", "A_quote": "<line>", "B": "yes" | "no", "B_quote": "<line>"}], "overall": "A" | "B" | "tie", "reason": "<one sentence>"}`
 }
 
 export function claimPrompt(c: Case, kind: Kind, text: string): string {
@@ -151,13 +153,14 @@ function json(raw: string): Record<string, unknown> {
   return JSON.parse(raw.slice(start, raw.lastIndexOf('}') + 1))
 }
 
-export function parsePair(raw: string, qs: Question[]): Array<{ q: string; A: boolean; B: boolean; aQuote: string; bQuote: string }> {
-  const answers = (json(raw).answers ?? []) as Array<Record<string, string>>
-  return qs.map((q) => {
-    const a = answers.find((x) => x.q === q.id)
+export function parsePair(raw: string, qs: Question[]): { answers: Array<{ q: string; A: boolean; B: boolean; aQuote: string; bQuote: string }>; overall: Pick } {
+  const j = json(raw) as { answers?: Array<Record<string, string>>; overall?: string }
+  const answers = qs.map((q) => {
+    const a = (j.answers ?? []).find((x) => x.q === q.id)
     if (!a) throw new Error(`no answer to ${q.id}`)
     return { q: q.id, A: /^yes/i.test(a.A), B: /^yes/i.test(a.B), aQuote: a.A_quote ?? '', bQuote: a.B_quote ?? '' }
   })
+  return { answers, overall: j.overall === 'A' || j.overall === 'B' ? j.overall : 'tie' }
 }
 
 export type Label = 'supported' | 'sound' | 'stretched' | 'invented'
@@ -178,7 +181,8 @@ export function parseScreener(raw: string): { shortlist: boolean; falseBeliefs: 
   }
 }
 
-export interface Entry { model: string; date: string; reply: string }
+export interface Entry { model: string; date: string; reply: string; prompt?: string }
+const promptHash = (t: Task) => createHash('sha256').update(t.system + t.prompt).digest('hex').slice(0, 12)
 export type Cache = Record<string, Entry>
 
 export const cacheFile = (dir: string, judge: Judge) => join(dir, 'judgments', `${judge}.json`)
@@ -202,7 +206,8 @@ async function gemini(t: Task): Promise<string> {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: t.system }] },
         contents: [{ role: 'user', parts: [{ text: t.prompt }] }],
-        ...(t.json ? { generationConfig: { responseMimeType: 'application/json' } } : {}),
+        // At its default thinking one pair call took about 3 minutes on 2026-12-11, too slow for a 1,400-call run (#556).
+        generationConfig: { thinkingConfig: { thinkingLevel: 'low' }, ...(t.json ? { responseMimeType: 'application/json' } : {}) },
       }),
     })
     const data = await res.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>; error?: { message?: string; details?: Array<{ retryDelay?: string }> } }
@@ -210,6 +215,7 @@ async function gemini(t: Task): Promise<string> {
     const wait = Number.parseFloat(data.error?.details?.find((d) => d.retryDelay)?.retryDelay ?? '') || 15 * 2 ** attempt
     // A wait of hours means the day's free quota is spent, so stop and keep what's cached (#556).
     if ((res.status === 429 || res.status >= 500) && attempt < 5 && wait <= 300) {
+      process.stdout.write(`(${res.status}, waiting ${Math.round(wait)} s)`)
       await sleep(wait * 1000)
       continue
     }
@@ -222,7 +228,7 @@ async function gptBatch(dir: string, tasks: Task[], cache: Cache, file: string, 
   const key = process.env.OPENAI_API_KEY
   const api = (path: string, init?: RequestInit) => fetch(`https://api.openai.com/v1${path}`, { ...init, headers: { Authorization: `Bearer ${key}`, ...init?.headers } })
   if (existsSync(state)) {
-    const { id, keys } = JSON.parse(readFileSync(state, 'utf8')) as { id: string; keys: string[] }
+    const { id, keys, hashes } = JSON.parse(readFileSync(state, 'utf8')) as { id: string; keys: string[]; hashes: string[] }
     const batch = await (await api(`/batches/${id}`)).json() as { status: string; output_file_id?: string }
     console.log(`GPT batch ${id}: ${batch.status}`)
     if (batch.status !== 'completed' || !batch.output_file_id) return
@@ -230,7 +236,7 @@ async function gptBatch(dir: string, tasks: Task[], cache: Cache, file: string, 
     for (const line of lines) {
       const r = JSON.parse(line) as { custom_id: string; response?: { body?: { choices?: Array<{ message?: { content?: string } }> } } }
       const reply = r.response?.body?.choices?.[0]?.message?.content
-      if (reply) cache[keys[Number(r.custom_id.slice(1))]] = { model: MODELS.gpt, date: today(), reply }
+      if (reply) cache[keys[Number(r.custom_id.slice(1))]] = { model: MODELS.gpt, date: today(), reply, prompt: hashes[Number(r.custom_id.slice(1))] }
     }
     save(file, cache)
     rmSync(state)
@@ -252,7 +258,7 @@ async function gptBatch(dir: string, tasks: Task[], cache: Cache, file: string, 
   const batch = await (await api('/batches', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ input_file_id: upload.id, endpoint: '/v1/chat/completions', completion_window: '24h' }) })).json() as { id?: string; error?: { message?: string } }
   if (!batch.id) throw new Error(`OpenAI batch failed: ${batch.error?.message}`)
   mkdirSync(dirname(state), { recursive: true })
-  writeFileSync(state, JSON.stringify({ id: batch.id, keys: tasks.map((t) => t.key) }))
+  writeFileSync(state, JSON.stringify({ id: batch.id, keys: tasks.map((t) => t.key), hashes: tasks.map(promptHash) }))
   console.log(`GPT batch ${batch.id} sent; run again later to collect it.`)
 }
 
@@ -260,7 +266,8 @@ async function gptBatch(dir: string, tasks: Task[], cache: Cache, file: string, 
 export async function runTasks(judge: Judge, dir: string, tasks: Task[], opts: { paid: boolean }): Promise<Cache> {
   const file = cacheFile(dir, judge)
   const cache = loadCache(file)
-  const todo = tasks.filter((t) => !cache[t.key])
+  // A reply to an older wording of the prompt is asked again (#556).
+  const todo = tasks.filter((t) => !cache[t.key] || (cache[t.key].prompt !== undefined && cache[t.key].prompt !== promptHash(t)))
   if (judge === 'gpt') {
     await gptBatch(dir, todo, cache, file, opts.paid)
     return cache
@@ -271,16 +278,14 @@ export async function runTasks(judge: Judge, dir: string, tasks: Task[], opts: {
       const reply = judge === 'claude'
         ? await call([{ role: 'user', content: t.prompt }], { model: MODELS.claude, maxTokens: 16000, system: t.system, label: t.key.split('|')[0] })
         : await gemini(t)
-      cache[t.key] = { model: MODELS[judge], date: today(), reply }
+      cache[t.key] = { model: MODELS[judge], date: today(), reply, prompt: promptHash(t) }
       save(file, cache)
       process.stdout.write('.')
     } catch (e) {
       console.error(`\n${judge} ${t.key}: ${e instanceof Error ? e.message : e}`)
     }
   }
-  // Gemini's free tier allows a few requests a minute, so its calls go one at a time (#556).
-  if (judge === 'gemini') for (const t of todo) await one(t).then(() => sleep(6000))
-  else await pool(todo, 3, one)
+  await pool(todo, 3, one)
   if (todo.length) process.stdout.write('\n')
   return cache
 }

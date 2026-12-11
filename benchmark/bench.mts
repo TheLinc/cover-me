@@ -133,7 +133,8 @@ function tryParse<T>(fn: () => T): T | undefined {
 }
 const pickOf = (judge: Judge, c: Case, kind: Kind, key: string): Pick | undefined => {
   const raw = reply(judge, key)
-  return raw === undefined ? undefined : tryParse(() => pickFromAnswers(parsePair(raw, qsFor(c, kind, key))))
+  const parsed = raw === undefined ? undefined : tryParse(() => parsePair(raw, qsFor(c, kind, key)))
+  return parsed && pickFromAnswers(parsed.answers, parsed.overall)
 }
 const claimsOf = (judge: Judge, o: Output) => {
   const raw = reply(judge, outKey('claims', o))

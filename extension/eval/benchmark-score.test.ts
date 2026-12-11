@@ -37,6 +37,11 @@ describe('both orders', () => {
     expect(pickFromAnswers([{ A: false, B: true }])).toBe('B')
     expect(pickFromAnswers([{ A: true, B: false }, { A: false, B: true }])).toBe('tie')
   })
+
+  it('uses the overall pick only to break a tie in the count', () => {
+    expect(pickFromAnswers([{ A: true, B: false }, { A: false, B: true }], 'B')).toBe('B')
+    expect(pickFromAnswers([{ A: true, B: false }], 'B')).toBe('A')
+  })
 })
 
 describe('confidence interval', () => {
