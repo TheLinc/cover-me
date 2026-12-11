@@ -8,9 +8,6 @@
 export const RESUME_FIELDS_HEADER = 'X-Resume-Fields'
 export const RESUME_FIELDS_VERSION = 3
 
-// Compared as a number, so a later version still gets these fields (#190).
-const fieldsVersion = (req: Request) => Number(req.headers.get(RESUME_FIELDS_HEADER)) || 0
-
 type Rec = Record<string, unknown>
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && s.trim().length > 0) : [])
@@ -32,7 +29,8 @@ const strings = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string =>
  * folded form for good (#190).
  */
 export function withOlderFields<T>(resume: T, req: Request): T {
-  const version = fieldsVersion(req)
+  // Compared as a number, so a later version still gets these fields (#190).
+  const version = Number(req.headers.get(RESUME_FIELDS_HEADER))
   if (version >= RESUME_FIELDS_VERSION || !resume || typeof resume !== 'object') return resume
   const r = { ...(resume as Rec) }
   for (const [list, field] of [['experience', 'company'], ['education', 'degree']] as const) {

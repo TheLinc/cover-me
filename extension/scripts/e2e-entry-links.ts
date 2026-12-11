@@ -14,7 +14,7 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { Page } from 'playwright'
 import { MOCK_TAILOR_DELTA, startMockAnthropic } from '../../backend/tests/mock-anthropic'
 import { freePort, serveTestFunctions } from '../../backend/scripts/serve-test-functions.mjs'
-import { launchExtension, seedHostedSession } from './e2e'
+import { generateFromPastedJob, launchExtension, seedHostedSession } from './e2e'
 
 const args = process.argv.slice(2)
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'cover-me-e2e-entry-links')
@@ -140,12 +140,8 @@ try {
   await popup.goto(x.popupUrl)
   await popup.bringToFront()
   await seedHostedSession(popup, session, RESUME)
-  await popup.getByRole('button', { name: /^(Wrong job\? Paste it|Paste a job description instead)$/ }).click()
-  await popup.getByPlaceholder('e.g. Senior Software Engineer').fill(JOB.title)
-  await popup.getByPlaceholder('e.g. Acme Corp (optional)').fill(JOB.company)
-  await popup.getByPlaceholder('Paste the full job description here…').fill(JOB.description)
   await mockPost('tailor-delta', DELTA_DROPPING_A_URL)
-  await popup.getByRole('button', { name: 'Tailor Resume to Job' }).click()
+  await generateFromPastedJob(popup, JOB, 'Tailor Resume to Job')
   await popup.locator('.letter-actions').getByRole('button', { name: 'Download' }).waitFor({ timeout: 60_000 })
   await popup.screenshot({ path: join(out, '1-tailored.png') })
 

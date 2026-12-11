@@ -85,12 +85,12 @@ export async function readTab(popup: Page, job: Page, opts: { pageReadAgreed: bo
   }, { jobUrl: job.url(), agreed: opts.pageReadAgreed })
 }
 
-export async function generateFromPastedJob(popup: Page, job: { title: string; company: string; description: string }) {
+export async function generateFromPastedJob(popup: Page, job: { title: string; company: string; description: string }, button = 'Generate Cover Letter') {
   await popup.getByRole('button', { name: /^(Wrong job\? Paste it|Paste a job description instead)$/ }).click()
   await popup.getByPlaceholder('e.g. Senior Software Engineer').fill(job.title)
   await popup.getByPlaceholder('e.g. Acme Corp (optional)').fill(job.company)
   await popup.getByPlaceholder('Paste the full job description here…').fill(job.description)
-  await popup.getByRole('button', { name: 'Generate Cover Letter' }).click()
+  await popup.getByRole('button', { name: button }).click()
 }
 
 export async function openEditor(page: Page, popupUrl: string, entry: TailoredHistoryEntry) {
