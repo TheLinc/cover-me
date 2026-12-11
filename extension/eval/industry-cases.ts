@@ -6,7 +6,7 @@ import type { EvalCase } from './fixtures'
 
 type Layout = 'classic' | 'inline' | 'skills-first'
 
-interface Spec {
+export interface Spec {
   id: string
   industry: string
   resume: ParsedResume
@@ -27,13 +27,13 @@ interface Spec {
   keepInBullets?: string[]
 }
 
-const role = (title: string, company: string, location: string, dates: string, bullets: string[]): ResumeExperience =>
+export const role = (title: string, company: string, location: string, dates: string, bullets: string[]): ResumeExperience =>
   ({ title, company, location, dates, bullets })
 
-const edu = (degree: string, institution: string, location: string, dates: string, bullets: string[] = []): ResumeEducation =>
+export const edu = (degree: string, institution: string, location: string, dates: string, bullets: string[] = []): ResumeEducation =>
   ({ institution, degree, location, dates, bullets })
 
-const job = (title: string, company: string, description: string): JobData =>
+export const job = (title: string, company: string, description: string): JobData =>
   ({ title, company, description, url: `https://example.com/jobs/${encodeURIComponent(company.toLowerCase())}` })
 
 const at = (...parts: string[]) => parts.filter(Boolean).join(', ')
@@ -74,7 +74,7 @@ function render(s: Spec): string {
   return [r.name, [r.email, r.phone, r.website].filter(Boolean).join(' | '), ...body, ...other].join('\n')
 }
 
-const toCase = (s: Spec): EvalCase => ({
+export const toCase = (s: Spec): EvalCase => ({
   id: s.id,
   industry: s.industry,
   job: s.job,
