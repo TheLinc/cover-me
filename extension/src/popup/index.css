@@ -874,7 +874,12 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
   padding: 12px 14px;
 }
 .resume-row { display: flex; align-items: flex-start; gap: 11px; }
-.resume-reading { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); }
+.resume-reading { display: flex; align-items: center; gap: 6px; }
+/* Upload box, reading card and resume card are one box that resizes between them (#522). */
+.resume-slot { view-transition-name: resume-slot; }
+::view-transition-group(resume-slot) { overflow: clip; border-radius: var(--r); }
+::view-transition-old(resume-slot), ::view-transition-new(resume-slot) { height: 100%; object-fit: none; object-position: top; }
+::view-transition-old(resume-slot) { animation-duration: 0.12s; }
 .resume-actions { display: flex; gap: 6px; margin-top: 12px; }
 .resume-actions .btn { flex: 1; }
 
@@ -921,6 +926,7 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
   border-radius: 20px;
   padding: 3px 8px;
   white-space: nowrap;
+  animation: gain-pop 0.3s var(--ease-out) 0.15s both;
 }
 
 /* ── Settings page ────────────────────────────── */

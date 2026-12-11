@@ -11,6 +11,7 @@ import { getCachedTier, getMode, getResume, getSession, getTailoredHistory, save
 import type { AppMode, DesignCheck, ParsedResume, ResumeData } from '../../types'
 import { DownloadIcon, FileTypeIcon, LockIcon, RegenerateIcon } from '../components/icons'
 import { Reveal, TemplateSetting } from '../components/TemplatePicker'
+import { swapScreen } from '../swapScreen'
 
 type Status = 'idle' | 'parsing' | 'saved' | 'error'
 
@@ -18,6 +19,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   const [resume, setResume] = useState<ResumeData | null>(null)
   const [parsed, setParsed] = useState<ParsedResume | null>(null)
   const [status, setStatus] = useState<Status>('idle')
+  const [reading, setReading] = useState('')
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   // dragenter and dragleave fire for every child the file passes over (#342).
@@ -68,15 +70,20 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   }
 
   async function handleFile(file: File) {
-    setStatus('parsing')
-    setError('')
-    setParsed(null)
+    void swapScreen(() => {
+      setStatus('parsing')
+      setReading(file.name)
+      setError('')
+      setParsed(null)
+    })
     try {
       const text = await parseResume(file)
       const { resume: data, word, hosted } = await saveUpload(file, text)
       if (word) checkDesign(word)
-      setResume(data)
-      setStatus('saved')
+      void swapScreen(() => {
+        setResume(data)
+        setStatus('saved')
+      })
       setTimeout(() => setStatus('idle'), 2500)
 
       // Best-effort cloud sync for hosted users. A Word file's check uploads
@@ -89,8 +96,10 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
         })
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to parse resume')
-      setStatus('error')
+      void swapScreen(() => {
+        setError(err instanceof Error ? err.message : 'Failed to parse resume')
+        setStatus('error')
+      })
     }
   }
 
@@ -166,11 +175,17 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
       )}
 
       {status === 'parsing' ? (
-        <div className="resume-card resume-reading" role="status">
-          <span className="spinner design-spinner" aria-hidden />Reading your resume…
+        <div className="resume-card resume-slot">
+          <div className="resume-row">
+            <FileTypeIcon filename={reading} />
+            <div className="resume-info">
+              <div className="resume-name">{reading}</div>
+              <div className="resume-meta resume-reading" role="status"><span className="spinner design-spinner" aria-hidden />Reading your resume…</div>
+            </div>
+          </div>
         </div>
       ) : !resume && (
-        <div className="upload-area" onClick={() => inputRef.current?.click()}>
+        <div className="upload-area resume-slot" onClick={() => inputRef.current?.click()}>
           <div className="upload-icon">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
@@ -195,7 +210,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
 
       {resume && status !== 'parsing' && (
         <>
-          <div className="resume-card">
+          <div className="resume-card resume-slot">
             <div className="resume-row">
               <FileTypeIcon filename={resume.filename} />
               <div className="resume-info">

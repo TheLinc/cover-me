@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { ensureValidSession, recordUse, saveResumeEditToBackend } from '../../lib/auth'
 import { GOOGLE_SIGNIN } from '../../lib/config'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
@@ -36,6 +35,7 @@ import UpgradePrompt from '../components/UpgradePrompt'
 import { GenerateOffer } from '../components/FirstMonthOffer'
 import type { AuthSession, CoverJob, GenerateResponse, JobData, ResumeData, Settings, ScrapeFailure, ScrapeResponse, TailorJob, TailorResponse, TailoredResume } from '../../types'
 import type { Navigate } from '../App'
+import { swapScreen } from '../swapScreen'
 
 type State = 'idle' | 'loading' | 'done' | 'error'
 type InputMode = 'auto' | 'manual'
@@ -60,14 +60,6 @@ interface ContextExpanderProps {
   setContextExpanded: (fn: (v: boolean) => boolean) => void
   initialContext: string
   setInitialContext: (v: string) => void
-}
-
-function swapScreen(update: () => void): Promise<void> {
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    update()
-    return Promise.resolve()
-  }
-  return document.startViewTransition(() => flushSync(update)).updateCallbackDone
 }
 
 // An item added from the gap notice but not regenerated yet keeps the note
