@@ -25,7 +25,7 @@ async function forward(token: string, method: string, params: Record<string, str
       cache: 'no-store',
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       // The website prints every resume field, so it asks for them (backend _shared/resume-fields.ts) (#190).
-      headers: { Authorization: `Bearer ${token}`, 'X-Resume-Fields': '2', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: { Authorization: `Bearer ${token}`, 'X-Resume-Fields': '3', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     const data = await res.json().catch(() => null)

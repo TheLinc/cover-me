@@ -383,6 +383,7 @@ export default function Editor() {
               <Field label="Company" value={e.company} onChange={(v) => edit((r) => { r.experience[i].company = v })} />
               <Field label="Location" value={e.location} onChange={(v) => edit((r) => { r.experience[i].location = v })} />
             </div>
+            <Field label="Link" value={e.link ?? ''} onChange={(v) => edit((r) => { r.experience[i].link = v })} />
             <Lines label={`Bullets for ${e.title || `job ${i + 1}`}`} noun="bullet" items={e.bullets ?? []}
               onChange={(l) => edit((r) => { r.experience[i].bullets = l })} />
           </div>
@@ -408,6 +409,7 @@ export default function Editor() {
               <Field label="Degree" value={e.degree} onChange={(v) => edit((r) => { r.education[i].degree = v })} />
               <Field label="Location" value={e.location} onChange={(v) => edit((r) => { r.education[i].location = v })} />
             </div>
+            <Field label="Link" value={e.link ?? ''} onChange={(v) => edit((r) => { r.education[i].link = v })} />
             <Lines label={`Bullets for ${e.institution || `school ${i + 1}`}`} noun="bullet" items={e.bullets ?? []}
               onChange={(l) => edit((r) => { r.education[i].bullets = l })} />
           </div>

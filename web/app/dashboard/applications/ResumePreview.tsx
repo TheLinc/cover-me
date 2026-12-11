@@ -17,7 +17,7 @@ export function ResumePreview({ resume }: { resume: TailoredResume }) {
       {!!resume.experience?.length && (
         <Section title="Experience">
           {resume.experience.map((e, i) => (
-            <Entry key={i} left={e.title} right={e.dates} sub={e.company} subRight={e.location} bullets={e.bullets} />
+            <Entry key={i} left={e.title} right={e.dates} sub={e.company} subRight={e.location} link={e.link} bullets={e.bullets} />
           ))}
         </Section>
       )}
@@ -29,7 +29,7 @@ export function ResumePreview({ resume }: { resume: TailoredResume }) {
       {!!resume.education?.length && (
         <Section title="Education">
           {resume.education.map((e, i) => (
-            <Entry key={i} left={e.institution} right={e.dates} sub={e.degree} subRight={e.location} bullets={e.bullets} />
+            <Entry key={i} left={e.institution} right={e.dates} sub={e.degree} subRight={e.location} link={e.link} bullets={e.bullets} />
           ))}
         </Section>
       )}
@@ -69,12 +69,14 @@ function Skills({ skills }: { skills: string }) {
 }
 
 // leftSub: a project's tech line or an entry's role, in italics after the name (#190).
-function Entry({ left, leftSub, right, sub, subRight, bullets }: { left?: string; leftSub?: string; right?: string; sub?: string; subRight?: string; bullets?: string[] }) {
+// link: a job's or a degree's, on its own line under the company or degree (#236).
+function Entry({ left, leftSub, right, sub, subRight, link, bullets }: { left?: string; leftSub?: string; right?: string; sub?: string; subRight?: string; link?: string; bullets?: string[] }) {
   return (
     <div className="mb-2 last:mb-0">
       <div className="flex justify-between gap-3"><b className="min-w-0 break-words">{left}</b><span className="shrink-0">{right}</span></div>
       {leftSub && <div className="break-words"><i>{leftSub}</i></div>}
       {(sub || subRight) && <div className="flex justify-between gap-3"><i>{sub}</i><span className="shrink-0">{subRight}</span></div>}
+      {link && <div className="break-words"><i>{link}</i></div>}
       {!!bullets?.length && <Bullets items={bullets} />}
     </div>
   )

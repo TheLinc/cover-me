@@ -6,7 +6,7 @@ import { MOCK_PARSED_RESUME } from '../mock-anthropic'
 // "Your design" (#131): the resume function's parse on request and a Pro
 // account's Word files, and the applications function serving them back.
 const hash = (c: string) => c.repeat(64)
-const NEW = { 'X-Resume-Fields': '2' }
+const NEW = { 'X-Resume-Fields': '3' }
 const docx = (s: string) => Buffer.from(s).toString('base64')
 const uploadFile = (user: TestUser, h: string, content: string) =>
   callFunction('resume', { token: user.token, query: { file: '1' }, body: { hash: h, docx: docx(content) } })

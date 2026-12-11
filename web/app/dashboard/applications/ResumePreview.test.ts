@@ -38,4 +38,16 @@ describe('ResumePreview', () => {
     expect(t).toContain('Outbox library')
     expect(t).toContain('Speaker, GopherCon 2024')
   })
+
+  it("shows a job's and a degree's link under that entry, not on the contact line (#236)", () => {
+    const t = text(renderToStaticMarkup(createElement(ResumePreview, { resume: {
+      ...resume,
+      links: ['pat.dev'],
+      experience: [{ title: 'Engineer', company: 'Initech', location: 'Austin', dates: '2022', link: 'initech.example/launch', bullets: ['Built billing'] }],
+      education: [{ institution: 'State U', degree: 'BS CS', location: 'Austin', dates: '2020', link: 'stateu.example/thesis', bullets: ['Thesis on search'] }],
+    } })))
+    expect(t).toMatch(/Initech Austin initech\.example\/launch • Built billing/)
+    expect(t).toMatch(/BS CS Austin stateu\.example\/thesis • Thesis on search/)
+    expect(t.slice(0, t.indexOf('Engineer 2022'))).not.toMatch(/initech\.example|stateu\.example/)
+  })
 })

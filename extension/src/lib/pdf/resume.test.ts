@@ -153,9 +153,11 @@ describe('every template lays out a long and a short resume cleanly', () => {
       const header = lines.filter((l) => l.y > y('SUMMARY')).map((l) => l.text).join(' ')
       expect(header, template).toContain('sam.dev')
       expect(header, template).not.toMatch(/acme\.example|statecollege\.example/)
-      // A PDF's y grows up the page: each line sits under the one before.
-      expect([y('Acme'), y('acme.example/case-study'), y('Fixed 40 bugs.')], template).toEqual([y('Acme'), y('acme.example/case-study'), y('Fixed 40 bugs.')].sort((a, b) => b - a))
-      expect([y('BS, Computer Science'), y('statecollege.example/capstone'), y('Capstone on search')], template).toEqual([y('BS, Computer Science'), y('statecollege.example/capstone'), y('Capstone on search')].sort((a, b) => b - a))
+      const topToBottom = (...ys: number[]) => [...ys].sort((a, b) => b - a)
+      const job = [y('Acme'), y('acme.example/case-study'), y('Fixed 40 bugs.')]
+      const degree = [y('BS, Computer Science'), y('statecollege.example/capstone'), y('Capstone on search')]
+      expect(job, template).toEqual(topToBottom(...job))
+      expect(degree, template).toEqual(topToBottom(...degree))
     }
   })
 

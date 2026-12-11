@@ -16,6 +16,33 @@ const ground = (summary: string, bullet = original.experience[0].bullets[0], ski
   groundTailored({ ...original, summary, experience: [{ ...original.experience[0], bullets: [bullet] }], skills }, original, candidateText(original), posting)
 
 describe('groundTailored', () => {
+  describe("a rewritten bullet that loses its original's URL goes back to the original (#236)", () => {
+    const own = {
+      experience: [{ title: 'Developer', company: 'Acme', bullets: ['Built the billing page, live at acme.com/billing', 'Ran weekly demos for the sales team'] }],
+      projects: [{ name: 'tidewatch', bullets: ['Uptime monitor, code at https://github.com/ada/tidewatch'] }],
+    }
+    const tailor = (experience: string[], projects: string[], posting = 'Hiring a developer.') =>
+      groundTailored({ ...own, experience: [{ ...own.experience[0], bullets: experience }], projects: [{ ...own.projects[0], bullets: projects }] }, own, candidateText(own), posting).resume
+
+    test('a job bullet and a project bullet that drop their URL revert, and the other rewrites stay', () => {
+      const r = tailor(['Led weekly product demos for sales', 'Built the billing page used by 4k customers'], ['Built an uptime monitor in Go'])
+      expect(r.experience[0].bullets).toEqual(['Led weekly product demos for sales', 'Built the billing page, live at acme.com/billing'])
+      expect(r.projects![0].bullets).toEqual(['Uptime monitor, code at https://github.com/ada/tidewatch'])
+    })
+
+    test('a rewrite that keeps the URL, in any case or without its protocol, stays', () => {
+      const r = tailor(['Shipped the billing page (Acme.com/billing/)', 'Ran weekly demos'], ['Go uptime monitor: github.com/ada/tidewatch'])
+      expect(r.experience[0].bullets[0]).toBe('Shipped the billing page (Acme.com/billing/)')
+      expect(r.projects![0].bullets).toEqual(['Go uptime monitor: github.com/ada/tidewatch'])
+    })
+
+    test('a tool name that looks like a domain is not a URL', () => {
+      const node = { experience: [{ title: 'Developer', company: 'Acme', bullets: ['Built APIs in Node.js and Vue.js'] }] }
+      const r = groundTailored({ ...node, experience: [{ ...node.experience[0], bullets: ['Built REST APIs in Node'] }] }, node, candidateText(node), 'Hiring.').resume
+      expect(r.experience[0].bullets).toEqual(['Built REST APIs in Node'])
+    })
+  })
+
   test('keeps summary sentences that use an everyday word the posting capitalizes', () => {
     const summary = 'Full stack developer building accessible web interfaces in React and TypeScript. Turns designs into production web UI.'
     expect(ground(summary).resume.summary).toBe(summary)
