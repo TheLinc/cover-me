@@ -67,6 +67,13 @@ describe('groundTailored', () => {
       expect(kept(orig, rewrite)).toBe(orig)
     })
 
+    test('a URL another rewrite kept costs no bullet', () => {
+      const own = { experience: [{ title: 'Developer', company: 'Acme', bullets: ['Built the billing dashboard for finance, live at acme.com/billing', 'Built the finance reporting dashboard in React'] }] }
+      const rewrites = ['Shipped acme.com/billing, a billing tool', 'Built the finance billing dashboard in React for reporting']
+      const r = groundTailored({ ...own, experience: [{ ...own.experience[0], bullets: rewrites }] }, own, candidateText(own), 'Hiring.').resume
+      expect(r.experience[0].bullets).toEqual(rewrites)
+    })
+
     test('punctuation after a URL is not part of it', () => {
       const rewrite = 'Launched https://ada.dev/app, used by 10k people'
       expect(kept('Launched https://ada.dev/app: 10k users', rewrite)).toBe(rewrite)

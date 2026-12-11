@@ -954,10 +954,10 @@ function keepBulletUrls<T extends Groundable>(tailored: T, original: Groundable)
       const own = input?.[i]?.bullets ?? []
       if (!own.some((b) => urlKeys(b).length)) return entry
       const origins = originalsFor(entry.bullets, own)
+      const kept = entry.bullets.join('\n').toLowerCase()
       const bullets = entry.bullets.map((b, k) => {
         const o = origins[k]
-        const text = b.toLowerCase()
-        return o && !urlKeys(o).every((u) => text.includes(u)) ? o : b
+        return o && !urlKeys(o).every((u) => kept.includes(u)) ? o : b
       })
       return { ...entry, bullets }
     })

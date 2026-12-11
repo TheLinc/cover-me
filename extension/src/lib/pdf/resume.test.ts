@@ -161,6 +161,23 @@ describe('every template lays out a long and a short resume cleanly', () => {
     }
   })
 
+  test("a job whose link wraps keeps its title and link on the page with its first bullet (#236)", async () => {
+    const link = LONG.education[0].link!
+    for (let n = 30; n <= 60; n++) {
+      const r: TailoredResume = {
+        ...SHORT,
+        summary: undefined,
+        experience: [
+          { ...SHORT.experience[0], bullets: Array.from({ length: n }, (_, i) => `Fixed bug ${i + 1}.`) },
+          { title: 'Analyst', company: 'Globex', location: 'Remote', dates: '2024', link, bullets: ['Wrote the quarterly report.'] },
+        ],
+      }
+      const { lines } = await read(r)
+      const page = (s: string) => lines.find((l) => l.text.includes(s))!.page
+      expect([page('Globex'), page(link.slice(0, 20))], `${n} bullets above`).toEqual([page('Wrote the quarterly report.'), page('Wrote the quarterly report.')])
+    }
+  })
+
   test('Compact fits the long resume on fewer pages than Classic', async () => {
     expect((await read(withTemplate(LONG, 'compact'))).pages).toBeLessThan((await read(LONG)).pages)
   })
