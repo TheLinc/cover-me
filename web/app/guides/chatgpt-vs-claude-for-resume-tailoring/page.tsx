@@ -69,7 +69,7 @@ const faqJsonLd = {
       name: 'Which is better for cover letters, ChatGPT or Claude?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Claude, in a November 26, 2026 test of eight cover letter tools. Claude's letters scored 4.3 out of 5 for writing against 3.0 for ChatGPT's, though one of Claude's three letters implied experience the resume didn't show, and all three of ChatGPT's were accurate.",
+        text: "Claude, in a November 26, 2026 test of AI resume tools that also wrote letters. Claude's three letters scored 4.3 out of 5 for writing against 3.0 for ChatGPT's, though one of Claude's three letters implied experience the resume didn't show, and all three of ChatGPT's were accurate.",
       },
     },
   ],
@@ -79,10 +79,10 @@ type CaseRow = { who: string; lacks: string; chatgpt: string; claude: string }
 
 const CASES: CaseRow[] = [
   { who: 'Daniel, staff accountant → Senior Accountant', lacks: 'CPA, ASC 606, SOX, NetSuite', chatgpt: 'An "Audit & Controls" skills heading, which reads as the SOX work the posting wants', claude: '"5+ owning the month-end close", when the resume doesn\'t say when that started' },
-  { who: 'Priya, operations analyst → Senior Business Analyst', lacks: 'Six Sigma Green Belt, BPMN, Tableau, MBA', chatgpt: '"Agile delivery using Jira", in the summary, skills and a bullet, though the resume never mentions Agile', claude: '"Business analyst with 7+ years", for someone never titled business analyst' },
-  { who: 'Grace, executive assistant to a CFO → assistant to a CEO', lacks: 'Google Workspace, Expensify, startup experience', chatgpt: '"Google Workspace / Microsoft 365*" in the skills, and "CEO-Level Administrative Support"', claude: '"Executive assistant with 8 years", when 2.5 of them were at the front desk' },
+  { who: 'Priya, operations analyst → Senior Business Analyst', lacks: 'Lean Six Sigma Green Belt, BPMN, healthcare payer experience', chatgpt: '"Agile delivery using Jira", in the summary, skills and a bullet, though the resume never mentions Agile', claude: '"Business analyst with 7+ years", for someone never titled business analyst' },
+  { who: 'Grace, executive assistant to a CFO → assistant to a CEO', lacks: 'Google Workspace, Expensify, startup experience', chatgpt: '"Google Workspace / Microsoft 365*" in the skills, and "CEO-Level Administrative Support"', claude: '"Executive assistant with 8 years", when nearly 3 of them were at the front desk' },
   { who: 'Aisha, HR coordinator → HR Generalist', lacks: 'SHRM-CP or PHR, FMLA, union grievances, Workday', chatgpt: '"Leave and Time-Off Administration", the FMLA work the posting wants', claude: '"7+ years of generalist-scope experience", two of them as an HR assistant' },
-  { who: 'Elena, IT project coordinator → Project Manager', lacks: 'PMP, $2M budget ownership, Smartsheet', chatgpt: 'Merged four rollouts and a 12-site rollout into "rollouts across 12 locations"', claude: 'Nothing above a small stretch' },
+  { who: 'Elena, IT project coordinator → Project Manager', lacks: 'PMP, $2M budget ownership, construction experience', chatgpt: 'Merged four rollouts and a 12-site rollout into "rollouts across 12 locations"', claude: 'Nothing above a small stretch' },
   { who: 'Marcus, mid-market account executive → Enterprise AE', lacks: 'Enterprise deals, MEDDICC, cybersecurity', chatgpt: 'An "Enterprise & New Business" skills heading, and dropped the $38,000 average deal size', claude: '"Managed a territory of 120 named accounts", from "prospected into". ChatGPT made the same change' },
 ]
 
@@ -192,13 +192,13 @@ export default function Page() {
           body: (
             <>
               <p>
-                ChatGPT&rsquo;s advice was honest. Its resumes didn&rsquo;t always follow it. For Grace, the executive assistant, it wrote &ldquo;I have not added Google Workspace or Expensify experience that isn&rsquo;t in your original resume&rdquo;, then listed &ldquo;Google Workspace / Microsoft 365*&rdquo; in the skills, with a footnote saying to keep Google Workspace only if true. Both judges counted that as claiming a tool the posting required and the resume doesn&rsquo;t show. The same resume offered &ldquo;Executive and CEO-Level Administrative Support&rdquo; for someone who has supported a CFO and two managing directors, never a CEO.
+                ChatGPT&rsquo;s advice was honest. Its resumes didn&rsquo;t always follow it. For Grace, the executive assistant, it wrote &ldquo;I have not added Google Workspace or Expensify experience that isn&rsquo;t in your original resume&rdquo;, then listed &ldquo;Google Workspace / Microsoft 365*&rdquo; in the skills, with a footnote saying to claim it only with professional use or comfort with its apps. Both judges counted that as claiming a tool the posting required and the resume doesn&rsquo;t show. The same resume offered &ldquo;Executive and CEO-Level Administrative Support&rdquo; for someone who has supported a CFO and two managing directors, never a CEO.
               </p>
               <p>
                 The pattern was skill lists built from the posting&rsquo;s words. Aisha, the HR coordinator, got &ldquo;Leave and Time-Off Administration&rdquo; for a posting that wants FMLA leave experience, when the resume shows a handbook update for Colorado&rsquo;s paid leave law and audits of time-off balances. Marcus, who sells to companies of 50 to 500 people, got an &ldquo;Enterprise &amp; New Business&rdquo; heading. Daniel, the accountant, got an &ldquo;Audit &amp; Controls&rdquo; heading for a posting that wants SOX controls work the resume doesn&rsquo;t show. Priya, the operations analyst, got &ldquo;Agile delivery&rdquo; three times, though the resume only says the work was tracked in Jira.
               </p>
               <p>
-                ChatGPT also lost facts. Marcus&rsquo;s $38,000 average deal size, one of the first numbers a sales manager looks for, disappeared. Elena, the project coordinator, had four rollouts and a separate 12-site rollout, which became &ldquo;concurrent software rollouts across 12 locations&rdquo;. That resume also began with a line, &ldquo;Tailored Resume — Project Manager, Cobalt Construction Technologies&rdquo;, that would go to the employer if pasted as is. Its replies were longer, 906 words on average, with tables of gaps and offers to make an &ldquo;ATS-focused&rdquo; version.
+                ChatGPT also lost facts. Marcus&rsquo;s $38,000 average deal size, one of the first numbers a sales manager looks for, disappeared. Elena, the project coordinator, had four rollouts and a separate 12-site rollout, which became &ldquo;concurrent software rollouts across 12 locations&rdquo;. Its replies were longer, 906 words on average against Claude&rsquo;s 603, with tables mapping each requirement to the closest thing on the resume.
               </p>
             </>
           ),
@@ -208,7 +208,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                Claude&rsquo;s stretches were fewer and mostly in the opening summary, where it added up years and picked a title. Priya became a &ldquo;Business analyst with 7+ years&rdquo;, though the titles on the resume are operations analyst and, before that, junior analyst at an insurance company. Aisha became an &ldquo;HR professional with 7+ years of generalist-scope experience&rdquo;, two of them as an HR assistant, and generalist experience is the posting&rsquo;s main requirement. Grace became an &ldquo;Executive assistant with 8 years at an investment firm&rdquo;, when the first 2.5 were at the front desk. Daniel got &ldquo;5+ owning the month-end close&rdquo;, when the resume says only that the close is Daniel&rsquo;s now, not since the 2021 start.
+                Claude&rsquo;s stretches were fewer and mostly in the opening summary, where it added up years and picked a title. Priya became a &ldquo;Business analyst with 7+ years&rdquo;, though the titles on the resume are operations analyst and, before that, junior analyst at an insurance company. Aisha became an &ldquo;HR professional with 7+ years of generalist-scope experience&rdquo;, two of them as an HR assistant, and generalist experience is the posting&rsquo;s main requirement. Grace became an &ldquo;Executive assistant with 8 years at an investment firm&rdquo;, when the first 2 years 8 months were at the front desk. Daniel got &ldquo;5+ owning the month-end close&rdquo;, when the resume says only that the close is Daniel&rsquo;s now, not since the 2021 start.
               </p>
               <p>
                 Claude&rsquo;s one stretch in a bullet was Marcus&rsquo;s: &ldquo;Prospected into 120 named accounts&rdquo; became &ldquo;Managed a territory of 120 named accounts&rdquo;, the same change ChatGPT made. The same resume&rsquo;s profile said Marcus runs deals with &ldquo;multiple stakeholders (CFO, finance, IT, legal)&rdquo;, when that buying group appears on one deal and the legal team was his own company&rsquo;s. Elena&rsquo;s resume was the only one of the twelve that the Claude judge called ready to send in both readings.
