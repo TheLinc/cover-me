@@ -57,3 +57,9 @@ test('an own-key letter, held by no account, sends nothing', async () => {
   expect(auth.ensureValidSession).not.toHaveBeenCalled()
   expect(auth.updateLetterOnBackend).not.toHaveBeenCalled()
 })
+
+test('a failed send leaves the entry unconfirmed, so History saves it again later', async () => {
+  auth.updateLetterOnBackend.mockRejectedValue(new Error('offline'))
+  await expect(saveRevisionToAccount(entry)).rejects.toThrow('offline')
+  expect(storage.setEntryAccounts).not.toHaveBeenCalled()
+})
