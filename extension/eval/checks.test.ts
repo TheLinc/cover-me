@@ -72,6 +72,14 @@ describe('a skills list that repeats an item', () => {
     expect(repeats(c.parsed.skills!)).toEqual([])
   })
 
+  test('passes a category label that sits inside a product name', () => {
+    expect(repeats(`${c.parsed.skills}, React Testing Library, Testing`)).toEqual([])
+  })
+
+  test('fails a word at the end of a longer item', () => {
+    expect(repeats(`${c.parsed.skills}, DMM`)).toEqual(['skills repeat "DMM" inside "Fluke DMM"'])
+  })
+
   test('passes two items the resume listed apart', () => {
     const k = CASES.find((x) => x.id === 'mechanical-engineer-medical-device')!
     expect(k.parsed.skills).toContain('SolidWorks, SolidWorks Simulation')

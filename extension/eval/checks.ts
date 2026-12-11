@@ -332,7 +332,8 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     const own = new Set(items(input.skills ?? '', /[\n|•·;]/).map((s) => core(s).join(' ')))
     const listed = items(out.skills, /\n/).map((s) => ({ s, w: core(s), k: core(s).join(' ') }))
     listed.forEach((a, i) => {
-      const b = listed.find((b, j) => j !== i && a.w.length > 0 && a.w.every((w) => b.w.includes(w)) &&
+      const edge = (b: string[]) => [b.slice(0, a.w.length), b.slice(-a.w.length)].some((part) => part.join(' ') === a.k)
+      const b = listed.find((b, j) => j !== i && a.w.length > 0 && edge(b.w) &&
         (a.w.length < b.w.length || j < i) && !(a.k !== b.k && own.has(a.k) && own.has(b.k)))
       if (b) result.failures.push(`skills repeat "${a.s}" inside "${b.s}"`)
     })
