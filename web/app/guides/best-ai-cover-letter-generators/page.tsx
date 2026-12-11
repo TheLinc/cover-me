@@ -61,6 +61,14 @@ const faqJsonLd = {
     },
     {
       '@type': 'Question',
+      name: 'Which AI cover letter generator sounds the most human?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: "Claude. In a November 2026 test of eight tools on the same nurse's resume, Claude's letter read the most like a person wrote it: it treated the move to intensive care as a step up and tied the nurse's experience to what the unit wanted. ChatGPT, Gemini and Grammarly opened with stock phrases like \"I am writing to express my interest\". In a separate June 2026 test of six generators, only Claude's opening avoided boilerplate. Whatever tool you use, rewrite the first sentence if it could start anyone's letter.",
+      },
+    },
+    {
+      '@type': 'Question',
       name: 'Do hiring managers still read cover letters?',
       acceptedAnswer: {
         '@type': 'Answer',
@@ -275,6 +283,20 @@ export default function Page() {
                 The first three rows are AI chat apps, where you paste the job posting and your resume and ask for a letter. The rest are cover letter tools. The last five I didn&rsquo;t test, for the reasons below the letters.
               </p>
               <LimitsTable />
+            </>
+          ),
+        },
+        {
+          title: 'Which AI cover letter generator sounds the most human?',
+          body: (
+            <>
+              <p>
+                Claude, in this test and in another one. Its first sentence was plain, but the letter then made the case a person would: it treated the move to intensive care as a step up and tied the nurse&rsquo;s training of new nurses to the unit&rsquo;s new graduates. To me it read the most like a person wrote it. Teal had the liveliest first sentence, but later lines got the nurse&rsquo;s experience wrong. ChatGPT, Gemini and Grammarly opened with phrases like &ldquo;I am writing to express my interest&rdquo; and &ldquo;I am excited to apply&rdquo;, which recruiters see in letter after letter. Cover Me&rsquo;s letter stuck to the resume but read more like a list of facts.
+              </p>
+              <p>
+                A{' '}
+                <a href="https://charliemorrison.dev/blog/i-tested-6-ai-cover-letter-generators-2026/" {...ext}>separate June 2026 test</a> of six generators on one job posting found the same: four of six, including ChatGPT, Teal and Rezi, opened with near-identical boilerplate, and only Claude opened with a line a person would keep. Its author sells a cover letter tool, and says so. Whatever you use, compare the openings below and rewrite the first sentence if it could start anyone&rsquo;s letter.
+              </p>
             </>
           ),
         },
