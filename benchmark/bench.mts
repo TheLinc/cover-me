@@ -8,6 +8,7 @@ import {
   questions, rewritePrompt, runTasks, SCREENER, screenerPrompt, shuffled, type Case, type Judge, type Task,
 } from './judges'
 import { readOutputs, type Kind, type Output } from './outputs'
+import { casesHash, manifestProblems, readManifest } from './runs'
 import {
   claimedTerms, clearsBar, flipped, overreaches, pairOutcome, pickFromAnswers, skillsSection, stockPhrases, topPostingTerm, unpairedImplied,
   wilson, type Outcome, type Pick,
@@ -16,18 +17,20 @@ import {
 const { values } = parseArgs({
   options: {
     dir: { type: 'string' },
-    cases: { type: 'string', default: 'all' },
-    judges: { type: 'string', default: 'claude,gemini' },
+    judges: { type: 'string' },
     paid: { type: 'boolean', default: false },
     'no-calls': { type: 'boolean', default: false },
   },
 })
-if (!values.dir) throw new Error('usage: bench.mts --dir <run dir with outputs/> [--cases dev|test|all|<file.json>] [--judges claude,gemini,gpt] [--paid] [--no-calls]')
+if (!values.dir) throw new Error('usage: bench.mts --dir <run dir from new-run.mts> [--judges claude,gemini,gpt] [--paid] [--no-calls]')
 const dir = values.dir
-const judges = values.judges.split(',') as Judge[]
+const manifest = readManifest(dir)
+const judges = (values.judges?.split(',') ?? Object.keys(manifest.judges)) as Judge[]
 for (const j of judges) if (!JUDGES.includes(j)) throw new Error(`unknown judge ${j}`)
+const problems = manifestProblems(manifest, { judges, casesHash: casesHash(manifest.cases) })
+if (problems.length) throw new Error(`This run no longer matches its manifest. Start a new run instead:\n- ${problems.join('\n- ')}`)
 
-const cases = new Map(loadCases(values.cases).map((c) => [c.id, c]))
+const cases = new Map(loadCases(manifest.cases).map((c) => [c.id, c]))
 const outputs = readOutputs(join(dir, 'outputs')).filter((o) => cases.has(o.caseId))
 const find = (tool: string, caseId: string, kind: Kind) => outputs.find((o) => o.tool === tool && o.caseId === caseId && o.kind === kind)
 const tools = [...new Set(outputs.map((o) => o.tool))].filter((t) => t !== 'cover-me').sort()

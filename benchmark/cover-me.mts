@@ -1,5 +1,5 @@
-import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createRequire, registerHooks } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -11,21 +11,23 @@ import { tailoredResumePdf } from '../extension/src/lib/pdf/resume'
 import { call, claudeIsolation, pool, usage } from '../extension/eval/model'
 import { loadCases } from './judges'
 import { writeOutput } from './outputs'
+import { casesHash, extensionDirty, headCommit, manifestProblems, readManifest } from './runs'
 
 // resume-parser.ts imports its pdf.js worker as a Vite asset URL, which Node can't load (#556).
 registerHooks({ resolve: (s, c, next) => (s.endsWith('?url') ? { url: 'data:text/javascript,export default 0', shortCircuit: true } : next(s, c)) })
 const { pdfText } = await import('../extension/src/lib/resume-parser')
 const pdfjs = await import(pathToFileURL(createRequire(import.meta.url).resolve('../extension/node_modules/pdfjs-dist/legacy/build/pdf.mjs')).href)
 
-const { values } = parseArgs({ options: { cases: { type: 'string', default: 'all' }, ids: { type: 'string' }, out: { type: 'string' }, concurrency: { type: 'string', default: '3' } } })
-if (!values.out) throw new Error('usage: cover-me.mts --out <outputs dir> [--cases dev|test|all|<file.json>] [--ids a,b]')
-const out = values.out
-const cases = loadCases(values.cases, values.ids?.split(','))
+const { values } = parseArgs({ options: { dir: { type: 'string' }, ids: { type: 'string' }, concurrency: { type: 'string', default: '3' } } })
+if (!values.dir) throw new Error('usage: cover-me.mts --dir <run dir from new-run.mts> [--ids a,b]')
+const manifest = readManifest(values.dir)
+if (extensionDirty()) throw new Error('Cover Me has uncommitted changes, so its outputs would not match the manifest commit')
+const problems = manifestProblems(manifest, { casesHash: casesHash(manifest.cases), commit: headCommit() })
+if (problems.length) throw new Error(`This run no longer matches its manifest. Start a new run instead:\n- ${problems.join('\n- ')}`)
+const out = join(values.dir, 'outputs')
+const cases = loadCases(manifest.cases, values.ids?.split(','))
 const MODEL = 'claude-sonnet-5-5'
-const root = fileURLToPath(new URL('..', import.meta.url))
-const sha = execSync('git rev-parse --short=12 HEAD', { cwd: root }).toString().trim()
-const dirty = execSync('git status --porcelain -- extension/src', { cwd: root }).toString().trim() ? '+dirty' : ''
-const version = sha + dirty
+const version = headCommit().slice(0, 12)
 const date = new Date().toISOString().slice(0, 10)
 const pdfDir = fileURLToPath(new URL('./pdfs/', import.meta.url))
 

@@ -1,14 +1,22 @@
 # Judging and the report
 
-Step 3 of #556. Two commands, both run from `extension/` with its `tsx`. Run them from PowerShell, since the sandboxed Bash tool blocks commands containing the word "eval".
+Step 3 of #556. Every run follows `docs/quality/process.md`. These commands all run from `extension/` with its `tsx`. Run them from PowerShell, since the sandboxed Bash tool blocks commands containing the word "eval".
+
+## 0. Start the run
+
+```
+.\node_modules\.bin\tsx ../benchmark/new-run.mts --label <name> --kind dev|test --tools job-wizard,chatgpt,... [--judges claude,gemini,gpt]
+```
+
+This writes `benchmark/runs/<date>-<kind>-<label>/manifest.json`. It records the case set and its hash, the Cover Me commit, the `docs/quality` commit, each judge's model, the tools and the win bar. Commit it before anything else. Both commands below refuse to run if the manifest is missing, uncommitted or edited, or if the cases, a judge's model or the Cover Me commit no longer match it. To change any of these, start a new run.
 
 ## 1. Make Cover Me's outputs
 
 ```
-.\node_modules\.bin\tsx --env-file=eval/.env ../benchmark/cover-me.mts --out <run>/outputs [--cases dev|test|all|<cases.json>] [--ids a,b]
+.\node_modules\.bin\tsx --env-file=eval/.env ../benchmark/cover-me.mts --dir <run> [--ids a,b]
 ```
 
-Each case's resume PDF (`benchmark/pdfs/<id>.pdf` from `render-pdfs.mts`, or the case's `pdf` field) goes through the extension's own PDF reader, Haiku parse, the letter pipeline and the default-mode tailor, the way production runs them, all through `claude -p` on the plan. The tailored resume is rendered to PDF and read back as text, as a competitor's PDF would be. Each output is stored as `<run>/outputs/cover-me/<case>.<letter|resume>.txt` with the date, the commit SHA (`+dirty` when `extension/src` has uncommitted changes) and the time per step. The times come from `claude -p`, not the Hosted path, so they aren't the product's timing.
+The cases come from the manifest. Each case's resume PDF (`benchmark/pdfs/<id>.pdf` from `render-pdfs.mts`, or the case's `pdf` field) goes through the extension's own PDF reader, Haiku parse, the letter pipeline and the default-mode tailor, the way production runs them, all through `claude -p` on the plan. The tailored resume is rendered to PDF and read back as text, as a competitor's PDF would be. Each output is stored as `<run>/outputs/cover-me/<case>.<letter|resume>.txt` with the date, the commit SHA and the time per step. It refuses to run with uncommitted changes in `extension/src` or the backend functions. The times come from `claude -p`, not the Hosted path, so they aren't the product's timing.
 
 A competitor's output goes in the same layout under its own folder, `<run>/outputs/<tool>/<case>.<kind>.txt`, with this header:
 
@@ -27,8 +35,10 @@ version: 1.1.64 free plan
 ## 2. Judge and write the report
 
 ```
-.\node_modules\.bin\tsx --env-file=eval/.env ../benchmark/bench.mts --dir <run> [--cases ...] [--judges claude,gemini,gpt] [--paid] [--no-calls]
+.\node_modules\.bin\tsx --env-file=eval/.env ../benchmark/bench.mts --dir <run> [--judges claude,gemini,gpt] [--paid] [--no-calls]
 ```
+
+`--judges` defaults to the manifest's judges and must be a subset of them.
 
 - Every reply is cached in `<run>/judgments/<judge>.json` with a hash of its prompt. A stopped run picks up where it stopped, a changed prompt is asked again, and `--no-calls` rebuilds `<run>/report.md` from the cache alone.
 - Claude is Opus 5.5 through `claude -p`. Gemini is `gemini-3.8-flash` on the free tier at low thinking, about a minute a call, three at a time. GPT is `gpt-6.2-sol` on the Batch API: the command prints the call count and estimated cost and sends nothing unless run with `--paid`, and never over $50. A sent batch is collected by running the command again.
