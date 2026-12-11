@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-11: what the benchmark is for
+
+The owner settled, in a grill session, what the benchmark claims and how results are published. These decisions are now in `process.md` and the README:
+- **Scope.** It measures output quality from the same inputs. Features and speed don't count toward a win. Time gets its own column.
+- **Claims.** Each claim covers one document and one tool. Every judge family has to clear the bar on its own. Ties aren't wins, and an invented claim is a loss.
+- **Judges against the research.** When a judge goes against a sourced rule, the rule stands, and the loss is reported as judge bias. Only all three families agreeing sends the rule back for research (#476).
+- **Reads as AI.** This is its own published result. It's counted from the script-checkable rules in `ai-tells.md` and from repeats of more than 3. A judge's human-or-AI guess is never published.
+- **Chat tools.** Plain ChatGPT, Claude and Gemini get one fixed request on their free default model. Plain Claude moves off Opus 5.5.
+- **When to stop tuning.** Tuning against a tool stops when the dev set clears the bar against it, or after two rounds with no gain. Then comes one test run. It's published only if one pairing clears the bar, and then it's published with every loss.
+- **Publishing.** The test run uses each family's top judge model, priced and approved first. Each publish gets a fresh test set. A rerun happens after a material change, at most quarterly, on a new dated page. All outputs are public, licensed CC BY 4.0.
+
 ## 2026-12-11: keyword placement decision
 
 The owner asked how to keep core skills from being missed by a skimming reader without repeating them. Research says placement matters more than count:

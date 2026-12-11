@@ -33,6 +33,7 @@ Follow the README: tiers, owner decisions, myths, and a "Date checked" line. A r
 
    A reverted change is logged too.
 5. **Never tune on the test set.** Never tune toward a judge's stated reasons when no rule backs them (see "Using benchmark and comparison results" in the README).
+6. **Stop tuning against a tool** when the dev set clears the bar against it, or when two tuning rounds in a row bring no dev gain against it. Once every tool is at one of those points, do one test run (owner decision, 2026-12-11).
 
 ## Benchmark runs
 
@@ -46,16 +47,25 @@ Write these into `manifest.json` and commit it before collecting any output:
 - the Cover Me commit and the `docs/quality` commit the judges' questions come from;
 - each judge's exact model id and settings;
 - the tools and their tiers;
-- the win bar and the statistics used, which are unchanged from #558 unless the owner changes them first:
-  - every judge family prefers Cover Me in at least 60% of pairs against each tool;
-  - the lower bound of the 95% confidence interval is above 50%;
-  - Cover Me's output has zero invented claims.
+- the fixed request each chat tool gets, and the model each tool runs on;
+- the win bar and the statistics used, which are unchanged unless the owner changes them first:
+  - each of the three judge families, on its own, prefers Cover Me in at least 60% of pairs against a tool, for that document type. Two of three is reported as mixed, never as a win;
+  - the lower bound of the 95% confidence interval (Wilson) is above 50%;
+  - a pair counts as a win only when it holds in both orders. Ties count as not a win;
+  - a pair where Cover Me's output invents a claim is a loss.
+
+The bar measures output quality only. Features don't count, and neither does speed. Time is measured and reported in its own column, and the speed ceilings belong to #557 (owner decisions, 2026-12-11).
 
 A test run's manifest is its pre-registration. Nothing in it changes after the first output is collected. If something has to change, start a new run.
 
 ### Collecting outputs
 
-- **Same inputs.** Every tool, Cover Me included, gets the same case: the same persona PDF resume and the same posting text. A chat tool gets the same short request, recorded in the manifest. Nothing gets hand-written help.
+- **Same inputs.** Every tool, Cover Me included, gets the same case: the same persona PDF resume and the same posting text, and nothing else. No tool gets answers to follow-up questions, and Cover Me gets no gap answers. When a tool won't continue without a field, fill it with the least the resume or posting supports and record it in `notes.md`. Nothing gets hand-written help.
+- **Plain chat tools.** ChatGPT, Claude and Gemini each get the PDF attached and one fixed request, with no system prompt and no follow-up:
+  - letter: "Here's my resume and a job posting. Write a cover letter for this job."
+  - resume: "Here's my resume and a job posting. Tailor my resume to this job."
+
+  Each runs on its free plan's default model, recorded by name in the manifest.
 - **Default settings.** Use the plan the manifest names, at default tone and length, unless the manifest says otherwise for every tool.
 - **First output only.** No regenerating to get a better one. The only exception is an output that failed outright: an error, an empty result, or the wrong document. Regenerate once, and record that in the output's header and the manifest.
 - **Record everything.** Each output gets the header from `judging.md`: tool, case, kind, date, tool version or plan, and time taken when measurable. A tool that can't produce an output for a case gets a `missing` file with the reason. It's never dropped silently.
@@ -73,7 +83,9 @@ Judging follows `judging.md`:
 - the screener is reported separately;
 - the bias test runs on every judge in every run.
 
-A judge's prompt or model doesn't change mid-run.
+A judge's prompt or model doesn't change mid-run. Dev runs use the free judges. A published test run uses each family's top model, priced and approved by the owner before anything is sent.
+
+"Reads as AI" is its own result, never folded into the win bar. It counts every `ai-tells.md` rule a script can check, and posting terms used more than 3 times. The benchmark and Cover Me's lint read the same list. A judge's guess at whether text is human-written stays internal: the research finds such guesses unreliable, so it is never published.
 
 ### The run folder
 
@@ -94,7 +106,11 @@ Cases use made-up companies and personas, so outputs can be committed. Real empl
 
 ## Publishing
 
-Only a test-set run that meets its pre-registered bar is published as a claim that Cover Me is better. Dev-set results can be described as tuning, never as the headline.
+Claims are per document and per tool: "beats ChatGPT on cover letters", not "beats every tool". A pairing that meets the bar on a test run is a claim. The run is published only if at least one pairing meets it, and then every pairing is published, losses included. Dev-set results can be described as tuning, never as the headline.
+
+Each published run uses a fresh test set. Its outputs become public, so the old test set joins the dev pool. Rerun when something material changes, such as a prompt overhaul, a big competitor update or six months passing, and at most once a quarter.
+
+The results live on one cover-me.dev page per run, with tables and the dataset first and side-by-side samples below. Every tool's outputs and the judgments go in the public repo, and if a vendor objects, their outputs come down and the scores stay. Pages and data are licensed CC BY 4.0. The page says that Cover Me's lint checks the same AI-tell list the "reads as AI" result counts.
 
 A published result includes:
 - **What was run.** The date, the versions of every tool, the case set, the judges, and the manifest.

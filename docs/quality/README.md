@@ -50,6 +50,8 @@ Competitor runs and judge scores show where Cover Me falls short. They never dec
 2. **A judge or competitor rewards something no rule covers.** Research it before acting. If reputable sources back it, add the rule. If they don't, record it as judge bias and don't tune toward it. Examples: AI judges prefer AI-written text (ats.md A8), and #476's judges rewarded gap lines.
 3. **It's a matter of taste.** Ask the owner. Their answer goes in as a dated owner decision.
 
-Tune on the dev set only. The frozen test set runs once per release candidate, so the standard can't be fitted to it. A rule change also changes the judges' questions, so re-judge every tool on the new questions, Cover Me included, before comparing scores.
+When a judge rewards the opposite of a sourced rule, the rule stands, and the loss is reported as judge bias against that rule. If all three judge families go against the same rule, that's a reason to research the rule again and log it. It still changes only if the research does. One judge never changes a rule (owner decision, 2026-12-11).
+
+Tune on the dev set only. The frozen test set runs once, for a published run, so the standard can't be fitted to it. After that it joins the dev pool (`process.md`). A rule change also changes the judges' questions, so re-judge every tool on the new questions, Cover Me included, before comparing scores.
 
 The benchmark judges in `benchmark/judging.md` (#556) ask one question per rule here, and the published research article is drawn from this folder.
