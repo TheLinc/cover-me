@@ -46,6 +46,8 @@ None of this is in the prompts yet. The prompt and check changes belong to #558.
 
 ## 2026-12-11: benchmark dry run (#556)
 
+This run and the 2026-12-10 Job Wizard round came before process.md. Their outputs are only on the developer's machine, with no manifest, so they count as dev-set notes, not results.
+
 The Claude judge ran on the dev set. Cover Me won 5 of 5 letter pairs and 1 of 5 resume pairs. All 5 tailored summaries dropped the year count the original stated. No invented claims. Claude rarely favoured its own output: 17 of 20 ties, and 1 of 10 wins held in both orders.
 
 ## 2026-12-10: first comparison against Job Wizard (#558)

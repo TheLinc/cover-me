@@ -9,6 +9,7 @@ This folder defines a good cover letter, a good tailored resume and writing that
 | [ats.md](ats.md) | How applicant tracking systems parse, search, rank and reject, `A1`, `A2`, ..., and an audit of Cover Me's ATS score |
 | [ai-tells.md](ai-tells.md) | Words, phrases and structures that mark text as AI-written, `T1`, `T2`, ... |
 | [enforcement.md](enforcement.md) | Where each rule is applied in code today, and the known conflicts |
+| [process.md](process.md) | How research, tuning and benchmark runs are done and recorded, and what can be published |
 | [log.md](log.md) | Dated record of research, owner decisions and comparison results |
 
 ## Where a rule comes from
