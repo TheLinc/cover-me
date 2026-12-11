@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-11: keyword placement decision
+
+The owner asked how to keep core skills from being missed by a skimming reader without repeating them. Research says placement matters more than count:
+- the first scan lands on titles, recent roles and their top bullets (R17);
+- the skills list is the quick check and the bullet is the proof (R10);
+- software checks presence, not frequency (ats.md A3, A4).
+
+The tailor prompt had put every Tier 1 keyword in the summary, the skills and a bullet. That gave each of 4 to 6 must-haves three uses, which is the pattern recruiters notice. The owner approved the placement rule now in resumes.md's owner decisions.
+
 ## 2026-12-11: how ATS products work
 
 Five passes built `ats.md`. They covered peer-reviewed papers, the enterprise and mid-market products' own help centres and API docs, the resume parsers, and knockout questions and hiring law. Product docs became a source type, cited only for what the software does.

@@ -24,6 +24,13 @@ Checked on 2026-12-11 against the stricter source rules:
 These are product choices, not research findings. They hold until the owner changes them.
 
 - **2026-12-11.** No posting term appears more than 3 times in the resume. This is a style guard against keyword-dumping, not a sourced number (R9).
+- **2026-12-11.** Keywords are placed so a skimming reader can't miss them, without repeating them for count:
+  - The 2 or 3 core must-haves appear in the summary, in the skills list when the resume has one, and in the top bullet of the most recent role that shows them.
+  - Every other matched term appears in the skills list and in one bullet that shows it in use.
+  - A resume with no skills section gets the bullet, plus the summary for the core terms. No skills section is added just to hold keywords.
+  - No other bullet repeats a term to raise its count. Related work is described in the applicant's own words.
+
+  It rests on R10 (the skills list is the quick check, the bullet is the proof), R17 (the first scan lands on titles, recent roles and their top bullets), R1 (every summary claim traces to a bullet), R9 (no stuffing) and ats.md A3, A4 and A6. No study tested two placements against three on human readers.
 - **2026-12-11.** An implied skill always appears paired with the item the resume names, as in "Supabase (PostgreSQL)" or "a Supabase backend built on PostgreSQL". It never appears alone, because the user may not know where it came from (R11).
 - **2026-12-11.** Tailored resumes must read as written by a person, not as keyword lists (R9, R12, and ai-tells.md).
 - **2026-12-11.** A year count the resume's own summary states is kept as written. Cover Me never computes one (R3).
