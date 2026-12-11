@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import mammoth from 'mammoth'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { Page } from 'playwright'
@@ -19,6 +20,7 @@ const args = process.argv.slice(2)
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'cover-me-e2e-entry-links')
 mkdirSync(out, { recursive: true })
 const videoDir = args.includes('--video') ? args[args.indexOf('--video') + 1] : undefined
+const pause = videoDir ? 1500 : 0
 
 const JOB_LINK = 'northwindsupply.com/about'
 const DEGREE_LINK = 'stateu.edu/capstone/jordan'
@@ -141,10 +143,19 @@ try {
   await mockPost('tailor-delta', DELTA_DROPPING_A_URL)
   await generateFromPastedJob(popup, JOB, 'Tailor Resume to Job')
   await popup.locator('.letter-actions').getByRole('button', { name: 'Download' }).waitFor({ timeout: 60_000 })
+  await popup.waitForTimeout(pause)
   await popup.screenshot({ path: join(out, '1-tailored.png') })
 
   console.log('-- The PDF')
-  checkFile('PDF', await pdfLinesTopToBottom(await download(popup, 'PDF', 'resume.pdf')))
+  const pdf = await download(popup, 'PDF', 'resume.pdf')
+  checkFile('PDF', await pdfLinesTopToBottom(pdf))
+  if (videoDir) {
+    const viewer = await x.ctx.newPage()
+    await viewer.setViewportSize({ width: 1280, height: 800 })
+    await viewer.goto(pathToFileURL(pdf).href)
+    await viewer.waitForTimeout(pause * 3)
+    await viewer.close()
+  }
   console.log('-- The Word file')
   checkFile('Word', await docxLines(await download(popup, 'Word', 'resume.docx')))
 } catch (err) {
