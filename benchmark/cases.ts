@@ -1,5 +1,6 @@
 import { INDUSTRY_CASES, toCase, type Spec } from '../extension/eval/industry-cases'
 import type { EvalCase } from '../extension/eval/fixtures'
+import { DEV_RESUMES } from './cases/dev-resumes'
 import { OTHER_1 } from './cases/other-1'
 import { OTHER_2 } from './cases/other-2'
 import { PAYING_1 } from './cases/paying-1'
@@ -41,9 +42,17 @@ const evalCase = (id: string): EvalCase => {
   return found
 }
 
+// The eval keeps its short resumes for its baselines; every benchmark tool gets the full-length one (#556).
+const devCase = (id: string, paying: boolean): BenchCase => {
+  const { resumeText, parsed, resumeSummary, ...spec } = evalCase(id)
+  const full = DEV_RESUMES[id]
+  if (!full) throw new Error(`dev case ${id} has no full resume in benchmark/cases/dev-resumes.ts`)
+  return { ...toCase({ ...spec, ...full }), set: 'dev', paying, gaps: [] }
+}
+
 export const DEV_CASES: BenchCase[] = [
-  ...DEV_PAYING.map((id) => ({ ...evalCase(id), set: 'dev' as const, paying: true, gaps: [] })),
-  ...DEV_OTHER.map((id) => ({ ...evalCase(id), set: 'dev' as const, paying: false, gaps: [] })),
+  ...DEV_PAYING.map((id) => devCase(id, true)),
+  ...DEV_OTHER.map((id) => devCase(id, false)),
 ]
 
 export const TEST_SPECS: BenchSpec[] = [...PAYING_1, ...PAYING_2, ...OTHER_1, ...OTHER_2]
