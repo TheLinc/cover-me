@@ -41,4 +41,14 @@ A number that gets repeated everywhere without a source, such as "75% of resumes
 5. Keep `enforcement.md` current when a rule moves into or out of code.
 6. Before citing a link, open it and confirm it says what the rule claims. Update the "Date checked" line of the file.
 
+## Using benchmark and comparison results
+
+Competitor runs and judge scores show where Cover Me falls short. They never decide what good is. After each run, log it in `log.md` and sort every loss into one of these:
+
+1. **Cover Me broke a rule here.** Fix the prompt or check, and cite the rule.
+2. **A judge or competitor rewards something no rule covers.** Research it before acting. If reputable sources back it, add the rule. If they don't, record it as judge bias and don't tune toward it. Examples: AI judges prefer AI-written text (ats.md A8), and #476's judges rewarded gap lines.
+3. **It's a matter of taste.** Ask the owner. Their answer goes in as a dated owner decision.
+
+Tune on the dev set only. The frozen test set runs once per release candidate, so the standard can't be fitted to it. A rule change also changes the judges' questions, so re-judge every tool on the new questions, Cover Me included, before comparing scores.
+
 The benchmark judges in `benchmark/judging.md` (#556) ask one question per rule here, and the published research article is drawn from this folder.
