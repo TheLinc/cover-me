@@ -150,14 +150,14 @@ ${quoted('RESUME', resume)}`
 
 function json(raw: string): Record<string, unknown> {
   const start = raw.indexOf('{')
-  return JSON.parse(raw.slice(start, raw.lastIndexOf('}') + 1))
+  return JSON.parse(raw.slice(start, raw.lastIndexOf('}') + 1).replace(/,(\s*[}\]])/g, '$1'))
 }
 
 export function parsePair(raw: string, qs: Question[]): { answers: Array<{ q: string; A: boolean; B: boolean; aQuote: string; bQuote: string }>; overall: Pick } {
   const j = json(raw) as { answers?: Array<Record<string, string>>; overall?: string }
   const answers = qs.map((q) => {
     const a = (j.answers ?? []).find((x) => x.q === q.id)
-    if (!a) throw new Error(`no answer to ${q.id}`)
+    if (!a || !/^(yes|no)/i.test(a.A ?? '') || !/^(yes|no)/i.test(a.B ?? '')) throw new Error(`no answer to ${q.id} for both documents`)
     return { q: q.id, A: /^yes/i.test(a.A), B: /^yes/i.test(a.B), aQuote: a.A_quote ?? '', bQuote: a.B_quote ?? '' }
   })
   return { answers, overall: j.overall === 'A' || j.overall === 'B' ? j.overall : 'tie' }
@@ -196,7 +196,10 @@ function save(file: string, cache: Cache) {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const today = () => new Date().toISOString().slice(0, 10)
 
+let geminiSpent: string | undefined
+
 async function gemini(t: Task): Promise<string> {
+  if (geminiSpent) throw new Error(geminiSpent)
   const key = process.env.GEMINI_API_KEY
   if (!key) throw new Error('GEMINI_API_KEY is not set (extension/eval/.env)')
   for (let attempt = 0; ; attempt++) {
@@ -213,13 +216,15 @@ async function gemini(t: Task): Promise<string> {
     const data = await res.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>; error?: { message?: string; details?: Array<{ retryDelay?: string }> } }
     if (res.ok) return (data.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? '').join('')
     const wait = Number.parseFloat(data.error?.details?.find((d) => d.retryDelay)?.retryDelay ?? '') || 15 * 2 ** attempt
-    // A wait of hours means the day's free quota is spent, so stop and keep what's cached (#556).
     if ((res.status === 429 || res.status >= 500) && attempt < 5 && wait <= 300) {
       process.stdout.write(`(${res.status}, waiting ${Math.round(wait)} s)`)
       await sleep(wait * 1000)
       continue
     }
-    throw new Error(`Gemini ${res.status}: ${(data.error?.message ?? '').slice(0, 300)}`)
+    const error = `Gemini ${res.status}: ${(data.error?.message ?? '').replace(/^[^*]*\* /, '').slice(0, 200)}`
+    // The free tier allowed gemini-3.8-flash 20 requests a day on 2026-12-11, so a spent quota stops the run (#556).
+    if (res.status === 429) geminiSpent = error
+    throw new Error(error)
   }
 }
 

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseOutput, writeOutput } from '../../benchmark/outputs'
-import { runTasks, shuffled } from '../../benchmark/judges'
+import { parsePair, runTasks, shuffled } from '../../benchmark/judges'
 import {
   bothOrders, claimedTerms, clearsBar, flipped, gptEstimate, gptGate, pairOutcome, pickFromAnswers, skillsSection, stockPhrases,
   topPostingTerm, unpairedImplied, wilson,
@@ -108,6 +108,8 @@ describe('mechanical checks', () => {
     expect(skillsSection('SKILLS\nExcel, SQL, AWS\nEDUCATION\nBSc')).toBe('Excel, SQL, AWS')
     expect(skillsSection('Skills: Excel, SQL')).toBe('Excel, SQL')
     expect(skillsSection('SKILLS\n\nExcel, SQL\n\nAccuracy note: this version does not claim IFRS.')).toBe('Excel, SQL')
+    const wrapped = 'SKILLS\nTypeScript, JavaScript, React, Redux Toolkit, React Native, Python, Django, Node.js, Express, Django REST\nFramework, PostgreSQL'
+    expect(skillsSection(wrapped)).toBe('TypeScript, JavaScript, React, Redux Toolkit, React Native, Python, Django, Node.js, Express, Django REST Framework, PostgreSQL')
   })
 })
 
@@ -126,6 +128,19 @@ describe('question order', () => {
     expect(shuffled(items, 's1')).toEqual(shuffled(items, 's1'))
     expect([...shuffled(items, 's1')].sort()).toEqual(items)
     expect(['s2', 's3', 's4'].some((s) => shuffled(items, s).join() !== shuffled(items, 's1').join())).toBe(true)
+  })
+})
+
+describe('pair replies', () => {
+  const qs = [{ id: 'L1', text: '' }, { id: 'L2', text: '' }]
+
+  it('reads a reply with a trailing comma', () => {
+    const raw = '{"answers": [{"q": "L1", "A": "yes", "B": "no",}, {"q": "L2", "A": "no", "B": "yes"},], "overall": "B"}'
+    expect(parsePair(raw, qs)).toMatchObject({ answers: [{ A: true, B: false }, { A: false, B: true }], overall: 'B' })
+  })
+
+  it('rejects an answer missing one document', () => {
+    expect(() => parsePair('{"answers": [{"q": "L1", "A": "yes"}, {"q": "L2", "A": "no", "B": "yes"}]}', qs)).toThrow('L1')
   })
 })
 

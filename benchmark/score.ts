@@ -103,8 +103,15 @@ export function skillsSection(text: string): string | undefined {
   const inline = /:\s*(\S.*)$/.exec(lines[start])
   const rest = lines.slice(start + 1)
   const end = rest.findIndex((l, i) => HEADING(l.trim()) || (!l.trim() && rest.slice(0, i).some((x) => x.trim())))
-  const block = [...(inline ? [inline[1]] : []), ...(end < 0 ? rest : rest.slice(0, end))].map((l) => l.trim().replace(/\s*[|;•·]\s*/g, ', ')).filter(Boolean)
-  return block.length ? block.join('\n') : undefined
+  const kept = [...(inline ? [inline[1]] : []), ...(end < 0 ? rest : rest.slice(0, end))].map((l) => l.trim()).filter(Boolean)
+  // ponytail: a full-width line with no trailing separator is a PDF wrap mid-item ("Django REST / Framework"); fails on a 100-character group line (#556).
+  const joined = kept.reduce<string[]>((out, l) => {
+    const prev = out[out.length - 1]
+    if (prev !== undefined && prev.length >= 100 && !/[,;|•·:]$/.test(prev)) out[out.length - 1] = `${prev} ${l}`
+    else out.push(l)
+    return out
+  }, [])
+  return joined.length ? joined.map((l) => l.replace(/\s*[|;•·]\s*/g, ', ')).join('\n') : undefined
 }
 
 // gpt-6.2-sol on the Batch API, per million tokens, checked 2026-12-10 (#556).
