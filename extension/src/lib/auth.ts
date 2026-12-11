@@ -749,6 +749,19 @@ export async function saveLetterToBackend(accessToken: string, entry: CoverLette
   }
 }
 
+export async function updateLetterOnBackend(accessToken: string, entry: CoverLetter): Promise<void> {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/letters?id=${encodeURIComponent(entry.id)}`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ letter: entry.letter }),
+  }, 15_000)
+  if (res.status === 404) return saveLetterToBackend(accessToken, entry)
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({})) as Record<string, unknown>
+    throw new Error((data.error as string) ?? 'Failed to update letter')
+  }
+}
+
 export interface UploadResult { letters: string[]; tailored: string[]; failed: string[] }
 
 export class UploadError extends Error {

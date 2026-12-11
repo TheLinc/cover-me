@@ -1,4 +1,4 @@
-import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, reviseViaBackend, saveLetterToBackend, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
+import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, reviseViaBackend, saveLetterToBackend, tailorViaBackend, tryPendingSignUp, updateLetterOnBackend } from '../lib/auth'
 import { generateCoverLetter, reviseCoverLetter } from '../lib/ai'
 import { letterGaps } from '../lib/ai/letter-gaps'
 import { ANSWER_LINE, recentLines } from '../lib/ai/letter'
@@ -609,6 +609,13 @@ export interface RevisionRequest {
   saves: Array<{ item?: string; line: string }>
 }
 
+async function saveRevisionToAccount(entry: CoverLetter): Promise<void> {
+  const session = await ensureValidSession()
+  if (!session || session.user.id !== entry.saveTo) return
+  await updateLetterOnBackend(session.access_token, entry)
+  await setEntryAccounts({ letters: { [entry.id]: session.user.id } })
+}
+
 // The answers are saved only once the update works, so a failed one leaves About you as it was (#454).
 async function reviseCover({ createdAt, letter, answers, saves }: RevisionRequest): Promise<GenerateResponse> {
   const current = async () => (await chrome.storage.local.get('coverJob')).coverJob as CoverJob | undefined
@@ -637,7 +644,12 @@ async function reviseCover({ createdAt, letter, answers, saves }: RevisionReques
     // A popup closed during the update reopens on its saved screen, not on coverJob (#454).
     const { generatePage } = await chrome.storage.local.get('generatePage') as { generatePage?: Record<string, unknown> }
     if (generatePage?.letter === letter) await chrome.storage.local.set({ generatePage: { ...generatePage, letter: revised, ...detail } })
-    if (cj.entryId) await saveHistory((await getHistory()).map((e) => (e.id === cj.entryId ? { ...e, letter: revised } : e)))
+    if (cj.entryId) {
+      const history = (await getHistory()).map((e) => (e.id === cj.entryId ? { ...e, letter: revised } : e))
+      await saveHistory(history)
+      const saved = history.find((e) => e.id === cj.entryId)
+      if (saved?.saveTo) saveRevisionToAccount(saved).catch(() => {})
+    }
     return { success: true, letter: revised, job: cj.job }
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : 'Updating the letter failed. Please try again.' }
