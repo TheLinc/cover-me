@@ -27,7 +27,7 @@ const LONG: TailoredResume = {
     { name: 'ledgerlite', link: 'ledgerlite.dev', bullets: ['Double-entry bookkeeping library.'] },
   ],
   education: [
-    { institution: 'University of Waterloo', degree: 'BASc, Computer Engineering', location: 'Waterloo, ON', dates: '2006 – 2011', link: 'uwspace.uwaterloo.ca/handle/10012/4242', bullets: ['GPA: 3.9/4.0', 'Dean’s list, five terms', filler(20, 'thesis')] },
+    { institution: 'University of Waterloo', degree: 'BASc, Computer Engineering', location: 'Waterloo, ON', dates: '2006 – 2011', link: 'drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789abcdefgh/view?usp=sharing&resourcekey=0-AbCdEfGhIjKlMnOpQrStUv', bullets: ['GPA: 3.9/4.0', 'Dean’s list, five terms', filler(20, 'thesis')] },
   ],
   skills: 'Languages: Go, Rust, TypeScript, Python, SQL, Java, Kotlin, Bash\nInfrastructure: Kubernetes, Terraform, AWS (ECS, Lambda, DynamoDB, Aurora), GCP, Kafka, Redis, PostgreSQL, ClickHouse, Envoy, Istio\nPractices: Distributed systems design, incident command, SLOs, capacity planning, technical mentorship, architecture review',
   certifications: ['AWS Certified Solutions Architect – Professional', 'Certified Kubernetes Administrator (CKA)'],

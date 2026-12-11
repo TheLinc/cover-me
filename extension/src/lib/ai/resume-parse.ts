@@ -161,7 +161,6 @@ export function shownInSection(parsed: ParsedResume, resumeText: string, url: st
   return sectionUrlTest(parsed, resumeText)(url)
 }
 
-// Every entry's own link, squashed by urlCore (#236).
 function entryLinks(parsed: ParsedResume): Set<string> {
   const entries = [...parsed.experience, ...(parsed.projects ?? []), ...parsed.education, ...(parsed.otherSections ?? []).flatMap((o) => o?.entries ?? [])]
   return new Set(entries.map((e) => (typeof e?.link === 'string' ? urlCore(e.link) : '')).filter(Boolean))

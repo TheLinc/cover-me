@@ -11,8 +11,9 @@ import type { ResumeLook } from './resume-template'
 import type { AnswerRevision } from './ai/answer'
 
 // Asks the backend for the resume fields older extensions can't print (a
-// headline, project links and tech, section entries, grouped skills); without
-// it they come folded into the old ones (backend/.../_shared/resume-fields.ts) (#190).
+// headline, project links and tech, section entries, grouped skills, and a
+// job's and a degree's link); without it they come folded into the old ones
+// (backend/.../_shared/resume-fields.ts) (#190, #236).
 const RESUME_FIELDS = { 'X-Resume-Fields': '3' }
 
 export class EmailConfirmationRequiredError extends Error {}

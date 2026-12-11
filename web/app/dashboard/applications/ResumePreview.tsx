@@ -69,7 +69,6 @@ function Skills({ skills }: { skills: string }) {
 }
 
 // leftSub: a project's tech line or an entry's role, in italics after the name (#190).
-// link: a job's or a degree's, on its own line under the company or degree (#236).
 function Entry({ left, leftSub, right, sub, subRight, link, bullets }: { left?: string; leftSub?: string; right?: string; sub?: string; subRight?: string; link?: string; bullets?: string[] }) {
   return (
     <div className="mb-2 last:mb-0">

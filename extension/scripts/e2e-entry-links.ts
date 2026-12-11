@@ -89,7 +89,6 @@ async function docxLines(path: string): Promise<string[]> {
   return (await mammoth.extractRawText({ path })).value.split('\n').map((l) => l.trim()).filter(Boolean)
 }
 
-// Checks one downloaded file's lines against the steps a reader would see (#236).
 function checkFile(kind: string, lines: string[]) {
   const at = (s: string) => lines.findIndex((l) => l.includes(s))
   const header = lines.slice(0, at('SUMMARY') === -1 ? at('EXPERIENCE') : at('SUMMARY')).join(' | ')

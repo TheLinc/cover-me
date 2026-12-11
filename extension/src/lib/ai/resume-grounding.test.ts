@@ -36,10 +36,31 @@ describe('groundTailored', () => {
       expect(r.projects![0].bullets).toEqual(['Go uptime monitor: github.com/ada/tidewatch'])
     })
 
-    test('a tool name that looks like a domain is not a URL', () => {
-      const node = { experience: [{ title: 'Developer', company: 'Acme', bullets: ['Built APIs in Node.js and Vue.js'] }] }
-      const r = groundTailored({ ...node, experience: [{ ...node.experience[0], bullets: ['Built REST APIs in Node'] }] }, node, candidateText(node), 'Hiring.').resume
-      expect(r.experience[0].bullets).toEqual(['Built REST APIs in Node'])
+    const kept = (orig: string, rewrite: string) => {
+      const r = { experience: [{ title: 'Developer', company: 'Acme', bullets: [orig] }] }
+      return groundTailored({ ...r, experience: [{ ...r.experience[0], bullets: [rewrite] }] }, r, candidateText(r), 'Hiring.').resume.experience[0].bullets[0]
+    }
+
+    test.each([
+      ['Built APIs in Node.js and Vue.js', 'Built REST APIs in Node'],
+      ['Built REST APIs in ASP.NET Core and VB.NET', 'Built REST APIs in C#'],
+      ['Pushed live updates with Socket.IO', 'Pushed live updates over websockets'],
+    ])('a tool name that looks like a domain is not a URL: %s', (orig, rewrite) => {
+      expect(kept(orig, rewrite)).toBe(rewrite)
+    })
+
+    test.each([
+      ['Shared the deck at bit.ly/q3-deck', 'Shared the quarterly deck'],
+      ['Wrote the wiki at notion.so/team-wiki', 'Wrote the team wiki'],
+      ['Ran the vendor site acme.com', 'Ran the vendor site'],
+    ])('a short link, or a domain on its own, is a URL: %s', (orig, rewrite) => {
+      expect(kept(orig, rewrite)).toBe(orig)
+    })
+
+    test('punctuation after a URL is not part of it', () => {
+      const rewrite = 'Launched https://ada.dev/app, used by 10k people'
+      expect(kept('Launched https://ada.dev/app: 10k users', rewrite)).toBe(rewrite)
+      expect(kept('Launched "https://ada.dev/app" for 10k users', rewrite)).toBe(rewrite)
     })
   })
 

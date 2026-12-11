@@ -87,7 +87,6 @@ export function buildResumeDocx(resume: TailoredResume): Promise<Blob> {
 
   const entryGap = () => { advance += st.entryGap }
 
-  // A link on its own line, in italics, under an entry's header lines, as in the PDF (#190, #236).
   const linkLine = (link: string, then: number, keepNext: boolean) =>
     new Paragraph({ keepNext, spacing: place(LH, then), children: [new TextRun({ text: link, italics: true })] })
 

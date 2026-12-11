@@ -399,12 +399,14 @@ export function tailoredResumePdf(resume: TailoredResume): jsPDF {
 
   const entryGap = () => { y += st.entryGap }
 
-  // A link on its own line, in italics, under an entry's header lines (#190, #236).
   function linkLine(link: string) {
     doc.setFont(font, 'italic')
     doc.setFontSize(BODY)
-    text(link, ML)
-    y += LH
+    for (const line of wrap(link, CW)) {
+      need(LH)
+      text(line, ML)
+      y += LH
+    }
   }
 
   // Each section, drawn in the order the user set (sections.ts) (#118).

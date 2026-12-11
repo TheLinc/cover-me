@@ -940,11 +940,11 @@ function groundHeadline<T extends Groundable>(tailored: T, original: Groundable,
 }
 
 // A URL in a bullet: one with a protocol or www., or a domain under a common
-// TLD, so "Node.js" isn't one. Lowercased, without protocol, www. or trailing
-// slash or full stop, the way two copies are compared (#236).
-const BULLET_URL = /(?:https?:\/\/|www\.)[^\s,;)\]]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|dev|app|ai|co|me|ca|us|uk|edu|gov|info|xyz|tech|site|page)\b(?:\/[^\s,;)\]]*)?/gi
+// TLD. Tool names share some TLDs (ASP.NET, Socket.IO, Node.js), so a domain
+// under .net, .io or .ai counts only with a path (#236).
+const BULLET_URL = /(?:https?:\/\/|www\.)[^\s,;)\]"']+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:(?:com|org|net|io|dev|app|ai|co|me|ca|us|uk|edu|gov|info|xyz|tech|site|page|so|ly|design|fr|de)\/[^\s,;)\]"']*|(?:com|org|dev|app|co|me|ca|us|uk|edu|gov|info|xyz|tech|site|page|so|ly|design|fr|de)\b)/gi
 const urlKeys = (text: string): string[] =>
-  (text.match(BULLET_URL) ?? []).map((u) => u.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[/.]+$/, ''))
+  (text.match(BULLET_URL) ?? []).map((u) => u.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[/.:!?]+$/, ''))
 
 // A URL is often an entry's proof of work, so a rewritten bullet that drops
 // one its original had goes back to the original (#236).

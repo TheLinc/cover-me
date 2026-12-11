@@ -101,7 +101,6 @@ let streamPause = 0
 let dropNextStream = false
 // A tailor delta a test set for the next streamed call, in place of MOCK_TAILOR_DELTA (#190).
 let nextDelta: unknown = null
-// A parse a test set for the next resume parse, in place of MOCK_PARSED_RESUME (#236).
 let nextParse: unknown = null
 
 type StripeCall = { path: string; params: Record<string, string>; idempotencyKey: string | null }
