@@ -865,7 +865,7 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .upload-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
 .upload-hint { font-size: 11px; color: var(--text-3); }
 .upload-privacy { margin-top: 6px; }
-.upload-privacy .lock-icon { vertical-align: -1px; margin-right: 4px; }
+.lock-icon { vertical-align: -1px; margin-right: 4px; }
 
 .resume-card {
   background: var(--surface);

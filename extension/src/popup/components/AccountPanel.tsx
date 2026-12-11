@@ -8,7 +8,7 @@ import { clearPendingSignUp, clearSession, getCachedTier, getPendingSignUp, getM
 import type { AIProvider, AppMode, AuthSession } from '../../types'
 import DashboardLink from './DashboardLink'
 import GoogleIcon from './GoogleIcon'
-import { ArrowUpRightIcon, ClaudeIcon, OpenAIIcon } from './icons'
+import { ArrowUpRightIcon, ClaudeIcon, LockIcon, OpenAIIcon } from './icons'
 import UpgradePrompt from './UpgradePrompt'
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -379,7 +379,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
                 )}
               </button>
             </div>
-            <p className="hint hint-under">Encrypted locally — never sent to our servers.</p>
+            <p className="hint hint-under"><LockIcon />Encrypted locally — never sent to our servers.</p>
           </div>
 
           {saveStatus === 'error' && <div className="error-box">{saveError}</div>}
