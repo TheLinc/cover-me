@@ -59,6 +59,10 @@ describe('groundTailored', () => {
       ['Ran the vendor site acme.com', 'Ran the vendor site'],
       ['Portfolio at ada.github.io', 'Built a portfolio site'],
       ['Shipped the API at acme.io/docs', 'Shipped the public API'],
+      ['Code at GitHub.com/ada/tidewatch', 'Wrote an uptime monitor'],
+      ['Case study on Medium.com/@ada/launch', 'Wrote a launch case study'],
+      ['Portfolio: Behance.net/ada', 'Kept a design portfolio'],
+      ['Launch video (youtu.be/abc123)', 'Made a launch video'],
     ])('a short link, or a domain on its own, is a URL: %s', (orig, rewrite) => {
       expect(kept(orig, rewrite)).toBe(orig)
     })

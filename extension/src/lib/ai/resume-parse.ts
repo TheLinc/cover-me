@@ -191,8 +191,8 @@ export function withLinks<T extends ParsedResume>(parsed: T, resumeText?: string
   return { ...parsed, website: contact.includes(website) ? website : contact[0]!, links: contact }
 }
 // The headline, each project's link and tech line, and each job's and
-// degree's link, kept only when the model found them: an empty string would
-// print an empty line or a stray "|" (#190, #236).
+// degree's link, trimmed and kept only when the model found them: an empty
+// string would print an empty line or a stray "|" in older layouts (#190, #236).
 export function withDetails<T extends object>(parsed: T): T {
   const out = { ...parsed } as Record<string, unknown>
   const headline = typeof out.headline === 'string' ? out.headline.trim() : ''

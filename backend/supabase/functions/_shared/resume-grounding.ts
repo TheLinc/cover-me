@@ -940,9 +940,9 @@ function groundHeadline<T extends Groundable>(tailored: T, original: Groundable,
 }
 
 // A URL in a bullet: one with a protocol or www., or a domain under a common
-// TLD, written in lowercase. Tool names share some TLDs (ASP.NET, Socket.IO,
+// TLD written in lowercase. Tool names share some TLDs (ASP.NET, Socket.IO,
 // B.Tech), and an email's domain isn't a link (#236).
-const BULLET_URL = /(?:https?:\/\/|www\.)[^\s,;)\]"']+|(?<![\w@./-])(?:[A-Za-z0-9-]+\.)*[a-z0-9-]+\.(?:com|org|net|io|dev|app|ai|co|me|ca|us|uk|edu|gov|info|xyz|tech|site|page|so|ly|design|fr|de)\b(?:\/[^\s,;)\]"']*)?/g
+const BULLET_URL = /(?:https?:\/\/|www\.)[^\s,;)\]"']+|(?<![\w@./-])(?:[A-Za-z0-9-]+\.)+(?:com|org|net|io|dev|app|ai|co|me|ca|us|uk|edu|gov|info|xyz|tech|site|page|so|ly|design|fr|de|be|tv|gl|gg)\b(?:\/[^\s,;)\]"']*)?/g
 const urlKeys = (text: string): string[] =>
   (text.match(BULLET_URL) ?? []).map((u) => u.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[/.:!?]+$/, ''))
 
