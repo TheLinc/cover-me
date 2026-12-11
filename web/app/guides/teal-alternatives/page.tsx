@@ -197,7 +197,7 @@ export default function Page() {
           title: '5. Careerflow: a tracker with a LinkedIn review',
           body: (
             <p>
-              Careerflow&rsquo;s extension, with 200,000 users, tracks jobs, autofills forms and reviews your LinkedIn profile, which none of the other tools here does. Its free plan is &ldquo;1 Resume, Basic Features&rdquo;, with the tracker and autofill marked limited, and no AI cover letters (<a href="https://www.careerflow.ai/premium" {...ext}>Careerflow pricing</a>). Premium is $8.99 a week or $23.99 a month. Its autofill works on Greenhouse, Lever, SmartRecruiters and some other hiring sites, but not Workday. The <Link href="/guides/careerflow-review">Careerflow review</Link> compares it with Teal in detail.
+              Careerflow&rsquo;s extension, with 200,000 users, tracks jobs, autofills forms and reviews your LinkedIn profile. Jobscan also scores LinkedIn profiles, but only on Premium. Careerflow&rsquo;s free plan is &ldquo;1 Resume, Basic Features&rdquo;, with the tracker and autofill marked limited, and no AI cover letters (<a href="https://www.careerflow.ai/premium" {...ext}>Careerflow pricing</a>). Premium is $8.99 a week or $23.99 a month. Its autofill works on Greenhouse, Lever, SmartRecruiters and some other hiring sites, but not Workday. The <Link href="/guides/careerflow-review">Careerflow review</Link> compares it with Teal in detail.
             </p>
           ),
         },
@@ -221,7 +221,7 @@ export default function Page() {
           title: '8. Kickresume: resume and cover letter templates',
           body: (
             <p>
-              Kickresume is a template builder for resumes and cover letters. The free plan has 4 resume templates and 4 cover letter templates with unlimited downloads, but no AI writer. Paid plans are $24 a month, $54 every 3 months or $96 a year, and add the AI writer, which can use the job ad you&rsquo;re applying to (<a href="https://www.kickresume.com/en/pricing/" {...ext}>Kickresume pricing</a>). It has no job tracker on any plan.
+              Kickresume is a template builder for resumes and cover letters. The free plan has 4 resume templates and 4 cover letter templates with unlimited downloads, but no AI writer. Paid plans are $24 a month, $54 every 3 months or $96 a year, and add the AI writer, which can use the job ad you&rsquo;re applying to (<a href="https://www.kickresume.com/en/pricing/" {...ext}>Kickresume pricing</a>). Its <a href="https://www.kickresume.com/en/job-application-tracker/" {...ext}>job application tracker</a> is free too.
             </p>
           ),
         },
