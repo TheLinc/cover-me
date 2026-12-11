@@ -401,6 +401,9 @@ export default function Page() {
                 In this November 26, 2026 test, Claude and ChatGPT were close for tailoring a resume. Neither added the main requirements the resume lacked, both named the gaps, and each left one of three resumes misleading. Claude&rsquo;s resumes read a little better, 3.7 against 3.3 out of 5, and its cover letters were the best of any tool. ChatGPT&rsquo;s letters were accurate but leaned on stock phrases: the scorer counted 20 clichés across its three letters, against 10 for Claude&rsquo;s.
               </p>
               <p>
+                On December 11 I gave the two chatbots six more resumes with gaps, using Claude&rsquo;s free-plan model, and Claude pulled ahead. A Claude judge preferred its resume all 12 times and a ChatGPT judge 5 times out of 6, mostly because ChatGPT filled its skill lists with the posting&rsquo;s words. The quotes and files are in <Link href="/guides/chatgpt-vs-claude-for-resume-tailoring">ChatGPT vs Claude for tailoring a resume</Link>.
+              </p>
+              <p>
                 Neither does the part after the writing. You paste the posting and resume into every chat, then copy the answer into a document and format it. If you&rsquo;d rather do it by hand, <Link href="/guides/chatgpt-resume-prompts">these ChatGPT resume prompts</Link> include one that checks the rewrite against your original for anything made up.
               </p>
             </>

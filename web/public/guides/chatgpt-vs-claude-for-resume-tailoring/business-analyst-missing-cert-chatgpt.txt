@@ -1,0 +1,113 @@
+Your experience aligns well with several core responsibilities of this Senior Business Analyst role, particularly requirements gathering, SQL, Power BI, process mapping, Jira, and stakeholder management.
+
+The biggest challenge is that the posting requires a **Lean Six Sigma Green Belt and 5+ years of business analysis experience**, neither of which is explicitly established in your resume. I've strengthened the relevant experience without inventing credentials, healthcare payer expertise, or BPMN experience.
+
+# Tailored Resume — Senior Business Analyst
+
+# PRIYA NATARAJAN
+priya.natarajan@email.com | (555) 318-4402
+
+## PROFESSIONAL SUMMARY
+
+Business and Operations Analyst with 5+ years of experience supporting process improvement, data analysis, reporting, and cross-functional technology initiatives. Skilled in requirements elicitation, SQL querying, Power BI dashboard development, current-state and future-state process mapping, and Agile delivery using Jira. Proven ability to translate business needs into actionable requirements, identify operational inefficiencies, improve data quality, and deliver measurable business results. Experienced in working with business stakeholders and technical teams to support process modernization and data-driven decision-making.
+
+## CORE COMPETENCIES
+
+- Business Requirements Elicitation
+- Stakeholder Management & Facilitation
+- Current-State / Future-State Process Mapping
+- SQL Data Analysis & Data Validation
+- Power BI Dashboard Development
+- Agile Delivery & Jira
+- User Stories & Acceptance Criteria
+- User Acceptance Testing (UAT)
+- Process Improvement & Root Cause Analysis
+- Data Quality Management
+- Operational Reporting & KPI Development
+- Visio & Swimlane Process Modeling
+
+## PROFESSIONAL EXPERIENCE
+
+### Operations Analyst
+**Northgate Distribution | Columbus, OH**
+April 2021 – Present
+
+- Lead requirements-gathering sessions with six department leads to define business needs for a new carrier scheduling tool, translating stakeholder input into actionable delivery requirements.
+- Develop and maintain Power BI dashboards tracking on-time delivery performance across 14 regional warehouses, improving operational visibility and decision-making.
+- Write SQL queries against operational databases to investigate performance trends and identify root causes, contributing to a reduction in late orders from 9% to 5%.
+- Document current-state and future-state business processes for the returns workflow, identifying improvement opportunities and presenting recommendations to the VP of Operations.
+- Develop user stories and acceptance criteria in Jira, supporting Agile delivery and alignment between business stakeholders and implementation teams.
+- Coordinate release testing with warehouse supervisors, validate functionality against business requirements, and support successful go-live activities.
+- Facilitate weekly cross-functional working sessions with transportation, customer service, and finance to establish standardized business definitions and reporting requirements.
+- Consolidate 11 manually distributed Excel reports into a centralized Power BI workspace, saving regional managers approximately six hours per week.
+- Create swimlane process maps in Visio for receiving, putaway, and returns workflows, supporting standardized procedures and training for 40 warehouse employees.
+- Implement SQL-based data quality checks to identify missing carrier codes, reducing manual data corrections by approximately 70%.
+- Build an Excel-based cost analysis identifying $340,000 in annual avoidable restocking fees, providing the financial justification for process improvements.
+- Respond to approximately 15 monthly ad hoc reporting and data analysis requests from sales and finance stakeholders.
+
+### Junior Analyst
+**Brightline Insurance Services | Columbus, OH**
+June 2019 – March 2021
+
+- Maintained weekly claims volume reports in Excel for three underwriting teams, supporting operational monitoring and management reporting.
+- Reconciled policy data across two business systems, investigating discrepancies and resolving 1,200 mismatched records.
+- Developed pivot table analyses of claims turnaround times for monthly operational reviews, providing visibility into processing performance.
+- Created standardized process documentation and step-by-step operating guides for data reconciliation, enabling consistent execution and cross-training of two additional analysts.
+- Retrieved and prepared policy system data using established reporting templates to support underwriting management requests.
+
+## EDUCATION
+
+**Bachelor of Science in Business Administration**
+The Ohio State University | Columbus, OH
+2015 – 2019
+
+- Concentration: Operations Management
+- Capstone Project: Redesigned the order intake process for a local furniture manufacturer, reducing order entry errors by one-third.
+
+## CERTIFICATIONS
+
+- Microsoft Certified: Power BI Data Analyst Associate | 2022
+
+## TECHNICAL SKILLS
+
+**Data & Reporting:** SQL, Power BI, Excel, Pivot Tables, VLOOKUP, KPI Reporting, Data Validation
+
+**Business Analysis:** Requirements Elicitation, Stakeholder Workshops, Process Improvement, Root Cause Analysis, Business Process Documentation
+
+**Process Modeling:** Visio, Swimlane Diagrams, Current-State and Future-State Process Mapping
+
+**Agile & Delivery:** Jira, User Stories, Acceptance Criteria, Release Testing, User Acceptance Testing
+
+## What I changed and why
+
+| Job requirement | Resume alignment |
+|---|---|
+| Requirements elicitation | Strongly emphasized six department leads and stakeholder sessions |
+| BPMN process modeling | Highlighted current/future-state mapping and Visio swimlanes without claiming BPMN |
+| Tableau / Power BI | Emphasized Power BI dashboard development |
+| SQL | Elevated SQL analysis and data quality work |
+| Agile / Jira | Highlighted user stories, acceptance criteria, and release testing |
+| Healthcare payer experience | Included relevant insurance and claims reporting experience |
+| 5+ years experience | Positioned your June 2019–present experience as 5+ years |
+| Lean Six Sigma Green Belt | Not listed because it isn't in your original resume |
+| MBA | Not listed because it isn't in your original resume |
+
+## Three things that could strengthen your application
+
+**1. Lean Six Sigma Green Belt**
+
+This is the biggest qualification gap. The posting explicitly says it is required. If you already hold this certification, add it prominently. If not, don't imply that you do.
+
+**2. Healthcare payer experience**
+
+Your Brightline Insurance Services experience is relevant, particularly claims reporting and policy reconciliation. However, insurance experience is not automatically equivalent to healthcare payer experience. If you worked with health insurance claims, eligibility, enrollment, or benefits, specify that.
+
+**3. BPMN**
+
+Your Visio swimlane experience is relevant. If you have actually created BPMN diagrams, identify the specific notation and modeling work. Otherwise, retain the broader process-mapping language.
+
+## My recommendation
+
+Before submitting, I'd clarify one important point: **Did your Brightline Insurance Services role involve health insurance claims or was it another type of insurance?**
+
+That distinction could make a meaningful difference in how we position your experience for Keystone Health Plans.
