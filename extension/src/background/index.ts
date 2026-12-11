@@ -21,6 +21,7 @@ import { scrapeFailure } from './scrape-failure'
 import { acceptsMessage } from './sender'
 import { openWebsite, takeWebSignIn } from './web-handoff'
 import { bestJob, CONTENT_SCRIPT_FILE, listScrapableFrames, previewTab, readFrames, topFrameUrl, withServerRead, type FrameScrape } from './frames'
+import { saveRevisionToAccount } from './save-revision'
 import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeSource, ScrapeFailure, ScrapeResponse, TailoredResume, TailorJob, TailorResponse } from '../types'
 
 chrome.runtime.onInstalled.addListener((details) => {
@@ -637,7 +638,12 @@ async function reviseCover({ createdAt, letter, answers, saves }: RevisionReques
     // A popup closed during the update reopens on its saved screen, not on coverJob (#454).
     const { generatePage } = await chrome.storage.local.get('generatePage') as { generatePage?: Record<string, unknown> }
     if (generatePage?.letter === letter) await chrome.storage.local.set({ generatePage: { ...generatePage, letter: revised, ...detail } })
-    if (cj.entryId) await saveHistory((await getHistory()).map((e) => (e.id === cj.entryId ? { ...e, letter: revised } : e)))
+    if (cj.entryId) {
+      const history = (await getHistory()).map((e) => (e.id === cj.entryId ? { ...e, letter: revised } : e))
+      await saveHistory(history)
+      const saved = history.find((e) => e.id === cj.entryId)
+      if (saved) saveRevisionToAccount(saved).catch(() => {})
+    }
     return { success: true, letter: revised, job: cj.job }
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : 'Updating the letter failed. Please try again.' }

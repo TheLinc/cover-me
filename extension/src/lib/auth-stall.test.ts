@@ -30,6 +30,7 @@ const calls: [string, () => Promise<unknown>][] = [
   ['uploadDesignFileToBackend', () => auth.uploadDesignFileToBackend('t', 'h', 'AAAA', 'th')],
   ['startBilling', () => auth.startBilling('t', 'checkout')],
   ['saveLetterToBackend', () => auth.saveLetterToBackend('t', letter)],
+  ['updateLetterOnBackend', () => auth.updateLetterOnBackend('t', letter)],
   ['uploadLocalHistory', () => auth.uploadLocalHistory('t', [letter], [])],
   ['fetchLettersFromBackend', () => auth.fetchLettersFromBackend('t')],
   ['fetchApplicationsFromBackend', () => auth.fetchApplicationsFromBackend('t')],
