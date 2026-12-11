@@ -13,9 +13,7 @@ const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && s.trim().length > 0) : [])
 
 /**
- * The resume in the shape an older client prints in full. Before version 3,
- * a job's link after its company and a degree's after the degree
- * ("Initech | initech.com/launch"). Before version 2, also each project's tech
+ * The resume in the shape an older client prints in full: each project's tech
  * and link after its name ("tidewatch | Go, SQLite | github.com/x"), not as a
  * bullet, since its Word design matches and fills a project's paragraphs by
  * bullet (a bullet the file doesn't hold fails the design check, and a trimmed

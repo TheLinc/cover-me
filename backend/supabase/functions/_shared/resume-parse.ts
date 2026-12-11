@@ -189,8 +189,8 @@ function entryLinks(parsed: ParsedResume): Set<string> {
 // only website (the store's before #129) still shows one. Left off when the
 // model gives none: renderers then fall back to website. The contact line
 // prints every link, so one an entry also prints (its link, or one the resume
-// text first shows inside a section) is dropped. One the entries don't hold
-// is kept, so none is lost (#236).
+// text first shows inside a section) is dropped, unless it's a LinkedIn or
+// GitHub profile. One the entries don't hold is kept, so none is lost (#236).
 export function withLinks<T extends ParsedResume>(parsed: T, resumeText?: string): T {
   const raw = (parsed as { links?: unknown }).links
   const links = (Array.isArray(raw) ? raw : []).filter((l): l is string => typeof l === 'string' && l.trim().length > 0).map((l) => l.trim())
@@ -208,8 +208,8 @@ export function withLinks<T extends ParsedResume>(parsed: T, resumeText?: string
   return { ...parsed, website: contact.includes(website) ? website : contact[0]!, links: contact }
 }
 // The headline, each project's link and tech line, and each job's and
-// degree's link, trimmed and kept only when the model found them: an empty
-// string would print an empty line or a stray "|" in older layouts (#190, #236).
+// degree's link, kept only when the model found them: an empty string would
+// print an empty line or a stray "|" (#190, #236).
 export function withDetails<T extends object>(parsed: T): T {
   const out = { ...parsed } as Record<string, unknown>
   const headline = typeof out.headline === 'string' ? out.headline.trim() : ''
