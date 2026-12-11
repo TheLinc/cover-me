@@ -19,6 +19,7 @@ const LONG: TailoredResume = {
     company: `Northwind Holdings ${j + 1}`,
     location: 'Toronto, ON (Hybrid)',
     dates: `Jan 20${10 + j} – Dec 20${11 + j}`,
+    ...(j === 1 ? { link: 'northwind.example/payments-platform-launch-announcement' } : {}),
     bullets: Array.from({ length: 6 }, (_, k) => `Led migration ${k + 1} of the ledger service to an event-sourced design, ${filler(18 + k * 4, 'throughput')}, cutting p99 latency 42% across 12 regions.`),
   })),
   projects: [
@@ -26,7 +27,7 @@ const LONG: TailoredResume = {
     { name: 'ledgerlite', link: 'ledgerlite.dev', bullets: ['Double-entry bookkeeping library.'] },
   ],
   education: [
-    { institution: 'University of Waterloo', degree: 'BASc, Computer Engineering', location: 'Waterloo, ON', dates: '2006 – 2011', bullets: ['GPA: 3.9/4.0', 'Dean’s list, five terms', filler(20, 'thesis')] },
+    { institution: 'University of Waterloo', degree: 'BASc, Computer Engineering', location: 'Waterloo, ON', dates: '2006 – 2011', link: 'uwspace.uwaterloo.ca/handle/10012/4242', bullets: ['GPA: 3.9/4.0', 'Dean’s list, five terms', filler(20, 'thesis')] },
   ],
   skills: 'Languages: Go, Rust, TypeScript, Python, SQL, Java, Kotlin, Bash\nInfrastructure: Kubernetes, Terraform, AWS (ECS, Lambda, DynamoDB, Aurora), GCP, Kafka, Redis, PostgreSQL, ClickHouse, Envoy, Istio\nPractices: Distributed systems design, incident command, SLOs, capacity planning, technical mentorship, architecture review',
   certifications: ['AWS Certified Solutions Architect – Professional', 'Certified Kubernetes Administrator (CKA)'],
@@ -136,6 +137,25 @@ describe('every template lays out a long and a short resume cleanly', () => {
       for (const expected of ['Alexandra Montgomery-Okonkwo', 'alexandra.montgomery@example.com', 'University of Waterloo', 'Certified Kubernetes Administrator (CKA)', 'Languages:']) {
         expect(text, template).toContain(expected)
       }
+    }
+  })
+
+  test("every template prints a job's and a degree's link under that entry, never in the header (#236)", async () => {
+    const r: TailoredResume = {
+      ...SHORT,
+      links: ['sam.dev'],
+      experience: [{ ...SHORT.experience[0], link: 'acme.example/case-study' }],
+      education: [{ ...SHORT.education[0], link: 'statecollege.example/capstone', bullets: ['Capstone on search'] }],
+    }
+    for (const template of RESUME_TEMPLATES) {
+      const { lines } = await read(withTemplate(r, template))
+      const y = (s: string) => lines.find((l) => l.text.includes(s))!.y
+      const header = lines.filter((l) => l.y > y('SUMMARY')).map((l) => l.text).join(' ')
+      expect(header, template).toContain('sam.dev')
+      expect(header, template).not.toMatch(/acme\.example|statecollege\.example/)
+      // A PDF's y grows up the page: each line sits under the one before.
+      expect([y('Acme'), y('acme.example/case-study'), y('Fixed 40 bugs.')], template).toEqual([y('Acme'), y('acme.example/case-study'), y('Fixed 40 bugs.')].sort((a, b) => b - a))
+      expect([y('BS, Computer Science'), y('statecollege.example/capstone'), y('Capstone on search')], template).toEqual([y('BS, Computer Science'), y('statecollege.example/capstone'), y('Capstone on search')].sort((a, b) => b - a))
     }
   })
 

@@ -87,6 +87,10 @@ export function buildResumeDocx(resume: TailoredResume): Promise<Blob> {
 
   const entryGap = () => { advance += st.entryGap }
 
+  // A link on its own line, in italics, under an entry's header lines, as in the PDF (#190, #236).
+  const linkLine = (link: string, then: number, keepNext: boolean) =>
+    new Paragraph({ keepNext, spacing: place(LH, then), children: [new TextRun({ text: link, italics: true })] })
+
   const top: Paragraph[] = [
     new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun(resume.name || 'Resume')] }),
   ]
@@ -131,7 +135,8 @@ export function buildResumeDocx(resume: TailoredResume): Promise<Blob> {
       for (const exp of resume.experience) {
         body.push(
           twoCol(exp.title, exp.dates, 'bold', st.entryStep, true),
-          twoCol(exp.company, exp.location, 'italic', st.entryStep + 2, !!exp.bullets?.length),
+          twoCol(exp.company, exp.location, 'italic', exp.link ? st.entryStep : st.entryStep + 2, !!exp.bullets?.length || !!exp.link),
+          ...(exp.link ? [linkLine(exp.link, LH + 2, !!exp.bullets?.length)] : []),
           ...(exp.bullets ?? []).map(bullet),
         )
         entryGap()
@@ -153,7 +158,8 @@ export function buildResumeDocx(resume: TailoredResume): Promise<Blob> {
         const rest = (edu.bullets ?? []).filter((b) => !GPA_LINE.test(b.trim()))
         body.push(
           twoCol(edu.institution, edu.dates, 'bold', st.entryStep, true),
-          twoCol([edu.degree, ...gpa.map((g) => g.trim())].filter(Boolean).join('  |  '), edu.location, 'italic', st.entryStep + 2, !!rest.length),
+          twoCol([edu.degree, ...gpa.map((g) => g.trim())].filter(Boolean).join('  |  '), edu.location, 'italic', edu.link ? st.entryStep : st.entryStep + 2, !!rest.length || !!edu.link),
+          ...(edu.link ? [linkLine(edu.link, LH + 2, !!rest.length)] : []),
           ...rest.map(bullet),
         )
         entryGap()
@@ -191,7 +197,7 @@ export function buildResumeDocx(resume: TailoredResume): Promise<Blob> {
       for (const e of entries) {
         body.push(
           ...entryHeader(e.name, e.subtitle, e.dates || e.link, !!e.bullets?.length || !!(e.dates && e.link)),
-          ...(e.dates && e.link ? [new Paragraph({ keepNext: !!e.bullets?.length, spacing: place(LH, LH + 1), children: [new TextRun({ text: e.link, italics: true })] })] : []),
+          ...(e.dates && e.link ? [linkLine(e.link, LH + 1, !!e.bullets?.length)] : []),
           ...(e.bullets ?? []).map(bullet),
         )
         entryGap()

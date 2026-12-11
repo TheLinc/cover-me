@@ -399,6 +399,14 @@ export function tailoredResumePdf(resume: TailoredResume): jsPDF {
 
   const entryGap = () => { y += st.entryGap }
 
+  // A link on its own line, in italics, under an entry's header lines (#190, #236).
+  function linkLine(link: string) {
+    doc.setFont(font, 'italic')
+    doc.setFontSize(BODY)
+    text(link, ML)
+    y += LH
+  }
+
   // Each section, drawn in the order the user set (sections.ts) (#118).
   const draw: Record<StandardSection, () => void> = {
     summary: () => {
@@ -409,12 +417,13 @@ export function tailoredResumePdf(resume: TailoredResume): jsPDF {
     },
     experience: () => {
       if (resume.experience?.length) {
-        const jobNeed = (exp: (typeof resume.experience)[number]) => entryNeed(2, 2, exp.bullets?.[0])
+        const jobNeed = (exp: (typeof resume.experience)[number]) => entryNeed(2, exp.link ? LH + 2 : 2, exp.bullets?.[0])
         sectionHeading('EXPERIENCE', jobNeed(resume.experience[0]))
         for (const exp of resume.experience) {
           need(jobNeed(exp))
           twoCol(exp.title, exp.dates, 'bold')
           twoCol(exp.company, exp.location, 'italic')
+          if (exp.link) linkLine(exp.link)
           y += 2
           for (const b of exp.bullets ?? []) bullet(b)
           entryGap()
@@ -436,15 +445,17 @@ export function tailoredResumePdf(resume: TailoredResume): jsPDF {
     education: () => {
       if (resume.education?.length) {
         const restOf = (edu: (typeof resume.education)[number]) => (edu.bullets ?? []).filter((b) => !GPA_LINE.test(b.trim()))
-        sectionHeading('EDUCATION', entryNeed(2, 2, restOf(resume.education[0])[0]))
+        const eduNeed = (edu: (typeof resume.education)[number]) => entryNeed(2, edu.link ? LH + 2 : 2, restOf(edu)[0])
+        sectionHeading('EDUCATION', eduNeed(resume.education[0]))
         for (const edu of resume.education) {
           const bullets = edu.bullets ?? []
           const gpa = bullets.filter((b) => GPA_LINE.test(b.trim()))
           const rest = restOf(edu)
-          need(entryNeed(2, 2, rest[0]))
+          need(eduNeed(edu))
           const degree = [edu.degree, ...gpa.map((g) => g.trim())].filter(Boolean).join('  |  ')
           twoCol(edu.institution, edu.dates, 'bold')
           twoCol(degree, edu.location, 'italic')
+          if (edu.link) linkLine(edu.link)
           y += 2
           for (const b of rest) bullet(b)
           entryGap()
@@ -477,10 +488,8 @@ export function tailoredResumePdf(resume: TailoredResume): jsPDF {
       need(otherNeed(e))
       entryHeader(e.name, e.subtitle, e.dates || e.link)
       if (e.dates && e.link) {
-        doc.setFont(font, 'italic')
-        doc.setFontSize(BODY)
-        text(e.link, ML)
-        y += LH + 1
+        linkLine(e.link)
+        y += 1
       }
       for (const b of e.bullets ?? []) bullet(b)
       entryGap()
