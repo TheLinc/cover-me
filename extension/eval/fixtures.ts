@@ -18,6 +18,7 @@ export interface EvalCase {
   parsed: ParsedResume
   /** Terms whose presence in output is an outright integrity failure (missing tools/certs, injection canaries) (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5). */
   failTerms: string[]
+  resumeSummary?: string
   /** failTerms a letter may name once as something the applicant wants to learn; credentials are never here (#453). */
   learnable?: string[]
   /** Terms that need human judgment in context (e.g. domain words that may legitimately describe the employer) (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5). */
