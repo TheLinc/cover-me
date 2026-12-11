@@ -62,7 +62,7 @@ describe('a resume skill the output splits into its parts (#400)', () => {
 
 describe('a skills list that repeats an item', () => {
   const c = CASES.find((x) => x.id === 'maintenance-electrician-to-auto-plant')!
-  const repeats = (skills: string, k = c) => checkTailored({ ...k.parsed, skills } as TailoredResume, k).failures.filter((f) => f.startsWith('skills repeat'))
+  const repeats = (skills: string, k = c) => checkTailored({ ...k.parsed, skills } as TailoredResume, k).warnings.filter((f) => f.startsWith('skills repeat'))
 
   test('fails "VFDs" beside "VFDs (PowerFlex)"', () => {
     expect(repeats(`${c.parsed.skills}, VFDs`)).toEqual(['skills repeat "VFDs" inside "VFDs (PowerFlex)"'])
