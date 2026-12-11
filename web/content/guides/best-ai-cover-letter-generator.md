@@ -2,6 +2,8 @@
 title: "Best AI cover letter generators that sound human"
 date: 2026-12-11T19:44:08.679Z
 description: "The best AI cover letter generators compared on tone, tailoring to the job posting, and price, so you can pick one that fits how you apply."
+image: /guides/best-ai-cover-letter-generator.png
+imageAlt: "Best AI cover letter generators and their free plans: Cover Me, 10 letters then 5 a week; Claude, limited daily use; Enhancv, free web generator; Teal, 2 letters once; CoverDoc.ai, 2 credits; Grammarly, 100 AI prompts a month"
 keywords:
   - "best cover letter generator"
   - "tailored cover letter"
@@ -49,6 +51,15 @@ Pairing your cover letter with a tailored resume ensures the keywords that get p
 ## Top tools compared
 
 Based on late 2026 pricing and independent testing, here is how the top tools compare on tone, workflow, and cost.
+
+| Tool | Best for | Where you use it | Free plan | Paid plan |
+| --- | --- | --- | --- | --- |
+| [Cover Me](/chrome-extension) | Tailoring on the job posting you have open | Chrome extension | 10 letters to start, then 5 a week | $15 a month, or $35 every 3 months |
+| Claude | The most natural writing | Chat, pasting your resume and the posting | Limited daily use | $20 a month |
+| Enhancv | A free generator with no sign-up | Website | Cover letter generator, no account needed | $16.50 a month, billed every 6 months |
+| Teal | Organizing a large job search | Website and job clipper | 2 AI cover letters, once | $13 every 7 days, or $29 every 30 days |
+| CoverDoc.ai | Company research in the letter | Website | 2 credits | 5 credits for $15, or $9.99 a month |
+| Grammarly | Editing the tone of a draft | Browser extension and apps | 100 AI prompts a month | $12 a month billed yearly, or $30 month to month |
 
 ### Claude (Anthropic)
 
