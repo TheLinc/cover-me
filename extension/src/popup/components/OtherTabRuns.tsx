@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { OtherTabRun } from '../useOtherTabRuns'
+import type { OtherTabRun } from '../useTabRuns'
 import { ChevronIcon } from './icons'
 import { Reveal } from './TemplatePicker'
 

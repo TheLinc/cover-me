@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { isRunKey, runRecords } from '../lib/tab-state'
+import { isRunKey, runKey, runRecords } from '../lib/tab-state'
 import type { CoverJob, TailorJob } from '../types'
 
 export interface OtherTabRun {
@@ -12,10 +12,19 @@ export interface OtherTabRun {
 
 type Run = CoverJob | TailorJob
 
+export function runStatus(letter?: string, resume?: string): string {
+  return letter === 'loading' ? 'Writing…'
+    : resume === 'loading' ? 'Tailoring…'
+    : letter === 'error' ? 'Letter failed'
+    : resume === 'error' ? 'Tailoring failed'
+    : letter === 'done' || resume === 'done' ? 'Done'
+    : ''
+}
+
 const tabOf = (key: string) => Number(key.split(':')[1])
 
-export function useOtherTabRuns(current: number | undefined): OtherTabRun[] {
-  const [runs, setRuns] = useState<Record<string, Run>>({})
+export function useTabRuns(current: number | undefined): { others: OtherTabRun[]; status: string | null } {
+  const [runs, setRuns] = useState<Record<string, Run> | null>(null)
   const [ready, setReady] = useState<string[]>([])
   const viewing = useRef(current)
   viewing.current = current
@@ -28,7 +37,7 @@ export function useOtherTabRuns(current: number | undefined): OtherTabRun[] {
       const keys = Object.keys(changes).filter(isRunKey)
       if (!keys.length) return
       setRuns((cur) => {
-        const next = { ...cur }
+        const next = { ...cur ?? {} }
         for (const k of keys) {
           if (changes[k].newValue) next[k] = changes[k].newValue as Run
           else delete next[k]
@@ -47,8 +56,11 @@ export function useOtherTabRuns(current: number | undefined): OtherTabRun[] {
     if (current !== undefined) setReady((cur) => cur.filter((k) => tabOf(k) !== current))
   }, [current])
 
-  return Object.entries(runs)
+  if (!runs) return { others: [], status: null }
+  const others = Object.entries(runs)
     .filter(([k, r]) => tabOf(k) !== current && (r.status === 'loading' || ready.includes(k)))
     .map(([k, r]) => ({ tabId: tabOf(k), company: r.job.company, kind: k.startsWith('coverJob') ? 'letter' as const : 'resume' as const, ready: r.status !== 'loading', startedAt: r.startedAt }))
     .sort((p, q) => Number(q.ready) - Number(p.ready) || p.startedAt - q.startedAt)
+  const status = current === undefined ? '' : runStatus(runs[runKey('coverJob', current)]?.status, runs[runKey('tailorJob', current)]?.status)
+  return { others, status }
 }

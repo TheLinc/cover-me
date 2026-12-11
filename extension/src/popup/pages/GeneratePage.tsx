@@ -16,7 +16,7 @@ import { pageKey, runKey } from '../../lib/tab-state'
 import AccessCard from '../components/AccessCard'
 import OtherTabRuns from '../components/OtherTabRuns'
 import RecentJobs, { MadeBefore, useLocalJobs } from '../components/RecentJobs'
-import type { OtherTabRun } from '../useOtherTabRuns'
+import { runStatus, type OtherTabRun } from '../useTabRuns'
 import { tailorSummary } from '../../lib/tailor-options'
 import DownloadMenu from '../components/DownloadMenu'
 import GapChips from '../components/GapChips'
@@ -25,7 +25,6 @@ import { ChevronIcon, EditIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
 import PostingCard, { PostingMain } from '../components/PostingCard'
 import NewsStack from '../components/NewsStack'
-import UpdateReady from '../components/UpdateReady'
 import PostingTitleTip from '../components/PostingTitleTip'
 import ProgressSteps from '../components/ProgressSteps'
 import ReviewAsk from '../components/ReviewAsk'
@@ -35,9 +34,7 @@ import WhatChanged from '../components/WhatChanged'
 import TemplatePicker, { Reveal, useCachedPro, useTemplatesUnlocked } from '../components/TemplatePicker'
 import UpgradePrompt from '../components/UpgradePrompt'
 import { GenerateOffer } from '../components/FirstMonthOffer'
-import { WhatsNewLink } from '../components/WhatsNew'
 import type { AuthSession, CoverJob, GenerateResponse, JobData, ResumeData, Settings, ScrapeFailure, ScrapeResponse, TailorJob, TailorResponse, TailoredResume } from '../../types'
-import logoIcon from '../../public/icon/48.png'
 import type { Navigate } from '../App'
 
 type State = 'idle' | 'loading' | 'done' | 'error'
@@ -49,6 +46,7 @@ interface Props {
   pageLoads: number
   otherRuns: OtherTabRun[]
   onNavigate: Navigate
+  onStatus: (status: string | null) => void
 }
 
 // Not in @types/chrome 0.0.290 yet; Chrome 133+ shows an Allow button by the
@@ -244,7 +242,7 @@ function noteAfterRun(current: string, used: string | undefined): string {
   return used && current.trim() === used ? '' : current
 }
 
-export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNavigate }: Props) {
+export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNavigate, onStatus }: Props) {
   const pk = pageKey(tabId)
   const ck = runKey('coverJob', tabId)
   const tk = runKey('tailorJob', tabId)
@@ -979,40 +977,18 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
 
   const status = !setupComplete ? ''
     : waiting ? 'Waiting for access…'
-    : state === 'loading' ? (loadingJob && !reading ? 'Writing…' : 'Reading the posting…')
-    : tailorState === 'loading' ? (loadingJob && !reading ? 'Tailoring…' : 'Reading the posting…')
-    : state === 'error' ? 'Letter failed'
-    : tailorState === 'error' ? 'Tailoring failed'
-    : state === 'done' || tailorState === 'done' ? 'Done'
-    : ''
+    : (state === 'loading' || tailorState === 'loading') && !(loadingJob && !reading) ? 'Reading the posting…'
+    : runStatus(state, tailorState)
+
+  useEffect(() => {
+    onStatus(setupLoaded ? status : null)
+    return () => onStatus(null)
+  }, [setupLoaded, status])
 
   const madeBefore = madeForPosting(jobs, posting)
 
   return (
     <div className={`page${slide ? ` slide-${slide}` : ''}`}>
-      <header className="popup-bar">
-        <img src={logoIcon} width="20" height="20" alt="" className="logo-icon" />
-        <span className="logo-text">Cover Me</span>
-        <WhatsNewLink />
-        {/* Mounted once saved state has loaded (so reopening the popup doesn't
-            announce "Done"), then kept, so screen readers hear each change. (#19) */}
-        {setupLoaded && (
-          <span className="popup-status" role="status">
-            {status === 'Done' && (
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            )}
-            {status}
-          </span>
-        )}
-        <UpdateReady />
-        <button type="button" className="news-dismiss panel-close" aria-label="Close Cover Me" title="Close" onClick={() => window.close()}>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
-            <path d="M4 4l8 8M12 4l-8 8" />
-          </svg>
-        </button>
-      </header>
       <OtherTabRuns runs={otherRuns} />
 
       {/* After setup, so a new user's first screen stays the checklist. (#242) */}
