@@ -98,7 +98,7 @@ html, body {
 }
 .page.slide-right { animation-name: slide-from-right; animation-duration: 0.24s; }
 .page.slide-left { animation-name: slide-from-left; animation-duration: 0.24s; }
-@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes slide-from-right { from { opacity: 0; transform: translateX(14px); } }
 @keyframes slide-from-left { from { opacity: 0; transform: translateX(-14px); } }
 
