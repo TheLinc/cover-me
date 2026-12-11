@@ -990,8 +990,10 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
 
       {setupLoaded && !setupComplete && (
         <div className="setup-checklist">
-          <div className="setup-heading">Quick setup</div>
-          <p className="setup-sub">Complete these two steps before generating your first letter.</p>
+          <div className="page-header">
+            <h1 className="page-title">Quick setup</h1>
+            <p className="page-subtitle">Complete these two steps before generating your first letter.</p>
+          </div>
 
           <button
             className={`setup-step${hasResume ? ' done' : ''}`}
