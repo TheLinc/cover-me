@@ -169,11 +169,9 @@ function entryLinks(parsed: ParsedResume): Set<string> {
 // Every contact-line URL, with website first and set, so a build that prints
 // only website (the store's before #129) still shows one. Left off when the
 // model gives none: renderers then fall back to website. The contact line
-// prints every link, so one that is also an entry's link (a job's, a
-// project's) is dropped, and so is one the resume text first shows inside a
-// section that the parse copies into an entry; a profile URL never is. When
-// all are, links is [] and website "". One the entries don't hold is kept,
-// so none is lost (#236).
+// prints every link, so one an entry also prints (its link, or one the resume
+// text first shows inside a section) is dropped. One the entries don't hold
+// is kept, so none is lost (#236).
 export function withLinks<T extends ParsedResume>(parsed: T, resumeText?: string): T {
   const raw = (parsed as { links?: unknown }).links
   const links = (Array.isArray(raw) ? raw : []).filter((l): l is string => typeof l === 'string' && l.trim().length > 0).map((l) => l.trim())

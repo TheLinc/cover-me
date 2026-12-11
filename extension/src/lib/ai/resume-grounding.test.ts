@@ -16,7 +16,7 @@ const ground = (summary: string, bullet = original.experience[0].bullets[0], ski
   groundTailored({ ...original, summary, experience: [{ ...original.experience[0], bullets: [bullet] }], skills }, original, candidateText(original), posting)
 
 describe('groundTailored', () => {
-  describe("a rewritten bullet that loses its original's URL goes back to the original (#236)", () => {
+  describe("an entry whose rewrite loses a URL its original had keeps its own bullets (#236)", () => {
     const own = {
       experience: [{ title: 'Developer', company: 'Acme', bullets: ['Built the billing page, live at acme.com/billing', 'Ran weekly demos for the sales team'] }],
       projects: [{ name: 'tidewatch', bullets: ['Uptime monitor, code at https://github.com/ada/tidewatch'] }],
@@ -24,10 +24,24 @@ describe('groundTailored', () => {
     const tailor = (experience: string[], projects: string[], posting = 'Hiring a developer.') =>
       groundTailored({ ...own, experience: [{ ...own.experience[0], bullets: experience }], projects: [{ ...own.projects[0], bullets: projects }] }, own, candidateText(own), posting).resume
 
-    test('a job bullet and a project bullet that drop their URL revert, and the other rewrites stay', () => {
+    test("a job and a project that lose their URL keep their own bullets, and an entry that lost none keeps its rewrite", () => {
       const r = tailor(['Led weekly product demos for sales', 'Built the billing page used by 4k customers'], ['Built an uptime monitor in Go'])
-      expect(r.experience[0].bullets).toEqual(['Led weekly product demos for sales', 'Built the billing page, live at acme.com/billing'])
-      expect(r.projects![0].bullets).toEqual(['Uptime monitor, code at https://github.com/ada/tidewatch'])
+      expect(r.experience[0].bullets).toEqual(own.experience[0].bullets)
+      expect(r.projects![0].bullets).toEqual(own.projects[0].bullets)
+      expect(tailor(['Led weekly product demos for sales', 'Shipped acme.com/billing for 4k customers'], ['Built an uptime monitor, github.com/ada/tidewatch']).experience[0].bullets)
+        .toEqual(['Led weekly product demos for sales', 'Shipped acme.com/billing for 4k customers'])
+    })
+
+    test('a rewrite that drops a URL never costs a sibling bullet or doubles one', () => {
+      const mine = { experience: [{ title: 'Developer', company: 'Acme', bullets: ['Built the billing page, live at acme.com/billing', 'Built the billing reports page for finance'] }] }
+      const r = groundTailored({ ...mine, experience: [{ ...mine.experience[0], bullets: ['Built the billing page for 4k customers', 'Built finance billing reports'] }] }, mine, candidateText(mine), 'Hiring.').resume
+      expect(r.experience[0].bullets).toEqual(mine.experience[0].bullets)
+    })
+
+    test('a trimmed entry that lost a URL keeps as many bullets as the trim left, the URL bullet among them', () => {
+      const mine = { experience: [{ title: 'Developer', company: 'Acme', bullets: ['Ran weekly demos', 'Wrote the onboarding guide', 'Built the billing page, live at acme.com/billing'] }] }
+      const r = groundTailored({ ...mine, experience: [{ ...mine.experience[0], bullets: ['Built the billing page for 4k customers', 'Led weekly demos'] }] }, mine, candidateText(mine), 'Hiring.').resume
+      expect(r.experience[0].bullets).toEqual(['Ran weekly demos', 'Built the billing page, live at acme.com/billing'])
     })
 
     test('a rewrite that keeps the URL, in any case or without its protocol, stays', () => {

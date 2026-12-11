@@ -489,7 +489,7 @@ export function tailoredResumePdf(resume: TailoredResume): jsPDF {
     const entries = section.entries?.filter((e) => e?.name) ?? []
     const lines = section.lines ?? []
     if (!entries.length && !lines.length) return
-    const otherNeed = (e: (typeof entries)[number]) => entryNeed(e.subtitle ? 2 : 1, e.dates && e.link ? LH + 1 : 0, e.bullets?.[0])
+    const otherNeed = (e: (typeof entries)[number]) => entryNeed(e.subtitle ? 2 : 1, e.dates && e.link ? linkGap(e.link) - 1 : 0, e.bullets?.[0])
     sectionHeading(String(section.heading ?? '').toUpperCase(), entries.length ? otherNeed(entries[0]) : bulletNeed(lines[0]))
     for (const e of entries) {
       need(otherNeed(e))

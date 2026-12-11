@@ -940,26 +940,25 @@ function groundHeadline<T extends Groundable>(tailored: T, original: Groundable,
 }
 
 // A URL in a bullet: one with a protocol or www., or a domain under a common
-// TLD written in lowercase. Tool names share some TLDs (ASP.NET, Socket.IO,
+// lowercase TLD. Tool names share some TLDs (ASP.NET, Socket.IO,
 // B.Tech), and an email's domain isn't a link (#236).
 const BULLET_URL = /(?:https?:\/\/|www\.)[^\s,;)\]"']+|(?<![\w@./-])(?:[A-Za-z0-9-]+\.)+(?:com|org|net|io|dev|app|ai|co|me|ca|us|uk|edu|gov|info|xyz|tech|site|page|so|ly|design|fr|de|be|tv|gl|gg)\b(?:\/[^\s,;)\]"']*)?/g
 const urlKeys = (text: string): string[] =>
   (text.match(BULLET_URL) ?? []).map((u) => u.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[/.:!?]+$/, ''))
 
-// A URL is often an entry's proof of work, so a rewritten bullet that drops
-// one its original had goes back to the original (#236).
+// A URL is often an entry's proof of work, so an entry whose rewrite drops one
+// keeps its own bullets: which rewrite came from which bullet can't be told
+// for sure, and a wrong guess loses a sibling. As many as the rewrite had,
+// in the resume's order, the URL bullets among them (#236).
 function keepBulletUrls<T extends Groundable>(tailored: T, original: Groundable): T {
   const fix = (out: GroundEntry[] | undefined, input: GroundEntry[] | undefined) =>
     out?.map((entry, i) => {
       const own = input?.[i]?.bullets ?? []
-      if (!own.some((b) => urlKeys(b).length)) return entry
-      const origins = originalsFor(entry.bullets, own)
       const kept = entry.bullets.join('\n').toLowerCase()
-      const bullets = entry.bullets.map((b, k) => {
-        const o = origins[k]
-        return o && !urlKeys(o).every((u) => kept.includes(u)) ? o : b
-      })
-      return { ...entry, bullets }
+      const lost = new Set(own.filter((b) => !urlKeys(b).every((u) => kept.includes(u))))
+      if (!lost.size) return entry
+      let room = entry.bullets.length - lost.size
+      return { ...entry, bullets: own.filter((b) => lost.has(b) || room-- > 0) }
     })
   return { ...tailored, experience: fix(tailored.experience, original.experience) ?? [], ...(tailored.projects ? { projects: fix(tailored.projects, original.projects) } : {}) }
 }

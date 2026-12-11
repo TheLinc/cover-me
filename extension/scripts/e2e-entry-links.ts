@@ -1,7 +1,7 @@
 // A job's and a degree's link (#236), end to end: the built extension in a visible
 // Chrome, signed in to the local stack, with the functions served against the mock
 // Anthropic server. The mock's parse puts the job's link on the contact line too, as
-// the model can, and its tailor drops a bullet's URL.
+// the model can, and its tailor drops a bullet's URL, so that job keeps its own bullets.
 // Usage, from extension/, with the local stack running and an extension built
 // with `vite build --mode localdb` (stops any running `functions serve`):
 //   pnpm e2e:entry-links [--out <dir>] [--video <dir>]
@@ -95,11 +95,11 @@ function checkFile(kind: string, lines: string[]) {
   check(header.includes('jordan.dev') && header.includes('linkedin.com/in/jordan-example'), `${kind}: the contact line shows the resume's own links (${header})`)
   check(!header.includes(JOB_LINK) && !header.includes(DEGREE_LINK), `${kind}: the contact line leaves out the job's and the degree's links`)
   const company = at('Northwind Supply')
-  check(company !== -1 && at(JOB_LINK) === company + 1 && at('Ran front office operations') > at(JOB_LINK), `${kind}: the job's link prints on its own line under the company`)
+  check(company !== -1 && at(JOB_LINK) === company + 1 && at('Ran the front office for 40 staff') > at(JOB_LINK), `${kind}: the job's link prints on its own line under the company`)
   const degree = at('BA Business Administration')
   check(degree !== -1 && at(DEGREE_LINK) === degree + 1 && at('Capstone on vendor onboarding') > at(DEGREE_LINK), `${kind}: the degree's link prints on its own line under the degree`)
-  check(at('Ran front office operations for a 40-person team') !== -1, `${kind}: a rewritten bullet without a link keeps its rewrite`)
   check(lines.join(' ').includes(`Wrote the supplier portal guide at ${BULLET_LINK}`), `${kind}: the bullet whose rewrite lost its link keeps the link`)
+  check(at('Ran front office operations') === -1 && at('Ran the front office for 40 staff') !== -1, `${kind}: the job whose rewrite lost a link keeps its own bullets, so none is lost`)
 }
 
 async function download(popup: Page, format: 'PDF' | 'Word', file: string): Promise<string> {

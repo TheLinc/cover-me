@@ -88,7 +88,7 @@ export function buildResumeDocx(resume: TailoredResume): Promise<Blob> {
   const entryGap = () => { advance += st.entryGap }
 
   const linkLine = (link: string, then: number, keepNext: boolean) =>
-    new Paragraph({ keepNext, spacing: place(LH, then), children: [new TextRun({ text: link, italics: true })] })
+    new Paragraph({ keepNext, keepLines: true, spacing: place(LH, then), children: [new TextRun({ text: link, italics: true })] })
 
   const top: Paragraph[] = [
     new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun(resume.name || 'Resume')] }),
