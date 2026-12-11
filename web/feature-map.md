@@ -11,6 +11,7 @@ Site features under the names a visitor would use, with the route and how to rea
 - Tested comparison: `/guides/best-ai-for-resume-tailoring`. Eight AI tools were given three resumes that lacked what the posting asked for, scored blind for made-up claims, with each tool's free limits and prices and their sources. Linked from the Jobscan and Teal reviews and the ChatGPT resume prompts guide.
 - Tested comparison: `/guides/best-ai-cover-letter-generators`. Eight tools wrote a cover letter from one made-up resume; openings, unsupported lines, free limits and sign-up. Linked from the ChatGPT cover letter prompts guide and Cover Me vs ChatGPT.
 - Comparisons: `/guides/cover-me-vs-chatgpt`, `/guides/cover-me-vs-rezi`.
+- Alternatives lists: `/guides/free-jobscan-alternatives`, `/guides/teal-alternatives`.
 - Free ATS resume checkers list: `/guides/best-free-ats-resume-checkers`. Eleven checkers compared on free limits, account rules and results, each limit linked to its source. Linked from the ATS resume checker and the free Jobscan alternatives guide.
 - Chrome extensions list: `/guides/best-chrome-extensions-for-job-applications`. Nine job-seeker extensions sorted by job (autofill, tracking, tailoring and cover letters, keyword checks), with each maker's sources. Linked from the Jobright review and the free Jobscan alternatives guide.
 - ChatGPT prompt guides: `/guides/chatgpt-resume-prompts`, `/guides/chatgpt-cover-letter-prompts`. Linked from the footer, the tailoring guide, the ATS score guide and the ATS resume checker.
