@@ -1,0 +1,70 @@
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { createRequire, registerHooks } from 'node:module'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
+import { HAIKU_PARSE_FIELDS } from '../extension/src/lib/ai/claude'
+import { writeLetter, STEP_EFFORT, type LetterStep, type TextBlock } from '../extension/src/lib/ai/letter'
+import { buildParsePrompt, parseParsedJson } from '../extension/src/lib/ai/resume-parse'
+import { assembleTailored, buildPrompt } from '../extension/src/lib/ai/resume-tailor'
+import { tailoredResumePdf } from '../extension/src/lib/pdf/resume'
+import { call, claudeIsolation, pool, usage } from '../extension/eval/model'
+import { loadCases } from './judges'
+import { writeOutput } from './outputs'
+
+// resume-parser.ts imports its pdf.js worker as a Vite asset URL, which Node can't load (#556).
+registerHooks({ resolve: (s, c, next) => (s.endsWith('?url') ? { url: 'data:text/javascript,export default 0', shortCircuit: true } : next(s, c)) })
+const { pdfText } = await import('../extension/src/lib/resume-parser')
+const pdfjs = await import(pathToFileURL(createRequire(import.meta.url).resolve('../extension/node_modules/pdfjs-dist/legacy/build/pdf.mjs')).href)
+
+const { values } = parseArgs({ options: { cases: { type: 'string', default: 'all' }, ids: { type: 'string' }, out: { type: 'string' }, concurrency: { type: 'string', default: '3' } } })
+if (!values.out) throw new Error('usage: cover-me.mts --out <outputs dir> [--cases dev|test|all|<file.json>] [--ids a,b]')
+const out = values.out
+const cases = loadCases(values.cases, values.ids?.split(','))
+const MODEL = 'claude-sonnet-5-5'
+const root = fileURLToPath(new URL('..', import.meta.url))
+const sha = execSync('git rev-parse --short=12 HEAD', { cwd: root }).toString().trim()
+const dirty = execSync('git status --porcelain -- extension/src', { cwd: root }).toString().trim() ? '+dirty' : ''
+const version = sha + dirty
+const date = new Date().toISOString().slice(0, 10)
+const pdfDir = fileURLToPath(new URL('./pdfs/', import.meta.url))
+
+console.log(`Cover Me ${version}, ${cases.length} cases, claude -p ${claudeIsolation()}`)
+
+const timed = async <T,>(steps: Record<string, number>, step: string, fn: () => Promise<T>): Promise<T> => {
+  const start = Date.now()
+  try {
+    return await fn()
+  } finally {
+    steps[step] = (steps[step] ?? 0) + Date.now() - start
+  }
+}
+const total = (steps: Record<string, number>) => Object.values(steps).reduce((a, b) => a + b, 0)
+
+await pool(cases, Number(values.concurrency), async (c) => {
+  const shared: Record<string, number> = {}
+  const resumeText = await timed(shared, 'read', () => pdfText(pdfjs, new Uint8Array(readFileSync(c.pdf ?? `${pdfDir}${c.id}.pdf`))))
+
+  const letter = (async () => {
+    const steps = { ...shared }
+    const send = (blocks: TextBlock[], step: LetterStep) => timed(steps, step, () =>
+      call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, effort: STEP_EFFORT[step], label: `letter ${step}`, outputId: `letter ${c.id}` }))
+    const text = await writeLetter({ job: c.job, resumeText }, send)
+    if (!text) throw new Error(`${c.id}: empty letter`)
+    writeOutput(out, { tool: 'cover-me', caseId: c.id, kind: 'letter', text, date, version, ms: total(steps), steps })
+    console.log(`${c.id} letter ${Math.round(total(steps) / 1000)}s`)
+  })()
+
+  const steps = { ...shared }
+  const parsed = await timed(steps, 'parse', async () =>
+    parseParsedJson(await call([{ role: 'user', content: buildParsePrompt(resumeText) }], { model: HAIKU_PARSE_FIELDS.model, maxTokens: HAIKU_PARSE_FIELDS.max_tokens, label: 'parse' }), resumeText))
+  const raw = await timed(steps, 'tailor', () => call([{ role: 'user', content: buildPrompt(c.job, parsed, false) }], { model: MODEL, maxTokens: 6000, label: 'tailor', outputId: `tailor ${c.id}` }))
+  const ask = (prompt: string) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 2000, label: 'tailor check', outputId: `tailor ${c.id}` })
+  const tailored = await timed(steps, 'checks', () => assembleTailored(parsed, raw, { jobDescription: c.job.description, jobTitle: c.job.title, ask, exactBulletCounts: true }))
+  const text = await pdfText(pdfjs, new Uint8Array(tailoredResumePdf(tailored).output('arraybuffer')))
+  writeOutput(out, { tool: 'cover-me', caseId: c.id, kind: 'resume', text, date, version, ms: total(steps), steps })
+  console.log(`${c.id} resume ${Math.round(total(steps) / 1000)}s`)
+  await letter
+})
+
+console.log(`${usage.calls} claude -p calls, ${usage.inputTokens} input and ${usage.outputTokens} output tokens`)
