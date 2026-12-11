@@ -31,6 +31,13 @@ test('a letter the account never got is saved whole instead', async () => {
   expect(JSON.parse(init.body as string)).toMatchObject({ id: entry.id, letter: 'Dear team, now with ACLS' })
 })
 
+test('a letter deleted from the account is not saved back', async () => {
+  const fetchMock = vi.fn(async () => new Response('{"error":"Not found"}', { status: 404 }))
+  vi.stubGlobal('fetch', fetchMock)
+  await updateLetterOnBackend('token', { ...entry, account: 'user-a' })
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+})
+
 test('a failed update is reported', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"Failed to update letter"}', { status: 500 })))
   await expect(updateLetterOnBackend('token', entry)).rejects.toThrow('Failed to update letter')

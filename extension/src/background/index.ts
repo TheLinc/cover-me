@@ -1,4 +1,4 @@
-import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, reviseViaBackend, saveLetterToBackend, tailorViaBackend, tryPendingSignUp, updateLetterOnBackend } from '../lib/auth'
+import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, reviseViaBackend, saveLetterToBackend, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
 import { generateCoverLetter, reviseCoverLetter } from '../lib/ai'
 import { letterGaps } from '../lib/ai/letter-gaps'
 import { ANSWER_LINE, recentLines } from '../lib/ai/letter'
@@ -21,6 +21,7 @@ import { scrapeFailure } from './scrape-failure'
 import { acceptsMessage } from './sender'
 import { openWebsite, takeWebSignIn } from './web-handoff'
 import { bestJob, CONTENT_SCRIPT_FILE, listScrapableFrames, previewTab, readFrames, topFrameUrl, withServerRead, type FrameScrape } from './frames'
+import { saveRevisionToAccount } from './save-revision'
 import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeSource, ScrapeFailure, ScrapeResponse, TailoredResume, TailorJob, TailorResponse } from '../types'
 
 chrome.runtime.onInstalled.addListener((details) => {
@@ -607,13 +608,6 @@ export interface RevisionRequest {
   letter: string
   answers: string[]
   saves: Array<{ item?: string; line: string }>
-}
-
-async function saveRevisionToAccount(entry: CoverLetter): Promise<void> {
-  const session = await ensureValidSession()
-  if (!session || session.user.id !== entry.saveTo) return
-  await updateLetterOnBackend(session.access_token, entry)
-  await setEntryAccounts({ letters: { [entry.id]: session.user.id } })
 }
 
 // The answers are saved only once the update works, so a failed one leaves About you as it was (#454).

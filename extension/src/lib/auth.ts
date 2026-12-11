@@ -755,7 +755,8 @@ export async function updateLetterOnBackend(accessToken: string, entry: CoverLet
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ letter: entry.letter }),
   }, 15_000)
-  if (res.status === 404) return saveLetterToBackend(accessToken, entry)
+  // A letter the account already held was deleted there; only one it never got is saved whole (#514).
+  if (res.status === 404) return entry.account ? undefined : saveLetterToBackend(accessToken, entry)
   if (!res.ok) {
     const data = await res.json().catch(() => ({})) as Record<string, unknown>
     throw new Error((data.error as string) ?? 'Failed to update letter')
