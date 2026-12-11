@@ -642,7 +642,7 @@ async function reviseCover({ createdAt, letter, answers, saves }: RevisionReques
       const history = (await getHistory()).map((e) => (e.id === cj.entryId ? { ...e, letter: revised } : e))
       await saveHistory(history)
       const saved = history.find((e) => e.id === cj.entryId)
-      if (saved?.saveTo) saveRevisionToAccount(saved).catch(() => {})
+      if (saved) saveRevisionToAccount(saved).catch(() => {})
     }
     return { success: true, letter: revised, job: cj.job }
   } catch (err) {

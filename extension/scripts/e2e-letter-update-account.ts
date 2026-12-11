@@ -60,7 +60,6 @@ const uploaded = await fetch(`${API}/functions/v1/resume`, {
 if (!uploaded.ok) throw new Error(`resume upload failed: ${uploaded.status} ${await uploaded.text()}`)
 await uploaded.text()
 
-// The dashboard reads the account's letters through the applications function (#514).
 async function dashboardLetters(): Promise<string[]> {
   const res = await fetch(`${API}/functions/v1/applications`, { headers: { Authorization: `Bearer ${session.access_token}` } })
   const body = await res.json() as { applications?: { coverLetters?: { letter: string }[] }[] }
