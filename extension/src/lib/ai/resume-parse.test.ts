@@ -92,6 +92,17 @@ describe('parseParsedJson links', () => {
   test('puts website first when the model left it out of links', () => {
     expect(parse({ website: 'ada.dev', links: ['linkedin.com/in/ada'] }).links).toEqual(['ada.dev', 'linkedin.com/in/ada'])
   })
+
+  test("keeps a job's and a degree's link, trimmed, and leaves an empty one out (#236)", () => {
+    const job = { title: 'Engineer', company: 'Acme', location: '', dates: '' }
+    const r = parse({
+      experience: [{ ...job, link: ' acme.com/billing ', bullets: [] }, { ...job, link: '', bullets: [] }],
+      education: [{ institution: 'U of T', degree: 'BSc', location: '', dates: '', link: 'github.com/ada/thesis', bullets: [] }],
+    })
+    expect(r.experience.map((e) => e.link)).toEqual(['acme.com/billing', undefined])
+    expect('link' in r.experience[1]!).toBe(false)
+    expect(r.education[0]!.link).toBe('github.com/ada/thesis')
+  })
 })
 
 describe('parseParsedJson sectionOrder', () => {
@@ -319,6 +330,23 @@ describe.each([
     const r = (await load())(LINKED_PARSE, LINKED_TEXT)
     expect(r.links).toEqual(['https://ada.dev', 'linkedin.com/in/ada'])
     expect(r.website).toBe('https://ada.dev')
+  })
+
+  test("drops a job's or degree's link from the contact line, even with no resume text to place it", async () => {
+    const r = (await load())({
+      ...LINKED_PARSE,
+      website: 'acme.com/billing',
+      links: ['acme.com/billing', 'https://ada.dev', 'https://www.github.com/ada/thesis/', 'thesis.ada.dev'],
+      experience: [{ ...LINKED_PARSE.experience[0]!, link: 'acme.com/billing' }],
+      education: [{ ...LINKED_PARSE.education[0]!, link: 'github.com/ada/thesis | thesis.ada.dev' }],
+    } as ParsedResume)
+    expect(r.links).toEqual(['https://ada.dev'])
+    expect(r.website).toBe('https://ada.dev')
+  })
+
+  test('keeps a profile URL the model also gave an entry as its link', async () => {
+    const r = (await load())({ ...LINKED_PARSE, links: ['linkedin.com/in/ada'], experience: [{ ...LINKED_PARSE.experience[0]!, link: 'linkedin.com/in/ada' }] } as ParsedResume)
+    expect(r.links).toEqual(['https://ada.dev', 'linkedin.com/in/ada'])
   })
 
   test('drops website too when it is a section URL', async () => {

@@ -1,16 +1,12 @@
-// Resume fields added for long master resumes (#190): a headline, a project's
-// link and tech line, entries in an extra section, and skills in labelled
-// groups, one per line. A client built before them prints only the fields it
-// knows, and the backend ships before a new extension clears store review,
-// so a client asks for them with this header; any other gets them folded
-// into the fields it already prints.
+// Resume fields added since the store's older builds. Version 2, for long
+// master resumes (#190): a headline, a project's link and tech line, entries
+// in an extra section, and skills in labelled groups, one per line. Version 3
+// (#236): a job's and a degree's link. A client built before them prints only
+// the fields it knows, and the backend ships before a new extension clears
+// store review, so a client asks for them with this header; any other gets
+// them folded into the fields it already prints.
 export const RESUME_FIELDS_HEADER = 'X-Resume-Fields'
-export const RESUME_FIELDS_VERSION = 2
-
-// Compared as a number, so a later version still gets these fields (#190).
-export function wantsNewFields(req: Request): boolean {
-  return Number(req.headers.get(RESUME_FIELDS_HEADER)) >= RESUME_FIELDS_VERSION
-}
+export const RESUME_FIELDS_VERSION = 3
 
 type Rec = Record<string, unknown>
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
@@ -30,8 +26,19 @@ const strings = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string =>
  * folded form for good (#190).
  */
 export function withOlderFields<T>(resume: T, req: Request): T {
-  if (wantsNewFields(req) || !resume || typeof resume !== 'object') return resume
+  // Compared as a number, so a later version still gets these fields (#190).
+  const version = Number(req.headers.get(RESUME_FIELDS_HEADER))
+  if (version >= RESUME_FIELDS_VERSION || !resume || typeof resume !== 'object') return resume
   const r = { ...(resume as Rec) }
+  for (const [list, field] of [['experience', 'company'], ['education', 'degree']] as const) {
+    if (!Array.isArray(r[list])) continue
+    r[list] = (r[list] as Rec[]).map((e) => {
+      if (!e || typeof e !== 'object' || !str(e.link)) return e
+      const { link, ...rest } = e
+      return { ...rest, [field]: [str(e[field]), str(link)].filter(Boolean).join(' | ') }
+    })
+  }
+  if (version >= 2) return r as T
   if (Array.isArray(r.projects)) {
     r.projects = r.projects.map((p: Rec) => {
       if (!p || typeof p !== 'object' || (!str(p.tech) && !str(p.link))) return p

@@ -775,13 +775,14 @@ describe('long master resumes', () => {
   const long = {
     ...MOCK_PARSED_RESUME,
     headline: 'Backend Engineer',
-    experience: [role('Backend Engineer', 'Initech', 15, RESULT), role('Backend Engineer', 'Globex', 15), role('Developer', 'Umbrella', 15)],
+    experience: [{ ...role('Backend Engineer', 'Initech', 15, RESULT), link: 'initech.example/billing' }, role('Backend Engineer', 'Globex', 15), role('Developer', 'Umbrella', 15)],
+    education: [{ ...MOCK_PARSED_RESUME.education[0], link: 'stateu.example/thesis' }],
     projects: [{ name: 'tidewatch', link: 'github.com/x/tidewatch', tech: 'Go, SQLite', bullets: ['Uptime monitor', 'Slack alerts'] }],
     otherSections: [{ heading: 'Open Source', lines: ['Speaker, GopherCon 2024'], entries: [{ name: 'pg-outbox', subtitle: 'Creator', link: 'github.com/x/pg-outbox', bullets: ['Outbox library for Postgres'] }, { name: '', subtitle: 'Maintainer', bullets: ['An entry with no name'] }] }],
     sectionOrder: ['summary', 'experience', 'projects', 'other', 'education', 'skills'],
     linksKept: true,
   }
-  const NEW_FIELDS = { 'X-Resume-Fields': '2' }
+  const NEW_FIELDS = { 'X-Resume-Fields': '3' }
   // The model's ranking: 9 rewritten bullets for the latest role, its measured result not among them (#190).
   const ranked = { ...MOCK_TAILOR_DELTA, headline: 'Site Reliability Engineer', experience: [{ bullets: Array.from({ length: 9 }, (_, i) => `Ranked bullet ${i + 1} about services`) }] }
   const tailor = async (body: Record<string, unknown>, headers: Record<string, string> = NEW_FIELDS) => {
@@ -836,16 +837,29 @@ describe('long master resumes', () => {
     expect(current.projects[0]).toMatchObject({ name: 'tidewatch', link: 'github.com/x/tidewatch', tech: 'Go, SQLite' })
     expect(current.otherSections[0].entries[0].name).toBe('pg-outbox')
 
+    expect(current.experience[0]).toMatchObject({ company: 'Initech', link: 'initech.example/billing' })
+    expect(current.education[0]).toMatchObject({ degree: 'BS Computer Science', link: 'stateu.example/thesis' })
+
     const older = await tailor({}, {})
     expect(older.projects[0]).toEqual({ name: 'tidewatch | Go, SQLite | github.com/x/tidewatch', bullets: current.projects[0].bullets })
+    expect(older.experience[0]).toEqual({ ...current.experience[0], link: undefined, company: 'Initech | initech.example/billing' })
+    expect(older.education[0]).toEqual({ ...current.education[0], link: undefined, degree: 'BS Computer Science | stateu.example/thesis' })
     expect(older.otherSections[0]).toEqual({
       heading: 'Open Source',
       lines: ['pg-outbox | Creator | github.com/x/pg-outbox', 'Outbox library for Postgres', 'Speaker, GopherCon 2024'],
     })
   })
 
+  it("a store build that knows project links but not a job's or degree's gets only those folded (#236)", async () => {
+    const v2 = await tailor({}, { 'X-Resume-Fields': '2' })
+    expect(v2.projects[0]).toMatchObject({ name: 'tidewatch', link: 'github.com/x/tidewatch', tech: 'Go, SQLite' })
+    expect(v2.experience[0].company).toBe('Initech | initech.example/billing')
+    expect(v2.experience[0]).not.toHaveProperty('link')
+    expect(v2.education[0].degree).toBe('BS Computer Science | stateu.example/thesis')
+  })
+
   it('a later fields version gets the new fields too', async () => {
-    const later = await tailor({}, { 'X-Resume-Fields': '3' })
+    const later = await tailor({}, { 'X-Resume-Fields': '4' })
     expect(later.projects[0]).toMatchObject({ link: 'github.com/x/tidewatch', tech: 'Go, SQLite' })
     expect(later.otherSections[0].entries[0].name).toBe('pg-outbox')
   })

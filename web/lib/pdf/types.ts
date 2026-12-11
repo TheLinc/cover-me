@@ -6,6 +6,8 @@ export interface ResumeExperience {
   company: string
   location: string
   dates: string
+  /** A URL written under the job (the company's site, a portfolio piece) (#236). */
+  link?: string
   bullets: string[]
 }
 
@@ -23,6 +25,8 @@ export interface ResumeEducation {
   degree: string
   location: string
   dates: string
+  /** A URL written under the degree (a thesis, the program's page) (#236). */
+  link?: string
   bullets: string[]
 }
 

@@ -939,13 +939,35 @@ function groundHeadline<T extends Groundable>(tailored: T, original: Groundable,
   return { ...tailored, headline: original.headline }
 }
 
+// Tool names share some TLDs (ASP.NET, Socket.IO, B.Tech), so only a
+// lowercase TLD counts, and an email's domain isn't a link (#236).
+const BULLET_URL = /(?:https?:\/\/|www\.)[^\s,;)\]"']+|(?<![\w@./-])(?:[A-Za-z0-9-]+\.)+(?:com|org|net|io|dev|app|ai|co|me|ca|us|uk|edu|gov|info|xyz|tech|site|page|so|ly|design|fr|de|be|tv|gl|gg)\b(?:\/[^\s,;)\]"']*)?/g
+const urlKeys = (text: string): string[] =>
+  (text.match(BULLET_URL) ?? []).map((u) => u.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[/.:!?]+$/, ''))
+
+// A URL is often an entry's proof of work, so an entry whose rewrite drops one
+// keeps its own bullets: which rewrite came from which bullet can't be told
+// for sure, and a wrong guess loses a sibling. A trim or compact rewrite cuts
+// bullets on purpose, so one with fewer bullets is left as it is (#236).
+function keepBulletUrls<T extends Groundable>(tailored: T, original: Groundable): T {
+  const fix = (out: GroundEntry[] | undefined, input: GroundEntry[] | undefined) =>
+    out?.map((entry, i) => {
+      const own = input?.[i]?.bullets ?? []
+      if (entry.bullets.length < own.length) return entry
+      const kept = entry.bullets.join('\n').toLowerCase()
+      return own.every((b) => urlKeys(b).every((u) => kept.includes(u))) ? entry : { ...entry, bullets: own }
+    })
+  return { ...tailored, experience: fix(tailored.experience, original.experience) ?? [], ...(tailored.projects ? { projects: fix(tailored.projects, original.projects) } : {}) }
+}
+
 export function groundTailored<T extends Groundable>(
-  tailored: T,
+  rewritten: T,
   original: Groundable,
   candidate: string,
   jobDescription: string,
   jobTitle = '',
 ): { resume: T; removed: string[] } {
+  const tailored = keepBulletUrls(rewritten, original)
   const terms = jobOnlyTerms(jobDescription, candidate)
   // The posting's title names the role, not a requirement, so the summary may
   // use it (#218). Pass jobTitle from checkedTitle. A level in the title

@@ -63,6 +63,17 @@ describe('buildResumeDocx', () => {
     expect(value).toContain('555-0100   |   ada@example.com   |   ada.dev')
   })
 
+  it("prints a job's and a degree's link under that entry, never on the contact line (#236)", async () => {
+    const { value } = await mammoth.extractRawText({ buffer: Buffer.from(await (await buildResumeDocx({
+      ...resume,
+      experience: [{ ...resume.experience[0], link: 'analytical.example/engine' }],
+      education: [{ ...resume.education[0], link: 'home.example/notes', bullets: ['Notes on the engine'] }],
+    })).arrayBuffer()) })
+    expect(value).toContain('Analytical Co\tLondon\n\nanalytical.example/engine\n\nBuilt the engine')
+    expect(value).toContain('Mathematics\tLondon\n\nhome.example/notes\n\nNotes on the engine')
+    expect(value.slice(0, value.indexOf('SUMMARY'))).not.toMatch(/analytical\.example|home\.example/)
+  })
+
   it('skips empty sections and falls back to "Resume" without a name', async () => {
     const html = await read({ name: '', phone: '', email: '', website: '', experience: [], education: [] })
     expect(html).toContain('Resume')

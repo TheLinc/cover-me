@@ -16,7 +16,7 @@ export function buildParsePrompt(resumeText: string): string {
   return `You are a resume parser. Convert the resume text below into structured JSON.
 
 RULES:
-1. Copy all text verbatim — do not rephrase, summarize, or improve any content. A URL written in a section stays in the text it was written in: a project name, a job, degree or certification line, a bullet, or a line of an extra section
+1. Copy all text verbatim — do not rephrase, summarize, or improve any content. A URL written in a section stays with the entry it was written under: one on a job's, degree's or project's own lines (beside its title, employer, school or name, or on a line of its own) goes in that entry's "link", verbatim, several joined by " | "; one inside a bullet, a certification or a line of an extra section stays in that text
 2. Only include these optional fields when the matching section is actually present in the resume:
    - "projects": only if the resume has a personal projects, side projects, portfolio, or open source section
    - "skills": only if the resume has a skills, technical skills, or core competencies section
@@ -36,13 +36,14 @@ JSON structure (omit "projects", "skills", "certifications" entirely if those se
   "location": "the candidate's own city or region from the contact details, or empty string if absent",
   "website": "the first URL in the contact details, or empty string if absent",
   "headline": "professional title line under the name, or empty string if absent",
-  "links": ["every URL in the contact details at the top (website, LinkedIn, GitHub, portfolio), copied verbatim in the order written. A URL written under a project goes in that project's \"link\"; one under a job or section stays in that entry's text, verbatim; neither goes here"],
+  "links": ["every URL in the contact details at the top (website, LinkedIn, GitHub, portfolio), copied verbatim in the order written. A URL written under a job, degree or project goes in that entry's \"link\"; one in a bullet or another section stays in that text, verbatim; neither goes here"],
   "experience": [
     {
       "title": "the job title as written",
       "company": "the employer's name only, as written",
       "location": "the job's city and region, kept out of title and company",
       "dates": "the dates as written, in the resume's own format",
+      "link": "a URL written on the job's own lines, or empty string",
       "bullets": ["bullet text copied verbatim"]
     }
   ],
@@ -60,6 +61,7 @@ JSON structure (omit "projects", "skills", "certifications" entirely if those se
       "degree": "the whole qualification line as written, with its major, subjects, grades and honours",
       "location": "the school's city and region, kept out of institution and degree",
       "dates": "the dates as written, in the resume's own format",
+      "link": "a URL written on the degree's own lines, or empty string",
       "bullets": ["achievement bullets copied verbatim"]
     }
   ],
@@ -126,9 +128,9 @@ const squashed = (s: unknown) => (typeof s === 'string' ? s.toLowerCase().replac
 // one), dates, locations or extra-section headings (#236).
 function entryStrings(parsed: ParsedResume): string[] {
   const entries = [
-    parsed.experience.map((e) => [e?.company, e?.bullets]),
+    parsed.experience.map((e) => [e?.company, e?.link, e?.bullets]),
     (parsed.projects ?? []).map((p) => [p?.name, p?.link, p?.tech, p?.bullets]),
-    parsed.education.map((e) => [e?.institution, e?.degree, e?.bullets]),
+    parsed.education.map((e) => [e?.institution, e?.degree, e?.link, e?.bullets]),
     parsed.certifications ?? [],
     parsed.skills,
     (parsed.otherSections ?? []).map((o) => [o?.lines, (o?.entries ?? []).map((e) => [e?.name, e?.link, e?.bullets])]),
@@ -159,46 +161,51 @@ export function shownInSection(parsed: ParsedResume, resumeText: string, url: st
   return sectionUrlTest(parsed, resumeText)(url)
 }
 
+function entryLinks(parsed: ParsedResume): Set<string> {
+  const entries = [...parsed.experience, ...(parsed.projects ?? []), ...parsed.education, ...(parsed.otherSections ?? []).flatMap((o) => o?.entries ?? [])]
+  return new Set(entries.flatMap((e) => (typeof e?.link === 'string' ? e.link.split(' | ').map(urlCore) : [])).filter(Boolean))
+}
+
 // Every contact-line URL, with website first and set, so a build that prints
 // only website (the store's before #129) still shows one. Left off when the
-// model gives none: renderers then fall back to website. Given the resume
-// text, a URL it first shows inside a section (a project's, a job's), and that
-// the parse copies into an entry, is dropped (#236), as the contact line
-// prints every link; when all are, links is [] and website "". One the
-// entries don't hold is kept, so none is lost.
+// model gives none: renderers then fall back to website. The contact line
+// prints every link, so one an entry also prints (its link, or one the resume
+// text first shows inside a section) is dropped, unless it's a LinkedIn or
+// GitHub profile. One the entries don't hold is kept, so none is lost (#236).
 export function withLinks<T extends ParsedResume>(parsed: T, resumeText?: string): T {
   const raw = (parsed as { links?: unknown }).links
-  let links = (Array.isArray(raw) ? raw : []).filter((l): l is string => typeof l === 'string' && l.trim().length > 0).map((l) => l.trim())
+  const links = (Array.isArray(raw) ? raw : []).filter((l): l is string => typeof l === 'string' && l.trim().length > 0).map((l) => l.trim())
   const website = typeof parsed.website === 'string' ? parsed.website.trim() : ''
   if (website && !links.includes(website)) links.unshift(website)
-  if (resumeText && links.length) {
+  if (!links.length) return parsed
+  const own = entryLinks(parsed)
+  let contact = links.filter((l) => !own.has(urlCore(l)) || PROFILE_URL.test(urlCore(l)))
+  if (resumeText && contact.length) {
     const inSection = sectionUrlTest(parsed, resumeText)
     const strings = entryStrings(parsed)
-    const contact = links.filter((l) => {
-      const core = urlCore(l)
-      return !inSection(l) || !strings.some((s) => s.includes(core))
-    })
-    if (!contact.length) return { ...parsed, website: '', links: [] }
-    links = contact
+    contact = contact.filter((l) => !inSection(l) || !strings.some((s) => s.includes(urlCore(l))))
   }
-  return links.length ? { ...parsed, website: links.includes(website) ? website : links[0]!, links } : parsed
+  if (!contact.length) return { ...parsed, website: '', links: [] }
+  return { ...parsed, website: contact.includes(website) ? website : contact[0]!, links: contact }
 }
-// The headline and each project's link and tech line, kept only when the
-// model found them: an empty string would print an empty line or a stray "|" (#190).
+// The headline, each project's link and tech line, and each job's and
+// degree's link, kept only when the model found them: an empty string would
+// print an empty line or a stray "|" (#190, #236).
 export function withDetails<T extends object>(parsed: T): T {
   const out = { ...parsed } as Record<string, unknown>
   const headline = typeof out.headline === 'string' ? out.headline.trim() : ''
   if (headline) out.headline = headline
   else delete out.headline
-  if (Array.isArray(out.projects)) {
-    out.projects = out.projects.map((p: Record<string, unknown>) => {
-      const proj = { ...p }
-      for (const key of ['link', 'tech']) {
-        const v = typeof proj[key] === 'string' ? (proj[key] as string).trim() : ''
-        if (v) proj[key] = v
-        else delete proj[key]
+  for (const [list, keys] of [['experience', ['link']], ['projects', ['link', 'tech']], ['education', ['link']]] as const) {
+    if (!Array.isArray(out[list])) continue
+    out[list] = (out[list] as Array<Record<string, unknown>>).map((p) => {
+      const entry = { ...p }
+      for (const key of keys) {
+        const v = typeof entry[key] === 'string' ? (entry[key] as string).trim() : ''
+        if (v) entry[key] = v
+        else delete entry[key]
       }
-      return proj
+      return entry
     })
   }
   return out as T
