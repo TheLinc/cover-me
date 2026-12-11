@@ -1,4 +1,4 @@
-import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, tailorViaBackend, tryPendingSignUp } from '../lib/auth'
+import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, tailorViaBackend } from '../lib/auth'
 import { generateCoverLetter } from '../lib/ai'
 import { letterGaps } from '../lib/ai/letter-gaps'
 import { recentLines } from '../lib/ai/letter'
@@ -11,7 +11,7 @@ import { checkUploadedDesign, designForTailor, finishDesign, parseForTailor, upl
 import { debugGroup } from '../lib/debug'
 import { resumeSource } from '../lib/resume-file'
 import { applySavedLook, getResumeLook } from '../lib/resume-template'
-import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getHistory, getResume, getSession, getSettings, hasAgreedToPageRead, PENDING_SIGN_UP_ALARM, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
+import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getHistory, getResume, getSession, getSettings, hasAgreedToPageRead, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
 import { handleInstalled, uninstallUrl } from './install'
 import { DELETE_PORT, handleDeletePort } from './delete'
 import { savePendingUpdate } from '../lib/update'
@@ -44,12 +44,7 @@ function setUninstallUrl(userId?: string) {
 void getSession().then((session) => setUninstallUrl(session?.user?.id))
 watchSession((session) => {
   setUninstallUrl(session?.user?.id)
-  // Any sign-in, Google's or from another page, ends a waiting email sign-up (#458).
   if (session) void clearPendingSignUp()
-})
-
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === PENDING_SIGN_UP_ALARM) void keepAlive(tryPendingSignUp())
 })
 
 chrome.runtime.onConnect.addListener((port) => {
@@ -516,6 +511,12 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
   const signal = startRun(id)
   const startedAt = Date.now()
   await setCoverJob({ id, status: 'loading', job, startedAt })
+  let lastProgress = ''
+  const onProgress = (progress: string): void => {
+    if (progress === lastProgress || signal.aborted) return
+    lastProgress = progress
+    void setCoverJob({ id, status: 'loading', job, startedAt, progress })
+  }
   try {
     const settings = await getSettings()
 
@@ -541,7 +542,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
         return failCover(id, job, startedAt, 'Sign in to your Cover Me account in Settings.')
       }
       const source = await currentSource()
-      const [{ letter, ...gaps }, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal), checkedTier(session)])
+      const [{ letter, ...gaps }, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal, onProgress), checkedTier(session)])
       signal.throwIfAborted()
       const pro = tier === 'hosted_pro'
       const entry: CoverLetter = {
@@ -571,7 +572,7 @@ async function generateFromJob(job: JobData, supplemental?: string, jobId?: stri
     }
 
     const apiKey = await decryptApiKey(settings.apiKey)
-    const letter = await generateCoverLetter(job, resume.text, settings.provider, apiKey, merged, recent, signal)
+    const letter = await generateCoverLetter(job, resume.text, settings.provider, apiKey, merged, recent, signal, onProgress)
     signal.throwIfAborted()
     const entry: CoverLetter = {
       id: crypto.randomUUID(),

@@ -4,9 +4,10 @@ import Link from 'next/link'
 import { Source_Serif_4 } from 'next/font/google'
 import { ArrowLeftIcon } from '@phosphor-icons/react/dist/ssr'
 import { storeUrl, cn, longDate } from '@/lib/utils'
+import { scriptJson } from '@/lib/structured-data'
 import { type Guide, guideArticleJsonLd, guideBreadcrumbJsonLd, readingMinutes, slugify } from '@/lib/guides'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { SendToComputer } from './SendToComputer'
+import { PhoneSignUp } from './SendToComputer'
 import { CopyPromptButton } from './CopyPromptButton'
 import { GuideToc, GuideTocCollapsed } from './GuideToc'
 
@@ -120,27 +121,29 @@ export function GuideArticle({
   faq,
   howTo,
   cta,
+  minutes,
 }: {
   guide: Guide
   lede: ReactNode
   tldr?: string[] | ReactNode
   intro?: ReactNode
   sections: GuideSection[]
-  faq: FaqJsonLd
+  faq?: FaqJsonLd
   howTo?: object
   cta: { title: string; body: ReactNode }
+  minutes?: number
 }) {
   const withIds = sections.map((s) => ({ ...s, id: s.id ?? slugify(s.title) }))
-  const contents = [...withIds, { id: 'faq', title: FAQ_TITLE }]
+  const contents = faq ? [...withIds, { id: 'faq', title: FAQ_TITLE }] : withIds
   const updated = guide.updated ?? guide.date
-  const minutes = readingMinutes([lede, tldr, intro, sections.map((s) => s.body), faq.mainEntity.map((q) => q.acceptedAnswer.text)])
+  const readMinutes = minutes ?? readingMinutes([lede, tldr, intro, sections.map((s) => s.body), faq?.mainEntity.map((q) => q.acceptedAnswer.text)])
 
   return (
     <main className="mx-auto max-w-[1040px] px-8 pb-24 pt-16 max-md:px-5 max-md:pt-10 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-x-16">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(guideArticleJsonLd(guide)) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(guideBreadcrumbJsonLd(guide)) }} />
-      {howTo && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(howTo) }} />}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(guideArticleJsonLd(guide)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(guideBreadcrumbJsonLd(guide)) }} />
+      {howTo && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(howTo) }} />}
+      {faq && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(faq) }} />}
 
       <aside className="pt-[52px] max-lg:hidden">
         <GuideToc items={contents} />
@@ -158,9 +161,9 @@ export function GuideArticle({
               Updated {longDate(updated)}
             </time>
             <span aria-hidden>·</span>
-            <span>Lincoln Laylor</span>
+            <Link href="/about" className="underline decoration-line underline-offset-[3px] transition-colors hover:text-ink">Lincoln Laylor</Link>
             <span aria-hidden>·</span>
-            <span>{minutes} min read</span>
+            <span>{readMinutes} min read</span>
           </p>
         </header>
 
@@ -200,7 +203,7 @@ export function GuideArticle({
               {s.body}
             </section>
           ))}
-          <section>
+          {faq && <section>
             <H2 id="faq">{FAQ_TITLE}</H2>
             <div className="divide-y divide-line border-y border-line">
               {faq.mainEntity.map((item) => (
@@ -210,8 +213,16 @@ export function GuideArticle({
                 </div>
               ))}
             </div>
-          </section>
+          </section>}
         </div>
+
+        <p className="mt-10 text-[15px] leading-[1.6] text-ink-2">
+          Written by{' '}
+          <Link href="/about" className="font-semibold text-ink underline decoration-line underline-offset-[3px] hover:decoration-current">
+            Lincoln Laylor
+          </Link>
+          , a software developer in Canada who builds Cover Me.
+        </p>
 
         <div className="mt-16 rounded-[16px] border border-line bg-surface px-8 py-10 text-center max-sm:px-5">
           <h2 id="get-cover-me" className={cn(serif.className, 'mb-3 scroll-mt-24 text-[28px] leading-[1.2]')}>
@@ -225,9 +236,9 @@ export function GuideArticle({
               Install free · Chrome
             </a>
           </Button>
-          <SendToComputer placement="guide" className={buttonVariants({ className: '[@media(pointer:fine)]:hidden' })}>
-            Send this to my computer
-          </SendToComputer>
+          <PhoneSignUp placement="guide" className={buttonVariants({ className: '[@media(pointer:fine)]:hidden' })}>
+            Create a free account
+          </PhoneSignUp>
         </div>
       </article>
     </main>

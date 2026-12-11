@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { SendToComputer } from '@/components/site/SendToComputer'
+import { PhoneSignUp } from '@/components/site/SendToComputer'
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { SiteNav } from '@/components/site/SiteNav'
 import { KINDS, MIN_COMPANIES, PER_COMPANY, TOP, kindOf } from '@/lib/role-keywords'
@@ -111,7 +111,7 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
             employers.
           </p>
           <p className="text-[14px] text-muted-foreground leading-[1.8] mb-8 max-w-[680px]">
-            Counted by <a href={AUTHOR.url} className={LINK}>{AUTHOR.name}</a> with an{' '}
+            Counted by <Link href="/about" className={LINK}>{AUTHOR.name}</Link> with an{' '}
             <a href={SCRIPT} className={LINK}>open-source script</a>. You can reuse these counts with credit to Cover Me under{' '}
             <a href={LICENSE} className={LINK}>CC BY 4.0</a>. <a href={`/resume-keywords/${role.slug}/keywords.csv`} className={LINK}>Download the table as CSV</a>.
           </p>
@@ -198,12 +198,12 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
             >
               Install free · Chrome
             </a>
-            <SendToComputer
+            <PhoneSignUp
               placement="resume-keywords"
               className={cn(OUTLINE, '[@media(pointer:fine)]:hidden')}
             >
-              Send this to my computer
-            </SendToComputer>
+              Create a free account
+            </PhoneSignUp>
           </div>
         </div>
 

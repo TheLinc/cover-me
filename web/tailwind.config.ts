@@ -84,12 +84,17 @@ const config: Config = {
           from: { opacity: '0' },
           to:   { opacity: '1' },
         },
+        'caret-blink': {
+          '0%,70%,100%': { opacity: '1' },
+          '20%,50%':     { opacity: '0' },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up':   'accordion-up 0.2s ease-out',
         'fade-up':        'fade-up 0.65s ease both',
         'fade-in':        'fade-in 0.4s ease both',
+        'caret-blink':    'caret-blink 1.25s ease-out infinite',
       },
     },
   },

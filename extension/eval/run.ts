@@ -9,14 +9,17 @@
 //   --no-parse                      tailor from the fixture's answer key, not the model's parse
 //   --lint-warn                     a letter failing lint after its fix step only warns (#243)
 //   --baseline                      fail on judge score drops (baseline.json with --quick, else baseline-full.json)
-//   --update-baseline               write this run's scores to that baseline
+//   --update-baseline               write this run's scores and generation times to that baseline
+//   --update-timing                 write only this run's generation times to that baseline
 //   --model / --parse-model / --judge-model <id>
+//   --effort <step>=<level>,...     letter steps at these efforts instead of STEP_EFFORT's, e.g. write=low,check=high
+//   --letter-api                    letter steps through the API with LETTER_API_KEY, as prod sends them (bills the key)
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ParsedResume, TailoredResume } from '../src/types'
-import { parseCheck, SIGN_OFFS, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
+import { parseCheck, SIGN_OFFS, STEP_EFFORT, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
 import { buildPrompt as buildTailorPrompt, assembleTailored, bulletBudget } from '../src/lib/ai/resume-tailor'
 import { buildParsePrompt, parseParsedJson } from '../src/lib/ai/resume-parse'
 import { lintLetter } from '../src/lib/ai/letter-lint'
@@ -30,7 +33,7 @@ import { buildResumeJudgePrompt, DIMENSIONS, FAIL_AT, parseJudgment, type Dimens
 import { buildClaimCheckPrompt, parseClaimVerdicts, type LineRepair } from '../src/lib/ai/resume-grounding'
 import { CLAIM_CHECK_MIN, CLAIM_PAIRS } from './claim-pairs'
 import { checkLines } from './line-check'
-import { call, claudeIsolation, planLimitHit, pool, usage } from './model'
+import { call, callApi, claudeIsolation, planLimitHit, pool, usage } from './model'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 
@@ -51,6 +54,9 @@ const RUN_ANSWERS = ALL_SIDES || flag('answers')
 const MODEL = opt('model') ?? 'claude-sonnet-5-5'
 const PARSE_MODEL = opt('parse-model') ?? HAIKU_PARSE_FIELDS.model
 const JUDGE_MODEL = opt('judge-model') ?? 'claude-sonnet-5-5'
+const EFFORT: Partial<Record<LetterStep, 'high' | 'medium' | 'low'>> = Object.fromEntries((opt('effort') ?? '').split(',').filter(Boolean).map((p) => p.split('=')))
+const LETTER_API_KEY = flag('letter-api') ? process.env.LETTER_API_KEY : undefined
+if (flag('letter-api') && !LETTER_API_KEY) throw new Error('--letter-api needs LETTER_API_KEY')
 const RUNS = Math.max(1, Number(opt('runs') ?? 1))
 const CONCURRENCY = Math.max(1, Number(opt('concurrency') ?? 6))
 const USE_PARSE = !flag('no-parse')
@@ -292,7 +298,7 @@ Respond with ONLY this JSON: {"score": <1-5>, "flags": ["<each phrase or pattern
 }
 
 async function liveLetters() {
-  section(`Live letters (model: ${MODEL})`)
+  section(`Live letters (model: ${MODEL}${opt('effort') ? `, effort ${opt('effort')}` : ''}${LETTER_API_KEY ? ', via the API' : ''})`)
   // Mode cases only change tailoring, so their letter would repeat the base case's (#251).
   const jobs = cases.filter((c) => !c.mode).flatMap((c, i) => Array.from({ length: RUNS }, (_, run) => ({ c, i, run })))
   process.stdout.write(`  ${jobs.length} letters `)
@@ -300,8 +306,12 @@ async function liveLetters() {
     const signOff = SIGN_OFFS[(i + run) % SIGN_OFFS.length]
     // The same pipeline as BYOK and Hosted, one claude -p call per step (#453).
     const steps: string[] = []
+    const outputId = `letter ${c.id} ${run}`
     const send = async (blocks: TextBlock[], step: LetterStep) => {
-      const reply = await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, label: `letter ${step}` })
+      const effort = EFFORT[step] ?? STEP_EFFORT[step]
+      const reply = LETTER_API_KEY
+        ? await callApi(blocks, effort, LETTER_API_KEY, `letter ${step}`, outputId)
+        : await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, effort, label: `letter ${step}`, outputId })
       if (step === 'check') {
         const f = parseCheck(reply)
         steps.push(`check: ${[...f.unsupported.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`), ...f.missing.map((m) => `missing ${m.fact} (${m.requirement})`)].join(' | ') || 'nothing found'}`)
@@ -311,8 +321,10 @@ async function liveLetters() {
     }
     let letter: string
     try {
+      const started = Date.now()
       letter = await writeLetter({ job: c.job, resumeText: c.resumeText, signOff }, send)
       if (!letter) throw new Error('empty letter')
+      timed.letters.push({ ms: Date.now() - started, output: outputTokens(outputId) })
     } catch (e) {
       process.stdout.write('x')
       const result: CheckResult = { failures: [`model call failed: ${e instanceof Error ? e.message : e}`], warnings: [] }
@@ -537,16 +549,19 @@ async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
       }
     }
 
-    const raw = await call([{ role: 'user', content: buildTailorPrompt(c.job, input, c.mode === 'compact', undefined, c.mode === 'trim') }], { model: MODEL, maxTokens: 6000, label: 'tailor' })
+    const outputId = `tailor ${c.id} ${run}`
+    const started = Date.now()
+    const raw = await call([{ role: 'user', content: buildTailorPrompt(c.job, input, c.mode === 'compact', undefined, c.mode === 'trim') }], { model: MODEL, maxTokens: 6000, label: 'tailor', outputId })
     out.raw = raw
     try {
       let guarded: string[] = []
       const stepOf = (prompt: string) =>
         prompt.startsWith('SKILL CLAIM CHECK') ? 'skill check' : prompt.startsWith('RESUME ACCURACY CHECK') ? 'line check' : 'line rewrite'
-      const ask = (prompt: string) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 2000, label: stepOf(prompt) })
+      const ask = (prompt: string) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 2000, label: stepOf(prompt), outputId })
       const onLineRepair = (repair: LineRepair) => (out.lines = repair)
       const tailored = await assembleTailored(input, raw, { jobDescription: c.job.description, jobTitle: c.job.title, ask, onLineRepair, exactBulletCounts: !c.mode, maxBullets: c.mode === 'trim' ? bulletBudget(input) : undefined }, (removed) => (guarded = removed))
       out.tailored = tailored
+      timed.tailor.push({ ms: Date.now() - started, output: outputTokens(outputId) })
       out.guardRemoved = guarded
       out.tailor = checkTailored(tailored, c, input)
       out.tailor.warnings.unshift(`atsScore: ${tailored.atsScore ?? 'n/a'} | gaps: ${(tailored.atsGaps ?? []).join('; ') || 'none'}`)
@@ -600,6 +615,7 @@ interface Baseline {
   answers?: Record<string, number>
   model?: string
   judge?: string
+  timing?: Partial<Record<TimedSide, Timing>>
 }
 
 function connectionRate(runs: TailorRun[]): number | undefined {
@@ -735,8 +751,53 @@ function baselineStep(letterScores: Record<string, number>, runs: TailorRun[], a
       answers: { ...existing.answers, ...answerScores },
       headToHead: { ...existing.headToHead, ...Object.fromEntries(Object.entries(headToHead).filter(([, s]) => s.manager !== undefined || s.applicant !== undefined)) },
       scores: { ...existing.scores, ...avgs },
+      timing: existing.timing,
     }, null, 2) + '\n')
     console.log(`\nBaseline updated: ${BASELINE_FILE}`)
+  }
+}
+
+type TimedSide = 'letters' | 'tailor'
+interface Timing { p50Seconds: number; p90Seconds: number; p50Output: number; samples: number }
+const timed: Record<TimedSide, Array<{ ms: number; output: number }>> = { letters: [], tailor: [] }
+const outputTokens = (outputId: string) => usage.log.filter((e) => e.outputId === outputId).reduce((n, e) => n + e.output, 0)
+const quantile = (xs: number[], q: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(q * xs.length))]
+
+// A slow letter step went unnoticed until someone used the product (#519). Time follows
+// output tokens, the steadier signal; seconds also carry claude -p start-up and plan load.
+const TIMING_LIMITS = { output: { warn: 1.15, fail: 1.3 }, seconds: { warn: 1.25, fail: 1.5 } }
+
+function timingStep() {
+  const now: Partial<Record<TimedSide, Timing>> = {}
+  for (const side of ['letters', 'tailor'] as const) {
+    const xs = timed[side]
+    if (!xs.length) continue
+    const secs = xs.map((x) => x.ms / 1000)
+    now[side] = { p50Seconds: +quantile(secs, 0.5).toFixed(1), p90Seconds: +quantile(secs, 0.9).toFixed(1), p50Output: quantile(xs.map((x) => x.output), 0.5), samples: xs.length }
+  }
+  if (!Object.keys(now).length) return
+  const base: Baseline | undefined = existsSync(BASELINE_FILE) ? JSON.parse(readFileSync(BASELINE_FILE, 'utf8')) : undefined
+  const rows = ['| Output | Samples | Median wait | 90th percentile | Median output tokens | Baseline wait / tokens |', '|---|---|---|---|---|---|']
+  const result: CheckResult = { failures: [], warnings: [] }
+  for (const [side, t] of Object.entries(now) as Array<[TimedSide, Timing]>) {
+    const was = base?.timing?.[side]
+    rows.push(`| ${side} | ${t.samples} | ${t.p50Seconds} s | ${t.p90Seconds} s | ${t.p50Output} | ${was ? `${was.p50Seconds} s / ${was.p50Output}` : '-'} |`)
+    if (!was || t.samples < 5) continue
+    for (const [what, a, b] of [['output', t.p50Output, was.p50Output], ['seconds', t.p50Seconds, was.p50Seconds]] as const) {
+      const ratio = a / b
+      const line = `${side}: median ${what === 'output' ? 'output tokens' : 'wait in seconds'} ${b} → ${a} (${Math.round((ratio - 1) * 100)}% more)`
+      if (ratio >= TIMING_LIMITS[what].fail) result.failures.push(line)
+      else if (ratio >= TIMING_LIMITS[what].warn) result.warnings.push(line)
+    }
+  }
+  const legend = 'A letter is its write, check and fix calls end to end; a tailored resume is its tailor call and the checks after it (production parses once at upload, so the parse is left out).'
+  reportLines.splice(4, 0, '## Generation time', '', legend, '', ...rows, '')
+  console.log('\n' + rows.join('\n'))
+  if (flag('baseline') && base) record('generation time vs baseline', result)
+  if (flag('update-baseline') || flag('update-timing')) {
+    const existing: Baseline = base ?? { scores: {} }
+    writeFileSync(BASELINE_FILE, JSON.stringify({ ...existing, timing: { ...existing.timing, ...now } }, null, 2) + '\n')
+    console.log(`\nGeneration times saved to ${BASELINE_FILE}`)
   }
 }
 
@@ -793,6 +854,7 @@ async function main() {
       ]))
       baselineStep(letterScores, tailorRuns, answerScores, letters.summaries)
     }
+    timingStep()
     const costLine = `Model calls: ${usage.calls} | tokens in/out: ${usage.inputTokens}/${usage.outputTokens} | API-equivalent cost: $${usage.costUsd.toFixed(2)} (billed to your Claude plan, not API credits)`
     console.log(`\n${costLine}`)
     reportLines.splice(3, 0, costLine, '')

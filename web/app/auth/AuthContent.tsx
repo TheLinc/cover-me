@@ -23,6 +23,8 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Card } from "@/components/ui/card";
 import { ProgressStep } from "@/components/landing/ExtensionPopup";
+import { SendToComputer } from "@/components/site/SendToComputer";
+import { ConfirmCode } from "./ConfirmCode";
 import { EmailConfirmed } from "./EmailConfirmed";
 
 type View = "signin" | "signup" | "forgot" | "reset" | "confirmed";
@@ -57,7 +59,7 @@ function AuthForm() {
   // An email link with the token in the hash starts on its own view, not the form.
   // `next dev` also renders /auth on the server, hence the window check (#43).
   const [fromHash] = useState(() => hashReturn(typeof window === "undefined" ? "" : window.location.hash));
-  const [view, setView] = useState<View>(fromHash.view ?? "signin");
+  const [view, setView] = useState<View>(fromHash.view ?? (params.get("view") === "signup" ? "signup" : "signin"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -84,6 +86,7 @@ function AuthForm() {
   const [announce, setAnnounce] = useState(false);
   const [accountEmail, setAccountEmail] = useState("");
   const [switchTo, setSwitchTo] = useState<{ tokens: LinkTokens; email: string; current: string } | null>(null);
+  const [codeFor, setCodeFor] = useState<{ email: string; error: string } | null>(null);
 
   const supabase = createClient();
 
@@ -213,10 +216,15 @@ function AuthForm() {
           email,
           password,
         });
+        if (error?.code === "email_not_confirmed") {
+          const { error: sendError } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: authRedirectUrl(next) } });
+          askForCode(sendError?.message ?? "");
+          return;
+        }
         if (error) throw error;
         window.location.href = next ?? "/dashboard";
       } else {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
             email,
             password,
             // The signup trigger (migration 022) saves the box wherever the
@@ -224,16 +232,28 @@ function AuthForm() {
             options: { emailRedirectTo: authRedirectUrl(next), ...(productUpdates ? { data: { product_updates: true } } : {}) },
           });
         if (error) throw error;
-        if (plan === "pro") {
-          window.location.href = "/dashboard?upgrade=1";
-        } else {
-          setStatus("success");
-        }
+        // An address that already has an account gets a stand-in user and no email,
+        // so whoever knows its password is signed in instead (#534).
+        const session = data.session ?? (await supabase.auth.signInWithPassword({ email, password })).data.session;
+        if (session) window.location.href = afterOAuth(plan, next);
+        else askForCode("");
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Something went wrong");
       setStatus("idle");
     }
+  }
+
+  function askForCode(error: string) {
+    setCodeFor({ email, error });
+    setPassword("");
+    setStatus("idle");
+  }
+
+  function leaveCode(to: "signin" | "signup") {
+    setEmail(to === "signin" ? codeFor?.email ?? "" : "");
+    setCodeFor(null);
+    switchView(to);
   }
 
   async function handleGoogle() {
@@ -399,10 +419,9 @@ function AuthForm() {
         )}
 
         {/* Top-aligned so the heading stays put when the view changes height.
-            The offsets match where the centred form had it: a 429px column on
-            desktop, measured, plus the logo on phones (#42). */}
+            The offset matches where the centred 429px column sat on desktop (#42). */}
         <div
-          className="relative z-[1] w-full max-w-[340px] mt-[max(0px,calc(50vh-262px))] max-md:max-w-full max-md:mt-[max(0px,calc(50vh-291px))]"
+          className="relative z-[1] w-full max-w-[340px] mt-[max(0px,calc(50vh-262px))] max-md:max-w-full max-md:mt-0"
           style={{ animation: "fadeUp 0.5s ease 0.15s both" }}
         >
           <p role="status" className="sr-only">
@@ -471,6 +490,16 @@ function AuthForm() {
               </Card>}
             </div>
           ) :
+          codeFor ? (
+            <ConfirmCode
+              email={codeFor.email}
+              emailRedirectTo={authRedirectUrl(next)}
+              initialError={codeFor.error}
+              onDone={() => { window.location.href = afterOAuth(plan, next); }}
+              onSignIn={() => leaveCode("signin")}
+              onStartOver={() => leaveCode("signup")}
+            />
+          ) :
           view === "confirmed" ? (
             <EmailConfirmed accountEmail={accountEmail} next={next} from={from} />
           ) :
@@ -488,16 +517,10 @@ function AuthForm() {
                       <>
                         Your password has been changed. You&apos;re now signed in{accountEmail ? <> as <strong className="text-foreground">{accountEmail}</strong></> : null}.
                       </>
-                    ) : view === "forgot" ? (
+                    ) : (
                       <>
                         We sent a password reset link to{" "}
                         <strong className="text-foreground">{email}</strong>.
-                      </>
-                    ) : (
-                      <>
-                        We sent a confirmation link to{" "}
-                        <strong className="text-foreground">{email}</strong>.
-                        Click it to activate your account.
                       </>
                     )}
                   </p>
@@ -511,9 +534,7 @@ function AuthForm() {
                 <p className="text-[14px] text-muted-foreground leading-[1.65]">
                   {view === "reset"
                     ? "Head to your dashboard to continue."
-                    : view === "forgot"
-                      ? "If your email is registered, the link will arrive within a minute. Check your spam folder if you don't see it."
-                      : "Once confirmed, sign in below to access your dashboard."}
+                    : "If your email is registered, the link will arrive within a minute. Check your spam folder if you don't see it."}
                 </p>
                 {view === "reset" ? (
                   <Button
@@ -703,6 +724,15 @@ function AuthForm() {
                   {subtext}
                 </p>
               </div>
+
+              {view === "signup" && from === "phone" && (
+                <div className="mb-[18px] rounded-[10px] border border-border px-4 py-3 text-[13px] leading-[1.55] text-muted-foreground">
+                  <p>Cover Me runs in Chrome on a computer. Make your account now and we&apos;ll email you the link to install it.</p>
+                  <SendToComputer placement="signup" page="/" className="mt-1.5 block text-left font-medium text-foreground underline underline-offset-2">
+                    Rather not sign up? Send this to your computer
+                  </SendToComputer>
+                </div>
+              )}
 
               {/* Above both buttons so it reads as applying to Google too (#114). */}
               {view === "signup" && (

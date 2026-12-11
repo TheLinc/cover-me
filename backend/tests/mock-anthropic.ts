@@ -274,9 +274,11 @@ export function startMockAnthropic(port: number): Promise<Server> {
           return req.socket.destroy()
         }
         res.writeHead(200, { 'content-type': 'text/event-stream' })
-        const delta = nextDelta ?? MOCK_TAILOR_DELTA
-        nextDelta = null
-        const sse = sseBody(JSON.stringify(delta), body.thinking?.display === 'summarized')
+        // The letter's write step streams too, for its progress (#519).
+        const letterWrite = prompt.endsWith('Output only the letter.')
+        const delta = letterWrite ? undefined : nextDelta ?? MOCK_TAILOR_DELTA
+        if (!letterWrite) nextDelta = null
+        const sse = sseBody(letterWrite ? MOCK_LETTER : JSON.stringify(delta), body.thinking?.display === 'summarized')
         if (streamPause) {
           const ms = streamPause
           streamPause = 0

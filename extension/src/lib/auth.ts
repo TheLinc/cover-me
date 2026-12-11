@@ -2,9 +2,10 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, WEB_URL } from './config'
 import { fetchUntilQuiet } from './fetch-until-quiet'
 import { restoreDesign, sha256Hex } from './design'
 import { resetProfileLinks } from './profile-links'
-import { clearFailedRuns, clearPendingSignUp, clearResume, endSession, getCachedTier, getPendingSignUp, getResume, getSession, getMode, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, takeSessionEnded, type DesignFile } from './storage'
+import { clearFailedRuns, clearResume, endSession, getCachedTier, getResume, getSession, getMode, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, takeSessionEnded, type DesignFile } from './storage'
 import { isValidResume } from './ai/resume-tailor'
 import { derivePlanningProgress, deriveTailorProgress } from './ai/tailor-progress'
+import { LETTER_PROGRESS } from './progress-steps'
 import type { ApplicationRecord, AuthSession, CoverJob, CoverLetter, JobData, ParsedResume, ResumeData, TailoredHistoryEntry, TailoredResume } from '../types'
 import type { ResumeLook } from './resume-template'
 import type { AnswerRevision } from './ai/answer'
@@ -14,9 +15,6 @@ import type { AnswerRevision } from './ai/answer'
 // it they come folded into the old ones (backend/.../_shared/resume-fields.ts) (#190).
 const RESUME_FIELDS = { 'X-Resume-Fields': '2' }
 
-// Thrown by signUp() when the account was created but needs email confirmation
-// before it can sign in — not a failure, so callers should render it as a
-// neutral/success notice rather than an error (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
 export class EmailConfirmationRequiredError extends Error {}
 
 // The functions answer an ended session and a merely expired token (a slow
@@ -81,11 +79,8 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
     body: JSON.stringify({ email, password }),
   }, 15_000)
   const data = await res.json() as Record<string, unknown>
-  if (!res.ok) {
-    throw new Error(
-      (data.error_description as string) ?? (data.message as string) ?? (data.msg as string) ?? 'Sign in failed',
-    )
-  }
+  if (data.error_code === 'email_not_confirmed') throw new EmailConfirmationRequiredError()
+  if (!res.ok) throw new Error(authMessage(data, 'Sign in failed'))
   return parseSession(data)
 }
 
@@ -93,23 +88,49 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
 // trigger records it (migration 022). Unticked sends nothing.
 // from: the confirm page sends a welcome-tab sign-up back to its tab, and a
 // popup one, whose popup has closed, to the toolbar button (#458).
-export async function signUp(email: string, password: string, productUpdates = false, from: 'extension' | 'popup' = 'extension'): Promise<AuthSession> {
-  const redirectTo = encodeURIComponent(`${WEB_URL}/auth?from=${from}`)
-  const res = await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/signup?redirect_to=${redirectTo}`, {
+export async function signUp(email: string, password: string, productUpdates = false, from: SignUpFrom = 'extension'): Promise<AuthSession> {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/signup?redirect_to=${confirmRedirect(from)}`, {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify(productUpdates ? { email, password, data: { product_updates: true } } : { email, password }),
   }, 15_000)
   const data = await res.json() as Record<string, unknown>
-  if (!res.ok) {
-    throw new Error(
-      (data.error_description as string) ?? (data.message as string) ?? (data.msg as string) ?? 'Sign up failed',
-    )
-  }
-  if (!data.access_token) {
-    throw new EmailConfirmationRequiredError('Check your email to confirm your account, then sign in.')
-  }
+  if (!res.ok) throw new Error(authMessage(data, 'Sign up failed'))
+  if (data.access_token) return parseSession(data)
+  // An address that already has an account gets a stand-in user and no email,
+  // so whoever knows its password is signed in instead (#534).
+  const existing = await signIn(email, password).catch(() => null)
+  if (existing) return existing
+  throw new EmailConfirmationRequiredError()
+}
+
+export async function verifySignUpCode(email: string, code: string): Promise<AuthSession> {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/verify`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ type: 'email', email, token: code }),
+  }, 15_000)
+  const data = await res.json() as Record<string, unknown>
+  if (data.error_code === 'otp_expired') throw new Error("That code didn't work. Use the newest code from your email, or send a new one. If your email is already confirmed, sign in instead.")
+  if (!res.ok) throw new Error(authMessage(data, "Couldn't check the code. Please try again."))
   return parseSession(data)
+}
+
+type SignUpFrom = 'extension' | 'popup'
+
+const confirmRedirect = (from: SignUpFrom) => encodeURIComponent(`${WEB_URL}/auth?from=${from}`)
+
+export async function sendSignUpCode(email: string, from: SignUpFrom): Promise<void> {
+  const res = await fetchUntilQuiet(`${SUPABASE_URL}/auth/v1/resend?redirect_to=${confirmRedirect(from)}`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ type: 'signup', email }),
+  }, 15_000)
+  if (!res.ok) throw new Error(authMessage(await res.json().catch(() => ({})) as Record<string, unknown>, "Couldn't send a new code. Please try again."))
+}
+
+function authMessage(data: Record<string, unknown>, fallback: string): string {
+  return (data.error_description as string) ?? (data.message as string) ?? (data.msg as string) ?? fallback
 }
 
 // Closing the Google window rejects launchWebAuthFlow; callers treat this as
@@ -171,33 +192,6 @@ export async function signInWithGoogle(): Promise<AuthSession> {
     throw new Error((data.error_description as string) || (data.msg as string) || 'Google sign-in failed. Please try again.')
   }
   return parseSession(data)
-}
-
-let pendingTry: Promise<void> | null = null
-
-// Pages try whenever they open or come back into view, on top of the worker's
-// alarm. One shared 15 s spacing holds them all to 20 of Supabase's 30 sign-ins
-// per 5 minutes per IP (backend/supabase/config.toml) (#458).
-export function tryPendingSignUp(): Promise<void> {
-  pendingTry ??= (async () => {
-    let pending = await getPendingSignUp()
-    const wait = (pending?.triedAt ?? 0) + 15_000 - Date.now()
-    if (wait > 0) {
-      await new Promise((resolve) => setTimeout(resolve, wait))
-      pending = await getPendingSignUp()
-    }
-    if (!pending || pending.until <= Date.now()) return clearPendingSignUp()
-    if (pending.triedAt && Date.now() - pending.triedAt < 15_000) return
-    await chrome.storage.session.set({ pendingSignUp: { ...pending, triedAt: Date.now() } })
-    try {
-      await completeSignIn(await signIn(pending.email, pending.password))
-      await clearPendingSignUp()
-    } catch (err) {
-      // An address already confirmed under another password never signs in (#458).
-      if (/invalid login credentials/i.test(err instanceof Error ? err.message : '')) await clearPendingSignUp()
-    }
-  })().finally(() => { pendingTry = null })
-  return pendingTry
 }
 
 // Everything a successful sign-in (email or Google) must leave behind for the
@@ -472,17 +466,21 @@ function rateLimitError(data: Record<string, unknown>): RateLimitError {
   return new RateLimitError(((data.error as string) ?? 'Generation limit reached.').replace(OFFER_SENTENCE, ''), kind)
 }
 
-export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal): Promise<{ letter: string } & Pick<CoverJob, 'thinResume' | 'gaps'>> {
+export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal, onProgress?: (progress: string) => void): Promise<{ letter: string } & Pick<CoverJob, 'thinResume' | 'gaps'>> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/generate`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
+      // Opts into the step and thinking stream; a function from before it answers with plain JSON (#519).
+      Accept: 'application/x-ndjson',
     },
     body: JSON.stringify({ job, supplemental: supplemental?.trim() || undefined, recent }),
     signal,
   }, 30_000)
-  const data = await res.json() as Record<string, unknown>
+  const data = (res.ok && (res.headers.get('content-type') ?? '').includes('ndjson') && res.body
+    ? await readLetterStream(res.body, onProgress)
+    : await res.json()) as Record<string, unknown>
   if (res.status === 429) {
     throw rateLimitError(data)
   }
@@ -494,6 +492,44 @@ export async function generateViaBackend(job: JobData, accessToken: string, supp
   const letter = data.letter as string
   if (!letter) throw new Error('Empty response from server')
   return { letter, thinResume: data.thinResume as boolean | undefined, gaps: data.gaps as string[] | undefined }
+}
+
+async function readLetterStream(body: ReadableStream<Uint8Array>, onProgress?: (progress: string) => void): Promise<Record<string, unknown>> {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let lineBuf = ''
+  let thought = ''
+  let result: Record<string, unknown> = { error: 'Invalid response from server. Please try again.' }
+  const handleLine = (line: string): void => {
+    if (!line.trim()) return
+    let ev: Record<string, unknown>
+    try {
+      ev = JSON.parse(line) as Record<string, unknown>
+    } catch {
+      return
+    }
+    if (ev.type === 'step' && typeof ev.step === 'string' && Object.prototype.hasOwnProperty.call(LETTER_PROGRESS, ev.step)) {
+      thought = ''
+      onProgress?.(LETTER_PROGRESS[ev.step as keyof typeof LETTER_PROGRESS])
+    } else if (ev.type === 'thinking' && typeof ev.text === 'string') {
+      thought += ev.text
+      const planning = derivePlanningProgress(thought)
+      if (planning) onProgress?.(planning)
+    } else if (ev.type === 'done' || ev.type === 'error') {
+      const { type: _, ...rest } = ev
+      result = rest
+    }
+  }
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    lineBuf += decoder.decode(value, { stream: true })
+    const lines = lineBuf.split('\n')
+    lineBuf = lines.pop() ?? ''
+    for (const line of lines) handleLine(line)
+  }
+  handleLine(lineBuf)
+  return result
 }
 
 // An answer to an application question (#232). Counts against the answer

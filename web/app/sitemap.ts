@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { BOARDS } from '@/lib/boards'
-import { GUIDES } from '@/lib/guides'
+import { ALL_GUIDES } from '@/lib/markdown-guides'
 import { PRIVACY_EFFECTIVE } from '@/lib/legal'
 import { FETCHED, ROLES } from '@/lib/roles'
 import { CHROME_EXTENSION_PAGE_UPDATED } from '@/lib/structured-data'
@@ -65,11 +65,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     {
       url: `${BASE}/guides`,
-      lastModified: GUIDES.map((g) => g.updated ?? g.date).reduce((max, date) => (date > max ? date : max)),
+      lastModified: ALL_GUIDES.map((g) => g.updated ?? g.date).reduce((max, date) => (date > max ? date : max)),
       changeFrequency: 'weekly',
       priority: 0.7,
     },
-    ...GUIDES.map((g) => ({
+    ...ALL_GUIDES.map((g) => ({
       url: `${BASE}/guides/${g.slug}`,
       lastModified: g.updated ?? g.date,
       changeFrequency: 'monthly' as const,

@@ -1,5 +1,5 @@
 import { isValidElement, type ReactNode } from 'react'
-import { ORG_ID } from '@/lib/structured-data'
+import { AUTHOR, ORG_ID } from '@/lib/structured-data'
 
 export type Guide = {
   slug: string
@@ -78,7 +78,7 @@ export const GUIDES: Guide[] = [
     title: 'How to use your own OpenAI or Claude API key for cover letters',
     description: 'Cover Me writes cover letters and tailors resumes with your own API key: unlimited, no account, and your resume goes only to Anthropic or OpenAI. Setup, models and trade-offs.',
     date: '2026-10-29',
-    updated: '2026-11-09',
+    updated: '2026-12-10',
     image: '/guides/use-your-own-api-key-for-cover-letters.png',
     imageAlt:
       "Diagram of Cover Me with your own API key. Your resume and API key stay in your browser, with the key stored encrypted, and go straight to your AI provider, Anthropic or OpenAI, using Claude Sonnet 5.5 or GPT-6.1 Sol. Cover Me's server never receives your resume or key. Optionally, a copy of the job page, not your resume, goes to Cover Me's server to read the posting.",
@@ -142,9 +142,10 @@ export const GUIDES: Guide[] = [
     title: 'Jobright review: is it legit, and is Turbo worth paying for?',
     description: "Jobright is a real Santa Clara company with a free job board and a paid Turbo plan. What Turbo costs, what users report on Trustpilot and Reddit, and how it compares with Simplify.",
     date: '2026-11-21',
+    updated: '2026-12-07',
     image: '/guides/jobright-review.png',
     imageAlt:
-      "Jobright at a glance, checked November 21, 2026. Free: job matches and tracking, with 2 AI resumes a day. Turbo: $29.99 a month on a timed offer, $49.99 crossed out, shown only after sign-in. Trustpilot: 4.8 from 3,811 reviews, with recent ones invited by Jobright. Run by Jobright Inc. in Santa Clara, founded in 2023, $7.7 million raised.",
+      "Jobright at a glance. Free: job matches and tracking, with 2 AI resumes a day. Turbo: $49.99 a month or $17.99 a week, shown only after sign-in, checked December 7, 2026. Trustpilot: 4.8 from 3,811 reviews on November 21, 2026, with recent ones invited by Jobright. Run by Jobright Inc. in Santa Clara, founded in 2023, $7.7 million raised.",
   },
   {
     slug: 'how-to-answer-job-application-questions',
@@ -282,11 +283,7 @@ export function guideArticleJsonLd(guide: Guide) {
     dateModified: guide.updated ?? guide.date,
     url: `${BASE}/guides/${guide.slug}`,
     mainEntityOfPage: `${BASE}/guides/${guide.slug}`,
-    author: {
-      '@type': 'Person',
-      name: 'Lincoln Laylor',
-      url: 'https://www.linkedin.com/in/lincolnlaylor/',
-    },
+    author: AUTHOR,
     publisher: {
       '@type': 'Organization',
       '@id': ORG_ID,

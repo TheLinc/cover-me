@@ -4,7 +4,7 @@ import { ANTHROPIC_MESSAGES_URL, SONNET_BETA_HEADER, SONNET_FIELDS, SONNET_MAX_T
 import { handleCors, json } from '../_shared/cors.ts'
 import { heartbeatJson } from '../_shared/heartbeat-json.ts'
 import { decrypt } from '../_shared/encrypt.ts'
-import { writeLetter, type LetterStep, type TextBlock } from '../_shared/letter.ts'
+import { parseCheck, STEP_EFFORT, writeLetter, type LetterStep, type TextBlock } from '../_shared/letter.ts'
 import { letterGaps } from '../_shared/letter-gaps.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
@@ -77,14 +77,18 @@ Deno.serve(async (req) => {
   }
 
   // A hang-up is the user's Cancel (#482). It isn't refunded, or dropping the connection is a free run (#10).
-  return heartbeatJson('generate', 'AI generation failed. Please try again.', async (gone) => {
+  const wantsProgress = (req.headers.get('accept') ?? '').includes('application/x-ndjson')
+  return heartbeatJson('generate', 'AI generation failed. Please try again.', async (gone, emit) => {
     let letter: string
     try {
       // Supabase stops a function at 150 s, after the generation is charged: a check or fix
-      // still running at 130 s is cut off, and the draft goes out instead (#453).
+      // still running at 130 s is cut off, and the letter as it stood goes out instead (#453).
       const started = Date.now()
       const deadline = (step: LetterStep) => step === 'write' ? gone : AbortSignal.any([gone, AbortSignal.timeout(Math.max(1, 130_000 - (Date.now() - started)))])
-      letter = await writeLetter({ job, resumeText, supplemental, recent }, (blocks, step) => callClaude(blocks, step, deadline(step)))
+      letter = await writeLetter({ job, resumeText, supplemental, recent }, (blocks, step) => {
+        emit({ type: 'step', step })
+        return callClaude(blocks, step, deadline(step), step === 'write' ? (text) => emit({ type: 'thinking', text }) : undefined)
+      })
     } catch (err) {
       console.error('Claude error:', err instanceof Error ? err.message : String(err))
       if (!gone.aborted) await refund()
@@ -113,14 +117,15 @@ Deno.serve(async (req) => {
       console.error('Letter gaps error:', err instanceof Error ? err.message : String(err))
       return { letter }
     }
-  })
+  }, wantsProgress)
 })
 
 // Sonnet for cover letters: the letter is the product's flagship "must sound
 // human" artifact. Tailoring is on Sonnet too (https://github.com/TheLinc/cover-me/commit/46f809a).
 // Logs the cache counts so a deploy can confirm the check and fix steps read
 // the write step's cached resume and posting (#453).
-async function callClaude(blocks: TextBlock[], step: LetterStep, signal?: AbortSignal): Promise<string> {
+async function callClaude(blocks: TextBlock[], step: LetterStep, signal?: AbortSignal, onThinking?: (text: string) => void): Promise<string> {
+  const started = Date.now()
   const res = await fetch(ANTHROPIC_MESSAGES_URL, {
     method: 'POST',
     signal,
@@ -132,12 +137,55 @@ async function callClaude(blocks: TextBlock[], step: LetterStep, signal?: AbortS
     },
     body: JSON.stringify({
       ...SONNET_FIELDS,
+      ...(onThinking ? { thinking: { type: 'adaptive', display: 'summarized' }, stream: true } : {}),
+      output_config: { effort: STEP_EFFORT[step] },
       max_tokens: SONNET_MAX_TOKENS,
       messages: [{ role: 'user', content: blocks }],
     }),
   })
   if (!res.ok) throw new Error(await res.text())
-  const data = await res.json() as { content: Array<{ type: string; text: string }>; usage?: Record<string, number> }
-  console.log(`letter ${step}: cache read ${data.usage?.cache_read_input_tokens ?? 0}, cache write ${data.usage?.cache_creation_input_tokens ?? 0}, input ${data.usage?.input_tokens ?? 0}`)
-  return data.content.find((b) => b.type === 'text')?.text ?? ''
+  const { text, usage } = onThinking ? await readStream(res, onThinking) : await readMessage(res)
+  const check = step === 'check' ? parseCheck(text) : undefined
+  const findings = check ? `, findings ${check.unsupported.length + check.missing.length}` : ''
+  console.log(`letter ${step}: ${Date.now() - started} ms, effort ${STEP_EFFORT[step]}, cache read ${usage.cache_read_input_tokens ?? 0}, cache write ${usage.cache_creation_input_tokens ?? 0}, input ${usage.input_tokens ?? 0}, output ${usage.output_tokens ?? 0}${findings}`)
+  return text
+}
+
+type Usage = Record<string, number>
+
+async function readMessage(res: Response): Promise<{ text: string; usage: Usage }> {
+  const data = await res.json() as { content: Array<{ type: string; text: string }>; usage?: Usage }
+  return { text: data.content.find((b) => b.type === 'text')?.text ?? '', usage: data.usage ?? {} }
+}
+
+// Thinking text can quote the resume, so it is passed on, never logged (https://github.com/TheLinc/cover-me/commit/4d723e8424415890ecc6cec495bf0253801dca4f).
+async function readStream(res: Response, onThinking: (text: string) => void): Promise<{ text: string; usage: Usage }> {
+  if (!res.body) throw new Error('Claude stream had no body')
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let lineBuf = ''
+  let text = ''
+  let usage: Usage = {}
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    lineBuf += decoder.decode(value, { stream: true })
+    const lines = lineBuf.split('\n')
+    lineBuf = lines.pop() ?? ''
+    for (const line of lines) {
+      if (!line.startsWith('data:')) continue
+      let ev: { type?: string; message?: { usage?: Usage }; usage?: Usage; delta?: { type?: string; text?: string; thinking?: string }; error?: { message?: string } }
+      try {
+        ev = JSON.parse(line.slice(5).trim())
+      } catch {
+        continue
+      }
+      if (ev.type === 'error') throw new Error(ev.error?.message ?? 'stream error')
+      if (ev.type === 'message_start') usage = { ...ev.message?.usage }
+      if (ev.type === 'message_delta') usage = { ...usage, ...ev.usage }
+      if (ev.delta?.type === 'text_delta' && ev.delta.text) text += ev.delta.text
+      if (ev.delta?.type === 'thinking_delta' && ev.delta.thinking) onThinking(ev.delta.thinking)
+    }
+  }
+  return { text, usage }
 }

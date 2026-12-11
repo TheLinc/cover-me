@@ -240,7 +240,7 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 .loading .generate-hint { margin-top: -6px; }
 
 .steps { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.step { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 13px; animation: step-in 0.2s ease both; }
+.step { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 13px; animation: step-in 0.2s ease both; }
 .step:nth-child(2) { animation-delay: 40ms; }
 .step:nth-child(3) { animation-delay: 80ms; }
 .step:nth-child(4) { animation-delay: 120ms; }
@@ -263,7 +263,7 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 }
 .step-thought.open { height: 2.8em; margin-top: 4px; }
 @starting-style { .step-thought.open { height: 0; margin-top: 0; } }
-.step-icon { width: 16px; height: 16px; flex-shrink: 0; border-radius: 5px; display: flex; align-items: center; justify-content: center; }
+.step-icon { width: 16px; height: 16px; flex-shrink: 0; align-self: center; border-radius: 5px; display: flex; align-items: center; justify-content: center; }
 .step-icon-done { background: rgba(99, 102, 241, 0.28); color: var(--accent-h); }
 .step-icon-todo { border: 1px dashed var(--border); }
 .step-spinner {
@@ -485,7 +485,10 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
+  white-space: nowrap;
 }
+
+.notice-box a svg { margin-left: 2px; vertical-align: -1px; }
 
 .notice-box {
   background: var(--success-dim);
@@ -1377,6 +1380,43 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 }
 
 /* ── Auth switch link ─────────────────────────────────────────────────── */
+
+.signup-resend { margin-top: 8px; }
+
+.code-boxes { position: relative; display: flex; gap: 8px; }
+
+.code-boxes-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  cursor: text;
+}
+
+.code-box {
+  flex: 0 1 48px;
+  min-width: 0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.code-box:nth-of-type(3) { margin-right: 8px; }
+
+.code-boxes:focus-within .code-box-next {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-dim);
+}
 
 .auth-switch {
   text-align: center;

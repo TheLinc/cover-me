@@ -4,8 +4,9 @@ Site features under the names a visitor would use, with the route and how to rea
 
 ## Guides
 
-- Guides index: `/guides`. Nav, Guides. A card for every entry in `lib/guides.ts`, newest update first.
+- Guides index: `/guides`. Nav, Guides. A card for every entry in `lib/guides.ts` and every markdown guide, newest update first.
 - Guide page: `/guides/<slug>`. From a card on the index. The layout is `components/site/GuideArticle.tsx`.
+- Markdown guide: `/guides/<slug>` for each `content/guides/<slug>.md`, which ChatFeatured adds through a pull request. Same layout, card and sitemap entry as a hand-written guide, with a section and contents entry per H2 (`app/guides/[slug]/page.tsx`, `lib/markdown-guides.ts`).
 - Tool reviews: `/guides/aiapply-review`, `/guides/jobscan-review`, `/guides/teal-review`, `/guides/jobright-review` (with a Jobright vs Simplify section), `/guides/careerflow-review` (with a Careerflow vs Teal section). The old `/guides/cover-me-vs-aiapply`, `-jobscan` and `-teal` addresses redirect here with a 308 (`next.config.ts`).
 - Tested comparison: `/guides/best-ai-for-resume-tailoring`. Eight AI tools were given three resumes that lacked what the posting asked for, scored blind for made-up claims, with each tool's free limits and prices and their sources. Linked from the Jobscan and Teal reviews and the ChatGPT resume prompts guide.
 - Tested comparison: `/guides/best-ai-cover-letter-generators`. Eight tools wrote a cover letter from one made-up resume; openings, unsupported lines, free limits and sign-up. Linked from the ChatGPT cover letter prompts guide and Cover Me vs ChatGPT.
@@ -36,16 +37,19 @@ Site features under the names a visitor would use, with the route and how to rea
 
 ## Install from a phone
 
-- Send to computer: on a touch screen, the hero, nav, dock, pricing, closing, guide, `/for` and `/for/<board>` install buttons, and the ATS checker's, become a send button ("Send this to my computer", or "Send to computer" in the nav and dock) (`components/site/SendToComputer.tsx`). It opens the share sheet, or an email when there's none, with a link back to the same page tagged `utm_campaign=<placement>-phone-send`.
+- Sign up on a phone: on a touch screen, the hero, nav, dock, pricing, closing, guide, `/for` and `/for/<board>` install buttons, and the ATS checker's, become "Create a free account" ("Sign up free" in the nav and dock) (`PhoneSignUp` in `components/site/SendToComputer.tsx`). It opens `/auth?view=signup&from=phone`, which says Cover Me installs on a computer and that the install link comes by email: the next-day follow-up's no-resume version carries it (`backend/supabase/functions/nudge/email.ts`).
+- Send to computer: the phone sign-up form's "Rather not sign up?" link. It opens the share sheet, or an email when there's none, with a link to the homepage tagged `utm_campaign=signup-phone-send`.
+- Dashboard on a phone: no store links. With no applications, it says to sign in on a computer to install.
 - Return banner: that link opened on a computer shows "Sent from your phone?" under the header of any marketing page, with an install button.
 
 ## Site header
 
-- Header: every marketing page (`components/site/SiteNav.tsx`). "Sign in" goes to `/auth`. A browser with a session cookie sees "Dashboard" there instead, to `/dashboard`. Phones get the same links from the menu button.
+- Header: every marketing page (`components/site/SiteNav.tsx`). "Sign in" goes to `/auth`. A signed-in browser sees "Dashboard" there instead, to `/dashboard`. Phones get the same links from the menu button.
 
 ## Sign in
 
 - Sign in and sign up: `/auth`. Header, Sign in, or the footer's Sign in and Upgrade to Pro (`/auth?plan=pro`). Already signed in, it shows "You're signed in." and goes to the dashboard (`/dashboard?upgrade=1` with `plan=pro`, or the `next` path).
+- Confirm a new account with its code: `/auth?view=signup`, Create free account, or Sign in with an address that was never confirmed (which sends a new code). "Check your inbox." asks for the 6-digit code from the confirmation email in six boxes (`app/auth/ConfirmCode.tsx`), with Confirm off until all six are in and "Send a new code" after a minute. The right code opens the dashboard (`/dashboard?upgrade=1` with `plan=pro`, or the `next` path). The email's button still works; that path ends on "Email confirmed." `pnpm e2e:signup` in extension/ covers both forms (#534).
 - Signed in from the extension: `/auth/extension?next=<dashboard path>`. From the extension's Dashboard links. The page asks the extension (`NEXT_PUBLIC_EXTENSION_ID`, the store ID by default) for the one-time token it fetched for this tab; a signed-out browser signs in with it, then opens `next`. A browser already signed in just opens `next`.
 
 ## Account

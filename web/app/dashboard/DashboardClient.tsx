@@ -178,7 +178,7 @@ export default function DashboardClient({
               <GoogleChromeLogoIcon size={18} className="text-subtle" aria-hidden />
               Make letters on LinkedIn, Indeed, Greenhouse, Lever, Workday and Ashby in one click.
             </p>
-            <a href={storeUrl('dashboard')} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13.5px] font-medium text-brand-strong underline-offset-4 hover:underline">
+            <a href={storeUrl('dashboard')} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13.5px] font-medium text-brand-strong underline-offset-4 hover:underline [@media(pointer:coarse)]:hidden">
               Install the extension <ArrowUpRightIcon size={12} aria-hidden />
             </a>
           </div>

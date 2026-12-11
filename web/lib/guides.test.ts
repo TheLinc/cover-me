@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import JSZip from 'jszip'
 import { ATS_RESUME_TEMPLATE } from './ats-resume-template'
 import { GUIDES, newestFirst, readingMinutes, slugify } from './guides'
+import { ALL_GUIDES, MARKDOWN_GUIDES } from './markdown-guides'
 import { buildResumeDocx } from './pdf/resume-docx'
 
 vi.mock('next/font/google', () => ({ Source_Serif_4: () => ({ className: '' }) }))
@@ -118,11 +119,12 @@ describe('internal links', () => {
     .map((file) => ({ file, text: readFileSync(join(root, file), 'utf8') }))
 
   it('every link to a guide points at a guide that exists', () => {
-    const slugs = new Set(GUIDES.map((g) => g.slug))
+    const slugs = new Set(ALL_GUIDES.map((g) => g.slug))
     const libFiles = readdirSync(join(root, 'lib'))
       .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
       .map((f) => ({ file: join('lib', f), text: readFileSync(join(root, 'lib', f), 'utf8') }))
-    const broken = [...files, ...libFiles].flatMap(({ file, text }) =>
+    const markdown = MARKDOWN_GUIDES.map((g) => ({ file: `content/guides/${g.guide.slug}.md`, text: [g.intro, ...g.sections.map((s) => s.html)].join('') }))
+    const broken = [...files, ...libFiles, ...markdown].flatMap(({ file, text }) =>
       [...text.matchAll(/["']\/guides\/([a-z0-9-]+)["'#]/g)].filter((m) => !slugs.has(m[1])).map((m) => `${file}: /guides/${m[1]}`),
     )
     expect(broken).toEqual([])
@@ -526,5 +528,30 @@ describe('the master resume guide', () => {
   ])('is linked from %s', async (_, element) => {
     const { renderToStaticMarkup } = await import('react-dom/server')
     expect(renderToStaticMarkup(await element())).toContain(`href="/guides/${slug}"`)
+  }, 20_000)
+})
+
+describe("the guides that price Jobright's Turbo plan", () => {
+  const render = async (slug: string) => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page, metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { default: () => null; metadata: Metadata }
+    const guide = GUIDES.find((g) => g.slug === slug)!
+    return [renderToStaticMarkup(h(Page)), metadata.description, guide.description, guide.imageAlt].join('\n')
+  }
+
+  it.each(['jobright-review', 'best-chrome-extensions-for-job-applications'])(
+    '%s gives the regular Turbo prices from December 7, 2026, with no timed offer or sale',
+    async (slug) => {
+      const text = await render(slug)
+      expect(text).not.toMatch(/timed offer|Black Friday/i)
+      expect(text).toContain('$17.99 a week')
+      expect(text).toContain('$49.99 a month')
+      expect(text).toContain('December 7, 2026')
+    },
+    20_000,
+  )
+
+  it('gives the 3-month price in the Jobright review', async () => {
+    expect(await render('jobright-review')).toContain('$149.97 every 3 months')
   }, 20_000)
 })

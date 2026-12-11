@@ -257,12 +257,12 @@ export default function PrivacyPage() {
                 Versions before 1.3.0 offered &ldquo;Remember me&rdquo;, which saved your password on
                 your device, encrypted with AES-256-GCM, to pre-fill the sign-in form. Version 1.3.0
                 removes that feature and deletes any saved password when it updates.
-                From version 1.12.0, when you create an account with an email and password, the
-                extension keeps them in Chrome&apos;s memory until you click the link that confirms your
-                address, so it can sign you in by itself. They are never written to disk, web pages
-                can&apos;t read them, and they are deleted as soon as you&apos;re signed in, after about
-                30 minutes, or when Chrome closes, whichever comes first. If a Cover Me window is still
-                open when the 30 minutes end, its sign-in form keeps them until you close it.
+                Versions 1.12.0 and 1.13.0 kept a new account&apos;s email and password in Chrome&apos;s
+                memory for up to 30 minutes while they waited for the link that confirms the address.
+                From version 1.14.0 you type the code from that email instead, and the extension keeps
+                only your email address in Chrome&apos;s memory while it waits, never the password. It is
+                never written to disk, web pages can&apos;t read it, and it is deleted once you&apos;re
+                signed in, when you leave the code screen, or when Chrome closes.
               </Li>
               <Li>
                 <strong className="text-foreground">API keys (BYOK mode only).</strong>{' '}
@@ -298,7 +298,7 @@ export default function PrivacyPage() {
                 in every mode including BYOK, once you agree. The extension asks you until
                 you choose, and reads postings on your device only until you agree. You can turn this on or off at
                 any time in the extension&apos;s Settings. The
-                server reads the job title, company name, job description and, on LinkedIn and AppOne, the employer&apos;s own description of itself (&quot;About the company&quot;, &quot;About us&quot;) from it and sends those
+                server reads the job title, company name, job description and, on LinkedIn, AppOne and Workday, the employer&apos;s own description of itself (LinkedIn&apos;s &quot;About the company&quot;, AppOne&apos;s &quot;About us&quot;, the sidebar on Workday postings) from it and sends those
                 back; the page itself is discarded as soon as it is read and is never logged or
                 stored. The copy covers the page and any frames in it from the same site or from the six
                 job-board services listed below. Scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name from the page&apos;s data), form
@@ -397,7 +397,8 @@ export default function PrivacyPage() {
                 language) and your time zone. When you click a link to Cover Me&apos;s Chrome Web Store
                 page, we also count the click and that link&apos;s label (such as &ldquo;Add to
                 Chrome&rdquo;). When you run the free ATS checker, we count the check, whether the AI check or the
-                quick word match ran, and the score, never the posting or resume. When you press a Send to computer button on
+                quick word match ran, and the score, never the posting or resume. When you press a Create a free account button on
+                a phone, we count the press and which button it was. When you press a Send to computer button on
                 a phone, we count the press and which button it was, never who you sent the link to. No other clicks are recorded. Counting visits stores nothing in your browser: no cookies
                 and no local storage. PostHog uses your IP address only to make a one-day visitor count, a one-way
                 hash with your browser details and a salt it deletes daily, and does not store the
@@ -511,7 +512,7 @@ export default function PrivacyPage() {
                 <li>Transient in-flight generation state so results survive the popup closing mid-generation</li>
                 <li>The popup&apos;s last inputs and results, so they&apos;re still there when you reopen it</li>
                 <li>Your choice about sending job pages to our server to be read</li>
-                <li>From 1.12.0, a new account&apos;s email and password while it waits for its confirmation link, in memory only and for at most 30 minutes (see Account credentials above)</li>
+                <li>From 1.14.0, a new account&apos;s email address while it waits for the code from its confirmation email, in memory only (see Account credentials above)</li>
                 <li>From 1.12.0, the links you edit under Settings for the right-click menu</li>
               </ul>
               <br />
@@ -531,7 +532,7 @@ export default function PrivacyPage() {
               <strong className="text-foreground">Exactly how it is used:</strong> When you click
               Generate or Tailor Resume, the service worker injects the job-posting reader from the
               extension&apos;s own package into the page you are viewing and reads the job title,
-              company name, and description, and on LinkedIn and AppOne the employer&apos;s own description of itself (&quot;About the company&quot;, &quot;About us&quot;). From version 1.3.0, once you agree, it also sends the page&apos;s address
+              company name, and description, and on LinkedIn, AppOne and Workday the employer&apos;s own description of itself (LinkedIn&apos;s &quot;About the company&quot;, AppOne&apos;s &quot;About us&quot;, the sidebar on Workday postings). From version 1.3.0, once you agree, it also sends the page&apos;s address
               and a stripped copy of the page to our server to read the posting (see Job posting data
               above). When you choose Cover Me&apos;s &quot;write an answer&quot; from the right-click menu, it also reads
               the question and character limit of the box you right-clicked, and types the answer into that
@@ -556,7 +557,7 @@ export default function PrivacyPage() {
               <code className="text-brand-light font-mono text-[12px]">content.js</code>) into the
               active tab. If that fails, it injects a smaller self-contained scraper function from
               the same bundle. No code is fetched from any remote source. Both read only DOM text,
-              JSON-LD structured data and, on Rippling, the employer&apos;s name from the page&apos;s data to extract job title, company name, and description, and on LinkedIn and AppOne the employer&apos;s own description of itself (&quot;About the company&quot;, &quot;About us&quot;). From
+              JSON-LD structured data and, on Rippling, the employer&apos;s name from the page&apos;s data to extract job title, company name, and description, and on LinkedIn, AppOne and Workday the employer&apos;s own description of itself (LinkedIn&apos;s &quot;About the company&quot;, AppOne&apos;s &quot;About us&quot;, the sidebar on Workday postings). From
               version 1.3.0, once you agree, the reader also returns the page&apos;s address and a copy of the page with
               scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name), form fields, images and link query
               strings removed, which our server reads with
@@ -586,18 +587,6 @@ export default function PrivacyPage() {
               questions above). A link item types that link into the box. The links come from your resume,
               or from what you enter under Settings, and choosing one sends nothing to Cover Me or an AI
               provider. Nothing happens until you choose an item.
-            </PermissionCard>
-
-            <PermissionCard name="alarms">
-              <strong className="text-foreground">Why it is needed:</strong> From version 1.12.0, it lets
-              the extension check, with no Cover Me window open, whether you&apos;ve clicked the link
-              that confirms a new account, so you&apos;re signed in when you come back. Chrome shows no
-              warning for it when you install or update the extension.
-              <br /><br />
-              <strong className="text-foreground">Exactly how it is used:</strong> Only while a new
-              account waits for its confirmation link, for about 30 minutes at most. About every 30
-              seconds the extension tries to sign in to that account with Supabase Auth. Once it&apos;s signed in, or
-              the 30 minutes pass, the checks stop and the email and password are deleted.
             </PermissionCard>
 
             <PermissionCard name="identity">
@@ -707,7 +696,7 @@ export default function PrivacyPage() {
 
             <H3>On-device storage (all modes)</H3>
             <Ul>
-              <Li>All on-device data is stored in <code className="text-brand-light font-mono text-[13px]">chrome.storage.local</code>, never in <code className="text-brand-light font-mono text-[13px]">chrome.storage.sync</code>, cookies, or <code className="text-brand-light font-mono text-[13px]">localStorage</code>. The exceptions are in <code className="text-brand-light font-mono text-[13px]">chrome.storage.session</code>, which is held in memory and cleared when Chrome closes: a &ldquo;Not now&rdquo; flag and, from 1.12.0, a new account&apos;s email and password while it waits for its confirmation link (at most 30 minutes).</Li>
+              <Li>All on-device data is stored in <code className="text-brand-light font-mono text-[13px]">chrome.storage.local</code>, never in <code className="text-brand-light font-mono text-[13px]">chrome.storage.sync</code>, cookies, or <code className="text-brand-light font-mono text-[13px]">localStorage</code>. The exceptions are in <code className="text-brand-light font-mono text-[13px]">chrome.storage.session</code>, which is held in memory and cleared when Chrome closes: a &ldquo;Not now&rdquo; flag and, from 1.14.0, a new account&apos;s email address while it waits for the code from its confirmation email.</Li>
               <Li>API keys (BYOK mode) are encrypted with AES-256-GCM through the Web Crypto API before being written to storage. The random key that encrypts them is stored alongside them, so this keeps the key from being read at a glance, not from someone with access to your browser profile. The plaintext key exists in memory only for the duration of a single API call.</Li>
               <Li>Resume text, the PDF or Word file you uploaded (if any) and cover letter history are stored unencrypted in your browser&apos;s local storage, in every mode. In Hosted mode the copies on our server are encrypted; the local copies stay on your device.</Li>
               <Li>From version 1.12.0, links you edit under Settings for the right-click menu are stored unencrypted in your browser&apos;s local storage and never sent to our server.</Li>
@@ -780,6 +769,12 @@ export default function PrivacyPage() {
                   receives: 'Standard web server access logs (IP address, browser, requested URL) for every page of cover-me.dev. Vercel also runs the website\'s server code: for anyone signed in to the dashboard it reads your email, profile picture link, sign-up date, plan and generation count from our backend to build the page; for Pro users it passes your saved applications (job details, cover letters and tailored resumes) from our backend to your browser; and it receives Stripe\'s billing notifications (your customer ID, subscription status and the checkout details Stripe holds). It stores none of these.',
                 },
                 {
+                  name: 'ChatFeatured',
+                  url: 'https://chatfeatured.com/privacy-policy',
+                  when: 'When an AI or search engine crawler (such as GPTBot, ClaudeBot, PerplexityBot or Googlebot) requests a page of cover-me.dev. Never for requests from people.',
+                  receives: 'Vercel\'s access log line for each crawler request: the time, the page address, the crawler\'s user agent and IP address, and the response status. Vercel drops every request whose browser doesn\'t name a known crawler before anything is sent, so visits from people never reach ChatFeatured. We use it to see which pages AI tools read.',
+                },
+                {
                   name: 'YouTube (Google)',
                   url: 'https://policies.google.com/privacy',
                   when: 'Only if you play one of the videos on the cover-me.dev home page',
@@ -795,7 +790,7 @@ export default function PrivacyPage() {
                   name: 'PostHog',
                   url: 'https://posthog.com/privacy',
                   when: 'Visitors to the public pages of cover-me.dev (not the extension, and not signed-in pages), anyone who answers the uninstall survey, anyone who presses Request this site or Report bug in the extension, clicks where our server reads no job page, and Hosted accounts that have not opted out of usage counts',
-                  receives: 'A count of each page visit: the page address with only its campaign tags (such as utm_ parameters; ad click IDs are blanked first), the referring site, browser details (browser, operating system, device type, screen size, language) and time zone, plus a count of clicks on links to our Chrome Web Store page with the link\'s label, a count of each ATS checker run with whether the AI check or the word match ran and the score, never the posting or resume, and a count of each press of a Send to computer button on a phone with which button it was, never who the link went to. Requests go through cover-me.dev. Your IP address is used only to make a daily visitor hash and is not stored, nor is any location derived from it. No cookies or browser storage are used, and visits are not linked to your account. If you answer the uninstall survey: your answers, your comment, the extension version and, if you were signed in, your Cover Me account ID. For site requests and bug reports, in any mode, under a random ID: the site name, or for a bug report the page address, the part of the extension that tried to read it, the error and the extension version. For clicks where our server reads no job page, under a random ID: the site name of each page and the part of the extension that tried to read it. For Hosted accounts that have not opted out: usage counts with your Cover Me account ID, your plan and the features and options you used, never your resume, letters, added context, job or company details, file names or posting addresses.',
+                  receives: 'A count of each page visit: the page address with only its campaign tags (such as utm_ parameters; ad click IDs are blanked first), the referring site, browser details (browser, operating system, device type, screen size, language) and time zone, plus a count of clicks on links to our Chrome Web Store page with the link\'s label, a count of each ATS checker run with whether the AI check or the word match ran and the score, never the posting or resume, a count of each press of a Create a free account button on a phone with which button it was, and a count of each press of a Send to computer button on a phone with which button it was, never who the link went to. Requests go through cover-me.dev. Your IP address is used only to make a daily visitor hash and is not stored, nor is any location derived from it. No cookies or browser storage are used, and visits are not linked to your account. If you answer the uninstall survey: your answers, your comment, the extension version and, if you were signed in, your Cover Me account ID. For site requests and bug reports, in any mode, under a random ID: the site name, or for a bug report the page address, the part of the extension that tried to read it, the error and the extension version. For clicks where our server reads no job page, under a random ID: the site name of each page and the part of the extension that tried to read it. For Hosted accounts that have not opted out: usage counts with your Cover Me account ID, your plan and the features and options you used, never your resume, letters, added context, job or company details, file names or posting addresses.',
                 },
               ].map((svc) => (
                 <div key={svc.name} className="bg-surface border border-border rounded-[10px] px-5 py-4">

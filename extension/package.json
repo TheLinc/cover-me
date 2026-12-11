@@ -1,6 +1,6 @@
 {
   "name": "cover-me-extension",
-  "version": "1.12.0",
+  "version": "1.14.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -23,11 +23,13 @@
     "e2e:sign-out": "tsx scripts/e2e-sign-out.ts",
     "e2e:session-ended": "tsx scripts/e2e-session-ended.ts",
     "e2e:cancel": "tsx scripts/e2e-cancel.ts",
+    "e2e:letter-progress": "tsx scripts/e2e-letter-progress.ts",
     "e2e:score-gain": "tsx scripts/e2e-score-gain.ts",
     "e2e:result-bar": "tsx scripts/e2e-result-bar.ts",
     "e2e:appone": "tsx scripts/e2e-appone.ts",
     "e2e:history-download": "tsx scripts/e2e-history-download.ts",
     "e2e:chrome-extension-page": "tsx scripts/e2e-chrome-extension-page.ts",
+    "e2e:company-about": "tsx scripts/e2e-company-about.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

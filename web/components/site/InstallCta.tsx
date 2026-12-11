@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { SendToComputer } from '@/components/site/SendToComputer'
+import { PhoneSignUp } from '@/components/site/SendToComputer'
 import { PLAN_LIMITS as L } from '@/lib/limits'
 import { cn, storeUrl } from '@/lib/utils'
 
@@ -16,9 +16,9 @@ export function InstallCta({ heading, placement, className, children }: { headin
         <a href={storeUrl(placement)} target="_blank" rel="noreferrer" className={cn(INSTALL, '[@media(pointer:coarse)]:hidden')}>
           Install free · Chrome
         </a>
-        <SendToComputer placement={placement} className={cn(INSTALL, '[@media(pointer:fine)]:hidden')}>
-          Send this to my computer
-        </SendToComputer>
+        <PhoneSignUp placement={placement} className={cn(INSTALL, '[@media(pointer:fine)]:hidden')}>
+          Create a free account
+        </PhoneSignUp>
         {children}
       </div>
     </div>
