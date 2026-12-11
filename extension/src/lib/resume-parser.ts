@@ -29,10 +29,12 @@ export async function loadPdfjs() {
 }
 
 async function parsePdf(file: File): Promise<string> {
-  const pdfjsLib = await loadPdfjs()
+  return pdfText(await loadPdfjs(), new Uint8Array(await file.arrayBuffer()))
+}
 
-  const arrayBuffer = await file.arrayBuffer()
-  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise
+// Takes pdf.js as an argument so the benchmark can read resume PDFs in Node with its legacy build (#556).
+export async function pdfText(pdfjsLib: Pick<typeof import('pdfjs-dist'), 'getDocument'>, data: Uint8Array): Promise<string> {
+  const pdf = await pdfjsLib.getDocument({ data }).promise
   const pages: string[] = []
 
   for (let i = 1; i <= pdf.numPages; i++) {

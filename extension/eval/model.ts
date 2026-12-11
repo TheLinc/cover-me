@@ -14,6 +14,7 @@ export interface CallOptions {
   effort?: 'high' | 'medium' | 'low'
   label?: string
   outputId?: string
+  system?: string
 }
 
 export const usage = {
@@ -56,7 +57,7 @@ function runClaude(prompt: string, opts: CallOptions): Promise<string> {
     '-p', '--model', opts.model, '--output-format', 'json',
     '--tools', '', '--strict-mcp-config', '--no-session-persistence',
     '--setting-sources', 'project',
-    '--system-prompt', 'Follow the user\'s instructions exactly.',
+    '--system-prompt', opts.system ?? 'Follow the user\'s instructions exactly.',
   ]
   const env: NodeJS.ProcessEnv = { ...process.env }
   // With a key in its env, claude -p bills API credits, not the plan (https://github.com/TheLinc/cover-me/commit/cb47a02).

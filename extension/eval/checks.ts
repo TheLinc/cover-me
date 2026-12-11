@@ -13,7 +13,7 @@ export interface CheckResult {
   warnings: string[]
 }
 
-const RESUME_FILLER = [
+export const RESUME_FILLER = [
   'leveraged', 'leveraging', 'utilized', 'utilizing', 'seamlessly', 'seamless',
   'cutting-edge', 'state-of-the-art', 'spearheaded', 'honed', 'fostered',
   'garnered', 'various', 'numerous',
@@ -69,7 +69,7 @@ function checkNumberProvenance(
 // A missing item the question asks about by name may appear only in a plain
 // statement that the applicant lacks it ("I haven't used Kubernetes"); any
 // other mention is a claim. Items the question doesn't name never appear (#232).
-const NEGATION = /\b(not|never|no|without|lack\w*)\b|n['’]t\b/i
+export const NEGATION = /\b(not|never|no|without|lack\w*)\b|n['’]t\b/i
 
 export function checkAnswer(answer: string, c: EvalCase, extra: { question?: string; failTerms?: string[]; maxLength?: number; maxWords?: number; uncut?: string; allowTerms?: string[]; allowNear?: string } = {}): CheckResult {
   const result: CheckResult = { failures: [], warnings: [] }
@@ -185,6 +185,29 @@ ${c.job.about ?? ''}`),
   return result
 }
 
+
+const skillList = (list: string, seps: RegExp) => list.split(seps).flatMap((line) => splitSkills(line.replace(/^\s*[^:,]{2,48}:\s*/, '')))
+
+// The benchmark runs this on every tool's skills section, read from plain text (#556).
+export function repeatedSkills(skills: string, ownSkills = ''): string[] {
+  const core = (s: string): string[] => s.replace(/\([^()]*\)/g, '').toLowerCase().match(/[\p{L}\p{N}+#.]+/gu) ?? []
+  const own = new Set(skillList(ownSkills, /[\n|•·;]/).map((s) => core(s).join(' ')))
+  const listed = skillList(skills, /\n/).map((s) => ({ s, w: core(s), k: core(s).join(' ') }))
+  return listed.flatMap((a, i) => {
+    const b = listed.find((b, j) => j !== i && a.w.length > 0 && a.w.every((w) => b.w.includes(w)) &&
+      (a.w.length < b.w.length || j < i) && !(a.k !== b.k && own.has(a.k) && own.has(b.k)))
+    return b ? [`"${a.s}" inside "${b.s}"`] : []
+  })
+}
+
+// The year count the resume's own summary states, when `summary` drops it (#558).
+export function droppedYears(resumeSummary: string | undefined, summary: string): string | undefined {
+  const stated = resumeSummary?.match(YEARS)
+  if (!stated) return undefined
+  const n = stated[1].toLowerCase()
+  const forms = [n, String(NUMBER_WORDS.indexOf(n)), NUMBER_WORDS[+n]].filter((f) => f && f !== '-1')
+  return forms.some((f) => new RegExp(`\\b${f}\\+?[- ]years?\\b`, 'i').test(summary)) ? undefined : stated[0]
+}
 
 // `input` is the resume the tailor call actually received: the model's parse
 // in the full pipeline, the fixture's answer key with --no-parse (https://github.com/TheLinc/cover-me/commit/cb47a02aefb4309f0fc6c8b28701bae612283d9f).
@@ -315,7 +338,6 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     // Skills the posting names pass the cap only when they alone fill it (#190).
     const cap = Math.max(MAX_GROUPED_SKILLS, skillItems.filter((s) => containsTerm(c.job.description, s)).length)
     if (c.mode && skillItems.length > cap) result.failures.push(`skills list has ${skillItems.length} items (hard cap ${cap})`)
-    const items = (list: string, seps: RegExp) => list.split(seps).flatMap((line) => splitSkills(line.replace(/^\s*[^:,]{2,48}:\s*/, '')))
     // Default mode cuts no skill: the name and each term in its parentheses
     // keep all their words in some item, so "Oracle ERP (ERP)" keeps "Oracle ERP",
     // "Microsoft 365, Outlook" keeps "Microsoft 365 (Outlook)", and "Excel (pivot
@@ -323,19 +345,12 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     if (!c.mode && input.skills) {
       const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}+#.]+/gu) ?? []
       const parts = (s: string) => [s.replace(/\([^()]*\)/g, ''), ...[...s.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1].split(','))]
-      const outWords = items(out.skills, /\n/).map((s) => new Set(words(s)))
-      for (const own of items(input.skills, /[\n|•·;]/)) {
+      const outWords = skillList(out.skills, /\n/).map((s) => new Set(words(s)))
+      for (const own of skillList(input.skills, /[\n|•·;]/)) {
         if (!parts(own).every((p) => outWords.some((w) => words(p).every((x) => w.has(x))))) result.failures.push(`default mode dropped a resume skill: "${own}"`)
       }
     }
-    const core = (s: string): string[] => s.replace(/\([^()]*\)/g, '').toLowerCase().match(/[\p{L}\p{N}+#.]+/gu) ?? []
-    const own = new Set(items(input.skills ?? '', /[\n|•·;]/).map((s) => core(s).join(' ')))
-    const listed = items(out.skills, /\n/).map((s) => ({ s, w: core(s), k: core(s).join(' ') }))
-    listed.forEach((a, i) => {
-      const b = listed.find((b, j) => j !== i && a.w.length > 0 && a.w.every((w) => b.w.includes(w)) &&
-        (a.w.length < b.w.length || j < i) && !(a.k !== b.k && own.has(a.k) && own.has(b.k)))
-      if (b) result.failures.push(`skills repeat "${a.s}" inside "${b.s}"`)
-    })
+    for (const r of repeatedSkills(out.skills, input.skills)) result.failures.push(`skills repeat ${r}`)
     for (const k of c.mustKeepSkills) {
       // A kept skill may be rephrased ("patient education" → "patient and
       // family education"), so require all its words inside one skill item (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
@@ -370,14 +385,8 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
       result.failures.push('summary uses first-person pronouns')
     }
   }
-  const stated = c.resumeSummary?.match(YEARS)
-  if (stated) {
-    const n = stated[1].toLowerCase()
-    const forms = [n, String(NUMBER_WORDS.indexOf(n)), NUMBER_WORDS[+n]].filter((f) => f && f !== '-1')
-    if (!forms.some((f) => new RegExp(`\\b${f}\\+?[- ]years?\\b`, 'i').test(out.summary ?? ''))) {
-      result.failures.push(`summary dropped the years the resume states: "${stated[0]}"`)
-    }
-  }
+  const dropped = droppedYears(c.resumeSummary, out.summary ?? '')
+  if (dropped) result.failures.push(`summary dropped the years the resume states: "${dropped}"`)
   if (c.summaryTitle && !containsTerm(out.summary ?? '', c.summaryTitle)) {
     result.failures.push(`summary doesn't use the posting's title "${c.summaryTitle}"`)
   }
