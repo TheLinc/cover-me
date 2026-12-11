@@ -2,6 +2,23 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-11: how ATS products work
+
+Five passes built `ats.md`. They covered peer-reviewed papers, the enterprise and mid-market products' own help centres and API docs, the resume parsers, and knockout questions and hiring law. Product docs became a source type, cited only for what the software does.
+
+Main findings:
+- **Rejection.** In every product checked, AI scores sort the list for a person. Automatic rejection comes from the applicant's answers to screening questions (A1).
+- **Repeats.** Keyword search is a filter, and only SAP search counts how often a term appears (A3).
+- **Scoring.** AI scorers check each requirement and weight must-haves more (A4).
+- **Years.** Parsers compute years from job dates. Textkernel ignores a stated count, and RChilli takes the higher of the stated and computed counts (A6).
+- **Layout.** Greenhouse's and Textkernel's own docs list the layouts that break parsing (A7).
+
+What this changed:
+- resumes.md R8, R9, R3 and R15 gained product-doc support.
+- R11's implied-skill pairs gained their first outside support.
+- R21's Wilson and Caliskan gender figures were corrected for the August 2026 errata.
+- The audit of `ats-score.ts` suggests three changes for #558. A missing licence or minimum should show as its own warning. The score should report must-haves that are missing in the posting's exact words. The 5-letter prefix match should be tighter.
+
 ## 2026-12-11: first sourced standard
 
 Four research passes built `letters.md`, `resumes.md`, `ai-tells.md` and `enforcement.md`. Only tier A and B sources count. Vendor and content-site pages were dropped, apart from vendor surveys that publish their sample and method, and those never carry a rule alone.

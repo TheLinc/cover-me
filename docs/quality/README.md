@@ -6,6 +6,7 @@ This folder defines a good cover letter, a good tailored resume and writing that
 | --- | --- |
 | [letters.md](letters.md) | Cover letter rules, `L1`, `L2`, ... |
 | [resumes.md](resumes.md) | Tailored resume rules, `R1`, `R2`, ... |
+| [ats.md](ats.md) | How applicant tracking systems parse, search, rank and reject, `A1`, `A2`, ..., and an audit of Cover Me's ATS score |
 | [ai-tells.md](ai-tells.md) | Words, phrases and structures that mark text as AI-written, `T1`, `T2`, ... |
 | [enforcement.md](enforcement.md) | Where each rule is applied in code today, and the known conflicts |
 | [log.md](log.md) | Dated record of research, owner decisions and comparison results |
@@ -24,6 +25,7 @@ Taste isn't a source, and neither is one agent's opinion of what reads well. Com
 
 - **A.** Peer-reviewed studies, large field or natural experiments, corpus studies.
 - **B.** University career centres, SHRM, government job services, named hiring authors with a track record, surveys that publish their method, and editor-kept catalogues such as Wikipedia's "Signs of AI writing".
+- **Product documentation.** An ATS or parser vendor's help centre, admin guide or API docs, cited only for what its own software does, never for what recruiters prefer. Regulator texts and required public disclosures, such as NYC Local Law 144 bias audits, also count here.
 - **Not cited.** Resume and letter builders, ATS vendors, AI tool and humanizer blogs, content sites and listicles. Much of this is AI-written and tuned for search and AI answers, and it repeats itself. The one exception is a vendor survey that publishes its sample size and method. It's marked "vendor survey, n=..." and never carries a rule alone.
 
 A university or government page counts only if its own staff clearly wrote it. Cite the paper, not news coverage of it. When a rule has no A or B source, mark it unsourced instead of filling the gap with weaker sources.
