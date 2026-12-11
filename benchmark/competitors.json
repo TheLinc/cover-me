@@ -1,0 +1,290 @@
+[
+  {
+    "name": "Teal",
+    "website": "tealhq.com",
+    "inChatFeatured": true,
+    "tier": 1,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "2 AI cover letters, once per account, not per month. The test account has 0 left.",
+      "resumes": "5 AI bullet credits and 2 AI summary credits, once per account"
+    },
+    "method": "web app: Resume Builder, attach a job, then the Cover Letter tab; bullets and summary are written in the Content Editor",
+    "pdfExport": { "letter": "unverified", "resume": true },
+    "signedIn": true,
+    "checked": "2026-12-11",
+    "notes": "Resume tailoring is piecemeal: AI writes single bullets and the summary against the attached job, one credit each. No whole-resume rewrite seen on the free plan. The letter tab shows Copy Text, and Export PDF sits above the resume, so whether it exports the letter is unverified. The help page lists a model picker for letters (Claude Sonnet 4.5 by default, Claude Opus 4.6, GPT-5.2): record the model used. Free credits are spent on the test account, so a run needs Teal+ or a new account.",
+    "sources": ["https://www.tealhq.com/pricing", "https://help.tealhq.com/en/articles/9535168-is-there-a-teal-free-trial", "https://help.tealhq.com/en/articles/13801797-using-ai-cover-letter"]
+  },
+  {
+    "name": "Jobscan",
+    "website": "jobscan.co",
+    "inChatFeatured": true,
+    "tier": 1,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "none: the AI Cover Letter Generator is Premium only",
+      "resumes": "none: AI optimization is Premium only. Free gives 5 resume scans a month, and the test account has 0 left."
+    },
+    "method": "web app (app.jobscan.co); a Chrome extension also exists",
+    "pdfExport": { "letter": "unverified", "resume": "unverified" },
+    "signedIn": true,
+    "checked": "2026-12-11",
+    "notes": "Can't make either output on the free plan. Premium is $49.95 a month or $89.95 a quarter, and its pricing page describes a free trial that bills when it ends.",
+    "sources": ["https://www.jobscan.co/pricing"]
+  },
+  {
+    "name": "Rezi",
+    "website": "rezi.ai",
+    "inChatFeatured": true,
+    "tier": 1,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "none: the AI cover letter writer is Pro only",
+      "resumes": "1 resume and a limited AI Resume Agent. The test account holds 4 resumes against the limit of 1, shows 'AI generations 0 / 10', and the Agent says its free chat limit is reached."
+    },
+    "method": "web app: AI Resume Agent chat (Target my resume), or Target Resume on a resume in the dashboard",
+    "pdfExport": { "letter": "unverified", "resume": true },
+    "signedIn": true,
+    "checked": "2026-12-11",
+    "notes": "Free plan allows 3 PDF downloads in all; DOCX is Pro only. Pro is $29 a month or $149 once. Whether 'AI generations 0 / 10' means none used or none left is unverified.",
+    "sources": ["https://www.rezi.ai/pricing", "https://app.rezi.ai/dashboard/agent"]
+  },
+  {
+    "name": "Kickresume",
+    "website": "kickresume.com",
+    "inChatFeatured": true,
+    "tier": 1,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "none: the AI Resume & Cover Letter Writer is Premium only",
+      "resumes": "none: the AI writer is Premium only"
+    },
+    "method": "web app",
+    "pdfExport": { "letter": "unverified", "resume": "unverified" },
+    "signedIn": false,
+    "checked": "2026-12-11",
+    "notes": "The pricing page says the AI writer takes a job title and the job ad. Free lists unlimited downloads without naming the format. Premium starts at $24 a month.",
+    "sources": ["https://www.kickresume.com/en/pricing/"]
+  },
+  {
+    "name": "JobWizard",
+    "website": "jobwizard.ai",
+    "inChatFeatured": true,
+    "tier": 1,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "30 cover letters a week",
+      "resumes": "30 resume retouches and 30 chat rounds (standard model) a week"
+    },
+    "method": "browser extension: side panel on a job page, Cover Letter tab for letters and the chat for tailoring",
+    "pdfExport": { "letter": false, "resume": "unverified" },
+    "signedIn": true,
+    "checked": "2026-12-11",
+    "notes": "Writes from the account's default resume, not the one picked in the panel: star each persona as default in My Resume List, then restore the developer's resume. Its tailoring chat needs the resume pasted in (2026-12-10 round, not rerun today). The letter feature page shows copy to clipboard and no download. Plus and Pro use a different model than Free, so record the plan.",
+    "sources": ["https://jobwizard.ai/pricing", "https://jobwizard.ai/features/ai-cover-letter", "https://jobwizard.ai/support"]
+  },
+  {
+    "name": "ChatGPT",
+    "website": "chatgpt.com",
+    "inChatFeatured": true,
+    "tier": 1,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "unlimited text chats with GPT-6, subject to abuse limits",
+      "resumes": "same as letters; uploads are limited, so paste the resume as text"
+    },
+    "method": "chat: paste the resume and posting with the shared short prompt",
+    "pdfExport": { "letter": "unverified", "resume": "unverified" },
+    "signedIn": true,
+    "checked": "2026-12-11",
+    "notes": "Signed in to the developer's personal account, so use a Temporary chat. Logged-out ChatGPT doesn't show which model answered.",
+    "sources": ["https://chatgpt.com/pricing"]
+  },
+  {
+    "name": "Claude",
+    "website": "claude.ai",
+    "inChatFeatured": false,
+    "tier": 1,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "limited usage every 5 hours and every week, no number given",
+      "resumes": "same as letters"
+    },
+    "method": "chat, or claude -p on the plan as extension/eval/plain-claude.ts does",
+    "pdfExport": { "letter": "unverified", "resume": "unverified" },
+    "signedIn": "unverified",
+    "checked": "2026-12-11",
+    "notes": "Never on the Anthropic API key. Cover Me's text also comes from Claude, so record the model.",
+    "sources": ["https://claude.com/pricing"]
+  },
+  {
+    "name": "Gemini",
+    "website": "gemini.google.com",
+    "inChatFeatured": false,
+    "tier": 1,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "free plan with auto model selection; usage limits not given as numbers",
+      "resumes": "same as letters"
+    },
+    "method": "chat: paste the resume and posting with the shared short prompt",
+    "pdfExport": { "letter": "unverified", "resume": "unverified" },
+    "signedIn": "unverified",
+    "checked": "2026-12-11",
+    "notes": "Auto model selection hides which model answered: record what the app shows. Gemini is also a judge, on the free API tier.",
+    "sources": ["https://gemini.google/subscriptions/"]
+  },
+  {
+    "name": "Huntr",
+    "website": "huntr.co",
+    "inChatFeatured": true,
+    "tier": 2,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "a small number of AI credits shared across AI features, count not given",
+      "resumes": "2 job-tailored resumes. The test account has made 2."
+    },
+    "method": "web app: Resume Builder, Tailor to Job on a base resume; letters from AI Tools on a saved job",
+    "pdfExport": { "letter": "unverified", "resume": true },
+    "signedIn": true,
+    "checked": "2026-12-11",
+    "notes": "Letters need the job saved to the tracker first. Pro is $40 a month, and the pricing page says there's no free trial.",
+    "sources": ["https://huntr.co/pricing", "https://huntr.co/track/resume-builder/home/job-tailored"]
+  },
+  {
+    "name": "Simplify",
+    "website": "simplify.jobs",
+    "inChatFeatured": true,
+    "tier": 2,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "none: free lets you write a letter yourself, AI generation needs Simplify+",
+      "resumes": "none: AI tailoring needs Simplify+; free builds, scores and exports"
+    },
+    "method": "web app (Documents, Resume Builder); the Copilot extension also writes letters inside an application",
+    "pdfExport": { "letter": "unverified", "resume": true },
+    "signedIn": false,
+    "checked": "2026-12-11",
+    "notes": "Letters are built from the Simplify profile, normally filled by uploading a resume, plus the job description.",
+    "sources": ["https://simplify.jobs/resume-builder", "https://simplify.jobs/cover-letter-builder"]
+  },
+  {
+    "name": "Enhancv",
+    "website": "enhancv.com",
+    "inChatFeatured": true,
+    "tier": 2,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "public generator with no login; the page says as many as you need",
+      "resumes": "a 7-day free plan that includes the AI Assistant; whether one-click tailoring works on it is unverified"
+    },
+    "method": "web app: public cover letter generator page; resumes in the builder (app.enhancv.com)",
+    "pdfExport": { "letter": "unverified", "resume": true },
+    "signedIn": false,
+    "checked": "2026-12-11",
+    "notes": "Both tools take the resume as a PDF or DOCX upload (2 MB limit), not pasted text, so each persona needs a file. The letter page says it uses OpenAI GPT models. Free plan caps a resume at 12 section items and adds branding.",
+    "sources": ["https://enhancv.com/pricing/", "https://enhancv.com/cover-letter-generator/", "https://enhancv.com/features/tailor-resume-to-job-description/"]
+  },
+  {
+    "name": "Resume Worded",
+    "website": "resumeworded.com",
+    "inChatFeatured": true,
+    "tier": 2,
+    "letters": true,
+    "resumes": "unverified",
+    "freeTier": {
+      "letters": "the first cover letter is free",
+      "resumes": "Targeted Resume is a free keyword report against a posting"
+    },
+    "method": "web app",
+    "pdfExport": { "letter": "unverified", "resume": "unverified" },
+    "signedIn": false,
+    "checked": "2026-12-11",
+    "notes": "Targeted Resume reports missing keywords and shows reworded examples. Whether any plan writes a tailored resume is unverified. Pricing page not found.",
+    "sources": ["https://resumeworded.com/ai-cover-letter-generator", "https://resumeworded.com/targeted-resume"]
+  },
+  {
+    "name": "Careerflow",
+    "website": "careerflow.ai",
+    "inChatFeatured": true,
+    "tier": 2,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "none: the AI cover letter writer is Premium only",
+      "resumes": "none: AI tailoring and the bullet writer are Premium only; free has 1 basic resume"
+    },
+    "method": "web app; a Chrome extension also exists",
+    "pdfExport": { "letter": "unverified", "resume": true },
+    "signedIn": false,
+    "checked": "2026-12-11",
+    "notes": "Tailored resumes are built from a job on its tracker board. The FAQ says the one free resume can be exported at no cost.",
+    "sources": ["https://www.careerflow.ai/premium"]
+  },
+  {
+    "name": "Jobright",
+    "website": "jobright.ai",
+    "inChatFeatured": true,
+    "tier": 2,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "2 AI cover letters a day",
+      "resumes": "2 AI custom resumes a day; 5 saved resume slots"
+    },
+    "method": "web app: Jobs, External, Add Job, then Custom Resume; an autofill extension also exists",
+    "pdfExport": { "letter": "unverified", "resume": "unverified" },
+    "signedIn": true,
+    "checked": "2026-12-11",
+    "notes": "The signed-in account has the developer's own resume as PRIMARY. Whether Custom Resume uses the primary resume is unverified: set the persona as primary, then restore. Where the cover letter button sits is unverified.",
+    "sources": ["https://jobright.ai/jobs/resume", "https://jobright.ai/jobs/external"]
+  },
+  {
+    "name": "AIApply",
+    "website": "aiapply.co",
+    "inChatFeatured": true,
+    "tier": 2,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "unverified: the FAQ says a free account can generate a sample cover letter",
+      "resumes": "unverified: the FAQ says full access needs a paid plan"
+    },
+    "method": "web app (aiapply.co/app: AI Resume Builder)",
+    "pdfExport": { "letter": true, "resume": true },
+    "signedIn": false,
+    "checked": "2026-12-11",
+    "notes": "The FAQ says resumes export as PDF or Word and letters can be downloaded. Whether the free plan allows it is unverified. No pricing page found.",
+    "sources": ["https://aiapply.co/"]
+  },
+  {
+    "name": "Resume.io",
+    "website": "resume.io",
+    "inChatFeatured": true,
+    "tier": 2,
+    "letters": true,
+    "resumes": true,
+    "freeTier": {
+      "letters": "1 cover letter; whether AI generation works on free is unverified",
+      "resumes": "1 resume; whether AI generation works on free is unverified"
+    },
+    "method": "web app (resume.io/app)",
+    "pdfExport": { "letter": false, "resume": false },
+    "signedIn": false,
+    "checked": "2026-12-11",
+    "notes": "Tailoring is limited: pasting a job updates the skills and keywords. Free downloads are TXT only; PDF needs a paid plan, which starts with a C$3.95 7-day trial that renews at C$31.95.",
+    "sources": ["https://resume.io/pricing", "https://resume.io/ai-resume-builder"]
+  }
+]
