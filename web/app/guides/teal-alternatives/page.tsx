@@ -181,7 +181,7 @@ export default function Page() {
           title: '3. Simplify: free autofill for application forms',
           body: (
             <p>
-              Simplify Copilot fills in application forms on Workday, Greenhouse, Lever, iCIMS and other hiring sites, with no limit on the free plan (<a href="https://simplify.jobs/copilot" {...ext}>Copilot page</a>). The free plan also includes a job tracker and a resume builder, and its extension is the most used here, with 500,000 users and a 4.8 rating. AI resume tailoring, AI cover letters and AI answers to custom questions need Simplify+, at $19.99 a week, $39.99 a month or $89.99 every 3 months (<a href="https://help.simplify.jobs/articles/5623502-whats-included-in-simplify-features-and-pricing" {...ext}>Simplify help center</a>).
+              Simplify Copilot fills in application forms on Workday, Greenhouse, Lever, iCIMS and other hiring sites, with no limit on the free plan (<a href="https://simplify.jobs/copilot" {...ext}>Copilot page</a>). The free plan also includes a job tracker and a resume builder, and its extension is the most used here, with 500,000 users and a 4.8 rating. AI resume tailoring, AI cover letters and AI answers to custom questions need Simplify+, at $19.99 a week, $39.99 a month or $89.99 every 3 months (<a href="https://help.simplify.jobs/articles/5623502-whats-included-in-simplify-features-and-pricing" {...ext}>Simplify help center</a>). The <Link href="/guides/simplify-copilot-alternatives">Simplify Copilot alternatives</Link> guide compares it with other autofill tools.
             </p>
           ),
         },
