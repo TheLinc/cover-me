@@ -2,11 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Palette ─────────────────────────────────────────────────────────────────
- * Warm neutrals with Cover Me indigo as the only accent (the extension shares it).
- * Hex tokens for our own classes; the HSL channels in the base layer feed
- * shadcn's hsl(var(--x)) utilities. Keep the two in sync.
- * ─────────────────────────────────────────────────────────────────────────── */
+/* Hex tokens for our own classes; the HSL channels in the base layer feed shadcn's
+   hsl(var(--x)) utilities. Keep the two in sync. */
 :root {
   --paper:        #F5F3F2; /* page */
   --panel:        #ECEAE7; /* soft panels behind product visuals */
@@ -43,6 +40,8 @@
   --ext-text:     #EEEDF8;
   --ext-muted:    #A6A3C6;
   --ext-accent-soft: #AAB4FF;
+  --ext-text-2:   #CFCCE6;
+  --ext-border-hover: #4A4580;
   /* extension-palette:end */
 }
 
@@ -86,6 +85,7 @@ html { scroll-behavior: smooth; }
   html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important; /* a stagger would hold items hidden at their start */
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
@@ -121,7 +121,7 @@ img, svg, video { display: block; }
 ::selection { background: var(--brand-tint); color: var(--ink); }
 
 .container {
-  max-width: 1280px;
+  max-width: 1440px;
   margin: 0 auto;
   padding-inline: 40px;
 }
@@ -129,7 +129,6 @@ img, svg, video { display: block; }
   .container { padding-inline: 20px; }
 }
 
-/* In the components layer so Tailwind utilities can override them. */
 @layer utilities {
   /* Geist sits its capitals about 1px high in a centered control (measured at
      13px: 13 rows above, 15 below in a 36px chip). Labels inside pills take
@@ -138,13 +137,11 @@ img, svg, video { display: block; }
 }
 
 @layer components {
-  /* White rounded card on the paper background. */
   .soft-card {
     background: var(--surface);
     border-radius: 24px;
   }
 
-  /* Faint grid behind product stages. */
   .stage-grid {
     background-color: var(--panel);
     background-image:
@@ -153,14 +150,12 @@ img, svg, video { display: block; }
     background-size: 32px 32px;
   }
 
-  /* Dot field behind sections (Ambient), fading out toward its edges. */
   .dot-field {
     background-image: radial-gradient(#C9C3BC 1.3px, transparent 1.5px);
     background-size: 18px 18px;
     mask-image: radial-gradient(closest-side, #000 20%, transparent);
   }
 
-  /* Loading shimmer in product visuals. */
   .skeleton-line {
     border-radius: 3px;
     background: linear-gradient(90deg, var(--ext-elevated) 25%, rgba(99, 102, 241, 0.25) 50%, var(--ext-elevated) 75%);
@@ -191,6 +186,25 @@ img, svg, video { display: block; }
 @keyframes shimmer { 0% { background-position: 200% center; } 100% { background-position: -200% center; } }
 @keyframes fadeUp  { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+
+/* Sign-in page (AuthContent). Reduced motion leaves the papers where they rest. */
+.auth-doc { position: absolute; top: 0; left: var(--x); width: 280px; scale: var(--s); translate: 0 var(--rest); rotate: var(--r); perspective: 1200px; }
+.auth-swing { display: grid; grid-template-columns: 280px; transform-style: preserve-3d; }
+/* FallingDocs shows each sheet once it has placed it, so the still pile never flashes first (#552). */
+@media (prefers-reduced-motion: no-preference) { .auth-doc { visibility: hidden; } }
+.auth-strip, .auth-shadow { grid-area: 1 / 1; }
+/* Room above and below for a turned page's corners (#552). */
+.auth-strip { overflow: clip; padding-block: 140px; margin-block: -140px; }
+.auth-page { position: relative; }
+/* One soft shadow under the whole curved sheet; per-strip shadows cut into steps,
+ * and a filter on the sheet costs too many frames (#552). */
+.auth-page > :first-child { box-shadow: 0 0 0 1px rgba(30, 27, 75, 0.07); }
+.auth-shadow { transform: translateZ(-6px); border-radius: 16px; background: rgba(30, 27, 75, 0.05); box-shadow: 0 0 28px 10px rgba(30, 27, 75, 0.07); }
+/* Short phones have little room under the form, so the corner sheets sit lower (#552). */
+@media (max-height: 740px) {
+  .auth-corner-bl { translate: -36px 70px; }
+}
+.auth-dim { position: absolute; inset: 0; border-radius: 16px; background: #1e1b4b; opacity: 0; }
 
 /* Time-based motion. Without it (reduced motion) everything is in its end state. */
 @media (prefers-reduced-motion: no-preference) {
@@ -254,6 +268,11 @@ img, svg, video { display: block; }
 @keyframes hero-count { from { --hero-n: 0; } }
 @keyframes hero-pop   { from { opacity: 0; transform: translateY(6px) scale(0.92); } }
 
+@media (prefers-reduced-motion: no-preference) {
+  .answers-bar { animation: answers-slide 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate; }
+}
+@keyframes answers-slide { from { transform: translateX(-15%); } to { transform: translateX(137%); } }
+
 /* scroll-driven:start
  * Every animation-timeline rule lives in this block. Outside it, content
  * renders in its finished state, so Firefox (no scroll timelines) and
@@ -276,3 +295,40 @@ img, svg, video { display: block; }
 @keyframes drift  { from { translate: 0 80px; } to { translate: 0 -80px; } }
 @keyframes reveal { from { opacity: 0; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
 /* scroll-driven:end */
+
+/* Guide article body (GuideArticle). Child selectors keep product graphics out of it. */
+.guide-prose { font-size: 18px; line-height: 1.75; color: var(--body); }
+.guide-prose > * + *,
+.guide-prose :where(section, .guide-md) > * + * { margin-top: 1.25em; }
+.guide-prose > section { margin-top: 3.5rem; }
+.guide-prose section > h2 + * { margin-top: 0.9em; }
+.guide-prose section > h3,
+.guide-prose .guide-md > h3 { font-size: 21px; line-height: 1.3; margin-top: 2em; }
+.guide-prose :where(section, .guide-md) > ul { list-style: disc; padding-left: 1.5em; }
+.guide-prose :where(section, .guide-md) > ol { list-style: decimal; padding-left: 1.5em; }
+.guide-prose :where(section, .guide-md) > :is(ul, ol) > li + li { margin-top: 0.5em; }
+.guide-prose :where(section, .guide-md) > :is(ul, ol) > li::marker { color: var(--subtle); }
+.guide-prose :where(section, .guide-md) > :is(p, ul, ol) strong { color: var(--ink); font-weight: 600; }
+.guide-prose > p a,
+.guide-prose :where(section, .guide-md) > :is(p, ul, ol, table) a { color: var(--brand-strong); text-decoration: underline; text-decoration-color: rgba(79, 70, 229, 0.35); text-underline-offset: 3px; }
+.guide-prose > p a:hover,
+.guide-prose :where(section, .guide-md) > :is(p, ul, ol, table) a:hover { color: var(--brand-deep); text-decoration-color: currentColor; }
+.guide-md table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+.guide-md :is(th, td) { border: 1px solid var(--line); padding: 0.5em 0.75em; text-align: left; vertical-align: top; }
+.guide-md th { color: var(--ink); font-weight: 600; }
+.guide-md img { border-radius: 12px; }
+
+/* ATS checker: crops from the top so text never stretches. The page switches at once and the new state
+   covers the old before it fades, so nothing shows twice (#278). */
+html.ats-morph::view-transition-old(root) { display: none; }
+html.ats-morph::view-transition-new(root) { animation: none; }
+::view-transition-group(ats-inputs) { animation-duration: 450ms; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+::view-transition-group(ats-results) { animation-duration: 650ms; animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1); background: var(--panel); border-radius: 22px; }
+::view-transition-old(ats-inputs), ::view-transition-new(ats-inputs),
+::view-transition-old(ats-results), ::view-transition-new(ats-results) { height: 100%; object-fit: none; object-position: top; overflow: clip; mix-blend-mode: normal; }
+::view-transition-image-pair(ats-inputs), ::view-transition-image-pair(ats-results) { overflow: clip; }
+::view-transition-new(ats-inputs), ::view-transition-new(ats-results) { animation: ats-in 220ms ease-out both; }
+::view-transition-old(ats-inputs) { animation: ats-out 120ms ease-in both; }
+::view-transition-old(ats-results) { animation: ats-out 180ms 100ms ease-in both; }
+@keyframes ats-in { from { opacity: 0; } }
+@keyframes ats-out { to { opacity: 0; } }

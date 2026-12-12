@@ -1,11 +1,10 @@
-import type { ApplicationRecord, CoverLetter, CoverLetterEntry, TailoredHistoryEntry, TailoredResumeEntry } from '../types'
+import type { ApplicationRecord, CoverLetter, CoverLetterEntry, JobData, TailoredHistoryEntry, TailoredResumeEntry } from '../types'
 import { HISTORY_LIMIT, TAILORED_HISTORY_LIMIT } from './storage'
 import type { UploadResult } from './auth'
 
-// One job in History with everything generated for it.
 export interface JobGroup {
   key: string
-  id: string | null // backend job_applications id (Pro); null for local groups
+  id: string | null
   title: string
   company: string
   url: string
@@ -14,15 +13,15 @@ export interface JobGroup {
   tailoredResumes: TailoredResumeEntry[]
   localCoverLetterIds?: string[]
   localTailoredIds?: string[]
-  localOnly?: boolean // Pro list: an entry that exists only in this browser
+  localOnly?: boolean
 }
 
-// Local letters and tailored resumes, grouped by posting (URL, or company and
-// title when there's no URL), newest activity first.
+export const jobKey = (job: Pick<JobData, 'url' | 'company' | 'title'>) => job.url || `${job.company}|||${job.title}`
+
 export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHistoryEntry[]): JobGroup[] {
   const map = new Map<string, JobGroup>()
   const groupFor = (job: CoverLetter['job'], createdAt: string): JobGroup => {
-    const key = job.url || `${job.company}|||${job.title}`
+    const key = jobKey(job)
     let g = map.get(key)
     if (!g) {
       g = { key, id: null, title: job.title, company: job.company, url: job.url, latestAt: createdAt, coverLetters: [], tailoredResumes: [], localCoverLetterIds: [], localTailoredIds: [] }
@@ -33,7 +32,7 @@ export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHist
   }
   for (const cl of letters) {
     const g = groupFor(cl.job, cl.createdAt)
-    g.coverLetters.push({ id: cl.id, letter: cl.letter, createdAt: cl.createdAt })
+    g.coverLetters.push({ id: cl.id, letter: cl.letter, createdAt: cl.createdAt, source: cl.source })
     g.localCoverLetterIds!.push(cl.id)
   }
   for (const tr of tailored) {
@@ -48,9 +47,49 @@ export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHist
   return Array.from(map.values()).sort((a, b) => b.latestAt.localeCompare(a.latestAt))
 }
 
-// The free account's upgrade prompt in History: once letters or tailored
-// resumes come within reach of what this browser keeps, say what's about to
-// be lost. null while neither is close.
+// A history entry another account than userId saved isn't this user's to send
+// or offer (#232, #453); signed out, only entries no account holds are.
+export const ownedBy = (userId?: string) => (e: { account?: string; saveTo?: string }) =>
+  (!e.account || e.account === userId) && (!e.saveTo || e.saveTo === userId)
+
+// The jobs a right-click answer can be written for when the page has no
+// posting (#232): one per posting, newest first. Leaves out jobs saved with
+// no posting text, which can't be answered from, and entries that belong to
+// another account than userId (signed out: entries no account holds).
+export function recentJobs(letters: CoverLetter[], tailored: TailoredHistoryEntry[], userId?: string, limit = 10): JobData[] {
+  const seen = new Set<string>()
+  return [...letters, ...tailored]
+    .filter((e) => ownedBy(userId)(e) && e.job.description?.trim())
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((e) => e.job)
+    .filter((job) => {
+      const key = jobKey(job)
+      return !seen.has(key) && !!seen.add(key)
+    })
+    .slice(0, limit)
+}
+
+// The jobs offered for a right-click answer (#232), the one to write for
+// first. The page's job leads when it read one, except that a saved job for
+// the same posting takes its place: Lever and Ashby put the form on its own
+// page (/apply, /application), which the scrapers can read as a "posting" of
+// form text, and the saved copy has the real one. jobSource: whether the
+// first job is this page's.
+export function answerJobs(page: JobData | null, saved: JobData[]): { jobs: JobData[]; jobSource: 'page' | 'saved' } {
+  if (!page) return { jobs: saved, jobSource: 'saved' }
+  // Only a form page matches by title and company. Other pages need the exact link, query included (#232).
+  // LinkedIn and Indeed tell jobs apart by the query, and one employer posts many jobs under one title.
+  const path = (url: string) => url.replace(/[?#].*$/, '').replace(/\/$/, '')
+  const formOf = /\/(apply|application)$/.exec(path(page.url))
+  const posting = formOf ? path(page.url).slice(0, -formOf[0].length) : null
+  const known = (company: string) => !!company && company !== 'Unknown Company'
+  const same = (j: JobData) =>
+    (!!j.url && (j.url === page.url || (posting !== null && path(j.url) === posting))) ||
+    (posting !== null && known(page.company) && j.title.toLowerCase() === page.title.toLowerCase() && j.company.toLowerCase() === page.company.toLowerCase())
+  const match = saved.find(same)
+  return { jobs: [match ?? page, ...saved.filter((j) => j !== match && jobKey(j) !== jobKey(page))], jobSource: 'page' }
+}
+
 export function capWarning(letters: number, tailored: number): string | null {
   const lists = [
     { count: letters, limit: HISTORY_LIMIT, noun: 'letters', near: HISTORY_LIMIT - 5 },
@@ -74,10 +113,8 @@ export function capWarning(letters: number, tailored: number): string | null {
   return sentences.join(' ')
 }
 
-// What a server answer (applications POST) means for each submitted entry.
-// Check: confirmed IDs only. Save: confirmed IDs are this account's, failed
-// ones are left for another try, and the rest already belong to another
-// account (never-overwrite means nothing else leaves an ID unsaved).
+// An ID neither confirmed nor failed already belongs to another account.
+// The server never overwrites, so nothing else leaves one unsaved (#24).
 export function accountUpdates(
   submitted: { letters: string[]; tailored: string[] },
   result: UploadResult,
@@ -97,14 +134,23 @@ export function accountUpdates(
   return { letters: map(submitted.letters, result.letters), tailored: map(submitted.tailored, result.tailored) }
 }
 
-// Not in any account yet, and not made while another account was Pro (that
-// one's save failed; it's still theirs). Only these are offered, uploaded on
-// Save, or shown as local-only.
+// An entry with saveTo set to another account was made while that account was Pro
+// and its save failed, so it stays theirs (#24).
 export const unclaimed = (userId: string) => (e: { account?: string; saveTo?: string }): boolean =>
   !e.account && (!e.saveTo || e.saveTo === userId)
 
-// Pro History: the account's applications plus this account's unclaimed local
-// entries, tagged, in date order. Entries another account holds are left out.
+// The hosted tailor's copies have no file id, and the account's letters have no
+// source at all; the same entry saved here, under the same id, has it. letters and tailored: every
+// local entry, saved to the account or not (#401).
+export function withSources(server: JobGroup[], letters: CoverLetter[], tailored: TailoredHistoryEntry[]): JobGroup[] {
+  const sources = new Map([...letters.map((l) => [l.id, l.source] as const), ...tailored.map((t) => [t.id, t.resume.source] as const)].filter(([, s]) => s))
+  return server.map((g) => ({
+    ...g,
+    coverLetters: g.coverLetters.map((c) => (sources.has(c.id) ? { ...c, source: sources.get(c.id) } : c)),
+    tailoredResumes: g.tailoredResumes.map((t) => (sources.has(t.id) ? { ...t, resume: { ...t.resume, source: sources.get(t.id) } } : t)),
+  }))
+}
+
 export function withLocalOnly(server: JobGroup[], letters: CoverLetter[], tailored: TailoredHistoryEntry[], userId: string): JobGroup[] {
   const mine = unclaimed(userId)
   const local = groupLocalHistory(letters.filter(mine), tailored.filter(mine))
@@ -112,9 +158,7 @@ export function withLocalOnly(server: JobGroup[], letters: CoverLetter[], tailor
   return [...server, ...local].sort((a, b) => b.latestAt.localeCompare(a.latestAt))
 }
 
-// A save's result in applications (jobs), the unit the list and dashboard
-// use. A job with any failed entry counts as failed; otherwise saved if any
-// entry is now in the account; otherwise it belongs to another account.
+// Counts jobs, not entries, because the list and dashboard count jobs (#24).
 export function uploadSummary(letters: CoverLetter[], tailored: TailoredHistoryEntry[], result: UploadResult): { saved: number; other: number; failed: number } {
   const mine = new Set([...result.letters, ...result.tailored])
   const failed = new Set(result.failed)
@@ -140,8 +184,8 @@ export function uploadMessage(s: { saved: number; other: number; failed: number 
   return sentences.join(' ')
 }
 
-// The account's applications as History groups. Dated like local groups, by
-// the newest thing made for the job, so a card keeps its date once saved.
+// Dated by the newest thing made for the job, like local groups, so a card
+// keeps its date once saved (#24).
 export function groupsFromApplications(apps: ApplicationRecord[]): JobGroup[] {
   return apps.map((app) => ({
     key: app.id,
@@ -155,8 +199,27 @@ export function groupsFromApplications(apps: ApplicationRecord[]): JobGroup[] {
   })).sort((a, b) => b.latestAt.localeCompare(a.latestAt))
 }
 
-// Unsaved entries made while this account was Pro (see CoverLetter.saveTo).
 export function ownPending(letters: CoverLetter[], tailored: TailoredHistoryEntry[], userId: string): { letters: CoverLetter[]; tailored: TailoredHistoryEntry[] } {
   const mine = <T extends { account?: string; saveTo?: string }>(e: T) => !e.account && e.saveTo === userId
   return { letters: letters.filter(mine), tailored: tailored.filter(mine) }
+}
+
+export function filterGroups(groups: JobGroup[], filter: string, kept: (g: JobGroup) => boolean = () => false): JobGroup[] {
+  const words = filter.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return groups
+  return groups.filter((g) => {
+    if (kept(g)) return true
+    const site = URL.canParse(g.url) ? new URL(g.url).hostname.replace(/^www\./, '') : ''
+    const text = `${g.title} ${g.company} ${site}`.toLowerCase()
+    return words.every((w) => text.includes(w))
+  })
+}
+
+export function historyDate(iso: string, now = Date.now(), locale?: string): string {
+  const d = new Date(iso)
+  const secs = Math.floor((now - d.getTime()) / 1000)
+  if (secs < 3600) return `${Math.max(1, Math.floor(secs / 60))}m ago`
+  if (secs < 86400) return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+  if (secs < 604800) return d.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(locale, { month: 'short', day: 'numeric' })
 }

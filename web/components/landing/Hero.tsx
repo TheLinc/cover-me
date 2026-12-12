@@ -1,24 +1,18 @@
 import type { CSSProperties } from 'react'
 import Image from 'next/image'
-import Link from 'next/link'
 import { CheckIcon, FilePdfIcon, GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/ssr'
-import { Button } from '@/components/ui/button'
-import { badgeVariants } from '@/components/ui/badge'
-import { CHROME_STORE_URL, cn } from '@/lib/utils'
-import { STORE_RATING } from '@/lib/structured-data'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { PhoneSignUp } from '@/components/site/SendToComputer'
+import { storeUrl } from '@/lib/utils'
+import { PLAN_LIMITS as L } from '@/lib/limits'
 import { Ambient } from './Ambient'
 import { BrowserFrame, EXAMPLE } from './visuals'
 
-// Split hero: the promise on the left, the rewrite on the right. One click on
-// the posting, its requirements light up one at a time, and each lands in the
-// resume bullet it rewrites; then the score fills and the letter is ready.
-// Plays once in about 3.5 s and rests on the result. The markup is the result
-// and the `hero-*` keyframes in globals.css only run under no-preference, so
-// reduced motion (and a page with no CSS animation) shows the finished frame.
-// No client JavaScript: it renders on the server and paints on the first frame.
+// The markup is the finished frame and the hero-* keyframes in globals.css run only
+// under no-preference, so reduced motion shows the result (#32).
 
 // Seconds after load. Requirement i lights up at TERM(i) and its bullet is
-// rewritten REWRITE later; the missing one lights after the matched ones.
+// rewritten REWRITE later; the missing one lights after the matched ones. (#32)
 const PRESS = 0.75
 const TERM = (i: number) => 1.05 + i * 0.45
 const REWRITE = 0.25
@@ -29,7 +23,7 @@ const at = (s: number) => ({ '--d': `${s}s` }) as CSSProperties
 const SHADOW = 'shadow-[0_1px_2px_rgba(42,42,42,0.06),0_18px_40px_-18px_rgba(42,42,42,0.22)]'
 
 // The posting up to its missing requirement ("...hands-on HubSpot experience."),
-// so the snippet stays short enough for the resume to clear the fold on phones.
+// so the snippet stays short enough for the resume to clear the fold on phones. (#32)
 const PARTS = EXAMPLE.posting.flatMap((line, i) => (i ? [' ', ...line] : line))
 const LAST = PARTS.findIndex((p) => typeof p !== 'string' && EXAMPLE.gaps.includes(p.k))
 const EXCERPT = [...PARTS.slice(0, LAST + 1), ' experience.']
@@ -38,7 +32,7 @@ function Posting() {
   return (
     <div className="flex flex-col gap-3 p-5 pb-14 max-sm:p-4 max-sm:pb-14">
       <div className="flex items-center gap-2.5">
-        <span className="flex size-7 items-center justify-center rounded-[7px] bg-ink text-[13px] font-semibold text-white">N</span>
+        <span className="flex size-7 items-center justify-center rounded-[7px] bg-ink text-[13px] font-semibold text-white">{EXAMPLE.company[0]}</span>
         <span className="flex flex-col">
           <span className="text-[15px] font-semibold leading-tight text-ink">{EXAMPLE.role}</span>
           <span className="text-[12px] text-subtle">{EXAMPLE.company} · Denver, CO<span className="max-sm:hidden"> · Full-time</span></span>
@@ -111,7 +105,7 @@ function Ring() {
 // The resume is drawn like the PDF Cover Me downloads (extension/src/lib/pdf/resume.ts):
 // Times, centred name and contact line, ruled section titles, title and dates
 // on one row. Paper next to the posting's web page, so the two never read as
-// the same kind of thing.
+// the same kind of thing. (#32)
 const SERIF = "font-['Times_New_Roman',Times,serif]"
 const PAPER = 'shadow-[0_1px_2px_rgba(42,42,42,0.1),0_28px_50px_-20px_rgba(42,42,42,0.35)]'
 
@@ -170,13 +164,9 @@ function Resume() {
 export function Hero() {
   return (
     <section className="container pb-10 pt-8">
-      <div className="stage-grid relative isolate grid grid-cols-1 items-center gap-12 overflow-hidden rounded-[32px] px-12 py-12 max-lg:px-6 max-md:gap-10 max-md:px-4 max-md:py-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,500px)] xl:px-14">
+      <div className="stage-grid relative isolate max-md:bg-none grid grid-cols-1 items-center gap-12 overflow-hidden rounded-[32px] px-12 py-12 max-lg:px-6 max-md:gap-10 max-md:px-4 max-md:py-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,500px)] xl:px-14">
         <Ambient glows={[{ right: -120, bottom: -260, size: 620, tone: 'warm' }]} />
         <div className="flex flex-col gap-6 max-xl:items-center max-xl:text-center max-md:gap-5">
-          {/* Temporary: remove four weeks after it goes live (#152). */}
-          <Link href="/changelog" className={cn(badgeVariants({ variant: 'tint' }), 'self-start px-3 py-1 text-[13px] hover:underline max-xl:self-center')}>
-            <span>New: tailor inside your own Word file (beta) <span aria-hidden="true">→</span></span>
-          </Link>
           <h1 className="text-balance max-w-[640px] text-[clamp(34px,4.1vw,58px)] leading-[1.02] tracking-[-0.035em]">
             Tailor your resume to any job posting.
           </h1>
@@ -184,24 +174,31 @@ export function Hero() {
             One click on the posting. Cover Me rewrites your resume in its words, scores the match and writes the cover letter.
           </p>
           <div className="flex flex-wrap gap-3 max-xl:justify-center">
-            <Button asChild size="lg">
-              <a href={CHROME_STORE_URL} target="_blank" rel="noreferrer">
+            <Button asChild size="lg" className="[@media(pointer:coarse)]:hidden">
+              <a href={storeUrl('hero')} target="_blank" rel="noreferrer">
                 <GoogleChromeLogoIcon size={18} />
                 Add to Chrome, it&apos;s free
               </a>
             </Button>
+            <PhoneSignUp placement="hero" className={buttonVariants({ size: 'lg', className: '[@media(pointer:fine)]:hidden' })}>
+              Create a free account
+            </PhoneSignUp>
             <Button asChild size="lg" variant="outline" className="max-sm:hidden">
               <a href="#how-it-works">See how it works</a>
             </Button>
           </div>
-          <p className="-mt-2 text-[13px] text-subtle sm:hidden">A Chrome extension for your computer. Open this page there to install.</p>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11.5px] text-subtle max-xl:justify-center">
-            <span>{STORE_RATING.value.toFixed(1)} on Chrome Web Store</span>
-            <span aria-hidden="true">/</span>
-            <span>Free to start, no API key needed</span>
-            <span aria-hidden="true">/</span>
-            <span>Open source</span>
+          <p className="-mt-2 inline-flex items-center gap-1.5 text-[13px] text-subtle [@media(pointer:fine)]:hidden">
+            <GoogleChromeLogoIcon size={14} className="-translate-y-px" aria-hidden="true" />
+            Free Chrome extension for your computer.
           </p>
+          <ul className="flex flex-wrap [@media(pointer:coarse)]:hidden items-center gap-x-4 gap-y-1 font-mono text-[11.5px] text-subtle max-xl:justify-center">
+            {['Free, no credit card', `${L.free_starter} resumes or letters, then ${L.free_weekly} a week`, 'Never invents experience'].map((t) => (
+              <li key={t} className="inline-flex items-center gap-1.5">
+                <CheckIcon size={12} weight="bold" aria-hidden="true" />
+                {t}
+              </li>
+            ))}
+          </ul>
         </div>
         <div data-hero-stage className="mx-auto w-full max-w-[500px] pt-4">
           <p className="sr-only">
@@ -209,7 +206,7 @@ export function Hero() {
             ATS match is {EXAMPLE.score} with {EXAMPLE.gaps.join(', ')} missing, and the cover letter is ready.
           </p>
           <div inert aria-hidden="true">
-            <BrowserFrame url={`boards.greenhouse.io/${EXAMPLE.company.toLowerCase()}`} toolbar={<ToolbarIcon />} className={`bg-paper ${SHADOW}`}>
+            <BrowserFrame url={`boards.greenhouse.io/${EXAMPLE.company.toLowerCase().replace(/\W/g, '')}`} toolbar={<ToolbarIcon />} className={`bg-paper ${SHADOW}`}>
               <Posting />
             </BrowserFrame>
             <Resume />

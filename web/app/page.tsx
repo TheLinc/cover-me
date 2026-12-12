@@ -17,7 +17,7 @@ import { RoadmapStrip } from '@/components/landing/RoadmapStrip'
 import { Faq } from '@/components/landing/Faq'
 import { ClosingCta } from '@/components/landing/ClosingCta'
 
-// Revalidated hourly so softwareVersion follows a new release.
+// JSON-LD softwareVersion is the latest extension version; revalidating hourly picks up a release without a deploy (#154).
 export const revalidate = 3600
 
 export default async function Home() {
@@ -33,10 +33,10 @@ export default async function Home() {
         <BoardsStrip />
         <RunStory />
         <RealRecordings />
+        <Features />
         <FoundInSearch />
         <Stats />
         <NoFakes />
-        <Features />
         <PrivacyBand />
         <Pricing />
         <RoadmapStrip />

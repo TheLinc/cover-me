@@ -1,20 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { ensureValidSession, recordUse, saveResumeEditToBackend } from '../../lib/auth'
 import { GOOGLE_SIGNIN } from '../../lib/config'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { letterSteps, tailorSteps } from '../../lib/progress-steps'
-import { openResumeEditor } from '../../lib/resume-edit'
+import { openResumeEditor, postingTitleInSummary, saveResumeEdit } from '../../lib/resume-edit'
+import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
+import { usingLine } from '../../lib/resume-file'
 import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
+import { tailorSummary } from '../../lib/tailor-options'
 import DownloadMenu from '../components/DownloadMenu'
 import GapChips from '../components/GapChips'
-import { EditIcon, RegenerateIcon } from '../components/icons'
+import LetterGapNotice, { unaddedGaps } from '../components/LetterGapNotice'
+import { ChevronIcon, EditIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
+import PostingCard, { PostingMain } from '../components/PostingCard'
+import NewsStack from '../components/NewsStack'
+import UpdateReady from '../components/UpdateReady'
+import PostingTitleTip from '../components/PostingTitleTip'
 import ProgressSteps from '../components/ProgressSteps'
-import ReviewAsk, { claimReviewAsk } from '../components/ReviewAsk'
+import ReviewAsk from '../components/ReviewAsk'
 import ScrapeFailurePanel, { type ShownFailure } from '../components/ScrapeFailure'
-import ScoreRing from '../components/ScoreRing'
+import ScoreRing, { scoreRose } from '../components/ScoreRing'
+import WhatChanged from '../components/WhatChanged'
+import TemplatePicker, { Reveal, useCachedPro, useTemplatesUnlocked } from '../components/TemplatePicker'
 import UpgradePrompt from '../components/UpgradePrompt'
+import { GenerateOffer } from '../components/FirstMonthOffer'
 import { WhatsNewLink } from '../components/WhatsNew'
 import type { AuthSession, CoverJob, GenerateResponse, JobData, ResumeData, Settings, ScrapeFailure, ScrapeResponse, TailorJob, TailorResponse, TailoredResume } from '../../types'
 import logoIcon from '../../public/icon/48.png'
@@ -34,31 +47,67 @@ interface ContextExpanderProps {
   setInitialContext: (v: string) => void
 }
 
+function swapScreen(update: () => void): Promise<void> {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    update()
+    return Promise.resolve()
+  }
+  return document.startViewTransition(() => flushSync(update)).updateCallbackDone
+}
+
+// An item added from the gap notice but not regenerated yet keeps the note
+// open, or its chip is gone and its line hidden. (#397)
+const noteAwaitsRegenerate = (gaps: string[] | undefined, note: string) => !!gaps && unaddedGaps(gaps, note).length < gaps.length
+
+function useFocusWhenOpened<T extends HTMLElement>(open: boolean) {
+  const ref = useRef<T>(null)
+  const mounted = useRef(false)
+  useEffect(() => {
+    const el = mounted.current && open ? ref.current : null
+    mounted.current = true
+    if (!el) return
+    el.focus({ preventScroll: true })
+    // Scrolled once it has grown, or it stops at its closed height, under the sticky actions (#342).
+    const t = setTimeout(() => scrollToComposer(el), 240)
+    return () => clearTimeout(t)
+  }, [open])
+  return ref
+}
+
+const scrollToComposer = (el: HTMLElement) =>
+  el.parentElement?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+
+// The account server cuts this plus a result-screen note at 10,000 characters (MAX_SUPPLEMENTAL),
+// so a long paste stops here instead of losing its end there (#342).
+const ABOUT_YOU_MAX = 8000
+
 function ContextExpander({ contextExpanded, setContextExpanded, initialContext, setInitialContext }: ContextExpanderProps) {
+  const inputRef = useFocusWhenOpened<HTMLTextAreaElement>(contextExpanded)
+  const preview = initialContext.trim().split('\n')[0]
   return (
     <div className="context-expander">
-      <button className="context-toggle" onClick={() => setContextExpanded(v => !v)}>
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          {contextExpanded
-            ? <line x1="5" y1="12" x2="19" y2="12" />
-            : <><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>
-          }
-        </svg>
-        Candidate context
-        {!contextExpanded && initialContext && <span className="context-dot" />}
+      <button className="context-toggle" aria-expanded={contextExpanded} aria-controls="about-you" onClick={() => setContextExpanded(v => !v)}>
+        <ChevronIcon />
+        About you
+        {!contextExpanded && preview && <><span className="context-preview">“{preview}”</span><span className="context-edit">Edit</span></>}
       </button>
-      {contextExpanded && (
-        <>
+      <div id="about-you" className={`context-panel${contextExpanded ? ' open' : ''}`} {...(!contextExpanded && { inert: '' })}>
+        <div className="context-panel-inner">
           <textarea
+            ref={inputRef}
             className="form-input supplemental-input"
-            placeholder={'Standing facts the AI should always factor in…\ne.g. "4 years total experience — resume only shows 3" · "Referred by Jane Chen" · "2yr GraphQL from freelance"'}
+            aria-label="About you"
+            placeholder={'Facts to use in every letter and resume…\ne.g. "4 years total experience, resume only shows 3" · "Referred by Jane Chen" · "2yr GraphQL from freelance"'}
+            maxLength={ABOUT_YOU_MAX}
             value={initialContext}
             onChange={e => setInitialContext(e.target.value)}
-            autoFocus
           />
-          <p className="context-hint">Saved automatically — applied to every cover letter and resume you generate.</p>
-        </>
-      )}
+          <p className="context-hint">
+            Saved automatically. Used in every cover letter and resume you make.
+            {initialContext.length > ABOUT_YOU_MAX - 500 && <> {initialContext.length.toLocaleString('en-US')} of {ABOUT_YOU_MAX.toLocaleString('en-US')} characters.</>}
+          </p>
+        </div>
+      </div>
     </div>
   )
 }
@@ -73,13 +122,12 @@ interface TailorOptionsProps {
   setTrim: (v: boolean) => void
   includeSummary: boolean
   setIncludeSummary: (v: boolean) => void
-  // A Word upload's layout (#131); null without one.
   design: { yours: boolean; summary: boolean } | null
   onChangeLayout: () => void
+  label?: string
 }
 
-function TailorOptions({ inputMode, manualReady, onTailor, compact, setCompact, trim, setTrim, includeSummary, setIncludeSummary, design, onChangeLayout }: TailorOptionsProps) {
-  // The user's file sets the page: no compacting, and a summary only where the file has one.
+function TailorOptions({ inputMode, manualReady, onTailor, compact, setCompact, trim, setTrim, includeSummary, setIncludeSummary, design, onChangeLayout, label = 'Tailor Resume to Job' }: TailorOptionsProps) {
   const yours = !!design?.yours
   return (
     <div className="tailor-section">
@@ -91,8 +139,13 @@ function TailorOptions({ inputMode, manualReady, onTailor, compact, setCompact, 
           <line x1="16" y1="17" x2="8" y2="17" />
           <polyline points="10 9 9 9 8 9" />
         </svg>
-        Tailor Resume to Job
+        {label}
       </button>
+      <details className="tailor-details">
+      <summary className="tailor-summary">
+        Options: {tailorSummary({ compact, trim, includeSummary, yours, designSummary: !!design?.summary })}
+        <ChevronIcon />
+      </summary>
       <div className="tailor-options">
         {design && (
           <p className="layout-line">
@@ -108,13 +161,13 @@ function TailorOptions({ inputMode, manualReady, onTailor, compact, setCompact, 
         <div className="toggle-row">
           <label className="compact-toggle">
             <input type="checkbox" checked={trim} onChange={e => setTrim(e.target.checked)} />
-            Remove irrelevant bullets
+            Cut what doesn't fit this job
           </label>
           <button
             type="button"
             className="tooltip-icon"
-            aria-label="Best for long master resumes with all your experience — the AI selects only the bullets most relevant to the role being applied for."
-            data-tooltip="Best for long master resumes with all your experience — the AI selects only the bullets most relevant to the role being applied for."
+            aria-label="Best for long master resumes with all your experience — the AI keeps only the bullets and skills most relevant to this role."
+            data-tooltip="Best for long master resumes with all your experience — the AI keeps only the bullets and skills most relevant to this role."
           >?</button>
         </div>
         {(!yours || design?.summary) && <div className="toggle-row">
@@ -130,12 +183,46 @@ function TailorOptions({ inputMode, manualReady, onTailor, compact, setCompact, 
           >?</button>
         </div>}
       </div>
+      </details>
+    </div>
+  )
+}
+
+function AddExperience({ value, onChange, onRegenerate }: { value: string; onChange: (v: string) => void; onRegenerate: () => void }) {
+  const [open, setOpen] = useState(() => value.trim() !== '')
+  const inputRef = useFocusWhenOpened<HTMLTextAreaElement>(open)
+  return (
+    <div className="regen-expander add-experience">
+      <button className="regen-toggle" aria-expanded={open} aria-controls="tailor-supplemental" onClick={() => setOpen(v => !v)}>
+        <ChevronIcon />
+        Missing something? Add it
+      </button>
+      <Reveal shown={open}>
+        <div className="composer">
+          <textarea
+            ref={inputRef}
+            id="tailor-supplemental"
+            className="composer-input"
+            aria-label="Experience to add"
+            placeholder={'Add real experience not on your resume\ne.g. "2yr GraphQL from freelance, AWS cert in progress"'}
+            value={value}
+            onChange={e => onChange(e.target.value)}
+          />
+          <div className="composer-foot">
+            <span className="composer-hint">Real experience only</span>
+            <button className="btn btn-secondary btn-sm" onClick={onRegenerate}>
+              <RegenerateIcon />
+              Regenerate
+            </button>
+          </div>
+        </div>
+      </Reveal>
     </div>
   )
 }
 
 // A run that used the note box's text has adopted it, so the box clears to
-// show that. Text typed while it ran is kept.
+// show that. Text typed while it ran is kept. (#171)
 function noteAfterRun(current: string, used: string | undefined): string {
   return used && current.trim() === used ? '' : current
 }
@@ -144,6 +231,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   const [state, setState] = useState<State>('idle')
   const [inputMode, setInputMode] = useState<InputMode>('auto')
   const [letter, setLetter] = useState('')
+  const [letterGaps, setLetterGaps] = useState<Pick<CoverJob, 'thinResume' | 'gaps'>>({})
   const [job, setJob] = useState<JobData | null>(null)
   const [createdAt, setCreatedAt] = useState('')
   const [error, setError] = useState('')
@@ -153,13 +241,16 @@ export default function GeneratePage({ onNavigate }: Props) {
   type TailorState = 'idle' | 'loading' | 'done' | 'error'
   const [tailorState, setTailorState] = useState<TailorState>('idle')
   const [tailorProgress, setTailorProgress] = useState('')
+  const [letterProgress, setLetterProgress] = useState('')
   const [tailorError, setTailorError] = useState('')
   const [tailorErrorCode, setTailorErrorCode] = useState<'RATE_LIMIT' | 'FAIR_USE' | undefined>()
   const [tailoredResume, setTailoredResume] = useState<TailoredResume | null>(null)
+  const pro = useCachedPro()
+  const templatesOpen = useTemplatesUnlocked()
   const [tailoredJob, setTailoredJob] = useState<JobData | null>(null)
-  // The result's ID in tailored History: the editor tab opens it, and an
-  // edit made there replaces what this page saved of it.
   const [tailoredEntryId, setTailoredEntryId] = useState<string | null>(null)
+  // The History entry whose ATS ring has filled, so reopening the popup doesn't fill it again (#228).
+  const [ringFilledFor, setRingFilledFor] = useState<string | null>(null)
   const [supplemental, setSupplemental] = useState('')
   const [letterSupplemental, setLetterSupplemental] = useState('')
   const [initialContext, setInitialContext] = useState('')
@@ -167,9 +258,9 @@ export default function GeneratePage({ onNavigate }: Props) {
   const [trim, setTrim] = useState(false)
   const [includeSummary, setIncludeSummary] = useState(true)
   const [loadingJob, setLoadingJob] = useState<JobData | null>(null)
-  // The last click read no job (#130). Saved, so it survives the popup closing
-  // while the user copies the posting.
+  // Saved, so it survives the popup closing while the user copies the posting (#130).
   const [scrapeFailure, setScrapeFailure] = useState<ShownFailure | null>(null)
+  const [posting, setPosting] = useState<JobData | null | undefined>(undefined)
 
   const [manualTitle, setManualTitle] = useState('')
   const [manualCompany, setManualCompany] = useState('')
@@ -181,12 +272,23 @@ export default function GeneratePage({ onNavigate }: Props) {
   const [hasSession, setHasSession] = useState<boolean | null>(null)
   const [appMode, setAppMode] = useState<'byok' | 'hosted'>('hosted')
 
-  // UI state — not persisted across popup opens
   const [contextExpanded, setContextExpanded] = useState(false)
   const [letterEditing, setLetterEditing] = useState(false)
   const [regenerateExpanded, setRegenerateExpanded] = useState(false)
+  // The preview shows the card's job at once, but the steps wait for the page's real read (#342).
+  const [reading, setReading] = useState(false)
+  // Until the swap lands, the old screen's buttons still take clicks; a second one would start a second run.
+  // Starters await it, so a quick failure can't be undone by the update landing late (#342).
+  const starting = useRef(false)
+  async function startScreen(update: () => void): Promise<boolean> {
+    if (starting.current) return false
+    starting.current = true
+    try { await swapScreen(update) } finally { starting.current = false }
+    return true
+  }
+  const letterNoteRef = useFocusWhenOpened<HTMLTextAreaElement>(regenerateExpanded)
   const [activeResultTab, setActiveResultTab] = useState<'letter' | 'resume'>('letter')
-  const [reviewOpen, setReviewOpen] = useState(false)
+  const [reviewAt, setReviewAt] = useState<'letter' | 'resume' | null>(null)
 
   const loaded = useRef(false)
   const coverJobId = useRef<string | null>(null)
@@ -196,7 +298,8 @@ export default function GeneratePage({ onNavigate }: Props) {
 
   useEffect(() => {
     getCandidateContext().then(setInitialContext)
-    chrome.storage.local.get(['generatePage', 'resume', 'settings', 'session', 'coverJob', 'tailorJob']).then((r) => {
+    chrome.storage.local.get(['generatePage', 'resume', 'settings', 'session', 'coverJob', 'tailorJob', 'ringFilledFor']).then((r) => {
+      setRingFilledFor((r.ringFilledFor as string | undefined) ?? null)
       const storedSettings = r.settings as Settings | undefined
       setHasResume(!!r.resume)
       setResumeData((r.resume as ResumeData | undefined) ?? null)
@@ -209,9 +312,7 @@ export default function GeneratePage({ onNavigate }: Props) {
       let restoredTailorDone = false
       if (s) {
         if (s.inputMode) setInputMode(s.inputMode as InputMode)
-        // Only on the tab it's about, still on that site (an unsupported one)
-        // or that page (a bug report is about one URL). Elsewhere it's dropped,
-        // and the paste form it opened closes unless the user started filling it in.
+        // Shown again only on the same tab, still on that site or page (a bug report is about one URL) (#150).
         const failure = s.scrapeFailure as ShownFailure | undefined
         if (failure) {
           void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
@@ -233,9 +334,11 @@ export default function GeneratePage({ onNavigate }: Props) {
         tailorDismissedId.current = (s.tailorDismissedId as string) ?? null
         if (s.state === 'done' && s.letter && s.job && s.createdAt) {
           setLetter(s.letter as string)
+          setLetterGaps({ thinResume: s.thinResume as boolean | undefined, gaps: s.gaps as string[] | undefined })
           setJob(s.job as JobData)
           setCreatedAt(s.createdAt as string)
           setLetterSupplemental((s.letterSupplemental as string) ?? '')
+          setRegenerateExpanded(noteAwaitsRegenerate(s.gaps as string[] | undefined, (s.letterSupplemental as string) ?? ''))
           setState('done')
           restoredCoverDone = true
         }
@@ -254,6 +357,7 @@ export default function GeneratePage({ onNavigate }: Props) {
         coverJobId.current = cj.id
         if (cj.status === 'loading') {
           setLoadingJob(cj.job)
+          setLetterProgress(cj.progress ?? '')
           setState('loading')
         } else if (cj.status === 'error') {
           setError(cj.error ?? 'Generation failed.')
@@ -261,9 +365,11 @@ export default function GeneratePage({ onNavigate }: Props) {
           setState('error')
         } else if (cj.status === 'done' && !restoredCoverDone) {
           setLetter(cj.letter ?? '')
+          setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps })
           setJob(cj.job)
           setCreatedAt(cj.createdAt ?? new Date().toISOString())
           setLetterSupplemental((s?.letterSupplemental as string) ?? '')
+          setRegenerateExpanded(noteAwaitsRegenerate(cj.gaps, (s?.letterSupplemental as string) ?? ''))
           setState('done')
           setActiveResultTab('letter')
         }
@@ -280,9 +386,8 @@ export default function GeneratePage({ onNavigate }: Props) {
           setTailorError(tj.error ?? 'Resume tailoring failed.')
           setTailorErrorCode(tj.errorCode)
           setTailorState('error')
-        // A finished run the saved page doesn't show yet: the page isn't saved
-        // while a run is loading, so after closing the popup during Regenerate
-        // the saved result is the one before it, under another History entry.
+        // The page isn't saved while a run is loading, so after closing the popup during Regenerate
+        // the saved result is the one before it, under another History entry (#171).
         } else if (tj.status === 'done' && tj.resume && (!restoredTailorDone || (!!tj.entryId && tj.entryId !== s?.tailoredEntryId))) {
           setTailoredResume(tj.resume)
           setTailoredJob(tj.job)
@@ -300,7 +405,7 @@ export default function GeneratePage({ onNavigate }: Props) {
   useEffect(() => {
     function handler(changes: { [key: string]: chrome.storage.StorageChange }, area: string) {
       if (area !== 'local') return
-      // The design check finishes in the worker while the popup stays open.
+      // The design check finishes in the worker while the popup stays open. (#131)
       if (changes.resume) {
         setResumeData((changes.resume.newValue as ResumeData | undefined) ?? null)
         setHasResume(!!changes.resume.newValue)
@@ -311,17 +416,23 @@ export default function GeneratePage({ onNavigate }: Props) {
           coverJobId.current = cj.id
           if (cj.status === 'loading') {
             setLoadingJob(cj.job)
+            setLetterProgress(cj.progress ?? '')
             setState('loading')
           } else if (cj.status === 'error') {
-            setError(cj.error ?? 'Generation failed.')
-            setErrorCode(cj.errorCode)
-            setState('error')
+            void swapScreen(() => {
+              setError(cj.error ?? 'Generation failed.')
+              setErrorCode(cj.errorCode)
+              setState('error')
+            })
           } else if (cj.status === 'done') {
-            setLetter(cj.letter ?? '')
-            setJob(cj.job)
-            setCreatedAt(cj.createdAt ?? new Date().toISOString())
-            setState('done')
-            setActiveResultTab('letter')
+            void swapScreen(() => {
+              setLetter(cj.letter ?? '')
+              setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps })
+              setJob(cj.job)
+              setCreatedAt(cj.createdAt ?? new Date().toISOString())
+              setState('done')
+              setActiveResultTab('letter')
+            })
           }
         }
       }
@@ -334,18 +445,23 @@ export default function GeneratePage({ onNavigate }: Props) {
             setTailorProgress(tj.progress ?? '')
             setTailorState('loading')
           } else if (tj.status === 'error') {
-            setTailorProgress('')
-            setTailorError(tj.error ?? 'Resume tailoring failed.')
-            setTailorErrorCode(tj.errorCode)
-            setTailorState('error')
+            void swapScreen(() => {
+              setTailorProgress('')
+              setTailorError(tj.error ?? 'Resume tailoring failed.')
+              setTailorErrorCode(tj.errorCode)
+              setTailorState('error')
+            })
           } else if (tj.status === 'done' && tj.resume) {
-            setTailorProgress('')
-            setTailoredResume(tj.resume)
-            setTailoredJob(tj.job)
-            setTailoredEntryId(tj.entryId ?? null)
-            setSupplemental((cur) => noteAfterRun(cur, tj.note))
-            setTailorState('done')
-            setActiveResultTab('resume')
+            const resume = tj.resume
+            void swapScreen(() => {
+              setTailorProgress('')
+              setTailoredResume(resume)
+              setTailoredJob(tj.job)
+              setTailoredEntryId(tj.entryId ?? null)
+              setSupplemental((cur) => noteAfterRun(cur, tj.note))
+              setTailorState('done')
+              setActiveResultTab('resume')
+            })
           }
         }
       }
@@ -360,7 +476,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     if (tailorState === 'loading') return
     chrome.storage.local.set({
       generatePage: {
-        state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, job, createdAt,
+        state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, ...letterGaps, job, createdAt,
         compact, trim, includeSummary,
         tailorState: tailorState === 'done' ? 'done' : 'idle',
         tailoredResume: tailorState === 'done' ? tailoredResume : null,
@@ -373,27 +489,24 @@ export default function GeneratePage({ onNavigate }: Props) {
         tailorDismissedId: tailorDismissedId.current,
       },
     })
-  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, job, createdAt, compact, trim, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab])
+  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, letterGaps, job, createdAt, compact, trim, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab])
 
-  // Edited in the editor tab since this page saved it: show the edit.
+  // History holds what the editor tab saved since this page did: an edit (#118) or a template (#119).
   useEffect(() => {
     if (!tailoredEntryId) return
     getTailoredHistory().then((list) => {
       const entry = list.find((e) => e.id === tailoredEntryId)
-      if (entry?.resume.editedAt) setTailoredResume(entry.resume)
+      if (entry) setTailoredResume(entry.resume)
     })
   }, [tailoredEntryId])
 
-  // Candidate context is a standing profile fact, not per-job state — persisted
-  // to its own storage key so it survives "New" resets and applies automatically
-  // to every future generation (merged in by the service worker).
+  // Its own storage key, so it survives "Write another" and applies to every later generation
+  // (https://github.com/TheLinc/cover-me/commit/46f809a).
   useEffect(() => {
     if (!loaded.current) return
     saveCandidateContext(initialContext)
   }, [initialContext])
 
-  // An unsupported site opens the paste form straight away; the other cases
-  // offer it beside a report or a retry.
   const markReported = () => setScrapeFailure((f) => f && { ...f, reported: true })
 
   async function showScrapeFailure(failure: ScrapeFailure, flow: ShownFailure['flow']) {
@@ -403,25 +516,34 @@ export default function GeneratePage({ onNavigate }: Props) {
   }
 
   async function generate() {
-    setScrapeFailure(null)
-    setState('loading')
-    setLoadingJob(null)
-    setError('')
-    setErrorCode(undefined)
+    if (!await startScreen(() => {
+      setScrapeFailure(null)
+      setState('loading')
+      setLetterProgress('')
+      setLoadingJob(posting ?? null)
+      setReading(true)
+      setError('')
+      setErrorCode(undefined)
+    })) return
+    const jobId = crypto.randomUUID()
+    coverJobId.current = jobId
     let scrapedJob: JobData
     try {
       const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })) as ScrapeResponse
+      if (coverDismissedId.current === jobId) return
+      setReading(false)
       if (!scrape.success && scrape.failure) { await showScrapeFailure(scrape.failure, 'letter'); setState('idle'); return }
       if (!scrape.success) { setError(scrape.error); setState('error'); return }
       scrapedJob = scrape.job
       setLoadingJob(scrapedJob)
+      setPosting(scrapedJob)
     } catch (err) {
+      setReading(false)
+      if (coverDismissedId.current === jobId) return
       setError(err instanceof Error ? err.message : 'Could not read this page.')
       setState('error')
       return
     }
-    const jobId = crypto.randomUUID()
-    coverJobId.current = jobId
     try {
       await chrome.runtime.sendMessage({ type: 'GENERATE_FROM_MANUAL', jobId, job: scrapedJob }) as GenerateResponse
     } catch (err) {
@@ -439,11 +561,14 @@ export default function GeneratePage({ onNavigate }: Props) {
       description: manualDescription.trim(),
       url: '',
     }
-    setScrapeFailure(null)
-    setState('loading')
-    setLoadingJob(jobData)
-    setError('')
-    setErrorCode(undefined)
+    if (!await startScreen(() => {
+      setScrapeFailure(null)
+      setState('loading')
+      setLetterProgress('')
+      setLoadingJob(jobData)
+      setError('')
+      setErrorCode(undefined)
+    })) return
     const jobId = crypto.randomUUID()
     coverJobId.current = jobId
     try {
@@ -456,48 +581,76 @@ export default function GeneratePage({ onNavigate }: Props) {
     }
   }
 
-  // The rating card closes when either result changes: a new run, New, an error.
-  useEffect(() => setReviewOpen(false), [state, tailorState])
+  useEffect(() => setReviewAt(null), [state, tailorState])
 
-  // Right after the user got what they came for. Not while either side shows
-  // an error, which includes having just hit the allowance.
-  function askForReview() {
+  // An error on either side includes having just hit the allowance: no ask then (#266).
+  function askForReview(at: 'letter' | 'resume') {
     if (state === 'error' || tailorState === 'error') return
-    void claimReviewAsk().then((ask) => { if (ask) setReviewOpen(true) })
+    setReviewAt(at)
   }
 
   async function copy() {
     await navigator.clipboard.writeText(letter)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
-    askForReview()
+    void recordUse('letter', 'copy')
+    askForReview('letter')
   }
 
   function downloadPdf() {
     if (!job) return
     downloadCoverLetterPdf(letter, job, createdAt)
-    askForReview()
+    void recordUse('letter', 'pdf')
+    askForReview('letter')
   }
 
   function downloadResumePdf() {
     if (!tailoredResume || !tailoredJob) return
     downloadTailoredResumePdf(tailoredResume, tailoredJob.title)
-    askForReview()
+    void recordUse('resume', 'pdf')
+    askForReview('resume')
+  }
+
+  async function pickLook(look: ResumeLook) {
+    if (!tailoredResume || !tailoredEntryId) return
+    const next = { ...tailoredResume, ...look }
+    setTailoredResume(next)
+    void saveResumeLook(look)
+    await saveResumeEdit(tailoredEntryId, next)
+    const session = pro ? await ensureValidSession() : null
+    if (session) await saveResumeEditToBackend(session.access_token, tailoredEntryId, next).catch(() => {})
   }
 
   async function downloadResumeDocx() {
     if (!tailoredResume || !tailoredJob) return
     await downloadResumeWord(tailoredResume, tailoredJob.title)
-    askForReview()
+    void recordUse('resume', 'word')
+    askForReview('resume')
+  }
+
+  function addToLetterNote(line: string) {
+    setLetterSupplemental((cur) => (cur.trim() ? `${cur.trimEnd()}\n${line} ` : `${line} `))
+    const wasOpen = regenerateExpanded
+    setRegenerateExpanded(true)
+    setTimeout(() => {
+      const el = letterNoteRef.current
+      if (!el) return
+      el.focus({ preventScroll: true })
+      el.setSelectionRange(el.value.length, el.value.length)
+      if (wasOpen) scrollToComposer(el)
+    })
   }
 
   async function regenerateLetter() {
     if (!job) return
-    setState('loading')
-    setLoadingJob(job)
-    setError('')
-    setErrorCode(undefined)
-    setRegenerateExpanded(false)
+    if (!await startScreen(() => {
+      setState('loading')
+      setLetterProgress('')
+      setLoadingJob(job)
+      setError('')
+      setErrorCode(undefined)
+      setRegenerateExpanded(false)
+    })) return
     const jobId = crypto.randomUUID()
     coverJobId.current = jobId
     try {
@@ -516,32 +669,47 @@ export default function GeneratePage({ onNavigate }: Props) {
   }
 
   function cancelLetter() {
-    if (coverJobId.current) coverDismissedId.current = coverJobId.current
-    // A cancelled regenerate returns to the letter it would have replaced.
-    setState(letter && job ? 'done' : 'idle')
-    setLoadingJob(null)
+    if (coverJobId.current) {
+      coverDismissedId.current = coverJobId.current
+      void chrome.runtime.sendMessage({ type: 'CANCEL_RUN', jobId: coverJobId.current })
+    }
+    setReading(false)
+    // A cancelled regenerate returns to the letter it would have replaced. (#19)
+    void swapScreen(() => {
+      setRegenerateExpanded(noteAwaitsRegenerate(letterGaps.gaps, letterSupplemental))
+      setState(letter && job ? 'done' : 'idle')
+      setLoadingJob(null)
+    })
   }
 
   async function tailor() {
-    setScrapeFailure(null)
-    setTailorState('loading')
-    setTailorProgress('') // a new run starts at the top, whatever the last one reached
-    setLoadingJob(null)
-    setTailorError('')
+    if (!await startScreen(() => {
+      setScrapeFailure(null)
+      setTailorState('loading')
+      setTailorProgress('')
+      setLoadingJob(posting ?? null)
+      setReading(true)
+      setTailorError('')
+    })) return
+    const jobId = crypto.randomUUID()
+    tailorJobId.current = jobId
     let scrapedJob: JobData
     try {
       const scrape = (await chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })) as ScrapeResponse
+      if (tailorDismissedId.current === jobId) return
+      setReading(false)
       if (!scrape.success && scrape.failure) { await showScrapeFailure(scrape.failure, 'tailor'); setTailorState('idle'); return }
       if (!scrape.success) { setTailorError(scrape.error); setTailorState('error'); return }
       scrapedJob = scrape.job
       setLoadingJob(scrapedJob)
+      setPosting(scrapedJob)
     } catch (err) {
+      setReading(false)
+      if (tailorDismissedId.current === jobId) return
       setTailorError(err instanceof Error ? err.message : 'Could not read this page.')
       setTailorState('error')
       return
     }
-    const jobId = crypto.randomUUID()
-    tailorJobId.current = jobId
     try {
       await chrome.runtime.sendMessage({ type: 'TAILOR_FROM_MANUAL', jobId, job: scrapedJob, compact, trim, includeSummary }) as TailorResponse
     } catch (err) {
@@ -559,11 +727,13 @@ export default function GeneratePage({ onNavigate }: Props) {
       description: manualDescription.trim(),
       url: '',
     }
-    setScrapeFailure(null)
-    setTailorState('loading')
-    setTailorProgress('') // a new run starts at the top, whatever the last one reached
-    setLoadingJob(jobData)
-    setTailorError('')
+    if (!await startScreen(() => {
+      setScrapeFailure(null)
+      setTailorState('loading')
+      setTailorProgress('')
+      setLoadingJob(jobData)
+      setTailorError('')
+    })) return
     const jobId = crypto.randomUUID()
     tailorJobId.current = jobId
     try {
@@ -583,10 +753,8 @@ export default function GeneratePage({ onNavigate }: Props) {
     }
   }
 
-  // The error is persisted in coverJob and restored on every popup open, so
-  // leaving it has to clear the record too (otherwise a user who just paid
-  // stays on the limit warning).
-  // Back to the letter that was showing (a failed regenerate keeps it), or idle.
+  // The error is stored in coverJob and restored on every open, so leaving it clears that too,
+  // or a user who just paid stays on the limit warning (https://github.com/TheLinc/cover-me/commit/4db12bd).
   function dismissLetterError() {
     setState(letter && job ? 'done' : 'idle')
     chrome.storage.local.remove('coverJob')
@@ -605,19 +773,27 @@ export default function GeneratePage({ onNavigate }: Props) {
   }
 
   function cancelTailor() {
-    if (tailorJobId.current) tailorDismissedId.current = tailorJobId.current
-    setTailorState('idle')
-    setLoadingJob(null)
+    if (tailorJobId.current) {
+      tailorDismissedId.current = tailorJobId.current
+      void chrome.runtime.sendMessage({ type: 'CANCEL_RUN', jobId: tailorJobId.current })
+    }
+    setReading(false)
+    void swapScreen(() => {
+      setTailorState('idle')
+      setLoadingJob(null)
+    })
   }
 
   async function regenerate() {
     if (!tailoredJob) return
     const previous = tailoredResume
-    setTailorState('loading')
-    setTailorProgress('') // a new run starts at the top, whatever the last one reached
-    setLoadingJob(tailoredJob)
-    setTailoredResume(null)
-    setTailorError('')
+    if (!await startScreen(() => {
+      setTailorState('loading')
+      setTailorProgress('')
+      setLoadingJob(tailoredJob)
+      setTailoredResume(null)
+      setTailorError('')
+    })) return
     const jobId = crypto.randomUUID()
     tailorJobId.current = jobId
     try {
@@ -644,6 +820,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     setInputMode('auto')
     setScrapeFailure(null)
     setLetter('')
+    setLetterGaps({})
     setJob(null)
     setCreatedAt('')
     setManualTitle('')
@@ -661,6 +838,7 @@ export default function GeneratePage({ onNavigate }: Props) {
     setInputMode('auto')
     setScrapeFailure(null)
     setLetter('')
+    setLetterGaps({})
     setJob(null)
     setCreatedAt('')
     setManualTitle('')
@@ -684,14 +862,27 @@ export default function GeneratePage({ onNavigate }: Props) {
   const isReady = appMode === 'hosted' ? hasSession === true : hasApiKey === true
   const setupComplete = hasResume === true && isReady
   const setupLoaded = hasResume !== null && hasApiKey !== null && hasSession !== null
+  const showStart = setupLoaded && setupComplete && state === 'idle' && tailorState === 'idle' && inputMode === 'auto' && !scrapeFailure
+
+  const previewed = useRef(false)
+  useEffect(() => {
+    if (!showStart || previewed.current) return
+    previewed.current = true
+    chrome.runtime.sendMessage({ type: 'PREVIEW_TAB' }).then(
+      (found: JobData | null) => setPosting((p) => (p === undefined ? found : p)),
+      () => setPosting((p) => (p === undefined ? null : p)),
+    )
+  }, [showStart])
+  const tryAnyway = posting === null ? 'Try anyway: ' : ''
 
   const bothDone = state === 'done' && tailorState === 'done'
+  // A good score is the moment to ask, so the card goes right under it. (#266)
+  const reviewUnderScore = !!tailoredResume && (scoreRose(tailoredResume.atsScore, tailoredResume.atsScoreBefore) || (tailoredResume.atsScore ?? 0) >= 80)
+  const postingTitle = tailorState === 'done' && tailoredResume && tailoredJob ? postingTitleInSummary(tailoredResume, tailoredJob.title) : undefined
 
-  // The header's status line: what's running, what failed, or that a result is
-  // ready. A failure wins over the other result being done.
   const status = !setupComplete ? ''
-    : state === 'loading' ? (loadingJob ? 'Writing…' : 'Reading the posting…')
-    : tailorState === 'loading' ? (loadingJob ? 'Tailoring…' : 'Reading the posting…')
+    : state === 'loading' ? (loadingJob && !reading ? 'Writing…' : 'Reading the posting…')
+    : tailorState === 'loading' ? (loadingJob && !reading ? 'Tailoring…' : 'Reading the posting…')
     : state === 'error' ? 'Letter failed'
     : tailorState === 'error' ? 'Tailoring failed'
     : state === 'done' || tailorState === 'done' ? 'Done'
@@ -704,11 +895,22 @@ export default function GeneratePage({ onNavigate }: Props) {
         <span className="logo-text">Cover Me</span>
         <WhatsNewLink />
         {/* Mounted once saved state has loaded (so reopening the popup doesn't
-            announce "Done"), then kept, so screen readers hear each change. */}
-        {setupLoaded && <span className="popup-status" role="status">{status}</span>}
+            announce "Done"), then kept, so screen readers hear each change. (#19) */}
+        {setupLoaded && (
+          <span className="popup-status" role="status">
+            {status === 'Done' && (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            )}
+            {status}
+          </span>
+        )}
+        <UpdateReady />
       </header>
 
-      <PageReadNotice />
+      {/* After setup, so a new user's first screen stays the checklist. (#242) */}
+      {setupLoaded && setupComplete && <NewsStack hosted={appMode === 'hosted'} />}
 
       {!setupLoaded && null}
 
@@ -785,16 +987,14 @@ export default function GeneratePage({ onNavigate }: Props) {
 
       {setupLoaded && setupComplete && (
         <>
-          {/* ── LOADING (full-screen, either feature) ── */}
           {(state === 'loading' || tailorState === 'loading') && (
             <div className="loading">
               <ProgressSteps
-                steps={state === 'loading' ? letterSteps(!!loadingJob) : tailorSteps(tailorProgress, !!loadingJob, includeSummary && !(designOption?.yours && !designOption.summary))}
+                steps={state === 'loading' ? letterSteps(letterProgress, !!loadingJob && !reading) : tailorSteps(tailorProgress, !!loadingJob && !reading, includeSummary && !(designOption?.yours && !designOption.summary))}
               />
               {loadingJob && (
                 <div className="loading-job-preview">
-                  <div className="loading-job-title">{loadingJob.title}</div>
-                  <div className="loading-job-org">{loadingJob.company}</div>
+                  <PostingMain job={loadingJob} />
                   <p className="loading-job-snippet">{loadingJob.description.slice(0, 160).trim()}…</p>
                 </div>
               )}
@@ -802,19 +1002,12 @@ export default function GeneratePage({ onNavigate }: Props) {
                 onClick={state === 'loading' ? cancelLetter : cancelTailor}>
                 Cancel
               </button>
-              <p className="generate-hint">
-                {state === 'loading'
-                  ? 'This still counts as a generation — when it finishes, the letter is saved to your History.'
-                  : 'This still counts as a generation, even if you cancel.'
-                }
-              </p>
+              <p className="generate-hint">Cancel stops it and nothing is saved, but it still counts as a generation.</p>
             </div>
           )}
 
-          {/* ── NON-LOADING CONTENT ── */}
           {state !== 'loading' && tailorState !== 'loading' && (
             <>
-              {/* IDLE — AUTO, after a click that read no job */}
               {state === 'idle' && tailorState === 'idle' && inputMode === 'auto' && scrapeFailure && (
                 <ScrapeFailurePanel
                   failure={scrapeFailure}
@@ -824,22 +1017,24 @@ export default function GeneratePage({ onNavigate }: Props) {
                 />
               )}
 
-              {/* IDLE — AUTO */}
-              {state === 'idle' && tailorState === 'idle' && inputMode === 'auto' && !scrapeFailure && (
+              {showStart && (
                 <div className="generate-cta">
+                  <PostingCard posting={posting} onPaste={() => setInputMode('manual')} />
                   <ContextExpander
                     contextExpanded={contextExpanded}
                     setContextExpanded={setContextExpanded}
                     initialContext={initialContext}
                     setInitialContext={setInitialContext}
                   />
+                  {resumeData && <button type="button" className="upload-link using-line" title="Open the Resume tab" onClick={() => onNavigate('resume')}>{usingLine(resumeData)}</button>}
                   <button className="btn btn-primary" onClick={generate}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                     </svg>
-                    Generate Cover Letter
+                    {tryAnyway}Generate Cover Letter
                   </button>
                   <TailorOptions
+                    label={tryAnyway ? 'Try anyway: Tailor Resume' : undefined}
                     inputMode={inputMode}
                     manualReady={manualReady}
                     onTailor={tailor}
@@ -852,16 +1047,10 @@ export default function GeneratePage({ onNavigate }: Props) {
                     design={designOption}
                     onChangeLayout={() => onNavigate('resume')}
                   />
-                  <p className="generate-hint">
-                    Open a job posting on LinkedIn, Indeed, or any careers page, then click Generate.
-                  </p>
-                  <button className="manual-toggle" onClick={() => setInputMode('manual')}>
-                    Can't detect the posting? Paste it manually →
-                  </button>
+                  <GenerateOffer hosted={appMode === 'hosted'} />
                 </div>
               )}
 
-              {/* IDLE — MANUAL */}
               {state === 'idle' && tailorState === 'idle' && inputMode === 'manual' && (
                 <div className="manual-form">
                   <button className="manual-back" onClick={() => { setInputMode('auto'); setScrapeFailure(null) }}>
@@ -905,6 +1094,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                     initialContext={initialContext}
                     setInitialContext={setInitialContext}
                   />
+                  {resumeData && <button type="button" className="upload-link using-line" title="Open the Resume tab" onClick={() => onNavigate('resume')}>{usingLine(resumeData)}</button>}
                   <button className="btn btn-primary manual-submit" onClick={generateManual} disabled={!manualReady}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
@@ -929,7 +1119,6 @@ export default function GeneratePage({ onNavigate }: Props) {
                 </div>
               )}
 
-              {/* LETTER ERROR */}
               {state === 'error' && (
                 <div className="letter-container">
                   <div className={errorCode ? 'warning-box' : 'error-box'}>
@@ -942,7 +1131,6 @@ export default function GeneratePage({ onNavigate }: Props) {
                 </div>
               )}
 
-              {/* TAILOR ERROR */}
               {tailorState === 'error' && (
                 <div className="letter-container">
                   <div className={tailorErrorCode ? 'warning-box' : 'error-box'}>{tailorError}</div>
@@ -953,7 +1141,6 @@ export default function GeneratePage({ onNavigate }: Props) {
                 </div>
               )}
 
-              {/* RESULT TABS — only shown when both are done */}
               {bothDone && (
                 <div className="result-tabs">
                   <button
@@ -971,7 +1158,6 @@ export default function GeneratePage({ onNavigate }: Props) {
                 </div>
               )}
 
-              {/* LETTER RESULT */}
               {state === 'done' && (!bothDone || activeResultTab === 'letter') && (
                 <div className="letter-container">
                   <div className="letter-header-row">
@@ -982,7 +1168,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                     )}
                     <button
                       className={`letter-edit-btn${letterEditing ? ' active' : ''}`}
-                      onClick={() => setLetterEditing(v => !v)}
+                      onClick={() => { if (!letterEditing) void recordUse('letter', 'edit'); setLetterEditing(v => !v) }}
                     >
                       {letterEditing ? 'Done' : 'Edit'}
                     </button>
@@ -999,9 +1185,11 @@ export default function GeneratePage({ onNavigate }: Props) {
                       <p className="letter-text">{letter}</p>
                     )}
                   </div>
+                  <LetterGapNotice gaps={letterGaps.gaps ?? []} thinResume={!!letterGaps.thinResume} note={letterSupplemental} onAdd={addToLetterNote} onOpenResume={() => onNavigate('resume')} />
                   <div className="regen-expander">
                     <button
                       className="regen-toggle"
+                      aria-expanded={regenerateExpanded}
                       onClick={() => setRegenerateExpanded(v => !v)}
                     >
                       <svg
@@ -1011,17 +1199,18 @@ export default function GeneratePage({ onNavigate }: Props) {
                       >
                         <polyline points="6 9 12 15 18 9" />
                       </svg>
-                      Want a different version?
+                      Anything to add?
+                      {!regenerateExpanded && letterSupplemental.trim() && <><span className="context-preview">“{letterSupplemental.trim().split('\n')[0]}”</span><span className="context-edit">Edit</span></>}
                     </button>
-                    {regenerateExpanded && (
+                    <Reveal shown={regenerateExpanded}>
                       <div className="composer">
                         <textarea
+                          ref={letterNoteRef}
                           className="composer-input"
-                          aria-label="What to change"
-                          placeholder={'What to change? (optional)\ne.g. "Referred by Jane Chen" · "emphasize leadership" · "Open to relocating"'}
+                          aria-label="Anything to add"
+                          placeholder={'Experience your resume leaves out, or what to change (optional)\ne.g. "Referred by Jane Chen" · "emphasize leadership" · "Open to relocating"'}
                           value={letterSupplemental}
                           onChange={e => setLetterSupplemental(e.target.value)}
-                          autoFocus
                         />
                         <div className="composer-foot">
                           <button className="btn btn-secondary btn-sm" onClick={regenerateLetter}>
@@ -1030,7 +1219,7 @@ export default function GeneratePage({ onNavigate }: Props) {
                           </button>
                         </div>
                       </div>
-                    )}
+                    </Reveal>
                   </div>
                   <div className="letter-actions">
                     <button className="btn btn-primary" onClick={copy}>
@@ -1060,13 +1249,14 @@ export default function GeneratePage({ onNavigate }: Props) {
                       PDF
                     </button>
                     <button className="btn btn-ghost" onClick={bothDone ? resetAll : resetToNew}>
-                      New
+                      {bothDone ? 'Next job' : 'Write another'}
                     </button>
                   </div>
+                  {/* Under the row, so "Copied!" stays in view on a long letter. (#266) */}
+                  {reviewAt === 'letter' && <ReviewAsk onClose={() => setReviewAt(null)} />}
                 </div>
               )}
 
-              {/* TAILOR RESULT */}
               {tailorState === 'done' && tailoredResume && (!bothDone || activeResultTab === 'resume') && (
                 <div className="letter-container">
                   {tailoredJob && (
@@ -1077,65 +1267,67 @@ export default function GeneratePage({ onNavigate }: Props) {
                   )}
                   {(typeof tailoredResume.atsScore === 'number' || (tailoredResume.atsGaps?.length ?? 0) > 0) && (
                     <div className="ats-result">
-                      {typeof tailoredResume.atsScore === 'number' && <ScoreRing score={tailoredResume.atsScore} />}
+                      {typeof tailoredResume.atsScore === 'number' && <ScoreRing
+                          score={tailoredResume.atsScore}
+                          from={tailoredResume.atsScoreBefore}
+                          grow={!!tailoredEntryId && tailoredEntryId !== ringFilledFor}
+                          onGrow={() => {
+                            setRingFilledFor(tailoredEntryId)
+                            void chrome.storage.local.set({ ringFilledFor: tailoredEntryId })
+                          }}
+                          size={72}
+                          label={false}
+                        />}
                       <div className="ats-detail">
+                        <div className="chip-caption mono">Job match</div>
+                        <p className="ats-meaning">How closely your resume matches this posting's keywords.</p>
                         {tailoredResume.editedAt && <p className="ats-edited">Scored before your edits</p>}
-                        <GapChips gaps={tailoredResume.atsGaps ?? []} />
                         {(tailoredResume.atsGaps?.length ?? 0) === 0 && typeof tailoredResume.atsScore === 'number' && tailoredResume.atsScore >= 80 && (
                           <p className="ats-strong">Strong match: no significant gaps.</p>
                         )}
                       </div>
+                      <GapChips gaps={tailoredResume.atsGaps ?? []} requirements={tailoredResume.atsRequirements} rows={2} />
                     </div>
                   )}
-                  <div className="supplemental-section">
-                    <label className="supplemental-label" htmlFor="tailor-supplemental">Missing something?</label>
-                    <div className="composer">
-                      <textarea
-                        id="tailor-supplemental"
-                        className="composer-input"
-                        placeholder={'Add real experience not on your resume\ne.g. "2yr GraphQL from freelance, AWS cert in progress"'}
-                        value={supplemental}
-                        onChange={e => setSupplemental(e.target.value)}
-                      />
-                      <div className="composer-foot">
-                        <span className="composer-hint">Real experience only</span>
-                        <button className="btn btn-secondary btn-sm" onClick={regenerate}>
-                          <RegenerateIcon />
-                          Regenerate
-                        </button>
-                      </div>
-                    </div>
-                  </div>
+                  {reviewAt === 'resume' && reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}
+                  <WhatChanged changes={tailoredResume.changes} edited={!!tailoredResume.editedAt} />
+                  <AddExperience
+                    value={supplemental}
+                    onChange={setSupplemental}
+                    onRegenerate={regenerate}
+                  />
                   {tailoredResume.designFellBack && (
                     <p className="hint">Your file&apos;s layout couldn&apos;t be edited safely, so this one uses the Cover Me layout.</p>
                   )}
+                  {postingTitle && <PostingTitleTip {...postingTitle} />}
+                  {reviewAt === 'resume' && !reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}
+                  {tailoredEntryId && !tailoredResume.sourceHash && (
+                    <TemplatePicker value={tailoredResume.template} unlocked={templatesOpen} onChange={(template) => void pickLook({ template })} accent={tailoredResume.accent} onAccent={(accent) => void pickLook({ accent })} />
+                  )}
                   <div className="letter-actions">
-                    {/* Tailored in the user's own file (#131): their Word file leads. */}
                     <DownloadMenu
-                      up
                       options={tailoredResume.sourceHash
                         ? [{ label: 'Word', note: 'Your design', onSelect: () => void downloadResumeDocx() }, { label: 'PDF', note: 'Cover Me layout', onSelect: downloadResumePdf }]
                         : [{ label: 'PDF', onSelect: downloadResumePdf }, { label: 'Word', onSelect: () => void downloadResumeDocx() }]}
                     />
-                    {/* Not for "Your design": its Word file takes only some edits, and the user can edit it in Word. */}
+                    {/* Not for "Your design": its Word file takes only some edits, and the user can edit it in Word. (#118) */}
                     {tailoredEntryId && !tailoredResume.sourceHash && (
-                      <button className="btn btn-secondary btn-compact" onClick={() => openResumeEditor(tailoredEntryId)}>
+                      <button className="btn btn-secondary btn-compact" onClick={() => void openResumeEditor(tailoredEntryId)}>
                         <EditIcon />
                         Edit
                       </button>
                     )}
                     <button className="btn btn-ghost" onClick={bothDone ? resetAll : resetTailor}>
-                      New
+                      {bothDone ? 'Next job' : 'Tailor another'}
                     </button>
                   </div>
                 </div>
               )}
-
-              {reviewOpen && <ReviewAsk onClose={() => setReviewOpen(false)} />}
             </>
           )}
         </>
       )}
+      {setupLoaded && setupComplete && (showStart || (state === 'idle' && tailorState === 'idle' && inputMode === 'auto' && scrapeFailure)) && <PageReadNotice />}
     </div>
   )
 }

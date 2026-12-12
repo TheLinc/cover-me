@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { completeSignIn, EmailConfirmationRequiredError, ensureValidSession, fetchTier, signIn, signOut, signUp } from '../../lib/auth'
+import { completeSignIn, EmailConfirmationRequiredError, ensureValidSession, fetchTier, sendSignUpCode, signIn, signOut, signUp, verifySignUpCode } from '../../lib/auth'
 import type { GoogleSignInResponse } from '../../lib/auth'
-import { GOOGLE_SIGNIN, WEB_URL } from '../../lib/config'
+import { GOOGLE_SIGNIN } from '../../lib/config'
 import { encryptApiKey } from '../../lib/crypto'
-import { clearSession, getCachedTier, getMode, getSettings, resolveMode, saveCachedTier, saveSettings, takeGoogleSignInError, watchGoogleSignInError, watchSession } from '../../lib/storage'
+import { inboxFor } from '../../lib/inbox'
+import { clearPendingSignUp, clearSession, getCachedTier, getPendingSignUp, getMode, getSettings, resolveMode, saveCachedTier, savePendingSignUp, saveSettings, takeGoogleSignInError, watchGoogleSignInError, takeSessionEnded, watchSession, type PendingSignUp } from '../../lib/storage'
 import type { AIProvider, AppMode, AuthSession } from '../../types'
+import DashboardLink from './DashboardLink'
 import GoogleIcon from './GoogleIcon'
+import { ArrowUpRightIcon, ClaudeIcon, OpenAIIcon } from './icons'
 import UpgradePrompt from './UpgradePrompt'
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -13,14 +16,22 @@ type AuthStatus = 'idle' | 'loading'
 type AuthView = 'signin' | 'signup'
 
 const MASKED = '••••••••••••••••'
+// Supabase's default wait between sign-up emails to one address (#534).
+const RESEND_WAIT_MS = 60_000
 
-// The account first, with BYOK behind "I have an API key". Used by Settings and
-// by the welcome tab, which leaves out the upgrade and dashboard links so
-// onboarding stays on the first letter.
-export default function AccountPanel({ initialView = 'signin', links = true }: { initialView?: AuthView; links?: boolean }) {
+
+function codeIn(text: string): string | null {
+  return text.match(/(?<!\d)\d(?:[\s-]?\d){5}(?!\d)/)?.[0].replace(/\D/g, '') ?? null
+}
+
+export default function AccountPanel({ initialView = 'signin', onWelcomeTab = false }: { initialView?: AuthView; onWelcomeTab?: boolean }) {
+  // The welcome tab leaves out the upgrade and dashboard links so onboarding
+  // stays on the first letter (#25).
+  const links = !onWelcomeTab
+  const from = onWelcomeTab ? 'extension' : 'popup'
   const [mode, setMode] = useState<AppMode>('hosted')
+  const [loaded, setLoaded] = useState(false)
 
-  // BYOK
   const [provider, setProvider] = useState<AIProvider>('claude')
   const [apiKey, setApiKey] = useState('')
   const [keyDirty, setKeyDirty] = useState(false)
@@ -28,9 +39,8 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [saveError, setSaveError] = useState('')
 
-  // Hosted
   const [session, setSession] = useState<AuthSession | null>(null)
-  // null until known: no badge and no upgrade button rather than a wrong one.
+  // null until known: no badge and no upgrade button rather than a wrong one (#25).
   const [tier, setTier] = useState<string | null>(null)
   const [authView, setAuthView] = useState<AuthView>(initialView)
   const [email, setEmail] = useState('')
@@ -38,30 +48,40 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
   const [showPassword, setShowPassword] = useState(false)
   // The signup box (#114): unticked until the user ticks it.
   const [productUpdates, setProductUpdates] = useState(false)
-  const [authStatus, setAuthStatus] = useState<AuthStatus>('idle') // email sign-in
+  const [authStatus, setAuthStatus] = useState<AuthStatus>('idle')
   const [googleBusy, setGoogleBusy] = useState(false)
   const [authError, setAuthError] = useState('')
   const [authNotice, setAuthNotice] = useState('')
-  const [avatarFailed, setAvatarFailed] = useState(false) // offline, or Google's link expired
+  const [waiting, setWaiting] = useState<PendingSignUp | null>(null)
+  const [code, setCode] = useState('')
+  const [resending, setResending] = useState(false)
+  const [now, setNow] = useState(Date.now)
+  const [avatarFailed, setAvatarFailed] = useState(false) // offline, or Google's link expired (#16)
   // The load, the sign-in handlers and the session watcher can all report the
-  // same session; fetch the tier once per session.
+  // same session; fetch the tier once per session (#16).
   const shownToken = useRef<string | null>(null)
 
   useEffect(() => {
-    Promise.all([getSettings(), ensureValidSession()]).then(async ([s, sess]) => {
+    const noticeIfEnded = () => takeSessionEnded().then((ended) => { if (ended) setAuthNotice('Your session ended. Sign in again.') })
+    Promise.all([getSettings(), ensureValidSession(), getPendingSignUp()]).then(async ([s, sess, pending]) => {
       setMode(resolveMode(s))
       if (s) {
         setProvider(s.provider)
         if (s.apiKey) setApiKey(MASKED)
       }
       if (sess) signedIn(sess)
+      else void noticeIfEnded()
+      if (!sess && pending) {
+        setWaiting(pending)
+      }
+      setLoaded(true)
     })
-    // A Google sign-in started from the popup fails after the popup closed.
+    // A Google sign-in started from the popup fails after the popup closed (#16).
     takeGoogleSignInError().then((msg) => { if (msg && !shownToken.current) setAuthError(msg) })
     // The worker may finish a Google sign-in after this panel opened, and the
     // welcome tab should follow a sign-in or sign-out made in the popup. A
     // token refresh lands here too, so take the mode from storage rather than
-    // assuming hosted (completeSignIn saves hosted mode before the session).
+    // assuming hosted (completeSignIn saves hosted mode before the session, #16).
     const stopSession = watchSession((sess) => {
       if (sess) {
         getMode().then(setMode)
@@ -69,19 +89,27 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
       } else {
         shownToken.current = null
         setSession(null)
-        setTier(null) // the next account's badge must not show this one's tier
+        setTier(null) // the next account's badge must not show this one's tier (#16)
+        void noticeIfEnded()
       }
     })
-    // A flow that fails while this panel is open: show it now, not next open.
+    // A flow that fails while this panel is open: show it now, not next open (#16).
     const stopError = watchGoogleSignInError((msg) => {
-      if (!shownToken.current) setAuthError(msg) // signed in: nothing to show it on
+      if (!shownToken.current) setAuthError(msg) // signed in: nothing to show it on (#16)
       void takeGoogleSignInError()
     })
     return () => { stopSession(); stopError() }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const resendWait = waiting ? Math.max(0, Math.ceil((waiting.sentAt + RESEND_WAIT_MS - now) / 1000)) : 0
+  useEffect(() => {
+    if (!resendWait) return
+    const tick = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(tick)
+  }, [resendWait > 0])
+
   async function switchMode(next: AppMode) {
+    stopWaiting()
     setMode(next)
     const existing = await getSettings()
     await saveSettings({ provider: existing?.provider ?? 'claude', apiKey: existing?.apiKey ?? '', mode: next })
@@ -112,16 +140,35 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
     }
   }
 
+  function startWaiting(address: string, sent = true) {
+    const pending = { email: address, sentAt: sent ? Date.now() : 0 }
+    setWaiting(pending)
+    setNow(Date.now())
+    setCode('')
+    setPassword('')
+    void savePendingSignUp(pending)
+  }
+
+  function stopWaiting() {
+    setWaiting(null)
+    setCode('')
+    void clearPendingSignUp()
+  }
+
   function signedIn(sess: AuthSession) {
     setSession(sess)
-    setAuthError('') // an old failure would reappear on the form after sign-out
+    setWaiting(null)
+    setAuthNotice('')
+    setEmail('')
+    setPassword('')
+    setAuthError('') // an old failure would reappear on the form after sign-out (#16)
     if (shownToken.current === sess.access_token) return
     shownToken.current = sess.access_token
     // The last known tier at once, so a Pro account doesn't flash "Upgrade"
-    // while the lookup runs; the lookup's answer wins when it lands.
+    // while the lookup runs; the lookup's answer wins when it lands (#25).
     let looked = false
     // A lookup that lands after a sign-out or a switch of account belongs to
-    // the old session: it must not set or cache this one's tier.
+    // the old session: it must not set or cache this one's tier (#25).
     const current = () => shownToken.current === sess.access_token
     getCachedTier().then((cached) => { if (cached && !looked && current()) setTier(cached) })
     fetchTier(sess.user.id, sess.access_token).then(async (t) => {
@@ -131,7 +178,7 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
         setTier(t)
         await saveCachedTier(t)
       } else {
-        // Lookup failed (offline, say): show the last known tier, retry next time.
+        // Lookup failed (offline, say): show the last known tier, retry next time (#16).
         const cached = await getCachedTier()
         if (!current()) return
         shownToken.current = null
@@ -147,16 +194,15 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
     try {
       const sess = authView === 'signin'
         ? await signIn(email, password)
-        : await signUp(email, password, productUpdates)
-      await completeSignIn(sess)
-      setEmail('')
-      setPassword('')
-      signedIn(sess)
+        : await signUp(email, password, productUpdates, from)
+      await finishSignIn(sess)
     } catch (err) {
       if (err instanceof EmailConfirmationRequiredError) {
-        setAuthNotice(err.message)
-        setEmail('')
-        setPassword('')
+        const sent = authView === 'signup' || await sendSignUpCode(email, from).then(() => true, (e) => {
+          setAuthError(e instanceof Error ? e.message : "Couldn't send a new code.")
+          return false
+        })
+        startWaiting(email, sent)
       } else {
         setAuthError(err instanceof Error ? err.message : 'Authentication failed')
       }
@@ -165,8 +211,54 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
     }
   }
 
+  async function handleCode() {
+    if (!waiting) return
+    setAuthStatus('loading')
+    setAuthError('')
+    setAuthNotice('')
+    try {
+      await finishSignIn(await verifySignUpCode(waiting.email, code))
+      stopWaiting()
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Couldn't check the code. Please try again.")
+    } finally {
+      setAuthStatus('idle')
+    }
+  }
+
+  async function handleResend() {
+    if (!waiting) return
+    setResending(true)
+    setAuthError('')
+    setAuthNotice('')
+    try {
+      await sendSignUpCode(waiting.email, from)
+      startWaiting(waiting.email)
+      setAuthNotice('We sent a new code. Use the newest one.')
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Couldn't send a new code. Please try again.")
+    } finally {
+      setResending(false)
+    }
+  }
+
+  function leaveCode(view: AuthView) {
+    const address = waiting?.email ?? ''
+    stopWaiting()
+    switchAuthView(view)
+    if (view === 'signin') setEmail(address)
+  }
+
+  async function finishSignIn(sess: AuthSession) {
+    await completeSignIn(sess)
+    setEmail('')
+    setPassword('')
+    setAuthNotice('')
+    signedIn(sess)
+  }
+
   // The worker runs the flow (see handleGoogleSignIn). In the popup this
-  // usually never resolves, because the popup closes when Google's window opens.
+  // usually never resolves, because the popup closes when Google's window opens (#16).
   async function handleGoogle() {
     setGoogleBusy(true)
     setAuthError('')
@@ -176,7 +268,7 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
       if (res.success) signedIn(res.session)
       else if (!res.cancelled) {
         setAuthError(res.error || 'Google sign-in failed')
-        await takeGoogleSignInError() // shown here; don't show it again next open
+        await takeGoogleSignInError() // shown here; don't show it again next open (#16)
       }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Google sign-in failed')
@@ -204,20 +296,22 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
   }
 
   const emailInitial = session?.user.email?.[0]?.toUpperCase() ?? '?'
+  const inbox = waiting ? inboxFor(waiting.email) : null
   const isPro = tier === 'hosted_pro'
+
+  // Until the first read, a signed-in user would see the sign-in form for a frame (#342).
+  if (!loaded) return null
 
   return (
     <>
-      {/* Once signed in, the account card's badge states the plan. */}
+      {/* Once signed in, the account card's badge states the plan (#16). */}
       {!(mode === 'hosted' && session) && (
         <p className="hint hint-intro">
           {mode === 'hosted'
-            ? 'Free: 10 generations to start, then 5 a week. No API key needed.'
+            ? 'Free: 10 letters or resumes to start, then 5 a week.'
             : 'Claude or OpenAI, unlimited. Your key stays on this device.'}
         </p>
       )}
-
-      {/* ── BYOK ────────────────────────────────────────────────────────── */}
 
       {mode === 'byok' && (
         <>
@@ -230,7 +324,7 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
                   className={`provider-option${provider === p ? ' active' : ''}`}
                   onClick={() => setProvider(p)}
                 >
-                  {p === 'claude' ? 'Claude' : 'OpenAI'}
+                  {p === 'claude' ? <><ClaudeIcon />Claude</> : <><OpenAIIcon />OpenAI</>}
                 </button>
               ))}
             </div>
@@ -279,12 +373,9 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
         </>
       )}
 
-      {/* ── Hosted ──────────────────────────────────────────────────────── */}
-
       {mode === 'hosted' && (
         <>
           {session ? (
-            /* Signed-in state */
             <div className="account-card">
               <div className="account-row">
                 <div className="account-avatar">
@@ -293,35 +384,92 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
                   ) : emailInitial}
                 </div>
                 <div className="account-info">
-                  <div className="account-email">{session.user.email}</div>
+                  <div className="account-email" title={session.user.email}>{session.user.email}</div>
                   {tier && (
                     <span className={isPro ? 'tier-badge tier-badge-pro' : 'tier-badge'}>
-                      {isPro ? '★ Pro · up to 25 a day' : 'Free · 10 to start, then 5 a week'}
+                      {isPro ? '★ Pro' : 'Free'}
                     </span>
                   )}
                 </div>
+                <button className="auth-link account-signout" onClick={handleSignOut}>Sign out</button>
               </div>
               {links && (
                 <>
-                  {tier === 'hosted_free' && <UpgradePrompt />}
-                  {/* Plan, usage and (for Pro) billing and every saved application. */}
-                  <a className="text-link" href={`${WEB_URL}/dashboard`} target="_blank" rel="noreferrer">Open your dashboard</a>
+                  {/* Free accounts keep the filled button for Upgrade, below (#213). */}
+                  <DashboardLink className={`btn ${isPro ? 'btn-primary' : 'btn-secondary'} account-dashboard`} path="/dashboard">
+                    Open your dashboard <ArrowUpRightIcon />
+                  </DashboardLink>
+                  <p className="account-dashboard-hint">Your usage and your applications, on any device</p>
                 </>
               )}
-              <button className="btn btn-secondary account-signout" onClick={handleSignOut}>
-                Sign Out
-              </button>
             </div>
-          ) : (
-            /* Auth form */
+          ) : waiting ? (
             <>
-              {/* Above both ways in, so it reads as applying to Google too. */}
-              {authView === 'signup' && (
-                <label className="compact-toggle signup-updates">
-                  <input type="checkbox" checked={productUpdates} onChange={(e) => setProductUpdates(e.target.checked)} />
-                  Email me about new features (a few times a year)
-                </label>
-              )}
+              <div className="notice-box">
+                We emailed a 6-digit code to <strong>{waiting.email}</strong>.
+                {inbox && <> Open <a href={inbox.url} target="_blank" rel="noreferrer">{inbox.name}<span className="sr-only"> (opens in a new tab)</span><ArrowUpRightIcon /></a>.</>}
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="signup-code">6-digit code</label>
+                <div className="code-boxes">
+                  <input
+                    id="signup-code"
+                    type="text"
+                    className="code-boxes-input"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    autoFocus
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    onKeyDown={(e) => { if (e.key === 'Enter' && code.length === 6 && authStatus !== 'loading') handleCode() }}
+                    onPaste={(e) => {
+                      const pasted = codeIn(e.clipboardData.getData('text'))
+                      if (!pasted) return
+                      e.preventDefault()
+                      setCode(pasted)
+                      setAuthError('')
+                      setAuthNotice('')
+                    }}
+                  />
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <span key={i} className={i === Math.min(code.length, 5) ? 'code-box code-box-next' : 'code-box'} aria-hidden="true">{code[i]}</span>
+                  ))}
+                </div>
+              </div>
+
+              {authError && <div className="error-box" role="alert">{authError}</div>}
+              <div className={authNotice ? 'notice-box' : undefined} role="status">{authNotice}</div>
+
+              <button className="btn btn-primary" onClick={handleCode} disabled={code.length !== 6 || authStatus === 'loading'}>
+                {authStatus === 'loading' ? 'Confirming…' : 'Confirm'}
+              </button>
+              <button className="btn btn-secondary signup-resend" onClick={handleResend} disabled={resending || resendWait > 0}>
+                {resendWait > 0 ? `Send a new code (${resendWait} s)` : 'Send a new code'}
+              </button>
+
+              <p className="auth-switch">
+                Already have an account, or clicked the link in the email?{' '}
+                <button className="auth-link" onClick={() => leaveCode('signin')}>Sign in →</button>
+              </p>
+              <p className="auth-switch">
+                <button className="auth-link" onClick={() => leaveCode('signup')}>Use a different email</button>
+              </p>
+              <p className="auth-switch">
+                <button className="auth-link" onClick={() => switchMode('byok')}>I have an API key →</button>
+              </p>
+            </>
+          ) : (
+            <>
+              {/* Above both ways in, so it reads as applying to Google too (#114). */}
+              <div className={`context-panel${authView === 'signup' ? ' open' : ''}`} {...(authView !== 'signup' && { inert: '' })}>
+                <div className="context-panel-inner">
+                  <label className="compact-toggle signup-updates">
+                    <input type="checkbox" checked={productUpdates} onChange={(e) => setProductUpdates(e.target.checked)} />
+                    Email me about new features (a few times a year)
+                  </label>
+                </div>
+              </div>
 
               {GOOGLE_SIGNIN && (
                 <>
@@ -402,12 +550,19 @@ export default function AccountPanel({ initialView = 'signin', links = true }: {
                   </>
                 )}
               </p>
+
+              <p className="auth-switch">
+                <button className="auth-link" onClick={() => switchMode('byok')}>I have an API key →</button>
+              </p>
             </>
           )}
 
-          <p className="auth-switch">
-            <button className="auth-link" onClick={() => switchMode('byok')}>I have an API key →</button>
-          </p>
+          {session && links && tier === 'hosted_free' && (
+            <section className="page-read-setting" aria-labelledby="go-pro-title">
+              <h2 id="go-pro-title" className="page-read-setting-title">Go Pro</h2>
+              <UpgradePrompt />
+            </section>
+          )}
         </>
       )}
     </>

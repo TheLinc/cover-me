@@ -165,8 +165,8 @@ site_url = "http://localhost:3100"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-# The chromiumapp.org wildcard lets any unpacked build's Google sign-in return here (each checkout
-# loads with its own extension ID). Local stack only: production lists the store ID exactly.
+# The chromiumapp.org wildcard lets an unpacked build's Google sign-in return here: --mode localdb
+# builds share one ID (#463), other unpacked builds get their own. Production lists the store ID exactly.
 additional_redirect_urls = ["http://localhost:3100/**", "http://127.0.0.1:3100/**", "https://*.chromiumapp.org/"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
@@ -253,7 +253,7 @@ otp_expiry = 3600
 
 # Same templates as the hosted projects, so local signup/reset emails render the real copy.
 [auth.email.template.confirmation]
-subject = "Confirm your Cover Me account"
+subject = "{{ .Token }} is your Cover Me code"
 content_path = "./supabase/email-templates/confirm-signup.html"
 
 [auth.email.template.recovery]
@@ -448,8 +448,19 @@ enabled = true
 verify_jwt = false
 
 # The extension's "Request this site" and "Report bug" buttons (#130), also
-# without an account. Rate-limited per IP like scrape; sends only to PostHog.
+# without an account. Rate-limited per IP like scrape; sends only to PostHog,
+# except a signed-in user's "Email me when it's supported" (#195).
 [functions.site-request]
+verify_jwt = false
+
+# Emails the users waiting on a site once it's supported (#195). Only the
+# developer's `pnpm notify-site` calls it, with the service key.
+[functions.site-watch]
+verify_jwt = false
+
+# The website's free ATS checker (#278), used without an account. Rate-limited
+# per IP like scrape; sends the posting and resume only to Anthropic.
+[functions.ats-check]
 verify_jwt = false
 
 # Called by the uninstall page to stop the follow-up email (#126). No sign-in,
@@ -463,6 +474,9 @@ verify_jwt = false
 # secret, so it would reject every user once Auth signs with the new keys.
 # They're declared because the Supabase GitHub integration deploys only
 # functions listed here (tests/integration/functions-config.test.ts).
+[functions.answer]
+verify_jwt = false
+
 [functions.applications]
 verify_jwt = false
 
@@ -493,4 +507,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.tailor]
+verify_jwt = false
+
+[functions.web-sign-in]
 verify_jwt = false

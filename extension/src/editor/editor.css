@@ -33,6 +33,7 @@ html, body { width: auto; height: 100%; overflow: hidden; }
   scrollbar-color: var(--border) transparent;
 }
 .ed-form .ats-result { margin-bottom: 8px; }
+.ed-form .review-ask { margin: 0 0 12px; }
 
 .ed-section { padding: 20px 0; border-bottom: 1px solid var(--border); }
 .ed-section:last-child { border-bottom: none; }
@@ -45,11 +46,13 @@ html, body { width: auto; height: 100%; overflow: hidden; }
 .ed-deleted { padding: 20px 0; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-2); }
 .ed-deleted h2 { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
 .ed-deleted ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.ed-order-ask .text-link, .ed-deleted .text-link { background: none; border: none; padding: 0; font: inherit; cursor: pointer; }
+.ed-order-ask .text-link, .ed-deleted .text-link, .ed-preview-note .text-link { background: none; border: none; padding: 0; font: inherit; cursor: pointer; }
 
 .ed-item + .ed-item { margin-top: 22px; padding-top: 22px; border-top: 1px dashed var(--border); }
 .ed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .ed-field { display: block; }
+.ed-grid + .ed-field { margin-top: 10px; }
+.ed-section > .ed-field + .tip { margin-top: 8px; }
 .ed-section > .ed-field + .ed-lines { margin-top: 12px; }
 
 /* Text areas grow with what's typed. */
@@ -67,7 +70,8 @@ html, body { width: auto; height: 100%; overflow: hidden; }
 .ed-icon:hover:not(:disabled) { background: var(--elevated); color: var(--text); }
 .ed-icon:disabled { opacity: 0.3; cursor: default; }
 .ed-icon-delete:hover:not(:disabled) { color: var(--error); }
-.ed-add { width: auto; margin-top: 8px; padding-left: 0; }
+.ed-add { width: auto; margin: 8px 0 0 -8px; padding: 6px 10px 6px 8px; background: transparent; color: var(--accent-h); font-weight: 500; }
+.ed-add:hover { background: var(--accent-dim); }
 
 /* Skills: short items, two to a row. */
 .ed-lines-short ol { display: grid; grid-template-columns: 1fr 1fr; }
@@ -93,3 +97,4 @@ html, body { width: auto; height: 100%; overflow: hidden; }
 @media (max-width: 600px) {
   .ed-grid, .ed-lines-short ol { grid-template-columns: minmax(0, 1fr); }
 }
+.ed-preview-note:not(:empty) { margin: -4px 0 12px; font-size: 12px; color: var(--text-2); }

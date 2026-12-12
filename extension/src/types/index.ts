@@ -3,18 +3,20 @@ export type AppMode = 'byok' | 'hosted'
 
 export interface Settings {
   provider: AIProvider
-  apiKey: string // AES-GCM encrypted, stored in chrome.storage.local
-  mode: AppMode  // see resolveMode() in lib/storage.ts for the default
+  apiKey: string
+  mode: AppMode
 }
 
-export type { JobData } from '../content/scrapers/types.ts'
-import type { ResumeEducation, ResumeExperience, ResumeProject, ResumeSection, SectionKey, TailoredResume } from '../lib/pdf/types'
-export type { ResumeEducation, ResumeExperience, ResumeProject, ResumeSection, TailoredResume } from '../lib/pdf/types'
+import type { ResumeEducation, ResumeExperience, ResumeProject, ResumeSection, ResumeSource, SectionKey, TailoredResume } from '../lib/pdf/types'
+export type { ResumeEducation, ResumeExperience, ResumeProject, ResumeSection, ResumeSource, TailoredResume } from '../lib/pdf/types'
 import type { DesignCheck } from '../lib/pdf/docx-design'
 export type { DesignCheck } from '../lib/pdf/docx-design'
 import type { PageSnapshot } from '../content/snapshot.ts'
 import type { ScraperName } from '../content/scrapers/index.ts'
-import type { JobData } from '../content/scrapers/types.ts'
+import type { JobData as ScrapedJob } from '../content/scrapers/types.ts'
+
+// logo is read on the device only (content/logo.ts), so the scrapers' server copy lacks it (#346).
+export type JobData = ScrapedJob & { logo?: string }
 
 export interface CoverLetter {
   id: string
@@ -24,22 +26,23 @@ export interface CoverLetter {
   // Which account holds this entry on the server: the user's ID once the
   // server confirmed it, 'other' when the ID already belongs to another
   // account (a previous user of this browser), missing while it exists only
-  // in this browser.
+  // in this browser (#24).
   account?: string
   // Made while signed in to this Pro account, so it was always meant to be
   // saved there. If that save didn't go through, History retries it without
-  // asking (entries from before the upgrade still wait for the user's Save).
+  // asking (entries from before the upgrade still wait for the user's Save) (#24).
   saveTo?: string
+  source?: ResumeSource
 }
 
 export interface AuthSession {
   access_token: string
   refresh_token: string
-  expires_at: number // unix timestamp (seconds)
+  expires_at: number
   user: {
     id: string
     email: string
-    avatar_url?: string // Google sign-in only: the profile picture
+    avatar_url?: string
   }
 }
 
@@ -51,6 +54,8 @@ export interface ParsedResume {
   /** Every URL on the contact line, website first. Absent on a parse made before #129. */
   links?: string[]
   location?: string
+  /** The professional title under the name, verbatim (#190). */
+  headline?: string
   experience: ResumeExperience[]
   projects?: ResumeProject[]
   education: ResumeEducation[]
@@ -60,6 +65,10 @@ export interface ParsedResume {
   otherSections?: ResumeSection[]
   /** The uploaded resume's section order (#165), carried to each tailored resume. Always an array on a parse made since then; a cached parse without it is parsed again. */
   sectionOrder?: SectionKey[]
+  /** Set on every parse made since URLs under a section stay in their entry (#238). */
+  linksKept?: true
+  /** PARSE_VERSION in lib/ai/resume-parse.ts when parsed; missing on a parse from before it (#401). */
+  parseVersion?: number
 }
 
 export interface ResumeData {
@@ -70,24 +79,36 @@ export interface ResumeData {
   // The Cover Me account this copy belongs to. Set by a sign-in's sync, an
   // upload while signed in, a sign-out, and inherited by a signed-out upload.
   // Unset only when this browser has never had a signed-in account with a
-  // resume (BYOK or a new install), so the next sign-in may claim it.
+  // resume (BYOK or a new install), so the next sign-in may claim it (#16).
   accountId?: string
   // Uploaded while signed out after an account was here. A sign-in never
-  // uploads it: on a shared browser it may be someone else's.
+  // uploads it: on a shared browser it may be someone else's (#16).
   signedOutUpload?: boolean
   // A Word upload, kept so tailoring can edit the user's own design (#131).
   // The file itself is in the design file store, under this hash.
   design?: {
     hash: string
-    size: number // bytes; over 2 MB the account's dashboard uses the Cover Me layout
+    size: number
     status: 'checking' | 'done' | 'error'
-    checkedAt?: string // when the check started; a stale one shows "Try again"
+    checkedAt?: string
     check?: DesignCheck
     error?: string
-    uploaded?: boolean // in the Pro account, for the dashboard
+    uploaded?: boolean
+    refused?: boolean // the account refused it: its resume text isn't the one checked here (#174)
   }
-  // The layout picked on the resume page. Missing: "Your design" whenever its check passes.
+  // The layout picked on the resume page. Missing: "Your design" whenever its check passes (#131).
   layout?: 'yours' | 'cover-me'
+  // READER_VERSION when uploaded or read again. With a stored file, an older
+  // text is read again when the popup opens (lib/reread.ts) (#401).
+  readerVersion?: number
+  // The uploaded PDF or Word file, in the design file store under id. For
+  // Word, design.hash is the same id (#401).
+  file?: { id: string; size: number; type: 'pdf' | 'docx' }
+  // Set by an upload only: updatedAt also moves on syncs (#401).
+  uploadedAt?: string
+  // A re-read saved here that the account hasn't confirmed: the SHA-256 of the
+  // text it replaced. syncResume sends it as a re-read of that text (#401).
+  rereadFrom?: string
 }
 
 export type GenerateResponse =
@@ -115,22 +136,24 @@ export interface ScrapeFailure {
 
 // A frame's content script answer: its bundled scrapers' result (the offline
 // fallback) plus the page for the scrape Edge Function, null when it can't be
-// taken (src/content/snapshot.ts).
+// taken (src/content/snapshot.ts) (#3).
 export type FrameScrapeResponse = ScrapeResponse & { snapshot: PageSnapshot | null }
 
 // Service-worker-owned job records persisted to chrome.storage.local so an
 // in-flight or completed generation survives the popup being closed. The popup
-// derives its loading/done/error view from these; "cancel" just stops watching
-// (the worker keeps running and the generation still counts).
+// derives its loading/done/error view from these (https://github.com/TheLinc/cover-me/commit/9f4ea308d03f2c9ca2a38a38b6e1aeb9b0305051).
 export interface CoverJob {
   id: string
   status: 'loading' | 'done' | 'error'
   job: JobData
   letter?: string
+  thinResume?: boolean
+  gaps?: string[]
   createdAt?: string
   error?: string
   errorCode?: 'RATE_LIMIT' | 'FAIR_USE'
   startedAt: number
+  progress?: string
 }
 
 export interface TailorJob {
@@ -142,11 +165,11 @@ export interface TailorJob {
   errorCode?: 'RATE_LIMIT' | 'FAIR_USE'
   startedAt: number
   // Live progress label derived from the model's streaming output
-  // ("Rewriting experience (2 of 3)…") — shown under the popup spinner.
+  // ("Rewriting experience (2 of 3)…") — shown under the popup spinner (https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016).
   progress?: string
-  // The finished resume's ID in tailored History, which the editor tab opens.
+  // The finished resume's ID in tailored History, which the editor tab opens (#118).
   entryId?: string
-  // The one-off note the run used; the popup clears its note box once done.
+  // The one-off note the run used; the popup clears its note box once done (#171).
   note?: string
 }
 
@@ -154,6 +177,7 @@ export interface CoverLetterEntry {
   id: string
   letter: string
   createdAt: string
+  source?: ResumeSource
 }
 
 export interface TailoredResumeEntry {
@@ -162,7 +186,7 @@ export interface TailoredResumeEntry {
   createdAt: string
 }
 
-// A tailored resume kept on this device (History), for every mode.
+// A tailored resume kept on this device (History), for every mode (#17).
 export interface TailoredHistoryEntry {
   id: string
   job: JobData
@@ -171,11 +195,11 @@ export interface TailoredHistoryEntry {
   // Which account holds this entry on the server: the user's ID once the
   // server confirmed it, 'other' when the ID already belongs to another
   // account (a previous user of this browser), missing while it exists only
-  // in this browser.
+  // in this browser (#24).
   account?: string
   // Made while signed in to this Pro account, so it was always meant to be
   // saved there. If that save didn't go through, History retries it without
-  // asking (entries from before the upgrade still wait for the user's Save).
+  // asking (entries from before the upgrade still wait for the user's Save) (#24).
   saveTo?: string
 }
 

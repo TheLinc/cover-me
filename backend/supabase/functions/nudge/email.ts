@@ -20,8 +20,7 @@ const COPY: Record<Version, { subject: string; heading: string; opening: string;
     subject: 'One step left: add your resume',
     heading: 'One step left: add your resume',
     opening: "You made a Cover Me account yesterday. Add your resume in the extension's Settings and you're one click from a tailored resume.",
-    // The HTML's opening, when it differs: the steps there say where the
-    // resume goes, so it doesn't repeat it.
+    // The HTML's steps already say where the resume goes, so its opening doesn't (#113).
     lead: "You made a Cover Me account yesterday. You're three steps from a tailored resume.",
     steps: [
       "Click the Cover Me icon and add your resume in Settings.",
@@ -33,11 +32,15 @@ const COPY: Record<Version, { subject: string; heading: string; opening: string;
 
 const TIMING = 'It takes about 30 seconds, and you get 10 free to start.'
 
+// An account made on a phone hasn't installed the extension yet (#527).
+const STORE = 'https://chromewebstore.google.com/detail/cover-me-ai-resume-tailor/bpbnopjgjbimdjjdolhkgimllbgamgpi?utm_source=email&utm_medium=nudge&utm_campaign=no-resume'
+
 export function nudgeEmail(version: Version, unsubscribeUrl: string, site: string) {
   const { subject, heading, opening, lead = opening, steps } = COPY[version]
+  const install = version === 'no_resume'
 
   const text = `${opening}
-
+${install ? `\nHaven't installed it yet? On your computer, open this link and add it to Chrome: ${STORE}\n` : ''}
 Open any job posting on LinkedIn, Indeed, Greenhouse, Lever or Workday, click the Cover Me icon, and press Tailor. ${TIMING}
 
 If something didn't work, reply to this email. I read every one.
@@ -80,7 +83,7 @@ Don't want emails like this? Unsubscribe: ${unsubscribeUrl}
             <td style="padding:36px 36px 28px;">
               <h1 style="margin:0 0 12px;color:#e2e8f0;font-size:22px;font-weight:700;letter-spacing:-0.5px;line-height:1.3;">${esc(heading)}</h1>
               <p style="margin:0 0 24px;color:#94a3b8;font-size:15px;line-height:1.75;">${esc(lead)}</p>
-              <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="background-color:#1e2740;border-radius:8px;border:1px solid #2a3452;">
+${install ? `              <p style="margin:0 0 24px;color:#94a3b8;font-size:15px;line-height:1.75;">Haven&rsquo;t installed it yet? On your computer, <a href="${esc(STORE)}" style="color:#818cf8;text-decoration:underline;">add it to Chrome</a>.</p>\n` : ''}              <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="background-color:#1e2740;border-radius:8px;border:1px solid #2a3452;">
                 <tr>
                   <td style="padding:16px 18px;">
 ${steps.map((step, i) => `                    <p style="margin:${i ? '10px' : '0'} 0 0;color:#e2e8f0;font-size:14px;line-height:1.6;"><strong style="color:#818cf8;">${i + 1}.</strong>&nbsp; ${esc(step)}</p>`).join('\n')}

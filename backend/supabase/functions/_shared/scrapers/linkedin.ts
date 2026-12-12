@@ -1,10 +1,8 @@
 import type { JobData } from './types.ts'
 import { jobFromJsonLd } from './jsonld.ts'
 
-// ── Utilities ─────────────────────────────────────────────────────────────────
-
-// An ancestor walk, not closest(): linkedom compiles the selector on every call,
-// and the title walk asks this for every candidate.
+// An ancestor walk, not closest(): linkedom compiles a selector on every call, and
+// the title walk asks this per candidate (https://github.com/TheLinc/cover-me/commit/f2d75739).
 const CHROME_TAGS = new Set(['NAV', 'HEADER', 'FOOTER'])
 const CHROME_ROLES = new Set(['navigation', 'banner', 'complementary'])
 function isUIChrome(el: HTMLElement): boolean {
@@ -14,12 +12,8 @@ function isUIChrome(el: HTMLElement): boolean {
   return false
 }
 
-// ── Shadow DOM traversal ──────────────────────────────────────────────────────
-// LinkedIn's new "interop" shell renders page content inside open shadow roots
-// (declarative <template shadowrootmode="open"> on #interop-outlet), which
-// querySelector never pierces. These helpers extend queries through every open
-// shadow root in the current document.
-
+// LinkedIn's "interop" shell renders the page inside open shadow roots on
+// #interop-outlet, which querySelector never pierces (https://github.com/TheLinc/cover-me/commit/d7700ca5).
 function collectShadowRoots(root: ParentNode, acc: ShadowRoot[] = []): ShadowRoot[] {
   for (const el of Array.from(root.querySelectorAll<HTMLElement>('*'))) {
     if (el.shadowRoot) {
@@ -40,7 +34,6 @@ function queryDeep<T extends Element>(selector: string): T | null {
   return null
 }
 
-// parentElement that can climb out of a shadow root into its host element
 function parentOrHost(el: HTMLElement): HTMLElement | null {
   if (el.parentElement) return el.parentElement
   const root = el.getRootNode()
@@ -59,54 +52,55 @@ function isValidJobTitle(text: string): boolean {
     'hiring team', 'meet the', 'show all', 'follow',
     'reposted', 'week ago', 'day ago', 'hour ago', 'month ago', 'just now',
     'people clicked', 'clicked apply', 'applicants', 'promoted',
-    // "Application status" once you've applied (not plain "application":
-    // "Application Developer" is a title)
+    // Shown once you've applied; plain "application" stays, for titles like
+    // "Application Developer" (https://github.com/TheLinc/cover-me/commit/f2d75739)
     'application status', 'see application', 'applied on company site', 'go to company site',
   ]
   return !reject.some(p => lower.includes(p))
 }
 
-// ── Strategy 1: Current LinkedIn layout (confirmed via DOM inspection) ─────────
-//
-// From actual HTML:
-//   Title:       <p>Job Title<span> </span><a>badge</a></p>
-//   Company:     <a href="https://www.linkedin.com/company/name/life/">Company</a>
-//   Description: <span data-testid="expandable-text-box">...</span>
-//
-// data-testid and href URL patterns are far more stable than obfuscated class names.
-
 function tryCurrentLayout(): JobData | null {
-  // Description — data-testid is stable across redesigns
+  // data-testid outlasts redesigns; LinkedIn's class names are obfuscated (https://github.com/TheLinc/cover-me/commit/b5c6d602)
   const descEl = queryDeep<HTMLElement>('[data-testid="expandable-text-box"]')
   const description = descEl && readDescription(descEl)
   if (!descEl || !description) return null
 
   const company = findCompanyNearDescription(descEl) ?? 'Unknown Company'
 
-  // Title — the title <p> contains the job title as its first text node,
-  // followed by child elements (badge icons, verified checkmarks).
-  // Reading innerText would include badge aria-labels, so we read text nodes only.
   const title = findTitleBeforeDescription(descEl)
+  const about = findAbout(descEl)
 
   return {
     title: title ?? 'Job Application',
     company,
     description,
     url: window.location.href,
+    ...(about ? { about } : {}),
   }
 }
 
-// The box holds only the posting's opening paragraphs. It's a <span> in a <p>,
-// and LinkedIn sends the page as HTML, where a list can't sit inside a <p>: the
-// parser closes the <p> at the first list, and the rest of the posting follows
-// it as siblings (lists, headings, text), up to the "… more" button. After that
-// come a divider and "Benefits found in job post", which aren't the posting.
-// The container's innerText keeps the spacing between those pieces, so the
-// posting is cut out of it: from the box's opening text to the first text at or
-// after the button (or divider). A posting with no list keeps the button inside
-// the box, so a trailing "… more" is dropped either way.
+// The "About the company" card below the posting: an <h2>, then the company's
+// own text in a second expandable box (#453). Only a few siblings after the
+// posting are read: a whole-page scan costs too much on the server (#322).
+const BOX = 'expandable-text-box'
+function findAbout(descEl: HTMLElement): string | undefined {
+  let visited = 0
+  for (let el: HTMLElement | null = descEl, depth = 0; el && depth < 8; el = parentOrHost(el), depth++) {
+    for (let sib = el.nextElementSibling; sib && visited < 40; sib = sib.nextElementSibling, visited++) {
+      const heading = sib.tagName === 'H2' ? sib : sib.querySelectorAll('h2')[0]
+      if (!heading || !/^about the company$/i.test(heading.textContent?.trim() ?? '')) continue
+      for (let s: Element | null = sib, k = 0; s && k < 6; s = s.nextElementSibling, k++) {
+        const box = s.getAttribute('data-testid') === BOX ? s : s.querySelectorAll(`[data-testid="${BOX}"]`)[0]
+        if (box) return dropMore((box as HTMLElement).innerText ?? '').slice(0, 3000) || undefined
+      }
+      return undefined
+    }
+  }
+  return undefined
+}
+
 // String checks, not a regex: the server runs this on text anyone can send, and
-// /\s*(…|\.\.\.)\s*more$/ backtracks quadratically over long whitespace runs.
+// /\s*(…|\.\.\.)\s*more$/ backtracks quadratically on long whitespace (https://github.com/TheLinc/cover-me/commit/f2d75739).
 function dropMore(s: string): string {
   const t = s.trim()
   if (t.slice(-4).toLowerCase() !== 'more') return t
@@ -116,9 +110,9 @@ function dropMore(s: string): string {
   return t
 }
 
-// The elements that make up the posting: the box alone, or the box's <p> and
-// the siblings after it, up to the button or divider. Tag and attribute checks,
-// not matches(): linkedom compiles the selector on every call, per sibling.
+// A list can't sit in a <p>, so the HTML parser closes the box's <p> at the first
+// list and the rest of the posting follows as siblings, up to the "… more" button or
+// divider. Tag checks, not matches(): linkedom compiles a selector per call (https://github.com/TheLinc/cover-me/commit/f2d75739).
 const isPostingEnd = (el: Element) => el.tagName === 'HR' || el.getAttribute('data-testid') === 'expandable-text-button'
 function postingParts(descEl: HTMLElement): Element[] {
   const p = descEl.parentElement
@@ -128,8 +122,8 @@ function postingParts(descEl: HTMLElement): Element[] {
   return parts
 }
 
-// Hidden in the markup, the way the server's innerText decides (page.ts): such
-// an element's text isn't in its container's innerText, so it can't end it.
+// Matches how the server's innerText (page.ts) hides elements: their text isn't in
+// the container's innerText, so it can't end the posting (https://github.com/TheLinc/cover-me/commit/f2d75739).
 const hiddenInMarkup = (el: Element) => el.hasAttribute('hidden') || /display\s*:\s*none/i.test(el.getAttribute('style') ?? '')
 
 function readDescription(descEl: HTMLElement): string {
@@ -138,22 +132,14 @@ function readDescription(descEl: HTMLElement): string {
   const container = parts[0] === descEl ? null : parts[0].parentElement
   if (!container || !box) return box
   const all = container.innerText ?? ''
-  // From the first copy of the box's opening: a short box that repeats the
-  // heading above it ("Responsibilities") starts at the heading, so that text
-  // shows twice. Accepted: nothing is lost, and skipping the text before the
-  // box can't be measured exactly (hidden siblings), which risked cutting the
-  // posting's start.
+  // A box repeating the heading above it shows that heading twice. Accepted: text
+  // before the box can't be measured exactly, so skipping it risked cutting the start (https://github.com/TheLinc/cover-me/commit/f2d75739).
   const start = all.indexOf(box.slice(0, 80))
   if (start === -1) return box
   let end = all.length
-  // The end marker is the button, or once the posting is expanded (button
-  // hidden, so a miss) the "Benefits found in job post" line two siblings on.
-  // Each search costs text x marker, so: at most 3 markers with text, 20
-  // characters each, over at most 10 siblings; siblings hidden in the markup
-  // are skipped without a search. lastIndexOf, not a forward search, so marker
-  // text inside the posting can't end it early, and a match only counts after
-  // the box. (A 20-character prefix can match later text that shares it; the
-  // real markers, "… more" and "Benefits found in job post", don't.)
+  // Each search costs text x marker on HTML anyone can send, hence the caps. Once
+  // expanded the button is hidden and "Benefits found in job post" ends it instead;
+  // lastIndexOf so marker text inside the posting can't end it early (https://github.com/TheLinc/cover-me/commit/f2d75739).
   let searches = 0
   let seen = 0
   for (let el = parts[parts.length - 1].nextElementSibling; el && seen++ < 10 && searches < 3; el = el.nextElementSibling) {
@@ -164,21 +150,14 @@ function readDescription(descEl: HTMLElement): string {
     const at = all.lastIndexOf(first)
     if (at >= start + box.length) { end = at; break }
   }
-  // <br><br> next to a list stacks blank lines
+  // LinkedIn's <br><br> beside a list would stack blank lines (https://github.com/TheLinc/cover-me/commit/f2d75739)
   return dropMore(all.slice(start, end).replace(/\n{3,}/g, '\n\n'))
 }
 
-// Company — LinkedIn company profile URLs always contain /company/. Search
-// outward from the description element so that on split-pane pages (search
-// results, collections) we find the detail pane's company link rather than the
-// first job-list card's. Only links above the description count: the "About
-// the company" card below it links the company too, with "12,345 followers"
-// inside the link. The top card's first company link wraps only the logo, so
-// skip links with no text (and the card's "Show more"). When the only named
-// link is that card (a top card with the name as plain text), its first line
-// still beats the logo link. Once the card is known, a link above only counts
-// if it's the same company: on a split pane the walk reaches the job list,
-// whose cards link their own companies.
+// Outward from the description, so a split pane's job-list cards aren't reached
+// first. Named links above it win: the top card's first link is logo-only, and the
+// "About the company" card below puts "12,345 followers" in its link. Once that card
+// is seen, a link above must share its company, or a job-list card could win (https://github.com/TheLinc/cover-me/commit/f2d75739).
 const COMPANY_LINK = 'a[href*="linkedin.com/company/"]'
 const linkText = (a: HTMLElement) => {
   const text = a.innerText?.trim().split('\n')[0].trim()
@@ -187,13 +166,13 @@ const linkText = (a: HTMLElement) => {
 const companySlug = (a: Element) => a.getAttribute('href')?.match(/\/company\/([^/?#]+)/)?.[1]
 
 function findCompanyNearDescription(descEl: HTMLElement): string | undefined {
-  // Links in the posting itself ("backed by Globex") aren't the employer
+  // A posting can name other companies ("backed by Globex") (https://github.com/TheLinc/cover-me/commit/f2d75739)
   const posting = new Set<Element>(postingParts(descEl))
-  // Each level's container holds the previous one's links: judge each link once
-  // (its text read once), so a page full of links costs links, not links x levels.
+  // Each level holds the last one's links; judging each once keeps a page full of
+  // links at links, not links x levels (https://github.com/TheLinc/cover-me/commit/f2d75739).
   const seen = new Set<Element>()
-  // In the posting, or inside a link already judged (linkedom lets <a> nest,
-  // and reading every nested link's text would cost links x subtree)
+  // linkedom lets <a> nest, and reading every nested link's text would cost links x
+  // subtree (https://github.com/TheLinc/cover-me/commit/f2d75739)
   const skip = (a: Element) => {
     if (posting.has(a)) return true
     for (let x = a.parentElement; x; x = x.parentElement) if (posting.has(x) || seen.has(x)) return true
@@ -210,9 +189,8 @@ function findCompanyNearDescription(descEl: HTMLElement): string | undefined {
       if (skipped) continue
       const text = linkText(a)
       if (!text) continue
-      // A link in another tree (light DOM vs the shadow root holding the
-      // description) is never "above": Chrome sets FOLLOWING or PRECEDING at
-      // random there, and the server sets neither
+      // Across trees (light DOM vs the description's shadow root) Chrome sets FOLLOWING
+      // or PRECEDING at random and the server neither (https://github.com/TheLinc/cover-me/commit/f2d75739)
       const pos = a.compareDocumentPosition(descEl)
       if (!(pos & Node.DOCUMENT_POSITION_DISCONNECTED) && pos & Node.DOCUMENT_POSITION_FOLLOWING) {
         if (!below || companySlug(a) === below.slug) return text
@@ -224,8 +202,7 @@ function findCompanyNearDescription(descEl: HTMLElement): string | undefined {
     depth++
   }
   if (below) return below.text
-  // The first named one: a logo-only link comes first on most pages. Links
-  // nested in one already read are skipped, as in the walk above.
+  // A logo-only link comes first on most pages, and nested links cost links x subtree (https://github.com/TheLinc/cover-me/commit/f2d75739).
   const read = new Set<Element>()
   for (const root of [document, ...collectShadowRoots(document)]) {
     for (const a of Array.from(root.querySelectorAll<HTMLElement>(COMPANY_LINK))) {
@@ -240,7 +217,7 @@ function findCompanyNearDescription(descEl: HTMLElement): string | undefined {
   return undefined
 }
 
-// Extract text from direct text nodes only — ignores child element text
+// Text nodes only: a title <p>'s badge icons put aria-labels in its innerText (https://github.com/TheLinc/cover-me/commit/b5c6d602).
 function firstTextNode(el: HTMLElement): string {
   return Array.from(el.childNodes)
     .filter(n => n.nodeType === Node.TEXT_NODE)
@@ -250,56 +227,38 @@ function firstTextNode(el: HTMLElement): string {
     .trim()
 }
 
-// Extract a clean job title from a LinkedIn title <p> element.
-// LinkedIn uses two different structures depending on the page layout:
-//
-//   Full job page:      <p>Title text<span>badge</span></p>
-//   Search results:     <p>
-//                         <span>Selected, Title (Verified job)</span>   ← screen reader
-//                         <span aria-hidden="true">Title<span>badge</span></span>  ← visual
-//                       </p>
-//
-// We try direct text node first (full page), then the visual aria-hidden span (search).
+// The full job page puts the title in a text node; search results use a screen-reader
+// span ("Selected, Title (Verified job)") beside an aria-hidden visual one (https://github.com/TheLinc/cover-me/commit/b5c6d602).
 function extractTitleFromP(p: HTMLElement): string | undefined {
-  // Case 1: direct text node (full job page)
   const direct = firstTextNode(p)
   if (direct.length >= 8 && isValidJobTitle(direct)) return direct
 
-  // Direct children by tag, not `:scope > …` selectors: linkedom scans the
-  // whole subtree for those, and nested candidates would cost depth x page.
+  // Children by tag, not `:scope > …`: linkedom scans the whole subtree for that, so
+  // nested candidates would cost depth x page (https://github.com/TheLinc/cover-me/commit/f2d75739).
   const kids = Array.from(p.children) as HTMLElement[]
-  // A title is never a block or long. The full-text read is skipped for an
-  // element holding a block (linkedom nests <p>, so each nested candidate
-  // would read everything below it), and text over 200 characters is dropped
-  // before the regexes, which backtrack on long whitespace runs.
+  // A title is never a block or long: linkedom nests <p>, so each candidate would read
+  // all below it, and the regexes backtrack on long whitespace (https://github.com/TheLinc/cover-me/commit/f2d75739).
   const textOf = (el: HTMLElement) => {
     const t = firstTextNode(el) || (el.querySelector('p, div') ? '' : el.innerText?.trim() ?? '')
     return t.length > 200 ? '' : t
   }
 
-  // Case 2: visual span with aria-hidden="true" (search results split-pane)
   const visualSpan = kids.find((k) => k.tagName === 'SPAN' && k.getAttribute('aria-hidden') === 'true')
   if (visualSpan) {
     const text = firstTextNode(visualSpan)
     if (text.length >= 8 && isValidJobTitle(text)) return text
   }
 
-  // Case 3: any direct child span — strip LinkedIn's "Selected, " prefix and
-  // "(Verified job)" suffix that appear in the screen-reader span
   for (const span of kids.filter((k) => k.tagName === 'SPAN')) {
     const cleaned = textOf(span)
-      .replace(/^[A-Za-z\s]{1,20},\s*/i, '') // strip status prefix e.g. "Selected, "
+      .replace(/^[A-Za-z\s]{1,20},\s*/i, '')
       .replace(/\s*\(verified job\)\s*$/i, '')
       .trim()
     if (cleaned.length >= 8 && isValidJobTitle(cleaned)) return cleaned
   }
 
-  // Case 4: title wrapped in a direct child <a> (LinkedIn search results detail pane
-  // renders the job title as <p><a href="/jobs/view/...">Title</a></p>). Only links
-  // to a posting: once you've applied, "Application status" adds
-  // <p><a href="/safety/go/...">Go to company site</a></p> between the header and
-  // the description, closer to it than the real title. (Not currentJobId= links:
-  // the snapshot strips query strings, so the server would never see them.)
+  // Only /jobs/view/ links: once you've applied, a "Go to company site" link sits nearer
+  // the description than the title. currentJobId= is lost: snapshots drop query strings (https://github.com/TheLinc/cover-me/commit/f2d75739).
   for (const a of kids.filter((k) => k.tagName === 'A' && (k.getAttribute('href') ?? '').includes('/jobs/view/'))) {
     const text = textOf(a)
       .replace(/\s*\(verified job\)\s*/gi, '')
@@ -310,29 +269,23 @@ function extractTitleFromP(p: HTMLElement): string | undefined {
   return undefined
 }
 
-// Find the job title. Strategy:
-//   1. Walk up from descEl and search for [data-display-contents="true"] > p within
-//      progressively larger containers — this keeps the search scoped to the detail
-//      panel and avoids picking up job-list card titles on the search results page,
-//      where document.querySelector would return the first card (wrong job).
-//   2. Scan <p> elements near the company link as fallback.
+// Scoped outward from the description: on search pages document.querySelector would
+// return the first job-list card's title (https://github.com/TheLinc/cover-me/commit/2be30759).
 function findTitleBeforeDescription(descEl: HTMLElement | null): string | undefined {
-  // Primary: scope to the container holding descEl so we never reach the job list.
   if (descEl) {
     let container: HTMLElement | null = descEl.parentElement
     let depth = 0
-    // A candidate's verdict doesn't depend on the level, so judge each once:
-    // re-judging at every level costs candidates x 12 on a crafted page.
+    // A verdict doesn't change with the level; re-judging at each one costs
+    // candidates x 12 on a crafted page (https://github.com/TheLinc/cover-me/commit/f2d75739).
     const judged = new Set<Element>()
     while (container && container !== document.body && depth < 12) {
-      // The title is always the first element in the header — metadata like
-      // "Reposted 1 week ago" appears later — so take candidates in order.
+      // In order: the title leads the header, and metadata like "Reposted 1 week ago"
+      // follows it (https://github.com/TheLinc/cover-me/commit/2be30759).
       for (const p of Array.from(container.querySelectorAll<HTMLElement>('[data-display-contents="true"] > p'))) {
         if (judged.has(p)) continue
         judged.add(p)
         if (isUIChrome(p)) continue
-        // p must precede descEl in the DOM (title is above description); the
-        // box's own <p> "precedes" it too, as its parent
+        // The box's own <p> counts as preceding it, being its parent (https://github.com/TheLinc/cover-me/commit/f2d75739)
         if (p.contains(descEl) || !(p.compareDocumentPosition(descEl) & Node.DOCUMENT_POSITION_FOLLOWING)) continue
         const text = extractTitleFromP(p)
         if (text) return text
@@ -342,15 +295,12 @@ function findTitleBeforeDescription(descEl: HTMLElement | null): string | undefi
     }
   }
 
-  // Fallback: scan <p> elements anchored near the company link, working
-  // outward from it so we stay in the job card header area.
   const companyEl = queryDeep<HTMLAnchorElement>('a[href*="linkedin.com/company/"]')
   if (companyEl) {
     let container: HTMLElement | null = companyEl.parentElement
     let depth = 0
     while (container && container !== document.body && depth < 16) {
       const ps = Array.from(container.querySelectorAll<HTMLElement>('p'))
-      // Stop before we've walked too far up and risk picking up unrelated sections
       if (depth > 0 && ps.length > 30) break
       for (const p of ps) {
         if (isUIChrome(p)) continue
@@ -365,8 +315,6 @@ function findTitleBeforeDescription(descEl: HTMLElement | null): string | undefi
 
   return undefined
 }
-
-// ── Strategy 2: Embedded JSON blobs ───────────────────────────────────────────
 
 function tryEmbeddedJson(): JobData | null {
   for (const code of Array.from(document.querySelectorAll<HTMLElement>('code[id^="bpr-guid"]'))) {
@@ -383,15 +331,13 @@ function tryEmbeddedJson(): JobData | null {
           return { title, company: 'Unknown Company', description, url: window.location.href }
         }
       }
-    } catch { /* malformed — continue */ }
+    } catch {}
   }
   return null
 }
 
-// ── Strategy 3: Legacy / named CSS selectors ──────────────────────────────────
-// LinkedIn used stable class names before their obfuscation rollout.
-// Kept as a fast path in case they revert or for older cached pages.
-
+// LinkedIn's class names from before it obfuscated them. The signed-out /jobs/view/
+// page still uses them, often with no JSON-LD (#432).
 function tryLegacySelectors(): JobData | null {
   const titleSelectors = [
     'h1.top-card-layout__title',
@@ -407,6 +353,7 @@ function tryLegacySelectors(): JobData | null {
     '.jobs-description-content__text--stretch',
     '[class*="description__content"]',
     '[class*="jobs-description"]',
+    '.show-more-less-html__markup',
   ]
   const companySelectors = [
     'a.topcard__org-name-link',
@@ -433,13 +380,9 @@ function tryLegacySelectors(): JobData | null {
   }
 }
 
-// ── Main export ───────────────────────────────────────────────────────────────
-
 export function scrapeLinkedIn(): JobData {
-  // DOM strategies first: they read the in-focus detail pane. JSON-LD covers
-  // the signed-out /jobs/view/ page. The embedded JSON blobs are last-resort
-  // only — on search pages they contain every job in the results list, so
-  // they can return the wrong posting.
+  // The DOM reads the in-focus detail pane; on search pages the embedded JSON holds
+  // every listed job, so it can return the wrong one (https://github.com/TheLinc/cover-me/commit/d7700ca5).
   const result =
     tryCurrentLayout() ??
     tryLegacySelectors() ??

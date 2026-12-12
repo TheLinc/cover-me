@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getResume, getSession, getSettings, resolveMode, setupState, watchSetup } from '../lib/storage'
 import AccountPanel from '../popup/components/AccountPanel'
+import PageReadNotice from '../popup/components/PageReadNotice'
+import { PinIcon, PuzzleIcon } from '../popup/components/icons'
 import ResumePage from '../popup/pages/ResumePage'
 import logoIcon from '../public/icon/48.png'
-// The sites' own favicons (largest size in each .ico), unchanged.
 import indeedIcon from './indeed.png'
 import linkedInIcon from './linkedin.png'
 
@@ -15,26 +16,25 @@ const JOB_SITES = [
 ]
 
 export default function Welcome() {
-  // null until the first read, so a set-up user doesn't see the lock flash.
+  // Starts null, not false, or a set-up user sees step 2's lock flash before the first read (#108).
   const [ready, setReady] = useState<boolean | null>(null)
   const [hasResume, setHasResume] = useState(false)
-  // One line for a finished step 1: who is signed in, or which key is in use.
   const [summary, setSummary] = useState('')
-  // Step 1 reopened with "Change" after it was done.
+  const [ownKey, setOwnKey] = useState(false)
   const [editing, setEditing] = useState(false)
-  // Finishing step 1 and Done swap in a fresh panel, which loads while step 1
-  // is shut, so the next Change shows what's saved, not stale or unsaved state.
+  // A new key remounts the panel while step 1 is shut, so the next Change
+  // shows what's saved rather than stale or half-typed input (#108).
   const [panelKey, setPanelKey] = useState(0)
   const resumeHeading = useRef<HTMLHeadingElement>(null)
   const wasReady = useRef<boolean | null>(null)
 
   useEffect(() => {
-    // The resume waits for step 1: an account to sync it to, or a key to use it with.
     const refresh = async () => {
       const [settings, session, resume] = await Promise.all([getSettings(), getSession(), getResume()])
       const state = setupState(settings, session, resume)
       setReady(state.ready)
       setHasResume(state.hasResume)
+      setOwnKey(resolveMode(settings) !== 'hosted')
       setSummary(resolveMode(settings) === 'hosted'
         ? `Signed in as ${session?.user.email ?? 'your account'}`
         : `Using your ${settings?.provider === 'openai' ? 'OpenAI' : 'Claude'} API key`)
@@ -44,15 +44,14 @@ export default function Welcome() {
   }, [])
 
   useEffect(() => {
-    if (ready === false) setEditing(false) // signed out: the full panel shows anyway
-    // Step 1 just finished on this page: take the user to the step it unlocked.
+    if (ready === false) setEditing(false) // once signed out the whole panel shows, so there's nothing left to edit (#108)
     if (ready && wasReady.current === false) {
-      // AccountPanel reads settings only on mount; a key saved in the popup
-      // would leave it showing the sign-up form behind the next Change.
+      // AccountPanel reads settings only when it mounts, so without a remount a key
+      // saved in the popup leaves the sign-up form behind the next Change (#108).
       setPanelKey((k) => k + 1)
       resumeHeading.current?.focus({ preventScroll: true })
-      // Scroll once the steps have finished growing and shrinking, or the
-      // target is measured where the heading was, not where it ends up.
+      // Scrolling before the steps finish resizing would aim at where the
+      // heading was, not where it lands (#108).
       const scroll = () => resumeHeading.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
         resumeHeading.current?.scrollIntoView({ block: 'start' })
@@ -61,7 +60,7 @@ export default function Welcome() {
         const once = () => { if (!done) { done = true; scroll() } }
         const onEnd = (e: TransitionEvent) => { if (e.propertyName === 'grid-template-rows') once() }
         document.addEventListener('transitionend', onEnd)
-        const timer = setTimeout(once, 600) // in case no transition ends
+        const timer = setTimeout(once, 600) // an interrupted transition never fires transitionend (#108)
         wasReady.current = ready
         return () => { document.removeEventListener('transitionend', onEnd); clearTimeout(timer) }
       }
@@ -83,13 +82,13 @@ export default function Welcome() {
       <p className="welcome-sub">Do these in order.</p>
 
       {ready !== null && <ol className="welcome-steps">
-        <Step n={1} state={accountState} title="Create a free account, or add your own API key"
+        <Step n={1} state={accountState} title={ready && ownKey ? 'Add your own API key' : 'Create a free account'}
           action={ready ? { label: editing ? 'Done' : 'Change', ariaLabel: editing ? undefined : 'Change your account or API key', expanded: editing, onClick: () => { if (editing) setPanelKey((k) => k + 1); setEditing(!editing) } } : undefined}>
           <Reveal open={!!ready && !editing}><p className="welcome-summary">{summary}</p></Reveal>
           <Reveal open={!ready || editing}>
-            <div className="welcome-card">
-              <AccountPanel key={panelKey} initialView="signup" links={false} />
-            </div>
+            <Grow className="welcome-card">
+              <AccountPanel key={panelKey} initialView="signup" onWelcomeTab />
+            </Grow>
           </Reveal>
         </Step>
 
@@ -100,12 +99,15 @@ export default function Welcome() {
 
         <Step n={3} state={postingState} title="Open a job posting">
           <p className="hint">
-            Pin Cover Me: click the puzzle icon in Chrome's toolbar, then the pin next to Cover Me.
+            Pin Cover Me: click the puzzle icon <PuzzleIcon /> in Chrome&apos;s toolbar, then the pin <PinIcon /> next to Cover Me.
             On any posting (LinkedIn, Indeed, Greenhouse, Lever, Workday and more), click Cover Me, then Generate.
           </p>
-          {/* Only once set up: earlier, they'd invite skipping steps 1 and 2. The
-              other sites are hiring systems on each company's site, with no
-              job search to link to. */}
+          <Reveal open={postingState === 'current'}>
+            <div className="welcome-page-read"><PageReadNotice prominent /></div>
+          </Reveal>
+          {/* Hidden until set up, as earlier they'd invite skipping steps 1 and 2. Only
+              LinkedIn and Indeed: the other sites are each company's own hiring
+              system, with no job search to link to (#108). */}
           <Reveal open={postingState === 'current'}>
             <div className="welcome-links">
               {JOB_SITES.map(({ name, url, icon }) => (
@@ -152,11 +154,36 @@ function Step({ n, state, title, action, headingRef, children }: {
   )
 }
 
-// Grows open and shrinks shut instead of snapping. It stays mounted, so a
-// half-filled form keeps its state; shut, it's inert, so nothing in it can be
-// clicked, focused or read.
+function Grow({ className, children }: { className: string; children: ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null)
+  const inner = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const box = outer.current, content = inner.current
+    if (!box || !content) return
+    const frame = box.offsetHeight - content.offsetHeight
+    let last = box.offsetHeight
+    let running: Animation | undefined
+    const ro = new ResizeObserver(() => {
+      const next = content.offsetHeight + frame
+      // A row that animates its own height already moves the card smoothly (#342).
+      const selfAnimating = content.getAnimations({ subtree: true }).some((a) => a instanceof CSSTransition && a.transitionProperty === 'grid-template-rows')
+      if (next !== last && last > frame && !selfAnimating && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const from = running?.playState === 'running' ? box.getBoundingClientRect().height : last
+        running?.cancel()
+        running = box.animate([{ height: `${from}px`, overflow: 'clip' }, { height: `${next}px`, overflow: 'clip' }], { duration: 200, easing: 'ease' })
+      }
+      last = next
+    })
+    ro.observe(content)
+    return () => ro.disconnect()
+  }, [])
+  return <div ref={outer} className={className}><div ref={inner}>{children}</div></div>
+}
+
+// It stays mounted, so a half-filled form keeps its state; shut, it's inert,
+// so nothing in it can be clicked, focused or read (#108).
 function Reveal({ open, children }: { open: boolean; children: ReactNode }) {
-  // React 18 doesn't type inert; the empty string turns it on.
+  // React 18's types lack inert, so it's spread in; an empty string turns it on (#108).
   return (
     <div className="welcome-reveal" data-open={open} {...(!open && { inert: '' })}>
       <div>{children}</div>

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { needsUploadDot, refreshResume } from '../lib/reread'
+import { getResume, watchSessionEnded } from '../lib/storage'
 import Nav from './components/Nav'
 import GeneratePage from './pages/GeneratePage'
 import HistoryPage from './pages/HistoryPage'
@@ -9,22 +11,24 @@ export type Page = 'generate' | 'resume' | 'settings' | 'history'
 
 export default function App() {
   const [page, setPage] = useState<Page>('generate')
-  // Existing users: a dot on the Resume tab until they open it (#131). The
-  // page's notice stays ('opened') until dismissed or a resume is uploaded.
-  const [designNews, setDesignNews] = useState(false)
+  const [readerDot, setReaderDot] = useState(false)
 
   useEffect(() => {
-    chrome.storage.local.get(['activePage', 'designNews']).then((r) => {
-      if (r.activePage) setPage(r.activePage as Page)
-      setDesignNews(r.designNews === 'pending')
+    void refreshResume().catch(() => {})
+    void Promise.all([chrome.storage.local.get(['activePage', 'readerNote', 'sessionEnded']), getResume()]).then(([r, resume]) => {
+      if (r.sessionEnded) navigate('settings')
+      else if (r.activePage) setPage(r.activePage as Page)
+      setReaderDot(needsUploadDot(resume, r.readerNote))
     })
+    return watchSessionEnded(() => navigate('settings'))
   }, [])
 
+  // 'opened' keeps the Resume tab's notice; only "Not now" or an upload ends it (#401).
   useEffect(() => {
-    if (page !== 'resume' || !designNews) return
-    setDesignNews(false)
-    void chrome.storage.local.set({ designNews: 'opened' })
-  }, [page, designNews])
+    if (page !== 'resume' || !readerDot) return
+    setReaderDot(false)
+    void chrome.storage.local.set({ readerNote: 'opened' })
+  }, [page, readerDot])
 
   function navigate(p: Page) {
     setPage(p)
@@ -39,7 +43,7 @@ export default function App() {
         {page === 'settings' && <SettingsPage />}
         {page === 'history' && <HistoryPage />}
       </div>
-      <Nav current={page} onChange={navigate} dot={designNews ? 'resume' : undefined} />
+      <Nav current={page} onChange={navigate} dot={readerDot ? 'resume' : undefined} />
     </div>
   )
 }

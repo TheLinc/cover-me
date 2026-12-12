@@ -1,36 +1,49 @@
 import { corsHeaders } from './cors.ts'
 
 // Chrome stops an extension service worker whose fetch() gets no response for
-// 30 s, and some answers take longer: a letter plus a lint retry (median
-// 17.6 s, max 23.5 s without one), or the parse of a long resume (31 s). So
-// the headers go out now and a space every 5 s until the JSON is ready; JSON
+// 30 s, and some answers take longer: a letter's write, check and fix calls
+// (#453), or the parse of a long resume (31 s). So
+// the headers go out now and a space every HEARTBEAT_MS until the JSON is ready; JSON
 // parsers skip leading whitespace, so the published extension reads it
 // unchanged. The status is already 200 by then, so a late failure is
-// reported as { error } in the body.
-export function heartbeatJson(name: string, failure: string, work: () => Promise<Record<string, unknown>>): Response {
+// reported as { error } in the body (#131).
+// The runtime only notices a client that hung up when it next writes to it, and Cancel
+// should stop the run's model calls within a second or two (#482).
+export const HEARTBEAT_MS = 1000
+
+export function heartbeatJson(
+  name: string,
+  failure: string,
+  work: (gone: AbortSignal, emit: (event: Record<string, unknown>) => void) => Promise<Record<string, unknown>>,
+  ndjson = false,
+): Response {
   const enc = new TextEncoder()
-  let beat: number | undefined
+  let beat: ReturnType<typeof setInterval> | undefined
+  const hangUp = new AbortController()
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (s: string) => {
-        try { controller.enqueue(enc.encode(s)) } catch { /* client went away */ }
+        try { controller.enqueue(enc.encode(s)) } catch { /* client went away (#131) */ }
       }
-      send(' ')
-      beat = setInterval(() => send(' '), 5000)
+      const pad = ndjson ? '\n' : ' '
+      send(pad)
+      beat = setInterval(() => send(pad), HEARTBEAT_MS)
+      const emit = (event: Record<string, unknown>) => { if (ndjson) send(JSON.stringify(event) + '\n') }
       let result: Record<string, unknown>
       try {
-        result = await work()
+        result = await work(hangUp.signal, emit)
       } catch (err) {
         console.error(`${name} error:`, err instanceof Error ? err.message : String(err))
         result = { error: failure }
       }
       clearInterval(beat)
-      send(JSON.stringify(result))
-      try { controller.close() } catch { /* already closed */ }
+      send(ndjson ? JSON.stringify({ type: result.error ? 'error' : 'done', ...result }) + '\n' : JSON.stringify(result))
+      try { controller.close() } catch { /* already closed (#131) */ }
     },
     cancel() {
       clearInterval(beat)
+      hangUp.abort()
     },
   })
-  return new Response(body, { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+  return new Response(body, { headers: { ...corsHeaders, 'Content-Type': ndjson ? 'application/x-ndjson' : 'application/json' } })
 }

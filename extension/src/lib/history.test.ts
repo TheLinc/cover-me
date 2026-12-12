@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { accountUpdates, capWarning, groupLocalHistory, groupsFromApplications, ownPending, uploadMessage, uploadSummary, withLocalOnly } from './history'
+import { accountUpdates, capWarning, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
 
 const job = (url: string, company = 'Northwind', title = 'Engineer') => ({ title, company, url, description: '' })
 const resume = { name: 'Pat', phone: '', email: '', website: '', experience: [], education: [] }
@@ -16,6 +16,12 @@ describe('groupLocalHistory', () => {
     expect(groups[0].latestAt).toBe('2026-10-02T00:00:00Z')
     expect(groups[0].localCoverLetterIds).toEqual(['l1'])
     expect(groups[0].localTailoredIds).toEqual(['t1'])
+  })
+
+  test("a letter keeps the resume it came from (#401)", () => {
+    const source = { filename: 'Pat.pdf', uploadedAt: '2026-09-30T00:00:00Z', fileId: 'f' }
+    const [g] = groupLocalHistory([{ id: 'l1', job: job('https://jobs.example/1'), letter: 'x', createdAt: '2026-10-01T00:00:00Z', source }], [])
+    expect(g.coverLetters[0].source).toEqual(source)
   })
 
   test('with no URL, company and title decide the group', () => {
@@ -85,6 +91,22 @@ describe('accountUpdates', () => {
   })
 })
 
+describe('withSources', () => {
+  const server = [{ key: 'app1', id: 'app1', title: 'A', company: 'Acme', url: 'https://jobs.example/a', latestAt: '2026-10-03T00:00:00Z', coverLetters: [], tailoredResumes: [] }]
+
+  test("the account's copies take the source saved here under the same id, which has the file id (#401)", () => {
+    const local = { filename: 'Pat.pdf', uploadedAt: '2026-09-30T00:00:00Z', fileId: 'f' }
+    const fromServer = { filename: 'Pat.pdf', uploadedAt: '2026-09-30T00:00:00Z' }
+    const [g] = withSources(
+      [{ ...server[0], coverLetters: [{ id: 'l1', letter: 'x', createdAt: '2026-10-01T00:00:00Z' }], tailoredResumes: [{ id: 't1', resume: { ...resume, source: fromServer }, createdAt: '2026-10-02T00:00:00Z' }, { id: 't2', resume: { ...resume, source: fromServer }, createdAt: '2026-10-02T00:00:00Z' }] }],
+      [{ id: 'l1', job: job('https://jobs.example/a'), letter: 'x', createdAt: '2026-10-01T00:00:00Z', account: 'me', source: local }],
+      [{ id: 't1', job: job('https://jobs.example/a'), resume: { ...resume, source: local }, createdAt: '2026-10-02T00:00:00Z', account: 'me' }],
+    )
+    expect(g.coverLetters[0].source).toEqual(local)
+    expect(g.tailoredResumes.map((t) => t.resume.source)).toEqual([local, fromServer])
+  })
+})
+
 describe('withLocalOnly', () => {
   const server = [{ key: 'app1', id: 'app1', title: 'A', company: 'Acme', url: 'https://jobs.example/a', latestAt: '2026-10-03T00:00:00Z', coverLetters: [], tailoredResumes: [] }]
 
@@ -96,7 +118,6 @@ describe('withLocalOnly', () => {
         { id: 'l2', job: job('https://jobs.example/2'), letter: 'x', createdAt: '2026-10-01T00:00:00Z' },
         { id: 'l3', job: job('https://jobs.example/3'), letter: 'x', createdAt: '2026-10-05T00:00:00Z', account: 'other' },
         { id: 'l4', job: job('https://jobs.example/4'), letter: 'x', createdAt: '2026-10-06T00:00:00Z', account: 'me' },
-        // Another Pro account's letter whose save failed: still that account's.
         { id: 'l5', job: job('https://jobs.example/5'), letter: 'x', createdAt: '2026-10-07T00:00:00Z', saveTo: 'you' },
       ],
       [],
@@ -149,8 +170,6 @@ describe('uploadMessage', () => {
 })
 
 describe('groupsFromApplications', () => {
-  // Same rule as local cards: the date is the newest thing made for the job,
-  // so a card doesn't jump to an older date once it's saved.
   test('dates each application by its newest letter or resume', () => {
     const [g] = groupsFromApplications([{
       id: 'app1', title: 'A', company: 'Acme', url: 'https://jobs.example/a', createdAt: '2026-10-01T00:00:00Z',
@@ -165,7 +184,6 @@ describe('groupsFromApplications', () => {
       id, title: id, company: 'Acme', url: '', createdAt, tailoredResumes: [],
       coverLetters: letterAt ? [{ id: `l-${id}`, letter: 'x', createdAt: letterAt }] : [],
     })
-    // The server orders by when each application was made.
     const groups = groupsFromApplications([app('b', '2026-10-05T00:00:00+00:00'), app('a', '2026-10-01T00:00:00+00:00', '2026-10-10T00:00:00+00:00')])
     expect(groups.map((g) => g.id)).toEqual(['a', 'b'])
   })
@@ -187,4 +205,133 @@ describe('ownPending', () => {
     expect(out.letters.map((e) => e.id)).toEqual(['mine'])
     expect(out.tailored.map((e) => e.id)).toEqual(['t1'])
   })
+})
+
+describe('recentJobs', () => {
+  const posting = (url: string, title = 'Engineer') => ({ title, company: 'Northwind', url, description: `Posting for ${title}` })
+
+  test('lists saved jobs newest first, once each, from letters and resumes alike', () => {
+    const jobs = recentJobs(
+      [{ id: 'l1', job: posting('https://a', 'A'), letter: 'x', createdAt: '2026-10-01T00:00:00Z' }],
+      [
+        { id: 't1', job: posting('https://b', 'B'), resume, createdAt: '2026-10-03T00:00:00Z' },
+        { id: 't2', job: posting('https://a', 'A'), resume, createdAt: '2026-10-02T00:00:00Z' },
+      ],
+    )
+    expect(jobs.map((j) => j.title)).toEqual(['B', 'A'])
+    expect(jobs[0].description).toBe('Posting for B')
+  })
+
+  test("skips jobs with no posting text and other accounts' entries, and keeps at most the limit", () => {
+    const letters = Array.from({ length: 12 }, (_, i) => ({ id: `l${i}`, job: posting(`https://${i}`, `J${i}`), letter: 'x', createdAt: `2026-10-${String(10 + i)}T00:00:00Z` }))
+    const jobs = recentJobs([
+      ...letters,
+      { id: 'blank', job: job('https://blank'), letter: 'x', createdAt: '2026-11-01T00:00:00Z' },
+      { id: 'theirs', job: posting('https://theirs', 'Theirs'), letter: 'x', createdAt: '2026-11-02T00:00:00Z', account: 'other' },
+      { id: 'b', job: posting('https://b', 'Account B'), letter: 'x', createdAt: '2026-11-03T00:00:00Z', account: 'user-b' },
+      { id: 'pro', job: posting('https://pro', 'Saving to B'), letter: 'x', createdAt: '2026-11-04T00:00:00Z', saveTo: 'user-b' },
+      { id: 'mine', job: posting('https://mine', 'Mine'), letter: 'x', createdAt: '2026-11-05T00:00:00Z', account: 'user-a' },
+    ], [], 'user-a', 10)
+    expect(jobs).toHaveLength(10)
+    expect(jobs.map((j) => j.title).slice(0, 2)).toEqual(['Mine', 'J11'])
+    expect(jobs.map((j) => j.title)).not.toEqual(expect.arrayContaining(['Theirs']))
+    expect(jobs.map((j) => j.title).filter((t) => ['Theirs', 'Account B', 'Saving to B'].includes(t))).toEqual([])
+  })
+})
+
+describe('answerJobs', () => {
+  const posting = (url: string, title = 'Engineer', company = 'Northwind', description = `Posting for ${title}`) => ({ title, company, url, description })
+  const saved = [posting('https://jobs.lever.co/northwind/123', 'Backend Engineer'), posting('https://b', 'Designer')]
+
+  test("the page's job comes first, with saved jobs after it", () => {
+    const page = posting('https://other/9', 'Analyst')
+    const { jobs, jobSource } = answerJobs(page, saved)
+    expect(jobs.map((j) => j.title)).toEqual(['Analyst', 'Backend Engineer', 'Designer'])
+    expect(jobSource).toBe('page')
+  })
+
+  test('with no posting on the page, the latest saved job is used', () => {
+    expect(answerJobs(null, saved)).toEqual({ jobs: saved, jobSource: 'saved' })
+  })
+
+  test("an application page matching a saved job uses the saved job's posting", () => {
+    const form = posting('https://jobs.lever.co/northwind/123/apply', 'Backend Engineer', 'Northwind', 'Submit your application Resume/CV Full name')
+    const { jobs, jobSource } = answerJobs(form, saved)
+    expect(jobs[0].description).toBe('Posting for Backend Engineer')
+    expect(jobs).toHaveLength(2)
+    expect(jobSource).toBe('page')
+  })
+
+  test('jobs whose links differ only in the query are different jobs', () => {
+    const a = posting('https://www.linkedin.com/jobs/search/?currentJobId=111', 'Analyst A', 'Acme')
+    const b = posting('https://www.linkedin.com/jobs/search/?currentJobId=222', 'Analyst B', 'Globex')
+    expect(answerJobs(b, [a]).jobs.map((j) => j.title)).toEqual(['Analyst B', 'Analyst A'])
+  })
+
+  test('an application page with tracking in its query still finds its posting', () => {
+    const form = posting('https://jobs.lever.co/northwind/123/apply?lever-origin=applied', 'Backend Eng', 'Northwind', 'form text')
+    expect(answerJobs(form, saved).jobs[0].description).toBe('Posting for Backend Engineer')
+  })
+
+  test("two unknown companies' jobs with the same title aren't the same job", () => {
+    const savedUnknown = [posting('https://a.example/1', 'Software Engineer', 'Unknown Company')]
+    const page = posting('https://b.example/2', 'Software Engineer', 'Unknown Company', 'Another posting')
+    expect(answerJobs(page, savedUnknown).jobs[0].description).toBe('Another posting')
+  })
+
+  test("a posting page doesn't take another posting's place for sharing its title and company", () => {
+    const page = posting('https://careers.northwind.com/jobs/2', 'Designer', 'Northwind', 'The ED posting')
+    expect(answerJobs(page, saved).jobs.map((j) => j.description)).toEqual(['The ED posting', 'Posting for Backend Engineer', 'Posting for Designer'])
+  })
+
+  test('the same title and company count as the same job on an application page', () => {
+    const page = posting('https://careers.northwind.com/apply?id=1', 'designer', 'NORTHWIND', 'form text')
+    expect(answerJobs(page, saved).jobs[0]).toBe(saved[1])
+  })
+})
+
+describe('historyDate', () => {
+  const now = new Date(2026, 10, 23, 12, 0).getTime()
+
+  test('shows minutes ago within the hour', () => {
+    expect(historyDate(new Date(2026, 10, 23, 11, 45).toISOString(), now, 'en-US')).toBe('15m ago')
+  })
+
+  test('names the weekday with its date in the last week, never the weekday alone', () => {
+    expect(historyDate(new Date(2026, 10, 21, 9, 0).toISOString(), now, 'en-US')).toBe('Sat, Nov 21')
+  })
+
+  test('shows the month and day for older entries', () => {
+    expect(historyDate(new Date(2026, 10, 14, 9, 0).toISOString(), now, 'en-US')).toBe('Nov 14')
+  })
+})
+
+describe('filterGroups', () => {
+  const group = (title: string, company: string, url: string): JobGroup => ({ key: url, id: null, title, company, url, latestAt: '', coverLetters: [], tailoredResumes: [] })
+  const groups = [
+    group('Software Engineer', 'Acme', 'https://www.jobs.acme.example/1'),
+    group('Sales Lead', 'Wholesale Co', 'https://careers.wholesale.example/2'),
+    group('Data Engineer', 'Contoso', 'https://contoso.example/3'),
+  ]
+  const titles = (filter: string, kept?: (g: JobGroup) => boolean) => filterGroups(groups, filter, kept).map((g) => g.title)
+
+  test('every word must appear somewhere in the title, company or site', () => {
+    expect(titles('acme engineer')).toEqual(['Software Engineer'])
+    expect(titles('  ENGINEER  ')).toEqual(['Software Engineer', 'Data Engineer'])
+    expect(titles('sales')).toEqual(['Sales Lead'])
+    expect(titles('wholesale.example')).toEqual(['Sales Lead'])
+    expect(titles('zzz')).toEqual([])
+  })
+
+  test('a blank filter keeps everything, and kept rows show whatever the filter', () => {
+    expect(titles('   ')).toHaveLength(3)
+    expect(titles('zzz', (g) => g.company === 'Contoso')).toEqual(['Data Engineer'])
+  })
+})
+
+// Another account's letters on a shared browser aren't this user's to send (#453).
+test('ownedBy keeps only entries no other account holds', () => {
+  const entries = [{ account: 'u1' }, { account: 'other' }, {}, { saveTo: 'u2' }]
+  expect(entries.filter(ownedBy('u1'))).toEqual([{ account: 'u1' }, {}])
+  expect(entries.filter(ownedBy(undefined))).toEqual([{}])
 })

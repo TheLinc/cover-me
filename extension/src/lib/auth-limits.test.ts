@@ -7,6 +7,14 @@ const respond429 = (kind: string) => vi.stubGlobal('fetch', vi.fn(async () => ne
 
 afterEach(() => vi.unstubAllGlobals())
 
+test('sends the recent letter lines with the job, so Hosted letters vary too (#453)', async () => {
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify({ letter: 'Dear Hiring Manager,' }), { status: 200 }))
+  vi.stubGlobal('fetch', fetchMock)
+  await generateViaBackend(job, 'token', undefined, ['At Initech I rebuilt the export.'])
+  const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
+  expect(body.recent).toEqual(['At Initech I rebuilt the export.'])
+})
+
 describe('rate limit errors', () => {
   test('carry the kind of limit the server applied', async () => {
     respond429('daily')
@@ -15,7 +23,17 @@ describe('rate limit errors', () => {
     expect(err.kind).toBe('daily')
   })
 
-  // A Pro user at the 25-a-day cap must not be offered "Upgrade to Pro".
+  // The popup keeps a refusal on screen across opens, so the server's day count would go stale (#213).
+  test("drop the server's first-month offer sentence and keep the rest", async () => {
+    const limit = "You've used this week's 5 free generations. They reset Monday at 00:00 UTC, or upgrade to Pro for up to 25 a day."
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(
+      JSON.stringify({ error: `${limit} Your first month of monthly Pro is discounted at checkout for 6 more days.`, allowance: { kind: 'weekly' } }),
+      { status: 429, headers: { 'content-type': 'application/json' } })))
+    const err = await generateViaBackend(job, 'token').catch((e) => e)
+    expect(err.message).toBe(limit)
+  })
+
+  // A Pro user at the daily cap must not be offered "Upgrade to Pro" (#10).
   test("Pro's daily cap is FAIR_USE, the free limits are RATE_LIMIT", () => {
     expect(limitErrorCode(new RateLimitError('x', 'daily'))).toBe('FAIR_USE')
     expect(limitErrorCode(new RateLimitError('x', 'weekly'))).toBe('RATE_LIMIT')

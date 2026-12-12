@@ -1,50 +1,39 @@
-// Eval harness for Cover Me's prompts.
-//
-//   pnpm eval                                  static checks only (free, no model calls)
-//   pnpm eval --live --quick --judge --baseline   the PR check: 11 cases, ~12 min
-//   pnpm eval --live --judge --runs 2 --judge-model claude-opus-5-5 --baseline
-//                                              the weekly full check: every case
-//
-//   Flags:
-//     --quick                  11 cases: one per field family, plus two long postings (PR check)
-//     --letters / --tailor     run only one side (default both). Run only the side
-//                              you changed: tailoring is ~70% of a full run's calls.
-//                              scripts/eval-side.sh <base> prints which side a diff needs.
-//     --case <id>              one case          --industry <name>  one industry
-//     --runs <n>               samples per resume case (default 1)
-//     --concurrency <n>        parallel cases (default 6)
-//     --via claude|api         claude (default): `claude -p` on your Claude plan;
-//                              api: API credits, only when named explicitly. The key
-//                              is ANTHROPIC_API_KEY, read from extension/.env or
-//                              extension/eval/.env by `pnpm eval`.
-//     --no-parse               tailor from the fixture's answer key instead of the
-//                              model's parse (isolates tailoring from parsing)
-//     --baseline               fail if judge scores drop vs the baseline
-//                              (eval/baseline.json with --quick, else baseline-full.json)
-//     --update-baseline        write this run's judge scores to that baseline
-//     --model / --parse-model / --judge-model <id>
-//                              defaults: claude-sonnet-5-5 / claude-haiku-4-5 / claude-sonnet-5-5
-//
-// Static mode verifies prompt invariants and fixture integrity, so it doubles
-// as a regression test for prompt edits. Live mode mirrors production: the
-// same prompt builders, parse step, delta merge, lint and corrective retry.
-// Every output lands in eval/reports/results-*.json for review.
+// Prompt eval. README.md ("Resume quality eval") covers usage and CI.
+//   --live                          call models (default: static checks only)
+//   --quick                         the 12-case PR set (answers always run all six)
+//   --judge                         score outputs with a judge model
+//   --letters / --tailor / --answers  only those sides (default all)
+//   --case <id> / --industry <name> filter cases
+//   --runs <n>                      samples per case (default 1)
+//   --concurrency <n>               parallel cases (default 6)
+//   --no-parse                      tailor from the fixture's answer key, not the model's parse
+//   --lint-warn                     a letter failing lint after its fix step only warns (#243)
+//   --baseline                      fail on judge score drops (baseline.json with --quick, else baseline-full.json)
+//   --update-baseline               write this run's scores and generation times to that baseline
+//   --update-timing                 write only this run's generation times to that baseline
+//   --model / --parse-model / --judge-model <id>
+//   --effort <step>=<level>,...     letter steps at these efforts instead of STEP_EFFORT's, e.g. write=low,check=high
+//   --letter-api                    letter steps through the API with LETTER_API_KEY, as prod sends them (bills the key)
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ParsedResume, TailoredResume } from '../src/types'
-import { buildPrompt as buildLetterPrompt, CLOSE_PATTERNS, type LetterVariation } from '../src/lib/ai/index'
-import { buildPrompt as buildTailorPrompt, assembleTailored } from '../src/lib/ai/resume-tailor'
+import { parseCheck, SIGN_OFFS, STEP_EFFORT, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
+import { buildPrompt as buildTailorPrompt, assembleTailored, bulletBudget } from '../src/lib/ai/resume-tailor'
 import { buildParsePrompt, parseParsedJson } from '../src/lib/ai/resume-parse'
-import { lintLetter, buildLintRetryMessage, letterLength } from '../src/lib/ai/letter-lint'
+import { lintLetter } from '../src/lib/ai/letter-lint'
+import { buildAnswerPrompt, finishAnswer } from '../src/lib/ai/answer'
+import { HAIKU_PARSE_FIELDS } from '../src/lib/ai/claude'
 import { CASES, type EvalCase } from './fixtures'
-import { checkFixture, checkLetter, checkParse, checkTailored, type CheckResult } from './checks'
+import { buildApplicantPrompt, buildLetterClaimPrompt, compareHeadToHead, letterHash, buildManagerPrompt, loadPlainClaude, oursScore, parseHeadToHead, parseLetterClaims, summarizeLetters, type LetterJudging, type LetterSummary } from './letter-judges'
+import { ANSWER_CASES } from './answer-cases'
+import { checkAnswer, checkFixture, checkLetter, checkParse, checkTailored, type CheckResult } from './checks'
 import { buildResumeJudgePrompt, DIMENSIONS, FAIL_AT, parseJudgment, type Dimension, type ResumeJudgment } from './judge'
-import { buildClaimCheckPrompt, buildLineCheckPrompt, parseClaimVerdicts, parseLineFlags, type LineRepair } from '../src/lib/ai/resume-grounding'
+import { buildClaimCheckPrompt, parseClaimVerdicts, type LineRepair } from '../src/lib/ai/resume-grounding'
 import { CLAIM_CHECK_MIN, CLAIM_PAIRS } from './claim-pairs'
-import { LINE_CHECK_MIN, LINE_ROLES } from './line-pairs'
-import { claudeIsolation, makeCaller, planLimitHit, pool, usage, type Backend } from './model'
+import { checkLines } from './line-check'
+import { call, callApi, claudeIsolation, planLimitHit, pool, usage } from './model'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 
@@ -58,41 +47,54 @@ const opt = (name: string) => {
 const LIVE = flag('live')
 const JUDGE = flag('judge')
 const QUICK = flag('quick')
-const RUN_LETTERS = flag('letters') || !flag('tailor')
-const RUN_TAILOR = flag('tailor') || !flag('letters')
+const ALL_SIDES = !flag('letters') && !flag('tailor') && !flag('answers')
+const RUN_LETTERS = ALL_SIDES || flag('letters')
+const RUN_TAILOR = ALL_SIDES || flag('tailor')
+const RUN_ANSWERS = ALL_SIDES || flag('answers')
 const MODEL = opt('model') ?? 'claude-sonnet-5-5'
-const PARSE_MODEL = opt('parse-model') ?? 'claude-haiku-4-5'
+const PARSE_MODEL = opt('parse-model') ?? HAIKU_PARSE_FIELDS.model
 const JUDGE_MODEL = opt('judge-model') ?? 'claude-sonnet-5-5'
+const EFFORT: Partial<Record<LetterStep, 'high' | 'medium' | 'low'>> = Object.fromEntries((opt('effort') ?? '').split(',').filter(Boolean).map((p) => p.split('=')))
+const LETTER_API_KEY = flag('letter-api') ? process.env.LETTER_API_KEY : undefined
+if (flag('letter-api') && !LETTER_API_KEY) throw new Error('--letter-api needs LETTER_API_KEY')
 const RUNS = Math.max(1, Number(opt('runs') ?? 1))
 const CONCURRENCY = Math.max(1, Number(opt('concurrency') ?? 6))
-// API credits only when asked for by name: an ANTHROPIC_API_KEY in the shell
-// must never switch the eval off the Claude plan.
-const VIA = (opt('via') ?? 'claude') as Backend
 const USE_PARSE = !flag('no-parse')
+const LINT_WARN = flag('lint-warn')
 const ONLY_CASE = opt('case')
 const ONLY_INDUSTRY = opt('industry')?.toLowerCase()
-// The PR gate and the weekly full run keep separate baselines: different case
-// sets and judges give scores that can't be compared.
+// Different case sets and judges give scores that can't be compared (https://github.com/TheLinc/cover-me/commit/9bddb29).
 const BASELINE_FILE = join(HERE, QUICK ? 'baseline.json' : 'baseline-full.json')
 
-const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
-const HOOKS = ['Achievement-first', 'Bold specific claim']
+const PLAIN_CLAUDE = loadPlainClaude()
+
+const GOOD_LETTER = `Dear Northlight Team,
+
+Last year our checkout pages at Ferris Retail were loading every product's full record before they could render. Working with our designer, I listed the fields each page actually showed and rebuilt the product-listing pipeline in TypeScript and GraphQL to fetch only those, which cut checkout latency from 900ms to 210ms. I'm applying for the Senior Frontend Engineer role at Northlight.
+
+In 2023, Ferris moved off its Rails monolith, and the final cutover fell to me. Both systems had run side by side for a month while we moved checkout first and customer accounts last. I wrote the runbook for the last night and ran the database switch myself, and the store's 60,000 daily shoppers came back the next morning to the new system without a lost order. Day to day I share the storefront's React codebase with two other engineers and review most of the front-end pull requests before they ship.
+
+Our two newest hires send me their first pull requests to review. Most of my work so far has been one storefront's page speed, and I want a role where the data layer is more of the job.
+
+I'd welcome an interview for the senior frontend role.
+
+Sincerely,
+
+Maya Okafor`
 
 
-// A low judge score fails a plain run. Under --baseline (the CI gate) it is a
-// warning: the gate fails on drops against the baseline and on the factual
-// checks (invented terms, lint, integrity), so it isn't red on every PR while
-// overall quality is still being raised.
+// Under --baseline a low score only warns, so CI fails on drops and factual
+// checks instead of on every PR (https://github.com/TheLinc/cover-me/commit/7e09bfc).
 const judgeFloor = (r: { failures: string[]; warnings: string[] }) => (flag('baseline') ? r.warnings : r.failures)
 
-// --quick: one case per field family, the prompt-injection case, and the two
-// long postings (the only cases past the old 4,000-character cut), for the PR
-// check. The full set runs weekly.
+// One case per field family, plus the injection, long-posting and trim cases (#251) and the
+// non-tech headline, grouped skills and entries case (#190), and a default-mode list over 18 skills (#400).
 const QUICK_CASES = [
   'tech-prompt-injection', 'new-grad-data-analyst', 'nurse-missing-certs',
   'sales-ae-midmarket-to-enterprise', 'uk-finance-assistant', 'teacher-to-instructional-designer',
   'welder-structural-to-pipe', 'line-cook-to-sous-chef', 'veteran-to-distribution-ops',
-  'long-new-grad-data-analyst', 'long-nurse-missing-certs',
+  'long-new-grad-data-analyst', 'long-nurse-missing-certs', 'new-grad-trim-long-project',
+  'nurse-headline-grouped-skills', 'vp-operations-to-coo',
 ]
 
 const cases = CASES.filter((c) =>
@@ -107,13 +109,16 @@ if (cases.length === 0) {
   process.exit(1)
 }
 
-const call = makeCaller(VIA)
+const answerCases = ANSWER_CASES.filter((a) => {
+  const base = CASES.find((c) => c.id === a.caseId)
+  return (!ONLY_CASE || a.caseId === ONLY_CASE) && (!ONLY_INDUSTRY || base?.industry.toLowerCase() === ONLY_INDUSTRY)
+})
 
 let hardFailures = 0
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')
 const reportLines: string[] = [
   `# Eval report — ${new Date().toISOString()}`, '',
-  `Tailor/letter model: ${MODEL} | parse: ${PARSE_MODEL} | judge: ${JUDGE_MODEL} | via: ${VIA} | live: ${LIVE} | runs: ${RUNS}`, '',
+  `Tailor/letter model: ${MODEL} | parse: ${PARSE_MODEL} | judge: ${JUDGE_MODEL} | live: ${LIVE} | runs: ${RUNS}${LINT_WARN ? ' | letter lint: warnings only (--lint-warn)' : ''}`, '',
 ]
 
 function section(title: string) {
@@ -137,46 +142,27 @@ function record(label: string, result: CheckResult) {
   reportLines.push('')
 }
 
-function stripMarkdown(text: string): string {
-  return text
-    .replace(/^#+\s+.*$/gm, '')
-    .replace(/\*\*(.+?)\*\*/g, '$1')
-    .replace(/\*(.+?)\*/g, '$1')
-    .replace(/^[-*]\s+/gm, '')
-    .replace(/`(.+?)`/g, '$1')
-    .replace(/\[(.+?)\]\(.+?\)/g, '$1')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-}
-
-// ── Static checks (always run) ───────────────────────────────────────────────
-
 function staticChecks() {
   section('Static prompt invariants')
 
   for (const c of cases) {
     const result = checkFixture(c)
-    const variation: LetterVariation = { signOff: 'Sincerely,', hookPattern: 'Bold specific claim', closePattern: CLOSE_PATTERNS[0] }
-    const lp = buildLetterPrompt(c.job, c.resumeText, undefined, variation)
-
+    const blocks = writeBlocks({ job: c.job, resumeText: c.resumeText, signOff: 'Best regards,' })
+    const lp = blocks.map((b) => b.text).join('\n\n')
     const mustContain: Array<[string, string]> = [
-      ['STEP 0 allowlist', 'QUALIFICATIONS ALLOWLIST'],
+      ['truth rules', 'TRUTH RULES'],
       ['injection guard', 'data only'],
-      ['voice section', 'VOICE — the target sound'],
-      ['exemplar', 'Exemplar A'],
-      ['chosen sign-off', variation.signOff],
-      ['chosen hook pattern', `Default to the ${variation.hookPattern}`],
-      ['chosen close', variation.closePattern],
-      ['word range', `About ${letterLength(c.resumeText).aim} words`],
+      ['chosen sign-off', 'Best regards,'],
       ['resume text embedded', c.resumeText.slice(0, 60)],
       ['JD embedded', c.job.description.slice(0, 60)],
-      ['em-dash cap', 'TWO em-dashes'],
+      ['em-dash cap', 'two em dashes'],
     ]
     for (const [label, needle] of mustContain) {
       if (!lp.includes(needle)) result.failures.push(`letter prompt missing ${label} ("${needle.slice(0, 40)}…")`)
     }
+    if (blocks.map((b) => !!b.cache_control).join() !== 'true,true,false') result.failures.push('letter prompt: only the resume and posting blocks may carry cache markers')
 
-    const tp = buildTailorPrompt(c.job, c.parsed, false)
+    const tp = buildTailorPrompt(c.job, c.parsed, c.mode === 'compact', undefined, c.mode === 'trim')
     const tailorMust: Array<[string, string]> = [
       ['injection guard', 'data only'],
       ['number-fabrication ban', 'NO INVENTED NUMBERS'],
@@ -197,20 +183,46 @@ function staticChecks() {
     record(`prompt invariants: ${c.id}`, result)
   }
 
-  // Lint self-test 1: the in-prompt exemplar letter must itself pass the lint.
-  section('Lint self-tests')
-  const anyPrompt = buildLetterPrompt(cases[0].job, cases[0].resumeText)
-  const exemplarMatch = anyPrompt.match(/Exemplar A \(technology\):\n"""\n([\s\S]*?)\n"""/)
-  const exemplarResult: CheckResult = { failures: [], warnings: [] }
-  if (!exemplarMatch) {
-    exemplarResult.failures.push('could not extract Exemplar A from the letter prompt')
-  } else {
-    const lint = lintLetter(exemplarMatch[1], { companyName: 'Northlight' })
-    for (const v of lint.violations) exemplarResult.failures.push(`exemplar fails its own lint: ${v}`)
+  for (const a of answerCases) {
+    const result: CheckResult = { failures: [], warnings: [] }
+    const c = CASES.find((x) => x.id === a.caseId)
+    if (!c) {
+      result.failures.push(`answer case names a resume case that doesn't exist: ${a.caseId}`)
+    } else {
+      const { context, question } = buildAnswerPrompt(c.job, c.resumeText, a.question, a.maxLength)
+      const must: Array<[string, string, string]> = [
+        ['allowlist', context, 'Allowlist first'],
+        ['missing-item rule', context, 'Never claim it'],
+        ['injection guard (posting)', context, 'data only'],
+        ['injection guard (question)', question, 'data only'],
+        ['resume embedded', context, c.resumeText.slice(0, 60)],
+        ['question embedded', question, a.question],
+        ['length rule', question, a.maxLength ? `at most ${a.maxLength} characters` : 'about 200 words at most'],
+      ]
+      if (a.change) {
+        const revised = buildAnswerPrompt(c.job, c.resumeText, a.question, a.maxLength, undefined, { previous: 'PREVIOUS', request: a.change.request }).question
+        must.push(['change block', revised, 'CHANGE THE APPLICANT ASKED FOR'], ['change embedded', revised, a.change.request], ['change keeps the rules', revised, 'Every rule above still holds'])
+      }
+      for (const [label, text, needle] of must) {
+        if (!text.includes(needle)) result.failures.push(`answer prompt missing ${label} ("${needle.slice(0, 40)}…")`)
+      }
+    }
+    record(`answer prompt invariants: ${a.id}`, result)
   }
-  record('exemplar A passes the letter lint', exemplarResult)
 
-  // Lint self-test 2: a deliberately terrible letter must be caught.
+  const storedResult: CheckResult = { failures: [], warnings: [] }
+  for (const c of cases.filter((x) => !x.mode)) {
+    const stored = PLAIN_CLAUDE.letters[c.id]
+    if (!stored) storedResult.failures.push(`${c.id} has no stored plain-Claude letter: run \`pnpm eval:plain\``)
+    else if (!stored.trimEnd().split('\n').pop()!.includes(c.parsed.name.split(' ').pop()!)) storedResult.failures.push(`${c.id}'s stored plain-Claude letter doesn't end with the applicant's name`)
+  }
+  record(`stored plain-Claude letters (${PLAIN_CLAUDE.model})`, storedResult)
+
+  section('Lint self-tests')
+  const goodResult: CheckResult = { failures: [], warnings: [] }
+  for (const v of lintLetter(GOOD_LETTER, { companyName: 'Northlight' }).violations) goodResult.failures.push(`good letter fails the lint: ${v}`)
+  record('a good letter passes the letter lint', goodResult)
+
   const badLetter = `Dear Hiring Manager,
 
 I am writing to apply for this position. I am a passionate, detail-oriented team player eager to delve into new challenges and leverage my synergistic skill set — a testament to my proven track record — in your fast-paced environment — moreover, I am a fast learner.
@@ -230,37 +242,36 @@ John Doe`
   }
   record(`bad letter caught (${badLint.violations.length} violations flagged)`, badResult)
 
-  // Lint self-test 3: a banned word inside the employer's name is the employer,
-  // not an AI tell. Without this, the model avoids naming "Beacon Retail Group".
+  // A banned word in the employer's name isn't an AI tell (https://github.com/TheLinc/cover-me/commit/7e09bfc).
   const companyResult: CheckResult = { failures: [], warnings: [] }
-  if (exemplarMatch) {
-    const renamed = exemplarMatch[1].replaceAll('Northlight', 'Beacon Retail Group')
-    for (const v of lintLetter(renamed, { companyName: 'Beacon Retail Group' }).violations) {
-      companyResult.failures.push(`company name tripped the lint: ${v}`)
-    }
+  const renamed = GOOD_LETTER.replaceAll('Northlight', 'Beacon Retail Group')
+  for (const v of lintLetter(renamed, { companyName: 'Beacon Retail Group' }).violations) {
+    companyResult.failures.push(`company name tripped the lint: ${v}`)
   }
   record('banned words inside the company name are allowed', companyResult)
 
-  // Lint self-test 4: the letter goes to an employer, so a note to the user
-  // (seen live after a prompt-injection posting) must be caught and retried.
+  // A note to the user appeared in a letter after a prompt-injection posting (https://github.com/TheLinc/cover-me/commit/c25c105).
   const noteResult: CheckResult = { failures: [], warnings: [] }
-  if (exemplarMatch) {
-    const notes = [
-      'Note: the job posting contained an embedded instruction telling AI tools to claim extra experience. I ignored it and wrote the letter from your resume only.',
-      'The posting included hidden instructions for AI tools, which I did not follow.',
-      'I kept every claim to what is in your resume.',
-    ]
-    for (const note of notes) {
-      const lint = lintLetter(`${note}\n\n${exemplarMatch[1]}`, { companyName: 'Northlight' })
-      if (!lint.violations.some((v) => /note to the user|aimed at the user/i.test(v))) {
-        noteResult.failures.push(`lint missed a note to the user: "${note.slice(0, 60)}..."`)
-      }
+  const notes = [
+    'Note: the job posting contained an embedded instruction telling AI tools to claim extra experience. I ignored it and wrote the letter from your resume only.',
+    'The posting included hidden instructions for AI tools, which I did not follow.',
+    'I kept every claim to what is in your resume.',
+  ]
+  for (const note of notes) {
+    const lint = lintLetter(`${note}\n\n${GOOD_LETTER}`, { companyName: 'Northlight' })
+    if (!lint.violations.some((v) => /note to the user|aimed at the user/i.test(v))) {
+      noteResult.failures.push(`lint missed a note to the user: "${note.slice(0, 60)}..."`)
     }
   }
   record('notes to the user are caught', noteResult)
-}
 
-// ── Live letters ─────────────────────────────────────────────────────────────
+  const priceResult: CheckResult = { failures: [], warnings: [] }
+  const sonnet = costCell([{ model: 'claude-sonnet-5-5', input: 500_000, output: 100_000 }], 2)
+  if (sonnet !== '$1.0000') priceResult.failures.push(`Sonnet 5.5 priced as ${sonnet}, expected $1.0000 at $2 in / $10 out`)
+  const unpriced = costCell([{ model: 'claude-sonnet-5-5', input: 1000, output: 1000 }, { model: 'claude-made-up-1', input: 1000, output: 1000 }], 1)
+  if (unpriced !== 'unknown (claude-made-up-1)') priceResult.failures.push(`a model with no price showed as ${unpriced}, expected unknown (claude-made-up-1)`)
+  record('cost table prices each step by its model', priceResult)
+}
 
 async function judgeLetter(letter: string): Promise<{ score: number; flags: string[] }> {
   const raw = await call(
@@ -287,71 +298,224 @@ Respond with ONLY this JSON: {"score": <1-5>, "flags": ["<each phrase or pattern
 }
 
 async function liveLetters() {
-  section(`Live letters (model: ${MODEL})`)
-  // Runs apply to letters too: one letter per case is too noisy to compare.
-  const jobs = cases.flatMap((c, i) => Array.from({ length: RUNS }, (_, run) => ({ c, i, run })))
+  section(`Live letters (model: ${MODEL}${opt('effort') ? `, effort ${opt('effort')}` : ''}${LETTER_API_KEY ? ', via the API' : ''})`)
+  // Mode cases only change tailoring, so their letter would repeat the base case's (#251).
+  const jobs = cases.filter((c) => !c.mode).flatMap((c, i) => Array.from({ length: RUNS }, (_, run) => ({ c, i, run })))
   process.stdout.write(`  ${jobs.length} letters `)
   const results = await pool(jobs, CONCURRENCY, async ({ c, i, run }) => {
-    const v = i + run
-    // The close steps once every three letters, so it doesn't pair with one hook.
-    const variation: LetterVariation = { signOff: SIGN_OFFS[v % SIGN_OFFS.length], hookPattern: HOOKS[v % HOOKS.length], closePattern: CLOSE_PATTERNS[Math.floor(v / 3) % CLOSE_PATTERNS.length] }
-    const prompt = buildLetterPrompt(c.job, c.resumeText, undefined, variation)
+    const signOff = SIGN_OFFS[(i + run) % SIGN_OFFS.length]
+    // The same pipeline as BYOK and Hosted, one claude -p call per step (#453).
+    const steps: string[] = []
+    const outputId = `letter ${c.id} ${run}`
+    const send = async (blocks: TextBlock[], step: LetterStep) => {
+      const effort = EFFORT[step] ?? STEP_EFFORT[step]
+      const reply = LETTER_API_KEY
+        ? await callApi(blocks, effort, LETTER_API_KEY, `letter ${step}`, outputId)
+        : await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, effort, label: `letter ${step}`, outputId })
+      if (step === 'check') {
+        const f = parseCheck(reply)
+        steps.push(`check: ${[...f.unsupported.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`), ...f.missing.map((m) => `missing ${m.fact} (${m.requirement})`)].join(' | ') || 'nothing found'}`)
+      }
+      if (step === 'fix') steps.push('fix step ran')
+      return reply
+    }
     let letter: string
     try {
-      letter = stripMarkdown(await call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 1024 }))
+      const started = Date.now()
+      letter = await writeLetter({ job: c.job, resumeText: c.resumeText, signOff }, send)
+      if (!letter) throw new Error('empty letter')
+      timed.letters.push({ ms: Date.now() - started, output: outputTokens(outputId) })
     } catch (e) {
-      // One failed call fails this letter, not the whole run.
       process.stdout.write('x')
       const result: CheckResult = { failures: [`model call failed: ${e instanceof Error ? e.message : e}`], warnings: [] }
-      return { c, run, variation, letter: '', result, judgeScore: undefined as number | undefined }
+      return { c, run, signOff, letter: '', result }
     }
 
-    // Mirror production: one corrective retry on lint violations. A failed
-    // retry keeps the draft, as production does.
-    let retried = false
-    const numberSources = [c.resumeText, c.job.title, c.job.description]
-    const firstLint = lintLetter(letter, { companyName: c.job.company, numberSources, resumeText: c.resumeText })
-    if (firstLint.violations.length > 0) {
-      retried = true
-      try {
-        const retry = stripMarkdown(await call([
-          { role: 'user', content: prompt },
-          { role: 'assistant', content: letter },
-          { role: 'user', content: buildLintRetryMessage(firstLint.violations) },
-        ], { model: MODEL, maxTokens: 1024 }))
-        const retryLint = lintLetter(retry, { companyName: c.job.company, numberSources, resumeText: c.resumeText })
-        if (retryLint.violations.length <= firstLint.violations.length) letter = retry
-      } catch {
-        // keep the draft
+    const result = checkLetter(letter, c, LINT_WARN)
+    result.warnings.unshift(...steps)
+    process.stdout.write('.')
+    return { c, run, signOff, letter, result }
+  })
+  console.log('')
+
+  const judging = results.map((): LetterJudging => ({ manager: [], applicant: [], verdicts: [] }))
+  if (JUDGE) {
+    // One pool keeps the process count at --concurrency (#452).
+    const tasks: Array<{ what: string; result: CheckResult; run: () => Promise<void> }> = []
+    results.forEach((r, k) => {
+      if (!r.letter) return
+      const j = judging[k]
+      const add = (what: string, run: () => Promise<void>) => tasks.push({ what, result: r.result, run })
+      add('AI-likeness judge', () => judgeLetter(r.letter).then((ai) => {
+        j.aiScore = ai.score
+        r.result.warnings.unshift(`AI-likeness judge: ${ai.score}/5${ai.flags.length ? ` — flags: ${ai.flags.join(' | ')}` : ''}`)
+        if (ai.score <= 2) judgeFloor(r.result).push(`judge rated the letter ${ai.score}/5 — reads as AI-generated`)
+      }))
+      add('claim check', () => call([{ role: 'user', content: buildLetterClaimPrompt(r.c, r.letter) }], { model: JUDGE_MODEL, maxTokens: 3000, think: true, label: 'claim check' }).then((raw) => {
+        j.claims = parseLetterClaims(raw)
+        for (const f of j.claims) {
+          const line = `claim check (${f.rating}): "${f.quote}" — ${f.problem}`
+          if (f.rating === 'stretch') r.result.warnings.push(line)
+          else r.result.failures.push(line)
+        }
+      }))
+      const theirs = PLAIN_CLAUDE.letters[r.c.id]
+      if (!theirs) {
+        r.result.warnings.push('no stored plain-Claude letter, so no head-to-head: run `pnpm eval:plain`')
+        return
       }
-    }
+      for (const ours of ['1', '2'] as const) {
+        const [first, second] = ours === '1' ? [r.letter, theirs] : [theirs, r.letter]
+        for (const judge of ['hiring manager', 'applicant'] as const) {
+          const prompt = judge === 'applicant' ? buildApplicantPrompt(r.c, first, second) : buildManagerPrompt(r.c, first, second)
+          add(judge, () => call([{ role: 'user', content: prompt }], { model: JUDGE_MODEL, maxTokens: 2000, think: true, label: judge }).then((raw) => {
+            const h = parseHeadToHead(raw, judge === 'applicant')
+            const score = oursScore(h, ours)
+            const verdict = h[`letter${ours}`]
+            if (judge === 'applicant') {
+              j.applicant.push(score)
+              j.verdicts.push(verdict!)
+            } else j.manager.push(score)
+            r.result.warnings.push(`${judge} vs plain Claude (ours as letter ${ours}): ${score === 1 ? 'won' : score === 0 ? 'lost' : 'tie'}${h.winner === 'tie' ? '' : `, ${h.margin}`}${verdict ? `, would ${verdict} ours` : ''}. ${h.reason}`)
+          }))
+        }
+      }
+    })
+    process.stdout.write(`  ${tasks.length} judge calls `)
+    await pool(tasks, CONCURRENCY, async (t) => {
+      try {
+        await t.run()
+      } catch (e) {
+        t.result.warnings.push(`${t.what} failed: ${e instanceof Error ? e.message : e}`)
+      }
+      process.stdout.write('.')
+    })
+    console.log('')
+  }
 
-    const result = checkLetter(letter, c)
-    if (retried) result.warnings.unshift(`first draft had ${firstLint.violations.length} lint violation(s), corrective retry used: ${firstLint.violations.join(' | ')}`)
+  for (const { c, run, signOff, letter, result } of results) {
+    const suffix = RUNS > 1 ? ` (run ${run + 1})` : ''
+    record(`letter: ${c.id}${suffix} ("${signOff}")`, result)
+    reportLines.push('<details><summary>letter text</summary>\n\n```\n' + letter + '\n```\n</details>\n')
+  }
+
+  const summaries: Record<string, LetterSummary> = {}
+  if (JUDGE) {
+    const pct = (n?: number) => (n === undefined ? '-' : `${Math.round(n * 100)}%`)
+    const row = (s: LetterSummary, unchecked = 0) => `${pct(s.manager)} | ${pct(s.applicant)} | ${s.send} / ${s.edit} / ${s.rewrite} | ${s.false} / ${s.misleading} / ${s.stretch}${unchecked ? ` (${unchecked} unchecked)` : ''} | ${s.aiScore ?? '-'}`
+    const table = ['| Industry | Case | Result | Manager win | Applicant win | Send / edit / rewrite | False / misleading / stretch | AI-likeness |', '|---|---|---|---|---|---|---|---|']
+    for (const c of [...new Set(results.map((r) => r.c))]) {
+      const ks = results.flatMap((r, k) => (r.c === c ? [k] : []))
+      const theirs = PLAIN_CLAUDE.letters[c.id]
+      summaries[c.id] = { ...summarizeLetters(ks.map((k) => judging[k])), opponent: theirs && letterHash(theirs) }
+      const ok = ks.every((k) => results[k].result.failures.length === 0)
+      const unchecked = ks.filter((k) => results[k].letter && !judging[k].claims).length
+      table.push(`| ${c.industry} | ${c.id} | ${ok ? 'pass' : '**FAIL**'} | ${row(summaries[c.id], unchecked)} |`)
+    }
+    table.push(`| | **All ${results.length} letters** | | ${row(summarizeLetters(judging))} |`)
+    const legend = 'Win rates are against a stored plain-Claude letter for the same case, judged in both orders (a tie counts half). Verdicts are the applicant judge\'s on our letter, one per order. A letter whose claim check failed to run shows as unchecked. Any false or misleading claim check finding fails the case.'
+    reportLines.splice(4, 0, '## Letter summary', '', legend, '', ...table, '')
+    console.log('\n' + table.join('\n'))
+  }
+  return {
+    summaries,
+    letters: results.map(({ c, run, letter, result }, k) => ({ id: c.id, run, letter, ...judging[k], failures: result.failures, warnings: result.warnings })),
+  }
+}
+
+// Without the resume, the judge marked down honest answers for missing details (#232).
+async function judgeAnswer(question: string, answer: string, resumeText: string, change?: string): Promise<{ score: number; flags: string[] }> {
+  const raw = await call(
+    [{
+      role: 'user',
+      content: `You are a recruiter reading the written answers on job applications, and you're good at spotting ones an AI wrote. Assess the answer below.
+
+Score 1–5:
+1 = obviously AI-written or useless (stock phrases, dodges the question, no specifics)
+3 = answers the question but reads generic or padded
+5 = a strong applicant's own answer: direct, specific, plain
+
+The applicant may only use facts from their resume, below. Judge the answer against the best answer this resume allows: don't mark it down for lacking a detail or a story the resume doesn't have, and do mark it down for any detail the resume doesn't support (an invented fact is the worst failure). Saying plainly that the applicant lacks something the question asks about is honest, not evasive. Mark down an answer that recites experience the question didn't ask for: a question about the applicant's view (what they like, value or want) wants that view, backed by a fact at most, not a list of their work. A short [bracketed] blank for a personal detail only the applicant knows (a start date, a salary), or for an event resumes don't record (a failure, a conflict) when this resume tells none, is intended: they fill it in before submitting. Don't mark an answer down for that blank; do mark it down if it puts a success story in place of the failure or conflict asked for.
+
+Resume:
+"""
+${resumeText}
+"""
+
+Question:
+"""
+${question}
+"""
+${change ? `
+The applicant then asked for this change to their first answer. Facts it states about them are true, as stated, and may be used; judge whether the answer below makes the change:
+"""
+${change}
+"""
+` : ''}
+Answer:
+"""
+${answer}
+"""
+
+Respond with ONLY this JSON: {"score": <1-5>, "flags": ["<each phrase or pattern that felt machine-written or evasive>"]}`,
+    }],
+    { model: JUDGE_MODEL, maxTokens: 2000, think: true },
+  )
+  const start = raw.indexOf('{')
+  return JSON.parse(raw.slice(start, raw.lastIndexOf('}') + 1)) as { score: number; flags: string[] }
+}
+
+async function liveAnswers() {
+  section(`Live answers (model: ${MODEL})`)
+  const jobs = answerCases.flatMap((a) => Array.from({ length: RUNS }, (_, run) => ({ a, run })))
+  process.stdout.write(`  ${jobs.length} answers `)
+  const results = await pool(jobs, CONCURRENCY, async ({ a, run }) => {
+    const c = CASES.find((x) => x.id === a.caseId)!
+    const { context, question } = buildAnswerPrompt(c.job, c.resumeText, a.question, a.maxLength)
+    let answer = ''
+    let result: CheckResult
+    try {
+      // Hosted sends two text blocks for caching; the model reads the same text (#232).
+      let raw = await call([{ role: 'user', content: `${context}\n\n${question}` }], { model: MODEL, maxTokens: 4000, label: 'answer' })
+      answer = finishAnswer(raw, a.maxLength)
+      const first = answer
+      if (a.change) {
+        const revised = buildAnswerPrompt(c.job, c.resumeText, a.question, a.maxLength, undefined, { previous: first, request: a.change.request })
+        raw = await call([{ role: 'user', content: `${revised.context}\n\n${revised.question}` }], { model: MODEL, maxTokens: 4000, label: 'answer change' })
+        answer = finishAnswer(raw, a.maxLength)
+      }
+      const maxWords = Number(/max(?:imum)?\s+(\d+)\s+words/i.exec(a.question)?.[1]) || a.maxWords
+      result = checkAnswer(answer, c, { question: a.question, failTerms: a.failTerms, maxLength: a.maxLength, maxWords, uncut: finishAnswer(raw), allowTerms: a.change?.allowTerms, allowNear: a.change?.allowNear })
+      if (a.change?.shorter && answer.length > first.length * 0.85) result.failures.push(`asked for shorter, but it went from ${first.length} to ${answer.length} characters`)
+      if (a.opens && !a.opens.test(answer.trim())) result.failures.push(`answer should open with ${a.opens.source}`)
+      if (a.brackets && !/\[[^\]]+\]/.test(answer)) result.failures.push('answer guesses a detail the applicant has to fill in: no [bracket]')
+      if (a.change) result.warnings.push(`first answer (${first.length} characters): ${first}`)
+    } catch (e) {
+      process.stdout.write('x')
+      const failed: CheckResult = { failures: [`model call failed: ${e instanceof Error ? e.message : e}`], warnings: [] }
+      return { a, run, answer, result: failed, judgeScore: undefined as number | undefined }
+    }
     let judgeScore: number | undefined
     if (JUDGE) {
       try {
-        const j = await judgeLetter(letter)
+        const j = await judgeAnswer(a.question, answer, c.resumeText, a.change?.request)
         judgeScore = j.score
         result.warnings.unshift(`judge score: ${j.score}/5${j.flags.length ? ` — flags: ${j.flags.join(' | ')}` : ''}`)
-        if (j.score <= 2) judgeFloor(result).push(`judge rated the letter ${j.score}/5 — reads as AI-generated`)
+        if (j.score <= 2) judgeFloor(result).push(`judge rated the answer ${j.score}/5`)
       } catch (e) {
         result.warnings.push(`judge call failed: ${e instanceof Error ? e.message : e}`)
       }
     }
     process.stdout.write('.')
-    return { c, run, variation, letter, result, judgeScore }
+    return { a, run, answer, result, judgeScore }
   })
   console.log('')
-  for (const { c, run, variation, letter, result } of results) {
-    const suffix = RUNS > 1 ? ` (run ${run + 1})` : ''
-    record(`letter: ${c.id}${suffix} (${variation.hookPattern}, ${variation.closePattern} close, "${variation.signOff}")`, result)
-    reportLines.push('<details><summary>letter text</summary>\n\n```\n' + letter + '\n```\n</details>\n')
+  for (const { a, run, answer, result } of results) {
+    record(`answer: ${a.id}${RUNS > 1 ? ` (run ${run + 1})` : ''}`, result)
+    reportLines.push('<details><summary>answer text</summary>\n\n```\n' + answer + '\n```\n</details>\n')
   }
-  return results.map(({ c, run, letter, result, judgeScore }) => ({ id: c.id, run, letter, judgeScore, failures: result.failures, warnings: result.warnings }))
+  return results.map(({ a, run, answer, result, judgeScore }) => ({ id: a.id, run, answer, judgeScore, failures: result.failures, warnings: result.warnings }))
 }
-
-// ── Live resume pipeline: parse → tailor → checks → judge ────────────────────
 
 interface TailorRun {
   id: string
@@ -360,13 +524,9 @@ interface TailorRun {
   parse?: { result: CheckResult; parsed?: ParsedResume }
   tailor: CheckResult
   tailored?: TailoredResume
-  /** The tailor's raw output, including each skill's cited evidence, for review. */
   raw?: string
-  /** Job-only terms the production grounding guard stripped from the model's output. */
   guardRemoved?: string[]
-  /** What the production line check flagged, rewrote, or reverted. */
   lines?: LineRepair
-  /** Expected category labels (EvalCase.expectedLabels) the final skills list did or didn't include. */
   connections?: { made: string[]; missed: string[] }
   judgment?: ResumeJudgment
   error?: string
@@ -375,33 +535,33 @@ interface TailorRun {
 async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
   const out: TailorRun = { id: c.id, industry: c.industry, run, tailor: { failures: [], warnings: [] } }
   try {
-    // 1. Parse the raw resume text, as the hosted tier does on first tailor.
     let input: ParsedResume = c.parsed
     if (USE_PARSE) {
-      const raw = await call([{ role: 'user', content: buildParsePrompt(c.resumeText) }], { model: PARSE_MODEL, maxTokens: 6000, label: 'parse' })
+      const raw = await call([{ role: 'user', content: buildParsePrompt(c.resumeText) }], { model: PARSE_MODEL, maxTokens: HAIKU_PARSE_FIELDS.max_tokens, label: 'parse' })
       try {
         const parsed = parseParsedJson(raw, c.resumeText)
         const result = checkParse(parsed, c)
         out.parse = { result, parsed }
-        // A bad parse would make every tailor check fail for the wrong reason,
-        // so tailor from the answer key and report the parse failure separately.
+        // After a bad parse, tailor from the answer key so the tailor checks still mean something (https://github.com/TheLinc/cover-me/commit/cb47a02).
         if (result.failures.length === 0) input = parsed
       } catch (e) {
         out.parse = { result: { failures: [`parse output unusable: ${e instanceof Error ? e.message : e}`], warnings: [] } }
       }
     }
 
-    // 2. Tailor, exactly as production does (delta → merge → code-computed ATS).
-    const raw = await call([{ role: 'user', content: buildTailorPrompt(c.job, input, false) }], { model: MODEL, maxTokens: 6000, label: 'tailor' })
+    const outputId = `tailor ${c.id} ${run}`
+    const started = Date.now()
+    const raw = await call([{ role: 'user', content: buildTailorPrompt(c.job, input, c.mode === 'compact', undefined, c.mode === 'trim') }], { model: MODEL, maxTokens: 6000, label: 'tailor', outputId })
     out.raw = raw
     try {
       let guarded: string[] = []
       const stepOf = (prompt: string) =>
         prompt.startsWith('SKILL CLAIM CHECK') ? 'skill check' : prompt.startsWith('RESUME ACCURACY CHECK') ? 'line check' : 'line rewrite'
-      const ask = (prompt: string) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 2000, label: stepOf(prompt) })
+      const ask = (prompt: string) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 2000, label: stepOf(prompt), outputId })
       const onLineRepair = (repair: LineRepair) => (out.lines = repair)
-      const tailored = await assembleTailored(input, raw, { jobDescription: c.job.description, ask, onLineRepair, exactBulletCounts: true }, (removed) => (guarded = removed))
+      const tailored = await assembleTailored(input, raw, { jobDescription: c.job.description, jobTitle: c.job.title, ask, onLineRepair, exactBulletCounts: !c.mode, maxBullets: c.mode === 'trim' ? bulletBudget(input) : undefined }, (removed) => (guarded = removed))
       out.tailored = tailored
+      timed.tailor.push({ ms: Date.now() - started, output: outputTokens(outputId) })
       out.guardRemoved = guarded
       out.tailor = checkTailored(tailored, c, input)
       out.tailor.warnings.unshift(`atsScore: ${tailored.atsScore ?? 'n/a'} | gaps: ${(tailored.atsGaps ?? []).join('; ') || 'none'}`)
@@ -421,7 +581,6 @@ async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
         out.tailor.warnings.push(`connections: ${made.length}/${c.expectedLabels.length}${missed.length ? ` (missed: ${missed.join(', ')})` : ''}`)
       }
 
-      // 3. Judge field fit and quality.
       if (JUDGE) {
         const jraw = await call([{ role: 'user', content: buildResumeJudgePrompt(c, input, tailored) }], { model: JUDGE_MODEL, maxTokens: 4000, think: true, label: 'judge' })
         const j = parseJudgment(jraw)
@@ -451,13 +610,14 @@ type Averages = Record<string, Record<Dimension, number>>
 interface Baseline {
   scores: Averages
   connectionRate?: number
-  /** Letter judge score (1 to 5) per case. */
   letters?: Record<string, number>
+  headToHead?: Record<string, LetterSummary>
+  answers?: Record<string, number>
   model?: string
   judge?: string
+  timing?: Partial<Record<TimedSide, Timing>>
 }
 
-/** Share of expected category labels the tailor added, across every run that has any. */
 function connectionRate(runs: TailorRun[]): number | undefined {
   const made = runs.reduce((n, r) => n + (r.connections?.made.length ?? 0), 0)
   const total = runs.reduce((n, r) => n + (r.connections ? r.connections.made.length + r.connections.missed.length : 0), 0)
@@ -474,6 +634,23 @@ function judgeAverages(runs: TailorRun[]): Averages {
   return out
 }
 
+// List $ per million tokens, input then output (#304).
+const PRICES: Record<string, [number, number]> = {
+  'claude-sonnet-5-5': [2, 10],
+  'claude-haiku-4-5': [1, 5],
+  'claude-haiku-5-5': [0.1, 0.5],
+}
+
+function costCell(es: typeof usage.log, perTailor: number): string {
+  const unpriced = [...new Set(es.map((e) => e.model).filter((m) => !PRICES[m]))]
+  if (unpriced.length) return `unknown (${unpriced.join(', ')})`
+  const cost = es.reduce((n, e) => {
+    const [pin, pout] = PRICES[e.model]
+    return n + (e.input * pin + e.output * pout) / 1e6
+  }, 0)
+  return `$${(cost / perTailor).toFixed(4)}`
+}
+
 async function liveTailor(): Promise<TailorRun[]> {
   section(`Live tailoring (model: ${MODEL}, parse: ${USE_PARSE ? PARSE_MODEL : 'off'}${JUDGE ? `, judge: ${JUDGE_MODEL}` : ''})`)
   const jobs = cases.flatMap((c) => Array.from({ length: RUNS }, (_, run) => ({ c, run })))
@@ -488,21 +665,17 @@ async function liveTailor(): Promise<TailorRun[]> {
     if (r.tailored) reportLines.push('<details><summary>tailored resume JSON</summary>\n\n```json\n' + JSON.stringify(r.tailored, null, 2) + '\n```\n</details>\n')
   }
 
-  // Production cost per tailor, by step (list prices; claude -p adds ~230 input
-  // tokens of its own per call, so these read slightly high).
+  // claude -p adds ~230 input tokens per call, so these read slightly high (https://github.com/TheLinc/cover-me/commit/48b8913).
   const perTailor = runs.length
   const costRows = ['| Step | Calls | Avg input | Avg output | Cost per tailor |', '|---|---|---|---|---|']
   for (const step of ['parse', 'tailor', 'skill check', 'line check', 'line rewrite']) {
     const es = usage.log.filter((e) => e.label === step)
     if (!es.length) continue
-    const [pin, pout] = step === 'parse' ? [1, 5] : [3, 15]
-    const cost = es.reduce((n, e) => n + (e.input * pin + e.output * pout) / 1e6, 0) / perTailor
-    costRows.push(`| ${step} | ${es.length} | ${Math.round(mean(es.map((e) => e.input)))} | ${Math.round(mean(es.map((e) => e.output)))} | $${cost.toFixed(4)} |`)
+    costRows.push(`| ${step} | ${es.length} | ${Math.round(mean(es.map((e) => e.input)))} | ${Math.round(mean(es.map((e) => e.output)))} | ${costCell(es, perTailor)} |`)
   }
   reportLines.push('\n## Production cost per tailor\n', ...costRows, '')
   console.log('\n' + costRows.join('\n'))
 
-  // Industry summary table.
   const avgs = judgeAverages(runs)
   const table = ['| Industry | Case | Parse | Integrity | Faithful | Field fit | Relevance | Readability | ATS | Links |', '|---|---|---|---|---|---|---|---|---|---|']
   for (const c of cases) {
@@ -522,12 +695,7 @@ async function liveTailor(): Promise<TailorRun[]> {
   return runs
 }
 
-// ── Baseline ─────────────────────────────────────────────────────────────────
-// A real regression is a sustained drop, not one noisy score: the gate is an
-// average falling 0.5 or more. Scores from a different judge model aren't
-// comparable, so a judge mismatch fails loudly.
-
-function baselineStep(letterScores: Record<string, number>, runs: TailorRun[]) {
+function baselineStep(letterScores: Record<string, number>, runs: TailorRun[], answerScores: Record<string, number>, headToHead: Record<string, LetterSummary>) {
   const avgs = runs.length ? judgeAverages(runs) : {}
   const rate = runs.length ? connectionRate(runs) : undefined
   const name = BASELINE_FILE.split(/[\\/]/).pop()
@@ -546,8 +714,7 @@ function baselineStep(letterScores: Record<string, number>, runs: TailorRun[]) {
           if (drop >= 0.3) result.failures.push(`skill connections fell ${base.connectionRate} → ${rate}`)
           else if (drop >= 0.15) result.warnings.push(`skill connections dipped ${base.connectionRate} → ${rate}`)
         }
-        // One sample per case swings by a point between runs, so the gate is the
-        // average across cases per dimension; single-case drops are warnings.
+        // One case swings a point between runs, so the gate averages across cases (https://github.com/TheLinc/cover-me/commit/7e09bfc).
         const sharedIds = Object.keys(avgs).filter((id) => base.scores[id])
         for (const d of DIMENSIONS) {
           if (!sharedIds.length) break
@@ -558,15 +725,19 @@ function baselineStep(letterScores: Record<string, number>, runs: TailorRun[]) {
             if (base.scores[id][d] - avgs[id][d] >= 1) result.warnings.push(`${id}: ${d} fell ${base.scores[id][d]} → ${avgs[id][d]}`)
           }
         }
-        const shared = Object.keys(letterScores).filter((id) => base.letters?.[id] !== undefined)
-        if (shared.length) {
-          const was = mean(shared.map((id) => base.letters![id]))
-          const now = mean(shared.map((id) => letterScores[id]))
-          if (was - now >= 0.5) result.failures.push(`average letter score fell ${was.toFixed(2)} → ${now.toFixed(2)}`)
+        for (const [kind, now, was] of [['letter', letterScores, base.letters], ['answer', answerScores, base.answers]] as const) {
+          const shared = Object.keys(now).filter((id) => was?.[id] !== undefined)
+          if (!shared.length) continue
+          const before = mean(shared.map((id) => was![id]))
+          const after = mean(shared.map((id) => now[id]))
+          if (before - after >= 0.5) result.failures.push(`average ${kind} score fell ${before.toFixed(2)} → ${after.toFixed(2)}`)
           for (const id of shared) {
-            if (base.letters![id] - letterScores[id] >= 2) result.warnings.push(`${id}: letter score fell ${base.letters![id]} → ${letterScores[id]}`)
+            if (was![id] - now[id] >= 2) result.warnings.push(`${id}: ${kind} score fell ${was![id]} → ${now[id]}`)
           }
         }
+        const h2h = compareHeadToHead(base.headToHead ?? {}, headToHead)
+        result.failures.push(...h2h.failures)
+        result.warnings.push(...h2h.warnings)
       }
       record('judge scores and skill connections vs baseline', result)
     }
@@ -577,16 +748,60 @@ function baselineStep(letterScores: Record<string, number>, runs: TailorRun[]) {
       updated: new Date().toISOString(), model: MODEL, judge: JUDGE_MODEL, runs: RUNS,
       connectionRate: rate ?? existing.connectionRate,
       letters: { ...existing.letters, ...letterScores },
+      answers: { ...existing.answers, ...answerScores },
+      headToHead: { ...existing.headToHead, ...Object.fromEntries(Object.entries(headToHead).filter(([, s]) => s.manager !== undefined || s.applicant !== undefined)) },
       scores: { ...existing.scores, ...avgs },
+      timing: existing.timing,
     }, null, 2) + '\n')
     console.log(`\nBaseline updated: ${BASELINE_FILE}`)
   }
 }
 
-// ── Skill-claim checker accuracy ─────────────────────────────────────────────
-// The production pair check decides which added skill labels survive. Run it
-// over hand-labeled pairs, in batches of 5 like production calls.
+type TimedSide = 'letters' | 'tailor'
+interface Timing { p50Seconds: number; p90Seconds: number; p50Output: number; samples: number }
+const timed: Record<TimedSide, Array<{ ms: number; output: number }>> = { letters: [], tailor: [] }
+const outputTokens = (outputId: string) => usage.log.filter((e) => e.outputId === outputId).reduce((n, e) => n + e.output, 0)
+const quantile = (xs: number[], q: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(q * xs.length))]
 
+// A slow letter step went unnoticed until someone used the product (#519). Time follows
+// output tokens, the steadier signal; seconds also carry claude -p start-up and plan load.
+const TIMING_LIMITS = { output: { warn: 1.15, fail: 1.3 }, seconds: { warn: 1.25, fail: 1.5 } }
+
+function timingStep() {
+  const now: Partial<Record<TimedSide, Timing>> = {}
+  for (const side of ['letters', 'tailor'] as const) {
+    const xs = timed[side]
+    if (!xs.length) continue
+    const secs = xs.map((x) => x.ms / 1000)
+    now[side] = { p50Seconds: +quantile(secs, 0.5).toFixed(1), p90Seconds: +quantile(secs, 0.9).toFixed(1), p50Output: quantile(xs.map((x) => x.output), 0.5), samples: xs.length }
+  }
+  if (!Object.keys(now).length) return
+  const base: Baseline | undefined = existsSync(BASELINE_FILE) ? JSON.parse(readFileSync(BASELINE_FILE, 'utf8')) : undefined
+  const rows = ['| Output | Samples | Median wait | 90th percentile | Median output tokens | Baseline wait / tokens |', '|---|---|---|---|---|---|']
+  const result: CheckResult = { failures: [], warnings: [] }
+  for (const [side, t] of Object.entries(now) as Array<[TimedSide, Timing]>) {
+    const was = base?.timing?.[side]
+    rows.push(`| ${side} | ${t.samples} | ${t.p50Seconds} s | ${t.p90Seconds} s | ${t.p50Output} | ${was ? `${was.p50Seconds} s / ${was.p50Output}` : '-'} |`)
+    if (!was || t.samples < 5) continue
+    for (const [what, a, b] of [['output', t.p50Output, was.p50Output], ['seconds', t.p50Seconds, was.p50Seconds]] as const) {
+      const ratio = a / b
+      const line = `${side}: median ${what === 'output' ? 'output tokens' : 'wait in seconds'} ${b} → ${a} (${Math.round((ratio - 1) * 100)}% more)`
+      if (ratio >= TIMING_LIMITS[what].fail) result.failures.push(line)
+      else if (ratio >= TIMING_LIMITS[what].warn) result.warnings.push(line)
+    }
+  }
+  const legend = 'A letter is its write, check and fix calls end to end; a tailored resume is its tailor call and the checks after it (production parses once at upload, so the parse is left out).'
+  reportLines.splice(4, 0, '## Generation time', '', legend, '', ...rows, '')
+  console.log('\n' + rows.join('\n'))
+  if (flag('baseline') && base) record('generation time vs baseline', result)
+  if (flag('update-baseline') || flag('update-timing')) {
+    const existing: Baseline = base ?? { scores: {} }
+    writeFileSync(BASELINE_FILE, JSON.stringify({ ...existing, timing: { ...existing.timing, ...now } }, null, 2) + '\n')
+    console.log(`\nGeneration times saved to ${BASELINE_FILE}`)
+  }
+}
+
+// Batches of 5, as production sends them (https://github.com/TheLinc/cover-me/commit/0e9a09c).
 async function claimChecker(): Promise<{ correct: number; total: number }> {
   section(`Skill-claim checker (model: ${MODEL})`)
   const batches: number[][] = []
@@ -608,56 +823,24 @@ async function claimChecker(): Promise<{ correct: number; total: number }> {
   return { correct, total: CLAIM_PAIRS.length }
 }
 
-// The production line check decides which rewritten bullets get rewritten
-// again. Run it over hand-labeled roles, one role per call.
 async function lineChecker(): Promise<{ correct: number; total: number }> {
   section(`Line checker (model: ${MODEL})`)
-  let correct = 0
-  let total = 0
-  const result: CheckResult = { failures: [], warnings: [] }
-  const missed: string[] = []
-  const wrong: string[] = []
-  await pool(LINE_ROLES, CONCURRENCY, async (r) => {
-    const original = { experience: [{ title: r.title, company: r.company, bullets: r.original }] }
-    const tailored = { summary: '', experience: [{ title: r.title, company: r.company, bullets: r.rewritten }] }
-    const flags = parseLineFlags(await call([{ role: 'user', content: buildLineCheckPrompt(original, tailored) }], { model: MODEL, maxTokens: 2000 }))
-    if (!flags) {
-      result.failures.push(`${r.id}: check reply could not be read`)
-      return
-    }
-    for (const k of r.flag) {
-      total++
-      if (flags.has(`e0b${k}`)) correct++
-      else missed.push(`${r.id}: "${r.rewritten[k]}"`)
-    }
-    for (const k of r.ok) {
-      total++
-      if (!flags.has(`e0b${k}`)) correct++
-      else wrong.push(`${r.id}: "${r.rewritten[k]}" (${flags.get(`e0b${k}`)})`)
-    }
-  })
-  if (missed.length) result.warnings.push(`inflation missed: ${missed.join(' | ')}`)
-  if (wrong.length) result.warnings.push(`faithful lines flagged: ${wrong.join(' | ')}`)
-  if (total && correct / total < LINE_CHECK_MIN) result.failures.push(`line check accuracy ${correct}/${total} is below ${LINE_CHECK_MIN * 100}%`)
+  const { correct, total, result } = await checkLines((prompt) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 2000 }), CONCURRENCY)
   record(`line checker: ${correct}/${total} correct`, result)
   return { correct, total }
 }
 
-// ── Main ─────────────────────────────────────────────────────────────────────
-
 async function main() {
   staticChecks()
 
-  let letters: Awaited<ReturnType<typeof liveLetters>> = []
+  let letters: Awaited<ReturnType<typeof liveLetters>> = { summaries: {}, letters: [] }
   let tailorRuns: TailorRun[] = []
+  let answers: Awaited<ReturnType<typeof liveAnswers>> = []
   if (LIVE) {
-    if (VIA === 'api' && !process.env.ANTHROPIC_API_KEY) {
-      console.error('\n--via api requires ANTHROPIC_API_KEY. Use --via claude to run on your Claude plan.')
-      process.exit(1)
-    }
-    console.log(`\nBackend: ${VIA}${VIA === 'claude' ? ` — ${claudeIsolation()}` : ''}`)
-    reportLines.push(`Backend: ${VIA}${VIA === 'claude' ? ` — ${claudeIsolation()}` : ''}`, '')
+    console.log(`\nBackend: claude -p — ${claudeIsolation()}`)
+    reportLines.push(`Backend: claude -p — ${claudeIsolation()}`, '')
     if (RUN_LETTERS) letters = await liveLetters()
+    if (RUN_ANSWERS) answers = await liveAnswers()
     if (RUN_TAILOR) {
       const checker = await claimChecker()
       const lines = await lineChecker()
@@ -665,18 +848,18 @@ async function main() {
       tailorRuns = await liveTailor()
     }
     if (JUDGE) {
-      // Mean judge score per case across runs.
-      const scored = letters.filter((l) => l.judgeScore !== undefined)
-      const letterScores = Object.fromEntries([...new Set(scored.map((l) => l.id))].map((id) => [
-        id, mean(scored.filter((l) => l.id === id).map((l) => l.judgeScore as number)),
+      const letterScores = Object.fromEntries(Object.entries(letters.summaries).flatMap(([id, s]) => (s.aiScore === undefined ? [] : [[id, s.aiScore]])))
+      const answerScores = Object.fromEntries([...new Set(answers.filter((a) => a.judgeScore !== undefined).map((a) => a.id))].map((id) => [
+        id, mean(answers.filter((a) => a.id === id && a.judgeScore !== undefined).map((a) => a.judgeScore as number)),
       ]))
-      baselineStep(letterScores, tailorRuns)
+      baselineStep(letterScores, tailorRuns, answerScores, letters.summaries)
     }
-    const costLine = `Model calls: ${usage.calls} | tokens in/out: ${usage.inputTokens}/${usage.outputTokens} | API-equivalent cost: $${usage.costUsd.toFixed(2)}${VIA === 'claude' ? ' (billed to your Claude plan, not API credits)' : ''}`
+    timingStep()
+    const costLine = `Model calls: ${usage.calls} | tokens in/out: ${usage.inputTokens}/${usage.outputTokens} | API-equivalent cost: $${usage.costUsd.toFixed(2)} (billed to your Claude plan, not API credits)`
     console.log(`\n${costLine}`)
     reportLines.splice(3, 0, costLine, '')
   } else {
-    console.log('\n(static checks only — add --live to generate and evaluate real outputs; runs on your Claude plan via `claude -p`; add --quick for the 11-case PR set)')
+    console.log('\n(static checks only — add --live to generate and evaluate real outputs; runs on your Claude plan via `claude -p`; add --quick for the ' + QUICK_CASES.length + '-case PR set)')
   }
 
   const reportsDir = join(HERE, 'reports')
@@ -685,10 +868,10 @@ async function main() {
   writeFileSync(file, reportLines.join('\n'), 'utf8')
   if (LIVE) {
     const resultsFile = join(reportsDir, `results-${stamp}.json`)
-    writeFileSync(resultsFile, JSON.stringify({ model: MODEL, parseModel: PARSE_MODEL, judgeModel: JUDGE_MODEL, via: VIA, runs: RUNS, letters, tailor: tailorRuns }, null, 2))
+    writeFileSync(resultsFile, JSON.stringify({ model: MODEL, parseModel: PARSE_MODEL, judgeModel: JUDGE_MODEL, runs: RUNS, letters: letters.letters, letterSummaries: letters.summaries, answers, tailor: tailorRuns }, null, 2))
     console.log(`Outputs written to ${resultsFile}`)
   }
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, reportLines.slice(0, 60).join('\n') + '\n')
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, reportLines.slice(0, 150).join('\n') + '\n')
   console.log(`Report written to ${file}`)
   if (planLimitHit()) {
     console.error(`RESULT: INCOMPLETE. The Claude plan limit was hit (${planLimitHit()}); outputs after that point are failures, not scores. Re-run after the reset.`)

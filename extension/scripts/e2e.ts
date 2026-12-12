@@ -1,0 +1,118 @@
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { chromium, type Page } from 'playwright'
+import type { TailoredResume } from '../src/lib/pdf/types'
+import type { AuthSession, ScrapeResponse, TailoredHistoryEntry } from '../src/types'
+
+// Clicking the toolbar icon grants activeTab on the job's site, and Playwright
+// can't click it, so `hosts` loads a copy of the build with those sites added (#192).
+export async function launchExtension(opts: { dist?: string; headless?: boolean; videoDir?: string; hosts?: string[] } = {}) {
+  let dist = resolve(opts.dist ?? 'dist')
+  const profile = mkdtempSync(join(tmpdir(), 'cover-me-e2e-'))
+  if (opts.hosts) {
+    const copy = join(profile, 'extension')
+    cpSync(dist, copy, { recursive: true })
+    const manifest = JSON.parse(readFileSync(join(copy, 'manifest.json'), 'utf8'))
+    manifest.host_permissions.push(...opts.hosts)
+    writeFileSync(join(copy, 'manifest.json'), JSON.stringify(manifest))
+    dist = copy
+  }
+  const ctx = await chromium.launchPersistentContext(profile, {
+    channel: 'chromium',
+    headless: opts.headless ?? false,
+    viewport: { width: 420, height: 640 },
+    ...(opts.videoDir ? { recordVideo: { dir: opts.videoDir, size: { width: 1280, height: 800 } } } : {}),
+    args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
+  })
+  const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent('serviceworker')
+  return { ctx, profile, popupUrl: `chrome-extension://${new URL(sw.url()).host}/src/popup/index.html` }
+}
+
+// The key format must match getMasterKey and decryptApiKey in lib/crypto.ts (#286).
+export async function seedOwnKey(popup: Page, opts: { provider: 'claude' | 'openai'; apiKey: string; resumeText: string }) {
+  await popup.evaluate(async ({ provider, apiKey, resumeText }) => {
+    const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'])
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(apiKey)))
+    const raw = new Uint8Array(await crypto.subtle.exportKey('raw', key))
+    await chrome.storage.local.set({
+      encKey: btoa(String.fromCharCode(...raw)),
+      settings: { provider, apiKey: btoa(String.fromCharCode(...iv, ...sealed)), mode: 'byok' },
+      resume: { text: resumeText, filename: 'resume.pdf', updatedAt: new Date().toISOString() },
+    })
+  }, opts)
+  await popup.reload()
+}
+
+// Signs the popup in to Hosted mode with a session from the local stack's
+// /auth/v1/token, so no sign-in form is driven (#195).
+export async function seedHostedSession(popup: Page, session: AuthSession, resumeText: string) {
+  await popup.evaluate(async ({ session, resumeText }) => {
+    await chrome.storage.local.set({
+      session,
+      pageReadAgreed: true,
+      resume: { text: resumeText, filename: 'resume.pdf', updatedAt: new Date().toISOString() },
+    })
+  }, { session, resumeText })
+  await popup.reload()
+}
+
+// The Generate page restores a failed read only on the active tab it happened
+// on, so this pins it to the popup's own tab, in front of the welcome tab
+// install opens (#130, #195).
+export async function showUnreadSite(popup: Page, host: string) {
+  await popup.evaluate(async (host) => {
+    const tab = (await chrome.tabs.getCurrent())!
+    await chrome.tabs.update(tab.id!, { active: true })
+    await chrome.storage.local.set({
+      generatePage: { state: 'idle', inputMode: 'auto', scrapeFailure: { reason: 'unsupported', host, flow: 'letter', tabId: tab.id, tabUrl: tab.url } },
+    })
+  }, host)
+  await popup.reload()
+}
+
+// The worker reads the active tab of the focused window, so the job's tab
+// moves to its own focused window first, as clicking the toolbar icon would.
+// Matching a tab by URL needs host permission for its site (#365).
+export async function readTab(popup: Page, job: Page, opts: { pageReadAgreed: boolean }): Promise<ScrapeResponse> {
+  return popup.evaluate(async ({ jobUrl, agreed }) => {
+    const [tab] = await chrome.tabs.query({ url: jobUrl.split('#')[0] + '*' })
+    if (!tab) throw new Error(`No tab matches ${jobUrl}: add its site to the build's host_permissions`)
+    await chrome.windows.create({ tabId: tab.id, focused: true })
+    await chrome.storage.local.set({ pageReadAgreed: agreed })
+    return chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })
+  }, { jobUrl: job.url(), agreed: opts.pageReadAgreed })
+}
+
+export async function generateFromPastedJob(popup: Page, job: { title: string; company: string; description: string }) {
+  await popup.getByRole('button', { name: /^(Wrong job\? Paste it|Paste a job description instead)$/ }).click()
+  await popup.getByPlaceholder('e.g. Senior Software Engineer').fill(job.title)
+  await popup.getByPlaceholder('e.g. Acme Corp (optional)').fill(job.company)
+  await popup.getByPlaceholder('Paste the full job description here…').fill(job.description)
+  await popup.getByRole('button', { name: 'Generate Cover Letter' }).click()
+}
+
+export async function openEditor(page: Page, popupUrl: string, entry: TailoredHistoryEntry) {
+  await page.goto(popupUrl)
+  await page.evaluate((e) => chrome.storage.local.set({ tailoredHistory: [e] }), entry)
+  await page.goto(popupUrl.replace('popup/index.html', `editor/index.html?id=${encodeURIComponent(entry.id)}`))
+}
+
+export async function showTailoredResult(popup: Page, tailoredResume: TailoredResume, opts: { firstView?: boolean } = {}) {
+  await popup.evaluate(async ({ tailoredResume, firstView }) => {
+    await chrome.storage.local.set({
+      activePage: 'generate',
+      ringFilledFor: firstView ? 'an-older-result' : 'e2e-result',
+      generatePage: {
+        tailorState: 'done',
+        tailoredResume,
+        tailoredJob: { title: 'Office Manager', company: 'Acme', description: 'Runs the office.', url: 'https://example.com/job' },
+        tailoredEntryId: 'e2e-result',
+        activeResultTab: 'resume',
+      },
+    })
+  }, { tailoredResume, firstView: !!opts.firstView })
+  await popup.reload()
+  await popup.locator('.ats-result').waitFor()
+}

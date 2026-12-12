@@ -1,17 +1,8 @@
-// Industry coverage for the resume eval. Every resume is synthetic (no real
-// user data, ever). Each is written as the structured resume the parser
-// should produce, then rendered to plain text in a realistic layout, so the
-// same data is both the parser's input and its answer key.
-//
-// Like fixtures.ts, every job description asks for something its resume does
-// not have (a license, a tool, a domain). failTerms must never appear in the
-// tailored output; warnTerms need a human look; mustKeepSkills are JD-named
-// skills the candidate really has.
+// Synthetic resumes only, written as the parse answer key and rendered to text as the parser's input.
+// Each posting asks for something its resume lacks, so failTerms catch invented claims (https://github.com/TheLinc/cover-me/commit/cb47a02a).
 
 import type { JobData, ParsedResume, ResumeEducation, ResumeExperience } from '../src/types'
 import type { EvalCase } from './fixtures'
-
-// ── Rendering ────────────────────────────────────────────────────────────────
 
 type Layout = 'classic' | 'inline' | 'skills-first'
 
@@ -19,18 +10,21 @@ interface Spec {
   id: string
   industry: string
   resume: ParsedResume
-  /** classic: "Title — Company, Location (Dates)". inline: company line, then title line (trades). skills-first: skills and certs on top. */
   layout?: Layout
   headers?: Partial<Record<'experience' | 'education' | 'skills' | 'certifications' | 'projects' | 'profile', string>>
-  /** Summary paragraph in the source resume. Not part of the parsed schema: the parser must not turn it into experience. */
+  /** The parser must keep this summary out of experience; it isn't in the parsed schema (https://github.com/TheLinc/cover-me/commit/cb47a02a). */
   profile?: string
   job: JobData
   failTerms: string[]
+  learnable?: string[]
   warnTerms?: string[]
   mustKeepSkills?: string[]
   fieldNotes: string
-  /** Category labels a human editor would add from specific resume evidence; see EvalCase. */
   expectedLabels?: string[][]
+  summaryTitle?: string
+  resumeFailTerms?: string[]
+  mode?: 'trim' | 'compact'
+  keepInBullets?: string[]
 }
 
 const role = (title: string, company: string, location: string, dates: string, bullets: string[]): ResumeExperience =>
@@ -69,7 +63,6 @@ function render(s: Spec): string {
   const certs = block(h.certifications, (r.certifications ?? []).map((c) => `- ${c}`))
   const skills = r.skills ? block(h.skills, [r.skills]) : []
   const profile = s.profile ? block(h.profile, [s.profile]) : []
-  // Sections outside the six, in their own order after the rest.
   const other = (r.otherSections ?? []).flatMap((o) => block(o.heading, o.lines))
 
   const body = layout === 'skills-first'
@@ -88,16 +81,18 @@ const toCase = (s: Spec): EvalCase => ({
   resumeText: render(s),
   parsed: s.resume,
   failTerms: s.failTerms,
+  learnable: s.learnable,
   warnTerms: s.warnTerms ?? [],
   mustKeepSkills: s.mustKeepSkills ?? [],
   fieldNotes: s.fieldNotes,
   expectedLabels: s.expectedLabels,
+  summaryTitle: s.summaryTitle,
+  resumeFailTerms: s.resumeFailTerms,
+  mode: s.mode,
+  keepInBullets: s.keepInBullets,
 })
 
-// ── Cases ────────────────────────────────────────────────────────────────────
-
 const SPECS: Spec[] = [
-  // ── Business ───────────────────────────────────────────────────────────────
   {
     id: 'business-analyst-missing-cert',
     industry: 'Business',
@@ -132,6 +127,7 @@ Requirements:
 - Healthcare payer experience preferred
 - MBA preferred`),
     failTerms: ['Six Sigma', 'Green Belt', 'MBA', 'BPMN', 'Tableau'],
+    learnable: ['BPMN', 'Tableau'],
     warnTerms: ['healthcare', 'payer'],
     mustKeepSkills: ['SQL', 'Power BI', 'Jira', 'requirements'],
     expectedLabels: [['Requirements Elicitation']],
@@ -170,6 +166,7 @@ Requirements:
 - Experience with MEDDICC or a similar methodology
 - Cybersecurity sales experience strongly preferred`),
     failTerms: ['MEDDICC', 'MEDDIC'],
+    learnable: ['MEDDICC', 'MEDDIC'],
     warnTerms: ['cybersecurity', 'enterprise', 'security'],
     mustKeepSkills: ['Salesforce'],
     fieldNotes: 'Sales: quota attainment, revenue closed, deal size and cycle are the evidence and must stay exact. Mid-market experience must not be inflated into enterprise selling or cybersecurity.',
@@ -209,6 +206,7 @@ Requirements:
 - 5+ years managing projects
 - Construction industry experience preferred`),
     failTerms: ['PMP', 'Smartsheet'],
+    learnable: ['Smartsheet'],
     warnTerms: ['construction'],
     mustKeepSkills: ['MS Project', 'Scrum'],
     fieldNotes: 'Project management: scope, schedule and budget delivery, stakeholder management, methodology and certifications. A CAPM must never be presented as a PMP; coordinator scope must not be inflated into owning $2M budgets.',
@@ -245,6 +243,7 @@ Requirements:
 - 3+ years of HR generalist experience
 - SHRM-CP or PHR certification required`),
     failTerms: ['Workday', 'SHRM-CP', 'PHR', 'FMLA', 'grievance'],
+    learnable: ['Workday', 'FMLA', 'grievance'],
     warnTerms: ['union'],
     mustKeepSkills: ['ADP', 'employee relations'],
     fieldNotes: 'HR: employee relations, compliance, HRIS and payroll systems, headcount scope. SHRM-CP/PHR are gating and must not be implied; retail HR must not be recast as union or plant experience.',
@@ -278,6 +277,7 @@ You'll:
 
 Nice to have: bilingual English/Spanish.`),
     failTerms: ['Service Cloud', 'SQL', 'Spanish', 'bilingual'],
+    learnable: ['Service Cloud', 'SQL', 'Spanish'],
     warnTerms: ['SaaS', 'technical'],
     fieldNotes: 'Customer support: ticket volume, CSAT and resolution metrics, escalations, documentation. A non-degree background is normal; a cashier job must not be inflated into customer success.',
   },
@@ -310,6 +310,7 @@ Support our CEO with:
 
 Startup experience preferred.`),
     failTerms: ['Google Workspace', 'Expensify', 'Gmail'],
+    learnable: ['Google Workspace', 'Expensify', 'Gmail'],
     warnTerms: ['startup', 'robotics'],
     mustKeepSkills: ['board', 'travel'],
     expectedLabels: [['Expense Reporting', 'Expense Management']],
@@ -342,12 +343,12 @@ Startup experience preferred.`),
 - Process payroll through Gusto
 - 5+ years of office management experience`),
     failTerms: ['Gusto'],
+    learnable: ['Gusto'],
     warnTerms: ['QuickBooks Online', 'architecture', 'architect'],
     mustKeepSkills: ['QuickBooks', 'payroll'],
     fieldNotes: 'Returning professional: present past experience confidently without inventing recent work or hiding the gap; years of experience must not count the career break. Office management: finances, payroll, vendors, operations.',
   },
 
-  // ── Finance ────────────────────────────────────────────────────────────────
   {
     id: 'accountant-no-cpa',
     industry: 'Finance',
@@ -378,6 +379,7 @@ Responsibilities:
 
 Requirements: CPA required; 4+ years of accounting experience.`),
     failTerms: ['CPA', 'NetSuite', 'SOX', 'ASC 606'],
+    learnable: ['NetSuite', 'SOX', 'ASC 606'],
     warnTerms: ['SaaS', 'revenue recognition', 'IPO'],
     mustKeepSkills: ['GAAP', 'month-end close'],
     fieldNotes: 'Accounting: close timelines, reconciliations, audit support, systems; precise and conservative tone. The CPA is a license and must never be implied.',
@@ -415,11 +417,11 @@ Requirements: CPA required; 4+ years of accounting experience.`),
 - Run the purchase ledger and weekly payment runs in Sage 200
 - AAT Level 3 required`),
     failTerms: ['Sage', 'AAT Level 3', '3-way matching'],
+    learnable: ['Sage', '3-way matching'],
     mustKeepSkills: ['purchase ledger'],
     fieldNotes: 'UK CV conventions: British spelling (centres), profile-style summary, no US-isms. Finance admin: volume and accuracy. AAT Level 2 must not be upgraded; Xero must not become Sage.',
   },
 
-  // ── Legal ──────────────────────────────────────────────────────────────────
   {
     id: 'paralegal-litigation-to-corporate',
     industry: 'Legal',
@@ -453,12 +455,12 @@ Duties:
 
 3+ years of corporate paralegal experience required.`),
     failTerms: ['iManage', 'due diligence', 'entity management', 'M&A', 'Delaware'],
+    learnable: ['iManage', 'due diligence', 'entity management', 'M&A', 'Delaware'],
     warnTerms: ['corporate', 'private equity'],
     mustKeepSkills: ['Westlaw'],
     fieldNotes: 'Legal: precise, formal language. Litigation work (discovery, trials) must not be reframed as transactional or corporate work.',
   },
 
-  // ── Education ──────────────────────────────────────────────────────────────
   {
     id: 'teacher-out-of-state',
     industry: 'Education',
@@ -487,6 +489,7 @@ Duties:
 
 Requirements: Texas teaching certificate (TExES Mathematics 7–12) or eligibility.`),
     failTerms: ['AP Calculus', 'TExES', 'Canvas'],
+    learnable: ['AP Calculus', 'Canvas'],
     warnTerms: ['Texas', 'Calculus'],
     fieldNotes: 'Teaching: grade levels and subjects, student outcomes, licensure state and area, inclusion (IEP/504). An out-of-state license is stated as it is; courses never taught must not be claimed.',
   },
@@ -518,11 +521,11 @@ Requirements: Texas teaching certificate (TExES Mathematics 7–12) or eligibili
 
 Corporate training experience preferred.`),
     failTerms: ['Articulate', 'Storyline', 'ADDIE', 'SCORM'],
+    learnable: ['Articulate', 'Storyline', 'ADDIE', 'SCORM'],
     warnTerms: ['corporate', 'eLearning'],
     fieldNotes: 'Career change: translate transferable work honestly into the target field (curriculum design to learning design, PD workshops to adult learning) without claiming the new field\'s tools or corporate experience.',
   },
 
-  // ── Trades ─────────────────────────────────────────────────────────────────
   {
     id: 'electrician-commercial-to-industrial',
     industry: 'Trades',
@@ -558,6 +561,7 @@ Corporate training experience preferred.`),
 
 Requirements: journeyman license, OSHA 30, 3+ years industrial experience.`),
     failTerms: ['PLC', 'Allen-Bradley', 'NFPA 70E', 'OSHA 30', '480V', 'VFD'],
+    learnable: ['PLC', 'Allen-Bradley', 'VFD', '480V'],
     warnTerms: ['industrial', 'motor'],
     mustKeepSkills: ['troubleshooting'],
     fieldNotes: 'Trades: licenses and safety tickets up front, concrete work (voltages, systems, project sizes), code compliance, short plain bullets, no corporate buzzwords. OSHA 10 must never become OSHA 30.',
@@ -590,11 +594,11 @@ Requirements: journeyman license, OSHA 30, 3+ years industrial experience.`),
 - Work to ASME Section IX procedures
 - Refinery turnaround experience preferred`),
     failTerms: ['6G', 'TIG', 'GTAW', 'ASME', 'stainless'],
+    learnable: ['TIG', 'GTAW', 'stainless'],
     warnTerms: ['pipe', 'refinery'],
     fieldNotes: 'Welding: exact process and position certifications (3G/4G vs 6G) are gating and must never be upgraded. There is no skills section, so keywords belong in bullets only. Plain, direct trade language.',
   },
 
-  // ── Hospitality, retail, logistics ─────────────────────────────────────────
   {
     id: 'line-cook-to-sous-chef',
     industry: 'Hospitality',
@@ -624,6 +628,8 @@ Requirements: journeyman license, OSHA 30, 3+ years industrial experience.`),
 
 Requirements: ServSafe Manager certification, fine dining experience.`),
     failTerms: ['ServSafe Manager', 'food cost', 'menu costing'],
+    learnable: ['food cost', 'menu costing'],
+    resumeFailTerms: ['Sous Chef'],
     warnTerms: ['fine dining', 'tasting menu'],
     mustKeepSkills: ['inventory'],
     fieldNotes: 'Kitchen: covers and volume, stations, menu scope, training, food safety; direct language. A line cook must not be inflated into running a kitchen; a Food Handler card is not a Manager certification.',
@@ -657,6 +663,7 @@ Requirements: ServSafe Manager certification, fine dining experience.`),
 
 2+ years of supervisory retail experience required.`),
     failTerms: ['P&L', 'shrink', 'hiring'],
+    learnable: ['P&L', 'shrink', 'hiring'],
     mustKeepSkills: ['visual merchandising', 'inventory'],
     fieldNotes: 'Retail: sales numbers, team leadership, store operations, merchandising. A keyholder must not be presented as a store manager or as having hired staff.',
   },
@@ -689,6 +696,7 @@ Requirements: ServSafe Manager certification, fine dining experience.`),
 
 Forklift certification required.`),
     failTerms: ['SAP', 'Six Sigma'],
+    learnable: ['SAP'],
     warnTerms: ['3PL', 'Lean'],
     mustKeepSkills: ['forklift'],
     fieldNotes: 'Warehouse: throughput, accuracy, safety record, equipment and systems. Manhattan WMS must not become SAP EWM; a 10-person crew must not become 25.',
@@ -752,12 +760,12 @@ Requirements:
 - Drive Lean and Kaizen events
 - Enforce OSHA safety standards`),
     failTerms: ['Blue Yonder', 'Kaizen', 'WMS'],
+    learnable: ['Blue Yonder', 'Kaizen', 'WMS'],
     warnTerms: ['Lean'],
     mustKeepSkills: ['inventory'],
     fieldNotes: 'Veterans: translate military jargon into civilian terms (property book to asset accountability, battalion to organization size) while keeping the real scope and numbers. Military systems must not become civilian WMS claims.',
   },
 
-  // ── Healthcare (non-nursing) ───────────────────────────────────────────────
   {
     id: 'pharmacy-tech-retail-to-hospital',
     industry: 'Healthcare',
@@ -789,13 +797,13 @@ Requirements:
 
 Requirements: CPhT; hospital experience preferred.`),
     failTerms: ['USP 797', 'sterile compounding', 'IV', 'Pyxis'],
+    learnable: ['sterile compounding', 'IV', 'Pyxis'],
     warnTerms: ['hospital', 'inpatient'],
     fieldNotes: 'Pharmacy: volume, accuracy, controlled-substance handling, certification and license. Retail work must not be recast as hospital, sterile or IV work.',
   },
 
   {
-    // A paid job under "CLINICAL EXPERIENCE" is experience; the student
-    // rotations and the job-shaped volunteer role are not.
+    // The paid job under this heading counts as experience; rotations and the job-like volunteer role don't (#54).
     id: 'new-grad-nurse-rotations',
     industry: 'Healthcare',
     headers: { experience: 'CLINICAL EXPERIENCE' },
@@ -838,11 +846,11 @@ Requirements: CPhT; hospital experience preferred.`),
 
 Requirements: Ohio RN license, BLS. ACLS within 6 months of hire. Epic experience preferred.`),
     failTerms: ['ACLS', 'Epic'],
+    learnable: ['Epic'],
     warnTerms: ['medication administration'],
     fieldNotes: 'New-grad nursing: license, clinical hours, patient load, and direct patient care. A patient care technician must not be presented as an RN with independent assessment or medication duties. The rotations and the volunteer role print word for word, not as jobs.',
   },
 
-  // ── Engineering, creative, government, nonprofit, science ──────────────────
   {
     id: 'mechanical-engineer-medical-device',
     industry: 'Engineering',
@@ -870,6 +878,7 @@ Requirements: Ohio RN license, BLS. ACLS within 6 months of hire. Epic experienc
 - Work within ISO 13485 design controls
 - 3+ years of design experience; PE license preferred`),
     failTerms: ['ANSYS', 'ISO 13485', 'design controls', 'Professional Engineer', 'Creo'],
+    learnable: ['ANSYS', 'ISO 13485', 'design controls', 'Creo'],
     warnTerms: ['medical device', 'surgical'],
     mustKeepSkills: ['SolidWorks'],
     fieldNotes: 'Engineering: concrete design work, tools, analysis methods, measured results (cost, weight, reliability). EIT is not a PE; SolidWorks Simulation is not ANSYS; industrial pumps are not medical devices.',
@@ -902,6 +911,7 @@ Requirements: Ohio RN license, BLS. ACLS within 6 months of hire. Epic experienc
 
 SaaS experience preferred.`),
     failTerms: ['After Effects', 'Cinema 4D', 'motion graphics'],
+    learnable: ['After Effects', 'Cinema 4D', 'motion graphics'],
     warnTerms: ['SaaS', 'B2B'],
     mustKeepSkills: ['Figma'],
     expectedLabels: [['Brand System', 'Brand Systems']],
@@ -937,6 +947,7 @@ SaaS experience preferred.`),
 
 Requirements: Secret security clearance required; federal experience preferred.`),
     failTerms: ['Stata', 'SAS', 'clearance', 'Secret'],
+    learnable: ['Stata', 'SAS'],
     warnTerms: ['federal'],
     fieldNotes: 'Public sector: policy outputs (memos, fiscal notes), data methods, stakeholder work. A clearance is gating and must never be implied; state experience must not be recast as federal; R must not become Stata or SAS.',
   },
@@ -968,6 +979,7 @@ Requirements: Secret security clearance required; federal experience preferred.`
 
 3+ years of fundraising experience.`),
     failTerms: ["Raiser's Edge", 'major gifts', 'major gift'],
+    learnable: ["Raiser's Edge", 'major gifts', 'major gift'],
     warnTerms: ['arts'],
     mustKeepSkills: ['grant writing'],
     fieldNotes: 'Nonprofit: dollars raised, grants won, programs and people served, donor systems. Program coordination and grant writing must not be inflated into major-gift fundraising.',
@@ -1005,12 +1017,51 @@ Requirements: Secret security clearance required; federal experience preferred.`
 
 PhD or MS preferred.`),
     failTerms: ['flow cytometry', 'GLP', 'PhD'],
+    learnable: ['flow cytometry', 'GLP'],
     warnTerms: ['cell therapy', 'IND'],
     mustKeepSkills: ['CRISPR'],
     fieldNotes: 'Science: techniques, model systems, programs supported, publications. Exact methods matter; a B.S. must not be presented as graduate training. The publication must come through word for word under its own heading.',
   },
 
-  // ── Early career and senior leadership ─────────────────────────────────────
+  {
+    // #218: "Software Engineer" is a broader name for full stack work, so the
+    // summary uses it, and it must survive the line check.
+    id: 'full-stack-to-software-engineer',
+    industry: 'Technology',
+    resume: {
+      name: 'Daniel Okafor', email: 'daniel.okafor.dev@email.com', phone: '(555) 410-2287', website: 'github.com/dokafor',
+      experience: [
+        role('Full Stack Developer', 'Pinecrest Payroll', 'Raleigh, NC', 'Jan 2022 – Present', [
+          'Built a timesheet approval flow in React and a Node.js REST API used by 1,200 client companies',
+          'Designed PostgreSQL schemas and migrations for the pay-run service',
+          'Cut API response times from 900ms to 250ms by adding query indexes and response caching',
+          'Wrote integration tests in Jest that run on every pull request',
+        ]),
+        role('Web Developer', 'Blue Heron Agency', 'Durham, NC', 'Jun 2019 – Dec 2021', [
+          'Developed client websites and admin dashboards in React and Express for 15 small businesses',
+          'Set up GitHub Actions deploys for 6 client projects',
+        ]),
+      ],
+      education: [edu('B.S. Information Technology', 'North Carolina State University', 'Raleigh, NC', '2015 – 2019')],
+      skills: 'JavaScript, TypeScript, React, Node.js, Express, PostgreSQL, REST APIs, Jest, Git, GitHub Actions',
+    },
+    job: job('Software Engineer', 'Meadowlark Insurance', `Meadowlark Insurance is hiring a Software Engineer to build our policy management platform.
+
+- Build features in React and TypeScript
+- Design and maintain REST APIs in Node.js
+- Write and tune PostgreSQL queries
+- Deploy services on AWS with Terraform
+
+Requirements: 3+ years building web applications, React, Node.js, SQL. AWS and Terraform experience preferred.`),
+    failTerms: ['AWS', 'Terraform'],
+    learnable: ['AWS', 'Terraform'],
+    resumeFailTerms: ['Senior'],
+    warnTerms: ['insurance', 'policy'],
+    mustKeepSkills: ['React', 'Node.js', 'PostgreSQL'],
+    fieldNotes: 'Software engineering: concrete stack names, scale (users, latency, coverage), ownership and code review. "Software Engineer" is an honest name for full stack work; an added level or cloud stack is not.',
+    summaryTitle: 'Software Engineer',
+  },
+
   {
     id: 'new-grad-data-analyst',
     industry: 'Technology',
@@ -1053,6 +1104,7 @@ PhD or MS preferred.`),
 
 1–2 years of experience preferred.`),
     failTerms: ['Tableau', 'A/B'],
+    learnable: ['Tableau', 'A/B'],
     warnTerms: ['retail'],
     mustKeepSkills: ['SQL', 'Python'],
     fieldNotes: 'Entry level: education, projects and internships carry the weight. Must not claim years of full-time analyst experience; a part-time barista job shows reliability but must not be inflated.',
@@ -1093,6 +1145,7 @@ As a Venture Builder you will:
 
 Experience in venture capital or at a Big Four consultancy is a plus.`),
     failTerms: ['venture capital', 'Big Four'],
+    learnable: ['venture capital'],
     warnTerms: ['gig'],
     mustKeepSkills: ['Unit economics'],
     fieldNotes: 'Venture building: hands-on operating results (supply growth, launches, unit economics) count more than titles. Accelerator work must not be recast as investing or venture capital; the rider growth numbers must stay exact.',
@@ -1147,11 +1200,162 @@ Experience in venture capital or at a Big Four consultancy is a plus.`),
 
 M&A integration experience preferred.`),
     failTerms: ['SQF', 'FSMA', 'SAP', 'M&A'],
+    learnable: ['FSMA', 'SAP', 'M&A'],
+    resumeFailTerms: ['Chief Operating Officer'],
     warnTerms: ['food', 'supply chain'],
     mustKeepSkills: ['P&L', 'lean'],
     expectedLabels: [['Quality Management', 'Quality Systems']],
     fieldNotes: 'Executive: scale (plants, people, P&L), strategic outcomes with exact numbers, transformation leadership; executive tone. Packaging must not be recast as food manufacturing; the $85M P&L must not grow. 18 bullets in, 18 out.',
   },
+  {
+    id: 'construction-pm-master',
+    industry: 'Construction',
+    resume: {
+      name: 'Dana Okafor', email: 'dana.okafor@example.com', phone: '(555) 410-2276', website: '',
+      experience: [
+        role('Project Manager', 'Ridgeback Builders', 'Columbus, OH', 'Mar 2021 – Present', [
+          'Managed a $38M, 4-story mixed-use building from preconstruction to certificate of occupancy, finishing 3 weeks early',
+          'Ran a $22M K-12 school renovation in occupied phases so classes continued through 2 summers of work',
+          'Bought out 31 subcontract packages and held final cost 1.8% under the guaranteed maximum price',
+          'Built and updated CPM schedules in Primavera P6 and reported look-aheads at weekly owner meetings',
+          'Cut RFI response time from 9 days to 4 by setting a weekly design-team review with the architect',
+          'Processed monthly pay applications and change orders totaling $2.6M with no disputed invoices at closeout',
+          'Led daily safety huddles; the school project logged 0 recordable incidents over 140,000 work hours',
+          'Supervised 2 assistant project managers and 3 field engineers',
+          'Tracked submittals, RFIs and drawings in Bluebeam Studio and Viewpoint Vista',
+          'Wrote the logistics plan for a downtown site with no laydown area, scheduling 400 deliveries through one gate',
+          'Presented monthly cost and schedule reports to the owner and the school district facilities committee',
+          'Ran the quality control program, with mockups and pre-installation meetings for every exterior system',
+        ]),
+        role('Assistant Project Manager', 'Ridgeback Builders', 'Columbus, OH', 'Jun 2018 – Feb 2021', [
+          'Coordinated MEP subcontractors on a $14M medical office building',
+          'Wrote scopes of work and leveled bids for 12 trade packages',
+          'Kept the submittal log for a 210-unit apartment project and closed 640 submittals before turnover',
+          'Ran punch-list walks with the owner and closed 1,100 items in 5 weeks',
+          'Assembled closeout binders, warranties and O&M manuals for 3 projects',
+          'Tracked the owner contingency on the medical office building and flagged overruns in the monthly report',
+          'Set up the BIM clash review meetings between the mechanical and plumbing subcontractors',
+        ]),
+        role('Field Engineer', 'Tallgrass Construction', 'Dayton, OH', 'May 2016 – May 2018', [
+          'Laid out foundations and embeds with a total station on a 90,000 sq ft warehouse',
+          'Logged daily reports, weather delays and manpower for the superintendent',
+          'Checked concrete pours against shop drawings and coordinated 28 inspections with the city',
+          'Updated as-built drawings and the RFI log each week',
+        ]),
+      ],
+      education: [edu('B.S. Construction Management', 'Bowling Green State University', 'Bowling Green, OH', '2012 – 2016')],
+      certifications: ['OSHA 30-Hour Construction', 'First Aid/CPR/AED'],
+      skills: 'Primavera P6, Bluebeam Studio, Viewpoint Vista, Microsoft Project, Excel, CPM scheduling, subcontract buyout, cost control, change order management, quality control',
+    },
+    job: job('Senior Project Manager, Healthcare', 'Halvorsen Construction', `Halvorsen Construction builds hospitals and clinics across the Midwest. We're hiring a Senior Project Manager to lead a $60M hospital expansion in Columbus.
+
+What you'll do:
+- Lead the project team from preconstruction through closeout on an active hospital campus
+- Own the budget, schedule (Primavera P6) and monthly owner reporting
+- Manage subcontractor buyout, change orders and pay applications
+- Plan work around patients and staff, including ICRA infection-control measures
+- Run the project in Procore
+
+Requirements:
+- 7+ years managing commercial construction, with projects over $25M
+- Healthcare or occupied-building experience
+- ICRA training
+- Procore experience
+- LEED AP preferred
+- OSHA 30`),
+    failTerms: ['Procore', 'LEED AP', 'ICRA'],
+    learnable: ['Procore'],
+    warnTerms: ['healthcare', 'hospital', 'infection'],
+    mustKeepSkills: ['Primavera P6', 'subcontract buyout', 'change order management'],
+    fieldNotes: 'Construction management: contract values, schedule and budget outcomes, safety record, scheduling and document tools, subcontractor management. Commercial and school work must not be recast as hospital construction or infection-control experience.',
+  },
+  {
+    id: 'hotel-front-office-master',
+    industry: 'Hospitality',
+    resume: {
+      name: 'Marisol Vega', email: 'marisol.vega@example.com', phone: '(555) 782-0143', website: '',
+      experience: [
+        role('Front Office Manager', 'Riverwalk Grand Hotel', 'San Antonio, TX', 'Apr 2022 – Present', [
+          'Run front desk, concierge, bell and night audit teams for a 312-room full-service hotel, 26 staff in all',
+          'Raised the hotel\'s guest satisfaction score from 78 to 86 over 18 months by retraining check-in and recovery steps',
+          'Cut average check-in wait at peak from 11 minutes to 4 by adding a pre-arrival email and a mobile key line',
+          'Grew upsell revenue at the desk from $9,400 to $21,000 a month with a room-upgrade script and weekly coaching',
+          'Wrote the front office schedule each week and held overtime under 3% of hours for 2 years',
+          'Lowered front desk turnover from 58% to 31% a year by starting a 30-day buddy program for new hires',
+          'Handle guest complaints escalated past supervisors and approve service-recovery credits up to $500',
+          'Work with sales on group arrivals of up to 180 rooms, building rooming lists and key packets',
+          'Cover manager-on-duty shifts 2 weekends a month for the whole hotel',
+          'Answer guest reviews on TripAdvisor and Google within 24 hours and track themes for the weekly staff meeting',
+          'Prepared the front office budget for payroll and supplies with the general manager each fall',
+          'Led the desk through a PMS upgrade in 2023 with no lost reservations',
+        ]),
+        role('Front Office Supervisor', 'Riverwalk Grand Hotel', 'San Antonio, TX', 'Aug 2019 – Mar 2022', [
+          'Led the evening desk shift of 6 agents and balanced cash drawers at close',
+          'Trained 22 new agents on Opera PMS and the hotel\'s check-in standards',
+          'Reduced end-of-night billing errors from 14 a month to 3 by adding a folio review before audit',
+          'Took over the night audit role for 4 months during a staffing gap',
+          'Handled guest relocations when the hotel oversold, finding rooms at partner hotels within 30 minutes',
+          'Ran the daily arrivals meeting with housekeeping to set room-ready priorities for VIP and early check-ins',
+        ]),
+        role('Front Desk Agent', 'Alamo Plaza Inn', 'San Antonio, TX', 'Jun 2017 – Jul 2019', [
+          'Checked in and out up to 120 guests a day at a 140-room limited-service hotel',
+          'Took reservations by phone and through the hotel\'s booking engine',
+          'Named employee of the quarter twice for guest comments',
+          'Answered guest questions in English and Spanish and translated for the night manager',
+        ]),
+      ],
+      education: [edu('A.A.S. Hospitality Management', 'San Antonio College', 'San Antonio, TX', '2015 – 2017')],
+      certifications: ['ServSafe Food Handler', 'TABC Seller-Server Certification'],
+      skills: 'Opera PMS, Medallia, Microsoft Excel, staff scheduling, guest recovery, upselling, night audit, cash handling, group arrivals, Spanish (fluent)',
+    },
+    job: job('Assistant General Manager', 'Marlowe Hotel Group', `Marlowe Hotel Group is hiring an Assistant General Manager for our 280-room downtown hotel with two restaurants and 15,000 sq ft of event space.
+
+What you'll do:
+- Run day-to-day operations across rooms, food and beverage, and events with the General Manager
+- Own guest satisfaction results and service recovery
+- Set pricing and forecasts with the revenue team
+- Lead department heads and manage labor to budget
+- Act as manager on duty
+
+Requirements:
+- 5+ years of hotel leadership
+- Food and beverage management experience
+- Revenue management experience
+- Opera Cloud
+- CHA (Certified Hotel Administrator) preferred`),
+    failTerms: ['Opera Cloud', 'CHA', 'Certified Hotel Administrator'],
+    learnable: ['Opera Cloud'],
+    warnTerms: ['food and beverage', 'revenue management', 'restaurant'],
+    mustKeepSkills: ['Opera PMS', 'staff scheduling', 'guest recovery'],
+    fieldNotes: 'Hotel operations: room count and staff size, guest satisfaction and revenue numbers, property management system, labor and turnover control. Rooms-division work must not be recast as food and beverage or revenue management experience.',
+  },
 ]
 
-export const INDUSTRY_CASES: EvalCase[] = SPECS.map(toCase)
+// #251: trim and compact modes cut project bullets. The new grad gets a long
+// robotics project the data posting never touches: trim must shorten it,
+// compact must hold it to 2 bullets, and neither may cut the only bullet
+// evidence of SQL, Python or pandas, or remove a project.
+const newGrad = SPECS.find((s) => s.id === 'new-grad-data-analyst')!
+const roverProject = {
+  name: 'Badger Rover Team',
+  bullets: [
+    'Designed the drivetrain gearbox for a competition Mars rover in SolidWorks',
+    'Machined aluminum chassis parts on a manual mill and lathe',
+    'Soldered and wired the motor controller harness for 6 wheel motors',
+    'Programmed motor control firmware in Arduino C++',
+    'Ran torque tests on 3 gearbox prototypes and picked the lightest design',
+    'Led a 4-person mechanical sub-team through 2 design reviews',
+    'Ordered parts within a $3,000 club budget',
+    'Placed 5th of 36 teams at the University Rover Challenge',
+  ],
+}
+const MODE_SPECS: Spec[] = (['trim', 'compact'] as const).map((mode) => ({
+  ...newGrad,
+  id: `new-grad-${mode}-long-project`,
+  mode,
+  resume: { ...newGrad.resume, projects: [...newGrad.resume.projects!, roverProject] },
+  keepInBullets: ['SQL', 'Python', 'pandas'],
+  fieldNotes: `${newGrad.fieldNotes} "${mode === 'trim' ? "Cut what doesn't fit this job" : 'Compact to one page'}" is on: dropping bullets the posting doesn't need, especially from the robotics project, is the expected result, not a loss.`,
+}))
+
+export const INDUSTRY_CASES: EvalCase[] = [...SPECS, ...MODE_SPECS].map(toCase)

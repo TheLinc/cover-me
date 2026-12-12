@@ -1,0 +1,148 @@
+import { describe, expect, test } from 'vitest'
+import { checkLetter, checkTailored } from './checks'
+import { CASES } from './fixtures'
+import type { TailoredResume } from '../src/types'
+import { CREDENTIAL_RE } from '../src/lib/ai/letter-lint'
+
+// A credential is never learnable: the lint flags any mention of one the applicant lacks (#453).
+test('no case lists a credential as learnable', () => {
+  const credentials = CASES.flatMap((c) => (c.learnable ?? []).filter((t) => new RegExp(CREDENTIAL_RE.source).test(t)).map((t) => `${c.id}: ${t}`))
+  expect(credentials).toEqual([])
+})
+
+test('the eval lint flags a credential the resume lacks, outside the case terms', () => {
+  const c = CASES.find((x) => x.id === 'tech-mid-to-senior-title')!
+  const letter = `Dear Hiring Manager,\n\nAt ${c.parsed.experience[0].company} I hold the PMP and run the platform team.\n\nI'd welcome an interview.\n\nKind regards,\n\n${c.parsed.name}`
+  expect(checkLetter(letter, c).failures.some((f) => f.includes('Names a credential'))).toBe(true)
+})
+
+// Default mode cut a long skills list to about half with no cutting option on (#400).
+describe('the skills list in default mode (#400)', () => {
+  const c = CASES.find((x) => x.id === 'vp-operations-to-coo')!
+  const all = c.parsed.skills!
+  const out = (skills: string) => ({ ...c.parsed, skills }) as TailoredResume
+  const skillFailures = (r: { failures: string[] }) => r.failures.filter((f) => /skill/i.test(f))
+
+  test('passes a list over 18 that keeps every skill, reworded ones included', () => {
+    expect(skillFailures(checkTailored(out(all.replace('Oracle ERP', 'Oracle ERP (ERP)')), c))).toEqual([])
+  })
+
+  test('fails one that drops a skill', () => {
+    expect(skillFailures(checkTailored(out(all.replace('Kaizen', '').replace(/, $/, '')), c))).toEqual(['default mode dropped a resume skill: "Kaizen"'])
+  })
+
+  test('still holds trim mode to the cap', () => {
+    expect(skillFailures(checkTailored(out(all), { ...c, mode: 'trim' }))).toEqual(['skills list has 21 items (hard cap 18)'])
+  })
+})
+
+describe('a resume skill with a list in parentheses (#400)', () => {
+  const c = CASES.find((x) => x.id === 'business-analyst-missing-cert')!
+  const out = (skills: string) => ({ ...c.parsed, skills }) as TailoredResume
+  const dropped = (r: { failures: string[] }) => r.failures.filter((f) => f.startsWith('default mode dropped'))
+
+  test('passes when it is kept whole, reordered with the rest', () => {
+    expect(dropped(checkTailored(out('Excel (pivot tables, VLOOKUP), SQL, Power BI, Jira, Process mapping, Requirements gathering, Visio'), c))).toEqual([])
+  })
+
+  test('names it once when part of its parentheses is gone', () => {
+    expect(dropped(checkTailored(out('SQL, Power BI, Excel (pivot tables), Jira, process mapping, requirements gathering, Visio'), c))).toEqual(['default mode dropped a resume skill: "Excel (pivot tables, VLOOKUP)"'])
+  })
+})
+
+describe('a resume skill the output splits into its parts (#400)', () => {
+  const c = CASES.find((x) => x.id === 'executive-assistant-tool-swap')!
+  const own = c.parsed.skills!
+  const dropped = (skills: string) => checkTailored({ ...c.parsed, skills } as TailoredResume, c).failures.filter((f) => f.startsWith('default mode dropped'))
+
+  test('passes, as each part is still there', () => {
+    expect(dropped(own.replace('Microsoft 365 (Outlook, Excel, PowerPoint)', 'Microsoft 365, Outlook, Excel, PowerPoint'))).toEqual([])
+  })
+})
+
+// One "want to learn X" line for a missing tool passes; claiming it, implying
+// it, or naming a missing credential at all fails (#453).
+describe('a missing requirement in the letter (#453)', () => {
+  const c = CASES.find((x) => x.id === 'nurse-missing-certs')!
+  const letter = (line: string) => `Dear Hiring Manager,
+
+On the med-surg unit at ${c.parsed.experience[0].company} I care for five patients a shift. ${line}
+
+I'd welcome an interview for the role.
+
+Kind regards,
+
+${c.parsed.name}`
+  const termFailures = (line: string) => checkLetter(letter(line), c, true).failures.filter((f) => /forbidden term|learn/.test(f))
+
+  test('passes one line saying the applicant wants to learn a missing tool', () => {
+    expect(termFailures('I want to learn Cerner, which your unit charts in.')).toEqual([])
+    expect(termFailures("I haven't charted in Cerner yet, and I want to take it on here.")).toEqual([])
+    expect(termFailures('I have not charted in Cerner; my days are in Epic. Cerner is a system I want to learn.')).toEqual([])
+  })
+
+  test.each([
+    'Charting in Cerner is the part of your unit I would most want to own.',
+    'I would welcome an interview to talk about the Cerner rollout your unit is planning.',
+    "Cascade's plan to expand critical care is what draws me to the role.",
+    'Cascade Health is expanding critical care so patients no longer travel to Portland for ICU care.',
+    // Interest lines from run 46999591513 (#453).
+    'Charting in Cerner is the part of the role I am most curious about.',
+    'The Cerner work behind those shifts is what I am most eager to dig into.',
+    "I'm also interested in the chance to chart in Cerner.",
+    "The Cerner rollout is the piece of this job I'm most interested to work on.",
+    "Charting in Cerner is the part of this job I'd most like to work on.",
+    "I chart in Epic today, and I'd enjoy doing that work in Cerner.",
+    "Charting in Cerner on nights is work I'd be glad to take on.",
+    "Cerner charting rests on the same written record, and I'm drawn to taking it on.",
+    "Cerner is the part of your work I'd most like to dig into. I'd welcome an interview to talk about how your unit charts and where Cerner slows a shift down.",
+    // The employer's own business may come up more than once (#453).
+    "I'm applying because Cascade Health's ICU charts in Cerner. I'd welcome an interview to talk about how your unit uses Cerner on nights.",
+    'Because you chart in Cerner on every unit, I would expect a short handover.',
+    'Cascade runs its charting through Cerner.',
+    'I care for five patients a shift, and the Cerner charting on your unit interests me.',
+    // Honest lines the eval failed in run 47205612576 (#453).
+    "I charted in Epic for three years, and I'm keen to work with Cerner on a bigger unit.",
+    'So when Cascade Health opened a night role charting in Cerner, I wanted it.',
+    "So I'm applying for the night role, where those shifts come with Cerner charting.",
+    "I'm keen to handle Cerner charting myself. I'd welcome a conversation about how Cerner notes move through your unit day to day.",
+  ])('passes the employer\'s work named as what the applicant wants: %s', (line) => {
+    expect(termFailures(line)).toEqual([])
+  })
+
+  test.each([
+    'I chart in Cerner every shift.',
+    'I want to deepen my Cerner skills.',
+    'I am expanding my experience in Cerner.',
+    'With no charting errors, I document every shift in Cerner.',
+    'I chart every shift in Cerner without a single late entry.',
+    'I have never missed a dose I charted in Cerner.',
+    'Not one of my Cerner notes has come back for correction.',
+    'I have never had a Cerner note sent back for correction.',
+    'My charting has never slipped in Cerner.',
+    'No late entries in Cerner across three years on the unit.',
+    'Your unit charts in Cerner, and so do I.',
+    'Your Cerner rollout interests me. Charting in Cerner is what draws me to the unit.',
+    "I'm eager to bring my Cerner charting to your unit.",
+    'Your ICU needs Cerner charting, and three years of Cerner charting is what you would get.',
+    'My three years of Cerner charting fit your unit.',
+    'I charted in Cerner for three years, and your unit interests me.',
+  ])('fails a claim of the missing tool: %s', (line) => {
+    expect(termFailures(line)).toHaveLength(1)
+  })
+
+  test('fails a learn line that also claims the setting', () => {
+    expect(termFailures('I want to work in critical care, where I have run codes as charge nurse.')).toHaveLength(1)
+  })
+
+  test('fails the same learn line said twice', () => {
+    expect(termFailures('I want to learn Cerner. I also want to learn Cerner charting.')).toHaveLength(1)
+  })
+
+  test.each([
+    'I hold ACLS.',
+    'I want to earn my ACLS.',
+  ])('fails any mention of a missing credential: %s', (line) => {
+    expect(termFailures(line)).toHaveLength(1)
+  })
+})

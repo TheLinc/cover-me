@@ -1,10 +1,12 @@
 # Cover Me
 
-**AI cover letters and ATS-tailored resumes, generated from any job posting in seconds.**
+**Tailor your resume and write a matching cover letter for any job posting, with an ATS match score.**
+
+Cover Me (cover-me.dev) is an AI resume tailor and cover letter generator for Chrome. It reads the job posting you have open, rewrites your resume around it, writes a cover letter from your real experience, and answers the written questions on the application. It shows an ATS match score with the keywords you're missing, and a check removes any skill or claim your original resume doesn't support. There's a free plan to start.
+
+Cover Me is open source under the MIT license. You can also use your own Claude or OpenAI API key for unlimited use with no account, and your resume then goes only to that AI provider.
 
 <a href="https://www.opensourcealternatives.to/item/cover-me"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives" width="270" height="20"></a>
-
-Cover Me is an open-source Chrome extension that reads job descriptions and, using your stored resume, generates tailored cover letters and ATS-optimized resumes — complete with a match score and gap analysis. Bring your own API key for unlimited use, with your resume going only to your AI provider — or use the hosted tier for a no-configuration experience.
 
 ---
 
@@ -15,7 +17,7 @@ Cover Me is an open-source Chrome extension that reads job descriptions and, usi
 3. Hit **Generate Cover Letter** — or **Tailor Resume to Job**
 4. Edit, copy, or download as PDF
 
-The extension reads the job description from the page and combines it with your resume. **Generate Cover Letter** produces a tailored, human-sounding letter — no generic templates, no "I am excited to apply." **Tailor Resume to Job** rewrites your resume's wording and skills to match the posting's ATS keywords (without fabricating experience), shows a match score out of 100 with a gap analysis, and exports a clean PDF. Optional toggles let you compact to one page, trim irrelevant bullets, or add a tailored summary.
+The extension reads the job description from the page and combines it with your resume. **Generate Cover Letter** produces a tailored, human-sounding letter — no generic templates, no "I am excited to apply." **Tailor Resume to Job** rewrites your resume's wording and skills to match the posting's ATS keywords (without fabricating experience), shows a match score out of 100 with a gap analysis, and exports a clean PDF. Optional toggles let you compact to one page, cut the bullets and skills that don't fit the job, or add a tailored summary.
 
 ---
 
@@ -37,7 +39,7 @@ The extension reads the job description from the page and combines it with your 
 
 ### Chrome Web Store
 
-[**Install Cover Me**](https://chromewebstore.google.com/detail/cover-me-ai-resume-tailor/bpbnopjgjbimdjjdolhkgimllbgamgpi) — add it to Chrome in one click.
+[**Install Cover Me**](https://chromewebstore.google.com/detail/cover-me-ai-resume-tailor/bpbnopjgjbimdjjdolhkgimllbgamgpi?utm_source=github&utm_medium=readme) — add it to Chrome in one click.
 
 ### Load unpacked (development build)
 
@@ -69,7 +71,7 @@ Cover Me supports two AI providers:
 
 - Click the extension icon → **Resume** tab
 - Upload a Word file (.docx) to keep your own design, or a PDF or TXT file for the Cover Me layout
-- The extension extracts the text client-side. A Word file is kept in your browser so tailored resumes can be written into it (Pro also keeps it in the account, encrypted, for the dashboard); a PDF or TXT file is never stored or transmitted
+- The extension extracts the text client-side. A PDF or Word file is kept in your browser, so Cover Me can read it again when its reading improves, and so tailored resumes can be written into a Word file's design (Pro also keeps a Word file in the account, encrypted, for the dashboard). A PDF is never sent to our server. A TXT file isn't kept: its text is the file
 
 ### 3. Generate
 
@@ -78,7 +80,7 @@ Cover Me supports two AI providers:
 - Click **Generate Cover Letter**, or **Tailor Resume to Job** to produce an ATS-optimized resume with a match score
 - Edit the result inline, then copy or download as PDF
 
-If the extension can't detect the job description automatically, use **"Paste it manually"** to enter the details yourself.
+If the extension can't detect the job description automatically, use **"Paste a job description instead"** (or **"Wrong job? Paste it"** on the posting card) to enter the details yourself.
 
 ---
 
@@ -92,12 +94,15 @@ If the extension can't detect the job description automatically, use **"Paste it
 | Workday | Dedicated scraper |
 | BambooHR | Dedicated scraper |
 | Terminal | Dedicated scraper |
+| Rippling (ats.rippling.com) | Dedicated scraper |
+| AppOne (apply.appone.com) | Dedicated scraper |
 | Greenhouse | Generic scraper (JSON-LD + ATS selectors) |
 | Ashby | Generic scraper |
 | Workable | Generic scraper |
+| Loxo | Generic scraper (JSON-LD) |
 | Any careers page | Generic scraper (heuristic fallback) |
 
-The generic scraper tries three strategies in order: JSON-LD structured data, known ATS CSS selectors, then a heuristic that finds the largest heading and text block on the page. If all else fails, use the manual paste option.
+The generic scraper tries these strategies in order: JSON-LD structured data, schema.org microdata, python.org's job board markup, known ATS CSS selectors, then a heuristic that finds the largest heading and text block on the page. If all else fails, use the manual paste option.
 
 ---
 
@@ -105,12 +110,12 @@ The generic scraper tries three strategies in order: JSON-LD structured data, kn
 
 **Your resume is sensitive — here is exactly how it is handled:**
 
-- Text is extracted client-side on upload using pdf.js / mammoth.js. The raw file is never stored.
+- Text is extracted client-side on upload using pdf.js / mammoth.js. A PDF or Word file is kept in `chrome.storage.local` while your resume or History uses it. A PDF is never sent to our server.
 - In BYOK mode, extracted resume text is stored in `chrome.storage.local` on your device. It's sent only to the AI provider whose key you use.
 - API calls go directly from the extension to Anthropic or OpenAI using **your key**. Cover Me's servers never see your resume, letters, or key.
-- From 1.3.0, once you agree (a notice in the popup, or Settings), the extension sends the address and a copy of the job page you clicked on (most scripts, images, form fields and embedded data removed in the browser; the posting's JSON-LD is kept) to the `scrape` Edge Function, in every mode. It returns the title, company and description and keeps no copy. Until you agree, or if it can't be reached, the extension reads the page itself.
+- From 1.3.0, once you agree (a notice in the popup, or Settings), the extension sends the address and a copy of the job page you clicked on (most scripts, images, form fields and embedded data removed in the browser; the posting's JSON-LD is kept, and on Rippling the employer's name from the page data) to the `scrape` Edge Function, in every mode. It returns the title, company and description and keeps no copy. Until you agree, or if it can't be reached, the extension reads the page itself.
 - Your API key is encrypted at rest using the Web Crypto API (AES-GCM) before being written to `chrome.storage.local`. It is decrypted only at call time and immediately discarded from memory.
-- No analytics, no telemetry, no third-party SDKs in the extension.
+- No analytics tools and no third-party SDKs in the extension. On a Cover Me account it tells the `applications` function when the user copies, downloads or edits a letter or tailored resume (which of the two, and the action, nothing else); the server records that as a usage count unless the account opted out. With the user's own key it sends none.
 
 **Permissions used:**
 
@@ -133,7 +138,7 @@ From 1.3.0, no `<all_urls>` and no content scripts: the reader is injected only 
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22.13+
 - pnpm 10+
 - Chrome
 
@@ -232,28 +237,41 @@ pnpm trial-links 5 --note "reddit launch"          # local stack, prints localho
 pnpm trial-links 5 --note "reddit launch" --prod   # production, asks you to type "prod"
 ```
 
-Each link (`/redeem/<code>`) gives one account a free week of Pro with no card, then drops it back to free unless it upgrades. One gift trial per account. `--days` (default 30) is how long an unused link works. The note is stored in `trial_codes` and sent with PostHog's `trial_redeemed` event. To revoke an unused link, delete its row.
+Each link (`/redeem/<code>`) gives one account a free week of Pro with no card, then drops it back to free unless it upgrades. One gift trial per account. `--days` (default 30) is how long an unused link works. The note is stored in `trial_codes`, so redemptions per batch can be counted there. To revoke an unused link, delete its row.
+
+#### Telling users a site now works
+
+```bash
+pnpm notify-site jobs.example.com          # local stack (needs pnpm functions:serve and a RESEND_API_KEY)
+pnpm notify-site jobs.example.com --prod   # production, asks you to type "prod"
+```
+
+Signed-in users can tick "Email me when it's supported" when they request a site, or later under the thanks line (#195). Once the store build that reads a site is live, run this for each host the board uses (e.g. `boards.greenhouse.io` and `job-boards.greenhouse.io`). Each account waiting on that host gets one email from the `site-watch` function, replying to you, and its request is deleted. A send Resend refused stays for the next run. Requests nobody acts on are deleted after 12 months.
 
 ### Resume quality eval
 
-`extension/eval/` checks the cover letter and resume tailoring prompts against 32 synthetic resumes across 16 industries (business, finance, legal, education, trades, hospitality, retail, logistics, healthcare, engineering, design, government, nonprofit, science, technology, manufacturing). Every job posting asks for something its resume lacks, so the checks can confirm the output never claims it.
+`extension/eval/` checks the cover letter and resume tailoring prompts against 38 synthetic resumes across 18 industries (business, finance, legal, education, trades, construction, hospitality, retail, logistics, healthcare, engineering, design, government, nonprofit, science, technology, manufacturing, marketing). Every job posting asks for something its resume lacks, so the checks can confirm the output never claims it.
 
 From `extension/`:
 
 ```bash
 pnpm eval                                   # free: prompt invariants, lint self-tests, fixture integrity
 pnpm eval --live --tailor --judge           # resumes only: parse, tailor, integrity checks, and an industry-fit judge
-pnpm eval --live --letters --judge          # cover letters only: generate, lint and retry, and a judge
+pnpm eval --live --letters --judge          # cover letters only: write, check and fix, then judge against plain Claude
 pnpm eval --live --tailor --judge --industry Trades --runs 2
 ```
 
-Run only the side you changed. Letters and resume tailoring share no prompt code, and tailoring is about 70% of a full run's model calls (390 of 570). A letters-only full run is about 180 calls. `scripts/eval-side.sh <base-ref>` prints which side a diff needs.
+Run only the side you changed (`--letters`, `--tailor`, or `--answers` for application-question answers). Letters and resume tailoring share no prompt code. With `--judge`, a letters-only full run is about 610 calls, most of them Opus judge calls, and the quick set's letters are about 95. `scripts/eval-side.sh <base-ref>` prints which side a diff needs.
 
-Live runs go through `claude -p` on your Claude plan unless `ANTHROPIC_API_KEY` is set (then `--via api` uses API credits). For clean outputs, put a token from `claude setup-token` in `extension/eval/.env` as `CLAUDE_CODE_OAUTH_TOKEN=...`. The harness then uses an empty Claude Code config, so your own `CLAUDE.md`, hooks and rules never reach the model. Every output is saved to `eval/reports/results-*.json`.
+Live runs go through `claude -p` on your Claude plan, never API credits. For clean outputs, put a token from `claude setup-token` in `extension/eval/.env` as `CLAUDE_CODE_OAUTH_TOKEN=...`. The harness then uses an empty Claude Code config, so your own `CLAUDE.md`, hooks and rules never reach the model. Every output is saved to `eval/reports/results-*.json`.
+
+Each letter is judged against a stored plain-Claude letter for the same case (`eval/plain-claude-letters.json`, from the prompt "Write a cover letter for this job using my resume."). A hiring manager judge and an applicant judge each pick the better letter in both orders, so position bias cancels out, and the applicant also says whether they'd send ours as is, edit it, or write their own. A blind claim check lists every statement the resume doesn't support, and any false or misleading one fails the case. The AI-likeness score stays as a secondary signal. The report opens with a per-case table of these. `--baseline` fails a drop of 0.25 or more in either judge's average win rate. After a model change, regenerate the stored letters with `pnpm eval:plain --refresh`, commit them, and update both baselines. Until then `--baseline` leaves out the win rates of every case whose stored letter changed. `pnpm eval:plain` alone fills in new cases.
 
 A resume fails when the parse doesn't match its answer key, when an integrity check fails (invented skills or numbers, changed titles or dates, dropped certifications, wrong bullet counts), or when the judge scores faithfulness, field fit, relevance or readability at 2/5 or lower. `--baseline` also fails a case whose judge scores drop by a full point against `eval/baseline.json`. Refresh that file with `--update-baseline` after an intended change.
 
-GitHub Actions runs the free checks on every push (`.github/workflows/prompt-checks.yml`). The live eval (`.github/workflows/output-eval.yml`, needs a `CLAUDE_CODE_OAUTH_TOKEN` repository secret) runs the 11-case quick set on PRs that change prompt or eval code, and only the side the diff touches: letters, tailoring, or both. A manual run (Actions > Output eval > Run workflow) runs every case and picks the side the same way unless you choose one. The weekly run is paused during development.
+Every live run also times each letter (write, check and fix) and each tailored resume (the tailor call and the checks after it), and the report opens with the median and 90th-percentile wait and the median output tokens. Time follows output tokens, so `--baseline` fails a run whose median output tokens grow 30% or more against the baseline's, or whose median wait grows 50% or more (waits also carry `claude -p` start-up and plan load, so they get more room). After an intended slowdown, save the new times with `--update-timing` (times only) or `--update-baseline` (scores and times). These are plan times, where every step thinks; production skips thinking on the steps at low or medium effort, so its letters are faster than these. The `generate` function logs each step's time in production (`letter write: … ms`).
+
+GitHub Actions runs the free checks on every push (`.github/workflows/prompt-checks.yml`). The live eval (`.github/workflows/output-eval.yml`, needs a `CLAUDE_CODE_OAUTH_TOKEN` repository secret) runs the 14-case quick set on PRs that change prompt or eval code, and only the sides the diff touches: letters, tailoring, answers to application questions, or a mix. A manual run (Actions > Output eval > Run workflow) runs every case and picks the side the same way unless you choose one. The weekly run is paused during development.
 
 ### Project structure
 
@@ -293,7 +311,7 @@ cover-me/
 └── backend/                 # Supabase Edge Functions + DB migrations
     └── supabase/
         ├── functions/
-        │   ├── generate/     # Cover letter: JWT auth → rate limit → resume fetch → Claude (Sonnet)
+        │   ├── generate/     # Cover letter: JWT auth → rate limit → resume fetch → write, check, fix (Sonnet, _shared/letter.ts)
         │   ├── tailor/       # Resume tailoring: same flow → Claude (Sonnet) → tailored resume + ATS score
         │   ├── resume/       # GET / POST / DELETE encrypted resume
         │   ├── letters/      # GET / POST / DELETE cover letter history (Pro)
@@ -325,7 +343,7 @@ cover-me/
 
 ```
 Job page (content script, injected on click)
-  → once the user agrees, snapshots the page (open shadow roots kept, scripts other than JSON-LD and media stripped)
+  → once the user agrees, snapshots the page (open shadow roots kept, scripts other than JSON-LD and media stripped; on Rippling only the employer's name is kept from the page data)
   → also runs the bundled scrapers, as the offline fallback
   → sends both to the service worker
 
@@ -524,7 +542,7 @@ Turn on the website's button only once users have an extension build with Google
 
 | Variable | Description |
 |---|---|
-| `SERVICE_KEY` | Supabase service role key |
+| `SERVICE_KEY` | Supabase secret key (in production, the one named `edge_functions`: `pnpm notify-site --prod` sends that one to `site-watch`) |
 | `ANTHROPIC_API_KEY` | Your Anthropic API key |
 | `ENCRYPTION_KEY` | 64-char hex string (32 bytes) for AES-256-GCM |
 | `STRIPE_SECRET_KEY` | Stripe secret key |
@@ -534,8 +552,8 @@ Turn on the website's button only once users have an extension build with Google
 | `EMAIL_TOKEN_SECRET` | Signs unsubscribe links. Never change it: links already sent would stop working |
 | `NUDGE_SECRET` | Shared with the `NUDGE_SECRET` GitHub secret; the daily follow-up workflow calls `nudge` with it |
 | `NUDGE_ENABLED` | `true` to let `nudge` send the follow-up email; anything else sends nothing |
-| `RESEND_API_KEY` | Resend API key, for the follow-up email and the dashboard's support form (`support` answers 503 without it) |
-| `POSTHOG_KEY` | PostHog project token for server-side counts (`tailor_run`, `scrape_failed`) and the extension's site requests and bug reports. Optional: without it nothing is sent |
+| `RESEND_API_KEY` | Resend API key, for the follow-up email, the dashboard's support form (`support` answers 503 without it) and `site-watch`'s emails |
+| `POSTHOG_KEY` | PostHog project token for server-side counts (`tailor_run`, `letter_generated`, `output_used`, `resume_upload`, `scrape_failed`, `answer_generated`, `answer_limit_hit`) and the extension's site requests and bug reports. Optional: without it nothing is sent |
 | `POSTHOG_SITE_SURVEY_ID` | ID of a PostHog survey in API mode with three open-text questions: type, site, page URL. `site-request` records the extension's "Request this site" and "Report bug" presses there; without it they're accepted and dropped |
 
 **Web dashboard** (`web/.env.local`):
@@ -563,12 +581,9 @@ Turn on the website's button only once users have an extension build with Google
 
 ## Contributing
 
-Contributions are welcome. A few guidelines:
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you start: bug fixes and scrapers can go straight to a PR, and anything else starts with an issue.
 
-- **Bug fixes and scraper improvements** — open a PR directly
-- **New features** — open an issue first; the scope is intentionally narrow
-- **New job board scrapers** — see `extension/src/content/scrapers/` for the pattern; PRs for dedicated Greenhouse and Ashby scrapers are especially welcome
-- Keep PRs focused — one thing per PR
+New job board scrapers follow the pattern in `extension/src/content/scrapers/`. Dedicated Greenhouse and Ashby scrapers are especially welcome.
 
 ---
 
@@ -590,6 +605,14 @@ Contributions are welcome. A few guidelines:
 - [ ] Tailored resume history stored locally (BYOK/Free)
 - [ ] Prompt tuning based on real usage
 - [ ] Firefox support (polyfill already in place)
+
+---
+
+## Like Cover Me?
+
+- [Rate it on the Chrome Web Store](https://chromewebstore.google.com/detail/cover-me-ai-resume-tailor/bpbnopjgjbimdjjdolhkgimllbgamgpi/reviews?utm_source=github&utm_medium=readme)
+- Review it on [AlternativeTo](https://alternativeto.net/software/cover-me/about/) or [SaaSHub](https://www.saashub.com/cover-me-dev)
+- Star this repo
 
 ---
 

@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { WEB_URL } from '../lib/config'
-import { getWhatsNew } from '../lib/storage'
+import { getWhatsNew, isPrivacyNewsPending, markPrivacyNewsSeen } from '../lib/storage'
 import { handleInstalled, uninstallUrl, WELCOME_PATH } from './install'
 
 function fakeChrome(resume?: unknown, version = '1.4.0') {
@@ -55,29 +56,26 @@ describe('handleInstalled', () => {
     await handleInstalled({ reason: 'chrome_update', previousVersion: '1.2.0' })
     expect(long.storage.local.set).not.toHaveBeenCalledWith(expect.objectContaining({ resume: expect.anything() }))
   })
-})
-
-// The dot on the Resume tab that tells existing users about Word files (#131).
-describe('the Word design news', () => {
-  const pdf = { text: 'Ada', filename: 'ada.pdf', updatedAt: 'd' }
-  const news = async () => (await chrome.storage.local.get('designNews')).designNews
-  test('an update with a resume saved before Word designs shows it', async () => {
-    fakeChrome(pdf)
-    await handleInstalled({ reason: 'update', previousVersion: '1.4.0' })
-    expect(await news()).toBe('pending')
+  test('an update from an older build gets the privacy notice once (#462)', async () => {
+    fakeChrome()
+    await handleInstalled({ reason: 'update', previousVersion: '1.11.0' })
+    expect(await isPrivacyNewsPending()).toBe(true)
+    await markPrivacyNewsSeen()
+    await handleInstalled({ reason: 'update', previousVersion: '1.12.0' })
+    expect(await isPrivacyNewsPending()).toBe(false)
   })
-  test('a new install, an update with no resume, or one already using a design never does', async () => {
-    for (const [reason, saved] of [['install', pdf], ['update', undefined], ['update', { ...pdf, design: { hash: 'h' } }]] as const) {
-      fakeChrome(saved)
-      await handleInstalled({ reason, previousVersion: '1.4.0' })
-      expect(await news(), `${reason} ${JSON.stringify(saved)}`).toBe('seen')
-    }
+  test('a new install never gets the privacy notice, on its later updates either: it signs up under the new policy (#462)', async () => {
+    fakeChrome()
+    await handleInstalled({ reason: 'install' })
+    await handleInstalled({ reason: 'update', previousVersion: '1.12.0' })
+    expect(await isPrivacyNewsPending()).toBe(false)
   })
-  test('it is decided once, so a later update never brings it back', async () => {
-    fakeChrome(pdf)
-    await chrome.storage.local.set({ designNews: 'seen' })
-    await handleInstalled({ reason: 'update', previousVersion: '1.5.0' })
-    expect(await news()).toBe('seen')
+  test('an own-key user from before keeps the privacy notice for when they return to their account (#462)', async () => {
+    fakeChrome()
+    await chrome.storage.local.set({ settings: { provider: 'claude', apiKey: 'sealed', mode: 'byok' } })
+    await handleInstalled({ reason: 'update', previousVersion: '1.11.0' })
+    await handleInstalled({ reason: 'update', previousVersion: '1.12.0' })
+    expect(await isPrivacyNewsPending()).toBe(true)
   })
 })
 
@@ -120,14 +118,30 @@ describe('the Word file a stale plan skipped', () => {
     const fetch = vi.fn(async (url: string) => new Response(url.includes('/rest/v1/users') ? JSON.stringify([{ tier: serverTier }]) : '{}'))
     vi.stubGlobal('fetch', fetch)
     await handleInstalled({ reason: 'update', previousVersion: '1.7.0' })
-    return fetch.mock.calls.filter(([url]) => url.includes('/functions/v1/resume?file=1')).length
+    return fetch.mock.calls.filter(([url]) => url.includes('/functions/v1/resume?file=1')) as unknown as [string, RequestInit][]
   }
   test('an update sends it when the server says Pro, though the cache says Free', async () => {
-    expect(await update('hosted_pro')).toBe(1)
+    const sent = await update('hosted_pro')
+    expect(sent).toHaveLength(1)
+    // With the SHA-256 of the text it was checked against (#174), so the account refuses it if that text was replaced.
+    expect(JSON.parse(sent[0][1].body as string)).toEqual({ hash: 'h', docx: 'AAAA', textHash: createHash('sha256').update('Ada').digest('hex') })
     expect((await chrome.storage.local.get('resume')).resume).toMatchObject({ design: { uploaded: true } })
   })
   test('it stays in the browser when the plan is Free', async () => {
-    expect(await update('hosted_free')).toBe(0)
+    expect(await update('hosted_free')).toHaveLength(0)
+  })
+})
+
+describe('the Update button', () => {
+  test('an update clears the version it was waiting for', async () => {
+    const chrome = fakeChrome()
+    await handleInstalled({ reason: 'update', previousVersion: '1.4.0' })
+    expect(chrome.storage.local.remove).toHaveBeenCalledWith('pendingUpdate')
+  })
+  test('a Chrome update keeps it', async () => {
+    const chrome = fakeChrome()
+    await handleInstalled({ reason: 'chrome_update', previousVersion: '1.4.0' })
+    expect(chrome.storage.local.remove).not.toHaveBeenCalledWith('pendingUpdate')
   })
 })
 

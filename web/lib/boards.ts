@@ -1,7 +1,5 @@
-// Per-job-board landing page content for /for/[board].
-// Each board gets differentiated copy. Search engines and AI engines penalize
-// near-duplicate doorway pages, so keep the intros, steps, and FAQs specific,
-// and keep board behavior claims in line with extension/src/content/scrapers.
+// Search and AI engines penalize near-duplicate doorway pages, so keep each board's copy
+// specific, and its behavior claims in line with extension/src/content/scrapers (#88).
 
 export interface BoardFaq {
   q: string
@@ -11,14 +9,15 @@ export interface BoardFaq {
 export interface Board {
   slug: string
   name: string
-  /** e.g. "job board", "applicant tracking system", used in copy */
   kind: string
+  // Bump only for real content changes: it drives dateModified and the sitemap's lastmod (#265).
+  updated: string
   metaTitle: string
   metaDescription: string
   h1: string
-  /** Direct-answer paragraph rendered right under the H1, written for featured snippets. */
   answer: string
   intro: string[]
+  related?: { lead: string; href: string; label: string }
   steps: { title: string; body: string }[]
   faqs: BoardFaq[]
 }
@@ -28,16 +27,22 @@ export const BOARDS: Board[] = [
     slug: 'linkedin',
     name: 'LinkedIn',
     kind: 'job board',
-    metaTitle: 'AI Cover Letter and Resume Tailor for LinkedIn',
+    updated: '2026-11-24',
+    metaTitle: 'LinkedIn Cover Letter: When and How to Add One',
     metaDescription:
-      'Cover Me tailors your resume and writes a cover letter for the LinkedIn job you have open, including in the search results panel. Free Chrome extension.',
-    h1: 'AI cover letters and tailored resumes for LinkedIn jobs',
+      'You can add a cover letter on LinkedIn only when the employer asks for one, as a PDF or Word upload in Easy Apply. Cover Me writes it for that job, free.',
+    h1: 'How to add a cover letter on LinkedIn',
     answer:
-      'To tailor a cover letter and resume to a LinkedIn job, open the posting and click the Cover Me icon. Cover Me (cover-me.dev) is a free Chrome extension that reads the job title, company and description from the page, then writes a cover letter and rewrites your resume for that role, using only what your resume already shows.',
+      'You can add a cover letter on LinkedIn only when the employer asks for one. In Easy Apply forms we checked, that meant an Upload cover letter button next to the resume, for a PDF or Word file. Most had none. Cover Me (cover-me.dev), a free Chrome extension, writes the letter and tailors your resume to the posting.',
     intro: [
       "LinkedIn shows jobs two ways: a full job page, and a split view where the posting opens in a panel beside your search results or saved collections. Cover Me reads both, so you don't have to open each job in its own tab first.",
       "It has no LinkedIn integration and never signs in to your account. The extension reads the page you have open only when you click Generate or Tailor. LinkedIn changes its layout often, so Cover Me's scrapers are tested against live LinkedIn postings every week, and once you agree, Cover Me's server also reads the page, which lets most layout changes get fixed without a new extension release.",
     ],
+    related: {
+      lead: "The button you get, Easy Apply or Apply, depends on the employer's settings, according to",
+      href: 'https://www.linkedin.com/help/linkedin/answer/a512388',
+      label: "LinkedIn's help page",
+    },
     steps: [
       {
         title: 'Open a job on LinkedIn',
@@ -48,14 +53,18 @@ export const BOARDS: Board[] = [
         body: 'Cover Me reads the title, company and full description from that tab. Nothing is posted to LinkedIn and your account is never accessed.',
       },
       {
-        title: 'Add it to Easy Apply',
-        body: 'Edit the letter, then copy it or download a PDF. If the Easy Apply form takes a resume upload, upload the tailored resume as a PDF or Word file.',
+        title: 'Add it to your application',
+        body: "Upload the tailored resume in the Easy Apply form's Resume section. If the form also has an Upload cover letter button, upload the letter's PDF there. If there's no upload next to the resume, check the form's later pages before you submit. If the job has an Apply button instead of Easy Apply, it opens the employer's own site, so add the resume and the letter on that form.",
       },
     ],
     faqs: [
       {
+        q: 'Can you add a cover letter on LinkedIn?',
+        a: "Sometimes. It depends on the employer. Of 15 Easy Apply forms we opened in November 2026, 4 had a Cover letter section on the page where you pick your resume, with an Upload cover letter button that takes a PDF or Word file. It was optional on all 4. The other 11 had no cover letter upload on that page. Jobs with an Apply button instead of Easy Apply send you to the employer's own site, and its form decides.",
+      },
+      {
         q: 'Does Cover Me work with LinkedIn Easy Apply?',
-        a: "Yes. Copy the letter or download it as a PDF, then add it in the Easy Apply form. If the form takes a resume upload, use the tailored resume, as a PDF or Word file. Cover Me never fills in or submits the form, so you check everything before it's sent.",
+        a: "Yes. Upload the tailored resume in the Resume section, as a PDF or Word file. When the form also has an Upload cover letter button, download the letter from Cover Me as a PDF and upload it there. When there's no upload next to the resume, check the form's later pages before you submit. Cover Me never submits the form, so you check everything before it's sent. When the form asks a written question, right-click its box and choose Cover Me's \"write an answer\" to have an answer typed in for you to edit.",
       },
       {
         q: 'Does Cover Me need access to my LinkedIn account?',
@@ -71,6 +80,7 @@ export const BOARDS: Board[] = [
     slug: 'indeed',
     name: 'Indeed',
     kind: 'job board',
+    updated: '2026-11-16',
     metaTitle: 'AI Cover Letter and Resume Tailor for Indeed',
     metaDescription:
       'Cover Me tailors your resume and writes a cover letter for the Indeed job you have open, on the job page or in the search preview pane. Free Chrome extension.',
@@ -98,7 +108,7 @@ export const BOARDS: Board[] = [
     faqs: [
       {
         q: "Does Cover Me work with Indeed's application form?",
-        a: 'Yes. When the form asks for a cover letter, paste the text or upload the PDF from Cover Me. Cover Me never fills in or submits applications.',
+        a: "Yes. When the form asks for a cover letter, paste the text or upload the PDF from Cover Me. When it asks a written question, right-click the box and choose Cover Me's \"write an answer\", and Cover Me types an answer from your resume and the posting. Cover Me never submits an application.",
       },
       {
         q: "Does it work when Indeed links out to a company's own career site?",
@@ -114,6 +124,7 @@ export const BOARDS: Board[] = [
     slug: 'greenhouse',
     name: 'Greenhouse',
     kind: 'applicant tracking system',
+    updated: '2026-12-07',
     metaTitle: 'AI Cover Letter and Resume Tailor for Greenhouse',
     metaDescription:
       'Cover Me reads the Greenhouse posting you have open, tailors your resume to it and writes a matching cover letter. Free Chrome extension.',
@@ -121,9 +132,14 @@ export const BOARDS: Board[] = [
     answer:
       'To tailor a cover letter for a Greenhouse application, open the posting and click the Cover Me icon. Cover Me (cover-me.dev) is a free Chrome extension that reads Greenhouse postings on job-boards.greenhouse.io, on company career pages that embed them, and in your my.greenhouse.io account, then writes a letter and tailored resume from your resume.',
     intro: [
-      "Greenhouse is the applicant tracking system behind many tech company career pages. You'll recognize its postings by the job-boards.greenhouse.io address, or by an application form at the bottom of a company's own careers page. Many Greenhouse forms include a cover letter field, often marked optional.",
+      "Greenhouse is the applicant tracking system behind many tech company career pages. You'll recognize its postings by the job-boards.greenhouse.io address, or by an application form at the bottom of a company's own careers page. Many Greenhouse forms include a cover letter field, often marked optional, and some add written questions like \"Why do you want to work here?\" Right-click a question's box and choose Cover Me's \"write an answer\" to have an answer from your resume and the posting typed in.",
       "Cover Me reads the posting wherever it appears. On a company site, the Greenhouse posting often loads inside a frame from greenhouse.io, and Cover Me has permission to read that frame when you click. If you search and track jobs in my.greenhouse.io, it also reads the posting in the job pop-up and on your Applications page.",
     ],
+    related: {
+      lead: 'Already applied and checking your status?',
+      href: '/guides/greenhouse-application-status',
+      label: 'What Active, Inactive and In review mean in Greenhouse',
+    },
     steps: [
       {
         title: 'Open a Greenhouse posting',
@@ -157,6 +173,7 @@ export const BOARDS: Board[] = [
     slug: 'lever',
     name: 'Lever',
     kind: 'applicant tracking system',
+    updated: '2026-11-16',
     metaTitle: 'AI Cover Letter and Resume Tailor for Lever',
     metaDescription:
       'Cover Me reads the jobs.lever.co posting you have open, tailors your resume to it and writes a matching cover letter. Free Chrome extension.',
@@ -164,7 +181,7 @@ export const BOARDS: Board[] = [
     answer:
       "To write a cover letter for a Lever application, open the jobs.lever.co posting and click the Cover Me icon. Cover Me (cover-me.dev) is a free Chrome extension that reads the role, company and description from the posting's structured job data, then writes a letter and a tailored resume from your resume.",
     intro: [
-      'Lever is an applicant tracking system used by many startups and growing companies. Its application form usually ends with an Additional information box, which is where a short cover letter goes when the form has no separate field for one.',
+      "Lever is an applicant tracking system used by many startups and growing companies. Its application form usually ends with an Additional information box, which is where a short cover letter goes when the form has no separate field for one. When a Lever form asks its own written questions, right-click a box and choose Cover Me's \"write an answer\" for an answer you can edit.",
       'Lever postings include structured job data that names the company and role exactly, and Cover Me reads it when you click. Add a note before you generate, like a referral or a project you want mentioned, and the letter uses it alongside your resume.',
     ],
     steps: [
@@ -200,6 +217,7 @@ export const BOARDS: Board[] = [
     slug: 'workday',
     name: 'Workday',
     kind: 'applicant tracking system',
+    updated: '2026-11-23',
     metaTitle: 'AI Cover Letter and Resume Tailor for Workday',
     metaDescription:
       "Cover Me reads the myworkdayjobs.com posting, tailors your resume and writes your cover letter before you start Workday's long application form.",
@@ -210,6 +228,11 @@ export const BOARDS: Board[] = [
       'Workday is the applicant tracking system many large employers use. Its applications are long: you create an account with each employer, check the details Workday parsed from your resume, and answer screening questions, and the cover letter upload comes late in the process.',
       "Tailoring first means both documents are ready before you start. Cover Me reads Workday's page by labels that stay the same across employers, and takes the company name from the posting's address, like acme.wd1.myworkdayjobs.com.",
     ],
+    related: {
+      lead: 'Already applied and checking your status?',
+      href: '/guides/workday-application-status',
+      label: 'What Submitted, In Progress and Completed mean in Workday',
+    },
     steps: [
       {
         title: 'Open a Workday posting',
@@ -221,7 +244,7 @@ export const BOARDS: Board[] = [
       },
       {
         title: 'Upload in Workday',
-        body: 'Download the cover letter as a PDF and the tailored resume as a PDF or Word file. Upload the resume when the application starts and the letter where the form asks for documents, or paste the letter text.',
+        body: "Download the cover letter as a PDF and the tailored resume as a PDF or Word file. Upload the resume when the application starts and the letter where the form asks for documents, or paste the letter text. For a written question, right-click its box and choose Cover Me's \"write an answer\".",
       },
     ],
     faqs: [
@@ -235,7 +258,7 @@ export const BOARDS: Board[] = [
       },
       {
         q: 'Can Cover Me fill out the Workday application for me?',
-        a: 'No. Cover Me writes the cover letter and tailors your resume. It never fills in or submits a Workday application, so the form stays in your hands.',
+        a: "No. Cover Me writes the cover letter and tailors your resume, and it can answer a written question when you right-click its box and choose Cover Me's \"write an answer\". It doesn't fill in the rest of the form and never submits a Workday application, so the form stays in your hands.",
       },
     ],
   },
@@ -243,6 +266,7 @@ export const BOARDS: Board[] = [
     slug: 'ashby',
     name: 'Ashby',
     kind: 'applicant tracking system',
+    updated: '2026-11-16',
     metaTitle: 'AI Cover Letter and Resume Tailor for Ashby',
     metaDescription:
       'Cover Me reads the jobs.ashbyhq.com posting you have open, tailors your resume to it and writes a matching cover letter. Free Chrome extension.',
@@ -264,7 +288,7 @@ export const BOARDS: Board[] = [
       },
       {
         title: 'Apply',
-        body: "Edit the letter, then paste it into Ashby's form or attach the PDF, with the tailored resume, as a PDF or Word file, in the resume field.",
+        body: "Edit the letter, then paste it into Ashby's form or attach the PDF, with the tailored resume, as a PDF or Word file, in the resume field. For a written question, right-click its box and choose Cover Me's \"write an answer\".",
       },
     ],
     faqs: [
@@ -282,8 +306,73 @@ export const BOARDS: Board[] = [
       },
     ],
   },
+  {
+    slug: 'loxo',
+    name: 'Loxo',
+    kind: 'applicant tracking system',
+    updated: '2026-11-30',
+    metaTitle: 'AI Cover Letter and Resume Tailor for Loxo',
+    metaDescription:
+      'Recruiting agencies post jobs on Loxo. Cover Me reads the app.loxo.co posting, tailors your resume to it and writes a matching cover letter. Free.',
+    h1: 'AI cover letters and tailored resumes for jobs posted on Loxo',
+    answer:
+      "To write a cover letter for a job posted on Loxo, open the posting's app.loxo.co page and click the Cover Me icon. Cover Me (cover-me.dev) is a free Chrome extension that reads the job title, the name on the posting and the full description, then writes a cover letter and a tailored resume from your own resume.",
+    intro: [
+      "Loxo is software that recruiting agencies and staffing firms use to post jobs and track applicants. If a recruiter sent you a job link with app.loxo.co in the address, the job is on Loxo. Some agencies use their own address, like acme.app.loxo.co, and Cover Me reads those too.",
+      "Agencies often leave the hiring company's name off the posting. When they do, the name Cover Me reads is the agency's, so the letter names the agency as the employer. If you know the employer, change the agency's name everywhere it appears in the letter before you send it.",
+    ],
+    steps: [
+      {
+        title: 'Open the Loxo posting',
+        body: 'Open the job page itself, the one with Apply for this job at the top, not the form that opens after you click it.',
+      },
+      {
+        title: 'Click Generate or Tailor',
+        body: "Cover Me reads the title, the name on the posting and the full description. If the posting names only the agency, the letter names the agency as the employer.",
+      },
+      {
+        title: 'Apply',
+        body: "Loxo's form asks for your name, email, phone and a resume, with no separate box for a cover letter. Download the tailored resume as a PDF or Word file and upload it there. The upload takes more than one file, so you can add the letter's PDF next to it, or email the letter to the recruiter.",
+      },
+    ],
+    faqs: [
+      {
+        q: 'Why is my cover letter addressed to a recruiting agency?',
+        a: "Because the posting names only the agency. Recruiting agencies often keep their client's name private until you talk to them, so Cover Me can only use the name on the page. The recruiter reads your letter first and decides whether to put you forward. If you know the employer, change the agency's name everywhere it appears in the letter before you send it.",
+      },
+      {
+        q: 'Does Cover Me fill in the Loxo application form?',
+        a: "No. Cover Me writes the cover letter and tailors your resume. You upload the resume, and the letter if you want, in Loxo's form yourself, and Cover Me never submits an application.",
+      },
+      {
+        q: "Does Cover Me read an agency's list of jobs on Loxo?",
+        a: "No. Open one job from the list first, then click Generate or Tailor. Cover Me reads a single posting, not a page of job titles.",
+      },
+    ],
+  },
 ]
 
 export function getBoard(slug: string): Board | undefined {
   return BOARDS.find((b) => b.slug === slug)
 }
+
+// Only sites the extension reads on its own (extension/src/content/scrapers, EMBEDDED_ATS_HOSTS), never "any job page" (#154).
+export const SUPPORTED_SITES = [
+  { name: 'LinkedIn', logo: '/boards/linkedin.svg' },
+  { name: 'Indeed', logo: '/boards/indeed.svg' },
+  { name: 'Greenhouse', logo: '/boards/greenhouse.svg' },
+  { name: 'Lever', logo: '/boards/lever.png' },
+  { name: 'Workday', logo: '/boards/workday.png' },
+  { name: 'Ashby', logo: '/boards/ashby.png' },
+  { name: 'BambooHR', logo: '/boards/bamboohr.png' },
+  { name: 'Workable', logo: '/boards/workable.png' },
+  // Recruiting agencies' software, a name few job seekers know: listed on /for, left off the homepage strip (#192)
+  { name: 'Loxo', logo: '/boards/loxo.png', onHomepage: false },
+  // Few job seekers know these names either, and the strip isn't checked to fit more (#447, #510)
+  { name: 'Rippling', logo: '/boards/rippling.png', onHomepage: false },
+  { name: 'Terminal', logo: '/boards/terminal.png', onHomepage: false },
+  { name: 'AppOne', logo: '/boards/appone.png', onHomepage: false },
+].map((site) => {
+  const board = BOARDS.find((b) => b.name === site.name)
+  return { ...site, href: board && `/for/${board.slug}` }
+})

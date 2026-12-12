@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import './globals.css'
-import { CHROME_STORE_URL } from '@/lib/utils'
+import { jsonLdOrg, jsonLdWebSite } from '@/lib/structured-data'
 import { Geist, Geist_Mono } from 'next/font/google'
 
 const sans = Geist({ subsets: ['latin'], variable: '--font-sans', display: 'swap' })
@@ -9,7 +9,7 @@ const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono', display: 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 
 const TITLE = 'Cover Me: AI Resume Tailor and Cover Letter Chrome Extension'
-const DESCRIPTION = "Tailor your resume and write a matching cover letter for the job posting you have open, with an ATS match score and the keywords you're missing. Free plan to start."
+const DESCRIPTION = 'Tailor your resume to the job description, write a matching cover letter and answer job application questions, with an ATS match score. Free plan to start.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE),
@@ -24,8 +24,8 @@ export const metadata: Metadata = {
     'cover letter generator Chrome extension',
     'cover letter from job posting',
     'ATS match score',
-    'open source cover letter generator',
-    'cover letter generator with your own API key',
+    'resume tailoring Chrome extension',
+    'ATS resume checker',
     'cover letter generator free',
   ],
   robots: {
@@ -49,50 +49,11 @@ export const metadata: Metadata = {
   },
 }
 
-const jsonLdOrg = {
-  '@context': 'https://schema.org',
-  '@type': 'Organization',
-  name: 'Cover Me',
-  url: BASE,
-  logo: `${BASE}/logo.png`,
-  sameAs: [
-    'https://github.com/TheLinc/cover-me',
-    'https://github.com/TheLinc',
-    'https://www.linkedin.com/in/lincolnlaylor/',
-    CHROME_STORE_URL,
-    'https://alternativeto.net/software/cover-me/about/',
-    'https://toolradar.com/tools/cover-me',
-    'https://www.opensourcealternatives.to/item/cover-me',
-    'https://www.libhunt.com/r/cover-me',
-    'https://www.saashub.com/cover-me-dev',
-  ],
-  founder: {
-    '@type': 'Person',
-    name: 'Lincoln Laylor',
-    url: 'https://www.linkedin.com/in/lincolnlaylor/',
-  },
-  contactPoint: {
-    '@type': 'ContactPoint',
-    email: 'support@cover-me.dev',
-    contactType: 'customer support',
-  },
-}
-
-const jsonLdWebSite = {
-  '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  name: 'Cover Me',
-  url: BASE,
-  description: 'Cover Me is an open-source Chrome extension that tailors your resume and writes a cover letter for the job posting you have open, on LinkedIn, Indeed, Greenhouse, Lever, Workday and Ashby.',
-}
-
-// SoftwareApplication, HowTo, and Speakable JSON-LD live in lib/structured-data.ts
-// and render on the homepage only — schema should describe the page it's on.
+// Homepage-only JSON-LD is added in app/page.tsx: markup must describe the page it's on, https://developers.google.com/search/docs/appearance/structured-data/sd-policies
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // suppressHydrationWarning covers only this element's own attributes: browser
-    // extensions add some to <html> before React hydrates.
+    // Browser extensions add attributes to <html> before React hydrates (#32)
     <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdOrg) }} />
