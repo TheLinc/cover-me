@@ -247,7 +247,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
               </button>
             </div>
           </div>
-          <LayoutDrawer yours={usesDesign(resume)}><LayoutChoice
+          <LayoutDrawer yours={usesDesign(resume)} alert={needsAttention(resume.design, wordUpload, usesDesign(resume))} file={resume.design?.hash ?? resume.filename}><LayoutChoice
             design={resume.design}
             wordUpload={wordUpload}
             yours={usesDesign(resume)}
@@ -267,15 +267,17 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
 }
 
 export const LAYOUT_OPEN_KEY = 'layoutOptionsOpen'
+const LAYOUT_CLOSED_KEY = 'layoutWarningClosedFor'
 
-// Shut by default so a first upload isn't met with choices; once opened it stays open (#522).
-function LayoutDrawer({ yours, children }: { yours: boolean; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
+// Shut by default so a first upload isn't met with choices; once opened it stays open.
+// A warning opens it, unless it was shut while showing that file's warning (#522).
+function LayoutDrawer({ yours, alert, file, children }: { yours: boolean; alert: boolean; file: string; children: ReactNode }) {
+  const [stored, setStored] = useState<{ open?: boolean; closedFor?: string } | null>(null)
   const [template, setTemplate] = useState<ResumeTemplate>()
   const unlocked = useTemplatesUnlocked()
   useEffect(() => {
-    chrome.storage.local.get([LAYOUT_OPEN_KEY, 'resumeTemplate']).then((r) => {
-      setOpen(r[LAYOUT_OPEN_KEY] === true)
+    chrome.storage.local.get([LAYOUT_OPEN_KEY, LAYOUT_CLOSED_KEY, 'resumeTemplate']).then((r) => {
+      setStored({ open: r[LAYOUT_OPEN_KEY], closedFor: r[LAYOUT_CLOSED_KEY] })
       setTemplate(r.resumeTemplate)
     })
     const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
@@ -284,19 +286,41 @@ function LayoutDrawer({ yours, children }: { yours: boolean; children: ReactNode
     chrome.storage.onChanged.addListener(listener)
     return () => chrome.storage.onChanged.removeListener(listener)
   }, [])
+  const open = !!stored && (stored.open === true || (alert && stored.closedFor !== file))
   return (
     <details className="tailor-details layout-details" open={open} onToggle={(e) => {
       const now = e.currentTarget.open
       if (now === open) return
-      setOpen(now)
-      void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: now })
+      const next = { open: now, closedFor: !now && alert ? file : stored?.closedFor }
+      setStored(next)
+      void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: now, ...(next.closedFor && { [LAYOUT_CLOSED_KEY]: next.closedFor }) })
     }}>
       <summary className="tailor-summary">
+        {alert && <WarnIcon label="Needs attention" />}
         Tailored resumes: {yours ? 'Your design' : `Cover Me layout · ${templateName(nextTemplate(template, unlocked))}`}
         <ChevronIcon />
       </summary>
       {children}
     </details>
+  )
+}
+
+// The states where the layout choice shows a warning or asks for something (#522).
+function needsAttention(design: ResumeData['design'], wordUpload: boolean, yours: boolean): boolean {
+  if (!design) return wordUpload
+  if (design.status === 'checking') return Date.now() - Date.parse(design.checkedAt ?? '') > DESIGN_CHECK_STALE_MS
+  if (design.status === 'error' || !design.check) return true
+  return !designUsable(design.check) || (yours && !!design.check.layoutWarning)
+}
+
+function WarnIcon({ label }: { label?: string }) {
+  return (
+    <svg className="design-warn" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
+      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
   )
 }
 
@@ -408,13 +432,7 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, da
           <input type="radio" name="layout" checked={yours} disabled={!usable} onChange={() => onPick('yours')} />
           <span>
             <span className="design-option-title">
-              {!usable && (
-                <svg className="design-warn" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-                  <line x1="12" y1="9" x2="12" y2="13" />
-                  <line x1="12" y1="17" x2="12.01" y2="17" />
-                </svg>
-              )}
+              {!usable && <WarnIcon />}
               Your design (Beta)
             </span>
             <span className="design-option-desc">Tailors your bullets inside your own Word file.</span>
