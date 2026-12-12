@@ -69,7 +69,7 @@ const faqJsonLd = {
       name: 'Which tools apply to jobs for me?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "AIApply's Auto Apply keeps applying in the background, even after you log off, from $49 a month for 100, and LazyApply auto-applies on Greenhouse, Indeed, Dice and ZipRecruiter, from $99 a year. Simplify's Autopilot and Jobright's AI Agent also submit for you. JobWizard, Careerflow and Cover Me never submit.",
+        text: "AIApply's Auto Apply keeps applying in the background, even after you log off, from $49 a month for 100, and LazyApply auto-applies on Greenhouse, Indeed, Dice and ZipRecruiter, from $99 a year. Simplify's Autopilot and Jobright's AI Agent also submit for you. JobWizard, Careerflow and Cover Me don't submit for you.",
       },
     },
   ],
