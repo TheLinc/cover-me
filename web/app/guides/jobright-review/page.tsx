@@ -70,8 +70,8 @@ const VS_SIMPLIFY: { feature: string; jobright: string; simplify: string }[] = [
   { feature: 'Paid plan', jobright: 'Turbo: $17.99 a week, $49.99 a month or $149.97 every 3 months; prices shown only after sign-up', simplify: 'Simplify+: $19.99 a week, $39.99 a month or $89.99 for 3 months' },
   { feature: 'Applies for you', jobright: 'The Agent: limited on the free plan, unlimited on Turbo', simplify: 'Autopilot, 100 applications a week on Simplify+' },
   { feature: 'Refunds', jobright: 'Full refund on request within 7 days of a first monthly charge, unless you’ve used Turbo heavily', simplify: 'Generally non-refundable once active' },
-  { feature: 'Chrome extension', jobright: '4.9 from 433 ratings, 300,000 users', simplify: '4.8 from 3,900 ratings, 500,000 users' },
-  { feature: 'Trustpilot', jobright: '4.8 from 3,811 reviews, claimed, invites reviews', simplify: '2.7 from 22 reviews, unclaimed' },
+  { feature: 'Chrome extension', jobright: '5.0 from 446 ratings, 300,000 users', simplify: '4.8 from 3,900 ratings, 500,000 users' },
+  { feature: 'Trustpilot', jobright: '4.8 from 3,811 reviews, claimed, invites reviews', simplify: '2.5 from 24 reviews, unclaimed' },
 ]
 
 const COMPARISON: { feature: string; coverMe: string; them: string }[] = [
@@ -217,7 +217,7 @@ export default function Page() {
                 <a href="https://simplify.jobs" {...ext}>Simplify</a> is the closest match to Jobright: a job board with personal matches, a tracker, and an autofill extension, all free, plus a paid plan for AI writing and automatic applying. It was started by Michael Yan, Rushil Srivastava and Ethan Horoschak, who made{' '}
                 <a href="https://www.forbes.com/profile/simplify-jobs/" {...ext}>Forbes 30 Under 30</a> in 2023. The difference is in the details:
               </p>
-              <GuideFigure caption="From each company's own pages, the App Store, the Chrome Web Store and Trustpilot, checked November 21, 2026, with Turbo's prices from December 7.">
+              <GuideFigure caption="From each company's own pages, the App Store, the Chrome Web Store and Trustpilot, checked November 21, 2026, with Turbo's prices from December 7 and Simplify's Trustpilot rating, Jobright's Chrome rating and Autopilot's credits from December 11.">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[560px] text-[13.5px] bg-white border border-border rounded-[8px] overflow-hidden" style={{ borderCollapse: 'collapse' }}>
                     <thead>
@@ -242,7 +242,7 @@ export default function Page() {
               <p>
                 Simplify&rsquo;s <a href="https://help.simplify.jobs/articles/5623502-whats-included-in-simplify-features-and-pricing" {...ext}>help center</a> lists Simplify+ at $39.99 a month, $10 less than Turbo, and you can read it before signing up. Its refunds are stricter: its <a href="https://help.simplify.jobs/articles/8410005-manage-or-cancel-your-subscription" {...ext}>billing help</a> says &ldquo;Activated subscriptions are generally non-refundable&rdquo;, with exceptions in its refund policy. Its Autopilot submits &ldquo;without a review step&rdquo;, using one of 100 weekly credits per application, and its <a href="https://simplify.jobs/copilot" {...ext}>Copilot page</a> says of the free autofill, &ldquo;There is no limit on how many applications you can submit with Copilot!&rdquo;, where Jobright&rsquo;s free plan allows 4 autofills a day. Its{' '}
                 <a href="https://chromewebstore.google.com/detail/simplify-copilot-autofill/pbanhockgagggenencehbnadejlgchfc" {...ext}>extension</a> has more users and nine times as many ratings as Jobright&rsquo;s. On{' '}
-                <a href="https://www.trustpilot.com/review/simplify.jobs" {...ext}>Trustpilot</a> it has only 22 reviews and hasn&rsquo;t claimed the page, so its 2.7 says little either way.
+                <a href="https://www.trustpilot.com/review/simplify.jobs" {...ext}>Trustpilot</a> it has only 24 reviews and hasn&rsquo;t claimed the page, so its 2.5 says little either way.
               </p>
               <p>
                 Since the free plans overlap so much, try both. Upload the same resume to each and compare the top 20 matches for your field. Keep the one whose matches you&rsquo;d actually apply to, and only then decide whether either paid plan is worth paying for.

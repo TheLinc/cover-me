@@ -9,7 +9,7 @@ const guide = getGuide('simplify-copilot-alternatives')
 const CHECKED = 'December 11, 2026'
 
 export const metadata: Metadata = {
-  title: { absolute: 'Simplify Copilot Alternatives (2026): 7 Job Application Extensions Compared' },
+  title: { absolute: 'Simplify Copilot Alternatives (2026): 7 Job Application Tools Compared' },
   description: guide.description,
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
@@ -69,7 +69,7 @@ const faqJsonLd = {
       name: 'Which tools apply to jobs for me?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "AIApply's Auto Apply submits applications from its own servers, from $49 a month for 100, and LazyApply auto-applies on Greenhouse, Indeed, Dice and ZipRecruiter, from $99 a year. Simplify's Autopilot and Jobright's AI Agent also submit for you. JobWizard, Careerflow and Cover Me never submit.",
+        text: "AIApply's Auto Apply keeps applying in the background, even after you log off, from $49 a month for 100, and LazyApply auto-applies on Greenhouse, Indeed, Dice and ZipRecruiter, from $99 a year. Simplify's Autopilot and Jobright's AI Agent also submit for you. JobWizard, Careerflow and Cover Me never submit.",
       },
     },
   ],
@@ -79,12 +79,12 @@ type Row = { name: string; sites: string; free: string; paid: string; submits: s
 
 const TOOLS: Row[] = [
   { name: 'Simplify Copilot', sites: 'Workday, Greenhouse, Lever, iCIMS, Taleo and 100+ more', free: 'Unlimited autofill and tracker; AI answers and letters paid', paid: '$19.99 a week, $39.99 a month', submits: 'Optional setting; Autopilot on Simplify+' },
-  { name: 'JobWizard', sites: 'Workday, Greenhouse, Lever, Ashby, iCIMS, LinkedIn Easy Apply', free: '30 autofills, 30 letters and 30 resume retouches a week', paid: '$6.99 a week, $17.99 a month', submits: 'Never' },
+  { name: 'JobWizard', sites: 'Workday, Greenhouse, Lever, Ashby, iCIMS, LinkedIn Easy Apply', free: '30 autofills, 30 letters and 30 resume retouches a week', paid: '$6.99 for 7 days, $17.99 a month', submits: 'Never' },
   { name: 'Jobright', sites: 'Workday, Greenhouse, Lever, iCIMS, Ashby, Workable', free: '4 autofills, 2 AI resumes, 2 letters a day', paid: '$17.99 a week, $49.99 a month', submits: 'Autofill no; its AI Agent can' },
   { name: 'Huntr', sites: 'LinkedIn, Indeed and employer sites (no list)', free: 'Unlimited autofill, 100 tracked jobs, 2 tailored resumes', paid: '$40 a month', submits: 'Not stated' },
   { name: 'Careerflow', sites: 'Greenhouse, Lever, SmartRecruiters, Workable; not Workday', free: 'Limited autofill and tracker, 1 resume', paid: '$8.99 a week, $23.99 a month', submits: 'No' },
   { name: 'Cover Me', sites: "Doesn't fill forms; writes on the posting you have open", free: `${L.free_starter} resumes or letters and ${L.answer_starter} answers to start, then ${L.free_weekly} of each a week`, paid: '$15 a month', submits: 'Never' },
-  { name: 'AIApply', sites: 'Its own servers, no extension', free: 'No free Auto Apply', paid: '$49 a month for 100 applications', submits: 'Yes' },
+  { name: 'AIApply', sites: 'Its own site, in the background', free: 'No free Auto Apply', paid: '$49 a month for 100 applications', submits: 'Yes' },
   { name: 'LazyApply', sites: 'Greenhouse, Indeed, Dice, ZipRecruiter', free: 'None', paid: '$99 a year', submits: 'Yes' },
 ]
 
@@ -153,7 +153,7 @@ export default function Page() {
                 The writing costs extra. AI answers to custom questions, AI resume tailoring, AI cover letters and more than one uploaded resume need Simplify+, at $19.99 a week, $39.99 a month or $89.99 every 3 months, renewing until you cancel (<a href="https://help.simplify.jobs/articles/5623502-whats-included-in-simplify-features-and-pricing" {...ext}>Simplify help center</a>). Simplify+ also includes Autopilot, which submits applications for you, 100 credits a week.
               </p>
               <p>
-                By default you press Submit yourself, but Copilot has an optional setting, off by default, that clicks Continue or Submit when nothing on the page needs review (<a href="https://help.simplify.jobs/articles/2415391-using-copilot-to-autofill-applications" {...ext}>Copilot help</a>). On <a href="https://www.trustpilot.com/review/simplify.jobs" {...ext}>Trustpilot</a>, where Simplify scores 2.5 from 24 reviews, the complaints are mostly about refunds (&ldquo;payments are non-refundable after activation&rdquo;) and AI answers (&ldquo;AI was filling crap in fields that aren&rsquo;t even asking for an answer&rdquo;). Firefox users report the extension using too much memory.
+                By default you press Submit yourself, but Copilot has an optional setting, off by default, that clicks Continue or Submit when nothing on the page needs review (<a href="https://help.simplify.jobs/articles/2415391-using-copilot-to-autofill-applications" {...ext}>Copilot help</a>). On <a href="https://www.trustpilot.com/review/simplify.jobs" {...ext}>Trustpilot</a>, where Simplify scores 2.5 from 24 reviews, the complaints are mostly about refunds (&ldquo;payments are non-refundable after activation&rdquo;) and AI answers (&ldquo;AI was filling crap in fields that aren&rsquo;t even asking for an answer&rdquo;).
               </p>
             </>
           ),
@@ -162,7 +162,7 @@ export default function Page() {
           title: '1. JobWizard: the closest swap, with free AI',
           body: (
             <p>
-              JobWizard does what Simplify does and gives away more of the AI. Its free plan has 30 autofills, 30 cover letters and 30 resume retouches a week, with answers to custom questions counted with the autofills, and the match score and tracker are always free (<a href="https://jobwizard.ai/pricing" {...ext}>JobWizard pricing</a>). It names Workday, Greenhouse, Lever, Ashby, iCIMS, SmartRecruiters, Oracle Taleo and LinkedIn Easy Apply, and it &ldquo;never auto-submits&rdquo; (<a href="https://jobwizard.ai/ai-job-application-autofill" {...ext}>autofill page</a>). Plus costs $19.99 for a 30-day pass that doesn&rsquo;t renew, $6.99 for 7 days or $17.99 a month on auto-renew. It&rsquo;s small, with 10,000 users and a 4.4 rating.
+              JobWizard does what Simplify does and gives away more of the AI. Its free plan has 30 autofills, 30 cover letters and 30 resume retouches a week, with answers to custom questions counted with the autofills, and the match score and tracker are always free (<a href="https://jobwizard.ai/pricing" {...ext}>JobWizard pricing</a>). It names Workday, Greenhouse, Lever, Ashby, iCIMS, SmartRecruiters, Oracle Taleo and LinkedIn Easy Apply, and it &ldquo;never auto-submits&rdquo; (<a href="https://jobwizard.ai/ai-job-application-autofill" {...ext}>autofill page</a>). Plus costs $6.99 for a 7-day pass or $19.99 for a 30-day pass, neither of which renews, or $17.99 a month on auto-renew. It&rsquo;s small, with 10,000 users and a 4.4 rating.
             </p>
           ),
         },
@@ -207,7 +207,7 @@ export default function Page() {
           title: '6. AIApply and LazyApply: tools that apply for you',
           body: (
             <p>
-              If what you want is fewer clicks rather than better writing, these submit applications themselves. AIApply&rsquo;s Auto Apply runs on its own servers, not in your browser, at $49 a month for 100 applications or $99 a month for 250 (<a href="https://support.aiapply.co/en/articles/16864279-how-plans-credits-and-charges-work" {...ext}>AIApply help</a>), and the <Link href="/guides/aiapply-review">AIApply review</Link> covers what users report. LazyApply auto-applies on Greenhouse, Indeed, Dice and ZipRecruiter from $99 a year for 15 applications a day, with a 30-day money-back guarantee and no free plan (<a href="https://lazyapply.com/" {...ext}>LazyApply</a>). Its extension rates 3.4 from 216 reviews. An application sent without you reading it can carry a wrong answer to the employer, so start with a review mode if the tool has one.
+              If what you want is fewer clicks rather than better writing, these submit applications themselves. AIApply&rsquo;s Auto Apply &ldquo;keeps discovering and applying to new roles in the background&rdquo;, even after you log off (<a href="https://aiapply.co/auto-apply" {...ext}>Auto Apply page</a>), at $49 a month for 100 applications or $99 a month for 250 (<a href="https://support.aiapply.co/en/articles/16864279-how-plans-credits-and-charges-work" {...ext}>AIApply help</a>), and the <Link href="/guides/aiapply-review">AIApply review</Link> covers what users report. LazyApply auto-applies on Greenhouse, Indeed, Dice and ZipRecruiter from $99 a year for 15 applications a day, with a 30-day money-back guarantee and no free plan (<a href="https://lazyapply.com/" {...ext}>LazyApply</a>). Its extension rates 3.4 from 216 reviews. An application sent without you reading it can carry a wrong answer to the employer, so start with a review mode if the tool has one.
             </p>
           ),
         },

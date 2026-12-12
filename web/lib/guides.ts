@@ -251,7 +251,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'simplify-copilot-alternatives',
-    title: 'Simplify Copilot alternatives: 7 job application extensions compared',
+    title: 'Simplify Copilot alternatives: 7 job application tools compared',
     description: "Simplify's autofill is free, but AI answers, tailored resumes and cover letters need Simplify+ at $39.99 a month. Seven alternatives compared on which hiring sites they fill, free AI, price and whether they submit for you, checked December 11, 2026.",
     date: '2026-12-11',
     image: '/guides/simplify-copilot-alternatives.png',
