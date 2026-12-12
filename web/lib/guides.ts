@@ -261,7 +261,7 @@ export const GUIDES: Guide[] = [
   {
     slug: 'chatgpt-vs-claude-for-resume-tailoring',
     title: 'ChatGPT vs Claude for tailoring a resume: tested on 6 resumes',
-    description: "Six resumes that lacked what the posting asked for, tailored by free ChatGPT and Claude's free-plan model and judged blind by a Claude judge and a ChatGPT judge. The Claude judge preferred Claude's resume for all six and the ChatGPT judge for five. Tested December 11, 2026.",
+    description: "Six resumes that lacked what the posting asked for, tailored by free ChatGPT and Claude's free-plan model and judged blind by a Claude judge and a ChatGPT judge. The Claude judge preferred Claude's resume for all six and the ChatGPT judge for five. Cover Me, on the same Claude model, had the fewest misleading lines. Tested December 11, 2026.",
     date: '2026-12-11',
     image: '/guides/chatgpt-vs-claude-for-resume-tailoring.png',
     imageAlt:

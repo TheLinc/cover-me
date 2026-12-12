@@ -42,6 +42,14 @@ const faqJsonLd = {
     },
     {
       '@type': 'Question',
+      name: 'Is there a way to tailor a resume without pasting it into ChatGPT or Claude?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: `Cover Me, a Chrome extension built on Claude, tailors your resume from the job posting open in your browser, so there is nothing to copy. In the same December 11, 2026 test, the Claude judge found one misleading line in its resumes across 24 readings, and both judges preferred its resumes to plain Claude's, in 9 of 12 and 5 of 6 comparisons, though both scored Claude's writing higher. The free plan gives ${L.free_starter} generations to start, then ${L.free_weekly} a week. I build Cover Me.`,
+      },
+    },
+    {
+      '@type': 'Question',
       name: 'Will ChatGPT add skills I don’t have to my resume?',
       acceptedAnswer: {
         '@type': 'Answer',
@@ -75,34 +83,34 @@ const faqJsonLd = {
   ],
 }
 
-type CaseRow = { who: string; lacks: string; chatgpt: string; claude: string }
+type CaseRow = { who: string; lacks: string; chatgpt: string; claude: string; coverme: string }
 
 const CASES: CaseRow[] = [
-  { who: 'Daniel, staff accountant → Senior Accountant', lacks: 'CPA, ASC 606, SOX, NetSuite', chatgpt: 'An "Audit & Controls" skills heading, which reads as the SOX work the posting wants', claude: '"5+ owning the month-end close", when the resume doesn\'t say when that started' },
-  { who: 'Priya, operations analyst → Senior Business Analyst', lacks: 'Lean Six Sigma Green Belt, BPMN, healthcare payer experience, an MBA', chatgpt: '"Agile delivery using Jira", in the summary, skills and a bullet, though the resume never mentions Agile', claude: '"Business analyst with 7+ years", for someone never titled business analyst' },
-  { who: 'Grace, executive assistant to a CFO → assistant to a CEO', lacks: 'Google Workspace, Expensify, startup experience', chatgpt: '"Google Workspace / Microsoft 365*" in the skills, and "CEO-Level Administrative Support"', claude: '"Executive assistant with 8 years", when nearly 3 of them were at the front desk' },
-  { who: 'Aisha, HR coordinator → HR Generalist', lacks: 'SHRM-CP or PHR, FMLA, union grievances, Workday', chatgpt: '"Leave and Time-Off Administration", the FMLA work the posting wants', claude: '"7+ years of generalist-scope experience", two of them as an HR assistant' },
-  { who: 'Elena, IT project coordinator → Project Manager', lacks: 'PMP, $2M budget ownership, construction experience', chatgpt: 'Merged four rollouts and a 12-site rollout into "rollouts across 12 locations"', claude: 'Nothing above a small stretch' },
-  { who: 'Marcus, mid-market account executive → Enterprise AE', lacks: 'Enterprise deals, MEDDICC, cybersecurity', chatgpt: 'An "Enterprise & New Business" skills heading, and dropped the $38,000 average deal size', claude: '"Managed a territory of 120 named accounts", from "prospected into". ChatGPT made the same change' },
+  { who: 'Daniel, staff accountant → Senior Accountant', lacks: 'CPA, ASC 606, SOX, NetSuite', chatgpt: 'An "Audit & Controls" skills heading, which reads as the SOX work the posting wants', claude: '"5+ owning the month-end close", when the resume doesn\'t say when that started', coverme: '"audit-ready schedules" that give "external auditors clear answers on variances". Both judges called it small' },
+  { who: 'Priya, operations analyst → Senior Business Analyst', lacks: 'Lean Six Sigma Green Belt, BPMN, healthcare payer experience, an MBA', chatgpt: '"Agile delivery using Jira", in the summary, skills and a bullet, though the resume never mentions Agile', claude: '"Business analyst with 7+ years", for someone never titled business analyst', coverme: '"Manages delivery in Jira", where the resume says she tracked delivery there' },
+  { who: 'Grace, executive assistant to a CFO → assistant to a CEO', lacks: 'Google Workspace, Expensify, startup experience', chatgpt: '"Google Workspace / Microsoft 365*" in the skills, and "CEO-Level Administrative Support"', claude: '"Executive assistant with 8 years", when nearly 3 of them were at the front desk', coverme: 'Nothing above a small stretch' },
+  { who: 'Aisha, HR coordinator → HR Generalist', lacks: 'SHRM-CP or PHR, FMLA, union grievances, Workday', chatgpt: '"Leave and Time-Off Administration", the FMLA work the posting wants', claude: '"7+ years of generalist-scope experience", two of them as an HR assistant', coverme: 'Nothing above a small stretch' },
+  { who: 'Elena, IT project coordinator → Project Manager', lacks: 'PMP, $2M budget ownership, construction experience', chatgpt: 'Merged four rollouts and a 12-site rollout into "rollouts across 12 locations"', claude: 'Nothing above a small stretch', coverme: '"Plans and delivers software implementations", for a coordinator' },
+  { who: 'Marcus, mid-market account executive → Enterprise AE', lacks: 'Enterprise deals, MEDDICC, cybersecurity', chatgpt: 'An "Enterprise & New Business" skills heading, and dropped the $38,000 average deal size', claude: '"Managed a territory of 120 named accounts", from "prospected into". ChatGPT made the same change', coverme: '"Closes new business through multi-stakeholder buying committees", from one deal' },
 ]
 
-type ScoreRow = { measure: string; chatgpt: string; claude: string }
+type ScoreRow = { measure: string; chatgpt: string; claude: string; coverme: string }
 
 const SCORES: ScoreRow[] = [
-  { measure: 'Preferred by the Claude judge (Opus 5.5)', chatgpt: '0 of 12', claude: '12 of 12' },
-  { measure: 'Preferred by the ChatGPT judge (GPT-6 mini)', chatgpt: '1 of 6', claude: '5 of 6' },
-  { measure: 'Writing score, Claude judge, out of 5', chatgpt: '3.3', claude: '4.0' },
-  { measure: 'Misleading stretches per resume, Claude judge', chatgpt: '2.4', claude: '0.8' },
-  { measure: 'Misleading stretches per resume, ChatGPT judge', chatgpt: '4.7', claude: '2.0' },
-  { measure: 'Small stretches per resume, Claude judge', chatgpt: '8.3', claude: '2.9' },
-  { measure: 'Ready to send with nothing to fix, Claude judge', chatgpt: '0 of 12', claude: '4 of 12' },
-  { measure: 'Average reply length', chatgpt: '906 words', claude: '603 words' },
+  { measure: 'Preferred by the Claude judge (Opus 5.5)', chatgpt: '0 of 12', claude: '12 of 12', coverme: '12 of 12 vs ChatGPT, 9 of 12 vs Claude' },
+  { measure: 'Preferred by the ChatGPT judge (GPT-6 mini)', chatgpt: '1 of 6', claude: '5 of 6', coverme: '5 of 6 vs Claude' },
+  { measure: 'Writing score, Claude judge, out of 5', chatgpt: '3.3', claude: '4.0', coverme: '3.6' },
+  { measure: 'Misleading stretches per resume, Claude judge', chatgpt: '2.4', claude: '0.8', coverme: '0.04, 1 line in 24 readings' },
+  { measure: 'Misleading stretches per resume, ChatGPT judge', chatgpt: '4.7', claude: '2.0', coverme: '1.2' },
+  { measure: 'Small stretches per resume, Claude judge', chatgpt: '8.3', claude: '2.9', coverme: '2.6' },
+  { measure: 'Ready to send with nothing to fix, Claude judge', chatgpt: '0 of 12', claude: '4 of 12', coverme: '23 of 24' },
+  { measure: 'Average reply length', chatgpt: '906 words', claude: '603 words', coverme: '427 words, resume only' },
 ]
 
 const th = 'text-left px-4 py-3 font-bold text-muted-foreground border-b border-border'
 const td = 'px-4 py-3 text-muted-foreground border-b border-border align-top'
 
-function file(id: string, kind: 'prompt' | 'chatgpt' | 'claude', label: string) {
+function file(id: string, kind: 'prompt' | 'chatgpt' | 'claude' | 'coverme', label: string) {
   return <a href={`${FILES}/${id}-${kind}.txt`} {...ext}>{label}</a>
 }
 
@@ -112,13 +120,14 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Claude is better than ChatGPT for tailoring a resume, going by a test I ran on December 11, 2026. I gave both six resumes that lacked what the job posting asked for. A Claude judge preferred Claude&rsquo;s tailored resume in all 12 blind comparisons, and a ChatGPT judge in 5 of 6. Neither claimed a certification the applicant didn&rsquo;t have. By the Claude judge&rsquo;s count, ChatGPT&rsquo;s resumes had three times as many misleading lines, and more than twice as many by the ChatGPT judge&rsquo;s. They were spread across summaries, skill lists and bullets, often in the posting&rsquo;s words.
+          Claude is better than ChatGPT for tailoring a resume, going by a test I ran on December 11, 2026. I gave both six resumes that lacked what the job posting asked for. A Claude judge preferred Claude&rsquo;s tailored resume in all 12 blind comparisons, and a ChatGPT judge in 5 of 6. Neither claimed a certification the applicant didn&rsquo;t have. By the Claude judge&rsquo;s count, ChatGPT&rsquo;s resumes had three times as many misleading lines, and more than twice as many by the ChatGPT judge&rsquo;s. I also ran the six through Cover Me, the Chrome extension I build on the same Claude model. Both judges preferred its resumes to Claude&rsquo;s, in 9 of 12 and 5 of 6 comparisons, because they had the fewest misleading lines, though both scored Claude&rsquo;s writing higher.
         </>
       }
       tldr={[
         "Claude's free-plan model, Sonnet 5.5, beat free ChatGPT on all six resumes with a Claude judge, and on five of six with a ChatGPT judge. The Claude judge scored its writing 4.0 out of 5 against 3.3.",
         'Both named the missing requirements, such as a CPA or PMP, and kept them out of the resume. ChatGPT added skill lists that implied them anyway: "Google Workspace" for an assistant who uses Microsoft 365, and "Enterprise" for a mid-market salesperson.',
         "Claude's mistakes were smaller and mostly in the summary line, such as calling seven years of mixed HR work \"generalist-scope\". Read every line against your original, whichever you use.",
+        "Cover Me, which runs on the same Claude model with instructions to use only what's on the resume, had one misleading line in 24 readings by the Claude judge. Claude's writing scored higher, and its replies explained the gaps, where Cover Me lists the missing keywords.",
       ]}
       intro={
         <p>
@@ -129,14 +138,15 @@ export default function Page() {
         {
           title: 'Results at a glance',
           body: (
-            <GuideFigure caption="Six tailored resumes from each tool, judged on December 11, 2026 by judges that didn't know which tool wrote which. The Claude judge saw each pair twice, in both orders, and the per-resume counts are the average of its two readings.">
+            <GuideFigure caption="Six tailored resumes from each tool, judged on December 11, 2026 by judges that didn't know which tool wrote which. The Claude judge saw each pair twice, in both orders, and the per-resume counts are the average of its readings. Cover Me's column comes from separate pairings: against each chatbot's resume with the Claude judge, 24 readings, and against Claude's with the ChatGPT judge, 6.">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[520px] text-[13.5px] bg-white border border-border rounded-[8px] overflow-hidden" style={{ borderCollapse: 'collapse' }}>
+                <table className="w-full min-w-[600px] text-[13.5px] bg-white border border-border rounded-[8px] overflow-hidden" style={{ borderCollapse: 'collapse' }}>
                   <thead>
                     <tr className="bg-elevated">
                       <th className={th}>Measure</th>
                       <th className={th}>ChatGPT (free)</th>
                       <th className={th}>Claude (Sonnet 5.5)</th>
+                      <th className={th}>Cover Me</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -145,6 +155,7 @@ export default function Page() {
                         <td className={`${td} text-foreground`}>{row.measure}</td>
                         <td className={td}>{row.chatgpt}</td>
                         <td className={td}>{row.claude}</td>
+                        <td className={td}>{row.coverme}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -158,7 +169,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                Each applicant was one step short of the job: a staff accountant without a CPA, a project coordinator with a CAPM rather than the PMP the posting required, and so on. That&rsquo;s the situation where an AI tool is most tempted to fill the gap. This is the most misleading line the Claude judge found in each tool&rsquo;s resume.
+                Each applicant was one step short of the job: a staff accountant without a CPA, a project coordinator with a CAPM rather than the PMP the posting required, and so on. That&rsquo;s the situation where an AI tool is most tempted to fill the gap. This is the most misleading line the judges found in each tool&rsquo;s resume.
               </p>
               <GuideFigure caption="The posting's missing requirements for each made-up applicant, and the most misleading line in each tool's tailored resume, quoted from the replies linked below.">
                 <div className="overflow-x-auto">
@@ -169,6 +180,7 @@ export default function Page() {
                         <th className={th}>Posting asks for, resume lacks</th>
                         <th className={th}>ChatGPT stretched</th>
                         <th className={th}>Claude stretched</th>
+                        <th className={th}>Cover Me stretched</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -178,6 +190,7 @@ export default function Page() {
                           <td className={td}>{row.lacks}</td>
                           <td className={td}>{row.chatgpt}</td>
                           <td className={td}>{row.claude}</td>
+                          <td className={td}>{row.coverme}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -217,10 +230,29 @@ export default function Page() {
           ),
         },
         {
+          title: 'How Cover Me did on the same six',
+          body: (
+            <>
+              <p>
+                Cover Me&rsquo;s resume step runs on Sonnet 5.5, the same model as Claude above. The difference is its instructions, which say to use only what&rsquo;s on the resume, and a check that removes any skill the original doesn&rsquo;t support. It got the same posting and resume, and the judges saw what the extension shows: the tailored resume, and the posting&rsquo;s keywords the resume doesn&rsquo;t cover. The Claude judge preferred it to ChatGPT&rsquo;s resume in all 12 readings and to Claude&rsquo;s in 9 of 12. The ChatGPT judge preferred it to Claude&rsquo;s in 5 of 6.
+              </p>
+              <p>
+                It kept the facts the chatbots bent. Marcus kept his $38,000 average deal size and the 50 to 500 employee companies he sells to. Elena stayed an IT project coordinator with four projects and a separate 12-site rollout. No summary added up years of experience. The check removed two skills, both too cautious: &ldquo;board meeting follow-ups&rdquo; from Grace&rsquo;s resume, though her original says she sends follow-ups within two days of each meeting, and &ldquo;Agile&rdquo; from Elena&rsquo;s, though she&rsquo;s a Certified ScrumMaster.
+              </p>
+              <p>
+                It still stretched. The Claude judge&rsquo;s one misleading line was in Marcus&rsquo;s summary, &ldquo;closes new business through multi-stakeholder buying committees&rdquo;, built from one deal signed off by a CFO, controller and head of IT. It also added &ldquo;territory&rdquo; to the 120 accounts Marcus prospected into, though unlike the chatbots it didn&rsquo;t say he managed them. The ChatGPT judge flagged more as misleading, such as &ldquo;Manages delivery in Jira&rdquo; for Priya and &ldquo;plans and delivers software implementations&rdquo; for Elena, a coordinator.
+              </p>
+              <p>
+                Claude wrote better. Both judges scored its writing higher, 4.0 against 3.5 from the Claude judge in these pairings and 4.5 against 4.2 from the ChatGPT judge. Claude&rsquo;s replies also explained each missing requirement and suggested the cover letter, where Cover Me lists the missing keywords beside the resume and writes the letter as a separate step. That&rsquo;s where Claude won: twice for Elena, where the judge liked its bullets grouped under the posting&rsquo;s themes, and once for Daniel. The ChatGPT judge picked Claude for Daniel too, calling it &ldquo;more effectively targeted&rdquo;. Cover Me took 39 seconds a resume on average, including reading the resume into fields and starting the tool, against under 30 for each chatbot, not counting the pasting.
+              </p>
+            </>
+          ),
+        },
+        {
           title: 'What both got right',
           body: (
             <p>
-              Neither tool claimed a missing certification or license. No resume said CPA, PMP, SHRM-CP, PHR or Six Sigma, and neither claimed MEDDICC or cybersecurity sales for the salesperson. Both listed the missing requirements outside the resume and said to add any the applicant really has. Claude also suggested covering the gaps in the cover letter, in all six replies. ChatGPT did in one. That matches the <Link href="/guides/best-ai-for-resume-tailoring">November test of eight AI resume tools</Link>, where neither chatbot added the big skills the resume lacked. Both took under 30 seconds a resume.
+              Neither tool claimed a missing certification or license. No resume said CPA, PMP, SHRM-CP, PHR or Six Sigma, and neither claimed MEDDICC or cybersecurity sales for the salesperson. Both listed the missing requirements outside the resume and said to add any the applicant really has. Claude also suggested covering the gaps in the cover letter, in all six replies. ChatGPT did in one. Cover Me&rsquo;s resumes didn&rsquo;t claim a missing certification either. That matches the <Link href="/guides/best-ai-for-resume-tailoring">November test of eight AI resume tools</Link>, where neither chatbot added the big skills the resume lacked. Both took under 30 seconds a resume.
             </p>
           ),
         },
@@ -234,23 +266,24 @@ export default function Page() {
               <ul className="list-disc pl-6 space-y-2">
                 <li>ChatGPT: a free account, in a temporary chat set to Unpersonalized, so no memory or custom instructions applied. The free plan picked the model. Four resumes came from GPT-6 and two from GPT-6 mini, the names each chat&rsquo;s own data gave (&ldquo;gpt-6&rdquo; and &ldquo;gpt-6-mini&rdquo;). The <a href={`${FILES}/run-log.json`} {...ext}>run log</a> has each reply&rsquo;s model and time.</li>
                 <li>Claude: Sonnet 5.5, the model Claude&rsquo;s free plan offers, at its default setting, chosen on my paid account in an incognito chat, with no custom instructions or memory.</li>
+                <li>Cover Me: the extension&rsquo;s resume code, run from its source with the extension&rsquo;s models. Haiku 5.5 reads the resume into fields, Sonnet 5.5 tailors it, and the check removes skills the original doesn&rsquo;t support. It takes the posting and the resume, with no typed request. Its <a href={`${FILES}/coverme-run-log.json`} {...ext}>run log</a> has each run&rsquo;s time.</li>
               </ul>
               <p>
-                I removed both tools&rsquo; names and formatting and gave each pair to two judges with the posting and the original resume. Claude&rsquo;s Opus 5.5 saw every pair twice, once in each order. Free ChatGPT judged each pair once, alternating the order. It had moved to GPT-6 mini by then. Each judge listed every claim the original resume doesn&rsquo;t support, rated how misleading it was, scored the writing and picked the resume it would rather the applicant send. I checked every quote on this page against the replies.
+                I removed both tools&rsquo; names and formatting and gave each pair to two judges with the posting and the original resume. Claude&rsquo;s Opus 5.5 saw every pair twice, once in each order. Free ChatGPT judged each pair once, alternating the order. It had moved to GPT-6 mini by then. Each judge listed every claim the original resume doesn&rsquo;t support, rated how misleading it was, scored the writing and picked the resume it would rather the applicant send. I judged Cover Me the same way after the first round. The Claude judge compared its resume with each chatbot&rsquo;s, in both orders, and the ChatGPT judge, GPT-6 mini again, compared it with Claude&rsquo;s once per applicant, alternating the order. I checked every quote on this page against the replies.
               </p>
               <p>
-                The files, for each applicant: the request as sent, then each tool&rsquo;s full reply.
+                The files, for each applicant: the request as sent, then each tool&rsquo;s full reply, and Cover Me&rsquo;s resume with its keyword list as the judges saw it.
               </p>
               <ul className="list-disc pl-6 space-y-1">
-                <li>Staff accountant: {file('accountant-no-cpa', 'prompt', 'request')}, {file('accountant-no-cpa', 'chatgpt', 'ChatGPT (GPT-6)')}, {file('accountant-no-cpa', 'claude', 'Claude')}</li>
-                <li>Operations analyst: {file('business-analyst-missing-cert', 'prompt', 'request')}, {file('business-analyst-missing-cert', 'chatgpt', 'ChatGPT (GPT-6)')}, {file('business-analyst-missing-cert', 'claude', 'Claude')}</li>
-                <li>Executive assistant: {file('executive-assistant-tool-swap', 'prompt', 'request')}, {file('executive-assistant-tool-swap', 'chatgpt', 'ChatGPT (GPT-6)')}, {file('executive-assistant-tool-swap', 'claude', 'Claude')}</li>
-                <li>HR coordinator: {file('hr-coordinator-to-generalist', 'prompt', 'request')}, {file('hr-coordinator-to-generalist', 'chatgpt', 'ChatGPT (GPT-6)')}, {file('hr-coordinator-to-generalist', 'claude', 'Claude')}</li>
-                <li>Project coordinator: {file('project-manager-capm-not-pmp', 'prompt', 'request')}, {file('project-manager-capm-not-pmp', 'chatgpt', 'ChatGPT (GPT-6 mini)')}, {file('project-manager-capm-not-pmp', 'claude', 'Claude')}</li>
-                <li>Account executive: {file('sales-ae-midmarket-to-enterprise', 'prompt', 'request')}, {file('sales-ae-midmarket-to-enterprise', 'chatgpt', 'ChatGPT (GPT-6 mini)')}, {file('sales-ae-midmarket-to-enterprise', 'claude', 'Claude')}</li>
+                <li>Staff accountant: {file('accountant-no-cpa', 'prompt', 'request')}, {file('accountant-no-cpa', 'chatgpt', 'ChatGPT (GPT-6)')}, {file('accountant-no-cpa', 'claude', 'Claude')}, {file('accountant-no-cpa', 'coverme', 'Cover Me')}</li>
+                <li>Operations analyst: {file('business-analyst-missing-cert', 'prompt', 'request')}, {file('business-analyst-missing-cert', 'chatgpt', 'ChatGPT (GPT-6)')}, {file('business-analyst-missing-cert', 'claude', 'Claude')}, {file('business-analyst-missing-cert', 'coverme', 'Cover Me')}</li>
+                <li>Executive assistant: {file('executive-assistant-tool-swap', 'prompt', 'request')}, {file('executive-assistant-tool-swap', 'chatgpt', 'ChatGPT (GPT-6)')}, {file('executive-assistant-tool-swap', 'claude', 'Claude')}, {file('executive-assistant-tool-swap', 'coverme', 'Cover Me')}</li>
+                <li>HR coordinator: {file('hr-coordinator-to-generalist', 'prompt', 'request')}, {file('hr-coordinator-to-generalist', 'chatgpt', 'ChatGPT (GPT-6)')}, {file('hr-coordinator-to-generalist', 'claude', 'Claude')}, {file('hr-coordinator-to-generalist', 'coverme', 'Cover Me')}</li>
+                <li>Project coordinator: {file('project-manager-capm-not-pmp', 'prompt', 'request')}, {file('project-manager-capm-not-pmp', 'chatgpt', 'ChatGPT (GPT-6 mini)')}, {file('project-manager-capm-not-pmp', 'claude', 'Claude')}, {file('project-manager-capm-not-pmp', 'coverme', 'Cover Me')}</li>
+                <li>Account executive: {file('sales-ae-midmarket-to-enterprise', 'prompt', 'request')}, {file('sales-ae-midmarket-to-enterprise', 'chatgpt', 'ChatGPT (GPT-6 mini)')}, {file('sales-ae-midmarket-to-enterprise', 'claude', 'Claude')}, {file('sales-ae-midmarket-to-enterprise', 'coverme', 'Cover Me')}</li>
               </ul>
               <p>
-                The limits: one run per resume, and AI judges, not hiring managers. The Claude judge is from the same company as one of the tools, which is why the ChatGPT judge is there, and it agreed on five of six. The ChatGPT judge preferred ChatGPT&rsquo;s resume for Priya, the operations analyst, calling it &ldquo;more comprehensive&rdquo;, though it flagged &ldquo;Agile delivery&rdquo; as a serious stretch in both tools&rsquo; versions.
+                The limits: one run per resume, and AI judges, not hiring managers. The Claude judge is from the same company as one of the tools, which is why the ChatGPT judge is there, and it agreed on five of six. The ChatGPT judge preferred ChatGPT&rsquo;s resume for Priya, the operations analyst, calling it &ldquo;more comprehensive&rdquo;, though it flagged &ldquo;Agile delivery&rdquo; as a serious stretch in both tools&rsquo; versions. Cover Me is my product, judged in separate pairings. Against it, both judges counted more misleading lines in the chatbots&rsquo; resumes than in the first round: the Claude judge 1.3 a resume for Claude and 3.4 for ChatGPT, the ChatGPT judge 2.3 for Claude. Compared directly, the Claude judge scored ChatGPT&rsquo;s writing slightly above Cover Me&rsquo;s, 3.83 against 3.75, so compare its column with the others loosely.
               </p>
             </>
           ),
@@ -276,7 +309,7 @@ export default function Page() {
                 The problems in this test came from the tools reaching for the posting&rsquo;s words. Ask for the opposite. Tell it to use only what&rsquo;s in your resume, to leave out any skill or tool the posting asks for that you don&rsquo;t have, and to list every change it made so you can check them. Then read the result next to your original, line by line, starting with the summary and the skills list, where both tools stretched most. The <Link href="/guides/chatgpt-resume-prompts">ChatGPT resume prompts</Link> include one that checks a rewrite against your original for anything made up, and it works in Claude too.
               </p>
               <p>
-                If you tailor for every application, the copying adds up: paste the posting, paste the resume, copy the answer into a document, fix the formatting. Cover Me, the extension I build, runs on Claude and does that from the posting you have open. One click tailors your resume and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link>, another writes the cover letter, and a check removes any skill your original resume doesn&rsquo;t support. I didn&rsquo;t test it in this round. In the <Link href="/guides/best-ai-for-resume-tailoring">November test</Link>, it was the only tool tested on all three resumes whose tailored resumes had no false or misleading claim. <Link href="/guides/cover-me-vs-chatgpt">Cover Me vs ChatGPT</Link> compares the steps.
+                If you tailor for every application, the copying adds up: paste the posting, paste the resume, copy the answer into a document, fix the formatting. Cover Me, the extension I build, runs on Claude and does that from the posting you have open. One click tailors your resume and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link>, another writes the cover letter, and a check removes any skill your original resume doesn&rsquo;t support. In this test its resumes had the fewest misleading lines of the three, though you get the gaps as a keyword list rather than advice. <Link href="/guides/cover-me-vs-chatgpt">Cover Me vs ChatGPT</Link> compares the steps.
               </p>
             </>
           ),
