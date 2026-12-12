@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   mode: 'hosted' as 'hosted' | 'byok',
   session: null as AuthSession | null,
   resume: null as ResumeData | null,
+  stored: {} as Record<string, unknown>,
   onSetup: () => {},
 }))
 
@@ -25,6 +26,9 @@ vi.mock('../../lib/storage', () => ({
 vi.mock('../components/TemplatePicker', () => ({
   Reveal: ({ children }: { children: unknown }) => children,
   TemplateSetting: () => 'Template picker',
+  useTemplatesUnlocked: () => false,
+  nextTemplate: () => 'classic',
+  templateName: () => 'Classic',
 }))
 
 const { default: ResumePage } = await import('./ResumePage')
@@ -36,7 +40,10 @@ beforeEach(() => {
   const { window, document } = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>')
   Object.assign(globalThis, {
     window, document, IS_REACT_ACT_ENVIRONMENT: true,
-    chrome: { storage: { local: { get: () => Promise.resolve({}), set: () => Promise.resolve() } } },
+    chrome: { storage: {
+      local: { get: () => Promise.resolve(state.stored), set: (v: Record<string, unknown>) => { Object.assign(state.stored, v); return Promise.resolve() } },
+      onChanged: { addListener: () => {}, removeListener: () => {} },
+    } },
   })
   container = document.getElementById('root') as unknown as HTMLElement
 })
@@ -46,6 +53,7 @@ afterEach(() => {
   state.mode = 'hosted'
   state.session = null
   state.resume = null
+  state.stored = {}
 })
 
 async function render() {
@@ -99,6 +107,22 @@ describe('ResumePage layout choice', () => {
     const el = await render()
     expect(el.textContent).toContain('Tailored resumes use')
     expect(el.textContent).toContain('Template picker')
+  })
+
+  it('starts shut with the current choice in its summary', async () => {
+    signIn()
+    state.resume = resume
+    const el = await render()
+    expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(false)
+    expect(el.querySelector('.layout-details summary')?.textContent).toBe('Tailored resumes: Cover Me layout · Classic')
+  })
+
+  it('stays open once left open', async () => {
+    signIn()
+    state.resume = resume
+    state.stored = { layoutOptionsOpen: true }
+    const el = await render()
+    expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(true)
   })
 
   it('shows for a Word resume', async () => {

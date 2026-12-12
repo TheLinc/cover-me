@@ -8,9 +8,10 @@ import { needsUploadNote } from '../../lib/reread'
 import { downloadStoredFile, saveUpload, storedFile } from '../../lib/resume-file'
 import { parseResume } from '../../lib/resume-parser'
 import { getCachedTier, getMode, getResume, getSession, saveResume, watchResume, watchSetup } from '../../lib/storage'
+import type { ResumeTemplate } from '../../lib/pdf/types'
 import type { AppMode, DesignCheck, ParsedResume, ResumeData } from '../../types'
-import { DownloadIcon, FileTypeIcon, LockIcon, RegenerateIcon } from '../components/icons'
-import { Reveal, TemplateSetting } from '../components/TemplatePicker'
+import { ChevronIcon, DownloadIcon, FileTypeIcon, LockIcon, RegenerateIcon } from '../components/icons'
+import { nextTemplate, Reveal, templateName, TemplateSetting, useTemplatesUnlocked } from '../components/TemplatePicker'
 import { swapScreen } from '../swapScreen'
 
 type Status = 'idle' | 'parsing' | 'saved' | 'error'
@@ -246,7 +247,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
               </button>
             </div>
           </div>
-          <LayoutChoice
+          <LayoutDrawer yours={usesDesign(resume)}><LayoutChoice
             design={resume.design}
             wordUpload={wordUpload}
             yours={usesDesign(resume)}
@@ -254,7 +255,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
             onRetry={() => resume.design && checkDesign(resume.design.hash)}
             onUpload={() => inputRef.current?.click()}
             dashboardFallback={accountMode && pro && !!resume.design && resume.design.size > DESIGN_UPLOAD_MAX}
-          />
+          /></LayoutDrawer>
         </>
       )}
 
@@ -262,6 +263,40 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
         <div className="error-box resume-error">{error}</div>
       )}
     </div>
+  )
+}
+
+export const LAYOUT_OPEN_KEY = 'layoutOptionsOpen'
+
+// Shut by default so a first upload isn't met with choices; once opened it stays open (#522).
+function LayoutDrawer({ yours, children }: { yours: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const [template, setTemplate] = useState<ResumeTemplate>()
+  const unlocked = useTemplatesUnlocked()
+  useEffect(() => {
+    chrome.storage.local.get([LAYOUT_OPEN_KEY, 'resumeTemplate']).then((r) => {
+      setOpen(r[LAYOUT_OPEN_KEY] === true)
+      setTemplate(r.resumeTemplate)
+    })
+    const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+      if (area === 'local' && 'resumeTemplate' in changes) setTemplate(changes.resumeTemplate.newValue)
+    }
+    chrome.storage.onChanged.addListener(listener)
+    return () => chrome.storage.onChanged.removeListener(listener)
+  }, [])
+  return (
+    <details className="tailor-details layout-details" open={open} onToggle={(e) => {
+      const now = e.currentTarget.open
+      if (now === open) return
+      setOpen(now)
+      void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: now })
+    }}>
+      <summary className="tailor-summary">
+        Tailored resumes: {yours ? 'Your design' : `Cover Me layout · ${templateName(nextTemplate(template, unlocked))}`}
+        <ChevronIcon />
+      </summary>
+      {children}
+    </details>
   )
 }
 
@@ -312,7 +347,7 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, da
   )
   const waiting = (status: ReactNode) => (
     <fieldset className="design-choice">
-      <legend className="design-legend">Tailored resumes use</legend>
+      <legend className="sr-only">Tailored resumes use</legend>
       {coverMe}
       {status}
     </fieldset>
@@ -320,7 +355,7 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, da
   if (!design) {
     return (
       <fieldset className="design-choice">
-        <legend className="design-legend">Tailored resumes use</legend>
+        <legend className="sr-only">Tailored resumes use</legend>
         {coverMe}
         <div className="design-card disabled">
           <div className="design-option">
@@ -367,7 +402,7 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, da
   const usable = designUsable(c)
   return (
     <fieldset className="design-choice">
-      <legend className="design-legend">Tailored resumes use</legend>
+      <legend className="sr-only">Tailored resumes use</legend>
       <div className={`design-card${usable ? '' : ' disabled'}`}>
         <label className="design-option">
           <input type="radio" name="layout" checked={yours} disabled={!usable} onChange={() => onPick('yours')} />

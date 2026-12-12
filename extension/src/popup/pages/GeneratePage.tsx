@@ -36,6 +36,7 @@ import { GenerateOffer } from '../components/FirstMonthOffer'
 import type { AuthSession, CoverJob, GenerateResponse, JobData, ResumeData, Settings, ScrapeFailure, ScrapeResponse, TailorJob, TailorResponse, TailoredResume } from '../../types'
 import type { Navigate } from '../App'
 import { swapScreen } from '../swapScreen'
+import { LAYOUT_OPEN_KEY } from './ResumePage'
 
 type State = 'idle' | 'loading' | 'done' | 'error'
 type InputMode = 'auto' | 'manual'
@@ -1125,7 +1126,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
                     includeSummary={includeSummary}
                     setIncludeSummary={setIncludeSummary}
                     design={designOption}
-                    onChangeLayout={() => onNavigate('resume')}
+                    onChangeLayout={() => { void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: true }).then(() => onNavigate('resume')) }}
                   />
                   <GenerateOffer hosted={appMode === 'hosted'} />
                   <RecentJobs groups={jobs} onOpen={(key) => onNavigate('history', key)} />
@@ -1194,7 +1195,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
                       includeSummary={includeSummary}
                       setIncludeSummary={setIncludeSummary}
                       design={designOption}
-                      onChangeLayout={() => onNavigate('resume')}
+                      onChangeLayout={() => { void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: true }).then(() => onNavigate('resume')) }}
                     />
                   </div>
                 </div>
