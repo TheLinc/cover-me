@@ -53,7 +53,7 @@ const faqJsonLd = {
       name: 'What is cheaper than Teal+?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Teal+ costs $13 every 7 days, $29 every 30 days or $79 every 90 days. Cover Me Pro is $15 a month or $35 every 3 months. Careerflow Premium is $23.99 a month. Simplify+ ($39.99 a month), Huntr Pro ($40 a month) and Jobscan ($49.95 a month) cost more. Prices checked December 11, 2026.',
+        text: 'Teal+ costs $13 every 7 days, $29 every 30 days or $79 every 90 days. Cover Me Pro is $15 a month or $35 every 3 months. Careerflow Premium is $23.99 a month and Kickresume $24 a month. Simplify+ ($39.99 a month), Huntr Pro ($40 a month) and Jobscan ($49.95 a month) cost more. Prices checked December 11, 2026.',
       },
     },
     {
