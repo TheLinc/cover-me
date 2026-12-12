@@ -21,15 +21,19 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
   const [groups, setGroups] = useState<JobGroup[]>([])
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const toggled = useRef(false)
-  // Pro accounts swap the device's list for the server's, with other keys, so
-  // the job is found again in each until the user opens a card themselves (#522).
+  // Pro accounts swap the device's list for the server's, whose keys differ, so
+  // the job asked for keeps the card it first got and opens only once (#522).
+  const firstCard = useRef<string | null>(null)
+  const asked = openJob ? groups.find((g) => jobKey(g) === openJob) : undefined
+  if (asked && firstCard.current === null) firstCard.current = asked.key
+  const cardKey = (g: JobGroup) => (g === asked && !groups.some((o) => o !== g && o.key === firstCard.current) ? firstCard.current! : g.key)
+  const askedCard = asked && cardKey(asked)
   useEffect(() => {
-    const group = openJob && !toggled.current ? groups.find((g) => jobKey(g) === openJob) : undefined
-    if (!group) return
-    setExpandedKey(group.key)
+    if (!askedCard || toggled.current) return
+    setExpandedKey(askedCard)
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-    requestAnimationFrame(() => document.getElementById(`job-${group.key}`)?.scrollIntoView({ block: 'nearest', behavior }))
-  }, [groups, openJob])
+    requestAnimationFrame(() => document.getElementById(`job-${askedCard}`)?.scrollIntoView({ block: 'nearest', behavior }))
+  }, [askedCard])
   // A card stays mounted once opened so it can shrink shut instead of vanishing (#342).
   const opened = useRef(new Set<string>()).current
   const [deleting, setDeleting] = useState<{ key: string; undo: boolean }[]>([])
@@ -202,7 +206,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     setDeleting((d) => [...d, { key: group.key, undo: true }])
     // Ends a little before the worker's timer, so an Undo click always reaches it first (#342).
     setTimeout(() => setDeleting((d) => d.map((x) => (x.key === group.key ? { ...x, undo: false } : x))), UNDO_MS - 500)
-    if (expandedKey === group.key) setExpandedKey(null)
+    if (expandedKey === cardKey(group)) setExpandedKey(null)
   }
 
   function undoDelete(group: JobGroup) {
@@ -341,17 +345,18 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
       ) : (
         <div className="history-list">
           {shown.map((group) => {
-            const isExpanded = expandedKey === group.key
-            if (isExpanded) opened.add(group.key)
+            const card = cardKey(group)
+            const isExpanded = expandedKey === card
+            if (isExpanded) opened.add(card)
             const pending = deleting.find((x) => x.key === group.key)
             if (pending) return (
-              <div key={group.key} className="job-card job-card-deleted" role="status">
+              <div key={card} className="job-card job-card-deleted" role="status">
                 <span>{pending.undo ? 'Deleted' : 'Deleting'} {group.title || 'Unknown Role'}</span>
                 {pending.undo && <button className="btn btn-secondary btn-sm" onClick={() => undoDelete(group)} autoFocus>Undo</button>}
               </div>
             )
             return (
-              <div key={group.key} id={`job-${group.key}`} className="job-card">
+              <div key={card} id={`job-${card}`} className="job-card">
                 <div className="job-card-header">
                   <div className="job-card-title">{group.title || 'Unknown Role'}</div>
                   {group.company && group.company !== 'Unknown Company' && <div className="job-card-company">{group.company}</div>}
@@ -376,7 +381,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
                     <button
                       className="btn btn-secondary btn-sm"
                       aria-expanded={isExpanded}
-                      onClick={() => { toggled.current = true; setExpandedKey(isExpanded ? null : group.key) }}
+                      onClick={() => { toggled.current = true; setExpandedKey(isExpanded ? null : card) }}
                     >
                       {isExpanded ? 'Collapse' : 'View'}
                     </button>
@@ -386,7 +391,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
                   </div>
                 </div>
 
-                {opened.has(group.key) && (
+                {opened.has(card) && (
                   <div className={`job-card-reveal${isExpanded ? ' open' : ''}`} {...(!isExpanded && { inert: '' })}>
                   <div>
                   <div className="job-card-body">
