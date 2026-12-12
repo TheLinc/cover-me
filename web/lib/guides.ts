@@ -261,11 +261,11 @@ export const GUIDES: Guide[] = [
   {
     slug: 'chatgpt-vs-claude-for-resume-tailoring',
     title: 'ChatGPT vs Claude for tailoring a resume: tested on 6 resumes',
-    description: "Six resumes that lacked what the posting asked for, tailored by free ChatGPT and Claude's free-plan model and judged blind by a Claude judge and a ChatGPT judge. Claude's resume was preferred 17 times out of 18, with a third as many misleading lines. Tested December 11, 2026.",
+    description: "Six resumes that lacked what the posting asked for, tailored by free ChatGPT and Claude's free-plan model and judged blind by a Claude judge and a ChatGPT judge. The Claude judge preferred Claude's resume for all six and the ChatGPT judge for five. Tested December 11, 2026.",
     date: '2026-12-11',
     image: '/guides/chatgpt-vs-claude-for-resume-tailoring.png',
     imageAlt:
-      'ChatGPT vs Claude for tailoring a resume, tested December 11, 2026 on free ChatGPT and Sonnet 5.5 with tool names hidden from the judges. Preferred by the Claude judge: ChatGPT 0 of 12, Claude 12 of 12. Preferred by the ChatGPT judge: ChatGPT 1 of 6, Claude 5 of 6. Misleading lines a resume: ChatGPT 2.4, Claude 0.8. Missing certification claimed: none for either.',
+      'ChatGPT vs Claude for tailoring a resume, tested December 11, 2026 on free ChatGPT and Sonnet 5.5 with tool names hidden from the judges. Preferred by the Claude judge: ChatGPT 0 of 12, Claude 12 of 12. Preferred by the ChatGPT judge: ChatGPT 1 of 6, Claude 5 of 6. Misleading lines a resume, Claude judge: ChatGPT 2.4, Claude 0.8. Missing certification claimed: none for either.',
   },
 ]
 

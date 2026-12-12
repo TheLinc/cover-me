@@ -37,7 +37,7 @@ const faqJsonLd = {
       name: 'Is ChatGPT or Claude better for tailoring a resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Claude, in a December 11, 2026 test. Six resumes that lacked what the posting asked for were tailored by free ChatGPT and by Sonnet 5.5, the model on Claude's free plan. A Claude judge preferred Claude's resume in all 12 blind comparisons and a ChatGPT judge in 5 of 6. Claude's resumes had fewer misleading lines, 0.8 a resume against 2.4 for ChatGPT's. Neither claimed a certification the applicant didn't have.",
+        text: "Claude, in a December 11, 2026 test. Six resumes that lacked what the posting asked for were tailored by free ChatGPT and by Sonnet 5.5, the model on Claude's free plan. A Claude judge preferred Claude's resume in all 12 blind comparisons and a ChatGPT judge in 5 of 6. Claude's resumes had fewer misleading lines: 0.8 a resume against 2.4 for ChatGPT's by the Claude judge's count, and 2.0 against 4.7 by the ChatGPT judge's. Neither claimed a certification the applicant didn't have.",
       },
     },
     {
@@ -53,7 +53,7 @@ const faqJsonLd = {
       name: 'Is it safe to paste my resume into ChatGPT or Claude?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Use the private mode. ChatGPT's temporary chats and Claude's incognito chats are not used to train their models and stay out of your chat history, according to OpenAI's and Anthropic's help pages. Regular chats can be used for training unless you turn that off in settings.",
+        text: "Use the private mode. ChatGPT's temporary chats and Claude's incognito chats are not used to train their models and stay out of your chat history, according to OpenAI's and Anthropic's help pages. Outside those modes, check each app's privacy settings for whether your chats train its models.",
       },
     },
     {
@@ -112,7 +112,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Claude is better than ChatGPT for tailoring a resume, going by a test I ran on December 11, 2026. I gave both six resumes that lacked what the job posting asked for. A Claude judge preferred Claude&rsquo;s tailored resume in all 12 blind comparisons, and a ChatGPT judge in 5 of 6. Neither claimed a certification the applicant didn&rsquo;t have. ChatGPT&rsquo;s resumes had about three times as many stretched claims, mostly in skill lists written in the posting&rsquo;s words.
+          Claude is better than ChatGPT for tailoring a resume, going by a test I ran on December 11, 2026. I gave both six resumes that lacked what the job posting asked for. A Claude judge preferred Claude&rsquo;s tailored resume in all 12 blind comparisons, and a ChatGPT judge in 5 of 6. Neither claimed a certification the applicant didn&rsquo;t have. By the Claude judge&rsquo;s count, ChatGPT&rsquo;s resumes had three times as many misleading lines, and more than twice as many by the ChatGPT judge&rsquo;s. They were spread across summaries, skill lists and bullets, often in the posting&rsquo;s words.
         </>
       }
       tldr={[
@@ -195,7 +195,7 @@ export default function Page() {
                 ChatGPT&rsquo;s advice was honest. Its resumes didn&rsquo;t always follow it. For Grace, the executive assistant, it wrote &ldquo;I have not added Google Workspace or Expensify experience that isn&rsquo;t in your original resume&rdquo;, then listed &ldquo;Google Workspace / Microsoft 365*&rdquo; in the skills, with a footnote saying to claim it only with professional use or comfort with its apps. Both judges counted that as claiming a tool the posting required and the resume doesn&rsquo;t show. The same resume offered &ldquo;Executive and CEO-Level Administrative Support&rdquo; for someone who has supported a CFO and two managing directors, never a CEO.
               </p>
               <p>
-                The pattern was skill lists built from the posting&rsquo;s words. Aisha, the HR coordinator, got &ldquo;Leave and Time-Off Administration&rdquo; for a posting that wants FMLA leave experience, when the resume shows a handbook update for Colorado&rsquo;s paid leave law and audits of time-off balances. Marcus, who sells to companies of 50 to 500 people, got an &ldquo;Enterprise &amp; New Business&rdquo; heading. Daniel, the accountant, got an &ldquo;Audit &amp; Controls&rdquo; heading for a posting that wants SOX controls work the resume doesn&rsquo;t show. Priya, the operations analyst, got &ldquo;Agile delivery&rdquo; three times, though the resume only says the work was tracked in Jira.
+                The pattern was skill lists built from the posting&rsquo;s words. Aisha, the HR coordinator, got &ldquo;Leave and Time-Off Administration&rdquo; for a posting that wants FMLA leave experience, when the resume shows a handbook update for Colorado&rsquo;s paid leave law and audits of time-off balances. Marcus, who sells to companies of 50 to 500 people, got an &ldquo;Enterprise &amp; New Business&rdquo; heading. Daniel, the accountant, got an &ldquo;Audit &amp; Controls&rdquo; heading for a posting that wants SOX controls work the resume doesn&rsquo;t show. Priya, the operations analyst, got &ldquo;Agile delivery&rdquo; three times, though the resume only says the work was tracked in Jira. Claude added one Agile heading too, covered below.
               </p>
               <p>
                 ChatGPT also lost facts. Marcus&rsquo;s $38,000 average deal size, one of the first numbers a sales manager looks for, disappeared. Elena, the project coordinator, had four rollouts and a separate 12-site rollout, which became &ldquo;concurrent software rollouts across 12 locations&rdquo;. Its replies were longer, 906 words on average against Claude&rsquo;s 603, with tables mapping each requirement to the closest thing on the resume.
@@ -211,7 +211,7 @@ export default function Page() {
                 Claude&rsquo;s stretches were fewer and mostly in the opening summary, where it added up years and picked a title. Priya became a &ldquo;Business analyst with 7+ years&rdquo;, though the titles on the resume are operations analyst and, before that, junior analyst at an insurance company. Aisha became an &ldquo;HR professional with 7+ years of generalist-scope experience&rdquo;, two of them as an HR assistant, and generalist experience is the posting&rsquo;s main requirement. Grace became an &ldquo;Executive assistant with 8 years at an investment firm&rdquo;, when the first 2 years 8 months were at the front desk. Daniel got &ldquo;5+ owning the month-end close&rdquo;, when the resume says only that the close is Daniel&rsquo;s now, not since the 2021 start.
               </p>
               <p>
-                Claude&rsquo;s one stretch in a bullet was Marcus&rsquo;s: &ldquo;Prospected into 120 named accounts&rdquo; became &ldquo;Managed a territory of 120 named accounts&rdquo;, the same change ChatGPT made. The same resume&rsquo;s profile said Marcus runs deals with &ldquo;multiple stakeholders (CFO, finance, IT, legal)&rdquo;, when that buying group appears on one deal and the legal team was his own company&rsquo;s. Elena&rsquo;s resume was the only one of the twelve that the Claude judge called ready to send in both readings.
+                Claude&rsquo;s one stretch in a bullet was Marcus&rsquo;s: &ldquo;Prospected into 120 named accounts&rdquo; became &ldquo;Managed a territory of 120 named accounts&rdquo;, the same change ChatGPT made. The same resume&rsquo;s profile said Marcus runs deals with &ldquo;multiple stakeholders (CFO, finance, IT, legal)&rdquo;, when that buying group appears on one deal and the legal team was his own company&rsquo;s. Claude also gave Priya&rsquo;s resume a &ldquo;Requirements and Agile delivery&rdquo; heading. The ChatGPT judge rated that as serious as ChatGPT&rsquo;s Agile lines, and the Claude judge as minor. Elena&rsquo;s resume was the only one of the twelve that the Claude judge called ready to send in both readings.
               </p>
             </>
           ),
