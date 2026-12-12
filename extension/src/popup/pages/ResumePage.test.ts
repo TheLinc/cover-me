@@ -2,13 +2,12 @@ import { parseHTML } from 'linkedom'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AuthSession, ResumeData, TailoredHistoryEntry } from '../../types'
+import type { AuthSession, ResumeData } from '../../types'
 
 const state = vi.hoisted(() => ({
   mode: 'hosted' as 'hosted' | 'byok',
   session: null as AuthSession | null,
   resume: null as ResumeData | null,
-  tailored: [] as TailoredHistoryEntry[],
   onSetup: () => {},
 }))
 
@@ -19,7 +18,6 @@ vi.mock('../../lib/storage', () => ({
   getMode: () => Promise.resolve(state.mode),
   getResume: () => Promise.resolve(state.resume),
   getSession: () => Promise.resolve(state.session),
-  getTailoredHistory: () => Promise.resolve(state.tailored),
   saveResume: () => Promise.resolve(),
   watchResume: () => () => {},
   watchSetup: (cb: () => void) => { state.onSetup = cb; return () => {} },
@@ -48,7 +46,6 @@ afterEach(() => {
   state.mode = 'hosted'
   state.session = null
   state.resume = null
-  state.tailored = []
 })
 
 async function render() {
@@ -63,7 +60,6 @@ function signIn() {
 }
 
 const resume: ResumeData = { text: 'Sam Lee\nAnalyst', filename: 'resume.pdf', updatedAt: new Date().toISOString() }
-const tailoredEntry = { id: 'e1', job: {}, resume: {}, createdAt: new Date().toISOString() } as unknown as TailoredHistoryEntry
 
 const privacyLine = (el: HTMLElement) => el.querySelector('.upload-privacy')
 
@@ -97,29 +93,19 @@ describe('ResumePage upload privacy line', () => {
 })
 
 describe('ResumePage layout choice', () => {
-  it('is hidden before the first tailored resume', async () => {
+  it('shows with the template picker as soon as there is a resume', async () => {
     signIn()
     state.resume = resume
-    const el = await render()
-    expect(el.textContent).toContain('resume.pdf')
-    expect(el.textContent).not.toContain('Tailored resumes use')
-  })
-
-  it('shows once a tailored resume is in History', async () => {
-    signIn()
-    state.resume = resume
-    state.tailored = [tailoredEntry]
     const el = await render()
     expect(el.textContent).toContain('Tailored resumes use')
     expect(el.textContent).toContain('Template picker')
   })
 
-  it('shows for a Word resume before the first tailored resume, without the template picker', async () => {
+  it('shows for a Word resume', async () => {
     signIn()
     state.resume = { ...resume, filename: 'resume.docx' }
     const el = await render()
     expect(el.textContent).toContain('Tailored resumes use')
     expect(el.textContent).toContain("This browser doesn't have your Word file")
-    expect(el.textContent).not.toContain('Template picker')
   })
 })
