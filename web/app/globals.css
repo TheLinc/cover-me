@@ -200,6 +200,10 @@ img, svg, video { display: block; }
  * and a filter on the sheet costs too many frames (#552). */
 .auth-page > :first-child { box-shadow: 0 0 0 1px rgba(30, 27, 75, 0.07); }
 .auth-shadow { transform: translateZ(-6px); border-radius: 16px; background: rgba(30, 27, 75, 0.05); box-shadow: 0 0 28px 10px rgba(30, 27, 75, 0.07); }
+/* Short phones have little room under the form, so the corner sheets sit lower (#552). */
+@media (max-height: 740px) {
+  .auth-corner-bl { translate: -36px 70px; }
+}
 .auth-dim { position: absolute; inset: 0; border-radius: 16px; background: #1e1b4b; opacity: 0; }
 
 /* Time-based motion. Without it (reduced motion) everything is in its end state. */

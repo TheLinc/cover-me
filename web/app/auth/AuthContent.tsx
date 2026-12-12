@@ -258,6 +258,24 @@ function FallingDocs() {
   );
 }
 
+// Phones hide the left panel, so a few papers rest in the corners instead (#552).
+function MobileDocs() {
+  const sheet = (letter: boolean, style: React.CSSProperties) => (
+    <div className={`absolute w-[280px] ${"bottom" in style ? "auth-corner-bl" : ""}`} style={style}>
+      {letter ? <LetterDoc /> : <ResumeDoc />}
+    </div>
+  );
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden md:hidden">
+      <div className="absolute -top-10 -right-10 size-[300px] dot-field" />
+      <div className="absolute -bottom-10 -left-10 size-[300px] dot-field" />
+      {sheet(false, { top: -60, right: -96, scale: 0.42, rotate: "16deg", transformOrigin: "top right" })}
+      {sheet(true, { bottom: -40, left: -90, scale: 0.6, rotate: "-20deg", transformOrigin: "bottom left" })}
+      {sheet(false, { bottom: -110, left: 40, scale: 0.6, rotate: "-6deg", transformOrigin: "bottom left" })}
+    </div>
+  );
+}
+
 export default function AuthContent() {
   return (
     <Suspense>
@@ -533,7 +551,7 @@ function AuthForm() {
             : `${PLAN_LIMITS.free_starter} free generations to start. No credit card required.`;
 
   return (
-    <div className="grid min-h-screen grid-cols-[55fr_45fr] max-md:grid-cols-1">
+    <div className="grid min-h-svh grid-cols-[55fr_45fr] max-md:grid-cols-1">
       <div
         className="relative overflow-hidden bg-surface border-r border-border max-md:hidden"
         style={{
@@ -544,7 +562,7 @@ function AuthForm() {
       >
         <FallingDocs />
 
-        <div className="relative z-[1] h-full min-h-screen flex flex-col pt-[38px] px-[52px] pb-11">
+        <div className="relative z-[1] h-full min-h-svh flex flex-col pt-[38px] px-[52px] pb-11">
           <a
             href="/"
             className="flex items-center gap-[9px] self-start rounded-full bg-surface shadow-[0_0_20px_14px_var(--surface)]"
@@ -606,7 +624,8 @@ function AuthForm() {
         </div>
       </div>
 
-      <div className="relative bg-background flex flex-col items-center px-10 py-12 min-h-screen max-md:px-6 max-md:pt-14 max-md:pb-10">
+      <div className="relative bg-background flex flex-col items-center px-10 py-12 min-h-svh max-md:px-6 max-md:pt-14 max-md:pb-10">
+        <MobileDocs />
 
         {view !== "reset" && (
           <a
