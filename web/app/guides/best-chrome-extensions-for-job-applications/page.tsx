@@ -83,6 +83,7 @@ const faqJsonLd = {
 }
 
 const CHECKED = 'November 27, 2026'
+const STORE_CHECKED = 'December 11, 2026'
 const STORE = storeUrl('guide-extensions')
 
 type Tool = { name: string; store: string; job: string; free: string; paid: string; sites: string; users: string; source: string; sourceLabel: string }
@@ -117,7 +118,7 @@ const TOOLS: Tool[] = [
     free: '4 autofills, 2 AI resumes and 2 cover letters a day',
     paid: 'Turbo $17.99 a week or $49.99 a month',
     sites: 'Workday, Greenhouse, Lever, iCIMS, Ashby, Workable',
-    users: '200,000 users, 4.9 from 438 ratings',
+    users: '300,000 users, 5.0 from 446 ratings',
     source: '/guides/jobright-review',
     sourceLabel: 'upgrade page after sign-in, November 21 and December 7',
   },
@@ -172,7 +173,7 @@ const TOOLS: Tool[] = [
     free: '10 tailored resumes or cover letters to start, then 5 a week; ATS score',
     paid: 'Pro $15 a month or $35 every 3 months',
     sites: 'LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo; paste from any site',
-    users: '354 users, 5.0 from 5 ratings',
+    users: '406 users, 5.0 from 6 ratings',
     source: '/#pricing',
     sourceLabel: 'Pricing',
   },
@@ -216,7 +217,7 @@ export default function Page() {
         {
           title: 'Chrome extensions for job applications at a glance',
           body: (
-            <GuideFigure caption={`Each extension sorted by its main job. Limits and prices from each maker’s site, users and ratings from the Chrome Web Store, all checked ${CHECKED}, except Jobright’s limits (November 21) and prices (December 7).`}>
+            <GuideFigure caption={`Each extension sorted by its main job. Limits and prices from each maker’s site, checked ${CHECKED}, except Jobright’s limits (November 21) and prices (December 7). Users and ratings from the Chrome Web Store, checked ${STORE_CHECKED}.`}>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[600px] text-[13.5px] [&_a]:underline [&_a]:underline-offset-2 bg-white border border-border rounded-[8px] overflow-hidden" style={{ borderCollapse: 'collapse' }}>
                   <thead>
@@ -302,7 +303,7 @@ export default function Page() {
                 It reads postings on <Link href="/for/linkedin">LinkedIn</Link>, <Link href="/for/indeed">Indeed</Link>, <Link href="/for/greenhouse">Greenhouse</Link>, <Link href="/for/lever">Lever</Link>, <Link href="/for/workday">Workday</Link>, <Link href="/for/ashby">Ashby</Link> and <Link href="/for/loxo">Loxo</Link>, plus BambooHR and Workable, and you can paste a posting from any other site. Its readers are tested against live LinkedIn postings every week.
               </p>
               <p>
-                The free account gives 10 tailored resumes or cover letters to start, then 5 a week, plus 5 answers to application questions to start, then 5 a week, with no credit card. Pro is $15 a month or $35 every 3 months, for up to 25 a day. With your own OpenAI or Claude API key it&rsquo;s unlimited and needs no account. It&rsquo;s the smallest extension here, with 354 users and a 5.0 rating from 5 ratings on its <a href={STORE} {...ext}>Chrome Web Store listing</a>. Cover Me doesn&rsquo;t autofill or submit application forms, so pair it with an autofill tool if you want both.
+                The free account gives 10 tailored resumes or cover letters to start, then 5 a week, plus 5 answers to application questions to start, then 5 a week, with no credit card. Pro is $15 a month or $35 every 3 months, for up to 25 a day. With your own OpenAI or Claude API key it&rsquo;s unlimited and needs no account. It&rsquo;s the smallest extension here, with 406 users and a 5.0 rating from 6 ratings on its <a href={STORE} {...ext}>Chrome Web Store listing</a>. Cover Me doesn&rsquo;t autofill or submit application forms, so pair it with an autofill tool if you want both.
               </p>
             </>
           ),
@@ -340,7 +341,7 @@ export default function Page() {
           title: 'How these were checked',
           body: (
             <p>
-              On {CHECKED}, I read each extension&rsquo;s Chrome Web Store listing for its users, rating, update date and what it says it does, then its maker&rsquo;s pricing page and help articles for free limits, prices and supported job sites. Pages that load their prices with JavaScript were opened in a browser. I didn&rsquo;t install the other extensions or create accounts for this page, so the job sites are the ones each maker names. Jobright shows its limits only after sign-in, so those come from the account made for the Jobright review on November 21. The extensions are the ones that pages AI tools cite for this question name most often, plus Jobright, JobWizard, Careerflow and Jobalytics. Grammar checkers and general AI sidebars are left out.
+              On {CHECKED}, I read each extension&rsquo;s Chrome Web Store listing for its users, rating, update date and what it says it does, then its maker&rsquo;s pricing page and help articles for free limits, prices and supported job sites. On {STORE_CHECKED} I read the listings again for users and ratings. Pages that load their prices with JavaScript were opened in a browser. I didn&rsquo;t install the other extensions or create accounts for this page, so the job sites are the ones each maker names. Jobright shows its limits only after sign-in, so those come from the account made for the Jobright review on November 21. The extensions are the ones that pages AI tools cite for this question name most often, plus Jobright, JobWizard, Careerflow and Jobalytics. Grammar checkers and general AI sidebars are left out.
             </p>
           ),
         },
