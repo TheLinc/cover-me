@@ -61,7 +61,7 @@ const faqJsonLd = {
       name: 'Which Simplify alternative works on Workday?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "JobWizard and Jobright both name Workday among the hiring sites their autofill supports, and Simplify does too. Careerflow's autofill doesn't work on Workday. Huntr doesn't publish a list of sites.",
+        text: "JobWizard and Jobright both name Workday among the hiring sites their autofill supports, and Simplify does too. Careerflow's autofill page names Workday, but its help article's list of supported sites leaves it out. Huntr doesn't publish a list of sites.",
       },
     },
     {
@@ -82,7 +82,7 @@ const TOOLS: Row[] = [
   { name: 'JobWizard', sites: 'Workday, Greenhouse, Lever, Ashby, iCIMS, LinkedIn Easy Apply', free: '30 autofills, 30 letters and 30 resume retouches a week', paid: '$6.99 for 7 days, $17.99 a month', submits: 'Never' },
   { name: 'Jobright', sites: 'Workday, Greenhouse, Lever, iCIMS, Ashby, Workable', free: '4 autofills, 2 AI resumes, 2 letters a day', paid: '$17.99 a week, $49.99 a month', submits: 'Autofill no; its AI Agent can' },
   { name: 'Huntr', sites: 'LinkedIn, Indeed and employer sites (no list)', free: 'Unlimited autofill, 100 tracked jobs, 2 tailored resumes', paid: '$40 a month', submits: 'Not stated' },
-  { name: 'Careerflow', sites: 'Greenhouse, Lever, SmartRecruiters, Workable; not Workday', free: 'Limited autofill and tracker, 1 resume', paid: '$8.99 a week, $23.99 a month', submits: 'No' },
+  { name: 'Careerflow', sites: 'Greenhouse, Lever, SmartRecruiters, Workable; Workday unclear', free: 'Limited autofill and tracker, 1 resume', paid: '$8.99 a week, $23.99 a month', submits: 'No' },
   { name: 'Cover Me', sites: "Doesn't fill forms; writes on the posting you have open", free: `${L.free_starter} resumes or letters and ${L.answer_starter} answers to start, then ${L.free_weekly} of each a week`, paid: '$15 a month', submits: 'Never' },
   { name: 'AIApply', sites: 'Its own site, in the background', free: 'No free Auto Apply', paid: '$49 a month for 100 applications', submits: 'Yes' },
   { name: 'LazyApply', sites: 'Greenhouse, Indeed, Dice, ZipRecruiter', free: 'None', paid: '$99 a year', submits: 'Yes' },
@@ -147,7 +147,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                Simplify Copilot is the most used job application extension, with 500,000 users and a 4.8 rating from 3,900 reviews on the Chrome Web Store. It fills in applications on &ldquo;over 100 job boards and application portals&rdquo;, naming Workday, Greenhouse, iCIMS, Taleo, Avature, Lever and SmartRecruiters, with &ldquo;no limit&rdquo; on how many you submit (<a href="https://simplify.jobs/copilot" {...ext}>Copilot page</a>). The job tracker and resume builder are free too.
+                Simplify Copilot is the most used of the extensions here, with 500,000 users and a 4.8 rating from 3,900 ratings on the Chrome Web Store. It fills in applications on &ldquo;over 100 job boards and application portals&rdquo;, naming Workday, Greenhouse, iCIMS, Taleo, Avature, Lever and SmartRecruiters, with &ldquo;no limit&rdquo; on how many you submit (<a href="https://simplify.jobs/copilot" {...ext}>Copilot page</a>). The job tracker and resume builder are free too.
               </p>
               <p>
                 The writing costs extra. AI answers to custom questions, AI resume tailoring, AI cover letters and more than one uploaded resume need Simplify+, at $19.99 a week, $39.99 a month or $89.99 every 3 months, renewing until you cancel (<a href="https://help.simplify.jobs/articles/5623502-whats-included-in-simplify-features-and-pricing" {...ext}>Simplify help center</a>). Simplify+ also includes Autopilot, which submits applications for you, 100 credits a week.
@@ -186,7 +186,7 @@ export default function Page() {
           title: '4. Careerflow: autofill plus a LinkedIn review',
           body: (
             <p>
-              Careerflow&rsquo;s autofill works &ldquo;only on&rdquo; a list of hiring sites that includes Greenhouse, Lever, SmartRecruiters, Workable, Jobvite and JazzHR, but not Workday, iCIMS or Ashby, and you review and submit each form (<a href="https://help.careerflow.ai/en/articles/10008754-using-the-autofill-feature" {...ext}>Careerflow help</a>). Its extension, with 200,000 users, also reviews your LinkedIn profile. The free plan&rsquo;s autofill is limited and has no AI cover letters. Premium is $8.99 a week or $23.99 a month. The <Link href="/guides/careerflow-review">Careerflow review</Link> covers its refund terms.
+              Careerflow&rsquo;s autofill works &ldquo;only on&rdquo; a list of hiring sites that includes Greenhouse, Lever, SmartRecruiters, Workable, Jobvite and JazzHR, but not Workday, iCIMS or Ashby, and you review and submit each form (<a href="https://help.careerflow.ai/en/articles/10008754-using-the-autofill-feature" {...ext}>Careerflow help</a>). Its <a href="https://www.careerflow.ai/autofill" {...ext}>autofill page</a> does name Workday, so test it there before paying. Its extension, with 200,000 users, also reviews your LinkedIn profile. The free plan&rsquo;s autofill is limited and has no AI cover letters. Premium is $8.99 a week or $23.99 a month. The <Link href="/guides/careerflow-review">Careerflow review</Link> covers its refund terms.
             </p>
           ),
         },
@@ -215,7 +215,7 @@ export default function Page() {
           title: 'Which one should you use?',
           body: (
             <p>
-              If Simplify&rsquo;s autofill works for you and you only want the writing for free, keep it and add Cover Me for the resume, letter and answers. If you&rsquo;d rather have one extension that fills forms and writes, JobWizard gives the most free AI each week. If you track a lot of applications, Huntr pairs free autofill with a tracker. If you mostly apply on Workday, check that the tool names it: JobWizard, Jobright and Simplify do, and Careerflow doesn&rsquo;t. For more extensions, including keyword checkers, see the <Link href="/guides/best-chrome-extensions-for-job-applications">best Chrome extensions for job applications</Link>, and if you&rsquo;re leaving Teal too, the <Link href="/guides/teal-alternatives">Teal alternatives</Link>.
+              If Simplify&rsquo;s autofill works for you and you only want the writing for free, keep it and add Cover Me for the resume, letter and answers. If you&rsquo;d rather have one extension that fills forms and writes, JobWizard gives the most free AI each week. If you track a lot of applications, Huntr pairs free autofill with a tracker. If you mostly apply on Workday, check that the tool names it: JobWizard, Jobright and Simplify do, and Careerflow&rsquo;s own pages disagree. For more extensions, including keyword checkers, see the <Link href="/guides/best-chrome-extensions-for-job-applications">best Chrome extensions for job applications</Link>, and if you&rsquo;re leaving Teal too, the <Link href="/guides/teal-alternatives">Teal alternatives</Link>.
             </p>
           ),
         },
