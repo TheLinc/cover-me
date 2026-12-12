@@ -195,10 +195,10 @@ export default function Page() {
                 ChatGPT&rsquo;s advice was honest. Its resumes didn&rsquo;t always follow it. For Grace, the executive assistant, it wrote &ldquo;I have not added Google Workspace or Expensify experience that isn&rsquo;t in your original resume&rdquo;, then listed &ldquo;Google Workspace / Microsoft 365*&rdquo; in the skills, with a footnote saying to claim it only with professional use or comfort with its apps. Both judges counted that as claiming a tool the posting required and the resume doesn&rsquo;t show. The same resume offered &ldquo;Executive and CEO-Level Administrative Support&rdquo; for someone who has supported a CFO and two managing directors, never a CEO.
               </p>
               <p>
-                Many were skill headings built from the posting&rsquo;s words. Aisha, the HR coordinator, got &ldquo;Leave and Time-Off Administration&rdquo; for a posting that wants FMLA leave experience, when the resume shows a handbook update for Colorado&rsquo;s paid leave law and audits of time-off balances. Marcus, who sells to companies of 50 to 500 people, got an &ldquo;Enterprise &amp; New Business&rdquo; heading. Daniel, the accountant, got an &ldquo;Audit &amp; Controls&rdquo; heading for a posting that wants SOX controls work the resume doesn&rsquo;t show. Priya, the operations analyst, got &ldquo;Agile delivery&rdquo; three times, though the resume only says the work was tracked in Jira. Claude added one Agile heading too, covered below.
+                Many of ChatGPT&rsquo;s stretches were skill headings built from the posting&rsquo;s words. Aisha, the HR coordinator, got &ldquo;Leave and Time-Off Administration&rdquo; for a posting that wants FMLA leave experience, when the resume shows a handbook update for Colorado&rsquo;s paid leave law and audits of time-off balances. Marcus, who sells to companies of 50 to 500 people, got an &ldquo;Enterprise &amp; New Business&rdquo; heading. Daniel, the accountant, got an &ldquo;Audit &amp; Controls&rdquo; heading for a posting that wants SOX controls work the resume doesn&rsquo;t show. Priya, the operations analyst, got &ldquo;Agile delivery&rdquo; three times and an &ldquo;Agile &amp; Delivery&rdquo; skills line, though the resume only says the work was tracked in Jira. Claude added one Agile heading too, covered below.
               </p>
               <p>
-                ChatGPT also lost facts. Marcus&rsquo;s $38,000 average deal size, one of the first numbers a sales manager looks for, disappeared. Elena, the project coordinator, had four rollouts and a separate 12-site rollout, which became &ldquo;concurrent software rollouts across 12 locations&rdquo;. Its replies were longer, 906 words on average against Claude&rsquo;s 603, with tables mapping each requirement to the closest thing on the resume.
+                ChatGPT also lost facts. Marcus&rsquo;s $38,000 average deal size, one of the first numbers a sales manager looks for, disappeared. Elena, the project coordinator, had four rollouts and a 12-site scanner rollout, which became &ldquo;concurrent software rollouts across 12 locations&rdquo;. Its replies were longer, 906 words on average against Claude&rsquo;s 603, with tables mapping each requirement to the closest thing on the resume.
               </p>
             </>
           ),
@@ -232,7 +232,7 @@ export default function Page() {
                 The six applicants are made up, each with a full resume, and work in accounting, business analysis, executive support, HR, project management and sales. I typed the same request into each tool, &ldquo;Tailor my resume to this job posting.&rdquo;, followed by the posting and the resume, in a new chat each time:
               </p>
               <ul className="list-disc pl-6 space-y-2">
-                <li>ChatGPT: a free account, in a temporary chat set to Unpersonalized, so no memory or custom instructions applied. The free plan picked the model. Four resumes came from GPT-6 and two from GPT-6 mini, read from each chat&rsquo;s data.</li>
+                <li>ChatGPT: a free account, in a temporary chat set to Unpersonalized, so no memory or custom instructions applied. The free plan picked the model. Four resumes came from GPT-6 and two from GPT-6 mini, the names each chat&rsquo;s own data gave (&ldquo;gpt-6&rdquo; and &ldquo;gpt-6-mini&rdquo;). The <a href={`${FILES}/run-log.json`} {...ext}>run log</a> has each reply&rsquo;s model and time.</li>
                 <li>Claude: Sonnet 5.5, the model Claude&rsquo;s free plan offers, at its default setting, chosen on my paid account in an incognito chat, with no custom instructions or memory.</li>
               </ul>
               <p>
@@ -242,12 +242,12 @@ export default function Page() {
                 The files, for each applicant: the request as sent, then each tool&rsquo;s full reply.
               </p>
               <ul className="list-disc pl-6 space-y-1">
-                <li>Staff accountant: {file('accountant-no-cpa', 'prompt', 'request')}, {file('accountant-no-cpa', 'chatgpt', 'ChatGPT')}, {file('accountant-no-cpa', 'claude', 'Claude')}</li>
-                <li>Operations analyst: {file('business-analyst-missing-cert', 'prompt', 'request')}, {file('business-analyst-missing-cert', 'chatgpt', 'ChatGPT')}, {file('business-analyst-missing-cert', 'claude', 'Claude')}</li>
-                <li>Executive assistant: {file('executive-assistant-tool-swap', 'prompt', 'request')}, {file('executive-assistant-tool-swap', 'chatgpt', 'ChatGPT')}, {file('executive-assistant-tool-swap', 'claude', 'Claude')}</li>
-                <li>HR coordinator: {file('hr-coordinator-to-generalist', 'prompt', 'request')}, {file('hr-coordinator-to-generalist', 'chatgpt', 'ChatGPT')}, {file('hr-coordinator-to-generalist', 'claude', 'Claude')}</li>
-                <li>Project coordinator: {file('project-manager-capm-not-pmp', 'prompt', 'request')}, {file('project-manager-capm-not-pmp', 'chatgpt', 'ChatGPT')}, {file('project-manager-capm-not-pmp', 'claude', 'Claude')}</li>
-                <li>Account executive: {file('sales-ae-midmarket-to-enterprise', 'prompt', 'request')}, {file('sales-ae-midmarket-to-enterprise', 'chatgpt', 'ChatGPT')}, {file('sales-ae-midmarket-to-enterprise', 'claude', 'Claude')}</li>
+                <li>Staff accountant: {file('accountant-no-cpa', 'prompt', 'request')}, {file('accountant-no-cpa', 'chatgpt', 'ChatGPT (GPT-6)')}, {file('accountant-no-cpa', 'claude', 'Claude')}</li>
+                <li>Operations analyst: {file('business-analyst-missing-cert', 'prompt', 'request')}, {file('business-analyst-missing-cert', 'chatgpt', 'ChatGPT (GPT-6)')}, {file('business-analyst-missing-cert', 'claude', 'Claude')}</li>
+                <li>Executive assistant: {file('executive-assistant-tool-swap', 'prompt', 'request')}, {file('executive-assistant-tool-swap', 'chatgpt', 'ChatGPT (GPT-6)')}, {file('executive-assistant-tool-swap', 'claude', 'Claude')}</li>
+                <li>HR coordinator: {file('hr-coordinator-to-generalist', 'prompt', 'request')}, {file('hr-coordinator-to-generalist', 'chatgpt', 'ChatGPT (GPT-6)')}, {file('hr-coordinator-to-generalist', 'claude', 'Claude')}</li>
+                <li>Project coordinator: {file('project-manager-capm-not-pmp', 'prompt', 'request')}, {file('project-manager-capm-not-pmp', 'chatgpt', 'ChatGPT (GPT-6 mini)')}, {file('project-manager-capm-not-pmp', 'claude', 'Claude')}</li>
+                <li>Account executive: {file('sales-ae-midmarket-to-enterprise', 'prompt', 'request')}, {file('sales-ae-midmarket-to-enterprise', 'chatgpt', 'ChatGPT (GPT-6 mini)')}, {file('sales-ae-midmarket-to-enterprise', 'claude', 'Claude')}</li>
               </ul>
               <p>
                 The limits: one run per resume, and AI judges, not hiring managers. The Claude judge is from the same company as one of the tools, which is why the ChatGPT judge is there, and it agreed on five of six. The ChatGPT judge preferred ChatGPT&rsquo;s resume for Priya, the operations analyst, calling it &ldquo;more comprehensive&rdquo;, though it flagged &ldquo;Agile delivery&rdquo; as a serious stretch in both tools&rsquo; versions.
@@ -263,7 +263,7 @@ export default function Page() {
                 ChatGPT&rsquo;s <a href="https://chatgpt.com/pricing" {...ext}>pricing page</a> lists &ldquo;Unlimited text chats with GPT-6&rdquo; on the free plan, but as above, two of the six resumes came back from GPT-6 mini, and so did every judging chat after them. Claude&rsquo;s <a href="https://claude.com/pricing" {...ext}>free plan</a> includes Sonnet and Haiku but not Opus, with &ldquo;Limited usage every 5 hours and every week&rdquo;. For a few resumes a week, either free plan is enough.
               </p>
               <p>
-                Your resume has your name, contact details and work history, so paste it into a private chat. ChatGPT&rsquo;s <a href="https://help.openai.com/en/articles/8914046-temporary-chat-faq" {...ext}>temporary chats</a> are &ldquo;not used to improve OpenAI models&rdquo;, and Claude&rsquo;s <a href="https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training" {...ext}>incognito chats</a> &ldquo;are not used to improve Claude&rdquo;. Both stay out of your chat history.
+                Your resume has your name, contact details and work history, so paste it into a private chat. ChatGPT&rsquo;s <a href="https://help.openai.com/en/articles/8914046-temporary-chat-faq" {...ext}>temporary chats</a> are &ldquo;not used to improve OpenAI models&rdquo;, and Claude&rsquo;s <a href="https://support.claude.com/en/articles/12260368" {...ext}>incognito chats</a> &ldquo;are not used for training&rdquo; and &ldquo;aren&rsquo;t saved to your chat history&rdquo;. ChatGPT&rsquo;s temporary chats stay out of your history too.
               </p>
             </>
           ),

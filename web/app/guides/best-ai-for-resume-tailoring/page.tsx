@@ -52,7 +52,7 @@ const faqJsonLd = {
       name: 'Is Claude or ChatGPT better for resume writing?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Close. In a test on November 26, 2026, with three resumes that lacked what the posting asked for, neither added the main skills or certifications the resume lacked, such as the intensive care certifications the nurse didn't have, and both pointed out the gaps. Claude's resumes scored a little higher on writing, but one kept an instruction to the user in a bullet: \"(add a specific test and result here if you have one)\". ChatGPT's added stretches of its own, such as \"experience building high-traffic interfaces\". For cover letters, Claude wrote the best letters of any tool.",
+        text: "Claude, by a December 11, 2026 test of six more resumes, where a Claude judge preferred its tailored resume for all six and a ChatGPT judge for five. In the earlier test on November 26, 2026, they were close: with three resumes that lacked what the posting asked for, neither added the main skills or certifications the resume lacked, such as the intensive care certifications the nurse didn't have, and both pointed out the gaps. Claude's resumes scored a little higher on writing, but one kept an instruction to the user in a bullet: \"(add a specific test and result here if you have one)\". ChatGPT's added stretches of its own, such as \"experience building high-traffic interfaces\". For cover letters, Claude wrote the best letters of any tool.",
       },
     },
     {
