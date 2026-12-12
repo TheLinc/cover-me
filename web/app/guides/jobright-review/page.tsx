@@ -59,7 +59,7 @@ const faqJsonLd = {
       name: 'Is Jobright or Simplify better?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Neither is better for everyone: try both free plans with the same resume and keep the one whose matches you'd apply to. They do the same core job: a job board with matches, a tracker and an autofill extension, all free. Simplify lists Simplify+ at $39.99 a month with 20 auto-submitted applications a week; Jobright lists Turbo at $49.99 a month after sign-in. Simplify's free autofill has no limit where Jobright's allows 4 a day, and Simplify's extension has 3,900 ratings to Jobright's 433.",
+        text: "Neither is better for everyone: try both free plans with the same resume and keep the one whose matches you'd apply to. They do the same core job: a job board with matches, a tracker and an autofill extension, all free. Simplify lists Simplify+ at $39.99 a month with 100 Autopilot applications a week; Jobright lists Turbo at $49.99 a month after sign-in. Simplify's free autofill has no limit where Jobright's allows 4 a day, and Simplify's extension has 3,900 ratings to Jobright's 446.",
       },
     },
   ],
@@ -241,7 +241,7 @@ export default function Page() {
               </GuideFigure>
               <p>
                 Simplify&rsquo;s <a href="https://help.simplify.jobs/articles/5623502-whats-included-in-simplify-features-and-pricing" {...ext}>help center</a> lists Simplify+ at $39.99 a month, $10 less than Turbo, and you can read it before signing up. Its refunds are stricter: its <a href="https://help.simplify.jobs/articles/8410005-manage-or-cancel-your-subscription" {...ext}>billing help</a> says &ldquo;Activated subscriptions are generally non-refundable&rdquo;, with exceptions in its refund policy. Its Autopilot submits &ldquo;without a review step&rdquo;, using one of 100 weekly credits per application, and its <a href="https://simplify.jobs/copilot" {...ext}>Copilot page</a> says of the free autofill, &ldquo;There is no limit on how many applications you can submit with Copilot!&rdquo;, where Jobright&rsquo;s free plan allows 4 autofills a day. Its{' '}
-                <a href="https://chromewebstore.google.com/detail/simplify-copilot-autofill/pbanhockgagggenencehbnadejlgchfc" {...ext}>extension</a> has more users and nine times as many ratings as Jobright&rsquo;s. On{' '}
+                <a href="https://chromewebstore.google.com/detail/simplify-copilot-autofill/pbanhockgagggenencehbnadejlgchfc" {...ext}>extension</a> has more users and nearly nine times as many ratings as Jobright&rsquo;s. On{' '}
                 <a href="https://www.trustpilot.com/review/simplify.jobs" {...ext}>Trustpilot</a> it has only 24 reviews and hasn&rsquo;t claimed the page, so its 2.5 says little either way.
               </p>
               <p>
