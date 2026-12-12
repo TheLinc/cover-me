@@ -240,6 +240,15 @@ export const GUIDES: Guide[] = [
     imageAlt:
       "Greenhouse application statuses and what they mean in MyGreenhouse. Active: MyGreenhouse doesn't show your application as closed, and every application starts there. Inactive: the company closed it, usually because they're no longer considering you, and Greenhouse doesn't notify you of the change. Not sharing updates: the company doesn't share statuses, so it won't change. From Greenhouse's help pages, November 2026.",
   },
+  {
+    slug: 'teal-alternatives',
+    title: 'Best Teal alternatives: 8 tools compared on free plans and price',
+    description: "Teal+ costs $13 a week or $29 a month, and its free AI is a one-time 5 bullets, 2 summaries and 2 cover letters. Eight alternatives for job tracking, resume tailoring, cover letters and autofill, with free plans and prices checked December 11, 2026.",
+    date: '2026-12-11',
+    image: '/guides/teal-alternatives.png',
+    imageAlt:
+      "Best Teal alternatives by what you use Teal for, from each company's own site on December 11, 2026. Teal: tracking and building, unlimited tracking with AI credits once. Cover Me: tailoring and the cover letter, 10 to start then 5 a week. Huntr: tracking with autofill, 100 jobs and 2 tailored resumes. Simplify: autofilling forms, with no limit. Jobscan: keyword scans, 5 a month.",
+  },
 ]
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
