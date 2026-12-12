@@ -247,6 +247,24 @@ describe('fit to page (#378)', () => {
     }
   })
 
+  test('a job whose title wraps never leaves its title and company at the bottom of a page', async () => {
+    for (const template of RESUME_TEMPLATES) {
+      for (let n = 30; n <= 50; n++) {
+        const r: TailoredResume = {
+          ...withBullets(n, template),
+          experience: [
+            ...withBullets(n).experience,
+            { title: 'Senior Staff Software Engineer, Payments Infrastructure and Reliability Engineering Group', company: 'Globex Corporation', location: 'Remote', dates: 'Jan 2020 – Dec 2024', bullets: Array.from({ length: 51 }, () => SPC) },
+          ],
+        }
+        const { lines } = await read(r)
+        const company = lines.find((l) => l.text === 'Globex Corporation')!
+        const firstBullet = lines.find((l) => (l.page === company.page && l.y < company.y) || l.page > company.page)!
+        expect(firstBullet.page, `${template}, ${n} bullets`).toBe(company.page)
+      }
+    }
+  })
+
   test('a section heading never ends a page when its first entry opens with a long bullet', async () => {
     for (const template of RESUME_TEMPLATES) {
       for (let n = 30; n <= 50; n++) {

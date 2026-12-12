@@ -125,7 +125,7 @@ export function resumeStyle(resume: Pick<TailoredResume, 'template' | 'accent'>)
 }
 
 // A name too wide for the line shrinks to fit it rather than running into the margin; the Word copy
-// sets it at the same size (#119).
+// sets it at the size an unfitted PDF does (#119, #378).
 export function nameSize(resume: TailoredResume, doc = exactWidths(new jsPDF({ unit: 'pt' })), st = resumeStyle(resume)): number {
   doc.setFont(st.font, st.name.bold ? 'bold' : 'normal')
   doc.setFontSize(st.name.size)
@@ -134,7 +134,7 @@ export function nameSize(resume: TailoredResume, doc = exactWidths(new jsPDF({ u
 }
 
 // Wrapped between items, never inside a URL, once links and a location make the line wider
-// than the page; the Word copy breaks at the same places (#149, #119). Lines fill 98% of it:
+// than the page; the Word copy breaks where an unfitted PDF does (#149, #119, #378). Lines fill 98% of it:
 // Word's own wrapping needs a little room, and a line filled to the margin broke inside a URL
 // there (#119). One URL wider than the page still overflows; no real one is (#149).
 export function contactLines(resume: TailoredResume, doc = exactWidths(new jsPDF({ unit: 'pt' })), st = resumeStyle(resume)): string[] {
@@ -150,7 +150,7 @@ export function contactLines(resume: TailoredResume, doc = exactWidths(new jsPDF
 }
 
 // A note wider than half the line (a long link) goes on its own line under the entry's title
-// (#190); the Word copy asks the same question (#119).
+// (#190); the Word copy asks it at an unfitted PDF's size (#119, #378).
 export function fitsBeside(resume: TailoredResume, note: string, doc = exactWidths(new jsPDF({ unit: 'pt' })), st = resumeStyle(resume)): boolean {
   doc.setFont(st.font, 'normal')
   doc.setFontSize(st.entry)
@@ -158,7 +158,7 @@ export function fitsBeside(resume: TailoredResume, note: string, doc = exactWidt
 }
 
 // The room a right-hand note (dates, a location) keeps beside an entry's title, which wraps
-// short of it. The Word copy keeps the same room with a right indent (#119).
+// short of it. The Word copy keeps an unfitted PDF's room with a right indent (#119, #378).
 export function noteRoom(resume: TailoredResume, note: string, doc = exactWidths(new jsPDF({ unit: 'pt' })), st = resumeStyle(resume)): number {
   if (!note) return 0
   doc.setFont(st.font, 'normal')
@@ -215,13 +215,10 @@ export function pdfSafe(text: unknown): string {
     .join('')
 }
 
-// Type and spacing at these scales are tried, largest first, when a resume runs onto
-// another page; the first that saves a page wins. Body text smaller than 9.1pt read as
-// crammed, so no scale goes below it (#217, #378).
+// Body text below 9.1pt read as crammed in review (#217, #378).
 const FIT_SCALES = [0.97, 0.94, 0.91]
 const MIN_BODY = 9.1
 
-// Margins stay where the template puts them (#217).
 function scaled(st: TemplateStyle, k: number): TemplateStyle {
   return {
     ...st,
@@ -312,11 +309,15 @@ function drawResume(resume: TailoredResume, st: TemplateStyle): jsPDF {
 
   // A left side too wide for the line wraps under itself (#190).
   // The note sits beside the title's last line, so the text reads title then dates (#119).
-  function twoCol(left: string, right: string, leftStyle: 'bold' | 'italic') {
+  function colLines(left: string, right: string, leftStyle: 'bold' | 'italic') {
     const rightW = noteRoom(resume, right, doc, st)
     doc.setFontSize(ENTRY)
     doc.setFont(font, leftStyle)
-    const lines = wrap(left || '', CW - rightW)
+    return wrap(left || '', CW - rightW)
+  }
+
+  function twoCol(left: string, right: string, leftStyle: 'bold' | 'italic') {
+    const lines = colLines(left, right, leftStyle)
     need(14 + LH * (lines.length - 1))
     lines.forEach((line, i) => {
       if (i) y += LH
@@ -363,6 +364,19 @@ function drawResume(resume: TailoredResume, st: TemplateStyle): jsPDF {
   // An entry's title lines never end a page: they move over with its first bullet (#119).
   const entryNeed = (lines: number, gap: number, first: string | undefined) =>
     first === undefined ? (lines - 1) * st.entryStep + 14 : lines * st.entryStep + gap + bulletNeed(first)
+
+  // A title, company line or link that wraps needs its extra lines kept with the entry too (#378).
+  const wrapped = (left: string, right: string, leftStyle: 'bold' | 'italic') => (colLines(left, right, leftStyle).length - 1) * LH
+  function headerWraps(name: string, subtitle: string | undefined, right: string | undefined) {
+    const inline = !!right && fitsBeside(resume, right, doc, st)
+    let h = wrapped(name, inline ? right! : '', 'bold') + (subtitle ? wrapped(subtitle, '', 'italic') : 0)
+    if (right && !inline) {
+      doc.setFont(font, 'normal')
+      doc.setFontSize(BODY)
+      h += wrap(right, CW).length * LH + 1
+    }
+    return h
+  }
 
   function bullet(s: string) {
     need(bulletNeed(s))
@@ -438,7 +452,8 @@ function drawResume(resume: TailoredResume, st: TemplateStyle): jsPDF {
     },
     experience: () => {
       if (resume.experience?.length) {
-        const jobNeed = (exp: (typeof resume.experience)[number]) => entryNeed(2, 2, exp.bullets?.[0])
+        const jobNeed = (exp: (typeof resume.experience)[number]) =>
+          entryNeed(2, 2, exp.bullets?.[0]) + wrapped(exp.title, exp.dates, 'bold') + wrapped(exp.company, exp.location, 'italic')
         sectionHeading('EXPERIENCE', jobNeed(resume.experience[0]))
         for (const exp of resume.experience) {
           need(jobNeed(exp))
@@ -452,7 +467,8 @@ function drawResume(resume: TailoredResume, st: TemplateStyle): jsPDF {
     },
     projects: () => {
       if (resume.projects?.length) {
-        const projNeed = (proj: (typeof resume.projects)[number]) => entryNeed(proj.tech ? 2 : 1, 0, proj.bullets?.[0])
+        const projNeed = (proj: (typeof resume.projects)[number]) =>
+          entryNeed(proj.tech ? 2 : 1, 0, proj.bullets?.[0]) + headerWraps(proj.name || '', proj.tech, proj.link)
         sectionHeading('PROJECTS', projNeed(resume.projects[0]))
         for (const proj of resume.projects) {
           need(projNeed(proj))
@@ -464,18 +480,19 @@ function drawResume(resume: TailoredResume, st: TemplateStyle): jsPDF {
     },
     education: () => {
       if (resume.education?.length) {
-        const restOf = (edu: (typeof resume.education)[number]) => (edu.bullets ?? []).filter((b) => !GPA_LINE.test(b.trim()))
-        sectionHeading('EDUCATION', entryNeed(2, 2, restOf(resume.education[0])[0]))
+        type Edu = (typeof resume.education)[number]
+        const restOf = (edu: Edu) => (edu.bullets ?? []).filter((b) => !GPA_LINE.test(b.trim()))
+        const degreeOf = (edu: Edu) =>
+          [edu.degree, ...(edu.bullets ?? []).filter((b) => GPA_LINE.test(b.trim())).map((g) => g.trim())].filter(Boolean).join('  |  ')
+        const eduNeed = (edu: Edu) =>
+          entryNeed(2, 2, restOf(edu)[0]) + wrapped(edu.institution, edu.dates, 'bold') + wrapped(degreeOf(edu), edu.location, 'italic')
+        sectionHeading('EDUCATION', eduNeed(resume.education[0]))
         for (const edu of resume.education) {
-          const bullets = edu.bullets ?? []
-          const gpa = bullets.filter((b) => GPA_LINE.test(b.trim()))
-          const rest = restOf(edu)
-          need(entryNeed(2, 2, rest[0]))
-          const degree = [edu.degree, ...gpa.map((g) => g.trim())].filter(Boolean).join('  |  ')
+          need(eduNeed(edu))
           twoCol(edu.institution, edu.dates, 'bold')
-          twoCol(degree, edu.location, 'italic')
+          twoCol(degreeOf(edu), edu.location, 'italic')
           y += 2
-          for (const b of rest) bullet(b)
+          for (const b of restOf(edu)) bullet(b)
           entryGap()
         }
       }
@@ -500,7 +517,8 @@ function drawResume(resume: TailoredResume, st: TemplateStyle): jsPDF {
     const entries = section.entries?.filter((e) => e?.name) ?? []
     const lines = section.lines ?? []
     if (!entries.length && !lines.length) return
-    const otherNeed = (e: (typeof entries)[number]) => entryNeed(e.subtitle ? 2 : 1, e.dates && e.link ? LH + 1 : 0, e.bullets?.[0])
+    const otherNeed = (e: (typeof entries)[number]) =>
+      entryNeed(e.subtitle ? 2 : 1, e.dates && e.link ? LH + 1 : 0, e.bullets?.[0]) + headerWraps(e.name, e.subtitle, e.dates || e.link)
     sectionHeading(String(section.heading ?? '').toUpperCase(), entries.length ? otherNeed(entries[0]) : bulletNeed(lines[0]))
     for (const e of entries) {
       need(otherNeed(e))
