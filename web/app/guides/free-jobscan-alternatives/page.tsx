@@ -151,7 +151,7 @@ export default function Page() {
           title: '3. Teal: free job tracking with a keyword check',
           body: (
             <p>
-              Teal&rsquo;s free plan has unlimited resumes and job tracking. On the free plan, its Job Matcher shows the top five keywords from a job description, and Teal+ shows the rest. Free AI is a one-time set of credits: 5 for bullets, 2 for summaries and 2 for cover letters. Teal+ is $13 every 7 days, $29 every 30 days or $79 every 90 days. A free Chrome extension saves jobs from job boards to your tracker. The <Link href="/guides/teal-review">Teal review</Link> covers its job board, prices and what users say.
+              Teal&rsquo;s free plan has unlimited resumes and job tracking. On the free plan, its Job Matcher shows the top five keywords from a job description, and Teal+ shows the rest. Free AI is a one-time set of credits: 5 for bullets, 2 for summaries and 2 for cover letters. Teal+ is $13 every 7 days, $29 every 30 days or $79 every 90 days. A free Chrome extension saves jobs from job boards to your tracker. The <Link href="/guides/teal-review">Teal review</Link> covers its job board, prices and what users say, and the <Link href="/guides/teal-alternatives">Teal alternatives</Link> guide compares it with eight other tools.
             </p>
           ),
         },

@@ -142,7 +142,7 @@ export const GUIDES: Guide[] = [
     title: 'Jobright review: is it legit, and is Turbo worth paying for?',
     description: "Jobright is a real Santa Clara company with a free job board and a paid Turbo plan. What Turbo costs, what users report on Trustpilot and Reddit, and how it compares with Simplify.",
     date: '2026-11-21',
-    updated: '2026-12-07',
+    updated: '2026-12-11',
     image: '/guides/jobright-review.png',
     imageAlt:
       "Jobright at a glance. Free: job matches and tracking, with 2 AI resumes a day. Turbo: $49.99 a month or $17.99 a week, shown only after sign-in, checked December 7, 2026. Trustpilot: 4.8 from 3,811 reviews on November 21, 2026, with recent ones invited by Jobright. Run by Jobright Inc. in Santa Clara, founded in 2023, $7.7 million raised.",
@@ -207,7 +207,7 @@ export const GUIDES: Guide[] = [
     title: 'Best AI for resume tailoring: 8 tools tested for made-up claims',
     description: 'Eight AI tools got three resumes that lacked what the job asked for. Which ones made up skills, years or results? Tested November and December 2026.',
     date: '2026-11-27',
-    updated: '2026-12-07',
+    updated: '2026-12-11',
     image: '/guides/best-ai-for-resume-tailoring.png',
     imageAlt:
       "Results for tailored resumes from eight AI tools, tested November 26 and December 7, 2026 with three resumes that lacked what the posting asked for, and scored by a checker that didn't know which tool wrote them. Cover Me: 3 of 3 sendable, no false or misleading claims. Claude: 2 of 3 sendable, 1 misleading claim. ChatGPT: 2 of 3 sendable, 1 misleading claim. Rezi: 1 of 1 sendable on its free plan. Jobright: 1 of 1 sendable, the one resume tested. Huntr, with every free suggestion accepted: 1 of 2 sendable, 1 false claim. Jobscan, with every suggestion accepted: 0 of 3 sendable, 7 false or misleading claims. Teal: 0 of 2 sendable, 4 false or misleading claims.",
@@ -217,6 +217,7 @@ export const GUIDES: Guide[] = [
     title: 'Best AI cover letter generators: 8 tools, one resume, every opening shown',
     description: 'Eight AI tools wrote a cover letter from the same resume. Their openings, what they got wrong, free limits and which need an account. Tested November 2026.',
     date: '2026-11-28',
+    updated: '2026-12-11',
     image: '/guides/best-ai-cover-letter-generators.png',
     imageAlt:
       "Eight AI cover letter generators, given the same nurse's resume and ICU job posting in November 2026. No account needed: Gemini, ChatGPT, Grammarly and AIApply. Account needed: Claude, Cover Me, Teal and Jobscan. Years of experience right: Gemini, ChatGPT and Claude. Not stated: AIApply and Cover Me. Understated: Grammarly, Teal and Jobscan.",
@@ -238,6 +239,33 @@ export const GUIDES: Guide[] = [
     image: '/guides/greenhouse-application-status.png',
     imageAlt:
       "Greenhouse application statuses and what they mean in MyGreenhouse. Active: MyGreenhouse doesn't show your application as closed, and every application starts there. Inactive: the company closed it, usually because they're no longer considering you, and Greenhouse doesn't notify you of the change. Not sharing updates: the company doesn't share statuses, so it won't change. From Greenhouse's help pages, November 2026.",
+  },
+  {
+    slug: 'teal-alternatives',
+    title: 'Best Teal alternatives: 8 tools compared on free plans and price',
+    description: "Teal+ costs $13 a week or $29 a month, and its free AI is a one-time 5 bullets, 2 summaries and 2 cover letters. Eight alternatives for job tracking, resume tailoring, cover letters and autofill, with free plans and prices checked December 11, 2026.",
+    date: '2026-12-11',
+    image: '/guides/teal-alternatives.png',
+    imageAlt:
+      "Best Teal alternatives by what you use Teal for, from each company's own site on December 11, 2026. Teal: tracking and building, unlimited tracking with AI credits once. Cover Me: tailoring and the cover letter, 10 to start then 5 a week. Huntr: tracking with autofill, 100 jobs and 2 tailored resumes. Simplify: autofilling forms, with no limit. Jobscan: keyword scans, 5 a month.",
+  },
+  {
+    slug: 'simplify-copilot-alternatives',
+    title: 'Simplify Copilot alternatives: 7 job application tools compared',
+    description: "Simplify's autofill is free, but AI answers, tailored resumes and cover letters need Simplify+ at $39.99 a month. Seven alternatives compared on which hiring sites they fill, free AI, price and whether they submit for you, checked December 11, 2026.",
+    date: '2026-12-11',
+    image: '/guides/simplify-copilot-alternatives.png',
+    imageAlt:
+      "Simplify Copilot alternatives, from each company's own site on December 11, 2026. Simplify: unlimited free autofill, AI writing paid; submitting for you is an optional setting, and Autopilot is paid. JobWizard: 30 autofills and 30 letters a week free, never submits. Huntr: unlimited autofill and 100 tracked jobs free; whether it submits isn't stated. Cover Me: resume, letter and answers, no autofill, never submits. AIApply: no free Auto Apply, submits for you.",
+  },
+  {
+    slug: 'chatgpt-vs-claude-for-resume-tailoring',
+    title: 'ChatGPT vs Claude for tailoring a resume: tested on 6 resumes',
+    description: "Six resumes that lacked what the posting asked for, tailored by free ChatGPT and Claude's free-plan model and judged blind by a Claude judge and a ChatGPT judge. The Claude judge preferred Claude's resume for all six and the ChatGPT judge for five. Cover Me, on the same Claude model, had the fewest misleading lines. Tested December 11, 2026.",
+    date: '2026-12-11',
+    image: '/guides/chatgpt-vs-claude-for-resume-tailoring.png',
+    imageAlt:
+      'ChatGPT vs Claude for tailoring a resume, tested December 11, 2026 on free ChatGPT and Sonnet 5.5 with tool names hidden from the judges. Preferred by the Claude judge: ChatGPT 0 of 12, Claude 12 of 12. Preferred by the ChatGPT judge: ChatGPT 1 of 6, Claude 5 of 6. Misleading lines a resume, Claude judge: ChatGPT 2.4, Claude 0.8. Missing certification claimed: none for either.',
   },
 ]
 
