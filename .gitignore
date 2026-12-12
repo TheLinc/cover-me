@@ -88,3 +88,6 @@ chrome-store/
 
 # PR screenshots go on the orphan `screenshots` branch, not master
 .github/screenshots/
+
+# Benchmark resume PDFs (benchmark/render-pdfs.mts)
+benchmark/pdfs/

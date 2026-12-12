@@ -19,6 +19,10 @@ const RESUME_FILLER = [
   'garnered', 'various', 'numerous',
 ]
 
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty']
+const YEARS = new RegExp(`\\b(\\d{1,2}|${NUMBER_WORDS.join('|')})\\+?[- ]years?\\b(?! (?:career )?(?:break|gap|leave))`, 'i')
+
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
@@ -311,12 +315,12 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     // Skills the posting names pass the cap only when they alone fill it (#190).
     const cap = Math.max(MAX_GROUPED_SKILLS, skillItems.filter((s) => containsTerm(c.job.description, s)).length)
     if (c.mode && skillItems.length > cap) result.failures.push(`skills list has ${skillItems.length} items (hard cap ${cap})`)
+    const items = (list: string, seps: RegExp) => list.split(seps).flatMap((line) => splitSkills(line.replace(/^\s*[^:,]{2,48}:\s*/, '')))
     // Default mode cuts no skill: the name and each term in its parentheses
     // keep all their words in some item, so "Oracle ERP (ERP)" keeps "Oracle ERP",
     // "Microsoft 365, Outlook" keeps "Microsoft 365 (Outlook)", and "Excel (pivot
     // tables)" doesn't keep "Excel (pivot tables, VLOOKUP)" (#400).
     if (!c.mode && input.skills) {
-      const items = (list: string, seps: RegExp) => list.split(seps).flatMap((line) => splitSkills(line.replace(/^\s*[^:,]{2,48}:\s*/, '')))
       const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}+#.]+/gu) ?? []
       const parts = (s: string) => [s.replace(/\([^()]*\)/g, ''), ...[...s.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1].split(','))]
       const outWords = items(out.skills, /\n/).map((s) => new Set(words(s)))
@@ -324,6 +328,14 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
         if (!parts(own).every((p) => outWords.some((w) => words(p).every((x) => w.has(x))))) result.failures.push(`default mode dropped a resume skill: "${own}"`)
       }
     }
+    const core = (s: string): string[] => s.replace(/\([^()]*\)/g, '').toLowerCase().match(/[\p{L}\p{N}+#.]+/gu) ?? []
+    const own = new Set(items(input.skills ?? '', /[\n|•·;]/).map((s) => core(s).join(' ')))
+    const listed = items(out.skills, /\n/).map((s) => ({ s, w: core(s), k: core(s).join(' ') }))
+    listed.forEach((a, i) => {
+      const b = listed.find((b, j) => j !== i && a.w.length > 0 && a.w.every((w) => b.w.includes(w)) &&
+        (a.w.length < b.w.length || j < i) && !(a.k !== b.k && own.has(a.k) && own.has(b.k)))
+      if (b) result.failures.push(`skills repeat "${a.s}" inside "${b.s}"`)
+    })
     for (const k of c.mustKeepSkills) {
       // A kept skill may be rephrased ("patient education" → "patient and
       // family education"), so require all its words inside one skill item (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
@@ -356,6 +368,14 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     // A bare "I" would flag job titles like "Scientist I"; require it to act as a subject (https://github.com/TheLinc/cover-me/commit/cb47a02aefb4309f0fc6c8b28701bae612283d9f).
     if (/\b(my|me|myself)\b/i.test(out.summary) || /(^|[.!?]\s+)I\b|\bI (am|have|was|will|led|built|managed|bring)\b/.test(out.summary)) {
       result.failures.push('summary uses first-person pronouns')
+    }
+  }
+  const stated = c.resumeSummary?.match(YEARS)
+  if (stated) {
+    const n = stated[1].toLowerCase()
+    const forms = [n, String(NUMBER_WORDS.indexOf(n)), NUMBER_WORDS[+n]].filter((f) => f && f !== '-1')
+    if (!forms.some((f) => new RegExp(`\\b${f}\\+?[- ]years?\\b`, 'i').test(out.summary ?? ''))) {
+      result.failures.push(`summary dropped the years the resume states: "${stated[0]}"`)
     }
   }
   if (c.summaryTitle && !containsTerm(out.summary ?? '', c.summaryTitle)) {
