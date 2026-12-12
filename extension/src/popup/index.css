@@ -1517,9 +1517,9 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .tailor-summary:hover { color: var(--text); }
 /* The options stay clipped while they open, then unclip so the "?" tooltips
    above them show (#342). */
-.tailor-details, .setting-details { interpolate-size: allow-keywords; }
-.tailor-details::details-content, .setting-details::details-content { height: 0; overflow: clip; transition: height 0.2s ease, content-visibility 0.2s ease allow-discrete; }
-.tailor-details[open]::details-content, .setting-details[open]::details-content {
+.tailor-details, .setting-details, .what-changed, .wc-row details { interpolate-size: allow-keywords; }
+.tailor-details::details-content, .setting-details::details-content, .what-changed::details-content, .wc-row details::details-content { height: 0; overflow: clip; transition: height 0.2s ease, content-visibility 0.2s ease allow-discrete; }
+.tailor-details[open]::details-content, .setting-details[open]::details-content, .what-changed[open]::details-content, .wc-row details[open]::details-content {
   height: auto; overflow: visible;
   transition: height 0.2s ease, content-visibility 0.2s ease allow-discrete, overflow 0s 0.2s allow-discrete;
 }
@@ -1718,8 +1718,8 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 /* Reduced motion: nothing slides or pulses, and spinners hold still (the arc still marks the active step). */
 @media (prefers-reduced-motion: reduce) {
   .spinner, .spin, .step, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo, .page, .page.slide-left, .page.slide-right, .generate-cta.slide-left, .generate-cta.slide-right, .manual-form.slide-left, .manual-form.slide-right, .access-card.nudge, .recent-row, .access-waiting, .made-before { animation: none; }
-  .context-panel, .nav-bar, .job-card-reveal, .job-card-reveal > div, .chevron, .step-thought, .tailor-details::details-content, .setting-details::details-content, .setting-summary { transition: none; }
-  .tailor-details[open]::details-content, .setting-details[open]::details-content { transition: none; }
+  .context-panel, .nav-bar, .job-card-reveal, .job-card-reveal > div, .chevron, .step-thought, .tailor-details::details-content, .setting-details::details-content, .what-changed::details-content, .wc-row details::details-content, .setting-summary { transition: none; }
+  .tailor-details[open]::details-content, .setting-details[open]::details-content, .what-changed[open]::details-content, .wc-row details[open]::details-content { transition: none; }
 }
 
 /* An option with its "?" beside the label, not inside it: the checkbox is
