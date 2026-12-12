@@ -1169,6 +1169,11 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
   border-radius: var(--r);
 }
 
+.job-card-arrived { animation: job-arrived 1.4s ease-out; }
+@keyframes job-arrived {
+  from, 35% { border-color: var(--accent); background-color: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+}
+
 .job-card-header { padding: 12px 13px; }
 .job-card-deleted { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 13px; font-size: 12px; color: var(--text-2); }
 .job-card-deleted span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1726,6 +1731,7 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
   .spinner, .spin, .step, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo, .page, .page.slide-left, .page.slide-right, .generate-cta.slide-left, .generate-cta.slide-right, .manual-form.slide-left, .manual-form.slide-right, .access-card.nudge, .recent-row, .access-waiting, .made-before { animation: none; }
   .context-panel, .nav-bar, .job-card-reveal, .job-card-reveal > div, .chevron, .step-thought, .tailor-details::details-content, .setting-details::details-content, .what-changed::details-content, .wc-row details::details-content, .setting-summary { transition: none; }
   .tailor-details[open]::details-content, .setting-details[open]::details-content, .what-changed[open]::details-content, .wc-row details[open]::details-content { transition: none; }
+  .job-card-arrived { animation-timing-function: steps(1, end); }
 }
 
 /* An option with its "?" beside the label, not inside it: the checkbox is

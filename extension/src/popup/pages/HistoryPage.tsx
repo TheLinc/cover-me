@@ -356,7 +356,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
               </div>
             )
             return (
-              <div key={card} id={`job-${card}`} className="job-card">
+              <div key={card} id={`job-${card}`} className={`job-card${card === askedCard ? ' job-card-arrived' : ''}`}>
                 <div className="job-card-header">
                   <div className="job-card-title">{group.title || 'Unknown Role'}</div>
                   {group.company && group.company !== 'Unknown Company' && <div className="job-card-company">{group.company}</div>}
