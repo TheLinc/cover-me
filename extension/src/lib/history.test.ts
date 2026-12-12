@@ -351,8 +351,16 @@ describe('recent jobs in the side panel (#522)', () => {
   test('the posting on the tab finds what was already made for it', () => {
     const groups = groupLocalHistory([letter('l', '2026-12-01')], [])
     expect(madeForPosting(groups, job)?.coverLetters[0].id).toBe('l')
-    expect(madeForPosting(groups, { ...job, url: 'https://jobs.example/2' })).toBeNull()
+    expect(madeForPosting(groups, { ...job, url: 'https://jobs.example/2', title: 'Receptionist' })).toBeNull()
     expect(madeForPosting(groups, null)).toBeNull()
+  })
+
+  test('the same job on the company\'s own site matches by company and title (#522)', () => {
+    const groups = groupLocalHistory([letter('l', '2026-12-01', { ...job, url: 'https://linkedin.com/jobs/view/1', company: 'Quo, Inc.', title: 'Frontend Engineer' })], [])
+    const own = { ...job, url: 'https://jobs.ashbyhq.com/quo/1', company: 'Quo', title: 'Frontend  Engineer' }
+    expect(madeForPosting(groups, own)?.coverLetters[0].id).toBe('l')
+    expect(madeForPosting(groups, { ...own, title: 'Backend Engineer' })).toBeNull()
+    expect(madeForPosting(groups, { ...own, company: 'Unknown Company' })).toBeNull()
   })
 
   test('a pasted job, saved with no address, never matches a posting', () => {

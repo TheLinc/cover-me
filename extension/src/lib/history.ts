@@ -25,10 +25,18 @@ export function jobMadeLine(group: JobGroup): string {
   return resume ? `Letter, ${resume}` : 'Letter'
 }
 
+// A job board's Apply often leads to the company's own site, a different address for
+// the same job, so the company and title match too (#522).
 export function madeForPosting(groups: JobGroup[], posting: JobData | null | undefined): JobGroup | null {
   if (!posting?.url) return null
-  return groups.find((g) => g.url === posting.url) ?? null
+  const company = plainName(posting.company)
+  const title = plainName(posting.title)
+  return groups.find((g) => g.url === posting.url)
+    ?? (company && title ? groups.find((g) => plainName(g.company) === company && plainName(g.title) === title) : undefined)
+    ?? null
 }
+
+const plainName = (s = '') => s === 'Unknown Company' ? '' : s.toLowerCase().replace(/\b(inc|llc|ltd|limited|corp|corporation|co|gmbh)\b\.?/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim()
 
 export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHistoryEntry[]): JobGroup[] {
   const map = new Map<string, JobGroup>()
