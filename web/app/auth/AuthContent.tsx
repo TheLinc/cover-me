@@ -195,10 +195,13 @@ function FallingDocs() {
     }
     let last = performance.now(), spare = 0, raf = 0;
     const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const H = el.clientHeight;
+      // A window narrowed to phone width hides the panel, so the papers pause (#552).
+      if (!H) return void (last = now);
       spare += (Math.min(now - last, 50) / 1000) * TIME;
       last = now;
       for (; spare >= STEP; spare -= STEP, tick++) for (const q of papers) { q.p = step(q.p, q.s, STEP); q.spin += q.turn * STEP; }
-      const H = el.clientHeight;
       for (const q of papers) {
         if (q.y > H * FADED) {
           for (let t = Math.random() * 2; t > 0; t -= STEP) q.p = step(q.p, q.s, STEP);
@@ -207,7 +210,6 @@ function FallingDocs() {
         }
         draw(q);
       }
-      raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
