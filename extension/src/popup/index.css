@@ -1207,9 +1207,11 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .job-card-reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.2s ease; }
 .job-card-reveal.open { grid-template-rows: 1fr; }
 @starting-style { .job-card-reveal.open { grid-template-rows: 0fr; } }
-/* Unclipped once open, so the Download menu can show past the card (#342). */
+/* Unclipped once open, so the Download menu can show past the card (#342). Chrome won't
+   delay overflow with a transition, so an animation holds the clip while it opens (#522). */
 .job-card-reveal > div { min-height: 0; overflow: clip; }
-.job-card-reveal.open > div { overflow: visible; transition: overflow 0s 0.2s allow-discrete; }
+.job-card-reveal.open > div { overflow: visible; animation: reveal-clip 0.2s; }
+@keyframes reveal-clip { from, to { overflow: clip; } }
 
 .job-card-body {
   border-top: 1px solid var(--border);
