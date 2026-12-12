@@ -6,12 +6,14 @@ export interface PanelTab {
   pageLoads: number
 }
 
-// Opened as a tab of its own instead of in the side panel, the page follows the
-// focused window's active tab, the way the e2e suite drives it (#522).
+// The side panel names its tab in its address (lib/tab-state.ts openPanel). Opened as a
+// tab of its own instead, the page follows the focused window's active tab, the way
+// the e2e suite drives it (#522).
 export function usePanelTab(): PanelTab | null {
   const [tab, setTab] = useState<PanelTab | null>(null)
 
   useEffect(() => {
+    const pinned = Number(new URLSearchParams(location.search).get('tab'))
     let windowId: number | undefined
     let selfId: number | undefined
     let index = -1
@@ -35,6 +37,11 @@ export function usePanelTab(): PanelTab | null {
       setTab((cur) => (cur?.id === id ? { ...cur, pageLoads: cur.pageLoads + 1 } : cur))
     }
 
+    chrome.tabs.onUpdated.addListener(updated)
+    if (pinned) {
+      setTab({ id: pinned, slide: '', pageLoads: 0 })
+      return () => chrome.tabs.onUpdated.removeListener(updated)
+    }
     void (async () => {
       const self = await chrome.tabs.getCurrent()
       selfId = self?.id
@@ -43,7 +50,6 @@ export function usePanelTab(): PanelTab | null {
     })()
     chrome.tabs.onActivated.addListener(activated)
     chrome.windows.onFocusChanged.addListener(focused)
-    chrome.tabs.onUpdated.addListener(updated)
     return () => {
       alive = false
       chrome.tabs.onActivated.removeListener(activated)

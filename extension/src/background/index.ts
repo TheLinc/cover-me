@@ -18,7 +18,7 @@ import { savePendingUpdate } from '../lib/update'
 import { handleAnswerClick, handleLinkClick, registerAnswerMenu, watchProfileLinks, writeAnswer, type AnswerRequest } from './answer'
 import { scrapeFailure } from './scrape-failure'
 import { acceptsMessage } from './sender'
-import { forgetAllTabs, forgetStoppedRuns, forgetTab, runKey, saveRun } from '../lib/tab-state'
+import { forgetAllTabs, forgetStoppedRuns, forgetTab, openPanel, runKey, saveRun } from '../lib/tab-state'
 import { openWebsite, takeWebSignIn } from './web-handoff'
 import { bestJob, CONTENT_SCRIPT_FILE, listScrapableFrames, previewTab, readFrames, topFrameUrl, withServerRead, type FrameScrape } from './frames'
 import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeSource, ScrapeFailure, ScrapeResponse, TailoredResume, TailorJob, TailorResponse } from '../types'
@@ -32,9 +32,12 @@ chrome.runtime.onInstalled.addListener((details) => {
 // Opening the panel here rather than with setPanelBehavior is what makes the
 // click grant activeTab on the tab (checked in Chrome 156, #522).
 chrome.action.onClicked.addListener((tab) => {
-  void chrome.sidePanel.open({ windowId: tab.windowId })
-  if (tab.id !== undefined) chrome.runtime.sendMessage({ type: 'TAB_READABLE', tabId: tab.id }).catch(() => {})
+  if (tab.id === undefined) return
+  openPanel(tab.id).catch(() => {})
+  chrome.runtime.sendMessage({ type: 'TAB_READABLE', tabId: tab.id }).catch(() => {})
 })
+// Only tabs it was opened on show the panel (#522).
+chrome.sidePanel.setOptions({ enabled: false }).catch(() => {})
 chrome.tabs.onRemoved.addListener((tabId) => void forgetTab(tabId))
 chrome.runtime.onStartup.addListener(() => void forgetAllTabs())
 watchProfileLinks()

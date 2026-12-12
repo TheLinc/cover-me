@@ -286,7 +286,7 @@ describe('the editor tab returns to the job tab (#223)', () => {
         update: vi.fn(async (id: number) => ({ id, windowId: 7 })),
       },
       windows: { update: vi.fn(async () => ({})) },
-      sidePanel: { open: vi.fn(async () => {}) },
+      sidePanel: { open: vi.fn(async () => {}), setOptions: vi.fn(async () => {}) },
     }
     vi.stubGlobal('chrome', chrome)
     return chrome
@@ -316,6 +316,7 @@ describe('the editor tab returns to the job tab (#223)', () => {
   test('Done opens the side panel on the job tab, inside the click (#522)', () => {
     const chrome = fakeTabs(undefined)
     openPanelOn(42)
+    expect(chrome.sidePanel.setOptions).toHaveBeenCalledWith({ tabId: 42, path: 'src/popup/index.html?tab=42', enabled: true })
     expect(chrome.sidePanel.open).toHaveBeenCalledWith({ tabId: 42 })
   })
 

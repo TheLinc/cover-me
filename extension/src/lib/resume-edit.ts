@@ -4,6 +4,7 @@ import { orderedSections, type PlacedSection, type StandardSection } from './pdf
 import type { DeletedSection, SectionKey } from './pdf/types'
 import type { TailoredHistoryEntry, TailoredResume } from '../types'
 import { getTailoredHistory } from './storage'
+import { openPanel } from './tab-state'
 
 // Every piece of text the PDF prints, as one string (#118).
 function resumeText(r: TailoredResume): string {
@@ -180,7 +181,7 @@ export async function openResumeEditor(id: string): Promise<void> {
 // Chrome opens the panel only inside the click, so Done calls this before it
 // saves; a closed job tab just leaves the panel shut (#522).
 export function openPanelOn(tabId: number): void {
-  chrome.sidePanel.open({ tabId }).catch(() => {})
+  openPanel(tabId).catch(() => {})
 }
 
 export async function returnToTab(from: number): Promise<void> {

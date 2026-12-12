@@ -5,6 +5,14 @@ export type RunKind = 'coverJob' | 'tailorJob'
 export const runKey = (kind: RunKind, tabId: number) => `${kind}:${tabId}`
 export const pageKey = (tabId: number) => `generatePage:${tabId}`
 
+// The panel belongs to the tab it was opened on, not the window, so it shows only there,
+// and opening it with the toolbar button lets it read that tab (#522). Called inside the click,
+// since Chrome opens a panel only then.
+export function openPanel(tabId: number): Promise<void> {
+  chrome.sidePanel.setOptions({ tabId, path: `src/popup/index.html?tab=${tabId}`, enabled: true }).catch(() => {})
+  return chrome.sidePanel.open({ tabId })
+}
+
 const TAB_KEY = /^(coverJob|tailorJob|generatePage):\d+$/
 const RUN_KEY = /^(coverJob|tailorJob):\d+$/
 const BEFORE_TABS = ['coverJob', 'tailorJob', 'generatePage']

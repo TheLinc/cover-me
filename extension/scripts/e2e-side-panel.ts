@@ -134,6 +134,8 @@ try {
   await x.clickIcon(JOBS[2].url)
   await panel.locator('.letter-job-label', { hasText: JOBS[2].company }).waitFor({ timeout: 30_000 }).catch(() => {})
   check(await panel.locator('.letter-job-label', { hasText: JOBS[2].company }).count() === 1, 'clicking the Cover Me icon on that tab lets it read the page, and the waiting letter starts by itself')
+  const panelOn = (id: number) => panel.evaluate((id) => chrome.sidePanel.getOptions({ tabId: id }).then((o) => !!o.enabled && o.path === `src/popup/index.html?tab=${id}`), id)
+  check(await panelOn(c) && !await panelOn(a), 'the icon opens the side panel on that tab only')
 
   await switchTo(a)
   await recent.click({ timeout: 10_000 }).catch(() => {})
