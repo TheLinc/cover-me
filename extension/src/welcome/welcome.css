@@ -1,4 +1,4 @@
-/* The popup stylesheet fixes the body at 380×560; a tab needs normal flow. */
+/* The panel stylesheet fixes the body to the window with no scroll; a tab needs normal flow. */
 html, body { width: auto; height: auto; overflow: auto; }
 .welcome { max-width: 600px; margin: 48px auto 72px; padding: 0 20px; }
 .welcome-title { margin-top: 18px; font-size: 24px; text-wrap: balance; }
@@ -61,4 +61,6 @@ html, body { width: auto; height: auto; overflow: auto; }
 .welcome-page-read .page-read-shield { width: 16px; height: 16px; margin-top: 3px; }
 .welcome-page-read .page-read-ask-actions { margin-top: 10px; gap: 8px; }
 .welcome-page-read .page-read-ask-actions .btn-primary { padding: 7px 18px; }
-.welcome-page-read .page-read-ask-done { font-size: 13px; color: var(--text-2); outline: none; }
+.welcome-page-read .page-read-ask-done { outline: none; animation: page-in 0.25s var(--ease-out); }
+.welcome-page-read .page-read-ask-allowed .page-read-shield { color: var(--success); }
+@media (prefers-reduced-motion: reduce) { .welcome-page-read .page-read-ask-done { animation: none; } }

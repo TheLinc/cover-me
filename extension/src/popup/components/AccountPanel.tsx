@@ -8,7 +8,7 @@ import { clearPendingSignUp, clearSession, getCachedTier, getPendingSignUp, getM
 import type { AIProvider, AppMode, AuthSession } from '../../types'
 import DashboardLink from './DashboardLink'
 import GoogleIcon from './GoogleIcon'
-import { ArrowUpRightIcon, ClaudeIcon, OpenAIIcon } from './icons'
+import { ArrowUpRightIcon, ClaudeIcon, LockIcon, OpenAIIcon } from './icons'
 import UpgradePrompt from './UpgradePrompt'
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -38,6 +38,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
   const [showKey, setShowKey] = useState(false)
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [saveError, setSaveError] = useState('')
+  const [editingKey, setEditingKey] = useState(false)
 
   const [session, setSession] = useState<AuthSession | null>(null)
   // null until known: no badge and no upgrade button rather than a wrong one (#25).
@@ -132,6 +133,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
 
       await saveSettings({ provider, apiKey: encryptedKey, mode: 'byok' })
       if (keyDirty) { setApiKey(MASKED); setKeyDirty(false) }
+      setEditingKey(false)
       setSaveStatus('saved')
       setTimeout(() => setSaveStatus('idle'), 2000)
     } catch (err) {
@@ -301,11 +303,12 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
 
   // Until the first read, a signed-in user would see the sign-in form for a frame (#342).
   if (!loaded) return null
+  const keySaved = mode === 'byok' && apiKey === MASKED && !keyDirty && !editingKey
 
   return (
     <>
       {/* Once signed in, the account card's badge states the plan (#16). */}
-      {!(mode === 'hosted' && session) && (
+      {!(mode === 'hosted' && session) && !keySaved && (
         <p className="hint hint-intro">
           {mode === 'hosted'
             ? 'Free: 10 letters or resumes to start, then 5 a week.'
@@ -313,7 +316,25 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
         </p>
       )}
 
-      {mode === 'byok' && (
+      {keySaved && (
+        <>
+          <div className="account-card">
+            <div className="account-row">
+              <div className="account-avatar">{provider === 'claude' ? <ClaudeIcon /> : <OpenAIIcon />}</div>
+              <div className="account-info">
+                <div className="account-email">{provider === 'claude' ? 'Claude' : 'OpenAI'} key saved</div>
+                <span className="account-key-hint">Encrypted on this device</span>
+              </div>
+              <button className="auth-link account-signout" onClick={() => setEditingKey(true)}>Change</button>
+            </div>
+          </div>
+          <p className="auth-switch">
+            <button className="auth-link" onClick={() => switchMode('hosted')}>Use a free Cover Me account instead →</button>
+          </p>
+        </>
+      )}
+
+      {mode === 'byok' && !keySaved && (
         <>
           <div className="form-group">
             <label className="form-label">AI Provider</label>
@@ -358,7 +379,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
                 )}
               </button>
             </div>
-            <p className="hint hint-under">Encrypted locally — never sent to our servers.</p>
+            <p className="hint hint-under"><LockIcon />Encrypted locally — never sent to our servers.</p>
           </div>
 
           {saveStatus === 'error' && <div className="error-box">{saveError}</div>}
@@ -461,6 +482,7 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
             </>
           ) : (
             <>
+              {authNotice && <div className="notice-box notice-warn" role="status">{authNotice}</div>}
               {/* Above both ways in, so it reads as applying to Google too (#114). */}
               <div className={`context-panel${authView === 'signup' ? ' open' : ''}`} {...(authView !== 'signup' && { inert: '' })}>
                 <div className="context-panel-inner">
@@ -523,7 +545,6 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
               </div>
 
               {authError && <div className="error-box">{authError}</div>}
-              {authNotice && <div className="notice-box">{authNotice}</div>}
 
               <button
                 className={GOOGLE_SIGNIN ? 'btn btn-secondary' : 'btn btn-primary'}

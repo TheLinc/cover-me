@@ -7,10 +7,12 @@ import { MAX_RESUME_CHARS } from '../../lib/ai/resume-parse'
 import { needsUploadNote } from '../../lib/reread'
 import { downloadStoredFile, saveUpload, storedFile } from '../../lib/resume-file'
 import { parseResume } from '../../lib/resume-parser'
-import { getCachedTier, getMode, getResume, getSession, getTailoredHistory, saveResume, watchResume, watchSetup } from '../../lib/storage'
+import { getCachedTier, getMode, getResume, getSession, saveResume, watchResume, watchSetup } from '../../lib/storage'
+import type { ResumeTemplate } from '../../lib/pdf/types'
 import type { AppMode, DesignCheck, ParsedResume, ResumeData } from '../../types'
-import { DownloadIcon, FileTypeIcon, LockIcon, RegenerateIcon } from '../components/icons'
-import { Reveal, TemplateSetting } from '../components/TemplatePicker'
+import { ChevronIcon, DownloadIcon, FileTypeIcon, LockIcon, RegenerateIcon } from '../components/icons'
+import { nextTemplate, Reveal, templateName, TemplateSetting, useTemplatesUnlocked } from '../components/TemplatePicker'
+import { swapScreen } from '../swapScreen'
 
 type Status = 'idle' | 'parsing' | 'saved' | 'error'
 
@@ -18,6 +20,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   const [resume, setResume] = useState<ResumeData | null>(null)
   const [parsed, setParsed] = useState<ParsedResume | null>(null)
   const [status, setStatus] = useState<Status>('idle')
+  const [reading, setReading] = useState('')
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   // dragenter and dragleave fire for every child the file passes over (#342).
@@ -26,8 +29,6 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   // Signed in to the account: a copy added while signed out isn't in it yet (#16).
   const [accountMode, setAccountMode] = useState(false)
   const [mode, setMode] = useState<AppMode | null>(null)
-  // A template choice means little before the first tailored resume, and without a Word file there's no other choice (#460).
-  const [tailoredOnce, setTailoredOnce] = useState(false)
   const [pro, setPro] = useState(false)
   const [noteSeen, setNoteSeen] = useState(true)
 
@@ -38,11 +39,10 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
     }
     // The welcome tab mounts this before step 1 is done, and a sign-in with no resume on
     // either side doesn't write one, so the session and settings are watched too (#460).
-    const readAccount = () => Promise.all([getMode(), getSession(), getCachedTier(), getTailoredHistory()]).then(([m, s, t, tailored]) => {
+    const readAccount = () => Promise.all([getMode(), getSession(), getCachedTier()]).then(([m, s, t]) => {
       setMode(m)
       setAccountMode(m === 'hosted' && !!s)
       setPro(t === 'hosted_pro')
-      setTailoredOnce(tailored.length > 0)
     })
     getResume().then(show)
     void readAccount()
@@ -68,15 +68,20 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   }
 
   async function handleFile(file: File) {
-    setStatus('parsing')
-    setError('')
-    setParsed(null)
+    void swapScreen(() => {
+      setStatus('parsing')
+      setReading(file.name)
+      setError('')
+      setParsed(null)
+    })
     try {
       const text = await parseResume(file)
       const { resume: data, word, hosted } = await saveUpload(file, text)
       if (word) checkDesign(word)
-      setResume(data)
-      setStatus('saved')
+      void swapScreen(() => {
+        setResume(data)
+        setStatus('saved')
+      })
       setTimeout(() => setStatus('idle'), 2500)
 
       // Best-effort cloud sync for hosted users. A Word file's check uploads
@@ -89,8 +94,10 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
         })
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to parse resume')
-      setStatus('error')
+      void swapScreen(() => {
+        setError(err instanceof Error ? err.message : 'Failed to parse resume')
+        setStatus('error')
+      })
     }
   }
 
@@ -166,11 +173,17 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
       )}
 
       {status === 'parsing' ? (
-        <div className="resume-card resume-reading" role="status">
-          <span className="spinner design-spinner" aria-hidden />Reading your resume…
+        <div className="resume-card resume-slot">
+          <div className="resume-row">
+            <FileTypeIcon filename={reading} />
+            <div className="resume-info">
+              <div className="resume-name">{reading}</div>
+              <div className="resume-meta resume-reading" role="status"><span className="spinner design-spinner" aria-hidden />Reading your resume…</div>
+            </div>
+          </div>
         </div>
       ) : !resume && (
-        <div className="upload-area" onClick={() => inputRef.current?.click()}>
+        <div className="upload-area resume-slot" onClick={() => inputRef.current?.click()}>
           <div className="upload-icon">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
@@ -195,7 +208,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
 
       {resume && status !== 'parsing' && (
         <>
-          <div className="resume-card">
+          <div className="resume-card resume-slot">
             <div className="resume-row">
               <FileTypeIcon filename={resume.filename} />
               <div className="resume-info">
@@ -234,16 +247,21 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
               </button>
             </div>
           </div>
-          {(tailoredOnce || wordUpload) && <LayoutChoice
+          <LayoutAlert
+            design={resume.design}
+            wordUpload={wordUpload}
+            yours={usesDesign(resume)}
+            onRetry={() => resume.design && checkDesign(resume.design.hash)}
+            onUpload={() => inputRef.current?.click()}
+          />
+          <LayoutDrawer yours={usesDesign(resume)}><LayoutChoice
             design={resume.design}
             wordUpload={wordUpload}
             yours={usesDesign(resume)}
             onPick={(l) => void pickLayout(l)}
-            onRetry={() => resume.design && checkDesign(resume.design.hash)}
             onUpload={() => inputRef.current?.click()}
             dashboardFallback={accountMode && pro && !!resume.design && resume.design.size > DESIGN_UPLOAD_MAX}
-            templates={tailoredOnce}
-          />}
+          /></LayoutDrawer>
         </>
       )}
 
@@ -251,6 +269,95 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
         <div className="error-box resume-error">{error}</div>
       )}
     </div>
+  )
+}
+
+export const LAYOUT_OPEN_KEY = 'layoutOptionsOpen'
+
+// Shut by default so a first upload isn't met with choices; once opened it stays open (#522).
+function LayoutDrawer({ yours, children }: { yours: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const [template, setTemplate] = useState<ResumeTemplate>()
+  const unlocked = useTemplatesUnlocked()
+  useEffect(() => {
+    chrome.storage.local.get([LAYOUT_OPEN_KEY, 'resumeTemplate']).then((r) => {
+      setOpen(r[LAYOUT_OPEN_KEY] === true)
+      setTemplate(r.resumeTemplate)
+    })
+    const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+      if (area === 'local' && 'resumeTemplate' in changes) setTemplate(changes.resumeTemplate.newValue)
+    }
+    chrome.storage.onChanged.addListener(listener)
+    return () => chrome.storage.onChanged.removeListener(listener)
+  }, [])
+  return (
+    <details className="tailor-details layout-details" open={open} onToggle={(e) => {
+      const now = e.currentTarget.open
+      if (now === open) return
+      setOpen(now)
+      void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: now })
+    }}>
+      <summary className="tailor-summary">
+        Tailored resumes: {yours ? 'Your design' : `Cover Me layout · ${templateName(nextTemplate(template, unlocked))}`}
+        <ChevronIcon />
+      </summary>
+      {children}
+    </details>
+  )
+}
+
+// True once a design check has run too long to still be going; re-renders at that moment, for a panel left open (#131).
+function useCheckStale(design: ResumeData['design']): boolean {
+  const [, setNow] = useState(0)
+  const left = DESIGN_CHECK_STALE_MS - (Date.now() - Date.parse(design?.checkedAt ?? ''))
+  useEffect(() => {
+    if (design?.status !== 'checking' || !(left > 0)) return
+    const t = setTimeout(() => setNow(Date.now()), left + 100)
+    return () => clearTimeout(t)
+  }, [design?.status, left])
+  return design?.status === 'checking' && left <= 0
+}
+
+// Outside the drawer, so a problem with the Word file shows even while the choices are shut (#522).
+function LayoutAlert({ design, wordUpload, yours, onRetry, onUpload }: {
+  design: ResumeData['design']
+  wordUpload: boolean
+  yours: boolean
+  onRetry: () => void
+  onUpload: () => void
+}) {
+  const stale = useCheckStale(design)
+  let lines: ReactNode[] = []
+  if (!design) {
+    if (wordUpload) lines = [<>This browser doesn&apos;t have your Word file, so tailored resumes use the Cover Me layout. <button type="button" className="upload-link" onClick={onUpload}>Upload it again</button> to keep its design.</>]
+  } else if (stale) {
+    lines = [<>Checking your design didn&apos;t finish. <button type="button" className="upload-link" onClick={onRetry}>Try again</button></>]
+  } else if (design.status === 'error' || (design.status !== 'checking' && !design.check)) {
+    // A check again would upload this browser's text over the account's resume (#174).
+    lines = [<>{design.error ?? "Couldn't check your design."} {!design.refused && <button type="button" className="upload-link" onClick={onRetry}>Try again</button>}</>]
+  } else if (design.check) {
+    const c = design.check
+    if (!designUsable(c)) lines = [<>Your design can&apos;t be used yet, so tailored resumes use the Cover Me layout.</>, ...designReasons(c)]
+    if (c.layoutWarning && (yours || !designUsable(c))) {
+      lines.push(<>Your layout uses {LAYOUT_WORDS[c.layoutWarning]}, which some application systems read out of order. <a className="text-link" href={LAYOUT_GUIDE} target="_blank" rel="noreferrer">Learn more</a></>)
+    }
+  }
+  if (lines.length === 0) return null
+  return (
+    <div className="warning-box layout-alert">
+      <WarnIcon />
+      <div>{lines.map((line, i) => <p key={i}>{line}</p>)}</div>
+    </div>
+  )
+}
+
+function WarnIcon() {
+  return (
+    <svg className="design-warn" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
   )
 }
 
@@ -270,24 +377,15 @@ function designReasons(c: DesignCheck): string[] {
   return reasons
 }
 
-function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, dashboardFallback, templates }: {
+function LayoutChoice({ design, wordUpload, yours, onPick, onUpload, dashboardFallback }: {
   design: ResumeData['design']
   wordUpload: boolean
   yours: boolean
   onPick: (layout: 'yours' | 'cover-me') => void
-  onRetry: () => void
   onUpload: () => void
   dashboardFallback: boolean
-  templates: boolean
 }) {
-  // Re-renders once the check would count as stale, for a popup left open (#131).
-  const [, setNow] = useState(0)
-  const left = DESIGN_CHECK_STALE_MS - (Date.now() - Date.parse(design?.checkedAt ?? ''))
-  useEffect(() => {
-    if (design?.status !== 'checking' || !(left > 0)) return
-    const t = setTimeout(() => setNow(Date.now()), left + 100)
-    return () => clearTimeout(t)
-  }, [design?.status, left])
+  const stale = useCheckStale(design)
   const coverMe = (
     <div className="design-card">
       <label className="design-option">
@@ -297,12 +395,12 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, da
           <span className="design-option-desc">Clean ATS layout. Adds a summary, compact to one page, Word or PDF.</span>
         </span>
       </label>
-      {templates && <Reveal shown={!yours}><TemplateSetting /></Reveal>}
+      <Reveal shown={!yours}><TemplateSetting /></Reveal>
     </div>
   )
   const waiting = (status: ReactNode) => (
     <fieldset className="design-choice">
-      <legend className="design-legend">Tailored resumes use</legend>
+      <legend className="sr-only">Tailored resumes use</legend>
       {coverMe}
       {status}
     </fieldset>
@@ -310,94 +408,61 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onRetry, onUpload, da
   if (!design) {
     return (
       <fieldset className="design-choice">
-        <legend className="design-legend">Tailored resumes use</legend>
+        <legend className="sr-only">Tailored resumes use</legend>
         {coverMe}
         <div className="design-card disabled">
           <div className="design-option">
             <input type="radio" name="layout" disabled />
             <span>
               <span className="design-option-title">Your design (Beta)</span>
-              {/* A .docx name with no file here: synced from another computer, or uploaded before #131. */}
+              {/* A .docx name with no file here (synced from another computer, or uploaded before #131) is explained by LayoutAlert. */}
               <span className="design-option-desc">
                 {wordUpload
-                  ? "This browser doesn't have your Word file. Upload it again here to keep its design."
+                  ? 'Tailors your bullets inside your own Word file.'
                   : 'Needs your resume as a Word file (.docx). From Google Docs, use File, Download, Microsoft Word.'}
               </span>
             </span>
           </div>
-          <div className="design-readout">
-            <button type="button" className="upload-link design-retry" onClick={onUpload}>{wordUpload ? 'Upload it again' : 'Upload a Word file'}</button>
-          </div>
+          {!wordUpload && (
+            <div className="design-readout">
+              <button type="button" className="upload-link design-retry" onClick={onUpload}>Upload a Word file</button>
+            </div>
+          )}
         </div>
       </fieldset>
     )
   }
-  const stale = design.status === 'checking' && left <= 0
-  if (stale) {
-    return waiting(
-      <p className="hint">
-        Checking your design didn&apos;t finish.{' '}
-        <button type="button" className="upload-link design-retry" onClick={onRetry}>Try again</button>
-      </p>,
-    )
-  }
-  if (design.status === 'checking') {
+  if (design.status === 'checking' && !stale) {
     return waiting(<p className="design-checking" role="status"><span className="spinner design-spinner" aria-hidden />Checking your design…</p>)
   }
-  if (design.status === 'error' || !design.check) {
-    return waiting(
-      <p className="hint">
-        {design.error ?? "Couldn't check your design."}{' '}
-        {/* A check again would upload this browser's text over the account's resume (#174). */}
-        {!design.refused && <button type="button" className="upload-link design-retry" onClick={onRetry}>Try again</button>}
-      </p>,
-    )
-  }
+  if (!design.check) return waiting(null)
   const c = design.check
   const usable = designUsable(c)
   return (
     <fieldset className="design-choice">
-      <legend className="design-legend">Tailored resumes use</legend>
+      <legend className="sr-only">Tailored resumes use</legend>
       <div className={`design-card${usable ? '' : ' disabled'}`}>
         <label className="design-option">
           <input type="radio" name="layout" checked={yours} disabled={!usable} onChange={() => onPick('yours')} />
           <span>
             <span className="design-option-title">
-              {!usable && (
-                <svg className="design-warn" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-                  <line x1="12" y1="9" x2="12" y2="13" />
-                  <line x1="12" y1="17" x2="12.01" y2="17" />
-                </svg>
-              )}
+              {!usable && <WarnIcon />}
               Your design (Beta)
             </span>
             <span className="design-option-desc">Tailors your bullets inside your own Word file.</span>
           </span>
         </label>
-        <Reveal shown={yours || !usable}>
+        <Reveal shown={yours && usable}>
         <div className="design-readout">
-          {usable ? (
-            <>
-              <p>{c.matched} of {count(c.total, 'bullet', 'bullets')} can be tailored</p>
-              {c.unmatched.length > 0 && (
-                <p>{count(c.unmatched.length, 'bullet stays', 'bullets stay')} as written: {c.unmatched.map((b) => `'${clip(b)}'`).join(', ')}</p>
-              )}
-              <p>Summary: {c.summary ? 'rewritten' : 'none in your file'}</p>
-              {c.skills !== 'none' && (
-                <p>Skills: {c.skills === 'reordered' ? 'reordered' : c.skills === 'table' ? "kept as written (they're in a table)" : "kept as written (they're on several lines)"}</p>
-              )}
-            </>
-          ) : (
-            designReasons(c).map((r) => <p key={r}>{r}</p>)
+          <p>{c.matched} of {count(c.total, 'bullet', 'bullets')} can be tailored</p>
+          {c.unmatched.length > 0 && (
+            <p>{count(c.unmatched.length, 'bullet stays', 'bullets stay')} as written: {c.unmatched.map((b) => `'${clip(b)}'`).join(', ')}</p>
           )}
-          {c.layoutWarning && (
-            <p>
-              Your layout uses {LAYOUT_WORDS[c.layoutWarning]}, which some application systems read out of order.{' '}
-              <a className="text-link" href={LAYOUT_GUIDE} target="_blank" rel="noreferrer">Learn more</a>
-            </p>
+          <p>Summary: {c.summary ? 'rewritten' : 'none in your file'}</p>
+          {c.skills !== 'none' && (
+            <p>Skills: {c.skills === 'reordered' ? 'reordered' : c.skills === 'table' ? "kept as written (they're in a table)" : "kept as written (they're on several lines)"}</p>
           )}
-          {usable && dashboardFallback && (
+          {dashboardFallback && (
             <p>Your file is over 2 MB, so your account&apos;s dashboard uses the Cover Me layout for it.</p>
           )}
         </div>

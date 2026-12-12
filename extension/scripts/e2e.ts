@@ -5,9 +5,10 @@ import { chromium, type Page } from 'playwright'
 import type { TailoredResume } from '../src/lib/pdf/types'
 import type { AuthSession, ScrapeResponse, TailoredHistoryEntry } from '../src/types'
 
-// Clicking the toolbar icon grants activeTab on the job's site, and Playwright
-// can't click it, so `hosts` loads a copy of the build with those sites added (#192).
-export async function launchExtension(opts: { dist?: string; headless?: boolean; videoDir?: string; hosts?: string[] } = {}) {
+// Clicking the toolbar icon grants activeTab on the job's site. Playwright can't
+// click it, so `hosts` loads a copy of the build with those sites added (#192), or
+// `clickIcon` turns on the CDP call that clicks it (#522).
+export async function launchExtension(opts: { dist?: string; headless?: boolean; videoDir?: string; hosts?: string[]; clickIcon?: boolean } = {}) {
   let dist = resolve(opts.dist ?? 'dist')
   const profile = mkdtempSync(join(tmpdir(), 'cover-me-e2e-'))
   if (opts.hosts) {
@@ -23,10 +24,19 @@ export async function launchExtension(opts: { dist?: string; headless?: boolean;
     headless: opts.headless ?? false,
     viewport: { width: 420, height: 640 },
     ...(opts.videoDir ? { recordVideo: { dir: opts.videoDir, size: { width: 1280, height: 800 } } } : {}),
-    args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
+    // CDP's Extensions.triggerAction, the one way to click the toolbar icon from a test, needs this flag (#522).
+    args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`, ...(opts.clickIcon ? ['--enable-unsafe-extension-debugging'] : [])],
   })
   const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent('serviceworker')
-  return { ctx, profile, popupUrl: `chrome-extension://${new URL(sw.url()).host}/src/popup/index.html` }
+  const id = new URL(sw.url()).host
+  const clickIcon = async (url: string) => {
+    const cdp = await ctx.browser()!.newBrowserCDPSession()
+    const { targetInfos } = await cdp.send('Target.getTargets', { filter: [{ type: 'tab' }] })
+    const tab = targetInfos.find((t) => t.url === url)
+    if (!tab) throw new Error(`No tab at ${url}`)
+    await cdp.send('Extensions.triggerAction', { id, targetId: tab.targetId })
+  }
+  return { ctx, profile, popupUrl: `chrome-extension://${id}/src/popup/index.html`, clickIcon }
 }
 
 // The key format must match getMasterKey and decryptApiKey in lib/crypto.ts (#286).
@@ -58,30 +68,29 @@ export async function seedHostedSession(popup: Page, session: AuthSession, resum
   await popup.reload()
 }
 
-// The Generate page restores a failed read only on the active tab it happened
-// on, so this pins it to the popup's own tab, in front of the welcome tab
-// install opens (#130, #195).
+// The Generate page keeps a failed read with the tab it happened on, so this
+// pins it to the popup's own tab, in front of the welcome tab install opens (#130, #195, #522).
 export async function showUnreadSite(popup: Page, host: string) {
   await popup.evaluate(async (host) => {
     const tab = (await chrome.tabs.getCurrent())!
     await chrome.tabs.update(tab.id!, { active: true })
     await chrome.storage.local.set({
-      generatePage: { state: 'idle', inputMode: 'auto', scrapeFailure: { reason: 'unsupported', host, flow: 'letter', tabId: tab.id, tabUrl: tab.url } },
+      [`generatePage:${tab.id}`]: { state: 'idle', inputMode: 'auto', scrapeFailure: { reason: 'unsupported', host, flow: 'letter', tabId: tab.id, tabUrl: tab.url } },
     })
   }, host)
   await popup.reload()
 }
 
-// The worker reads the active tab of the focused window, so the job's tab
-// moves to its own focused window first, as clicking the toolbar icon would.
-// Matching a tab by URL needs host permission for its site (#365).
+// The popup page, opened as a tab, shows the focused window's active tab, so
+// the job's tab moves to its own focused window first. Matching a tab by URL
+// needs host permission for its site (#365, #522).
 export async function readTab(popup: Page, job: Page, opts: { pageReadAgreed: boolean }): Promise<ScrapeResponse> {
   return popup.evaluate(async ({ jobUrl, agreed }) => {
     const [tab] = await chrome.tabs.query({ url: jobUrl.split('#')[0] + '*' })
     if (!tab) throw new Error(`No tab matches ${jobUrl}: add its site to the build's host_permissions`)
     await chrome.windows.create({ tabId: tab.id, focused: true })
     await chrome.storage.local.set({ pageReadAgreed: agreed })
-    return chrome.runtime.sendMessage({ type: 'SCRAPE_TAB' })
+    return chrome.runtime.sendMessage({ type: 'SCRAPE_TAB', tabId: tab.id })
   }, { jobUrl: job.url(), agreed: opts.pageReadAgreed })
 }
 
@@ -101,10 +110,12 @@ export async function openEditor(page: Page, popupUrl: string, entry: TailoredHi
 
 export async function showTailoredResult(popup: Page, tailoredResume: TailoredResume, opts: { firstView?: boolean } = {}) {
   await popup.evaluate(async ({ tailoredResume, firstView }) => {
+    const tab = (await chrome.tabs.getCurrent())!
+    await chrome.tabs.update(tab.id!, { active: true })
     await chrome.storage.local.set({
       activePage: 'generate',
       ringFilledFor: firstView ? 'an-older-result' : 'e2e-result',
-      generatePage: {
+      [`generatePage:${tab.id}`]: {
         tailorState: 'done',
         tailoredResume,
         tailoredJob: { title: 'Office Manager', company: 'Acme', description: 'Runs the office.', url: 'https://example.com/job' },
@@ -115,4 +126,6 @@ export async function showTailoredResult(popup: Page, tailoredResume: TailoredRe
   }, { tailoredResume, firstView: !!opts.firstView })
   await popup.reload()
   await popup.locator('.ats-result').waitFor()
+  // The page slides in when it opens; measurements need it settled (#522).
+  await popup.locator('.page').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
 }
