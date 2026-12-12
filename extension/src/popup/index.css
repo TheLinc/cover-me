@@ -1087,9 +1087,9 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .wc-quiet .wc-summary { font-size: 11.5px; color: var(--text-3); }
 .wc-quiet .wc-count { color: var(--text-3); font-weight: 500; }
 .wc-mentions { display: flex; flex-direction: column; gap: 6px; padding: 9px 0 10px; font-size: 12.5px; color: var(--text-2); }
-.wc-detail { margin: 0 0 12px 3px; padding: 2px 0 2px 12px; border-left: 2px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+.wc-detail { margin: 2px 0 14px 3px; padding: 2px 0 2px 12px; border-left: 2px solid var(--border); display: flex; flex-direction: column; gap: 18px; }
 .wc-at { font-size: 11px; font-weight: 600; color: var(--text-3); margin: 0 0 5px; }
-.wc-bullets { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 7px; }
+.wc-bullets { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px; }
 .wc-bullets li { font-size: 12px; line-height: 1.45; color: var(--text); }
 .wc-bullets li.wc-left-out { color: var(--text-3); }
 .wc-was { display: block; margin-top: 3px; font-size: 11.5px; color: var(--text-3); }
