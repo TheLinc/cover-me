@@ -42,6 +42,14 @@ const faqJsonLd = {
     },
     {
       '@type': 'Question',
+      name: "How do I get Simplify+'s AI features without paying for it?",
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: `Keep Simplify Copilot's free autofill for the forms and use a free AI writer for the rest. Cover Me writes the tailored resume, cover letter and answers to application questions from the posting you have open: ${L.free_starter} generations and ${L.answer_starter} answers to start, then ${L.free_weekly} of each a week, free. Its Pro plan is $15 a month, against $39.99 for Simplify+. JobWizard's free plan also writes 30 cover letters a week and fills forms itself. Neither replaces Autopilot, which submits applications for you; that needs Simplify+.`,
+      },
+    },
+    {
+      '@type': 'Question',
       name: 'Is Simplify Copilot free?',
       acceptedAnswer: {
         '@type': 'Answer',
@@ -97,13 +105,13 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Simplify Copilot&rsquo;s free autofill is hard to beat, so most people switch for what it charges for: AI answers to custom questions, tailored resumes and cover letters, which need Simplify+ at $39.99 a month. JobWizard is the closest alternative, with free autofill and 30 AI cover letters a week. Huntr adds a free job tracker. Cover Me (cover-me.dev) doesn&rsquo;t fill forms. It writes the tailored resume, cover letter and answers on the posting, and works alongside Simplify&rsquo;s free autofill.
+          Simplify Copilot&rsquo;s autofill is free and hard to beat, so most people look elsewhere for what it charges for: AI answers to custom questions, tailored resumes and cover letters, which need Simplify+ at $39.99 a month. You don&rsquo;t have to pay for those. Keep Simplify&rsquo;s free autofill for the forms and use Cover Me (cover-me.dev), which writes the tailored resume, cover letter and answers from the posting on its free plan. If you&rsquo;d rather have one extension that does both, JobWizard is the closest swap, with free autofill and 30 AI cover letters a week. Huntr adds a free job tracker.
         </>
       }
       tldr={[
         "Simplify's autofill, tracker and resume builder are free with no limit. AI answers, tailoring and cover letters need Simplify+: $19.99 a week, $39.99 a month or $89.99 every 3 months.",
-        'JobWizard is the closest swap: free autofill on Workday, Greenhouse, Lever, Ashby and iCIMS, plus 30 cover letters and 30 resume retouches a week, and it never submits for you.',
-        `If you keep Simplify for forms, Cover Me writes the tailored resume, cover letter and answers to application questions for free: ${L.free_starter} generations and ${L.answer_starter} answers to start, then ${L.free_weekly} of each a week.`,
+        `To get Simplify+'s AI writing free, keep Simplify for the forms and add Cover Me. It writes the tailored resume, cover letter and answers to application questions: ${L.free_starter} generations and ${L.answer_starter} answers to start, then ${L.free_weekly} of each a week. Pro is $15 a month, against $39.99 for Simplify+.`,
+        'For one extension that fills forms and writes, JobWizard is the closest swap: free autofill on Workday, Greenhouse, Lever, Ashby and iCIMS, plus 30 cover letters and 30 resume retouches a week, and it never submits for you.',
       ]}
       intro={
         <p>
