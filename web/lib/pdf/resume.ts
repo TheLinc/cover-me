@@ -215,9 +215,9 @@ export function pdfSafe(text: unknown): string {
     .join('')
 }
 
-// Body text below 9.1pt read as crammed in review (#217, #378).
+// 8.8pt body text read as crammed in review; 9.1pt did not (#217, #378).
 const FIT_SCALES = [0.97, 0.94, 0.91]
-const MIN_BODY = 9.1
+const MIN_BODY = 9
 
 function scaled(st: TemplateStyle, k: number): TemplateStyle {
   return {
@@ -308,7 +308,6 @@ function drawResume(resume: TailoredResume, st: TemplateStyle): jsPDF {
   }
 
   // A left side too wide for the line wraps under itself (#190).
-  // The note sits beside the title's last line, so the text reads title then dates (#119).
   function colLines(left: string, right: string, leftStyle: 'bold' | 'italic') {
     const rightW = noteRoom(resume, right, doc, st)
     doc.setFontSize(ENTRY)
@@ -316,6 +315,7 @@ function drawResume(resume: TailoredResume, st: TemplateStyle): jsPDF {
     return wrap(left || '', CW - rightW)
   }
 
+  // The note sits beside the title's last line, so the text reads title then dates (#119).
   function twoCol(left: string, right: string, leftStyle: 'bold' | 'italic') {
     const lines = colLines(left, right, leftStyle)
     need(14 + LH * (lines.length - 1))

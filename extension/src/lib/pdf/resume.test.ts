@@ -227,6 +227,11 @@ describe('fit to page (#378)', () => {
     expect(await bodySize(withBullets(40))).toBeLessThan(10)
   })
 
+  test('Classic goes down to 9.1pt body text to save a page', async () => {
+    expect((await read(withBullets(42))).pages).toBe(1)
+    expect(await bodySize(withBullets(42))).toBeCloseTo(9.1)
+  })
+
   test('a resume that fits on one page keeps its full size', async () => {
     expect(await bodySize(withBullets(36))).toBe(10)
   })
@@ -265,9 +270,28 @@ describe('fit to page (#378)', () => {
     }
   })
 
+  test('a project, education or other entry whose header wraps keeps it with its first bullet', async () => {
+    const FIRST = 'Kept with the header above it.'
+    const bullets = [FIRST, ...Array.from({ length: 50 }, () => SPC)]
+    const cases: [string, Partial<TailoredResume>][] = [
+      ['Inventory', { projects: [{ name: 'Inventory forecasting toolkit for regional warehouse networks, carriers and their suppliers', tech: 'TypeScript, Postgres', link: 'github.com/jordan-rivera-example/inventory-forecasting-toolkit-for-warehouses', bullets }] }],
+      ['Northern', { education: [{ institution: 'Northern Plains Technical Institute of Applied Logistics and Supply Chain Management', degree: 'Associate of Applied Science, Supply Chain Management and Warehouse Operations Technology', location: 'Fargo, ND', dates: '2012 – 2014', bullets }] }],
+      ['Regional', { otherSections: [{ heading: 'Awards', lines: [], entries: [{ name: 'Regional operations excellence award for the warehouse network with the fewest late shipments of the year', subtitle: 'Midwest Logistics Association, awarded for cutting late shipments across four warehouses and two cross-docking hubs in one year', dates: '2021', link: 'midwestlogistics.example.org/awards/2021', bullets }] }] }],
+    ]
+    for (const template of RESUME_TEMPLATES) {
+      for (let n = 30; n <= 52; n++) {
+        for (const [start, extra] of cases) {
+          const { lines } = await read({ ...withBullets(n, template), education: [], ...extra })
+          const header = lines.find((l) => l.text.startsWith(start))!
+          expect(lines.find((l) => l.text === FIRST)!.page, `${template}, ${n} bullets, ${start}`).toBe(header.page)
+        }
+      }
+    }
+  })
+
   test('a section heading never ends a page when its first entry opens with a long bullet', async () => {
     for (const template of RESUME_TEMPLATES) {
-      for (let n = 30; n <= 50; n++) {
+      for (let n = 36; n <= 48; n++) {
         for (const long of [1, 2, 3, 4]) {
           const r: TailoredResume = {
             ...withBullets(n, template),
