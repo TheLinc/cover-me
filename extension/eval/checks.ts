@@ -298,6 +298,12 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   for (const w of RESUME_FILLER) {
     if (containsTerm(prose, w)) result.failures.push(`output contains banned filler word "${w}"`)
   }
+  // The owner's cap on any posting term; a term the resume already repeats more is the applicant's own (#558).
+  const uses = (text: string, term: string) => text.match(new RegExp(`(?<![A-Za-z])${escapeRegex(term)}(?![A-Za-z])`, 'gi'))?.length ?? 0
+  for (const t of c.mustKeepSkills) {
+    const n = uses(`${prose}\n${out.skills ?? ''}`, t)
+    if (n > Math.max(3, uses(JSON.stringify(input), t))) result.failures.push(`"${t}" appears ${n} times (max 3)`)
+  }
 
   // Skills list invariants (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
   if (out.skills) {

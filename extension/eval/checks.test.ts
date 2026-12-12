@@ -146,3 +146,20 @@ ${c.parsed.name}`
     expect(termFailures(line)).toHaveLength(1)
   })
 })
+
+describe('a posting term used more than 3 times (#558)', () => {
+  const c = CASES.find((x) => x.id === 'tech-mid-to-senior-title')!
+  const count = (r: { failures: string[] }) => r.failures.filter((f) => f.includes('times (max 3)'))
+  const withSummary = (summary: string) => ({ ...c.parsed, summary }) as TailoredResume
+  const base = JSON.stringify(c.parsed).match(/(?<![A-Za-z])TypeScript(?![A-Za-z])/gi)?.length ?? 0
+
+  test('fails a summary that pushes a term past 3 and past the resume', () => {
+    const extra = Array(Math.max(4, base + 1) - base).fill('TypeScript').join(', ')
+    expect(count(checkTailored(withSummary(extra), c))).toEqual([`"TypeScript" appears ${Math.max(4, base + 1)} times (max 3)`])
+  })
+
+  test('passes a term the resume itself uses this often', () => {
+    expect(base).toBeGreaterThan(0)
+    expect(count(checkTailored(withSummary('Frontend engineer.'), c))).toEqual([])
+  })
+})
