@@ -1729,6 +1729,10 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .design-spinner { display: inline-block; flex-shrink: 0; width: 12px; height: 12px; }
 .design-choice { border: none; margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .layout-details { margin-top: 14px; }
+.layout-alert { display: flex; gap: 8px; margin: 12px 0 0; }
+.layout-alert .design-warn { margin-top: 3px; }
+.layout-alert p + p { margin-top: 4px; }
+.layout-alert .upload-link { margin: 0; }
 .layout-details .design-choice { margin-top: 8px; }
 .design-option { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
 .design-option input { accent-color: var(--accent); margin-top: 2px; cursor: pointer; }

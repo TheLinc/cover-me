@@ -125,29 +125,22 @@ describe('ResumePage layout choice', () => {
     expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(true)
   })
 
-  it('opens with a warning mark when the layout needs attention', async () => {
+  it('shows a Word file problem outside the shut drawer', async () => {
     signIn()
     state.resume = { ...resume, filename: 'resume.docx' }
-    state.stored = { layoutOptionsOpen: false }
-    const el = await render()
-    expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(true)
-    expect(el.querySelector('.layout-details summary [aria-label="Needs attention"]')).not.toBeNull()
-  })
-
-  it('stays shut if closed while showing that file\'s warning', async () => {
-    signIn()
-    state.resume = { ...resume, filename: 'resume.docx' }
-    state.stored = { layoutOptionsOpen: false, layoutWarningClosedFor: 'resume.docx' }
     const el = await render()
     expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(false)
-    expect(el.querySelector('.layout-details summary [aria-label="Needs attention"]')).not.toBeNull()
+    const alert = el.querySelector('.layout-alert')
+    expect(alert?.closest('details')).toBeNull()
+    expect(alert?.textContent).toContain("This browser doesn't have your Word file")
+    expect(alert?.querySelector('button')?.textContent).toBe('Upload it again')
   })
 
-  it('has no warning mark when nothing needs attention', async () => {
+  it('shows no alert when nothing needs attention', async () => {
     signIn()
     state.resume = resume
     const el = await render()
-    expect(el.querySelector('.layout-details summary svg[role="img"]')).toBeNull()
+    expect(el.querySelector('.layout-alert')).toBeNull()
   })
 
   it('shows for a Word resume', async () => {
