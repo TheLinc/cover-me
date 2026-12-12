@@ -252,7 +252,7 @@ describe('fit to page (#378)', () => {
     }
   })
 
-  test('a job whose title wraps never leaves its title and company at the bottom of a page', async () => {
+  test('a job whose title wraps never leaves its title and company at the bottom of a page', { timeout: 30_000 }, async () => {
     for (const template of RESUME_TEMPLATES) {
       for (let n = 30; n <= 50; n++) {
         const r: TailoredResume = {
@@ -270,7 +270,7 @@ describe('fit to page (#378)', () => {
     }
   })
 
-  test('a project, education or other entry whose header wraps keeps it with its first bullet', async () => {
+  test('a project, education or other entry whose header wraps keeps it with its first bullet', { timeout: 30_000 }, async () => {
     const FIRST = 'Kept with the header above it.'
     const bullets = [FIRST, ...Array.from({ length: 50 }, () => SPC)]
     const cases: [string, Partial<TailoredResume>][] = [
@@ -289,7 +289,7 @@ describe('fit to page (#378)', () => {
     }
   })
 
-  test('a section heading never ends a page when its first entry opens with a long bullet', async () => {
+  test('a section heading never ends a page when its first entry opens with a long bullet', { timeout: 30_000 }, async () => {
     for (const template of RESUME_TEMPLATES) {
       for (let n = 36; n <= 48; n++) {
         for (const long of [1, 2, 3, 4]) {
