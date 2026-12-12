@@ -77,7 +77,8 @@ function FallingDocs() {
 
   useEffect(() => {
     const el = root.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // The panel is hidden on phones, so the papers would fall unseen (#552).
+    if (!el?.clientHeight || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const START = -340;
     const papers = FALLING.map((f, i) => {
       const doc = el.children[i] as HTMLElement;
@@ -197,8 +198,9 @@ function FallingDocs() {
       spare += (Math.min(now - last, 50) / 1000) * TIME;
       last = now;
       for (; spare >= STEP; spare -= STEP, tick++) for (const q of papers) { q.p = step(q.p, q.s, STEP); q.spin += q.turn * STEP; }
+      const H = el.clientHeight;
       for (const q of papers) {
-        if (q.y > el.clientHeight * FADED) {
+        if (q.y > H * FADED) {
           for (let t = Math.random() * 2; t > 0; t -= STEP) q.p = step(q.p, q.s, STEP);
           q.x0 = q.p.x; q.y0 = q.p.y;
           place(q, Math.max(tick, entered + gap()));
