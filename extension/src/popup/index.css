@@ -98,6 +98,8 @@ html, body {
 }
 .page.slide-right { animation-name: slide-from-right; animation-duration: 0.24s; }
 .page.slide-left { animation-name: slide-from-left; animation-duration: 0.24s; }
+.generate-cta.slide-right, .manual-form.slide-right { animation: slide-from-right 0.24s var(--ease-out) both; }
+.generate-cta.slide-left, .manual-form.slide-left { animation: slide-from-left 0.24s var(--ease-out) both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes slide-from-right { from { opacity: 0; transform: translateX(14px); } }
 @keyframes slide-from-left { from { opacity: 0; transform: translateX(-14px); } }
@@ -1715,7 +1717,7 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 
 /* Reduced motion: nothing slides or pulses, and spinners hold still (the arc still marks the active step). */
 @media (prefers-reduced-motion: reduce) {
-  .spinner, .spin, .step, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo, .page, .page.slide-left, .page.slide-right, .access-card.nudge, .recent-row, .access-waiting, .made-before { animation: none; }
+  .spinner, .spin, .step, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo, .page, .page.slide-left, .page.slide-right, .generate-cta.slide-left, .generate-cta.slide-right, .manual-form.slide-left, .manual-form.slide-right, .access-card.nudge, .recent-row, .access-waiting, .made-before { animation: none; }
   .context-panel, .nav-bar, .job-card-reveal, .job-card-reveal > div, .chevron, .step-thought, .tailor-details::details-content, .setting-details::details-content, .setting-summary { transition: none; }
   .tailor-details[open]::details-content, .setting-details[open]::details-content { transition: none; }
 }

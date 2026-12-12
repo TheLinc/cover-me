@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type AnimationEvent } from 'react'
 import { ensureValidSession, recordUse, saveResumeEditToBackend } from '../../lib/auth'
 import { GOOGLE_SIGNIN } from '../../lib/config'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
@@ -241,6 +241,8 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
   const tk = runKey('tailorJob', tabId)
   const [state, setState] = useState<State>('idle')
   const [inputMode, setInputMode] = useState<InputMode>('auto')
+  // Paste slides in from the right and back slides from the left, like the tabs (#522).
+  const [paneSlide, setPaneSlide] = useState('')
   const [letter, setLetter] = useState('')
   const [letterGaps, setLetterGaps] = useState<Pick<CoverJob, 'thinResume' | 'gaps'>>({})
   const [job, setJob] = useState<JobData | null>(null)
@@ -732,6 +734,15 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
     })
   }
 
+  function pasteJob() {
+    setPaneSlide(' slide-right')
+    setInputMode('manual')
+  }
+
+  function endSlide(e: AnimationEvent<HTMLDivElement>) {
+    if (e.target === e.currentTarget) setPaneSlide('')
+  }
+
   async function tailor() {
     if (!await mayRead('tailor')) return
     if (!await startScreen(() => {
@@ -1090,16 +1101,16 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
                 <ScrapeFailurePanel
                   failure={scrapeFailure}
                   onReported={markReported}
-                  onPaste={() => setInputMode('manual')}
+                  onPaste={pasteJob}
                   onRetry={scrapeFailure.flow === 'letter' ? generate : tailor}
                 />
               )}
 
               {showStart && (
-                <div className="generate-cta">
+                <div className={`generate-cta${paneSlide}`} onAnimationEnd={endSlide}>
                   {access === 'ask'
-                    ? <AccessCard onlySite={onlySite} waiting={waiting} nudge={nudge} canAskSite={!!hostAccess()} onAllowAll={allowAllSites} onOnlySite={chooseOnlySite} onPaste={() => { setWaiting(null); setInputMode('manual') }} />
-                    : <PostingCard posting={posting} onPaste={() => setInputMode('manual')} />}
+                    ? <AccessCard onlySite={onlySite} waiting={waiting} nudge={nudge} canAskSite={!!hostAccess()} onAllowAll={allowAllSites} onOnlySite={chooseOnlySite} onPaste={() => { setWaiting(null); pasteJob() }} />
+                    : <PostingCard posting={posting} onPaste={pasteJob} />}
                   {madeBefore && <MadeBefore group={madeBefore} onOpen={(key) => onNavigate('history', key)} />}
                   <ContextExpander
                     contextExpanded={contextExpanded}
@@ -1134,8 +1145,8 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
               )}
 
               {state === 'idle' && tailorState === 'idle' && inputMode === 'manual' && (
-                <div className="manual-form">
-                  <button className="manual-back" onClick={() => { setInputMode('auto'); setScrapeFailure(null) }}>
+                <div className={`manual-form${paneSlide}`} onAnimationEnd={endSlide}>
+                  <button className="manual-back" onClick={() => { setPaneSlide(' slide-left'); setInputMode('auto'); setScrapeFailure(null) }}>
                     ← Auto-detect
                   </button>
                   {scrapeFailure && scrapeFailure.reason !== 'not_web' && (
