@@ -1,0 +1,105 @@
+Your strongest positioning is as a **high-performing, new-business Account Executive with strong pipeline generation, forecasting discipline, and experience selling to multi-stakeholder buying groups.**
+
+The main challenge is that Sentinel Cyber wants someone with enterprise SaaS experience, $250K+ deal experience, and MEDDICC. Your resume currently demonstrates mid-market success, so we should emphasize transferable enterprise-selling skills without claiming experience you haven't had.
+
+Here is the tailored version.
+
+# MARCUS WEBB
+marcus.webb.sales@email.com | (555) 640-2291 | linkedin.com/in/marcuswebb
+
+## PROFESSIONAL SUMMARY
+
+Quota-exceeding Account Executive with a track record of winning new business, independently building pipeline, and managing full-cycle SaaS sales. Generated $2.5M in new ARR across 2023 and 2024, achieving 106% and 118% of quota, respectively. Experienced in prospecting named accounts, engaging financial and IT stakeholders, developing business cases, and coordinating cross-functional resources to close complex deals. Proficient in Salesforce forecasting, pipeline management, and consultative discovery.
+
+## PROFESSIONAL EXPERIENCE
+
+### Account Executive | Paylane
+Chicago, IL | February 2022 – Present
+
+- Generated $1.4M in new ARR in 2024, achieving 118% of annual quota and earning President's Club recognition.
+- Closed $1.1M in new ARR in 2023, achieving 106% of quota in first full year as an Account Executive.
+- Owned full-cycle sales from prospecting and discovery through negotiation and close, targeting mid-market organizations with 50–500 employees.
+- Independently sourced 40% of closed opportunities through outbound prospecting, LinkedIn Sales Navigator, and targeted Outreach sequences.
+- Managed a quarterly territory of 120 named Midwest accounts, balancing proactive outbound prospecting with inbound opportunities.
+- Navigated multi-stakeholder buying processes, including a $96K annual contract requiring approval from a CFO, controller, and head of IT.
+- Developed tailored product demonstrations and business cases connecting operational efficiencies to measurable business value.
+- Partnered with solutions consultants to address technical integration requirements and coordinated with legal through contract negotiations and redlines.
+- Maintained Salesforce pipeline hygiene and weekly forecast reviews, providing the sales director with visibility into pipeline health and expected revenue.
+- Managed an average 54-day sales cycle, from initial discovery through signed agreement.
+- Recovered six previously lost opportunities in 2024 through strategic re-engagement tied to competitor contract renewals.
+- Developed written account plans for new customers, contributing to a 92% renewal rate among 2023 customers.
+- Coached two newer AEs through monthly Gong call reviews, sharing effective discovery techniques and sales practices.
+
+### Sales Development Representative | Paylane
+Chicago, IL | June 2020 – January 2022
+
+- Promoted to Account Executive after 19 months based on sales performance and pipeline generation.
+- Consistently generated 25+ qualified meetings per month through outbound calling and targeted email campaigns.
+- Prospected into finance and operations leadership at organizations with 50–500 employees, averaging 60–80 outbound calls daily.
+- Ranked first among nine SDRs for meetings held in Q3 2021.
+- Developed two segment-specific Outreach sequences for accounting firms that remain in use by the sales team.
+
+## EDUCATION
+
+**Bachelor of Arts in Economics**  
+University of Illinois Chicago | Chicago, IL | 2016–2020
+
+- Worked 20 hours per week at the campus call center while completing degree requirements.
+
+## CORE SALES COMPETENCIES
+
+**Enterprise & New Business:** New-logo acquisition, named-account prospecting, territory management, multi-stakeholder selling, consultative sales.
+
+**Sales Execution:** Discovery, business case development, product demonstrations, objection handling, negotiation, contract management.
+
+**Pipeline & Forecasting:** Salesforce CRM, pipeline management, forecast reviews, opportunity qualification, outbound prospecting.
+
+**Sales Technology:** Salesforce, Outreach, Gong, LinkedIn Sales Navigator.
+
+## AWARDS & RECOGNITION
+
+- Paylane President's Club, 2024
+- Paylane Rookie AE of the Year, 2022
+
+## How this version targets Sentinel Cyber
+
+| Sentinel's requirement | Your strongest evidence |
+|---|---|
+| New-logo enterprise sales | 40% self-sourced closed opportunities |
+| Large buying committees | CFO, controller and IT stakeholder involvement |
+| $250K+ deal capability | $96K largest deal; transferable selling experience |
+| MEDDICC qualification | Discovery, stakeholder engagement and business cases |
+| Salesforce forecasting | Weekly forecast reviews with sales director |
+| Sales engineer partnership | Worked directly with solutions consultant |
+| Territory ownership | 120 named accounts per quarter |
+
+## Three gaps to address before applying
+
+**1. Enterprise deal size**
+
+Your largest documented deal is $96K, versus Sentinel's $250K+ target. Don't inflate this. Instead, emphasize your ability to navigate multiple decision-makers and build financially grounded business cases.
+
+**2. MEDDICC**
+
+Your resume doesn't establish formal MEDDICC experience. If you've used it, add it explicitly. In particular, think about whether you've identified:
+- Metrics and measurable business outcomes
+- Economic buyers
+- Decision criteria and decision processes
+- Identified pain points
+- Internal champions
+
+Only claim formal MEDDICC experience if you've actually used the methodology.
+
+**3. Cybersecurity experience**
+
+Your background is in payroll and accounts payable SaaS, not cybersecurity. Highlight your technical collaboration with solutions consultants and ability to sell business value to IT stakeholders, but don't imply cybersecurity expertise.
+
+## My recommendation
+
+Apply, but position yourself as a strong emerging enterprise AE rather than an established enterprise cybersecurity closer.
+
+One important question that could materially strengthen this resume:
+
+**Have you ever sold into companies with 1,000+ employees, even if your average customer was smaller?**
+
+If yes, we can potentially strengthen the enterprise territory and complex-account experience sections without exaggerating your background.

@@ -207,7 +207,7 @@ export const GUIDES: Guide[] = [
     title: 'Best AI for resume tailoring: 8 tools tested for made-up claims',
     description: 'Eight AI tools got three resumes that lacked what the job asked for. Which ones made up skills, years or results? Tested November and December 2026.',
     date: '2026-11-27',
-    updated: '2026-12-07',
+    updated: '2026-12-11',
     image: '/guides/best-ai-for-resume-tailoring.png',
     imageAlt:
       "Results for tailored resumes from eight AI tools, tested November 26 and December 7, 2026 with three resumes that lacked what the posting asked for, and scored by a checker that didn't know which tool wrote them. Cover Me: 3 of 3 sendable, no false or misleading claims. Claude: 2 of 3 sendable, 1 misleading claim. ChatGPT: 2 of 3 sendable, 1 misleading claim. Rezi: 1 of 1 sendable on its free plan. Jobright: 1 of 1 sendable, the one resume tested. Huntr, with every free suggestion accepted: 1 of 2 sendable, 1 false claim. Jobscan, with every suggestion accepted: 0 of 3 sendable, 7 false or misleading claims. Teal: 0 of 2 sendable, 4 false or misleading claims.",
@@ -257,6 +257,15 @@ export const GUIDES: Guide[] = [
     image: '/guides/simplify-copilot-alternatives.png',
     imageAlt:
       "Simplify Copilot alternatives, from each company's own site on December 11, 2026. Simplify: unlimited free autofill, AI writing paid; submitting for you is an optional setting, and Autopilot is paid. JobWizard: 30 autofills and 30 letters a week free, never submits. Huntr: unlimited autofill and 100 tracked jobs free; whether it submits isn't stated. Cover Me: resume, letter and answers, no autofill, never submits. AIApply: no free Auto Apply, submits for you.",
+  },
+  {
+    slug: 'chatgpt-vs-claude-for-resume-tailoring',
+    title: 'ChatGPT vs Claude for tailoring a resume: tested on 6 resumes',
+    description: "Six resumes that lacked what the posting asked for, tailored by free ChatGPT and Claude's free-plan model and judged blind by a Claude judge and a ChatGPT judge. The Claude judge preferred Claude's resume for all six and the ChatGPT judge for five. Cover Me, on the same Claude model, had the fewest misleading lines. Tested December 11, 2026.",
+    date: '2026-12-11',
+    image: '/guides/chatgpt-vs-claude-for-resume-tailoring.png',
+    imageAlt:
+      'ChatGPT vs Claude for tailoring a resume, tested December 11, 2026 on free ChatGPT and Sonnet 5.5 with tool names hidden from the judges. Preferred by the Claude judge: ChatGPT 0 of 12, Claude 12 of 12. Preferred by the ChatGPT judge: ChatGPT 1 of 6, Claude 5 of 6. Misleading lines a resume, Claude judge: ChatGPT 2.4, Claude 0.8. Missing certification claimed: none for either.',
   },
 ]
 
