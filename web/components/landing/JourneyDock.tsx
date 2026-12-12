@@ -58,7 +58,7 @@ export function JourneyDock() {
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
             <span className="truncate font-medium">
-              {done ? 'Northwind application ready' : `${EXAMPLE.company} · ${EXAMPLE.role}`}
+              {done ? `${EXAMPLE.company} application ready` : `${EXAMPLE.company} · ${EXAMPLE.role}`}
             </span>
             <span key={done ? 'done' : stage} className="shrink-0 animate-[fadeIn_.3s_ease] font-mono text-[11px] text-[#C7D2FE] max-sm:hidden">
               {done ? 'Yours next?' : stage}

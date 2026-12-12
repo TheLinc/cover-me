@@ -2,7 +2,7 @@ import type { AiReport } from './ai'
 
 export const SAMPLE_POSTING = `Marketing Manager
 
-Northwind is hiring a Marketing Manager to run our B2B demand generation programs.
+Harbor & Pine is hiring a Marketing Manager to run our B2B demand generation programs.
 
 What you'll do
 - Plan and run campaigns across paid search, email and events
@@ -21,8 +21,8 @@ Nice to have
 - Experience with Tableau or Looker
 - Email marketing in a SaaS company
 
-About Northwind
-Northwind is a made-up company used for this example. We offer health benefits and remote work.`
+About Harbor & Pine
+Harbor & Pine is a made-up company used for this example. We offer health benefits and remote work.`
 
 export const SAMPLE_RESUME = `Alex Rivera
 Marketing Manager
