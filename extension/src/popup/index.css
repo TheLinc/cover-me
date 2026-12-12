@@ -1619,6 +1619,10 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 }
 .regen-toggle:hover { color: var(--text-2); }
 .regen-toggle[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+.plus-minus { flex-shrink: 0; }
+.plus-minus-v { transform-box: fill-box; transform-origin: center; transition: transform 0.2s var(--ease-out); }
+.regen-toggle[aria-expanded="true"] .plus-minus-v { transform: scaleY(0); }
+@media (prefers-reduced-motion: reduce) { .plus-minus-v { transition: none; } }
 
 
 /* ── Result tabs ──────────────────────────────── */

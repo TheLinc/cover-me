@@ -202,7 +202,10 @@ function AddExperience({ value, onChange, onRegenerate }: { value: string; onCha
   return (
     <div className="regen-expander add-experience">
       <button className="regen-toggle" aria-expanded={open} aria-controls="tailor-supplemental" onClick={() => setOpen(v => !v)}>
-        <ChevronIcon />
+        <svg className="plus-minus" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+          <path d="M5 12h14" />
+          <path className="plus-minus-v" d="M12 5v14" />
+        </svg>
         Missing something? Add it
       </button>
       <Reveal shown={open}>
