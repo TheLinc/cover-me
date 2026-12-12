@@ -126,8 +126,7 @@ export function resumeStyle(resume: Pick<TailoredResume, 'template' | 'accent'>)
 
 // A name too wide for the line shrinks to fit it rather than running into the margin; the Word copy
 // sets it at the same size (#119).
-export function nameSize(resume: TailoredResume, doc = exactWidths(new jsPDF({ unit: 'pt' }))): number {
-  const st = resumeStyle(resume)
+export function nameSize(resume: TailoredResume, doc = exactWidths(new jsPDF({ unit: 'pt' })), st = resumeStyle(resume)): number {
   doc.setFont(st.font, st.name.bold ? 'bold' : 'normal')
   doc.setFontSize(st.name.size)
   const w = doc.getTextWidth(pdfSafe(resume.name || 'Resume'))
@@ -138,8 +137,7 @@ export function nameSize(resume: TailoredResume, doc = exactWidths(new jsPDF({ u
 // than the page; the Word copy breaks at the same places (#149, #119). Lines fill 98% of it:
 // Word's own wrapping needs a little room, and a line filled to the margin broke inside a URL
 // there (#119). One URL wider than the page still overflows; no real one is (#149).
-export function contactLines(resume: TailoredResume, doc = exactWidths(new jsPDF({ unit: 'pt' }))): string[] {
-  const st = resumeStyle(resume)
+export function contactLines(resume: TailoredResume, doc = exactWidths(new jsPDF({ unit: 'pt' })), st = resumeStyle(resume)): string[] {
   doc.setFont(st.font, 'normal')
   doc.setFontSize(st.contact.size)
   const lines: string[] = []
@@ -153,8 +151,7 @@ export function contactLines(resume: TailoredResume, doc = exactWidths(new jsPDF
 
 // A note wider than half the line (a long link) goes on its own line under the entry's title
 // (#190); the Word copy asks the same question (#119).
-export function fitsBeside(resume: TailoredResume, note: string, doc = exactWidths(new jsPDF({ unit: 'pt' }))): boolean {
-  const st = resumeStyle(resume)
+export function fitsBeside(resume: TailoredResume, note: string, doc = exactWidths(new jsPDF({ unit: 'pt' })), st = resumeStyle(resume)): boolean {
   doc.setFont(st.font, 'normal')
   doc.setFontSize(st.entry)
   return doc.getTextWidth(pdfSafe(note)) <= (PW - 2 * st.margin) / 2
@@ -162,9 +159,8 @@ export function fitsBeside(resume: TailoredResume, note: string, doc = exactWidt
 
 // The room a right-hand note (dates, a location) keeps beside an entry's title, which wraps
 // short of it. The Word copy keeps the same room with a right indent (#119).
-export function noteRoom(resume: TailoredResume, note: string, doc = exactWidths(new jsPDF({ unit: 'pt' }))): number {
+export function noteRoom(resume: TailoredResume, note: string, doc = exactWidths(new jsPDF({ unit: 'pt' })), st = resumeStyle(resume)): number {
   if (!note) return 0
-  const st = resumeStyle(resume)
   doc.setFont(st.font, 'normal')
   doc.setFontSize(st.entry)
   return Math.min(doc.getTextWidth(pdfSafe(note)) + 10, (PW - 2 * st.margin) / 2)
@@ -219,11 +215,44 @@ export function pdfSafe(text: unknown): string {
     .join('')
 }
 
+// Type and spacing at these scales are tried, largest first, when a resume runs onto
+// another page; the first that saves a page wins. Body text smaller than 9.1pt read as
+// crammed, so no scale goes below it (#217, #378).
+const FIT_SCALES = [0.97, 0.94, 0.91]
+const MIN_BODY = 9.1
+
+// Margins stay where the template puts them (#217).
+function scaled(st: TemplateStyle, k: number): TemplateStyle {
+  return {
+    ...st,
+    name: { ...st.name, size: st.name.size * k, after: st.name.after * k },
+    headline: { size: st.headline.size * k, after: st.headline.after * k },
+    contact: { ...st.contact, size: st.contact.size * k, step: st.contact.step * k, after: st.contact.after * k },
+    heading: { ...st.heading, size: st.heading.size * k, before: st.heading.before * k, after: st.heading.after * k },
+    body: st.body * k,
+    entry: st.entry * k,
+    lineHeight: st.lineHeight * k,
+    entryStep: st.entryStep * k,
+    entryGap: st.entryGap * k,
+  }
+}
+
 // The resume as a jsPDF document: saved by the download, shown as a blob URL
 // by the extension's editor preview, so the two are the same file (#118).
 export function tailoredResumePdf(resume: TailoredResume): jsPDF {
-  const doc = exactWidths(new jsPDF({ unit: 'pt', format: 'letter' }))
   const st = resumeStyle(resume)
+  const full = drawResume(resume, st)
+  const pages = full.getNumberOfPages()
+  if (pages === 1) return full
+  for (const k of FIT_SCALES.filter((k) => st.body * k >= MIN_BODY)) {
+    const doc = drawResume(resume, scaled(st, k))
+    if (doc.getNumberOfPages() < pages) return doc
+  }
+  return full
+}
+
+function drawResume(resume: TailoredResume, st: TemplateStyle): jsPDF {
+  const doc = exactWidths(new jsPDF({ unit: 'pt', format: 'letter' }))
   const { font, heading } = st
   const ML = st.margin
   const MR = PW - st.margin
@@ -246,7 +275,7 @@ export function tailoredResumePdf(resume: TailoredResume): jsPDF {
   const header = (s: string) => (st.align === 'center' ? text(s, PW / 2, { align: 'center' }) : text(s, ML))
 
   doc.setFont(font, st.name.bold ? 'bold' : 'normal')
-  doc.setFontSize(nameSize(resume, doc))
+  doc.setFontSize(nameSize(resume, doc, st))
   header(resume.name || 'Resume')
   y += st.name.after
 
@@ -257,7 +286,7 @@ export function tailoredResumePdf(resume: TailoredResume): jsPDF {
     y += st.headline.after
   }
 
-  const contact = contactLines(resume, doc)
+  const contact = contactLines(resume, doc, st)
   contact.forEach((line, i) => {
     if (i) y += st.contact.step
     header(line)
@@ -284,7 +313,7 @@ export function tailoredResumePdf(resume: TailoredResume): jsPDF {
   // A left side too wide for the line wraps under itself (#190).
   // The note sits beside the title's last line, so the text reads title then dates (#119).
   function twoCol(left: string, right: string, leftStyle: 'bold' | 'italic') {
-    const rightW = noteRoom(resume, right, doc)
+    const rightW = noteRoom(resume, right, doc, st)
     doc.setFontSize(ENTRY)
     doc.setFont(font, leftStyle)
     const lines = wrap(left || '', CW - rightW)
@@ -304,7 +333,7 @@ export function tailoredResumePdf(resume: TailoredResume): jsPDF {
   // project's stack, an award's issuer) in italics under it, like a job's company
   // line. A note wider than half the line (a long link) goes on its own line (#190).
   function entryHeader(name: string, subtitle: string | undefined, right: string | undefined) {
-    const inline = !!right && fitsBeside(resume, right, doc)
+    const inline = !!right && fitsBeside(resume, right, doc, st)
     twoCol(name, inline ? right! : '', 'bold')
     if (subtitle) twoCol(subtitle, '', 'italic')
     if (right && !inline) {

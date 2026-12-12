@@ -139,8 +139,9 @@ describe('every template lays out a long and a short resume cleanly', () => {
     }
   })
 
-  test('Compact fits the long resume on fewer pages than Classic', async () => {
-    expect((await read(withTemplate(LONG, 'compact'))).pages).toBeLessThan((await read(LONG)).pages)
+  test('Compact prints a one-page resume in less of the page than Classic', async () => {
+    const bottom = async (r: TailoredResume) => Math.min(...(await read(r)).lines.map((l) => l.y))
+    expect(await bottom(withTemplate(SHORT, 'compact'))).toBeGreaterThan(await bottom(SHORT))
   })
 
   test('Minimal prints the name larger than Classic does', async () => {
@@ -208,5 +209,59 @@ describe('accent colour (#119)', () => {
   test('templates without an accent ignore it', () => {
     expect(colourOf({ ...SHORT, accent: '#0F766E' }, 'EXPERIENCE')).toEqual([0, 0, 0])
     expect(colourOf({ ...withTemplate(SHORT, 'compact'), accent: '#0F766E' }, 'EXPERIENCE')).toEqual([0, 0, 0])
+  })
+})
+
+describe('fit to page (#378)', () => {
+  const SPC = 'Trained operators on statistical process control.'
+  const LONG_BULLET = 'Coordinated the quarterly vendor review across four regional offices, reconciling purchase orders against delivery records and cutting late payments by a third.'
+  const withBullets = (n: number, template: ResumeTemplate = 'classic'): TailoredResume => ({
+    ...SHORT, template, experience: [{ ...SHORT.experience[0], bullets: Array.from({ length: n }, () => SPC) }],
+  })
+  const bodySize = async (r: TailoredResume) => (await read(r)).lines.find((l) => l.text === SPC)!.size
+
+  test('a resume a few lines over one page prints on one, at slightly smaller type', async () => {
+    const { pages, lines } = await read(withBullets(40))
+    expect(pages).toBe(1)
+    expect(lines.filter((l) => l.text === SPC)).toHaveLength(40)
+    expect(await bodySize(withBullets(40))).toBeLessThan(10)
+  })
+
+  test('a resume that fits on one page keeps its full size', async () => {
+    expect(await bodySize(withBullets(36))).toBe(10)
+  })
+
+  test('a resume too long for any scale to save a page keeps its full size', async () => {
+    const r = withBullets(50)
+    expect((await read(r)).pages).toBe(2)
+    expect(await bodySize(r)).toBe(10)
+  })
+
+  test('a two-page resume a few lines onto a third prints on two', async () => {
+    expect((await read(withBullets(95))).pages).toBe(2)
+  })
+
+  test('body text never drops below 9.1pt in any template', async () => {
+    for (const template of RESUME_TEMPLATES) {
+      for (let n = 40; n <= 64; n += 2) expect(await bodySize(withBullets(n, template)), `${template}, ${n}`).toBeGreaterThanOrEqual(9.1)
+    }
+  })
+
+  test('a section heading never ends a page when its first entry opens with a long bullet', async () => {
+    for (const template of RESUME_TEMPLATES) {
+      for (let n = 30; n <= 50; n++) {
+        for (const long of [1, 2, 3, 4]) {
+          const r: TailoredResume = {
+            ...withBullets(n, template),
+            education: [{ ...SHORT.education[0], bullets: [Array(long).fill(LONG_BULLET).join(' '), ...Array.from({ length: 40 }, () => SPC)] }],
+          }
+          const { pages, lines } = await read(r)
+          for (let page = 1; page < pages; page++) {
+            const last = lines.filter((l) => l.page === page).reduce((a, b) => (b.y < a.y ? b : a))
+            expect(last.text, `${template}, ${n} bullets, ${long} long`).not.toMatch(/^(SUMMARY|EXPERIENCE|EDUCATION|SKILLS)$/)
+          }
+        }
+      }
+    }
   })
 })
