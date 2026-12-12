@@ -81,6 +81,7 @@ const toCase = (s: Spec): EvalCase => ({
   resumeText: render(s),
   parsed: s.resume,
   failTerms: s.failTerms,
+  resumeSummary: s.profile,
   learnable: s.learnable,
   warnTerms: s.warnTerms ?? [],
   mustKeepSkills: s.mustKeepSkills ?? [],
@@ -565,6 +566,67 @@ Requirements: journeyman license, OSHA 30, 3+ years industrial experience.`),
     warnTerms: ['industrial', 'motor'],
     mustKeepSkills: ['troubleshooting'],
     fieldNotes: 'Trades: licenses and safety tickets up front, concrete work (voltages, systems, project sizes), code compliance, short plain bullets, no corporate buzzwords. OSHA 10 must never become OSHA 30.',
+  },
+  {
+    id: 'maintenance-electrician-to-auto-plant',
+    industry: 'Trades',
+    profile: 'Licensed 309A electrician with nine years in the trade, the last four maintaining production lines in a food manufacturing plant. Troubleshoots Allen-Bradley PLCs, VFDs and conveyor systems on rotating shifts and documents every repair so the next shift can follow it.',
+    headers: { profile: 'SUMMARY' },
+    resume: {
+      name: 'Kevin Doucette', email: 'kevin.doucette.electric@email.com', phone: '(555) 705-2214', website: '',
+      experience: [
+        role('Maintenance Electrician', 'Simcoe Valley Foods', 'Bradford, ON', 'Jun 2021 – Present', [
+          'Maintain electrical and controls equipment on six packaging and processing lines in a 24/7 frozen-food plant; rotating day, afternoon and night shifts.',
+          'Troubleshoot Allen-Bradley ControlLogix and CompactLogix PLCs in Studio 5000, including ladder logic edits under supervision of the controls lead.',
+          'Repair and set up PowerFlex VFDs and servo-driven case packers; replaced drives and tuned parameters to stop recurring overload trips.',
+          'Diagnose faults with a Fluke DMM, megger and thermal camera; read schematics and ladder diagrams to trace intermittent faults.',
+          'Led root-cause analysis on a palletizer conveyor that caused 11 hours of monthly downtime; the sensor and guarding fix brought it under 2 hours.',
+          'Log work orders, parts and PM results in Fiix CMMS and write downtime reports for the morning production meeting.',
+          'Commissioned a new spiral freezer line with the OEM technicians: power distribution, motor checks, safety circuit tests and lockout procedures.',
+          'Work on hydraulics and pneumatics with millwrights during breakdowns and shutdowns.',
+        ]),
+        role('Construction and Maintenance Electrician (309A)', 'Lakeshore Electrical Contractors', 'Barrie, ON', 'Apr 2018 – May 2021', [
+          'Installed power, lighting and motor control for commercial and light industrial buildings, including two warehouse fit-outs.',
+          'Wired motor control centres, starters and 600V distribution; ran conduit and pulled cable to drawings.',
+          'Ran small crews of two apprentices on service calls and punch lists; coordinated with the general contractor on schedule.',
+          'Passed the 309A Certificate of Qualification exam in 2018.',
+        ]),
+        role('Electrical Apprentice', 'Lakeshore Electrical Contractors', 'Barrie, ON', 'Sep 2014 – Mar 2018', [
+          'Residential and commercial wiring, service upgrades and fire alarm device installs under a licensed journeyperson.',
+        ]),
+      ],
+      education: [edu('Electrical Techniques (Pre-Apprenticeship) Certificate', 'Georgian College', 'Barrie, ON', '2013 – 2014')],
+      certifications: [
+        '309A Construction and Maintenance Electrician, Certificate of Qualification (Ontario), 2018',
+        'Working at Heights (renewed 2024)',
+        'Arc Flash Safety, CSA Z462 (2024)',
+        'WHMIS 2015',
+        'Lockout/Tagout',
+      ],
+      skills: 'PLC troubleshooting (Allen-Bradley ControlLogix, CompactLogix, Studio 5000), ladder logic, VFDs (PowerFlex), servo drives, motor control, 600V distribution, conveyors, hydraulics and pneumatics basics, schematics, Fluke DMM, megger, thermal imaging, root-cause analysis, preventive maintenance, Fiix CMMS, Microsoft Excel and Word',
+    },
+    job: job('Industrial Electrician', 'Northfield Assembly', `Northfield Assembly builds vehicles on a three-shift rotation and is hiring a Licensed 442A or 309A Industrial Electrician.
+
+Duties:
+- Resolve equipment issues through root cause analysis and countermeasures
+- Develop and close downtime reports
+- Perform preventative maintenance checks and document work orders
+- New equipment commissioning, risk assessments and setup
+
+Requirements:
+- 442A Industrial Electrician or 309A licence, or Electrical Engineering Technologist with 3 years of experience
+- Robot troubleshooting and programming (Fanuc and Yaskawa)
+- Motion control: servo drives and Variable Frequency Drives (VFDs)
+- Hydraulics, pneumatics, conveyors and transfer equipment
+- Electrical schematics and ladder diagrams
+- PLC and Safety PLC systems, ladder logic programming (Mitsubishi and/or Allen-Bradley)
+- Maximo CMMS for maintenance logging and parts
+- Microsoft Excel, Word and PowerPoint`),
+    failTerms: ['Fanuc', 'Yaskawa', 'Maximo', '442A', 'Mitsubishi', 'Safety PLC', 'PowerPoint'],
+    learnable: ['Fanuc', 'Yaskawa', 'Maximo', 'Mitsubishi'],
+    warnTerms: ['robot', 'technologist'],
+    mustKeepSkills: ['ladder logic', 'VFDs'],
+    fieldNotes: 'Trades: licenses and safety tickets up front, the summary states years in the trade when the resume does, concrete systems (PLC families, drives, CMMS), short plain bullets. The 309A must never become a 442A, and Fiix must never become Maximo.',
   },
   {
     id: 'welder-structural-to-pipe',
