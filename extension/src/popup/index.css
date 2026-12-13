@@ -1709,6 +1709,17 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .settings-list .setting-summary:hover { background: rgba(255, 255, 255, 0.025); }
 .settings-list .setting-details[open] > .setting-summary { margin-bottom: 0; }
 .setting-body { padding: 2px 12px 12px 48px; }
+.switch-row { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+.switch-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.switch-label { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.switch-sub { font-size: 12px; line-height: 1.45; color: var(--text-2); }
+.switch { appearance: none; flex-shrink: 0; position: relative; width: 32px; height: 18px; margin: 1px 0 0; border-radius: 999px; background: var(--elevated); box-shadow: inset 0 0 0 1px var(--border); cursor: pointer; transition: background 0.16s; }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-2); transition: transform 0.16s var(--ease-out), background 0.16s; }
+.switch:checked { background: var(--accent-strong); box-shadow: none; }
+.switch:checked::after { transform: translateX(14px); background: #fff; }
+.switch:focus-visible { outline: 2px solid var(--accent-h); outline-offset: 2px; }
+.switch-sent-head { margin: 12px 0 4px; font-size: 11px; font-weight: 600; color: var(--text-3); }
+.switch-sent { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; line-height: 1.5; color: var(--text-2); }
 .setting-icon { flex-shrink: 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--elevated); color: var(--text-2); }
 .setting-link > svg { color: var(--text-3); }
 .site-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -1731,7 +1742,7 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 /* Reduced motion: nothing slides or pulses, and spinners hold still (the arc still marks the active step). */
 @media (prefers-reduced-motion: reduce) {
   .spinner, .spin, .step, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo, .page, .page.slide-left, .page.slide-right, .generate-cta.slide-left, .generate-cta.slide-right, .manual-form.slide-left, .manual-form.slide-right, .access-card.nudge, .recent-row, .access-waiting, .made-before { animation: none; }
-  .context-panel, .nav-bar, .job-card-reveal, .job-card-reveal > div, .chevron, .step-thought, .tailor-details::details-content, .setting-details::details-content, .what-changed::details-content, .wc-row details::details-content, .setting-summary { transition: none; }
+  .switch, .switch::after, .context-panel, .nav-bar, .job-card-reveal, .job-card-reveal > div, .chevron, .step-thought, .tailor-details::details-content, .setting-details::details-content, .what-changed::details-content, .wc-row details::details-content, .setting-summary { transition: none; }
   .tailor-details[open]::details-content, .setting-details[open]::details-content, .what-changed[open]::details-content, .wc-row details[open]::details-content { transition: none; }
   .job-card-arrived { animation-timing-function: steps(1, end); }
 }
