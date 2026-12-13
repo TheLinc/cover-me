@@ -9,6 +9,7 @@ import { getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAske
 import type { AuthSession, CoverLetter, CoverLetterEntry, ResumeSource, TailoredHistoryEntry } from '../../types'
 import DashboardLink from '../components/DashboardLink'
 import DownloadMenu from '../components/DownloadMenu'
+import { JobTile } from '../components/RecentJobs'
 import ReviewAsk from '../components/ReviewAsk'
 import { EditIcon, SyncIcon } from '../components/icons'
 import UpgradePrompt from '../components/UpgradePrompt'
@@ -358,6 +359,9 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
             return (
               <div key={card} id={`job-${card}`} className={`job-card${card === askedCard ? ' job-card-arrived' : ''}`}>
                 <div className="job-card-header">
+                  <div className="job-card-top">
+                  <JobTile group={group} />
+                  <div className="job-card-heading">
                   <div className="job-card-title">{group.title || 'Unknown Role'}</div>
                   {group.company && group.company !== 'Unknown Company' && <div className="job-card-company">{group.company}</div>}
                   {group.url && (
@@ -370,6 +374,8 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
                       {formatHostname(group.url)}
                     </a>
                   )}
+                  </div>
+                  </div>
                   <div className="job-card-footer">
                     <span className="job-card-counts">{artifactCount(group)}</span>
                     <span className="job-card-date">

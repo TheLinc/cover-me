@@ -17,6 +17,7 @@ export function useLocalJobs(): JobGroup[] {
 }
 
 const initial = (g: JobGroup) => (g.company !== 'Unknown Company' && g.company ? g.company : g.title).trim().charAt(0).toUpperCase()
+export const JobTile = ({ group }: { group: JobGroup }) => <span className="recent-logo" aria-hidden="true">{initial(group)}</span>
 
 export default function RecentJobs({ groups, onOpen }: { groups: JobGroup[]; onOpen: (job?: string) => void }) {
   if (!groups.length) return null
@@ -28,7 +29,7 @@ export default function RecentJobs({ groups, onOpen }: { groups: JobGroup[]; onO
       </div>
       {groups.slice(0, 3).map((g) => (
         <button type="button" key={g.key} className="recent-row" onClick={() => onOpen(jobKey(g))}>
-          <span className="recent-logo" aria-hidden="true">{initial(g)}</span>
+          <JobTile group={g} />
           <span className="recent-text">
             <span className="recent-job">{g.title || 'Unknown Role'}</span>
             <span className="recent-meta">{[g.company !== 'Unknown Company' && g.company, jobMadeLine(g)].filter(Boolean).join(' · ')}</span>
