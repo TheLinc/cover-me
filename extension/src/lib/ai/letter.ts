@@ -218,13 +218,15 @@ WHAT IT DOES
 - Add what the resume can't show: how they work, what a result meant, why this move. Cut any sentence the reader could rebuild from a single resume bullet.
 - Show interest in this employer through one specific fact from the posting or ABOUT THE COMPANY, set beside something real in the applicant's own work or motive. No praise, and no posting phrases pasted back.
 - If the resume and the job are in different fields, say the move plainly and show what carries over.
-- Close in one or two sentences: ask for an interview about something specific in this employer's work. No question, no recap, no new fact.
+- Close in one or two sentences: thank them briefly and ask for an interview about something specific in this employer's work. No question, no recap, no new fact.
 - Never mention what the applicant lacks.
 
 HOW IT READS
-- Like the applicant speaking across a desk: plain, warm and confident. Contractions, ordinary verbs, sentences of different lengths, paragraphs of different sizes.
+- Like the applicant speaking across a desk: plain, warm and confident. Contractions, ordinary verbs, sentences of different lengths, paragraphs of different sizes. Never more than two sentences in a row that start with "I".
 - Say what happened with the verb ("cut the close from eight days to five", not "drove the optimization of the close"). End each sentence on its fact, not on a trailing "-ing" clause. Pairs and single items are fine.
-- Let facts stand: no line explaining what a result means, no sayings about the field, no traits as claims ("detail-oriented", "passionate").
+- Let facts stand: no line explaining what a result means, no sayings about the field, no traits as claims ("detail-oriented", "passionate"), and no line announcing what the applicant would bring or how they work ("That's the standard I'd bring", "That's how I work today", "I'd bring the same care to your team"). The next fact makes the link.
+- When a paragraph holds several duties, tie them together by what they share or give the main one its own sentence. Don't pile them up with "also", "as well" and "too".
+- A count under ten in words ("three inspections", "six soldiers"), unless it is money, a percentage or a measurement. Years in a job in words, as TIME IN EACH JOB gives them. Other numbers as the resume writes them.
 - Avoid what marks a letter as machine-written: delve, showcase, pivotal, meticulous, leverage, utilize, seamless, innovative, crucial, "Additionally", "Furthermore" or "Moreover" to open a sentence, "not just X but Y", "serves as", "a testament to", "align with", "In summary".
 ${known ? `- Write "${job.company}" in full once, then a short form or "you".\n` : ''}
 LENGTH: about four paragraphs, a body of ${length.aim} words.

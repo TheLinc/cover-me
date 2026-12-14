@@ -33,6 +33,8 @@ The questions include L9 (no list of what the applicant lacks), so plain Claude 
 
 Lean with an experience-first opener (L2: the owner preferred today's opener to the lean run's "I'm applying for" lines; the longer-letter change reverted): 37.3 s median, 52.1 s at the 90th percentile, AI-likeness 3.69, every check passed, manager win against plain Claude 27%. Against today's prompt: GPT lean 16, today 8, tie 2; Gemini lean 14, today 3, tie 9. Hard claims all supported (L7 question): GPT 77% of lean letters against 35% of today's.
 
+Audit of that run against letters.md, then five fixes in one run (results-2026-12-14T21-50-36-205Z): small counts in words (#453), no "That's the standard I'd bring" lines (L6, T24), no stacked "also… as well… too" (L6), at most two sentences in a row starting with "I" (L8), and a brief thanks in the close (L11). 35.7 s median, 45.4 s at the 90th percentile, AI-likeness 3.69, every check passed, no false, misleading or stretched claims, send/edit/rewrite 2/21/2, manager win against plain Claude 35% (27% before). Stock lines fell from four letters to one, and digit counts and stacked additions mostly went. Two letters still had three or more "I" openers in a row. New: "your posting" came back in three letters (L5, T23) and "what draws me" in six. Body length is unchanged at a median of 184 words, under L7's 250 to 400; today's prompt writes 215 even with "never under 220".
+
 ## 2026-12-11: what the benchmark is for
 
 The owner settled, in a grill session, what the benchmark claims and how results are published. These decisions are now in `process.md` and the README:
