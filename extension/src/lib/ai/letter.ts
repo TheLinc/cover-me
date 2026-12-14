@@ -214,7 +214,7 @@ function leanWriteInstructions(input: LetterInput): string {
 
 WHAT IT DOES
 - The first sentence or two name the role and the one real reason this applicant fits it or wants it. Start with the applicant or their work, not with the employer. If the candidate's context gives their own reason for wanting this job, that reason leads.
-- Pick the two or three things this job needs most and show each with one example from the resume: what they did, how, and what came of it, with the resume's number or scale where it has one. Tell the strongest one in full. Leave the rest of the resume out.
+- Pick the two or three things this job needs most and show each with one example from the resume: what they did, how, and what came of it, with the resume's number or scale where it has one. Tell the strongest one in full, in a paragraph of its own. Leave the rest of the resume out.
 - Add what the resume can't show: how they work, what a result meant, why this move. Cut any sentence the reader could rebuild from a single resume bullet.
 - Show interest in this employer through one specific fact from the posting or ABOUT THE COMPANY, set beside something real in the applicant's own work or motive. No praise, and no posting phrases pasted back.
 - If the resume and the job are in different fields, say the move plainly and show what carries over.
@@ -227,7 +227,7 @@ HOW IT READS
 - Let facts stand: no line explaining what a result means, no sayings about the field, no traits as claims ("detail-oriented", "passionate").
 - Avoid what marks a letter as machine-written: delve, showcase, pivotal, meticulous, leverage, utilize, seamless, innovative, crucial, "Additionally", "Furthermore" or "Moreover" to open a sentence, "not just X but Y", "serves as", "a testament to", "align with", "In summary".
 ${known ? `- Write "${job.company}" in full once, then a short form or "you".\n` : ''}
-LENGTH: about four paragraphs, a body of ${length.aim} words.
+LENGTH: about four paragraphs, a body of ${length.aim} words: aim for about ${length.min + (length.full ? 80 : 55)} and never under ${length.min}. A thin letter is the usual mistake, so count before you finish and spend the words on the examples.
 
 TONE: ${toneLine(job.description)}
 ${recentLine}
