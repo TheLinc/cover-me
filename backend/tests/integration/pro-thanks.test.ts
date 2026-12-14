@@ -49,7 +49,7 @@ describe('pro-thanks', () => {
       })
       expect(email.body.text).toBe(`Hi,
 
-Thanks for upgrading. I'm Lincoln, I build Cover Me, and replies to this email come straight to me.
+Thanks for upgrading. I'm Lincoln, and I build Cover Me.
 
 Here's what Pro gives you:
 
@@ -59,7 +59,7 @@ Here's what Pro gives you:
 
 To change your plan, update your card or cancel, go to Settings: http://localhost:3000/dashboard/settings
 
-One question if you have a minute: what kind of job are you applying for? It helps me decide what to fix and build next. If anything breaks or looks wrong, reply here.
+One question, if you have a minute: what made you decide to upgrade? Just hit reply, it comes straight to me. And if anything breaks or looks wrong, tell me that too.
 
 Lincoln
 `)

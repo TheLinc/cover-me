@@ -9,8 +9,8 @@ export function proThanksEmail(limits: Limits, site: string) {
     `Up to ${limits.answer_pro_daily} answers a day to application questions`,
     'Every letter and resume saved in History on your dashboard, on any computer',
   ]
-  const opening = "Thanks for upgrading. I'm Lincoln, I build Cover Me, and replies to this email come straight to me."
-  const question = 'One question if you have a minute: what kind of job are you applying for? It helps me decide what to fix and build next. If anything breaks or looks wrong, reply here.'
+  const opening = "Thanks for upgrading. I'm Lincoln, and I build Cover Me."
+  const question = 'One question, if you have a minute: what made you decide to upgrade? Just hit reply, it comes straight to me. And if anything breaks or looks wrong, tell me that too.'
 
   const text = `Hi,
 
