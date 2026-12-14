@@ -422,9 +422,7 @@ test('flags "the work I want to do next" as a stock line', () => {
   expect(lintLetter(letter).violations.some((v) => v.startsWith('Ends on a stock line'))).toBe(true)
 })
 
-// Option 2 of the #206 full eval: length follows the resume. A thin resume
-// gives about one line per accomplishment, so a short letter is honest; a full
-// one has the scope and method for a longer letter.
+// The aim follows the resume (#206); the lint's floor is three paragraphs, since L7 sets no word count.
 describe('letterLength', () => {
   const thin = Array.from({ length: 120 }, () => 'word').join(' ')
   const full = Array.from({ length: 300 }, () => 'word').join(' ')
@@ -438,16 +436,38 @@ describe('letterLength', () => {
     expect(letterLength(full).min).toBe(220)
   })
 
-  test('flags a full-resume body under 220 words, a thin one under 150', () => {
-    expect(short(body(180), full)).toBe(true)
-    expect(short(body(230), full)).toBe(false)
-    expect(short(body(140), thin)).toBe(true)
-    expect(short(body(160))).toBe(false)
+  test('flags a body under three paragraphs, whatever its word count (L7)', () => {
+    expect(short(body(300), full)).toBe(true)
+    expect(short(`Dear Hiring Manager,\n\n${'word '.repeat(50)}.\n\n${'word '.repeat(50)}.\n\nThank you.\n\nKind regards,\nAlex Doe`, full)).toBe(false)
+  })
+})
+
+describe('lean-prompt style checks (docs/quality/log.md, 2026-12-14)', () => {
+  const letter = (middle: string) => `Dear Hiring Manager,\n\nAt Hartley I process 600 invoices a month.\n\n${middle}\n\nThank you for your time. I'd welcome an interview.\n\nKind regards,\nAlex Doe`
+  const flags = (middle: string, start: string) => lintLetter(letter(middle)).violations.some((v) => v.startsWith(start))
+
+  test.each([
+    ['I kept 100% accountability across 3 inspections.', true],
+    ['I supervised 6 soldiers.', true],
+    ['I review 8-10 pull requests a week.', false],
+    ['The script saved the team 4 hours a week.', false],
+    ['I finished my AAT Level 2 Certificate.', false],
+    ['Pressure injuries fell from 9 to 3 a quarter.', false],
+    ['I hold 3G and 4G certifications.', false],
+    ['Readmissions fell 6% in a year.', false],
+  ])('digit count: %s', (middle, flagged) => {
+    expect(flags(middle, 'Writes a count under ten')).toBe(flagged)
   })
 
-  test('the short message names the resume-sized aim', () => {
-    const v = lintLetter(body(120), { resumeText: full }).violations.find((x) => x.includes('too short'))!
-    expect(v).toContain(letterLength(full).aim)
+  test('flags talk about the posting and a stock reason frame', () => {
+    expect(flags('Your posting lists SQL first.', 'Talks about the posting')).toBe(true)
+    expect(flags('Your team ships every week.', 'Talks about the posting')).toBe(false)
+    expect(flags('Your turnaround work is what draws me.', 'Gives the reason in a stock frame')).toBe(true)
+  })
+
+  test('flags three sentences in a row that start with "I"', () => {
+    expect(flags('I run the payments. I reconcile statements. I chase debtors.', 'Starts three sentences')).toBe(true)
+    expect(flags('I run the payments. Each week I reconcile statements. I chase debtors.', 'Starts three sentences')).toBe(false)
   })
 })
 

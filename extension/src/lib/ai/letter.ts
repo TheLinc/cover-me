@@ -201,9 +201,15 @@ WORDS: never use stock lines or these words: "I am writing to apply", "express m
 FORMAT: start with ${salutation}. Plain-text paragraphs separated by blank lines: no markdown, subject line, date or contact details, and at most two em dashes. End with "${input.signOff ?? SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)]}" on its own line, a blank line, then the applicant's name from the resume. Output only the letter.`
 }
 
+const LEAN_VOICE = `HOW IT READS
+- Like the applicant speaking across a desk: plain, warm and confident. Contractions, ordinary verbs, sentences of different lengths, paragraphs of different sizes.
+- Say what happened with the verb ("cut the close from eight days to five", not "drove the optimization of the close"). End each sentence on its fact, not on a trailing "-ing" clause. Pairs and single items are fine.
+- Let facts stand: no line explaining what a result means, no sayings about the field, no traits as claims ("detail-oriented", "passionate"), and no line announcing what the applicant would bring or how they work ("That's the standard I'd bring", "I'd bring the same care to your team"). The next fact makes the link.
+- When a paragraph holds several duties, tie them together by what they share or give the main one its own sentence. Don't pile them up with "also", "as well" and "too".
+- Avoid what marks a letter as machine-written: delve, showcase, pivotal, meticulous, leverage, utilize, seamless, innovative, crucial, "Additionally", "Furthermore" or "Moreover" to open a sentence, "not just X but Y", "serves as", "a testament to", "align with", "In summary".`
+
 function leanWriteInstructions(input: LetterInput): string {
-  const { job, resumeText, recent } = input
-  const length = letterLength(resumeText)
+  const { job, recent } = input
   const known = companyKnown(job)
   const salutation = known ? `"Dear Hiring Manager," or "Dear ${job.company} Team,"` : '"Dear Hiring Manager,"'
   const recentLine = recent?.length
@@ -216,20 +222,14 @@ WHAT IT DOES
 - Open on the applicant's own work: the fact from their record that matters most for this job, then the role by name in that same sentence or the next. Never open with "I'm applying", "I'm writing" or the employer. If the candidate's context gives their own reason for wanting this job, that reason leads.
 - Pick the two or three things this job needs most and show each with one example from the resume: what they did, how, and what came of it, with the resume's number or scale where it has one. Tell the strongest one in full. Leave the rest of the resume out, and don't walk back through earlier jobs: an earlier job comes in only as a clause, when it shows growth or a skill this job needs.
 - Add what the resume can't show: how they work, what a result meant, why this move. Cut any sentence the reader could rebuild from a single resume bullet.
-- Show interest in this employer through one specific fact from the posting or ABOUT THE COMPANY, set beside something real in the applicant's own work or motive. Talk about the employer's work, never about the posting ("your posting", "the posting asks", "you're looking for"). Give the reason in the applicant's own plain words, not a stock frame like "what draws me" or "appeals to me". No praise, and no posting phrases pasted back.
+- Show interest in this employer through one specific fact from the posting or ABOUT THE COMPANY, set beside something real in the applicant's own work or motive. Talk about the employer's work, never about the posting. No praise, and no posting phrases pasted back.
 - If the resume and the job are in different fields, say the move plainly and show what carries over.
 - Close in one or two sentences: thank them briefly and ask for an interview about something specific in this employer's work. No question, no recap, no new fact.
 - Never mention what the applicant lacks.
 
-HOW IT READS
-- Like the applicant speaking across a desk: plain, warm and confident. Contractions, ordinary verbs, sentences of different lengths, paragraphs of different sizes. Never more than two sentences in a row that start with "I".
-- Say what happened with the verb ("cut the close from eight days to five", not "drove the optimization of the close"). End each sentence on its fact, not on a trailing "-ing" clause. Pairs and single items are fine.
-- Let facts stand: no line explaining what a result means, no sayings about the field, no traits as claims ("detail-oriented", "passionate"), and no line announcing what the applicant would bring or how they work ("That's the standard I'd bring", "That's how I work today", "I'd bring the same care to your team"). The next fact makes the link.
-- When a paragraph holds several duties, tie them together by what they share or give the main one its own sentence. Don't pile them up with "also", "as well" and "too".
-- A count under ten in words ("three inspections", "six soldiers"), unless it is money, a percentage or a measurement. Years in a job in words, as TIME IN EACH JOB gives them. Other numbers as the resume writes them.
-- Avoid what marks a letter as machine-written: delve, showcase, pivotal, meticulous, leverage, utilize, seamless, innovative, crucial, "Additionally", "Furthermore" or "Moreover" to open a sentence, "not just X but Y", "serves as", "a testament to", "align with", "In summary".
+${LEAN_VOICE}
 ${known ? `- Write "${job.company}" in full once, then a short form or "you".\n` : ''}
-LENGTH: about four paragraphs, a body of ${length.aim} words.
+LENGTH: about four short paragraphs, under a page.
 
 TONE: ${toneLine(job.description)}
 ${recentLine}
@@ -265,9 +265,9 @@ function fixInstructions(input: LetterInput, letter: string, findings: CheckFind
 - Rewrite each unsupported statement so the resume supports it, or cut it.
 - Add each missing fact inside the story of the job it belongs to, never as a checklist against the posting.
 - Fix each style problem.
-Keep every other sentence word for word. Keep the body at ${length.aim} words: if the additions run over, tighten the resume sentences, never the applicant's reason for wanting this employer. Any sentence you write or change follows the rules below, and you add no linking sentence, takeaway or summary.
+Keep every other sentence word for word. ${input.lean ? 'Keep the letter about as long as it is' : `Keep the body at ${length.aim} words`}: if the additions run over, tighten the resume sentences, never the applicant's reason for wanting this employer. Any sentence you write or change follows the rules below, and you add no linking sentence, takeaway or summary.
 
-${VOICE}
+${input.lean ? LEAN_VOICE : VOICE}
 
 ${TRUTH_RULES}
 
