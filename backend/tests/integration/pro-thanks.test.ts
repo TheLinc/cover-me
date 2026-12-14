@@ -112,11 +112,23 @@ Lincoln
   })
 
   it('refuses a caller over the IP limit before asking Stripe', async () => {
+    // The limit counts per calendar minute, so all 11 calls must land in one (#26).
+    const left = 60_000 - (Date.now() % 60_000)
+    if (left < 15_000) await new Promise((r) => setTimeout(r, left + 500))
     const ip = freshIp()
     for (let i = 0; i < 10; i++) expect((await thank('cs_test_unknown', ip)).status).toBe(200)
     const before = (await mockStripe.calls()).length
     expect((await thank('cs_test_unknown', ip)).status).toBe(429)
     expect((await mockStripe.calls()).length).toBe(before)
+  })
+
+  it('sends nothing more when Resend never answered, since the email may have gone out', async () => {
+    const user = await newUser()
+    const session = await checkout(user)
+    await mockResend.dropNext()
+    expect((await thank(session)).status).toBe(502)
+    expect((await thank(session)).status).toBe(200)
+    expect(await sentTo(user.email)).toEqual([])
   })
 
   it('tries again on the next event when Resend refused the email', async () => {
