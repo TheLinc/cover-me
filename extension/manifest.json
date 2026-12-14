@@ -33,7 +33,6 @@
     "scripting",
     "identity",
     "contextMenus",
-    "alarms",
     "sidePanel"
   ],
   "externally_connectable": {
