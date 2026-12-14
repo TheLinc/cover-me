@@ -649,8 +649,10 @@ img.posting-logo { object-fit: contain; background: #fff; padding: 3px; }
 .letter-actions .btn-primary { flex: 1; }
 
 .letter-textarea {
+  display: block;
   width: 100%;
-  min-height: 240px;
+  field-sizing: content;
+  overflow: hidden;
   background: transparent;
   border: none;
   outline: none;
@@ -1680,6 +1682,7 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
   outline-offset: 2px;
 }
 .form-input:focus-visible, .letter-textarea:focus-visible { outline-offset: 0; }
+@supports not (field-sizing: content) { .letter-textarea { min-height: 240px; overflow: auto; } }
 
 /* ── Small layout classes (were inline styles) ── */
 
