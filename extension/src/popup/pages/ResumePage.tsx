@@ -306,7 +306,6 @@ function LayoutDrawer({ yours, children }: { yours: boolean; children: ReactNode
   )
 }
 
-// Re-renders when the check goes stale, for a panel left open (#131).
 function useCheckStale(design: ResumeData['design']): boolean {
   const [, setNow] = useState(0)
   const left = DESIGN_CHECK_STALE_MS - (Date.now() - Date.parse(design?.checkedAt ?? ''))

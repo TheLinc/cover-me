@@ -11,7 +11,7 @@ import { usingLine } from '../../lib/resume-file'
 import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
 import { madeForPosting } from '../../lib/history'
 import { tabAccess, type TabAccess } from '../../lib/tab-access'
-import { pageKey, runKey } from '../../lib/tab-state'
+import { leftPage, pageKey, runKey } from '../../lib/tab-state'
 import AccessCard from '../components/AccessCard'
 import OtherTabRuns from '../components/OtherTabRuns'
 import RecentJobs, { MadeBefore, useLocalJobs } from '../components/RecentJobs'
@@ -274,7 +274,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
   const [trim, setTrim] = useState(false)
   const [includeSummary, setIncludeSummary] = useState(true)
   const [loadingJob, setLoadingJob] = useState<JobData | null>(null)
-  // Saved, so it survives the panel closing while the user copies the posting (#130).
   const [scrapeFailure, setScrapeFailure] = useState<ShownFailure | null>(null)
   const [posting, setPosting] = useState<JobData | null | undefined>(undefined)
 
@@ -934,7 +933,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
 
   // Dropped as the next page starts loading, before an icon click there could start it (#522).
   useEffect(() => {
-    const left = (id: number, change: chrome.tabs.TabChangeInfo) => { if (id === tabId && (change.status === 'loading' || change.url)) setWaiting(null) }
+    const left = (id: number, change: chrome.tabs.TabChangeInfo) => { if (id === tabId && leftPage(change)) setWaiting(null) }
     chrome.tabs.onUpdated.addListener(left)
     return () => chrome.tabs.onUpdated.removeListener(left)
   }, [tabId])

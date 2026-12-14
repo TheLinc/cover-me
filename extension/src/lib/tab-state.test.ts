@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { forgetAllTabs, forgetStoppedRuns, forgetTab, forgetWaiting, runRecords, saveRun } from './tab-state'
+import { forgetAllTabs, forgetStoppedRuns, forgetTab, forgetWaiting, leftPage, runRecords, saveRun } from './tab-state'
 
 function fakeChrome(data: Record<string, unknown>, openTabs: number[] = [], listKeys = true) {
   const local = {
@@ -37,6 +37,10 @@ describe('each tab keeps its own screen and runs (#522)', () => {
     const { data } = fakeChrome({ 'generatePage:4': { waiting: 'letter', compact: true }, 'generatePage:5': { waiting: 'tailor' } })
     await forgetWaiting(4)
     expect(data).toEqual({ 'generatePage:4': { waiting: null, compact: true }, 'generatePage:5': { waiting: 'tailor' } })
+  })
+
+  test('a page starting to load or a new URL counts as leaving; a title change or finished load does not', () => {
+    expect([{ status: 'loading' }, { url: 'https://x.example/2' }, { title: 'New' }, { status: 'complete' }].map(leftPage)).toEqual([true, true, false, false])
   })
 
   test('closing a tab forgets its screen and runs, and nothing else', async () => {

@@ -35,6 +35,8 @@ export async function forgetTab(tabId: number): Promise<void> {
 
 // A letter waiting for access was asked for on the page that was showing, not
 // the one the tab goes to next (#522).
+export const leftPage = (change: chrome.tabs.TabChangeInfo) => change.status === 'loading' || !!change.url
+
 export async function forgetWaiting(tabId: number): Promise<void> {
   const key = pageKey(tabId)
   const { [key]: page } = await chrome.storage.local.get(key)

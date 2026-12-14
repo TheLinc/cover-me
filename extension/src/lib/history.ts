@@ -243,3 +243,9 @@ export function historyDate(iso: string, now = Date.now(), locale?: string): str
   if (secs < 604800) return d.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' })
   return d.toLocaleDateString(locale, { month: 'short', day: 'numeric' })
 }
+
+// Pro accounts swap the device's list for the server's, whose keys differ, so
+// the job asked for keeps the card it first got and opens only once (#522).
+export function cardKeyOf(g: JobGroup, groups: JobGroup[], asked: JobGroup | undefined, first: string | null): string {
+  return g === asked && first !== null && !groups.some((o) => o !== g && o.key === first) ? first : g.key
+}

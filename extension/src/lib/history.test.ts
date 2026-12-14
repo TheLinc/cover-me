@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { accountUpdates, capWarning, jobMadeLine, madeForPosting, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
+import { accountUpdates, capWarning, cardKeyOf, jobMadeLine, madeForPosting, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
 
 const job = (url: string, company = 'Northwind', title = 'Engineer') => ({ title, company, url, description: '' })
 const resume = { name: 'Pat', phone: '', email: '', website: '', experience: [], education: [] }
@@ -366,5 +366,21 @@ describe('recent jobs in the side panel (#522)', () => {
   test('a pasted job, saved with no address, never matches a posting', () => {
     const groups = groupLocalHistory([letter('l', '2026-12-01', { ...job, url: '' })], [])
     expect(madeForPosting(groups, { ...job, url: '' })).toBeNull()
+  })
+})
+
+describe('cardKeyOf', () => {
+  const group = (key: string) => ({ key }) as JobGroup
+  test('the asked-for job keeps its first card when the account\'s list replaces the device\'s', () => {
+    const server = [group('srv-1'), group('srv-2')]
+    expect(cardKeyOf(server[0], server, server[0], 'local-1')).toBe('local-1')
+    expect(cardKeyOf(server[1], server, server[0], 'local-1')).toBe('srv-2')
+  })
+  test('falls back to its own key when another card already holds the first one', () => {
+    const server = [group('srv-1'), group('local-1')]
+    expect(cardKeyOf(server[0], server, server[0], 'local-1')).toBe('srv-1')
+  })
+  test('with nothing asked for, every card keeps its own key', () => {
+    expect(cardKeyOf(group('a'), [group('a')], undefined, null)).toBe('a')
   })
 })

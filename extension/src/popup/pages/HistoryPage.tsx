@@ -4,7 +4,7 @@ import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { openResumeEditor } from '../../lib/resume-edit'
 import { downloadStoredFile, fromLine } from '../../lib/resume-file'
-import { accountUpdates, capWarning, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from '../../lib/history'
+import { accountUpdates, capWarning, cardKeyOf, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from '../../lib/history'
 import { getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts } from '../../lib/storage'
 import type { AuthSession, CoverLetter, CoverLetterEntry, ResumeSource, TailoredHistoryEntry } from '../../types'
 import DashboardLink from '../components/DashboardLink'
@@ -22,12 +22,10 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
   const [groups, setGroups] = useState<JobGroup[]>([])
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const toggled = useRef(false)
-  // Pro accounts swap the device's list for the server's, whose keys differ, so
-  // the job asked for keeps the card it first got and opens only once (#522).
   const firstCard = useRef<string | null>(null)
   const asked = openJob ? groups.find((g) => jobKey(g) === openJob) : undefined
   if (asked && firstCard.current === null) firstCard.current = asked.key
-  const cardKey = (g: JobGroup) => (g === asked && !groups.some((o) => o !== g && o.key === firstCard.current) ? firstCard.current! : g.key)
+  const cardKey = (g: JobGroup) => cardKeyOf(g, groups, asked, firstCard.current)
   const askedCard = asked && cardKey(asked)
   useEffect(() => {
     if (!askedCard || toggled.current) return
