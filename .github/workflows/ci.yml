@@ -76,7 +76,8 @@ jobs:
 
   web-e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The Chromium install's apt packages once took 9.5 minutes on a slow mirror (#533).
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: web
