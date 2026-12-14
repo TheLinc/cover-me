@@ -6,6 +6,9 @@ export default defineConfig({
   testDir: 'e2e',
   testMatch: '**/*.e2e.ts',
   forbidOnly: !!process.env.CI,
+  // next dev compiles each route on its first request, and a test pays for every route it opens.
+  // On a 2-core CI runner four routes took over 30s (#533).
+  timeout: 120_000,
   expect: { timeout: 30_000 },
   use: { baseURL: `http://localhost:${PORT}` },
   webServer: {
