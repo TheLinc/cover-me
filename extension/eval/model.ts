@@ -115,7 +115,8 @@ async function runGemini(prompt: string, opts: CallOptions): Promise<string> {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: opts.system ?? DEFAULT_SYSTEM }] },
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: opts.maxTokens, thinkingConfig: { thinkingLevel: opts.effort ?? 'high' } },
+        // claude -p takes no output cap, and Gemini's thinking used up opts.maxTokens, so it gets the model's own maximum (#556).
+        generationConfig: { thinkingConfig: { thinkingLevel: opts.effort ?? 'high' } },
       }),
     })
     const data = await res.json() as {

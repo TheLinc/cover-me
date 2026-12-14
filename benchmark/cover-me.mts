@@ -46,6 +46,7 @@ const timed = async <T,>(steps: Record<string, number>, step: string, fn: () => 
   }
 }
 const total = (steps: Record<string, number>) => Object.values(steps).reduce((a, b) => a + b, 0)
+process.on('exit', () => console.log(`${usage.calls} calls, ${usage.inputTokens} input and ${usage.outputTokens} output tokens, $${usage.costUsd.toFixed(2)} at API prices`))
 
 await pool(cases, Number(values.concurrency), async (c) => {
   const shared: Record<string, number> = {}
@@ -73,5 +74,3 @@ await pool(cases, Number(values.concurrency), async (c) => {
   console.log(`${c.id} resume ${Math.round(total(steps) / 1000)}s`)
   await letter
 })
-
-console.log(`${usage.calls} calls, ${usage.inputTokens} input and ${usage.outputTokens} output tokens, $${usage.costUsd.toFixed(2)} at API prices`)
