@@ -1,5 +1,6 @@
 import type { AppMode, AuthSession, CoverLetter, ParsedResume, ResumeData, Settings, TailoredHistoryEntry } from '../types'
 import type { GenerationCount, ReviewAsk } from './review-ask'
+import { runRecords, runsWith } from './tab-state'
 
 export const HISTORY_LIMIT = 50
 
@@ -186,6 +187,15 @@ export async function markAnswersNewsSeen(): Promise<void> {
   await chrome.storage.local.set({ answersNews: 'seen' })
 }
 
+export async function isSidePanelNewsPending(): Promise<boolean> {
+  const { sidePanelNews } = await chrome.storage.local.get('sidePanelNews')
+  return sidePanelNews === 'pending'
+}
+
+export async function markSidePanelNewsSeen(): Promise<void> {
+  await chrome.storage.local.set({ sidePanelNews: 'seen' })
+}
+
 export async function isPrivacyNewsPending(): Promise<boolean> {
   const { privacyNews } = await chrome.storage.local.get('privacyNews')
   return privacyNews === 'pending'
@@ -290,8 +300,7 @@ export async function endSession(): Promise<void> {
 }
 
 export async function clearFailedRuns(): Promise<void> {
-  const runs = await chrome.storage.local.get(['coverJob', 'tailorJob'])
-  const failed = Object.keys(runs).filter((key) => (runs[key] as { status?: string } | undefined)?.status === 'error')
+  const failed = runsWith(await runRecords(), 'error')
   if (failed.length) await chrome.storage.local.remove(failed)
 }
 

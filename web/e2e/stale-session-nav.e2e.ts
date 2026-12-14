@@ -24,10 +24,10 @@ test('a leftover auth cookie for a dropped session still shows Sign in in the he
     asked = await visitWithCookie(page, context, baseURL!, { status: 403, json: { code: 'session_not_found', message: 'Session not found' } })
   })
   await test.step('The header offers Sign in, not Dashboard', async () => {
+    await expect.poll(asked, { message: 'the header asked the server about the session' }).toBeGreaterThan(0)
     const header = page.getByRole('banner')
     await expect(header.getByRole('link', { name: 'Sign in' })).toBeVisible()
     await expect(header.getByRole('link', { name: 'Dashboard' })).toHaveCount(0)
-    expect(asked(), 'the header asked the server about the session').toBeGreaterThan(0)
   })
 })
 

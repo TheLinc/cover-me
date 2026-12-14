@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ChevronIcon, RowIcon } from './icons'
 import { getProfileLinks, LINK_LABELS, resetProfileLinks, saveProfileLink, type LinkSlot, type ProfileLinks } from '../../lib/profile-links'
 
 const URL_SLOTS = ['url1', 'url2'] as const
@@ -47,9 +48,18 @@ export default function ProfileLinksSetting() {
     </div>
   )
 
+  const filled = (['linkedin', ...URL_SLOTS] as const).filter((slot) => links[slot].trim()).length
+
   return (
     <section className="page-read-setting" aria-labelledby="profile-links-title">
-      <h2 id="profile-links-title" className="page-read-setting-title">Your links</h2>
+      <details className="setting-details">
+      <summary className="setting-summary">
+        <RowIcon name="link" />
+        <h2 id="profile-links-title" className="page-read-setting-title">Your links</h2>
+        <span className="setting-state">{filled ? `${filled} added` : 'None yet'}</span>
+        <ChevronIcon />
+      </summary>
+      <div className="setting-body">
       <p className="page-read-setting-hint">
         Filled in from your resume. Right-click a box on an application and pick a link under Cover Me to add it.
       </p>
@@ -63,6 +73,8 @@ export default function ProfileLinksSetting() {
           <button type="button" className="link-button profile-links-action profile-links-reset" onClick={() => void reset()}>Use the links on my resume</button>
         )}
       </div>
+      </div>
+      </details>
     </section>
   )
 }

@@ -6,11 +6,11 @@ describe('updateReady', () => {
     expect(updateReady({})).toBeNull()
   })
   test('shown for a pending version when nothing runs', () => {
-    expect(updateReady({ pendingUpdate: '1.11.0', coverJob: { status: 'done' }, tailorJob: { status: 'error' } })).toBe('1.11.0')
+    expect(updateReady({ pendingUpdate: '1.11.0', 'coverJob:4': { status: 'done' }, 'tailorJob:4': { status: 'error' } })).toBe('1.11.0')
   })
-  test('hidden while a letter or a tailor is generating', () => {
-    expect(updateReady({ pendingUpdate: '1.11.0', coverJob: { status: 'loading' } })).toBeNull()
-    expect(updateReady({ pendingUpdate: '1.11.0', tailorJob: { status: 'loading' } })).toBeNull()
+  test('hidden while a letter or a tailor is generating on any tab (#522)', () => {
+    expect(updateReady({ pendingUpdate: '1.11.0', 'coverJob:4': { status: 'done' }, 'coverJob:9': { status: 'loading' } })).toBeNull()
+    expect(updateReady({ pendingUpdate: '1.11.0', 'tailorJob:12': { status: 'loading' } })).toBeNull()
   })
 })
 

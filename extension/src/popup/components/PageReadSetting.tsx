@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SUPABASE_URL, WEB_URL } from '../../lib/config'
 import { getPageReadChoice, setPageReadChoice, watchPageReadChoice } from '../../lib/storage'
-import { ChevronIcon } from './icons'
+import { ChevronIcon, RowIcon } from './icons'
 
 const OPEN_KEY = 'pageReadSettingOpen'
 
@@ -24,19 +24,26 @@ export default function PageReadSetting() {
     <section className="page-read-setting" aria-labelledby="page-read-setting-title">
       <details className="setting-details" open={startOpen}>
       <summary className="setting-summary" onClick={(e) => { void chrome.storage.local.set({ [OPEN_KEY]: !(e.currentTarget.parentElement as HTMLDetailsElement).open }) }}>
-        <h2 id="page-read-setting-title" className="page-read-setting-title">Reading job pages</h2>
-        <span className="setting-state">{agreed ? 'On' : 'Off'}</span>
+        <RowIcon name="shield" />
+        <h2 id="page-read-setting-title" className="page-read-setting-title">Where job pages are read</h2>
+        <span className="setting-state">{agreed ? 'Cover Me’s server' : 'Your device'}</span>
         <ChevronIcon />
       </summary>
-      <label className="compact-toggle">
-        <input type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); void setPageReadChoice(e.target.checked) }} />
-        Send the job page's address and a copy of it to Cover Me's server to read it
+      <div className="setting-body">
+      <label className="switch-row">
+        <span className="switch-text">
+          <span className="switch-label">Read on Cover Me's server</span>
+          <span className="switch-sub">{agreed ? 'Fixes for job sites reach you without an extension update.' : "Pages are read on your device only. Fixes for job sites wait for the next extension update."}</span>
+        </span>
+        <input type="checkbox" role="switch" className="switch" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); void setPageReadChoice(e.target.checked) }} />
       </label>
-      <p className="page-read-setting-hint">
-        When a job site changes, we can usually fix it on our server, with no extension update. The copy has most scripts, form fields and images removed, but includes everything else in the
-        page, even parts not on screen, like your name if you're signed in to the site. The server deletes the copy once it's read. Off: postings are read on
-        your device only, and a site's change waits for the next extension update. <a className="text-link" href={`${WEB_URL}/privacy`} target="_blank" rel="noreferrer">Privacy policy</a>
-      </p>
+      <p className="switch-sent-head">When it's on</p>
+      <ul className="switch-sent">
+        <li>The server deletes its copy of the page once it's read.</li>
+        <li>Cover Me sends the job page's address and a copy of the page, with most scripts, form fields and images removed.</li>
+        <li>The copy can include parts not on screen, like your name if you're signed in to the site. <a className="text-link" href={`${WEB_URL}/privacy`} target="_blank" rel="noreferrer">Privacy policy</a></li>
+      </ul>
+      </div>
       </details>
     </section>
   )

@@ -122,7 +122,8 @@ The generic scraper tries these strategies in order: JSON-LD structured data, sc
 | Permission | Why |
 |---|---|
 | `storage` | Save resume, API key (encrypted), and letter history locally |
-| `activeTab` | Read the job posting on the current tab when you click Generate |
+| `activeTab` | Read the job posting on the tab where you clicked the Cover Me icon |
+| `sidePanel` | Open Cover Me in Chrome's side panel, so it stays open while you fill in an application |
 | `scripting` | Inject the job-posting reader when you click Generate or Tailor |
 | `identity` | Continue with Google sign-in (`launchWebAuthFlow` only) |
 | `https://api.anthropic.com/*` | Direct API calls for Claude (BYOK only) |
@@ -131,6 +132,8 @@ The generic scraper tries these strategies in order: JSON-LD structured data, sc
 | `https://*.greenhouse.io/*`, `*.lever.co`, `*.myworkdayjobs.com`, `*.ashbyhq.com`, `*.bamboohr.com`, `*.workable.com` | Read postings that career pages embed from these services, only when you click Generate or Tailor |
 
 From 1.3.0, no `<all_urls>` and no content scripts: the reader is injected only when you click. Earlier versions declared a content script on all sites.
+
+From 1.15.0, Cover Me opens in the side panel and never asks for access to every site. Clicking its icon lets it read the tab it was opened on, on the device, to show the posting; it sends nothing until you click Generate or Tailor. On a page it can't read yet, it says to click the icon, or paste the job.
 
 ---
 
