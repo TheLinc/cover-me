@@ -42,7 +42,7 @@ const breadcrumbJsonLd = {
 
 const STEPS = [
   { title: 'Open the job posting', body: 'On LinkedIn, Indeed, a company’s careers page or any of the job sites below.' },
-  { title: 'Click the Cover Me icon', body: 'Cover Me opens on top of the page. On a site it can’t read, you can paste the job description instead.' },
+  { title: 'Click the Cover Me icon', body: 'Cover Me opens in a panel beside the page and shows the job it found. Each tab gets its own panel, so you can tailor for several jobs at once. On a site it can’t read, you can paste the job description instead.' },
   { title: 'Click Tailor Resume to Job', body: 'Cover Me reads the posting and rewrites your resume in its words. Your job titles, employers and dates stay as they are, and any skill your resume doesn’t support is removed. Download it as a PDF or Word file.' },
   { title: 'Check your ATS match score', body: 'A score out of 100 for how well the tailored resume covers what the posting asks for, and the keywords you’re missing. An ATS (“applicant tracking system”) is the software many employers use to sort applications.' },
   { title: 'Click Generate Cover Letter', body: 'A cover letter for the same job, written from your resume. Edit it, copy it or download it as a PDF.' },
@@ -52,7 +52,7 @@ const STEPS = [
 const READS = [
   {
     title: 'The page you’re on, when you click',
-    body: 'Cover Me reads only the page you’re on, and only after you click the Cover Me icon or choose to write an answer from your right-click menu. If you agree to it, a copy of that page goes to Cover Me’s server to read the posting, and the server deletes it once it’s read. The copy can include parts not on screen, like your name if you’re signed in to the site. It doesn’t read your other tabs, your browsing history or your saved sign-ins (“cookies”).',
+    body: 'Cover Me reads only the page you’re on, and only after you click the Cover Me icon or choose to write an answer from your right-click menu. It reads the posting on your device to show it, and sends nothing until you click Generate or Tailor Resume. Then, if you agree to it, a copy of that page goes to Cover Me’s server to read the posting, and the server deletes it once it’s read. The copy can include parts not on screen, like your name if you’re signed in to the site. It doesn’t read your other tabs, your browsing history or your saved sign-ins (“cookies”).',
   },
   {
     title: 'Job postings other job sites show inside a company’s page',
