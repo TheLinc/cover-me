@@ -35,7 +35,7 @@ const ShowButton = ({ run, label }: { run: OtherTabRun; label?: string }) => (
   <button type="button" className="tab-run-show" aria-label={label} onClick={() => void show(run.tabId).catch(() => {})}>Show</button>
 )
 
-// Each tab's Generate page mounts afresh, so the list remembers being open for as long as the panel is (#522).
+// GeneratePage remounts on every screen change, so the list remembers being open for as long as the panel is (#522).
 let listOpen = false
 
 export default function OtherTabRuns({ runs }: { runs: OtherTabRun[] }) {

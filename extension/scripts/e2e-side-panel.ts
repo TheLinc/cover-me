@@ -26,6 +26,7 @@ const JOBS = [
 ]
 
 let slow = 800
+let pageDelay = 0
 const mockPort = Number(await freePort())
 const mock = await startMockAnthropic(mockPort)
 // Northwind and Contoso stand in for sites Cover Me may read; Fabrikam is one it can't yet (#522).
@@ -37,7 +38,11 @@ try {
     const res = await fetch(`http://127.0.0.1:${mockPort}${new URL(req.url()).pathname}`, { method: req.method(), headers: { 'content-type': 'application/json' }, body: req.postData() ?? undefined })
     await route.fulfill({ status: res.status, contentType: 'application/json', body: await res.text() })
   })
-  for (const job of JOBS) await x.ctx.route(job.url, (route) => route.fulfill({ contentType: 'text/html', body: posting(job.title, job.company) }))
+  for (const job of JOBS) await x.ctx.route(job.url, (route) => route.fulfill({ contentType: 'text/html', body: posting(job.title, job.company) + '<img src="/slow.png">' }))
+  await x.ctx.route('**/slow.png', async (route) => {
+    await new Promise((r) => setTimeout(r, pageDelay))
+    await route.fulfill({ status: 404 })
+  })
 
   const panel = await x.ctx.newPage()
   await panel.setViewportSize({ width: 400, height: 760 })
@@ -129,6 +134,14 @@ try {
   await switchTo(c)
   await panel.getByText('starts as soon as').waitFor({ timeout: 10_000 }).catch(() => {})
   check(await panel.getByText('starts as soon as').count() === 1, 'going to another tab and back keeps the waiting letter')
+  pageDelay = 3000
+  await panel.evaluate((id) => chrome.tabs.reload(id), c)
+  await panel.waitForTimeout(800)
+  check(await panel.getByText('starts as soon as').count() === 0, 'reloading the tab drops the waiting letter while the new page is still loading its images')
+  await panel.getByText("Cover Me can't read this page yet").waitFor({ timeout: 10_000 }).catch(() => {})
+  pageDelay = 0
+  await panel.getByRole('button', { name: 'Generate Cover Letter' }).click({ timeout: 10_000 }).catch(() => {})
+  await panel.getByText('starts as soon as').waitFor({ timeout: 10_000 }).catch(() => {})
   await x.clickIcon(JOBS[2].url)
   await panel.locator('.letter-job-label', { hasText: JOBS[2].company }).waitFor({ timeout: 30_000 }).catch(() => {})
   check(await panel.locator('.letter-job-label', { hasText: JOBS[2].company }).count() === 1, 'clicking the Cover Me icon on that tab lets it read the page, and the waiting letter starts by itself')

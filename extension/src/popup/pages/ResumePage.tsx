@@ -306,7 +306,7 @@ function LayoutDrawer({ yours, children }: { yours: boolean; children: ReactNode
   )
 }
 
-// True once a design check has run too long to still be going; re-renders at that moment, for a panel left open (#131).
+// Re-renders when the check goes stale, for a panel left open (#131).
 function useCheckStale(design: ResumeData['design']): boolean {
   const [, setNow] = useState(0)
   const left = DESIGN_CHECK_STALE_MS - (Date.now() - Date.parse(design?.checkedAt ?? ''))

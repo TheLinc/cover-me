@@ -274,7 +274,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
   const [trim, setTrim] = useState(false)
   const [includeSummary, setIncludeSummary] = useState(true)
   const [loadingJob, setLoadingJob] = useState<JobData | null>(null)
-  // Saved, so it survives the popup closing while the user copies the posting (#130).
+  // Saved, so it survives the panel closing while the user copies the posting (#130).
   const [scrapeFailure, setScrapeFailure] = useState<ShownFailure | null>(null)
   const [posting, setPosting] = useState<JobData | null | undefined>(undefined)
 
@@ -927,11 +927,17 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
   }
 
   useEffect(() => {
-    if (pageLoads > 0) setWaiting(null)
     if (!showStart) return
     setPosting(undefined)
     void readTab(pageLoads > 0)
   }, [showStart, pageLoads])
+
+  // Dropped as the next page starts loading, before an icon click there could start it (#522).
+  useEffect(() => {
+    const left = (id: number, change: chrome.tabs.TabChangeInfo) => { if (id === tabId && (change.status === 'loading' || change.url)) setWaiting(null) }
+    chrome.tabs.onUpdated.addListener(left)
+    return () => chrome.tabs.onUpdated.removeListener(left)
+  }, [tabId])
 
   // An icon click on this tab makes it readable without a press in the panel (#522).
   useEffect(() => {

@@ -259,8 +259,6 @@ export default function AccountPanel({ initialView = 'signin', onWelcomeTab = fa
     signedIn(sess)
   }
 
-  // The worker runs the flow (see handleGoogleSignIn). In the popup this
-  // usually never resolves, because the popup closes when Google's window opens (#16).
   async function handleGoogle() {
     setGoogleBusy(true)
     setAuthError('')
