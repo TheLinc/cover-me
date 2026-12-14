@@ -161,7 +161,7 @@ export default function Page() {
               </p>
               <ol>
                 <li>On the Resume tab, upload your .docx. From Google Docs, use File, Download, Microsoft Word first.</li>
-                <li>Cover Me checks the file and shows how many bullets it can tailor, whether it found a summary and what happens to your skills.</li>
+                <li>Cover Me checks the file. Open &ldquo;Tailored resumes&rdquo; under it to see how many bullets it can tailor, whether it found a summary and what happens to your skills.</li>
                 <li>Open a posting on a job site, click the Cover Me icon to open its side panel, and click Tailor Resume to Job. No posting on the page? Paste one in.</li>
                 <li>Click Download, then Word (&ldquo;Your design&rdquo;). The other choice, PDF (&ldquo;Cover Me layout&rdquo;), gives you the standard one-column layout instead.</li>
               </ol>

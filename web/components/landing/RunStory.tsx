@@ -339,11 +339,11 @@ function RewriteLayer({ x, c }: { x: number; c?: boolean }) {
         toolbar={<ToolbarIcon x={1.2} />}
         side={
           <ExtensionPanel style={{ width: miniPanelW(c) }} status={x < 2.82 ? 'Tailoring…' : 'Resume tailored'}>
-            <div className="flex flex-col gap-3 px-4 py-4">
+            <div className={cn('flex flex-col px-4', c ? 'gap-2 py-2.5' : 'gap-3 py-4')}>
               <div className="h-1.5 rounded-full bg-ext-elevated">
                 <div className="h-1.5 rounded-full bg-brand" style={{ width: `${25 + ramp(x, 2.04, 2.82) * 75}%` }} />
               </div>
-              <ul className="flex flex-col gap-2">
+              <ul className={cn('flex flex-col', c ? 'gap-1' : 'gap-2')}>
                 {steps.map(([label, state], i) => (
                   <ProgressStep key={i} state={state}>{label}</ProgressStep>
                 ))}

@@ -50,7 +50,6 @@ export function ExtensionPanel({
 
 export type StepState = 'done' | 'active' | 'todo'
 
-// tone="light" puts the panel's progress row on the site's paper palette, for the /auth waiting view (#42).
 export function ProgressStep({
   state,
   children,

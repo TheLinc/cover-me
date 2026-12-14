@@ -36,7 +36,7 @@ export const BOARDS: Board[] = [
       'You can add a cover letter on LinkedIn only when the employer asks for one. In Easy Apply forms we checked, that meant an Upload cover letter button next to the resume, for a PDF or Word file. Most had none. Cover Me (cover-me.dev), a free Chrome extension, writes the letter and tailors your resume to the posting.',
     intro: [
       "LinkedIn shows jobs two ways: a full job page, and a split view where the posting opens in a panel beside your search results or saved collections. Cover Me reads both, so you don't have to open each job in its own tab first.",
-      "It has no LinkedIn integration and never signs in to your account. The extension reads the page you have open only after you click its icon or its right-click menu, and sends nothing until you click Generate or Tailor, or ask for an answer. LinkedIn changes its layout often, so Cover Me's scrapers are tested against live LinkedIn postings every week, and once you agree, Cover Me's server also reads the page, which lets most layout changes get fixed without a new extension release.",
+      "It has no LinkedIn integration and never signs in to your account. The extension reads the page you have open only after you click its icon or choose to write an answer from your right-click menu, and sends nothing until you click Generate or Tailor, or ask for an answer. LinkedIn changes its layout often, so Cover Me's scrapers are tested against live LinkedIn postings every week, and once you agree, Cover Me's server also reads the page, which lets most layout changes get fixed without a new extension release.",
     ],
     related: {
       lead: "The button you get, Easy Apply or Apply, depends on the employer's settings, according to",
@@ -68,7 +68,7 @@ export const BOARDS: Board[] = [
       },
       {
         q: 'Does Cover Me need access to my LinkedIn account?',
-        a: "No. Cover Me reads the page only after you click its icon or its right-click menu, and sends nothing until you click Generate or Tailor, or ask for an answer. It never signs in to LinkedIn, never opens your profile or connections, and has no LinkedIn integration. Since version 1.3.0, once you agree, a copy of the job page goes to Cover Me's server to read the posting. On a signed-in LinkedIn page that copy can include your name. Cover Me doesn't keep the copy. See the privacy policy for details.",
+        a: "No. Cover Me reads the page only after you click its icon or choose to write an answer from your right-click menu, and sends nothing until you click Generate or Tailor, or ask for an answer. It never signs in to LinkedIn, never opens your profile or connections, and has no LinkedIn integration. Since version 1.3.0, once you agree, a copy of the job page goes to Cover Me's server to read the posting. On a signed-in LinkedIn page that copy can include your name. Cover Me doesn't keep the copy. See the privacy policy for details.",
       },
       {
         q: 'Does it work on LinkedIn search results, or only full job pages?',
