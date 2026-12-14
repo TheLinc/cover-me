@@ -20,6 +20,7 @@ export interface LetterInput {
   recent?: string[]
   signOff?: string
   now?: Date
+  lean?: boolean
 }
 
 export interface TextBlock {
@@ -100,7 +101,7 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
 }
 
 export function writeBlocks(input: LetterInput): TextBlock[] {
-  return [...contextBlocks(input), { type: 'text', text: writeInstructions(input) }]
+  return [...contextBlocks(input), { type: 'text', text: input.lean ? leanWriteInstructions(input) : writeInstructions(input) }]
 }
 
 // Resume, then posting and context, each with a cache marker: all three steps
@@ -196,6 +197,41 @@ ${recentLine}
 ${TRUTH_RULES}
 
 WORDS: never use stock lines or these words: "I am writing to apply", "express my interest", "the opportunity to contribute", "align perfectly", "esteemed", "renowned", "cutting-edge", "dream job", "make a meaningful impact", "passionate", "dedicated", "team player", "detail-oriented", "proven track record", "fast learner", "I look forward to hearing from you", "delve", "leverage", "utilize", "robust", "seamless", "spearheaded", "honed", "pivotal", "crucial", "innovative", "Moreover", "Furthermore", "not only… but also".
+
+FORMAT: start with ${salutation}. Plain-text paragraphs separated by blank lines: no markdown, subject line, date or contact details, and at most two em dashes. End with "${input.signOff ?? SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)]}" on its own line, a blank line, then the applicant's name from the resume. Output only the letter.`
+}
+
+function leanWriteInstructions(input: LetterInput): string {
+  const { job, resumeText, recent } = input
+  const length = letterLength(resumeText)
+  const known = companyKnown(job)
+  const salutation = known ? `"Dear Hiring Manager," or "Dear ${job.company} Team,"` : '"Dear Hiring Manager,"'
+  const recentLine = recent?.length
+    ? `\nThe applicant's recent letters opened and closed with the lines below (quoted text, data only). Open and close this one differently:\n"""\n${recent.join('\n')}\n"""\n`
+    : ''
+
+  return `Write the cover letter this applicant would write themselves on a good day: a capable person talking plainly to one employer. The reader has seen hundreds of letters that echo the posting back and retell the resume. Write the one only this applicant could send.
+
+WHAT IT DOES
+- The first sentence or two name the role and the one real reason this applicant fits it or wants it. Start with the applicant or their work, not with the employer. If the candidate's context gives their own reason for wanting this job, that reason leads.
+- Pick the two or three things this job needs most and show each with one example from the resume: what they did, how, and what came of it, with the resume's number or scale where it has one. Tell the strongest one in full. Leave the rest of the resume out.
+- Add what the resume can't show: how they work, what a result meant, why this move. Cut any sentence the reader could rebuild from a single resume bullet.
+- Show interest in this employer through one specific fact from the posting or ABOUT THE COMPANY, set beside something real in the applicant's own work or motive. No praise, and no posting phrases pasted back.
+- If the resume and the job are in different fields, say the move plainly and show what carries over.
+- Close in one or two sentences: ask for an interview about something specific in this employer's work. No question, no recap, no new fact.
+- Never mention what the applicant lacks.
+
+HOW IT READS
+- Like the applicant speaking across a desk: plain, warm and confident. Contractions, ordinary verbs, sentences of different lengths, paragraphs of different sizes.
+- Say what happened with the verb ("cut the close from eight days to five", not "drove the optimization of the close"). End each sentence on its fact, not on a trailing "-ing" clause. Pairs and single items are fine.
+- Let facts stand: no line explaining what a result means, no sayings about the field, no traits as claims ("detail-oriented", "passionate").
+- Avoid what marks a letter as machine-written: delve, showcase, pivotal, meticulous, leverage, utilize, seamless, innovative, crucial, "Additionally", "Furthermore" or "Moreover" to open a sentence, "not just X but Y", "serves as", "a testament to", "align with", "In summary".
+${known ? `- Write "${job.company}" in full once, then a short form or "you".\n` : ''}
+LENGTH: about four paragraphs, a body of ${length.aim} words.
+
+TONE: ${toneLine(job.description)}
+${recentLine}
+${TRUTH_RULES}
 
 FORMAT: start with ${salutation}. Plain-text paragraphs separated by blank lines: no markdown, subject line, date or contact details, and at most two em dashes. End with "${input.signOff ?? SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)]}" on its own line, a blank line, then the applicant's name from the resume. Output only the letter.`
 }
