@@ -27,8 +27,10 @@ beforeEach(async () => {
     },
     tabs: {
       query: vi.fn(async () => [{ id: 1 }]),
+      getCurrent: vi.fn(async () => undefined),
       onActivated: { addListener: (l: Listener) => { tabActivated = l }, removeListener: () => {} },
     },
+    windows: { getCurrent: vi.fn(async () => ({ id: 10 })) },
   })
   const root = createRoot(document.getElementById('root') as unknown as HTMLElement)
   unmount = () => root.unmount()
@@ -43,7 +45,7 @@ afterEach(() => {
 const finish = () => act(async () => {
   ;(storageChanged as (c: unknown, a: string) => void)({ 'coverJob:2': { oldValue: run('loading'), newValue: run('done') } }, 'local')
 })
-const bringUp = (tabId: number) => act(async () => { (tabActivated as (i: { tabId: number }) => void)({ tabId }) })
+const bringUp = (tabId: number, windowId = 10) => act(async () => { (tabActivated as (i: { tabId: number; windowId: number }) => void)({ tabId, windowId }) })
 
 // The panel stays on tab 1 throughout, as a panel opened from the icon does (#522).
 it('announces a letter that finished on a tab the user is not looking at', async () => {
@@ -63,4 +65,10 @@ it('stops announcing a ready letter once the user brings up its tab', async () =
   await bringUp(2)
   await bringUp(1)
   expect(seen).toEqual([])
+})
+
+it('still announces a letter when its tab is brought up in another window', async () => {
+  await bringUp(2, 20)
+  await finish()
+  expect(seen).toEqual([expect.objectContaining({ tabId: 2, ready: true })])
 })

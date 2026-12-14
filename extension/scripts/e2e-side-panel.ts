@@ -39,6 +39,7 @@ try {
     await route.fulfill({ status: res.status, contentType: 'application/json', body: await res.text() })
   })
   for (const job of JOBS) await x.ctx.route(job.url, (route) => route.fulfill({ contentType: 'text/html', body: posting(job.title, job.company) + '<img src="/slow.png">' }))
+  await x.ctx.route('**/ad-*', (route) => route.fulfill({ contentType: 'text/html', body: '<p>Ad</p>' }))
   await x.ctx.route('**/slow.png', async (route) => {
     await new Promise((r) => setTimeout(r, pageDelay))
     await route.fulfill({ status: 404 })
@@ -88,6 +89,16 @@ try {
   check(await title.innerText().catch(() => '') === 'Front Desk Lead', 'picking another job in the page\'s own list shows it once the page draws it')
   await northwind.goto(JOBS[0].url)
   await title.filter({ hasText: JOBS[0].title }).waitFor({ timeout: 10_000 }).catch(() => {})
+  await northwind.evaluate(() => document.body.append(Object.assign(document.createElement('iframe'), { src: '/ad-1' })))
+  await panel.waitForTimeout(1000)
+  await panel.evaluate(() => {
+    const w = window as unknown as { flashed: boolean }
+    w.flashed = false
+    new MutationObserver(() => { if (!document.querySelector('.posting-card:not(.access-card) .posting-title')?.textContent) w.flashed = true }).observe(document.body, { childList: true, subtree: true, characterData: true })
+  })
+  await northwind.evaluate(() => { document.querySelector('iframe')!.src = '/ad-2' })
+  await panel.waitForTimeout(1500)
+  check(!await panel.evaluate(() => (window as unknown as { flashed: boolean }).flashed) && await title.innerText().catch(() => '') === JOBS[0].title, 'an ad frame reloading on the page keeps the posting card in place')
 
   await switchTo(b)
   await title.filter({ hasText: JOBS[1].title }).waitFor({ timeout: 10_000 }).catch(() => {})

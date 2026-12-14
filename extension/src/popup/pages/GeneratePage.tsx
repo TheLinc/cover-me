@@ -927,11 +927,13 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
 
   useEffect(() => {
     if (!showStart) return
-    setPosting(undefined)
+    // An ad iframe reloading counts as a page load too, so a re-read keeps the card instead of flashing it (#522).
+    if (pageLoads === 0) setPosting(undefined)
     void readTab(pageLoads > 0)
   }, [showStart, pageLoads])
 
-  // Dropped as the next page starts loading, before an icon click there could start it (#522).
+  // Without access Chrome sends no address, so an iframe navigating looks like a new page and drops it too:
+  // pressing Generate again beats a letter for the wrong page (#522).
   useEffect(() => {
     const left = (id: number, change: chrome.tabs.TabChangeInfo) => { if (id === tabId && leftPage(change)) setWaiting(null) }
     chrome.tabs.onUpdated.addListener(left)
