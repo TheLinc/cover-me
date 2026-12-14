@@ -104,6 +104,8 @@ export async function handleStripeEvent(event: Stripe.Event, deps: TierDeps): Pr
   const { error } = await deps.setTier(customerId, tier, readAt)
   if (error) return false
   // A failed thank-you must not fail the event: Stripe would retry the tier update for it (#578).
-  if (checkoutSessionId) await deps.thank(checkoutSessionId).catch(() => {})
+  if (checkoutSessionId) {
+    await deps.thank(checkoutSessionId).catch((err) => console.error('[stripe-webhook] pro-thanks failed for event', event.id, err instanceof Error ? err.message : err))
+  }
   return true
 }

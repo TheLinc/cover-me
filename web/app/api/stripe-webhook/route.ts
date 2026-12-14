@@ -55,10 +55,8 @@ export async function POST(req: NextRequest) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_id: sessionId }),
         signal: AbortSignal.timeout(10_000),
-      }).catch((err: unknown) => err)
-      if (!(res instanceof Response) || !res.ok) {
-        console.error('[stripe-webhook] pro-thanks failed for event', event.id, res instanceof Response ? res.status : res)
-      }
+      })
+      if (!res.ok) throw new Error(`pro-thanks answered ${res.status}`)
     },
   })
 
