@@ -1,7 +1,6 @@
-// Cover Me in the side panel follows the tab the user is on (#522): each job tab
-// keeps its own screen, a site it can't read asks first, and the recent list
-// opens History. Letters come from the mock Anthropic server, so no API credit
-// is spent and no local stack is needed.
+// Driven as a tab, the panel page follows the active tab, so one run covers
+// every job tab's own screen (#522). Letters come from the mock Anthropic
+// server, so no API credit is spent and no local stack is needed.
 // Usage, from extension/ after `pnpm build`:
 //   pnpm e2e:side-panel [--video <dir>]
 import { startMockAnthropic } from '../../backend/tests/mock-anthropic'

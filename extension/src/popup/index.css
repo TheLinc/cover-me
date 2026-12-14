@@ -221,7 +221,6 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 
 /* ── States ───────────────────────────────────── */
 
-/* The bar over every tab: logo, name, the current tab's run, close. */
 .popup-bar {
   display: flex;
   align-items: center;
@@ -1736,7 +1735,6 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 /* The nav sits on the popup bottom edge, so its ring goes inside. */
 .nav-item:focus-visible { outline-offset: -3px; }
 
-/* Reduced motion: nothing slides or pulses, and spinners hold still (the arc still marks the active step). */
 @media (prefers-reduced-motion: reduce) {
   .spinner, .spin, .step, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo, .page, .page.slide-left, .page.slide-right, .generate-cta.slide-left, .generate-cta.slide-right, .manual-form.slide-left, .manual-form.slide-right, .access-card.nudge, .recent-row, .access-waiting, .made-before { animation: none; }
   .switch, .switch::after, .context-panel, .nav-bar, .job-card-reveal, .job-card-reveal > div, .chevron, .step-thought, .tailor-details::details-content, .setting-details::details-content, .what-changed::details-content, .wc-row details::details-content, .setting-summary { transition: none; }
@@ -1950,8 +1948,6 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .access-title { white-space: normal; margin: 0; }
 .access-how { margin: 0; font-size: 12px; line-height: 1.55; color: var(--text-2); }
 .access-paste { align-self: center; margin: -4px 0 -6px; }
-.btn-soft { background: rgba(99, 102, 241, 0.3); color: #fff; border: 1px solid rgba(170, 180, 255, 0.35); }
-.btn-soft:hover:not(:disabled) { background: rgba(99, 102, 241, 0.42); }
 .text-button { flex-shrink: 0; margin: -4px -8px; padding: 4px 8px; border: none; border-radius: 6px; background: none; color: var(--accent-h); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.14s; }
 .text-button:hover { background: var(--accent-dim); }
 .access-card.nudge { animation: nudge 0.6s var(--ease-out); }

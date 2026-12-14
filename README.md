@@ -133,7 +133,7 @@ The generic scraper tries these strategies in order: JSON-LD structured data, sc
 
 From 1.3.0, no `<all_urls>` and no content scripts: the reader is injected only when you click. Earlier versions declared a content script on all sites.
 
-From 1.15.0, `https://*/*` and `http://*/*` are optional host permissions, never asked for at install. The first time the side panel can't read a tab, Generate or Tailor shows Chrome's prompt for all sites; "Only this site" or pasting the job are the other ways in. With it allowed, the panel reads the posting on the tab in view on the device, and sends nothing until you click Generate or Tailor.
+From 1.15.0, Cover Me opens in the side panel and never asks for access to every site. Clicking its icon lets it read the tab it was opened on, on the device, to show the posting; it sends nothing until you click Generate or Tailor. On a page it can't read yet, it says to click the icon, or paste the job.
 
 ---
 

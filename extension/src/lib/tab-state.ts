@@ -33,6 +33,14 @@ export async function forgetTab(tabId: number): Promise<void> {
   await chrome.storage.local.remove([runKey('coverJob', tabId), runKey('tailorJob', tabId), pageKey(tabId)])
 }
 
+// A letter waiting for access was asked for on the page that was showing, not
+// the one the tab goes to next (#522).
+export async function forgetWaiting(tabId: number): Promise<void> {
+  const key = pageKey(tabId)
+  const { [key]: page } = await chrome.storage.local.get(key)
+  if ((page as { waiting?: unknown } | undefined)?.waiting) await chrome.storage.local.set({ [key]: { ...page, waiting: null } })
+}
+
 // Tab ids last one browser session (#522).
 export async function forgetAllTabs(): Promise<void> {
   const all = await chrome.storage.local.get(null)

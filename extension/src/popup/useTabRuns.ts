@@ -26,8 +26,19 @@ const tabOf = (key: string) => Number(key.split(':')[1])
 export function useTabRuns(current: number | undefined): { others: OtherTabRun[]; status: string | null } {
   const [runs, setRuns] = useState<Record<string, Run> | null>(null)
   const [ready, setReady] = useState<string[]>([])
-  const viewing = useRef(current)
-  viewing.current = current
+  // A panel stays on its own tab, so what the user has seen is the tab they
+  // bring up, not the panel's (#522).
+  const [active, setActive] = useState(current)
+  const viewing = useRef(active)
+  viewing.current = active
+
+  useEffect(() => {
+    void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => { if (tab?.id !== undefined) setActive(tab.id) })
+    const activated = ({ tabId }: { tabId: number }) => setActive(tabId)
+    chrome.tabs.onActivated.addListener(activated)
+    return () => chrome.tabs.onActivated.removeListener(activated)
+  }, [])
+  useEffect(() => setActive(current), [current])
 
   useEffect(() => {
     void runRecords().then((all) => setRuns(all as Record<string, Run>))
@@ -53,8 +64,8 @@ export function useTabRuns(current: number | undefined): { others: OtherTabRun[]
   }, [])
 
   useEffect(() => {
-    if (current !== undefined) setReady((cur) => cur.filter((k) => tabOf(k) !== current))
-  }, [current])
+    if (active !== undefined) setReady((cur) => cur.filter((k) => tabOf(k) !== active))
+  }, [active])
 
   if (!runs) return { others: [], status: null }
   const others = Object.entries(runs)

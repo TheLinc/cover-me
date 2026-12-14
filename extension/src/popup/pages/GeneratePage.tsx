@@ -50,9 +50,6 @@ interface Props {
   onStatus: (status: string | null) => void
 }
 
-// Not in @types/chrome 0.0.290 yet; Chrome 133+ shows an Allow button by the
-// toolbar icon for this tab's site (https://developer.chrome.com/docs/extensions/reference/api/permissions).
-
 const pasteKeys = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘V' : 'Ctrl+V'
 
 interface ContextExpanderProps {
@@ -243,7 +240,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
   const tk = runKey('tailorJob', tabId)
   const [state, setState] = useState<State>('idle')
   const [inputMode, setInputMode] = useState<InputMode>('auto')
-  // Paste slides in from the right and back slides from the left, like the tabs (#522).
   const [paneSlide, setPaneSlide] = useState('')
   const [letter, setLetter] = useState('')
   const [letterGaps, setLetterGaps] = useState<Pick<CoverJob, 'thinResume' | 'gaps'>>({})
@@ -931,6 +927,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
   }
 
   useEffect(() => {
+    if (pageLoads > 0) setWaiting(null)
     if (!showStart) return
     setPosting(undefined)
     void readTab(pageLoads > 0)

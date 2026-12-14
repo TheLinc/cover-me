@@ -7,7 +7,6 @@ import ProfileLinksSetting from '../components/ProfileLinksSetting'
 import { ReviewLinksSetting } from '../components/ReviewAsk'
 import { WhatsNewSetting } from '../components/WhatsNew'
 
-// Signed out (or no key saved), the page is only the way in (#522).
 function useReady() {
   const [ready, setReady] = useState<{ ok: boolean; byok: boolean } | null>(null)
   useEffect(() => {
@@ -41,7 +40,7 @@ export default function SettingsPage() {
       </div>
       <AccountPanel />
       {ready && !ready.ok && (
-        <p className="settings-later">Your links, page reading and site access show here once {ready.byok ? 'your key is saved' : "you're signed in"}.</p>
+        <p className="settings-later">Your links and page reading show here once {ready.byok ? 'your key is saved' : "you're signed in"}.</p>
       )}
       {ready?.ok && readingFirst !== null && <>
         <div className="settings-list">

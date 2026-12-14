@@ -18,7 +18,7 @@ import { savePendingUpdate } from '../lib/update'
 import { handleAnswerClick, handleLinkClick, registerAnswerMenu, watchProfileLinks, writeAnswer, type AnswerRequest } from './answer'
 import { scrapeFailure } from './scrape-failure'
 import { acceptsMessage } from './sender'
-import { forgetAllTabs, forgetStoppedRuns, forgetTab, openPanel, runKey, saveRun } from '../lib/tab-state'
+import { forgetAllTabs, forgetStoppedRuns, forgetTab, forgetWaiting, openPanel, runKey, saveRun } from '../lib/tab-state'
 import { openWebsite, takeWebSignIn } from './web-handoff'
 import { bestJob, CONTENT_SCRIPT_FILE, listScrapableFrames, previewTab, readFrames, topFrameUrl, withServerRead, type FrameScrape } from './frames'
 import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeSource, ScrapeFailure, ScrapeResponse, TailoredResume, TailorJob, TailorResponse } from '../types'
@@ -39,6 +39,7 @@ chrome.action.onClicked.addListener((tab) => {
 // Only tabs it was opened on show the panel (#522).
 chrome.sidePanel.setOptions({ enabled: false }).catch(() => {})
 chrome.tabs.onRemoved.addListener((tabId) => void forgetTab(tabId))
+chrome.tabs.onUpdated.addListener((tabId, change) => { if (change.status === 'loading') void forgetWaiting(tabId) })
 chrome.runtime.onStartup.addListener(() => void forgetAllTabs())
 watchProfileLinks()
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { forgetAllTabs, forgetStoppedRuns, forgetTab, runRecords, saveRun } from './tab-state'
+import { forgetAllTabs, forgetStoppedRuns, forgetTab, forgetWaiting, runRecords, saveRun } from './tab-state'
 
 function fakeChrome(data: Record<string, unknown>, openTabs: number[] = [], listKeys = true) {
   const local = {
@@ -31,6 +31,12 @@ describe('each tab keeps its own screen and runs (#522)', () => {
     const { data } = fakeChrome({}, [])
     await saveRun('tailorJob', 4, done as never)
     expect(data).toEqual({})
+  })
+
+  test('a tab going to another page drops its waiting letter and keeps the rest of its screen', async () => {
+    const { data } = fakeChrome({ 'generatePage:4': { waiting: 'letter', compact: true }, 'generatePage:5': { waiting: 'tailor' } })
+    await forgetWaiting(4)
+    expect(data).toEqual({ 'generatePage:4': { waiting: null, compact: true }, 'generatePage:5': { waiting: 'tailor' } })
   })
 
   test('closing a tab forgets its screen and runs, and nothing else', async () => {
