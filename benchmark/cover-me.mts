@@ -18,8 +18,8 @@ registerHooks({ resolve: (s, c, next) => (s.endsWith('?url') ? { url: 'data:text
 const { pdfText } = await import('../extension/src/lib/resume-parser')
 const pdfjs = await import(pathToFileURL(createRequire(import.meta.url).resolve('../extension/node_modules/pdfjs-dist/legacy/build/pdf.mjs')).href)
 
-const { values } = parseArgs({ options: { dir: { type: 'string' }, ids: { type: 'string' }, tool: { type: 'string', default: 'cover-me' }, concurrency: { type: 'string', default: '3' } } })
-if (!values.dir) throw new Error('usage: cover-me.mts --dir <run dir from new-run.mts> [--tool cover-me-<variant>] [--ids a,b]')
+const { values } = parseArgs({ options: { dir: { type: 'string' }, ids: { type: 'string' }, tool: { type: 'string', default: 'cover-me' }, concurrency: { type: 'string', default: '3' }, 'letters-only': { type: 'boolean', default: false }, paid: { type: 'boolean', default: false } } })
+if (!values.dir) throw new Error('usage: cover-me.mts --dir <run dir from new-run.mts> [--tool cover-me-<variant>] [--ids a,b] [--letters-only] [--paid]')
 const manifest = readManifest(values.dir)
 if (extensionDirty()) throw new Error('Cover Me has uncommitted changes, so its outputs would not match the manifest commit')
 const problems = manifestProblems(manifest, { casesHash: casesHash(manifest.cases), changed: coverMeChanges(manifest.coverMeCommit) })
@@ -29,7 +29,8 @@ const cases = loadCases(manifest.cases, values.ids?.split(','))
 const tool = values.tool
 // A cover-me-<variant> tool is Cover Me's own pipeline on another writer model, compared blind with the production one (#556).
 const MODEL = manifest.toolModels[tool]
-if (!tool.startsWith('cover-me') || !manifest.tools.includes(tool) || !MODEL?.startsWith('claude-')) throw new Error(`${tool} needs a Claude model in the manifest's toolModels`)
+if (!tool.startsWith('cover-me') || !manifest.tools.includes(tool) || !/^(claude|gemini)-/.test(MODEL ?? '')) throw new Error(`${tool} needs a Claude or Gemini model in the manifest's toolModels`)
+if (MODEL.startsWith('gemini-') && !values.paid) throw new Error(`${MODEL} bills the Gemini key: pass --paid`)
 const version = headCommit().slice(0, 12)
 const date = new Date().toISOString().slice(0, 10)
 const pdfDir = fileURLToPath(new URL('./pdfs/', import.meta.url))
@@ -60,6 +61,7 @@ await pool(cases, Number(values.concurrency), async (c) => {
     console.log(`${c.id} letter ${Math.round(total(steps) / 1000)}s`)
   })()
 
+  if (values['letters-only']) return letter
   const steps = { ...shared }
   const parsed = await timed(steps, 'parse', async () =>
     parseParsedJson(await call([{ role: 'user', content: buildParsePrompt(resumeText) }], { model: HAIKU_PARSE_FIELDS.model, maxTokens: HAIKU_PARSE_FIELDS.max_tokens, label: 'parse' }), resumeText))
@@ -72,4 +74,4 @@ await pool(cases, Number(values.concurrency), async (c) => {
   await letter
 })
 
-console.log(`${usage.calls} claude -p calls, ${usage.inputTokens} input and ${usage.outputTokens} output tokens`)
+console.log(`${usage.calls} calls, ${usage.inputTokens} input and ${usage.outputTokens} output tokens, $${usage.costUsd.toFixed(2)} at API prices`)
