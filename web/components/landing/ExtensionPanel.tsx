@@ -11,8 +11,7 @@ const TABS = [
 ]
 
 // The real extension's side panel, in its own dark palette (--ext-* tokens), so product
-// visuals on the site match what users install. Pass it as BrowserFrame's `side` to dock
-// it full height on the right of the page, as Chrome does (#575).
+// visuals on the site match what users install (#575).
 export function ExtensionPanel({
   status,
   tab = 'Generate',
@@ -35,7 +34,7 @@ export function ExtensionPanel({
         Cover Me
         {status && <span className="ml-auto text-[11px] font-medium text-ext-soft">{status}</span>}
       </div>
-      <div className="min-h-0 flex-1">{children}</div>
+      <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
       {footer && <div className="flex gap-2 border-t border-ext-elevated px-3.5 py-3">{footer}</div>}
       <div className="grid grid-cols-4 border-t border-ext-elevated pb-2 pt-1.5">
         {TABS.map(({ label, Icon }) => (

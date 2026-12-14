@@ -37,7 +37,6 @@ const breadcrumbJsonLd = {
   ],
 }
 
-// One list feeds the visible questions and the FAQ schema, so search engines see what visitors see (#88).
 const FAQ = [
   {
     q: "Cover Me didn't read the job posting. What do I do?",

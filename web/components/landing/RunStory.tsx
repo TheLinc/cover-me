@@ -29,7 +29,6 @@ const STAGE_H = 520
 
 const POSTING_URL = 'job-boards.greenhouse.io/harborpine/jobs/4821'
 const panelW = (c?: boolean) => (c ? 200 : 260)
-// On phones the rewrite and letter steps draw a short browser under the card, with room for a wider panel (#575).
 const miniPanelW = (c?: boolean) => (c ? 250 : panelW())
 
 const ramp = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)))
@@ -132,7 +131,7 @@ function UploadLayer({ x, c }: { x: number; c?: boolean }) {
         <FadedPage panel={panelW(c)} />
       </BrowserFrame>
       <MasterStack
-        className={cn('absolute', c ? 'left-[4%] top-[34%] h-[190px] w-[140px]' : 'left-[5%] top-[18%] h-[340px] w-[250px]')}
+        className={cn('absolute z-20', c ? 'left-[4%] top-[34%] h-[190px] w-[140px]' : 'left-[5%] top-[18%] h-[340px] w-[250px]')}
         style={{
           transformOrigin: 'center',
           transform: c ? `translate(${drop * 200}px, ${-drop * 150}px) scale(${1 - drop * 0.55})` : `translate(${drop * 355}px, ${-drop * 105}px) scale(${1 - drop * 0.65})`,
@@ -334,7 +333,7 @@ function RewriteLayer({ x, c }: { x: number; c?: boolean }) {
     ['Matching skills', x < 2.68 ? 'todo' : x < 2.82 ? 'active' : 'done'],
   ]
   return (
-    <div className="absolute inset-0" style={{ opacity: v, transform: `translateY(${(1 - v) * 24}px)` }}>
+    <div className={cn('absolute inset-0', c && 'flex flex-col-reverse gap-3')} style={{ opacity: v, transform: `translateY(${(1 - v) * 24}px)` }}>
       <BrowserFrame
         url={POSTING_URL}
         toolbar={<ToolbarIcon x={1.2} />}
@@ -352,11 +351,11 @@ function RewriteLayer({ x, c }: { x: number; c?: boolean }) {
             </div>
           </ExtensionPanel>
         }
-        className={cn('absolute', c ? 'inset-x-0 bottom-0 h-[270px]' : 'inset-0')}
+        className={c ? 'relative min-h-0 flex-1' : 'absolute inset-0'}
       >
         <FadedPage panel={miniPanelW(c)} />
       </BrowserFrame>
-      <div className={cn('absolute z-20 flex flex-col gap-3 rounded-[18px] bg-white shadow-[0_30px_70px_-30px_rgba(30,27,75,0.4)]', c ? 'inset-x-0 top-0 gap-2 p-5' : 'left-[2%] top-1/2 w-[400px] -translate-y-1/2 p-7')}>
+      <div className={cn('z-20 flex flex-col gap-3 rounded-[18px] bg-white shadow-[0_30px_70px_-30px_rgba(30,27,75,0.4)]', c ? 'relative gap-2 p-5' : 'absolute left-[2%] top-1/2 w-[400px] -translate-y-1/2 p-7')} style={c ? { zoom: 0.85 } : undefined}>
         <div className="flex items-center justify-between">
           <Label>Your resume</Label>
           <span
@@ -501,7 +500,7 @@ function LetterLayer({ x, c }: { x: number; c?: boolean }) {
   const out = typed(LETTER, ramp(x, 4.12, 4.68) * LETTER_LEN)
   const ready = ease(ramp(x, 4.7, 4.84))
   return (
-    <div className="absolute inset-0" style={{ opacity: v, transform: `translateY(${(1 - v) * 24}px)` }}>
+    <div className={cn('absolute inset-0', c && 'flex flex-col-reverse gap-3')} style={{ opacity: v, transform: `translateY(${(1 - v) * 24}px)` }}>
       <BrowserFrame
         url={POSTING_URL}
         toolbar={<ToolbarIcon x={1.2} />}
@@ -514,7 +513,7 @@ function LetterLayer({ x, c }: { x: number; c?: boolean }) {
             <div className="px-4 py-3 text-[12px] text-ext-muted">{EXAMPLE.company} · {EXAMPLE.role}</div>
           </ExtensionPanel>
         }
-        className={cn('absolute', c ? 'inset-x-0 bottom-0 h-[270px]' : 'inset-0')}
+        className={c ? 'relative min-h-0 flex-1' : 'absolute inset-0'}
       >
         <FadedPage panel={miniPanelW(c)} />
       </BrowserFrame>
@@ -522,8 +521,11 @@ function LetterLayer({ x, c }: { x: number; c?: boolean }) {
         className={cn('absolute left-[2%] top-[12%] z-20 w-[290px] origin-bottom-left', c && 'hidden')}
         style={{ opacity: ready, transform: `rotate(${-6 * ready}deg) translateX(${(1 - ready) * 60}px)` }}
       />
+      <div style={{ opacity: ready }} className={cn('z-20 font-mono text-[11px] text-subtle', c ? 'relative' : 'absolute bottom-[5%] left-[4%]')}>
+        Resume + letter · about 30 seconds
+      </div>
       <div
-        className={cn('absolute z-20 flex flex-col gap-3 rounded-[18px] bg-white p-7 shadow-[0_30px_70px_-30px_rgba(30,27,75,0.45)]', c ? 'inset-x-0 top-[2%]' : 'left-[8%] top-[10%] w-[330px]')}
+        className={cn('z-20 flex flex-col gap-3 rounded-[18px] bg-white p-7 shadow-[0_30px_70px_-30px_rgba(30,27,75,0.45)]', c ? 'relative' : 'absolute left-[8%] top-[10%] w-[330px]')}
         style={{ translate: c ? undefined : `${ready * 30}px 0` }}
       >
         <Label>Cover letter</Label>
@@ -536,9 +538,6 @@ function LetterLayer({ x, c }: { x: number; c?: boolean }) {
         ))}
         <Line w="88%" />
         <Line w="70%" />
-      </div>
-      <div style={{ opacity: ready }} className={cn('absolute z-20 font-mono text-[11px] text-subtle', c ? 'bottom-[46%] left-0' : 'bottom-[5%] left-[4%]')}>
-        Resume + letter · about 30 seconds
       </div>
     </div>
   )

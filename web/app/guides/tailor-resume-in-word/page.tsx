@@ -184,7 +184,7 @@ export default function Page() {
                 />
               </div>
               <p>
-                Tailoring took 16 seconds. Upload a PDF and you&rsquo;ll get the standard layout, since a PDF can&rsquo;t be edited in place.
+                The two screenshots come from a later run of the same file and posting, in the side panel. Tailoring took 16 seconds. Upload a PDF and you&rsquo;ll get the standard layout, since a PDF can&rsquo;t be edited in place.
               </p>
             </>
           ),

@@ -5,7 +5,6 @@ import { FitScale } from './FitScale'
 import { useCountUp } from './useCountUp'
 import { BrowserFrame, EXAMPLE, LetterDoc, Line, ResumeDoc } from './visuals'
 
-// Replays a real 30 s run in a few seconds, and the caption tells visitors it's sped up (#575).
 const RUN_SECONDS = 28
 const STEPS = [
   { at: 0, label: 'Read the posting' },
