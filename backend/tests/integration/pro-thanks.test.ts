@@ -2,11 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { admin, callFunction, createUser, deleteUser, mockClaude, mockResend, mockStripe, type SentEmail, type TestUser } from './helpers'
 
-// The thank-you to a new Pro subscriber (#578). The Stripe webhook calls this
-// with the checkout session's ID; the function reads the session back from
-// Stripe (the mock) and sends through Resend (the mock).
-
-const thank = (sessionId: unknown) => callFunction('pro-thanks', { body: { session_id: sessionId } })
+let nextIp = 1
+const freshIp = () => `203.0.113.${nextIp++ % 250}`
+const thank = (sessionId: unknown, ip = freshIp()) => callFunction('pro-thanks', { body: { session_id: sessionId }, headers: { 'cf-connecting-ip': ip } })
 
 async function sentTo(email: string): Promise<SentEmail[]> {
   return (await mockResend.sent()).filter((e) => e.body.to.includes(email))
@@ -111,6 +109,14 @@ Lincoln
     expect(await sentTo(user.email)).toEqual([])
     const { data } = await admin.from('users').select('pro_thanks_sent_at').eq('id', user.id).single()
     expect(data?.pro_thanks_sent_at).toBeNull()
+  })
+
+  it('refuses a caller over the IP limit before asking Stripe', async () => {
+    const ip = freshIp()
+    for (let i = 0; i < 10; i++) expect((await thank('cs_test_unknown', ip)).status).toBe(200)
+    const before = (await mockStripe.calls()).length
+    expect((await thank('cs_test_unknown', ip)).status).toBe(429)
+    expect((await mockStripe.calls()).length).toBe(before)
   })
 
   it('tries again on the next event when Resend refused the email', async () => {

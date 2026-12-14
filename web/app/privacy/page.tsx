@@ -250,7 +250,8 @@ export default function PrivacyPage() {
                 unsubscribe link in any of those emails (no sign-in needed) or turn the setting off in
                 your dashboard. Unsubscribing stops all of our non-account email at once; turning product
                 updates back on later restarts only those. Account emails
-                (confirming your address, resetting your password, changing your email) still arrive.
+                (confirming your address, resetting your password, changing your email) and the
+                thank-you for your first Pro upgrade still arrive.
                 If you sign up but haven&apos;t generated anything a day later, we send you one short
                 email on how to get started. It is sent once, never again, and the same unsubscribe
                 link stops it.
