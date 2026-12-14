@@ -166,7 +166,7 @@ For the prompt: ban the stock phrase list, keep sentences short, and run a spell
 
 ## L7. Length: under a page, about three to five short paragraphs
 
-Rule: one page at most. About three to five short paragraphs, or roughly 250 to 400 words. Shorter is fine if it still makes the case, but one or two paragraphs is usually too thin.
+Rule: one page at most, in about three to five short paragraphs. Shorter is fine if it still makes the case, but one or two paragraphs is usually too thin. No source gives a word count. An earlier version of this rule said "roughly 250 to 400 words", which was our own reading of "one page", not a source's (corrected 2026-12-14).
 
 Consensus: strong.
 

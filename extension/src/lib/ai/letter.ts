@@ -214,9 +214,9 @@ function leanWriteInstructions(input: LetterInput): string {
 
 WHAT IT DOES
 - Open on the applicant's own work: the fact from their record that matters most for this job, then the role by name in that same sentence or the next. Never open with "I'm applying", "I'm writing" or the employer. If the candidate's context gives their own reason for wanting this job, that reason leads.
-- Pick the two or three things this job needs most and show each with one example from the resume: what they did, how, and what came of it, with the resume's number or scale where it has one. Tell the strongest one in full. Leave the rest of the resume out.
+- Pick the two or three things this job needs most and show each with one example from the resume: what they did, how, and what came of it, with the resume's number or scale where it has one. Tell the strongest one in full. Leave the rest of the resume out, and don't walk back through earlier jobs: an earlier job comes in only as a clause, when it shows growth or a skill this job needs.
 - Add what the resume can't show: how they work, what a result meant, why this move. Cut any sentence the reader could rebuild from a single resume bullet.
-- Show interest in this employer through one specific fact from the posting or ABOUT THE COMPANY, set beside something real in the applicant's own work or motive. No praise, and no posting phrases pasted back.
+- Show interest in this employer through one specific fact from the posting or ABOUT THE COMPANY, set beside something real in the applicant's own work or motive. Talk about the employer's work, never about the posting ("your posting", "the posting asks", "you're looking for"). Give the reason in the applicant's own plain words, not a stock frame like "what draws me" or "appeals to me". No praise, and no posting phrases pasted back.
 - If the resume and the job are in different fields, say the move plainly and show what carries over.
 - Close in one or two sentences: thank them briefly and ask for an interview about something specific in this employer's work. No question, no recap, no new fact.
 - Never mention what the applicant lacks.
