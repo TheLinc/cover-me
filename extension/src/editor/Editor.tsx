@@ -5,7 +5,7 @@ import { hasSectionOrder, withChosenOrder } from '../lib/ai/resume-parse'
 import { downloadTailoredResumePdf, tailoredResumePdf, templateOf } from '../lib/pdf/resume'
 import type { PlacedSection } from '../lib/pdf/sections'
 import type { DeletedSection, ResumeTemplate } from '../lib/pdf/types'
-import { chosenOrder, postingTitleInSummary, restoreSection, returnToTab, saveResumeEdit, savedResume, shownSections, withResumeEdit, withSections } from '../lib/resume-edit'
+import { chosenOrder, postingTitleInSummary, openPanelOn, restoreSection, returnToTab, saveResumeEdit, savedResume, shownSections, withResumeEdit, withSections } from '../lib/resume-edit'
 import { isCachedPro, saveResumeLook } from '../lib/resume-template'
 import { getMode, getResume, getTailoredHistory, saveParsedResume } from '../lib/storage'
 import DownloadMenu from '../popup/components/DownloadMenu'
@@ -136,7 +136,6 @@ export default function Editor() {
       setTemplate(o.scored.template)
       setAccent(o.scored.accent)
       document.title = `Edit resume · ${o.jobTitle || 'Cover Me'}`
-      // Counted here, not on the Edit button: opening this tab closes the popup before its request starts (#462).
       void recordUse('resume', 'edit')
       // Ready for a save as the tab closes, which can't wait for a refresh. (#118)
       void proSession().then((s) => { session.current = s }).catch(() => {})
@@ -333,6 +332,7 @@ export default function Editor() {
   }
 
   async function done() {
+    if (from) openPanelOn(from)
     if (changed && saved) {
       forAccount.current = saved
       localSaves.current = localSaves.current.then(() => saveResumeEdit(id, saved)).catch(() => {})

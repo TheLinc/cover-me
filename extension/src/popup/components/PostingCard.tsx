@@ -69,7 +69,7 @@ export default function PostingCard({ posting, onPaste }: { posting: JobData | n
             </a>
           ))}
         </div>
-        <button className="upload-link posting-paste" onClick={onPaste}>Paste a job description instead</button>
+        <button type="button" className="text-button posting-paste" onClick={onPaste}>Paste a job description instead</button>
       </div>
     )
   }
@@ -80,7 +80,7 @@ export default function PostingCard({ posting, onPaste }: { posting: JobData | n
       <PostingMain job={posting} />
       <div className="posting-foot">
         <span>Read from this tab</span>
-        <button className="upload-link" onClick={onPaste}>Wrong job? Paste it</button>
+        <button type="button" className="text-button" onClick={onPaste}>Wrong job? Paste it</button>
       </div>
     </div>
   )
