@@ -5,6 +5,7 @@ const PORT = 3210
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '**/*.e2e.ts',
+  forbidOnly: !!process.env.CI,
   expect: { timeout: 30_000 },
   use: { baseURL: `http://localhost:${PORT}` },
   webServer: {
