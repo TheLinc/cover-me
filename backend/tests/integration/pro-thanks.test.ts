@@ -2,9 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { admin, callFunction, createUser, deleteUser, mockClaude, mockResend, mockStripe, type SentEmail, type TestUser } from './helpers'
 
-let nextIp = 1
-const freshIp = () => `203.0.113.${nextIp++ % 250}`
-const thank = (sessionId: unknown, ip = freshIp()) => callFunction('pro-thanks', { body: { session_id: sessionId }, headers: { 'cf-connecting-ip': ip } })
+const thank = (sessionId: unknown, secret = process.env.PRO_THANKS_SECRET!) =>
+  callFunction('pro-thanks', { body: { session_id: sessionId }, headers: { Authorization: `Bearer ${secret}` } })
 
 async function sentTo(email: string): Promise<SentEmail[]> {
   return (await mockResend.sent()).filter((e) => e.body.to.includes(email))
@@ -111,15 +110,14 @@ Lincoln
     expect(data?.pro_thanks_sent_at).toBeNull()
   })
 
-  it('refuses a caller over the IP limit before asking Stripe', async () => {
-    // The limit counts per calendar minute, so all 11 calls must land in one (#26).
-    const left = 60_000 - (Date.now() % 60_000)
-    if (left < 15_000) await new Promise((r) => setTimeout(r, left + 500))
-    const ip = freshIp()
-    for (let i = 0; i < 10; i++) expect((await thank('cs_test_unknown', ip)).status).toBe(200)
+  it('refuses a caller without the secret before asking Stripe', async () => {
+    const user = await newUser()
+    const session = await checkout(user)
     const before = (await mockStripe.calls()).length
-    expect((await thank('cs_test_unknown', ip)).status).toBe(429)
+    expect((await thank(session, 'wrong')).status).toBe(401)
+    expect((await callFunction('pro-thanks', { body: { session_id: session } })).status).toBe(401)
     expect((await mockStripe.calls()).length).toBe(before)
+    expect(await sentTo(user.email)).toEqual([])
   })
 
   it('sends nothing more when Resend never answered, since the email may have gone out', async () => {

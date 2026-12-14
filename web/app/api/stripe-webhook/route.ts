@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     thank: async (sessionId) => {
       const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/pro-thanks`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.PRO_THANKS_SECRET}` },
         body: JSON.stringify({ session_id: sessionId }),
         signal: AbortSignal.timeout(10_000),
       })

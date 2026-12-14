@@ -1,25 +1,21 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { json } from '../_shared/cors.ts'
-import { checkIpRateLimit } from '../_shared/ip-rate-limit.ts'
 import { sendEmail } from '../_shared/resend.ts'
+import { secretMatches } from '../_shared/secret.ts'
 import { stripe, StripeError } from '../_shared/stripe.ts'
 import { type Limits, proThanksEmail } from './email.ts'
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SERVICE_KEY')!)
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.cover-me.dev').replace(/\/+$/, '')
 const SESSION_ID = /^cs_[A-Za-z0-9_]{1,250}$/
-const PER_MINUTE = 10
-const PER_DAY = 200
 
-// Called by the web app's Stripe webhook (#578). It takes no secret: it acts only on a
-// session Stripe says is complete and emails that session's user, and the IP limit keeps
-// strangers from spending the account's Stripe rate limit. Logs carry no user or session.
+// Called by the web app's Stripe webhook with PRO_THANKS_SECRET (#578), so strangers can't
+// spend the account's Stripe rate limit. Logs carry no user or session.
 Deno.serve(async (req) => {
+  if (!(await secretMatches(req.headers.get('Authorization')?.replace(/^Bearer /, ''), Deno.env.get('PRO_THANKS_SECRET')))) return json({ error: 'Invalid token' }, 401)
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
   const sessionId = (await req.json().catch(() => null) as { session_id?: unknown } | null)?.session_id
   if (typeof sessionId !== 'string' || !SESSION_ID.test(sessionId)) return json({ error: 'Invalid session' }, 400)
-  const limit = await checkIpRateLimit(supabase, req, 'pro-thanks', PER_MINUTE, PER_DAY)
-  if (limit !== 'ok') return json({ error: limit === 'over' ? 'Too many requests' : 'Try again shortly' }, limit === 'over' ? 429 : 503)
 
   let session: { status?: string; metadata?: Record<string, string> }
   try {

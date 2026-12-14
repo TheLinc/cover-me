@@ -37,6 +37,7 @@ const post = () =>
 const fetchMock = vi.fn<typeof fetch>()
 vi.stubGlobal('fetch', fetchMock)
 vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://supabase.test')
+vi.stubEnv('PRO_THANKS_SECRET', 'thanks-secret')
 
 beforeEach(() => {
   captureMessage.mockClear()
@@ -69,6 +70,7 @@ describe('/api/stripe-webhook', () => {
     expect(fetchMock).toHaveBeenCalledOnce()
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('http://supabase.test/functions/v1/pro-thanks')
+    expect(new Headers(init!.headers).get('Authorization')).toBe('Bearer thanks-secret')
     expect(JSON.parse(init!.body as string)).toEqual({ session_id: 'cs_1' })
   })
 
