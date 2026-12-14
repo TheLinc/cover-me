@@ -39,6 +39,7 @@ try {
     await route.fulfill({ status: res.status, contentType: 'application/json', body: await res.text() })
   })
   for (const job of JOBS) await x.ctx.route(job.url, (route) => route.fulfill({ contentType: 'text/html', body: posting(job.title, job.company) + '<img src="/slow.png">' }))
+  await x.ctx.route('https://careers.northwind.example/about', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>About Northwind Traders</h1><p>We sell office supplies.</p>' }))
   await x.ctx.route('**/ad-*', (route) => route.fulfill({ contentType: 'text/html', body: '<p>Ad</p>' }))
   await x.ctx.route('**/slow.png', async (route) => {
     await new Promise((r) => setTimeout(r, pageDelay))
@@ -99,6 +100,11 @@ try {
   await northwind.evaluate(() => { document.querySelector('iframe')!.src = '/ad-2' })
   await panel.waitForTimeout(1500)
   check(!await panel.evaluate(() => (window as unknown as { flashed: boolean }).flashed) && await title.innerText().catch(() => '') === JOBS[0].title, 'an ad frame reloading on the page keeps the posting card in place')
+  await northwind.goto('https://careers.northwind.example/about')
+  await panel.waitForTimeout(600)
+  check(await title.innerText().catch(() => '') !== JOBS[0].title, 'going to a page with no posting stops showing the last one right away')
+  await northwind.goto(JOBS[0].url)
+  await title.filter({ hasText: JOBS[0].title }).waitFor({ timeout: 10_000 }).catch(() => {})
 
   await switchTo(b)
   await title.filter({ hasText: JOBS[1].title }).waitFor({ timeout: 10_000 }).catch(() => {})

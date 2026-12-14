@@ -7,6 +7,8 @@ import { useTabRuns, type OtherTabRun } from './useTabRuns'
 type Listener = (...args: never[]) => void
 let storageChanged: Listener
 let tabActivated: Listener
+let focusChanged: Listener
+let front = 1
 let seen: OtherTabRun[]
 let unmount: () => void
 
@@ -26,12 +28,12 @@ beforeEach(async () => {
       onChanged: { addListener: (l: Listener) => { storageChanged = l }, removeListener: () => {} },
     },
     tabs: {
-      query: vi.fn(async () => [{ id: 1 }]),
-      getCurrent: vi.fn(async () => undefined),
+      query: vi.fn(async () => [{ id: front }]),
       onActivated: { addListener: (l: Listener) => { tabActivated = l }, removeListener: () => {} },
     },
-    windows: { getCurrent: vi.fn(async () => ({ id: 10 })) },
+    windows: { onFocusChanged: { addListener: (l: Listener) => { focusChanged = l }, removeListener: () => {} } },
   })
+  front = 1
   const root = createRoot(document.getElementById('root') as unknown as HTMLElement)
   unmount = () => root.unmount()
   await act(async () => { root.render(createElement(Probe, { current: 1 })) })
@@ -45,7 +47,9 @@ afterEach(() => {
 const finish = () => act(async () => {
   ;(storageChanged as (c: unknown, a: string) => void)({ 'coverJob:2': { oldValue: run('loading'), newValue: run('done') } }, 'local')
 })
-const bringUp = (tabId: number, windowId = 10) => act(async () => { (tabActivated as (i: { tabId: number; windowId: number }) => void)({ tabId, windowId }) })
+// What the user brings up is the active tab of the window they're in.
+const bringUp = (tabId: number) => act(async () => { front = tabId; (tabActivated as () => void)() })
+const switchWindow = (tabId: number) => act(async () => { front = tabId; (focusChanged as () => void)() })
 
 // The panel stays on tab 1 throughout, as a panel opened from the icon does (#522).
 it('announces a letter that finished on a tab the user is not looking at', async () => {
@@ -67,8 +71,16 @@ it('stops announcing a ready letter once the user brings up its tab', async () =
   expect(seen).toEqual([])
 })
 
-it('still announces a letter when its tab is brought up in another window', async () => {
-  await bringUp(2, 20)
+it('announces a letter that finished in another window after the user came back', async () => {
+  await switchWindow(2)
+  await switchWindow(1)
   await finish()
   expect(seen).toEqual([expect.objectContaining({ tabId: 2, ready: true })])
+})
+
+it('stops announcing once Show brings up the tab in another window and the user comes back', async () => {
+  await finish()
+  await switchWindow(2)
+  await switchWindow(1)
+  expect(seen).toEqual([])
 })

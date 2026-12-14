@@ -45,6 +45,7 @@ interface Props {
   tabId: number
   slide: '' | 'left' | 'right'
   pageLoads: number
+  moves: number
   otherRuns: OtherTabRun[]
   onNavigate: Navigate
   onStatus: (status: string | null) => void
@@ -234,7 +235,7 @@ function noteAfterRun(current: string, used: string | undefined): string {
   return used && current.trim() === used ? '' : current
 }
 
-export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNavigate, onStatus }: Props) {
+export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns, onNavigate, onStatus }: Props) {
   const pk = pageKey(tabId)
   const ck = runKey('coverJob', tabId)
   const tk = runKey('tailorJob', tabId)
@@ -925,12 +926,15 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
     setPosting(null)
   }
 
+  // An ad iframe reloading counts as a page load but brings no new address, so only
+  // a new address clears the card before the re-read (#522).
+  const cardMoves = useRef(moves)
   useEffect(() => {
     if (!showStart) return
-    // An ad iframe reloading counts as a page load too, so a re-read keeps the card instead of flashing it (#522).
-    if (pageLoads === 0) setPosting(undefined)
+    if (pageLoads === 0 || moves !== cardMoves.current) setPosting(undefined)
+    cardMoves.current = moves
     void readTab(pageLoads > 0)
-  }, [showStart, pageLoads])
+  }, [showStart, pageLoads, moves])
 
   // Without access Chrome sends no address, so an iframe navigating looks like a new page and drops it too:
   // pressing Generate again beats a letter for the wrong page (#522).

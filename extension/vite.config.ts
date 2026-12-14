@@ -82,7 +82,7 @@ function fontLicense(): Plugin {
 // stack from .env.localdb, so the service worker also needs host access to it,
 // and the local website must be able to ask for its sign-in (#463).
 // Production builds use manifest.json unchanged.
-const LOCAL_SUPABASE = 'http://127.0.0.1:54321/*'
+const LOCAL_SUPABASE = 'http://127.0.0.1:56321/*'
 const LOCAL_WEB = 'http://localhost/*'
 // A public key with no private half, so every local build has the ID mapoakicggnmdpfplfhdlipopdmikjmm,
 // which backend/scripts/local-env.mjs gives the website (#463).

@@ -4,6 +4,7 @@ export interface PanelTab {
   id: number
   slide: '' | 'left' | 'right'
   pageLoads: number
+  moves: number
 }
 
 // The side panel names its tab in its address (lib/tab-state.ts openPanel). Opened as a
@@ -23,7 +24,7 @@ export function usePanelTab(): PanelTab | null {
       if (!alive || t?.id === undefined || (t.id === selfId && index >= 0)) return
       const slide = index < 0 || t.index === index ? '' : t.index > index ? 'right' : 'left'
       index = t.index
-      setTab((cur) => (cur?.id === t.id ? cur : { id: t.id!, slide, pageLoads: 0 }))
+      setTab((cur) => (cur?.id === t.id ? cur : { id: t.id!, slide, pageLoads: 0, moves: 0 }))
     }
     const look = async () => {
       const [t] = await chrome.tabs.query(windowId === undefined ? { active: true, lastFocusedWindow: true } : { active: true, windowId })
@@ -34,12 +35,12 @@ export function usePanelTab(): PanelTab | null {
     const focused = () => { if (windowId === undefined) void look() }
     const updated = (id: number, change: chrome.tabs.TabChangeInfo) => {
       if (change.status !== 'complete' && !change.url) return
-      setTab((cur) => (cur?.id === id ? { ...cur, pageLoads: cur.pageLoads + 1 } : cur))
+      setTab((cur) => (cur?.id === id ? { ...cur, pageLoads: cur.pageLoads + 1, moves: cur.moves + (change.url ? 1 : 0) } : cur))
     }
 
     chrome.tabs.onUpdated.addListener(updated)
     if (pinned) {
-      setTab({ id: pinned, slide: '', pageLoads: 0 })
+      setTab({ id: pinned, slide: '', pageLoads: 0, moves: 0 })
       return () => chrome.tabs.onUpdated.removeListener(updated)
     }
     void (async () => {

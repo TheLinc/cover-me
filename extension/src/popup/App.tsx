@@ -48,7 +48,7 @@ export default function App() {
     <div className="app">
       <PanelBar status={page === 'generate' ? generateStatus ?? runs.status : runs.status} />
       <div className="page-content">
-        {page === 'generate' && tab && <GeneratePage key={tab.id} tabId={tab.id} slide={tab.slide} pageLoads={tab.pageLoads} otherRuns={runs.others} onNavigate={navigate} onStatus={setGenerateStatus} />}
+        {page === 'generate' && tab && <GeneratePage key={tab.id} tabId={tab.id} slide={tab.slide} pageLoads={tab.pageLoads} moves={tab.moves} otherRuns={runs.others} onNavigate={navigate} onStatus={setGenerateStatus} />}
         {page === 'resume' && <ResumePage />}
         {page === 'settings' && <SettingsPage />}
         {page === 'history' && <HistoryPage openJob={openJob} />}

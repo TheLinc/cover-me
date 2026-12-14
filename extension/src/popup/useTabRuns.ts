@@ -33,12 +33,14 @@ export function useTabRuns(current: number | undefined): { others: OtherTabRun[]
   viewing.current = active
 
   useEffect(() => {
-    let windowId: number | undefined
-    void (async () => { windowId = await chrome.tabs.getCurrent() ? undefined : (await chrome.windows.getCurrent()).id })()
-    void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => { if (tab?.id !== undefined) setActive(tab.id) })
-    const activated = (info: chrome.tabs.TabActiveInfo) => { if (windowId === undefined || info.windowId === windowId) setActive(info.tabId) }
-    chrome.tabs.onActivated.addListener(activated)
-    return () => chrome.tabs.onActivated.removeListener(activated)
+    const look = () => void chrome.tabs.query({ active: true, lastFocusedWindow: true }).then(([tab]) => { if (tab?.id !== undefined) setActive(tab.id) })
+    look()
+    chrome.tabs.onActivated.addListener(look)
+    chrome.windows.onFocusChanged.addListener(look)
+    return () => {
+      chrome.tabs.onActivated.removeListener(look)
+      chrome.windows.onFocusChanged.removeListener(look)
+    }
   }, [])
   useEffect(() => setActive(current), [current])
 
