@@ -42,19 +42,30 @@ export async function POST(req: NextRequest) {
     cancelGiftTrial: async (id) => {
       try {
         const sub = await stripe.subscriptions.retrieve(id)
-        // Only ever a gift trial. One that already ended (a retried event) is left alone.
+        // Only ever a gift trial; one already ended by a retried event is left alone (#112).
         if (isGiftTrial(sub)) await stripe.subscriptions.cancel(id)
         return { error: null }
       } catch (err) {
         return { error: err instanceof Error ? err.message : 'cancel failed' }
       }
     },
+    thank: async (sessionId) => {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/pro-thanks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId }),
+        signal: AbortSignal.timeout(10_000),
+      }).catch((err: unknown) => err)
+      if (!(res instanceof Response) || !res.ok) {
+        console.error('[stripe-webhook] pro-thanks failed for event', event.id, res instanceof Response ? res.status : res)
+      }
+    },
   })
 
   if (!ok) {
     console.error('[stripe-webhook] Update failed for event', event.id, event.type)
-    // A 500 isn't thrown, so onRequestError never sees it. Stripe retries, but one
-    // that keeps failing leaves a subscriber on the wrong plan. No customer data.
+    // A 500 isn't thrown, so onRequestError never sees it, and an event that keeps
+    // failing leaves a subscriber on the wrong plan (#183). No customer data.
     Sentry.captureMessage('stripe-webhook update failed', {
       level: 'error',
       tags: { stripe_event_type: event.type },
