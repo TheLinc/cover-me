@@ -511,3 +511,7 @@ verify_jwt = false
 
 [functions.web-sign-in]
 verify_jwt = false
+
+# Called by the web app's Stripe webhook (#578). Checks the checkout session with Stripe instead of a sign-in.
+[functions.pro-thanks]
+verify_jwt = false

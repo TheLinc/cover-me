@@ -206,6 +206,7 @@ export const mockStripe = {
     subscriptionError?: { status: number; code: string }
     deleteCustomerError?: { status: number; code: string }
     discountError?: { status: number; code: string }
+    sessions?: Record<string, { status: string; metadata?: Record<string, string> }>
   }) =>
     fetch(`${MOCK_URL}/__mock/stripe-state`, { method: 'POST', body: JSON.stringify(state) }),
 }
