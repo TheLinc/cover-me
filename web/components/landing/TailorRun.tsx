@@ -51,10 +51,12 @@ function Run() {
                   const state = stepState(i, t)
                   return (
                     <ProgressStep key={s.label} state={state}>
-                      {s.label}
-                      {s.label === 'Rewrite your resume' && state === 'active' && (
-                        <span className="ml-1.5 font-normal text-ext-muted">{rewriteDetail(t)}</span>
-                      )}
+                      <span>
+                        {s.label}
+                        {s.label === 'Rewrite your resume' && state === 'active' && (
+                          <span className="block font-normal text-ext-muted">{rewriteDetail(t)}</span>
+                        )}
+                      </span>
                     </ProgressStep>
                   )
                 })}
