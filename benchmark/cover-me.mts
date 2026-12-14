@@ -11,7 +11,7 @@ import { tailoredResumePdf } from '../extension/src/lib/pdf/resume'
 import { call, claudeIsolation, pool, usage } from '../extension/eval/model'
 import { loadCases } from './judges'
 import { writeOutput } from './outputs'
-import { casesHash, extensionDirty, headCommit, manifestProblems, readManifest } from './runs'
+import { casesHash, coverMeChanges, extensionDirty, headCommit, manifestProblems, readManifest } from './runs'
 
 // resume-parser.ts imports its pdf.js worker as a Vite asset URL, which Node can't load (#556).
 registerHooks({ resolve: (s, c, next) => (s.endsWith('?url') ? { url: 'data:text/javascript,export default 0', shortCircuit: true } : next(s, c)) })
@@ -22,7 +22,7 @@ const { values } = parseArgs({ options: { dir: { type: 'string' }, ids: { type: 
 if (!values.dir) throw new Error('usage: cover-me.mts --dir <run dir from new-run.mts> [--tool cover-me-<variant>] [--ids a,b]')
 const manifest = readManifest(values.dir)
 if (extensionDirty()) throw new Error('Cover Me has uncommitted changes, so its outputs would not match the manifest commit')
-const problems = manifestProblems(manifest, { casesHash: casesHash(manifest.cases), commit: headCommit() })
+const problems = manifestProblems(manifest, { casesHash: casesHash(manifest.cases), changed: coverMeChanges(manifest.coverMeCommit) })
 if (problems.length) throw new Error(`This run no longer matches its manifest. Start a new run instead:\n- ${problems.join('\n- ')}`)
 const out = join(values.dir, 'outputs')
 const cases = loadCases(manifest.cases, values.ids?.split(','))

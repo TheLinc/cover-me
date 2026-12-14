@@ -34,7 +34,7 @@ export const CHAT_PROMPTS: Record<Kind, string> = {
 
 export const casesHash = (cases: string) => createHash('sha256').update(JSON.stringify(loadCases(cases))).digest('hex').slice(0, 16)
 
-export function manifestProblems(m: Manifest, now: { judges?: Judge[]; casesHash: string; commit?: string }): string[] {
+export function manifestProblems(m: Manifest, now: { judges?: Judge[]; casesHash: string; changed?: string[] }): string[] {
   const problems: string[] = []
   if (now.casesHash !== m.casesHash) problems.push(`the ${m.cases} cases changed since the manifest (hash ${now.casesHash}, manifest ${m.casesHash})`)
   for (const j of now.judges ?? []) {
@@ -42,7 +42,7 @@ export function manifestProblems(m: Manifest, now: { judges?: Judge[]; casesHash
     else if (m.judges[j] !== MODELS[j]) problems.push(`judge ${j} is ${MODELS[j]} now, the manifest fixed ${m.judges[j]}`)
   }
   for (const t of m.tools) if (!m.toolModels?.[t]) problems.push(`the manifest has no model or plan for ${t}: fill it in before committing`)
-  if (now.commit !== undefined && !now.commit.startsWith(m.coverMeCommit)) problems.push(`Cover Me is at ${now.commit}, the manifest fixed ${m.coverMeCommit}`)
+  if (now.changed?.length) problems.push(`Cover Me changed since the manifest's commit ${m.coverMeCommit.slice(0, 12)}: ${now.changed.join(', ')}`)
   return problems
 }
 
@@ -57,5 +57,7 @@ export function readManifest(dir: string): Manifest {
 }
 
 export const headCommit = () => git('rev-parse', 'HEAD')
+// Committing the manifest moves HEAD, so the check is on Cover Me's code, not the commit id (#556).
+export const coverMeChanges = (since: string) => git('diff', '--name-only', since, 'HEAD', '--', 'extension/src', 'backend/supabase/functions').split('\n').filter(Boolean)
 export const qualityCommit = () => git('log', '-1', '--format=%H', '--', 'docs/quality') || headCommit()
 export const extensionDirty = () => git('status', '--porcelain', '--', 'extension/src', 'backend/supabase/functions') !== ''

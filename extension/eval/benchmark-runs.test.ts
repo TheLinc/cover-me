@@ -10,11 +10,11 @@ const manifest: Manifest = {
 }
 
 test('a run that matches its manifest has no problems', () => {
-  expect(manifestProblems(manifest, { judges: ['claude'], casesHash: casesHash('dev'), commit: 'abc123def' })).toEqual([])
+  expect(manifestProblems(manifest, { judges: ['claude'], casesHash: casesHash('dev'), changed: [] })).toEqual([])
 })
 
-test('changed cases, an extra judge, a new judge model or another commit each break the run', () => {
-  const problems = manifestProblems({ ...manifest, judges: { claude: 'claude-old' } }, { judges: ['claude', 'gemini'], casesHash: 'other', commit: 'fff000' })
+test('changed cases, an extra judge, a new judge model or changed Cover Me code each break the run', () => {
+  const problems = manifestProblems({ ...manifest, judges: { claude: 'claude-old' } }, { judges: ['claude', 'gemini'], casesHash: 'other', changed: ['extension/src/lib/ai/letter.ts'] })
   expect(problems).toHaveLength(4)
 })
 
