@@ -109,34 +109,37 @@ async function runGemini(prompt: string, opts: CallOptions): Promise<string> {
   const key = process.env.GEMINI_API_KEY
   if (!key) throw new Error('GEMINI_API_KEY is not set (extension/eval/.env)')
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${opts.model}:generateContent`, {
+    // Node's fetch gives up after 5 minutes without response headers, and a high-thinking step took longer,
+    // so the reply streams with thought summaries to keep bytes arriving (#556).
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${opts.model}:streamGenerateContent?alt=sse`, {
       method: 'POST',
       headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: opts.system ?? DEFAULT_SYSTEM }] },
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         // claude -p takes no output cap, and Gemini's thinking used up opts.maxTokens, so it gets the model's own maximum (#556).
-        generationConfig: { thinkingConfig: { thinkingLevel: opts.effort ?? 'high' } },
+        generationConfig: { thinkingConfig: { thinkingLevel: opts.effort ?? 'high', includeThoughts: true } },
       }),
     })
-    const data = await res.json() as {
-      candidates?: Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>
-      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number }
-      error?: { message?: string }
-    }
     if ((res.status === 429 || res.status >= 500) && attempt < 4) {
       await sleep(15_000 * 2 ** attempt)
       continue
     }
-    if (!res.ok) throw new Error(`Gemini ${res.status}: ${data.error?.message?.slice(0, 300)}`)
-    const u = data.usageMetadata ?? {}
+    if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`)
+    type Chunk = {
+      candidates?: Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>
+      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number }
+    }
+    const chunks = (await res.text()).split('\n').filter((l) => l.startsWith('data: ')).map((l) => JSON.parse(l.slice(6)) as Chunk)
+    const u = chunks.findLast((c) => c.usageMetadata)?.usageMetadata ?? {}
     const input = u.promptTokenCount ?? 0
     const output = (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0)
     const [inPrice, outPrice] = GEMINI_PRICES[opts.model] ?? [Number.NaN, Number.NaN]
     record(opts.model, input, output, (input * inPrice + output * outPrice) / 1e6, opts.label, opts.outputId)
-    const c = data.candidates?.[0]
-    if (c?.finishReason !== 'STOP') throw new Error(`Gemini stopped with ${c?.finishReason}`)
-    return (c.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? '').join('')
+    console.log(`${opts.model} ${opts.label}: ${input} in, ${output} out`)
+    const finish = chunks.findLast((c) => c.candidates?.[0]?.finishReason)?.candidates?.[0]?.finishReason
+    if (finish !== 'STOP') throw new Error(`Gemini stopped with ${finish}`)
+    return chunks.flatMap((c) => c.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? '').join('')
   }
 }
 
