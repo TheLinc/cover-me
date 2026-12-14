@@ -131,13 +131,13 @@ async function runGemini(prompt: string, opts: CallOptions): Promise<string> {
       usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number }
     }
     const chunks = (await res.text()).split('\n').filter((l) => l.startsWith('data: ')).map((l) => JSON.parse(l.slice(6)) as Chunk)
-    const u = chunks.findLast((c) => c.usageMetadata)?.usageMetadata ?? {}
+    const u = chunks.filter((c) => c.usageMetadata).pop()?.usageMetadata ?? {}
     const input = u.promptTokenCount ?? 0
     const output = (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0)
     const [inPrice, outPrice] = GEMINI_PRICES[opts.model] ?? [Number.NaN, Number.NaN]
     record(opts.model, input, output, (input * inPrice + output * outPrice) / 1e6, opts.label, opts.outputId)
     console.log(`${opts.model} ${opts.label}: ${input} in, ${output} out`)
-    const finish = chunks.findLast((c) => c.candidates?.[0]?.finishReason)?.candidates?.[0]?.finishReason
+    const finish = chunks.filter((c) => c.candidates?.[0]?.finishReason).pop()?.candidates?.[0]?.finishReason
     if (finish !== 'STOP') throw new Error(`Gemini stopped with ${finish}`)
     return chunks.flatMap((c) => c.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? '').join('')
   }
