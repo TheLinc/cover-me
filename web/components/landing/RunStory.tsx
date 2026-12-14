@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { ArrowRightIcon, CheckIcon, ExclamationMarkIcon, FileDocIcon, FilePdfIcon, UploadSimpleIcon } from '@phosphor-icons/react/dist/ssr'
 import { cn } from '@/lib/utils'
 import { Eyebrow } from '@/components/site/Eyebrow'
-import { ExtensionPopup, PopupButton, ProgressStep, type StepState } from './ExtensionPopup'
+import { ExtensionPanel, PanelButton, ProgressStep, type StepState } from './ExtensionPanel'
 import { FitScale } from './FitScale'
 import { useReducedMotion, useScrollProgress } from './useScrollProgress'
 import { BrowserFrame, CELLS, EXAMPLE, Hl, Label, Line, ResumeDoc, TIERS } from './visuals'
@@ -26,6 +26,11 @@ const CHAPTER_VH = 90
 
 const STAGE_W = 680
 const STAGE_H = 520
+
+const POSTING_URL = 'job-boards.greenhouse.io/harborpine/jobs/4821'
+const panelW = (c?: boolean) => (c ? 200 : 260)
+// On phones the rewrite and letter steps draw a short browser under the card, with room for a wider panel (#575).
+const miniPanelW = (c?: boolean) => (c ? 250 : panelW())
 
 const ramp = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)))
 const ease = (u: number) => 1 - Math.pow(1 - u, 3)
@@ -75,18 +80,26 @@ function MasterStack({ className, style }: { className?: string; style?: CSSProp
   )
 }
 
+function FadedPage({ panel }: { panel: number }) {
+  return (
+    <div className="flex flex-col gap-3 p-7 opacity-50" style={{ paddingRight: panel + 28 }}>
+      <Line w="40%" className="h-[12px]" />
+      <Line w="70%" />
+      <Line w="92%" className="mt-4" />
+      <Line w="84%" />
+      <Line w="88%" />
+      <Line w="60%" />
+    </div>
+  )
+}
+
 function UploadLayer({ x, c }: { x: number; c?: boolean }) {
   const v = 1 - ramp(x, 1 - FADE, 1)
   const drop = ease(ramp(x, 0.14, 0.5))
   const over = ramp(x, 0.34, 0.46) - ramp(x, 0.5, 0.58)
   const saved = ramp(x, 0.54, 0.64)
-  return (
-    <div className="absolute inset-0" style={{ opacity: v }}>
-      <ExtensionPopup
-        className={cn('absolute', c ? 'inset-x-0 bottom-[2%]' : 'right-[3%] top-[8%] w-[290px]')}
-        style={c ? undefined : { transform: `translateX(${-ease(ramp(x, 0.62, 0.86)) * 175}px)` }}
-        status="Resume"
-      >
+  const panel = (
+      <ExtensionPanel style={{ width: panelW(c) }} status="Resume" tab="Resume">
         <div className="flex flex-col gap-3 px-4 py-4">
           <div
             className={cn('flex flex-col items-center gap-1.5 rounded-[12px] border border-dashed px-4 py-5 text-center transition-colors', over > 0.3 ? 'border-brand bg-ext-elevated' : 'border-ext-border')}
@@ -111,12 +124,18 @@ function UploadLayer({ x, c }: { x: number; c?: boolean }) {
             </span>
           </div>
         </div>
-      </ExtensionPopup>
+      </ExtensionPanel>
+  )
+  return (
+    <div className="absolute inset-0" style={{ opacity: v }}>
+      <BrowserFrame url={POSTING_URL} toolbar={<ToolbarIcon x={1.2} />} side={panel} className="h-full">
+        <FadedPage panel={panelW(c)} />
+      </BrowserFrame>
       <MasterStack
-        className={cn('absolute', c ? 'left-[23%] top-[2%] h-[250px] w-[200px]' : 'left-[4%] top-[9%] h-[380px] w-[270px]')}
+        className={cn('absolute', c ? 'left-[4%] top-[34%] h-[190px] w-[140px]' : 'left-[5%] top-[18%] h-[340px] w-[250px]')}
         style={{
           transformOrigin: 'center',
-          transform: c ? `translateY(${drop * 320}px) scale(${1 - drop * 0.6})` : `translate(${drop * 370}px, ${-drop * 20}px) scale(${1 - drop * 0.65})`,
+          transform: c ? `translate(${drop * 200}px, ${-drop * 150}px) scale(${1 - drop * 0.55})` : `translate(${drop * 355}px, ${-drop * 105}px) scale(${1 - drop * 0.65})`,
           opacity: 1 - ramp(x, 0.44, 0.54),
         }}
       />
@@ -189,7 +208,7 @@ function PostingText({ x }: { x: number }) {
   )
 }
 
-function ReadPopup({ x }: { x: number }) {
+function ReadPanel({ x }: { x: number }) {
   const found = Math.floor(ramp(x, 1.08, 1.75) * FOUND.length + 1e-6)
   const shown = FOUND.slice(0, found)
   return (
@@ -225,10 +244,19 @@ function BrowserLayer({ x, c }: { x: number; c?: boolean }) {
       className="absolute inset-0"
       style={{ opacity: Math.min(enter, 1 - out), transform: `scale(${1 - out * 0.06}) translateX(${-out * 40}px)` }}
     >
-      <BrowserFrame url="job-boards.greenhouse.io/harborpine/jobs/4821" toolbar={<ToolbarIcon x={x} />} className="h-full">
-        <div className={cn('flex flex-col gap-3', c ? 'p-5' : 'p-7 pr-[290px]')}>
+      <BrowserFrame
+        url={POSTING_URL}
+        toolbar={<ToolbarIcon x={x} />}
+        side={
+          <ExtensionPanel style={{ width: panelW(c), transform: `translateX(${(1 - open) * 100}%)` }} status={x < 1.75 ? 'Reading…' : 'Posting read'}>
+            <ReadPanel x={x} />
+          </ExtensionPanel>
+        }
+        className="h-full"
+      >
+        <div className={cn('flex flex-col gap-3', c ? 'p-4' : 'p-7')} style={{ paddingRight: panelW(c) + (c ? 16 : 28) }}>
           <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-[11px] bg-ink text-[18px] font-semibold text-white">{EXAMPLE.company[0]}</div>
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-[11px] bg-ink text-[18px] font-semibold text-white">{EXAMPLE.company[0]}</div>
             <div>
               <div className="text-[19px] font-semibold tracking-[-0.02em] text-ink">{EXAMPLE.role}</div>
               <div className="text-[12.5px] text-subtle">{EXAMPLE.company} · Remote · Full time</div>
@@ -244,11 +272,6 @@ function BrowserLayer({ x, c }: { x: number; c?: boolean }) {
               <span className="mt-3 w-fit rounded-full bg-brand-strong px-4 py-2 text-[12px] font-semibold text-white">Apply</span>
             </>
           )}
-        </div>
-        <div className={cn('absolute right-3 w-[250px] origin-top-right', c ? 'bottom-3' : 'top-2')} style={{ opacity: open, scale: `${0.85 + open * 0.15}` }}>
-          <ExtensionPopup status={x < 1.75 ? 'Reading…' : 'Posting read'}>
-            <ReadPopup x={x} />
-          </ExtensionPopup>
         </div>
       </BrowserFrame>
     </div>
@@ -311,8 +334,29 @@ function RewriteLayer({ x, c }: { x: number; c?: boolean }) {
     ['Matching skills', x < 2.68 ? 'todo' : x < 2.82 ? 'active' : 'done'],
   ]
   return (
-    <div className={cn('absolute inset-0 flex', c ? 'flex-col justify-center gap-4' : 'items-center gap-6 px-2')} style={{ opacity: v, transform: `translateY(${(1 - v) * 24}px)` }}>
-      <div className={cn('flex shrink-0 flex-col gap-3 rounded-[18px] bg-white shadow-[0_30px_70px_-30px_rgba(30,27,75,0.4)]', c ? 'w-full p-6' : 'w-[420px] p-7')}>
+    <div className="absolute inset-0" style={{ opacity: v, transform: `translateY(${(1 - v) * 24}px)` }}>
+      <BrowserFrame
+        url={POSTING_URL}
+        toolbar={<ToolbarIcon x={1.2} />}
+        side={
+          <ExtensionPanel style={{ width: miniPanelW(c) }} status={x < 2.82 ? 'Tailoring…' : 'Resume tailored'}>
+            <div className="flex flex-col gap-3 px-4 py-4">
+              <div className="h-1.5 rounded-full bg-ext-elevated">
+                <div className="h-1.5 rounded-full bg-brand" style={{ width: `${25 + ramp(x, 2.04, 2.82) * 75}%` }} />
+              </div>
+              <ul className="flex flex-col gap-2">
+                {steps.map(([label, state], i) => (
+                  <ProgressStep key={i} state={state}>{label}</ProgressStep>
+                ))}
+              </ul>
+            </div>
+          </ExtensionPanel>
+        }
+        className={cn('absolute', c ? 'inset-x-0 bottom-0 h-[270px]' : 'inset-0')}
+      >
+        <FadedPage panel={miniPanelW(c)} />
+      </BrowserFrame>
+      <div className={cn('absolute z-20 flex flex-col gap-3 rounded-[18px] bg-white shadow-[0_30px_70px_-30px_rgba(30,27,75,0.4)]', c ? 'inset-x-0 top-0 gap-2 p-5' : 'left-[2%] top-1/2 w-[400px] -translate-y-1/2 p-7')}>
         <div className="flex items-center justify-between">
           <Label>Your resume</Label>
           <span
@@ -341,18 +385,6 @@ function RewriteLayer({ x, c }: { x: number; c?: boolean }) {
           </div>
         </div>
       </div>
-      <ExtensionPopup className={cn('shrink-0', c ? 'w-full' : 'w-[232px]')} status={x < 2.82 ? 'Tailoring…' : 'Resume tailored'}>
-        <div className="flex flex-col gap-3 px-4 py-4">
-          <div className="h-1.5 rounded-full bg-ext-elevated">
-            <div className="h-1.5 rounded-full bg-brand" style={{ width: `${25 + ramp(x, 2.04, 2.82) * 75}%` }} />
-          </div>
-          <ul className="flex flex-col gap-2">
-            {steps.map(([label, state], i) => (
-              <ProgressStep key={i} state={state}>{label}</ProgressStep>
-            ))}
-          </ul>
-        </div>
-      </ExtensionPopup>
     </div>
   )
 }
@@ -470,13 +502,29 @@ function LetterLayer({ x, c }: { x: number; c?: boolean }) {
   const ready = ease(ramp(x, 4.7, 4.84))
   return (
     <div className="absolute inset-0" style={{ opacity: v, transform: `translateY(${(1 - v) * 24}px)` }}>
+      <BrowserFrame
+        url={POSTING_URL}
+        toolbar={<ToolbarIcon x={1.2} />}
+        side={
+          <ExtensionPanel
+            style={{ width: miniPanelW(c) }}
+            status="Ready to apply"
+            footer={<><PanelButton primary>Download</PanelButton><PanelButton>Copy letter</PanelButton></>}
+          >
+            <div className="px-4 py-3 text-[12px] text-ext-muted">{EXAMPLE.company} · {EXAMPLE.role}</div>
+          </ExtensionPanel>
+        }
+        className={cn('absolute', c ? 'inset-x-0 bottom-0 h-[270px]' : 'inset-0')}
+      >
+        <FadedPage panel={miniPanelW(c)} />
+      </BrowserFrame>
       <ResumeDoc
-        className={cn('absolute left-[2%] top-[9%] w-[300px] origin-bottom-left', c && 'hidden')}
+        className={cn('absolute left-[2%] top-[12%] z-20 w-[290px] origin-bottom-left', c && 'hidden')}
         style={{ opacity: ready, transform: `rotate(${-6 * ready}deg) translateX(${(1 - ready) * 60}px)` }}
       />
       <div
-        className={cn('absolute left-1/2 flex -translate-x-1/2 flex-col gap-3 rounded-[18px] bg-white p-7 shadow-[0_30px_70px_-30px_rgba(30,27,75,0.45)]', c ? 'top-[2%] w-full' : 'top-[4%] w-[400px]')}
-        style={{ translate: c ? undefined : `${ready * 70}px 0` }}
+        className={cn('absolute z-20 flex flex-col gap-3 rounded-[18px] bg-white p-7 shadow-[0_30px_70px_-30px_rgba(30,27,75,0.45)]', c ? 'inset-x-0 top-[2%]' : 'left-[8%] top-[10%] w-[330px]')}
+        style={{ translate: c ? undefined : `${ready * 30}px 0` }}
       >
         <Label>Cover letter</Label>
         <div className="min-h-[18px] text-[14px] font-semibold text-ink">{out[0]}</div>
@@ -489,16 +537,7 @@ function LetterLayer({ x, c }: { x: number; c?: boolean }) {
         <Line w="88%" />
         <Line w="70%" />
       </div>
-      <ExtensionPopup
-        className={cn('absolute bottom-[4%] w-[290px]', c ? 'right-0' : 'right-[2%]')}
-        status="Ready to apply"
-        footer={<><PopupButton primary>Download resume</PopupButton><PopupButton>Copy letter</PopupButton></>}
-      >
-        <div className="flex items-center justify-between px-4 py-3 text-[12px]">
-          <span className="text-ext-muted">{EXAMPLE.company} · {EXAMPLE.role}</span>
-        </div>
-      </ExtensionPopup>
-      <div style={{ opacity: ready }} className={cn('absolute font-mono text-[11px] text-subtle', c ? 'bottom-[34%] left-0' : 'bottom-[6%] left-[4%]')}>
+      <div style={{ opacity: ready }} className={cn('absolute z-20 font-mono text-[11px] text-subtle', c ? 'bottom-[46%] left-0' : 'bottom-[5%] left-[4%]')}>
         Resume + letter · about 30 seconds
       </div>
     </div>
