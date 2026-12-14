@@ -187,6 +187,15 @@ export async function markAnswersNewsSeen(): Promise<void> {
   await chrome.storage.local.set({ answersNews: 'seen' })
 }
 
+export async function isSidePanelNewsPending(): Promise<boolean> {
+  const { sidePanelNews } = await chrome.storage.local.get('sidePanelNews')
+  return sidePanelNews === 'pending'
+}
+
+export async function markSidePanelNewsSeen(): Promise<void> {
+  await chrome.storage.local.set({ sidePanelNews: 'seen' })
+}
+
 export async function isPrivacyNewsPending(): Promise<boolean> {
   const { privacyNews } = await chrome.storage.local.get('privacyNews')
   return privacyNews === 'pending'

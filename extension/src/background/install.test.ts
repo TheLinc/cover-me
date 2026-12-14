@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { WEB_URL } from '../lib/config'
-import { getWhatsNew, isPrivacyNewsPending, markPrivacyNewsSeen } from '../lib/storage'
+import { getWhatsNew, isPrivacyNewsPending, isSidePanelNewsPending, markPrivacyNewsSeen } from '../lib/storage'
 import { handleInstalled, uninstallUrl, WELCOME_PATH } from './install'
 
 function fakeChrome(resume?: unknown, version = '1.4.0') {
@@ -34,6 +34,18 @@ describe('handleInstalled', () => {
     await handleInstalled({ reason: 'update' })
     await handleInstalled({ reason: 'chrome_update' })
     expect(chrome.tabs.create).not.toHaveBeenCalled()
+  })
+  test('only an update from the popup versions announces the side panel', async () => {
+    for (const [details, shown] of [
+      [{ reason: 'update', previousVersion: '1.14.0' }, true],
+      [{ reason: 'update', previousVersion: '1.9.1' }, true],
+      [{ reason: 'update', previousVersion: '1.15.0' }, false],
+      [{ reason: 'install' }, false],
+    ] as const) {
+      fakeChrome(undefined, '1.15.1')
+      await handleInstalled(details)
+      expect(await isSidePanelNewsPending()).toBe(shown)
+    }
   })
   test('every install or update still wipes the old saved password', async () => {
     const chrome = fakeChrome()
