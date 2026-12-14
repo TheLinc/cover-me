@@ -63,7 +63,7 @@ The Claude judge ran on the dev set. Cover Me won 5 of 5 letter pairs and 1 of 5
 
 ## 2026-12-10: first comparison against Job Wizard (#558)
 
-There were 6 LinkedIn postings. Cover Me won the letters 5 of 5 and Job Wizard won the resumes 4 of 5. The resume gaps were dropped year counts and repeated skills ("VFDs (PowerFlex), VFDs"). A ChatGPT judge marked down three letters for stretched wording: a project role written as a job title, a tenure stretched across an employer, and a shift pattern the resume doesn't state. The owner preferred Job Wizard's letter voice but not its content, which restated the resume.
+There were 6 LinkedIn postings. Cover Me won the letters 5 of 5 and Job Wizard won the resumes 4 of 5. The resume gaps were dropped year counts and repeated skills ("VFDs (PowerFlex), VFDs"). A ChatGPT judge marked down three letters for stretched wording: a project role written as a job title, a tenure stretched across an employer, and a shift pattern the resume doesn't state. The owner preferred Job Wizard's letter voice but not its content, which restated the resume. (Replaced on 2026-12-14: Cover Me sets its own voice and copies no competitor; see letters.md.)
 
 ## 2026-11-29 to 30: persuasion probe (#453)
 

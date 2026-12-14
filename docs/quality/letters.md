@@ -23,7 +23,7 @@ These are product choices, not research findings. Research can't settle them, so
 - **2026-12-11.** Soft claims are allowed: wanting to learn a skill, what draws the applicant to the employer, how they like to work. Hard claims stay strict: every skill, credential, year count, title and result must be on the resume. The claim check never marks a soft claim as invented.
 - **2026-12-11.** A missing licence or legal minimum is never named in the letter. The gap chips under the letter tell the user (PR #456).
 - **2026-12-11.** A career change gives the user's own reason for the move (#454). Cover Me never invents one.
-- **2026-12-11.** The voice copies Job Wizard's letters, which are direct, plain and about four short paragraphs. It doesn't copy their content, which restates the resume (L3).
+- **2026-12-14.** Cover Me sets its own voice and copies no competitor. The voice comes from the rules here: plain, clear writing with no stock phrases (L6), about four short paragraphs (L7), warm and confident without overclaiming (L8), and nothing that reads as AI-written (ai-tells.md). Competitor letters are studied for what to learn and what to avoid, never used as a model. The bar is to beat them. This replaces the 2026-12-11 decision to copy Job Wizard's voice.
 - **#453.** A letter has no gap lines by default. The "Mention it: I'm new to it" answer from #454 is the only way one gets in (L9).
 
 ---

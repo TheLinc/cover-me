@@ -34,6 +34,7 @@ These are product choices, not research findings. They hold until the owner chan
 - **2026-12-11.** An implied skill always appears paired with the item the resume names, as in "Supabase (PostgreSQL)" or "a Supabase backend built on PostgreSQL". It never appears alone, because the user may not know where it came from (R11).
 - **2026-12-11.** Tailored resumes must read as written by a person, not as keyword lists (R9, R12, and ai-tells.md).
 - **2026-12-11.** A year count the resume's own summary states is kept as written. Cover Me never computes one (R3).
+- **2026-12-14.** The summary opens with the posting's title, and the title line under the name uses it, whenever the candidate's own work supports it at the same level (R2). The owner keeps this because job seekers report it working and it reads as aimed at the job. The research is split on it (R2), so it rests on this decision, not on a source. Job titles in the experience section are never changed (R18).
 
 ---
 
@@ -68,9 +69,9 @@ These are product choices, not research findings. They hold until the owner chan
 - [UC Irvine Career Center, Mastering ATS guide](https://career.uci.edu/wp-content/uploads/2025/03/2025-Mastering-ATS-Career-Guide-8.5x11.pdf). B, 2025. Use the job description's exact wording for job titles and skills, because slight variations can cause a mismatch. It doesn't say whether this means your own titles or the target title.
 - [HBS and Accenture, *Hidden Workers: Untapped Talent* (executive summary)](https://pubwww.hbs.edu/managing-the-future-of-work/Documents/research/Hidden%20Workers%20Executive%20Summary.pdf). B (survey of 2,275 executives and 8,720 workers in the US, UK and Germany), 2021. Recruiting systems screen on "precisely described skills" and other proxies, which suggests exact terms matter for search.
 
-**Resolution:** the current rule (target title only when it's the same or a broader name for work the bullets show, at the same level) is a defensible middle ground, because it never claims a title the candidate hasn't earned. Drop the unsourced justification "recruiters search on the posting's exact title". Prefer the candidate's own title when the two differ in wording but not in level.
+**Resolution:** the owner keeps the current rule (owner decision, 2026-12-14): the target title only when it's the same or a broader name for work the bullets show, at the same level. It never claims a title the candidate hasn't earned. Drop the unsourced justification "recruiters search on the posting's exact title" from the prompt, since the rule rests on the owner decision, not on search behaviour.
 
-**For the prompt:** allow the posting's title only when it names work the candidate has held at that level. Otherwise use their own title. Never a "[target title] candidate" headline.
+**For the prompt:** keep using the posting's title when it names work the candidate has held at that level. Otherwise use their own title. Never a "[target title] candidate" headline.
 
 ## R3. Years of experience in the summary
 
@@ -425,5 +426,5 @@ These are product choices, not research findings. They hold until the owner chan
 2. **Standard rule 2 (specific and plain).** Confirmed, but Gem and Resume Genius should be replaced with Ask a Manager 2016 and 2018 and Galdin and Silbert 2025 (R12).
 3. **Standard rule 3 (implied skills as pairs).** Not contradicted, but unsourced as a specific rule (R11). It rests on the exact-term guidance (R8) and the honesty sources (R18).
 4. **Standard rule 4 (keep stated year count, no repeated skills).** Supported. Keeping a stated count and never computing one is the best reading of contested sources (R3). Deduplicating skills follows from "pare it down" (R10).
-5. **Prompt line 437 (open with the target role's title).** Partly at odds with Ask a Manager 2016 (R2). The guardrails make it defensible, but the reason it gives ("recruiters search on the posting's exact title") is unsourced.
+5. **Prompt line 437 (open with the target role's title).** Partly at odds with Ask a Manager 2016 (R2). Kept by owner decision (2026-12-14), with its guardrails. The reason it gives ("recruiters search on the posting's exact title") is unsourced and should be dropped from the prompt.
 6. **Prompt line 441 (never state a count of years).** Too strict when the original states one. This matches what #558 already says.
