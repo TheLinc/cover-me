@@ -1970,6 +1970,7 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .made-before .text-button:hover { background: rgba(52, 211, 153, 0.14); }
 
 .recent { display: flex; flex-direction: column; gap: 2px; padding-top: 12px; border-top: 1px solid var(--border); }
+.generate-cta > .recent { margin-top: auto; }
 .recent-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .recent-heading { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
 .recent-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.14s, border-color 0.14s; animation: page-in 0.3s var(--ease-out) both; }
