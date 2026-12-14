@@ -61,10 +61,13 @@ To change your plan, update your card or cancel, go to Settings: http://localhos
 
 One question, if you have a minute: what made you decide to upgrade? Just hit reply, it comes straight to me. And if anything breaks or looks wrong, tell me that too.
 
+Good luck with the search.
+
 Lincoln
 `)
       expect(email.body.html).toContain('<li>Up to 25 letters or tailored resumes a day, instead of 5 a week</li>')
       expect(email.body.html).toContain('<a href="http://localhost:3000/dashboard/settings">')
+      expect(email.body.html).toContain('<p>Good luck with the search.</p>\n<p>Lincoln</p>')
       expect(email.body.html).not.toMatch(/<img|<table/)
     })
 

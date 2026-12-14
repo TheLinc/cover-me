@@ -24,6 +24,8 @@ To change your plan, update your card or cancel, go to Settings: ${settings}
 
 ${question}
 
+Good luck with the search.
+
 Lincoln
 `
 
@@ -39,6 +41,7 @@ ${perks.map((p) => `<li>${esc(p)}</li>`).join('\n')}
 </ul>
 <p>To change your plan, update your card or cancel, go to <a href="${esc(settings)}">Settings</a>.</p>
 <p>${esc(question)}</p>
+<p>Good luck with the search.</p>
 <p>Lincoln</p>
 </body>
 </html>
