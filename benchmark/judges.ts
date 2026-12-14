@@ -234,7 +234,8 @@ async function gptBatch(dir: string, tasks: Task[], cache: Cache, file: string, 
     const { id, keys, hashes } = JSON.parse(readFileSync(state, 'utf8')) as { id: string; keys: string[]; hashes: string[] }
     const batch = await (await api(`/batches/${id}`)).json() as { status: string; output_file_id?: string }
     console.log(`GPT batch ${id}: ${batch.status}`)
-    if (batch.status !== 'completed' || !batch.output_file_id) return
+    // A cancelled or expired batch still returns the replies it finished: https://platform.openai.com/docs/guides/batch
+    if (!['completed', 'cancelled', 'expired'].includes(batch.status) || !batch.output_file_id) return
     const lines = (await (await api(`/files/${batch.output_file_id}/content`)).text()).split('\n').filter(Boolean)
     for (const line of lines) {
       const r = JSON.parse(line) as { custom_id: string; response?: { body?: { choices?: Array<{ message?: { content?: string } }> } } }
