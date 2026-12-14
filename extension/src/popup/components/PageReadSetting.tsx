@@ -25,8 +25,8 @@ export default function PageReadSetting() {
       <details className="setting-details" open={startOpen}>
       <summary className="setting-summary" onClick={(e) => { void chrome.storage.local.set({ [OPEN_KEY]: !(e.currentTarget.parentElement as HTMLDetailsElement).open }) }}>
         <RowIcon name="page" />
-        <h2 id="page-read-setting-title" className="page-read-setting-title">Reading job pages</h2>
-        <span className="setting-state">{agreed ? 'On' : 'Off'}</span>
+        <h2 id="page-read-setting-title" className="page-read-setting-title">Where job pages are read</h2>
+        <span className="setting-state">{agreed ? 'Cover Me’s server' : 'Your device'}</span>
         <ChevronIcon />
       </summary>
       <div className="setting-body">

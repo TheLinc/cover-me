@@ -35,8 +35,8 @@ export default function SiteAccessSetting() {
         <div className="setting-body">
           <p className="page-read-setting-hint">
             {all
-              ? "While its panel is open, Cover Me reads the tab you're on, on your device, to show the posting. It sends nothing until you press Generate or Tailor."
-              : "Greenhouse, Lever, Workday, Ashby, BambooHR and Workable, plus any site you allow. On any other site, Cover Me asks Chrome first. If you allow every site here, it still reads only the tab you're on, and sends nothing until you press Generate or Tailor."}
+              ? 'Cover Me reads the tab you’re on while its panel is open. It sends nothing until you press Generate or Tailor.'
+              : 'Cover Me can always read Greenhouse, Lever, Workday, Ashby, BambooHR and Workable. On other sites, it asks first.'}
           </p>
           {!all && added.length > 0 && (
             <ul className="site-list">
@@ -55,6 +55,7 @@ export default function SiteAccessSetting() {
           >
             {all ? 'Ask before each site' : 'Allow all sites'}
           </button>
+          {!all && <p className="page-read-setting-hint">It still reads only the tab you’re on.</p>}
         </div>
       </details>
     </section>
