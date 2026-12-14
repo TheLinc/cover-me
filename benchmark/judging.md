@@ -13,10 +13,12 @@ This writes `benchmark/runs/<date>-<kind>-<label>/manifest.json`. It records the
 ## 1. Make Cover Me's outputs
 
 ```
-.\node_modules\.bin\tsx --env-file=eval/.env ../benchmark/cover-me.mts --dir <run> [--ids a,b]
+.\node_modules\.bin\tsx --env-file=eval/.env ../benchmark/cover-me.mts --dir <run> [--tool cover-me-<variant>] [--ids a,b]
 ```
 
 The cases come from the manifest. Each case's resume PDF (`benchmark/pdfs/<id>.pdf` from `render-pdfs.mts`, or the case's `pdf` field) goes through the extension's own PDF reader, Haiku parse, the letter pipeline and the default-mode tailor, the way production runs them, all through `claude -p` on the plan. The tailored resume is rendered to PDF and read back as text, as a competitor's PDF would be. Each output is stored as `<run>/outputs/cover-me/<case>.<letter|resume>.txt` with the date, the commit SHA and the time per step. It refuses to run with uncommitted changes in `extension/src` or the backend functions. The times come from `claude -p`, not the Hosted path, so they aren't the product's timing.
+
+To test another writer model, list a `cover-me-<variant>` tool in the manifest with its Claude model in `toolModels`, such as `"cover-me-opus": "claude-opus-5-5"`, and run with `--tool cover-me-opus`. It runs the same pipeline and effort levels on that model, and the judges compare it with `cover-me` like any other tool.
 
 A competitor's output goes in the same layout under its own folder, `<run>/outputs/<tool>/<case>.<kind>.txt`, with this header:
 
