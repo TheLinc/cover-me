@@ -61,6 +61,22 @@ const faqJsonLd = {
     },
     {
       '@type': 'Question',
+      name: 'Which AI cover letter generator sounds the most human?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: "Claude. In a November 2026 test of eight tools on the same nurse's resume, Claude's letter read the most like a person wrote it: it treated the move to intensive care as a step up and tied the nurse's experience to what the unit wanted. ChatGPT, Gemini and Grammarly opened with stock phrases like \"I am writing to express my interest\". In a separate June 2026 test of six generators, only Claude's opening avoided boilerplate. Whatever tool you use, rewrite the first sentence if it could start anyone's letter.",
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Do hiring managers still read cover letters?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Most do. In a Resume Genius survey of 625 U.S. hiring managers, 83% said they always or frequently read cover letters. In a March 2026 Robert Half survey, 67% of U.S. HR leaders said reviewing AI-generated applications had slowed their hiring.',
+      },
+    },
+    {
+      '@type': 'Question',
       name: 'Is ChatGPT good for writing cover letters?',
       acceptedAnswer: {
         '@type': 'Answer',
@@ -150,6 +166,24 @@ const ROWS = [
     source: src('https://app.jobscan.co/plan', 'Jobscan plans'),
   },
   {
+    tool: 'Enhancv (not tested)',
+    free: 'Free on its generator page; it says "generate as many cover letters as you need"',
+    account: 'No, on the generator page',
+    paid: 'Pro, CA$39 a month, CA$69 every 3 months or CA$99 every 6 months',
+    source: (
+      <>
+        {src('https://enhancv.com/cover-letter-generator/', 'Generator page')}, {src('https://enhancv.com/pricing/', 'pricing')}
+      </>
+    ),
+  },
+  {
+    tool: 'CoverDoc.ai (not tested)',
+    free: '2 credits, each a letter with research on the company',
+    account: 'Not stated on its pricing page',
+    paid: 'Pro, US$9.99 a month, or US$3 a credit',
+    source: src('https://coverdoc.ai/pricing', 'CoverDoc.ai pricing'),
+  },
+  {
     tool: 'Cover Letter Copilot (not tested)',
     free: '1 cover letter a day',
     account: 'Yes. It asked me to sign in at the Generate button',
@@ -176,7 +210,7 @@ function LimitsTable() {
   const th = 'border-b border-line px-3 py-3 text-left font-bold text-muted-foreground'
   const td = 'border-b border-line px-3 py-3 align-top text-muted-foreground'
   return (
-    <GuideFigure caption="Free plans and prices as each tool's own page showed them on November 28, 2026, except AIApply's price, from its help center on November 19. ChatGPT and Gemini showed prices in Canadian dollars, where I checked from. Plans change often, so check the linked page before you pay.">
+    <GuideFigure caption="Free plans and prices as each tool's own page showed them on November 28, 2026, except AIApply's price, from its help center on November 19, and Enhancv's and CoverDoc.ai's, from their own pages on December 11. ChatGPT, Gemini and Enhancv showed prices in Canadian dollars, where I checked from. Plans change often, so check the linked page before you pay.">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[600px] overflow-hidden rounded-[8px] border border-line bg-white text-[14px] [&_a]:text-brand-strong [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-brand-deep" style={{ borderCollapse: 'collapse' }}>
           <thead>
@@ -246,9 +280,23 @@ export default function Page() {
           body: (
             <>
               <p>
-                The first three rows are AI chat apps, where you paste the job posting and your resume and ask for a letter. The rest are cover letter tools. The last three I couldn&rsquo;t test, for the reasons in the table.
+                The first three rows are AI chat apps, where you paste the job posting and your resume and ask for a letter. The rest are cover letter tools. The last five I didn&rsquo;t test, for the reasons below the letters.
               </p>
               <LimitsTable />
+            </>
+          ),
+        },
+        {
+          title: 'Which AI cover letter generator sounds the most human?',
+          body: (
+            <>
+              <p>
+                Claude, in this test and in another one. Its first sentence was plain, but the letter then made the case a person would: it treated the move to intensive care as a step up and tied the nurse&rsquo;s training of new nurses to the unit&rsquo;s new graduates. To me it read the most like a person wrote it. Teal had the liveliest first sentence, but later lines got the nurse&rsquo;s experience wrong. ChatGPT, Gemini and Grammarly opened with phrases like &ldquo;I am writing to express my interest&rdquo; and &ldquo;I am excited to apply&rdquo;, which recruiters see in letter after letter. Cover Me&rsquo;s letter stuck to the resume but read more like a list of facts.
+              </p>
+              <p>
+                A{' '}
+                <a href="https://charliemorrison.dev/blog/i-tested-6-ai-cover-letter-generators-2026/" {...ext}>separate June 2026 test</a> of six generators on one job posting found the same: four of six, including ChatGPT, Teal and Rezi, opened with near-identical boilerplate, and only Claude opened with a line a person would keep. Its author sells a cover letter tool, and says so. Whatever you use, compare the openings below and rewrite the first sentence if it could start anyone&rsquo;s letter.
+              </p>
             </>
           ),
         },
@@ -336,8 +384,23 @@ export default function Page() {
               <li>Cover Letter Copilot took the posting and the resume without an account, then asked me to sign in when I pressed Generate. Its free plan lists 1 letter a day.</li>
               <li>Rezi&rsquo;s pricing page says the free plan lets you &ldquo;create unlimited cover and resignation letters&rdquo;, but on November 26 its AI answered &ldquo;Cover letter writing is available with a paid plan.&rdquo;</li>
               <li>JobWizard lists 30 free cover letters a week. It works as a Chrome extension, which I didn&rsquo;t install for this test.</li>
+              <li>Enhancv&rsquo;s free generator and CoverDoc.ai were added on December 11, after the test, from their own pages. Enhancv takes your resume and the job ad with no account. CoverDoc.ai looks up news about the company and works it into the letter.</li>
               <li>Left out: cover letter builders that fill a template without reading the job posting, and tools whose letters need a paid plan with no free trial.</li>
+              <li>
+                Watch for cheap trials that renew. Zety&rsquo;s{' '}
+                <a href="https://zety.com/pricing" {...ext}>Pro trial</a> was CA$2.95 for 14 days, then CA$34.95 every 4 weeks, and Resume.io&rsquo;s was CA$3.95 for 7 days, then CA$31.95 a month, when I checked on December 11. Both renew unless you cancel.
+              </li>
             </ul>
+          ),
+        },
+        {
+          title: 'Do hiring managers still read cover letters?',
+          body: (
+            <p>
+              Most do. In a{' '}
+              <a href="https://resumegenius.com/blog/cover-letter-help/cover-letter-statistics" {...ext}>Resume Genius survey</a> of 625 U.S. hiring managers, 83% said they always or frequently read them. AI letters are making that reading slower: in a{' '}
+              <a href="https://press.roberthalf.com/2026-03-10-Robert-Half-survey-67-of-HR-leaders-report-AI-generated-applications-are-slowing-hiring" {...ext}>March 2026 Robert Half survey</a>, 67% of U.S. HR leaders said reviewing AI-generated applications had slowed their hiring, and 65% of hiring managers said AI-polished resumes make skills harder to verify. A letter that opens like the stock ones above, or claims a certification you don&rsquo;t have, is the kind that gets skimmed or caught.
+            </p>
           ),
         },
         {
@@ -372,7 +435,7 @@ export default function Page() {
                 <li>A letter for every application without pasting: Cover Me in Chrome, which writes from the posting you have open and the resume you uploaded once.</li>
               </ul>
               <p>
-                Whatever you use, read the letter against your resume before you send it. Check your years of experience, every certification, and anything the posting asks for that you haven&rsquo;t done. If you&rsquo;d rather write with a chatbot step by step, <Link href="/guides/chatgpt-cover-letter-prompts">these ChatGPT cover letter prompts</Link> include one that checks the letter for claims your resume doesn&rsquo;t support. <Link href="/guides/cover-me-vs-chatgpt">Cover Me vs ChatGPT</Link> compares the two in more depth.
+                Whatever you use, read the letter against your resume before you send it. Check your years of experience, every certification, and anything the posting asks for that you haven&rsquo;t done. To make it sound like you, rewrite a stock first line such as &ldquo;I am writing to express my interest&rdquo;, and make sure it names one result of yours with a number. If you&rsquo;d rather write with a chatbot step by step, <Link href="/guides/chatgpt-cover-letter-prompts">these ChatGPT cover letter prompts</Link> include one that checks the letter for claims your resume doesn&rsquo;t support. <Link href="/guides/cover-me-vs-chatgpt">Cover Me vs ChatGPT</Link> compares the two in more depth.
               </p>
             </>
           ),

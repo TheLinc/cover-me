@@ -1,28 +1,21 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-// Example data for every product visual on the landing page. Names are
-// placeholders, numbers are an illustrative example (labelled as such where a
-// score appears). Keep it a role most job seekers recognise, not a tech job.
+// A role most job seekers recognise, not a tech job. https://github.com/TheLinc/cover-me/commit/c2aba19f
 export const EXAMPLE = {
-  company: 'Northwind',
+  company: 'Harbor & Pine',
   role: 'Marketing Manager',
   keywords: ['SEO', 'Campaign strategy', 'Google Analytics', 'Budget management', 'Team leadership', 'HubSpot'],
   gaps: ['HubSpot'],
   matchedLines: ['SEO, Campaign strategy, Google Analytics', 'Budget management, Team leadership'],
   candidate: 'Alex Rivera',
-  // The posting's requirements, split the way the tailor prompt tiers them.
-  // With the real 70/30 weights and HubSpot missing they score
-  // 4/5 × 70 + 3/3 × 30 = 86 (SCORE below computes it).
   mustHave: ['SEO', 'Campaign strategy', 'Google Analytics', 'Budget management', 'HubSpot'],
   niceToHave: ['Team leadership', 'A/B testing', 'Copywriting'],
-  // Posting body: strings, or { k } where a requirement appears (`text` when
-  // the words on the page differ from the requirement's name).
   posting: [
     ["You'll own our ", { k: 'Campaign strategy', text: 'campaign strategy' }, ' across email and social, manage a $1.2M ', { k: 'Budget management', text: 'budget' }, ' and report results in ', { k: 'Google Analytics' }, '.'],
     ['You bring strong ', { k: 'SEO' }, ' skills, hands-on ', { k: 'HubSpot' }, ' experience and a record of ', { k: 'Team leadership', text: 'team leadership' }, '. ', { k: 'A/B testing' }, ' and ', { k: 'Copywriting', text: 'copywriting' }, ' are a plus.'],
   ] as PostingLine[],
-  // Every rewrite keeps the facts and only borrows the posting's words.
+  // Rewrites keep the facts and only borrow the posting's words, as the product does. https://github.com/TheLinc/cover-me/commit/c2aba19f
   bullets: [
     { before: 'Handled social media and email marketing that grew leads 38%', after: ['Owned ', 'campaign strategy', ' for email and social, growing qualified leads 38%'] },
     { before: 'Managed $1.2M in paid media spend across four channels', after: ['Owned a $1.2M paid media ', 'budget', ' across four channels'] },
@@ -36,14 +29,13 @@ export const EXAMPLE = {
     'Your posting asks for someone who can grow demand without growing the budget. At Brightline I grew qualified leads 38% on a flat spend by rebuilding our campaign strategy around email and social.',
     'I also own a $1.2M paid media budget across four channels, and the SEO program I started lifted organic traffic 64%.',
   ],
-  // Cover Me scores only the tailored resume, so no visual shows a before score.
+  // No before score anywhere: the product only scores the tailored resume. https://github.com/TheLinc/cover-me/commit/c2aba19f
   score: 86,
 }
 
 export type PostingLine = (string | { k: string; text?: string })[]
 
-// Same weights as scoreFromMatch in backend/supabase/functions/tailor: the
-// posting's must-haves share 70 points, its nice-to-haves share 30.
+// Must match scoreFromMatch in backend/supabase/functions/tailor. https://github.com/TheLinc/cover-me/commit/645b50e3
 export const TIERS = [
   { label: 'Must-have', points: 70, keywords: EXAMPLE.mustHave },
   { label: 'Nice to have', points: 30, keywords: EXAMPLE.niceToHave },
@@ -68,9 +60,9 @@ export function Hl({ children, className }: { children: ReactNode; className?: s
 export function ResumeDoc({ className, style }: { className?: string; style?: CSSProperties }) {
   return (
     <div style={style} className={cn('flex flex-col gap-2.5 rounded-[16px] bg-white p-6 shadow-[0_24px_60px_-24px_rgba(30,27,75,0.35)]', className)}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Label>Your resume</Label>
-        <span className="rounded-full bg-brand-tint px-2.5 py-1 text-[11px] text-brand-ink">Tailored for {EXAMPLE.company}</span>
+        <span className="whitespace-nowrap rounded-full bg-brand-tint px-2.5 py-1 text-[11px] text-brand-ink">Tailored for {EXAMPLE.company}</span>
       </div>
       <div className="text-[16px] font-semibold text-ink">{EXAMPLE.candidate}</div>
       <Line w="55%" />
@@ -103,8 +95,7 @@ export function LetterDoc({ className }: { className?: string }) {
   )
 }
 
-// The page clips its content, not the frame, so toolbar effects (the click
-// burst on the extension icon) can spill past the window edge.
+// The page clips, not the frame, so the toolbar click burst can spill past the edge. https://github.com/TheLinc/cover-me/commit/c2aba19f
 export function BrowserFrame({
   url,
   toolbar,

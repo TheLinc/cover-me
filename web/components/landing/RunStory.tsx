@@ -225,10 +225,10 @@ function BrowserLayer({ x, c }: { x: number; c?: boolean }) {
       className="absolute inset-0"
       style={{ opacity: Math.min(enter, 1 - out), transform: `scale(${1 - out * 0.06}) translateX(${-out * 40}px)` }}
     >
-      <BrowserFrame url="job-boards.greenhouse.io/northwind/jobs/4821" toolbar={<ToolbarIcon x={x} />} className="h-full">
+      <BrowserFrame url="job-boards.greenhouse.io/harborpine/jobs/4821" toolbar={<ToolbarIcon x={x} />} className="h-full">
         <div className={cn('flex flex-col gap-3', c ? 'p-5' : 'p-7 pr-[290px]')}>
           <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-[11px] bg-ink text-[18px] font-semibold text-white">N</div>
+            <div className="flex size-11 items-center justify-center rounded-[11px] bg-ink text-[18px] font-semibold text-white">{EXAMPLE.company[0]}</div>
             <div>
               <div className="text-[19px] font-semibold tracking-[-0.02em] text-ink">{EXAMPLE.role}</div>
               <div className="text-[12.5px] text-subtle">{EXAMPLE.company} · Remote · Full time</div>
