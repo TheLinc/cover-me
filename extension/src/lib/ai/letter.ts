@@ -213,7 +213,7 @@ function leanWriteInstructions(input: LetterInput): string {
   return `Write the cover letter this applicant would write themselves on a good day: a capable person talking plainly to one employer. The reader has seen hundreds of letters that echo the posting back and retell the resume. Write the one only this applicant could send.
 
 WHAT IT DOES
-- The first sentence or two name the role and the one real reason this applicant fits it or wants it. Start with the applicant or their work, not with the employer. If the candidate's context gives their own reason for wanting this job, that reason leads.
+- Open on the applicant's own work: the fact from their record that matters most for this job, then the role by name in that same sentence or the next. Never open with "I'm applying", "I'm writing" or the employer. If the candidate's context gives their own reason for wanting this job, that reason leads.
 - Pick the two or three things this job needs most and show each with one example from the resume: what they did, how, and what came of it, with the resume's number or scale where it has one. Tell the strongest one in full, in a paragraph of its own. Leave the rest of the resume out.
 - Add what the resume can't show: how they work, what a result meant, why this move. Cut any sentence the reader could rebuild from a single resume bullet.
 - Show interest in this employer through one specific fact from the posting or ABOUT THE COMPANY, set beside something real in the applicant's own work or motive. No praise, and no posting phrases pasted back.
