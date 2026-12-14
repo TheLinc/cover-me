@@ -657,33 +657,6 @@ export default function PrivacyPage() {
               </ul>
             </PermissionCard>
 
-            <H3>Optional access to all sites</H3>
-            <P>
-              From version 1.15.0, Cover Me can ask for access to every site while you use it. It is not
-              asked for when you install or update the extension, and nothing changes unless you allow it.
-            </P>
-
-            <PermissionCard
-              name="https://*/*, http://*/*"
-              warning="Read and change all your data on all websites"
-            >
-              <strong className="text-foreground">Why it is needed:</strong> The side panel stays open
-              when you switch tabs, but Chrome&apos;s{' '}
-              <code className="text-brand-light font-mono text-[12px]">activeTab</code> access covers
-              only the tab where you clicked the Cover Me icon. On another tab, Cover Me can&apos;t read
-              the posting until you give it access.
-              <br /><br />
-              <strong className="text-foreground">Exactly how it is used:</strong> The first time Cover
-              Me can&apos;t read a tab, clicking Generate or Tailor Resume shows Chrome&apos;s own prompt
-              for all sites. If you allow it, Cover Me reads only the tab you&apos;re viewing while its
-              panel is open, on your device, to show the posting there. It sends a page&apos;s content or
-              address only when you click Generate or Tailor Resume on it, or choose a Cover Me item from
-              the right-click menu. Nothing runs on other tabs. You can choose &quot;Only this site&quot; instead, which asks
-              Chrome for one site at a time, or paste the job description. To take the access back, use
-              Settings, then &quot;Sites Cover Me can read&quot; in the extension, or Chrome&apos;s
-              extension settings.
-            </PermissionCard>
-
             <H3>Host permissions</H3>
             <P>
               Host permissions allow the extension to make network requests to specific domains. Cover Me

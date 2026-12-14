@@ -10,7 +10,7 @@ import { downloadResumeWord, usesDesign } from '../../lib/design'
 import { usingLine } from '../../lib/resume-file'
 import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
 import { madeForPosting } from '../../lib/history'
-import { ALL_SITES, tabAccess, type TabAccess } from '../../lib/tab-access'
+import { tabAccess, type TabAccess } from '../../lib/tab-access'
 import { pageKey, runKey } from '../../lib/tab-state'
 import AccessCard from '../components/AccessCard'
 import OtherTabRuns from '../components/OtherTabRuns'
@@ -52,7 +52,6 @@ interface Props {
 
 // Not in @types/chrome 0.0.290 yet; Chrome 133+ shows an Allow button by the
 // toolbar icon for this tab's site (https://developer.chrome.com/docs/extensions/reference/api/permissions).
-const hostAccess = () => (chrome.permissions as { addHostAccessRequest?: (request: { tabId: number }) => Promise<void> }).addHostAccessRequest
 
 const pasteKeys = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘V' : 'Ctrl+V'
 
@@ -255,7 +254,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
   const [copied, setCopied] = useState(false)
   const [pasteTip, setPasteTip] = useState(false)
   const [access, setAccess] = useState<TabAccess>()
-  const [onlySite, setOnlySite] = useState(false)
   const [waiting, setWaiting] = useState<'letter' | 'tailor' | null>(null)
   const [nudge, setNudge] = useState(0)
   const jobs = useLocalJobs()
@@ -351,7 +349,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
         if (typeof s.compact === 'boolean') setCompact(s.compact)
         if (typeof s.trim === 'boolean') setTrim(s.trim)
         if (typeof s.includeSummary === 'boolean') setIncludeSummary(s.includeSummary)
-        if (s.onlySite === true) setOnlySite(true)
         if (s.waiting === 'letter' || s.waiting === 'tailor') setWaiting(s.waiting)
         if (s.activeResultTab) setActiveResultTab(s.activeResultTab as 'letter' | 'resume')
         coverDismissedId.current = (s.coverDismissedId as string) ?? null
@@ -511,11 +508,10 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
         activeResultTab,
         coverDismissedId: coverDismissedId.current,
         tailorDismissedId: tailorDismissedId.current,
-        onlySite,
         waiting,
       },
     })
-  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, letterGaps, job, createdAt, compact, trim, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab, onlySite, waiting])
+  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, letterGaps, job, createdAt, compact, trim, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab, waiting])
 
   useEffect(() => setPasteTip(false), [createdAt])
 
@@ -543,32 +539,15 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
     setInputMode(failure.reason === 'unsupported' ? 'manual' : 'auto')
   }
 
-  // Chrome asks only inside the click, so the request is the first thing a press does (#522).
-  async function mayRead(flow: 'letter' | 'tailor'): Promise<boolean> {
+  function mayRead(flow: 'letter' | 'tailor'): boolean {
     if (access !== 'ask') return true
-    if (!onlySite) {
-      if (await chrome.permissions.request({ origins: ALL_SITES }).catch(() => false)) {
-        setAccess('read')
-        return true
-      }
-      chooseOnlySite()
-    }
     setWaiting(flow)
     setNudge((n) => n + 1)
     return false
   }
 
-  function allowAllSites() {
-    void chrome.permissions.request({ origins: ALL_SITES }).catch(() => false)
-  }
-
-  function chooseOnlySite() {
-    setOnlySite(true)
-    void hostAccess()?.({ tabId }).catch(() => {})
-  }
-
   async function generate() {
-    if (!await mayRead('letter')) return
+    if (!mayRead('letter')) return
     if (!await startScreen(() => {
       setScrapeFailure(null)
       setState('loading')
@@ -747,7 +726,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
   }
 
   async function tailor() {
-    if (!await mayRead('tailor')) return
+    if (!mayRead('tailor')) return
     if (!await startScreen(() => {
       setScrapeFailure(null)
       setTailorState('loading')
@@ -957,17 +936,11 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
     void readTab(pageLoads > 0)
   }, [showStart, pageLoads])
 
-  // An icon click on this tab, Allow by the icon, or every site allowed from
-  // another tab all make it readable without a press in the panel (#522).
+  // An icon click on this tab makes it readable without a press in the panel (#522).
   useEffect(() => {
-    const recheck = () => void readTab()
-    const clicked = (message: { type?: string; tabId?: number }) => { if (message?.type === 'TAB_READABLE' && message.tabId === tabId) recheck() }
+    const clicked = (message: { type?: string; tabId?: number }) => { if (message?.type === 'TAB_READABLE' && message.tabId === tabId) void readTab() }
     chrome.runtime.onMessage.addListener(clicked)
-    chrome.permissions.onAdded.addListener(recheck)
-    return () => {
-      chrome.runtime.onMessage.removeListener(clicked)
-      chrome.permissions.onAdded.removeListener(recheck)
-    }
+    return () => chrome.runtime.onMessage.removeListener(clicked)
   }, [tabId])
 
   useEffect(() => {
@@ -1112,7 +1085,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, otherRuns, onNav
               {showStart && (
                 <div className={`generate-cta${paneSlide}`} onAnimationEnd={endSlide}>
                   {access === 'ask'
-                    ? <AccessCard onlySite={onlySite} waiting={waiting} nudge={nudge} canAskSite={!!hostAccess()} onAllowAll={allowAllSites} onOnlySite={chooseOnlySite} onPaste={() => { setWaiting(null); pasteJob() }} />
+                    ? <AccessCard waiting={waiting} nudge={nudge} onPaste={() => { setWaiting(null); pasteJob() }} />
                     : <PostingCard posting={posting} onPaste={pasteJob} />}
                   {madeBefore && <MadeBefore group={madeBefore} onOpen={(key) => onNavigate('history', key)} />}
                   <ContextExpander

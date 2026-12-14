@@ -1,19 +1,10 @@
 interface Props {
-  onlySite: boolean
   waiting: 'letter' | 'tailor' | null
   nudge: number
-  canAskSite: boolean
-  onAllowAll: () => void
-  onOnlySite: () => void
   onPaste: () => void
 }
 
-export default function AccessCard({ onlySite, waiting, nudge, canAskSite, onAllowAll, onOnlySite, onPaste }: Props) {
-  const how = !onlySite
-    ? "Let Cover Me read job pages on every site, or just this one. It reads only the tab you're on, and sends nothing until you press Generate or Tailor."
-    : canAskSite
-      ? 'Click Allow at the top of Chrome, next to the Cover Me icon. You do this once per site.'
-      : 'Click the Cover Me icon at the top of Chrome to let it read this page.'
+export default function AccessCard({ waiting, nudge, onPaste }: Props) {
   return (
     <>
       <section key={nudge} className={`posting-card access-card${nudge ? ' nudge' : ''}`} aria-labelledby="access-title">
@@ -27,11 +18,7 @@ export default function AccessCard({ onlySite, waiting, nudge, canAskSite, onAll
           </span>
           <h2 className="posting-title access-title" id="access-title">Cover Me can&apos;t read this page yet</h2>
         </div>
-        <p className="access-how">{how}</p>
-        <div className="access-actions">
-          <button type="button" className="btn btn-sm btn-soft" onClick={onAllowAll}>Allow all sites</button>
-          {!onlySite && <button type="button" className="btn btn-sm btn-secondary" onClick={onOnlySite}>Only this site</button>}
-        </div>
+        <p className="access-how">Click the Cover Me icon at the top of Chrome to let it read this page. It reads only this tab, and sends nothing until you press Generate or Tailor.</p>
         <button type="button" className="btn btn-sm btn-ghost access-paste" onClick={onPaste}>Paste the job instead</button>
       </section>
       {waiting && (

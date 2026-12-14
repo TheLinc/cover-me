@@ -1722,9 +1722,6 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .switch-sent { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; line-height: 1.5; color: var(--text-2); }
 .setting-icon { flex-shrink: 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--elevated); color: var(--text-2); }
 .setting-link > svg { color: var(--text-3); }
-.site-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.site-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--text); }
-.site-host { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings-foot { display: flex; justify-content: center; align-items: center; gap: 18px; margin-top: 18px; }
 .settings-foot .text-button { margin: 0; display: inline-flex; align-items: center; gap: 5px; font-weight: 500; color: var(--text-3); text-decoration: none; }
 .settings-foot .text-button:hover { color: var(--accent-h); }
@@ -1952,8 +1949,6 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .access-card .posting-logo { background: rgba(99, 102, 241, 0.22); color: var(--accent-h); }
 .access-title { white-space: normal; margin: 0; }
 .access-how { margin: 0; font-size: 12px; line-height: 1.55; color: var(--text-2); }
-.access-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.access-actions .btn { flex: 1 1 110px; width: auto; }
 .access-paste { align-self: center; margin: -4px 0 -6px; }
 .btn-soft { background: rgba(99, 102, 241, 0.3); color: #fff; border: 1px solid rgba(170, 180, 255, 0.35); }
 .btn-soft:hover:not(:disabled) { background: rgba(99, 102, 241, 0.42); }
@@ -2014,4 +2009,3 @@ button.tab-run-head:focus-visible { outline: 2px solid var(--accent-h); outline-
 .paste-tip { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 10px; border-radius: var(--r-sm); background: var(--success-dim); color: #a7f3d0; font-size: 12px; line-height: 1.5; }
 .paste-tip svg { flex-shrink: 0; margin-top: 2px; }
 .paste-tip kbd { font-family: inherit; font-size: 11px; padding: 0 5px; border-radius: 4px; border: 1px solid rgba(167, 243, 208, 0.4); }
-.site-access-button { width: auto; margin-top: 10px; }

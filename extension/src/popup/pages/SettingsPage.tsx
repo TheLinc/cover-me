@@ -4,7 +4,6 @@ import type { AuthSession, Settings } from '../../types'
 import PageReadSetting from '../components/PageReadSetting'
 import AccountPanel from '../components/AccountPanel'
 import ProfileLinksSetting from '../components/ProfileLinksSetting'
-import SiteAccessSetting from '../components/SiteAccessSetting'
 import { ReviewLinksSetting } from '../components/ReviewAsk'
 import { WhatsNewSetting } from '../components/WhatsNew'
 
@@ -49,7 +48,6 @@ export default function SettingsPage() {
           {readingFirst && <PageReadSetting />}
           <ProfileLinksSetting />
           {!readingFirst && <PageReadSetting />}
-          <SiteAccessSetting />
           <WhatsNewSetting />
         </div>
         {made && <ReviewLinksSetting />}

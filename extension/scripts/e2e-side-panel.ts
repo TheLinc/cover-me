@@ -116,21 +116,20 @@ try {
   await panel.getByRole('button', { name: 'Paste the job instead' }).click({ timeout: 10_000 }).catch(() => {})
   check(await panel.getByPlaceholder('Paste the full job description here…').isVisible(), 'the paste box opens')
   await panel.getByRole('button', { name: '← Auto-detect' }).click({ timeout: 10_000 }).catch(() => {})
-  // Chrome's own prompt can't be clicked from a test; this stands in for Deny (#522).
+  // Chrome's own prompt can't be answered from a test, so any request fails the check (#522).
   await panel.evaluate(() => {
     const w = window as unknown as { asked: number }
     w.asked = 0
     chrome.permissions.request = (async () => { w.asked++; return false }) as typeof chrome.permissions.request
   })
-  await panel.getByRole('button', { name: 'Allow all sites' }).click({ timeout: 10_000 }).catch(() => {})
-  check(await panel.evaluate(() => (window as unknown as { asked: number }).asked) === 1 && await panel.getByText('starts as soon as').count() === 0, 'Allow all sites asks Chrome without starting a letter')
+  check(await panel.getByRole('button', { name: /all sites|this site/i }).count() === 0, 'the access card only says to click the icon, or paste')
   await panel.getByRole('button', { name: 'Generate Cover Letter' }).click({ timeout: 10_000 }).catch(() => {})
-  await panel.getByText('Click Allow at the top of Chrome').waitFor({ timeout: 10_000 }).catch(() => {})
-  check(await panel.getByText('Click Allow at the top of Chrome').count() === 1 && await title.count() === 0, 'refusing the prompt reads nothing and offers this site only')
+  await panel.getByText('starts as soon as').waitFor({ timeout: 10_000 }).catch(() => {})
+  check(await panel.evaluate(() => (window as unknown as { asked: number }).asked) === 0 && await panel.getByText('starts as soon as').count() === 1 && await title.count() === 0, 'Generate on it asks Chrome for nothing, reads nothing and waits for the icon')
   await switchTo(a)
   await switchTo(c)
-  await panel.getByText('Click Allow at the top of Chrome').waitFor({ timeout: 10_000 }).catch(() => {})
-  check(await panel.getByText('Click Allow at the top of Chrome').count() === 1, 'going to another tab and back keeps "Only this site" and the waiting letter')
+  await panel.getByText('starts as soon as').waitFor({ timeout: 10_000 }).catch(() => {})
+  check(await panel.getByText('starts as soon as').count() === 1, 'going to another tab and back keeps the waiting letter')
   await x.clickIcon(JOBS[2].url)
   await panel.locator('.letter-job-label', { hasText: JOBS[2].company }).waitFor({ timeout: 30_000 }).catch(() => {})
   check(await panel.locator('.letter-job-label', { hasText: JOBS[2].company }).count() === 1, 'clicking the Cover Me icon on that tab lets it read the page, and the waiting letter starts by itself')
@@ -143,13 +142,6 @@ try {
   check((await panel.locator('.job-card', { has: panel.locator('.job-card-reveal.open') }).innerText().catch(() => '')).includes(JOBS[1].company), 'a recent job opens History with it expanded')
   await panel.waitForTimeout(pause)
 
-  await panel.locator('.nav-item', { hasText: 'Settings' }).click()
-  const siteAccess = panel.locator('.setting-summary', { hasText: 'Sites Cover Me can read' })
-  await siteAccess.waitFor({ timeout: 10_000 }).catch(() => {})
-  check((await siteAccess.innerText().catch(() => '')).includes('Asks first'), 'Settings shows which sites Cover Me can read')
-  await siteAccess.click()
-  await panel.getByRole('button', { name: 'Allow all sites' }).waitFor({ timeout: 5_000 }).catch(() => {})
-  check(await panel.getByRole('button', { name: 'Allow all sites' }).isVisible(), 'the sites row opens to show the choice')
   await panel.locator('.nav-item', { hasText: 'Generate' }).click()
   await title.filter({ hasText: JOBS[0].title }).waitFor({ timeout: 10_000 }).catch(() => {})
   slow = 2500
