@@ -2,6 +2,25 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-14: lean write prompt and self-check (#557, #558)
+
+Quick letter set, 13 letters a run, Claude judges on the plan, same day and same code apart from the change. Times are the plan route, where every step thinks.
+
+| | Today's prompt | Write step self-checks | Lean prompt | Lean, longer |
+|---|---|---|---|---|
+| Median wait | 60.4 s | 49.6 s | 33.4 s | 41.1 s |
+| 90th percentile | 89.3 s | 93 s | 46.8 s | 50.1 s |
+| Manager win vs plain Claude | 54% | 50% | 31% | 31% |
+| Applicant win vs plain Claude | 46% | 46% | 23% | 28% |
+| Send / edit / rewrite | 7 / 19 / 0 | 0 / 24 / 2 | 2 / 23 / 1 | 1 / 22 / 2 |
+| Stretched claims | 2 | 5 | 1 | 3 |
+| AI-likeness (5 = human) | 3.46 | 3.31 | 3.69 | 3.46 |
+
+- Self-check (the write step checks its own draft, no check call): rejected, every quality column fell.
+- Lean prompt (798 words against 1,885, built from L2 to L11 and T1 to T14, TRUTH_RULES unchanged): half the wait and the most human-sounding letters, but lost more to plain Claude. Its letters ran short (median 184 to 192 words against 222).
+- Lean, longer (aim for the middle of the L7 range): no gain in wins, and AI-likeness fell back. Length was not the cause.
+- The manager judge's reasons for picking plain Claude were the same in nearly every loss: it maps resume facts onto each posting requirement and admits the gaps. Both go against L3, L4 and L9 and the owner decision on gap lines, and the 2026-11-29 persuasion probe found readers disliked confessed gaps. This is the judge bias ai-tells.md warns about, so the judges' win rate can't settle the lean prompt alone.
+
 ## 2026-12-11: what the benchmark is for
 
 The owner settled, in a grill session, what the benchmark claims and how results are published. These decisions are now in `process.md` and the README:
