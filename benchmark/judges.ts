@@ -226,6 +226,17 @@ async function gemini(t: Task): Promise<string> {
   }
 }
 
+async function gptNow(t: Task): Promise<string> {
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ model: MODELS.gpt, messages: [{ role: 'system', content: t.system }, { role: 'user', content: t.prompt }], ...(t.json ? { response_format: { type: 'json_object' } } : {}) }),
+  })
+  const data = await res.json() as { choices?: Array<{ message?: { content?: string } }>; error?: { message?: string } }
+  if (!res.ok) throw new Error(`OpenAI ${res.status}: ${data.error?.message?.slice(0, 200)}`)
+  return data.choices?.[0]?.message?.content ?? ''
+}
+
 async function gptBatch(dir: string, tasks: Task[], cache: Cache, file: string, paid: boolean): Promise<void> {
   const state = join(dir, 'judgments', 'gpt-batch.json')
   const key = process.env.OPENAI_API_KEY
@@ -272,7 +283,8 @@ export async function runTasks(judge: Judge, dir: string, tasks: Task[], opts: {
   const cache = loadCache(file)
   // A reply to an older wording of the prompt is asked again (#556).
   const todo = tasks.filter((t) => !cache[t.key] || (cache[t.key].prompt !== undefined && cache[t.key].prompt !== promptHash(t)))
-  if (judge === 'gpt') {
+  // A batch can sit for hours on its last request, so a handful of paid tasks go straight to the API at twice the price (#556).
+  if (judge === 'gpt' && (todo.length > 10 || !opts.paid)) {
     await gptBatch(dir, todo, cache, file, opts.paid)
     return cache
   }
@@ -281,7 +293,7 @@ export async function runTasks(judge: Judge, dir: string, tasks: Task[], opts: {
     try {
       const reply = judge === 'claude'
         ? await call([{ role: 'user', content: t.prompt }], { model: MODELS.claude, maxTokens: 16000, system: t.system, label: t.key.split('|')[0] })
-        : await gemini(t)
+        : judge === 'gpt' ? await gptNow(t) : await gemini(t)
       cache[t.key] = { model: MODELS[judge], date: today(), reply, prompt: promptHash(t) }
       save(file, cache)
       process.stdout.write('.')
