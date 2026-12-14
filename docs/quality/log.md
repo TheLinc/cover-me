@@ -21,6 +21,18 @@ Quick letter set, 13 letters a run, Claude judges on the plan, same day and same
 - Lean, longer (aim for the middle of the L7 range): no gain in wins, and AI-likeness fell back. Length was not the cause.
 - The manager judge's reasons for picking plain Claude were the same in nearly every loss: it maps resume facts onto each posting requirement and admits the gaps. Both go against L3, L4 and L9 and the owner decision on gap lines, and the 2026-11-29 persuasion probe found readers disliked confessed gaps. This is the judge bias ai-tells.md warns about, so the judges' win rate can't settle the lean prompt alone.
 
+GPT (gpt-6.2-sol) and Gemini (gemini-3.8-flash) then scored the same letters pair by pair against #558's letter questions (benchmark `pairPrompt`, both orders, about $1 in all):
+
+| Pair | GPT | Gemini |
+|---|---|---|
+| Lean vs today's prompt | lean 16, today 8, tie 1 | lean 14, today 8, tie 4 |
+| Lean vs plain Claude | lean 24, plain 1, tie 1 | lean 23, plain 2 |
+| Today's prompt vs plain Claude | today 21, plain 4, tie 1 | today 24, plain 1, tie 1 |
+
+The questions include L9 (no list of what the applicant lacks), so plain Claude loses on it by design; lean against today's prompt is the fair pair.
+
+Lean with an experience-first opener (L2: the owner preferred today's opener to the lean run's "I'm applying for" lines; the longer-letter change reverted): 37.3 s median, 52.1 s at the 90th percentile, AI-likeness 3.69, every check passed, manager win against plain Claude 27%. Against today's prompt: GPT lean 16, today 8, tie 2; Gemini lean 14, today 3, tie 9. Hard claims all supported (L7 question): GPT 77% of lean letters against 35% of today's.
+
 ## 2026-12-11: what the benchmark is for
 
 The owner settled, in a grill session, what the benchmark claims and how results are published. These decisions are now in `process.md` and the README:
