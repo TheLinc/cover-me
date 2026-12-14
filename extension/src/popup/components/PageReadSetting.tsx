@@ -24,7 +24,7 @@ export default function PageReadSetting() {
     <section className="page-read-setting" aria-labelledby="page-read-setting-title">
       <details className="setting-details" open={startOpen}>
       <summary className="setting-summary" onClick={(e) => { void chrome.storage.local.set({ [OPEN_KEY]: !(e.currentTarget.parentElement as HTMLDetailsElement).open }) }}>
-        <RowIcon name="page" />
+        <RowIcon name="shield" />
         <h2 id="page-read-setting-title" className="page-read-setting-title">Where job pages are read</h2>
         <span className="setting-state">{agreed ? 'Cover Me’s server' : 'Your device'}</span>
         <ChevronIcon />
@@ -39,9 +39,9 @@ export default function PageReadSetting() {
       </label>
       <p className="switch-sent-head">When it's on</p>
       <ul className="switch-sent">
+        <li>The server deletes its copy of the page once it's read.</li>
         <li>Cover Me sends the job page's address and a copy of the page, with most scripts, form fields and images removed.</li>
-        <li>The copy can include parts not on screen, like your name if you're signed in to the site.</li>
-        <li>The server deletes the copy once it's read. <a className="text-link" href={`${WEB_URL}/privacy`} target="_blank" rel="noreferrer">Privacy policy</a></li>
+        <li>The copy can include parts not on screen, like your name if you're signed in to the site. <a className="text-link" href={`${WEB_URL}/privacy`} target="_blank" rel="noreferrer">Privacy policy</a></li>
       </ul>
       </div>
       </details>
