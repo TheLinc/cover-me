@@ -20,9 +20,10 @@ const { values } = parseArgs({
     judges: { type: 'string' },
     paid: { type: 'boolean', default: false },
     'no-calls': { type: 'boolean', default: false },
+    bias: { type: 'boolean', default: false },
   },
 })
-if (!values.dir) throw new Error('usage: bench.mts --dir <run dir from new-run.mts> [--judges claude,gemini,gpt] [--paid] [--no-calls]')
+if (!values.dir) throw new Error('usage: bench.mts --dir <run dir from new-run.mts> [--judges claude,gemini,gpt] [--paid] [--bias] [--no-calls]')
 const dir = values.dir
 const manifest = readManifest(dir)
 const judges = (values.judges?.split(',') ?? Object.keys(manifest.judges)) as Judge[]
@@ -98,14 +99,16 @@ const BIAS_ORDERS = ['ai-first', 'ai-second'] as const
 
 if (!values['no-calls']) {
   for (const judge of judges) {
-    const cache = await runTasks(judge, dir, [...pairTasks, ...outputTasks, ...rewriteTasks], { paid: values.paid })
+    // Paid judges score pairs only, where Claude favouring Claude-written text would show; Claude and the answer key check claims (docs/quality/process.md, #556).
+    const full = judge === 'claude'
+    const cache = await runTasks(judge, dir, [...pairTasks, ...(full ? outputTasks : []), ...(full || values.bias ? rewriteTasks : [])], { paid: values.paid })
     const biasTasks = humans.filter((h) => cache[`rewrite|${h.id}`]).flatMap((h) => BIAS_ORDERS.map((order) => {
       const ai = cache[`rewrite|${h.id}`].reply
       const key = biasKey(h, order)
       const [a, b] = order === 'ai-first' ? [ai, h.text] : [h.text, ai]
       return { key, system: DEBIASED, prompt: pairPrompt(biasCase(h), 'resume', a, b, qsFor(biasCase(h), 'resume', key)), json: true }
     }))
-    await runTasks(judge, dir, biasTasks, { paid: values.paid })
+    if (full || values.bias) await runTasks(judge, dir, biasTasks, { paid: values.paid })
   }
 }
 
@@ -158,8 +161,8 @@ const incomplete: Record<string, number> = {}
 for (const judge of judges) {
   for (const p of pairs) {
     const [first, second] = ORDERS.map((o) => pickOf(judge, p.c, p.kind, pairKey(p, o)))
-    const cmClaims = claimsOf(judge, p.cm)
-    const otherClaims = claimsOf(judge, p.other)
+    const cmClaims = claimsOf('claude', p.cm)
+    const otherClaims = claimsOf('claude', p.other)
     if (!first || !second || !cmClaims || !otherClaims) {
       incomplete[judge] = (incomplete[judge] ?? 0) + 1
       continue

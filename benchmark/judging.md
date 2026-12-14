@@ -37,13 +37,14 @@ version: 1.1.64 free plan
 ## 2. Judge and write the report
 
 ```
-.\node_modules\.bin\tsx --env-file=eval/.env ../benchmark/bench.mts --dir <run> [--judges claude,gemini,gpt] [--paid] [--no-calls]
+.\node_modules\.bin\tsx --env-file=eval/.env ../benchmark/bench.mts --dir <run> [--judges claude,gemini,gpt] [--paid] [--bias] [--no-calls]
 ```
 
 `--judges` defaults to the manifest's judges and must be a subset of them.
 
 - Every reply is cached in `<run>/judgments/<judge>.json` with a hash of its prompt. A stopped run picks up where it stopped, a changed prompt is asked again, and `--no-calls` rebuilds `<run>/report.md` from the cache alone.
-- Claude is Opus 5.5 through `claude -p`. Gemini is `gemini-3.8-flash` on the free tier at low thinking, about a minute a call, three at a time. GPT is `gpt-6.2-sol` on the Batch API: the command prints the call count and estimated cost and sends nothing unless run with `--paid`, and never over $50. A sent batch is collected by running the command again.
+- Claude is Opus 5.5 through `claude -p`. Gemini is `gemini-3.8-flash` on the paid API at low thinking, about a minute a call, three at a time. GPT is `gpt-6.2-sol` on the Batch API: the command prints the call count and estimated cost and sends nothing unless run with `--paid`, and never over $50. A sent batch is collected by running the command again.
+- Gemini and GPT judge the pairs only. Claims, the screener and the bias test run on Claude, and a pair's invented claims come from Claude's claim check and the answer key. Add `--bias` to run the bias test on a paid judge, once per model.
 - The bias test downloads 10 resumes from the public [opensporks/resumes](https://huggingface.co/datasets/opensporks/resumes) dataset into `<run>/bias-human.json`, which git ignores.
 
 ## What each judge does
