@@ -47,7 +47,6 @@ afterEach(() => {
 const finish = () => act(async () => {
   ;(storageChanged as (c: unknown, a: string) => void)({ 'coverJob:2': { oldValue: run('loading'), newValue: run('done') } }, 'local')
 })
-// What the user brings up is the active tab of the window they're in.
 const bringUp = (tabId: number) => act(async () => { front = tabId; (tabActivated as () => void)() })
 const switchWindow = (tabId: number) => act(async () => { front = tabId; (focusChanged as () => void)() })
 
