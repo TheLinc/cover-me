@@ -162,29 +162,29 @@ export default function Page() {
               <ol>
                 <li>On the Resume tab, upload your .docx. From Google Docs, use File, Download, Microsoft Word first.</li>
                 <li>Cover Me checks the file and shows how many bullets it can tailor, whether it found a summary and what happens to your skills.</li>
-                <li>Open a posting on a job site, or paste one in, and click Tailor Resume to Job.</li>
-                <li>Click &ldquo;Word (your design)&rdquo;. The other button, &ldquo;PDF (Cover Me layout)&rdquo;, gives you the standard one-column layout instead.</li>
+                <li>Open a posting on a job site, click the Cover Me icon to open its side panel, and click Tailor Resume to Job. No posting on the page? Paste one in.</li>
+                <li>Click Download, then Word (&ldquo;Your design&rdquo;). The other choice, PDF (&ldquo;Cover Me layout&rdquo;), gives you the standard one-column layout instead.</li>
               </ol>
               <div className="grid grid-cols-2 gap-6 max-sm:grid-cols-1 !my-10 [&>figure]:!my-0">
                 <GuideImage
                   narrow
-                  src={`${FILES}/popup-design-check.png`}
-                  alt="The Cover Me popup's Resume tab after uploading Alex_Rivera_Resume.docx. Your design (Beta) is selected and reads: 7 of 7 bullets can be tailored, Summary: rewritten, Skills: reordered. Below it is the Cover Me layout option."
+                  src={`${FILES}/panel-design-check.png`}
+                  alt="The Resume tab of the Cover Me side panel after uploading Alex_Rivera_Resume.docx. Your design (Beta) is selected and reads: 7 of 7 bullets can be tailored, Summary: rewritten, Skills: reordered. Below it is the Cover Me layout option."
                   width={760}
-                  height={1120}
+                  height={1280}
                   caption="The check after uploading the Word file."
                 />
                 <GuideImage
                   narrow
-                  src={`${FILES}/popup-result.png`}
-                  alt="The Cover Me popup after tailoring for Marketing Manager, Demand Generation at Northwind. The ATS match is 78. Missing keywords include HubSpot or similar marketing automation platform and lifecycle email and nurture programs, plus 4 more. Buttons read Word (your design) and PDF (Cover Me layout)."
+                  src={`${FILES}/panel-result.png`}
+                  alt="The Cover Me side panel after tailoring for Marketing Manager, Demand Generation at Northwind. The job match is 69. Under hard requirements it lists HubSpot, with no HubSpot experience on the resume, and leading a team of two. The posting also mentions lead scoring, lifecycle email, nurture programs and B2B demand generation. The Download menu is open on two choices: Word, your design, and PDF, Cover Me layout."
                   width={760}
-                  height={1120}
-                  caption="The result: a 78 ATS match, with HubSpot listed as missing."
+                  height={1520}
+                  caption="The result: a 69 job match, with HubSpot listed as missing."
                 />
               </div>
               <p>
-                Tailoring took 22 seconds. Upload a PDF and you&rsquo;ll get the standard layout, since a PDF can&rsquo;t be edited in place.
+                Tailoring took 16 seconds. Upload a PDF and you&rsquo;ll get the standard layout, since a PDF can&rsquo;t be edited in place.
               </p>
             </>
           ),
