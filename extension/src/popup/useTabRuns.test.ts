@@ -83,3 +83,10 @@ it('stops announcing once Show brings up the tab in another window and the user 
   await switchWindow(1)
   expect(seen).toEqual([])
 })
+
+it('a tab switch in a window the user is not in leaves what they see unchanged', async () => {
+  await act(async () => { (tabActivated as () => void)() })
+  await finish()
+  expect(seen).toEqual([expect.objectContaining({ tabId: 2, ready: true })])
+  expect(chrome.tabs.query).toHaveBeenLastCalledWith({ active: true, lastFocusedWindow: true })
+})

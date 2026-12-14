@@ -102,7 +102,7 @@ try {
   check(!await panel.evaluate(() => (window as unknown as { flashed: boolean }).flashed) && await title.innerText().catch(() => '') === JOBS[0].title, 'an ad frame reloading on the page keeps the posting card in place')
   await northwind.goto('https://careers.northwind.example/about')
   await panel.waitForTimeout(600)
-  check(await title.innerText().catch(() => '') !== JOBS[0].title, 'going to a page with no posting stops showing the last one right away')
+  check(await panel.locator('.posting-reading').count() + await panel.getByText("Couldn't find a job posting here").count() === 1, 'going to a page with no posting stops showing the last one right away')
   await northwind.goto(JOBS[0].url)
   await title.filter({ hasText: JOBS[0].title }).waitFor({ timeout: 10_000 }).catch(() => {})
 
