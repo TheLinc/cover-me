@@ -1681,7 +1681,9 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.form-input:focus-visible, .letter-textarea:focus-visible { outline-offset: 0; }
+.form-input:focus-visible { outline-offset: 0; }
+.letter-textarea:focus-visible { outline: none; }
+.letter-box:has(.letter-textarea:focus-visible) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim); }
 @supports not (field-sizing: content) { .letter-textarea { min-height: 240px; overflow: auto; } }
 
 /* ── Small layout classes (were inline styles) ── */
