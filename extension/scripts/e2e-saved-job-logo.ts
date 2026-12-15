@@ -76,7 +76,6 @@ try {
   await popup.getByText('Office Manager').first().waitFor()
   await popup.getByRole('button', { name: 'Generate Cover Letter' }).click()
   await popup.getByRole('button', { name: 'Write another' }).waitFor({ timeout: 60_000 })
-  check(true, 'the letter is written')
 
   step("Recent jobs on the Generate tab show the employer's logo")
   await popup.getByRole('button', { name: 'Write another' }).click()
