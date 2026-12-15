@@ -4,7 +4,7 @@ import { ANTHROPIC_MESSAGES_URL, SONNET_BETA_HEADER, SONNET_FIELDS, SONNET_MAX_T
 import { handleCors, json } from '../_shared/cors.ts'
 import { heartbeatJson } from '../_shared/heartbeat-json.ts'
 import { decrypt } from '../_shared/encrypt.ts'
-import { parseCheck, STEP_EFFORT, writeLetter, type LetterStep, type TextBlock } from '../_shared/letter.ts'
+import { parseCheck, STEP_EFFORT, STEP_MODEL, writeLetter, type LetterStep, type TextBlock } from '../_shared/letter.ts'
 import { letterGaps } from '../_shared/letter-gaps.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
@@ -120,8 +120,6 @@ Deno.serve(async (req) => {
   }, wantsProgress)
 })
 
-// Sonnet for cover letters: the letter is the product's flagship "must sound
-// human" artifact. Tailoring is on Sonnet too (https://github.com/TheLinc/cover-me/commit/46f809a).
 // Logs the cache counts so a deploy can confirm the check and fix steps read
 // the write step's cached resume and posting (#453).
 async function callClaude(blocks: TextBlock[], step: LetterStep, signal?: AbortSignal, onThinking?: (text: string) => void): Promise<string> {
@@ -137,6 +135,7 @@ async function callClaude(blocks: TextBlock[], step: LetterStep, signal?: AbortS
     },
     body: JSON.stringify({
       ...SONNET_FIELDS,
+      model: STEP_MODEL[step],
       ...(onThinking ? { thinking: { type: 'adaptive', display: 'summarized' }, stream: true } : {}),
       output_config: { effort: STEP_EFFORT[step] },
       max_tokens: SONNET_MAX_TOKENS,
@@ -145,9 +144,8 @@ async function callClaude(blocks: TextBlock[], step: LetterStep, signal?: AbortS
   })
   if (!res.ok) throw new Error(await res.text())
   const { text, usage } = onThinking ? await readStream(res, onThinking) : await readMessage(res)
-  const check = step === 'check' ? parseCheck(text) : undefined
-  const findings = check ? `, findings ${check.unsupported.length + check.missing.length}` : ''
-  console.log(`letter ${step}: ${Date.now() - started} ms, effort ${STEP_EFFORT[step]}, cache read ${usage.cache_read_input_tokens ?? 0}, cache write ${usage.cache_creation_input_tokens ?? 0}, input ${usage.input_tokens ?? 0}, output ${usage.output_tokens ?? 0}${findings}`)
+  const findings = step === 'check' ? `, findings ${parseCheck(text).length}` : ''
+  console.log(`letter ${step}: ${Date.now() - started} ms, ${STEP_MODEL[step]}, effort ${STEP_EFFORT[step]}, cache read ${usage.cache_read_input_tokens ?? 0}, cache write ${usage.cache_creation_input_tokens ?? 0}, input ${usage.input_tokens ?? 0}, output ${usage.output_tokens ?? 0}${findings}`)
   return text
 }
 

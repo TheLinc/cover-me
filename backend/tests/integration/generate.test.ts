@@ -25,7 +25,7 @@ describe('generate', () => {
     expect(await quotaUsedToday(user.id)).toBe(1)
 
     const [first] = await mockClaude.requests()
-    expect(first.model).toMatch(/sonnet/)
+    expect(first.model).toMatch(/opus/)
     const [resume, posting] = first.messages[0].content as unknown as Array<{ text: string }>
     expect(resume.text).toContain('Built billing export pipeline')
     expect(posting.text).toContain(JOB.description)
@@ -50,7 +50,7 @@ describe('generate', () => {
     }
     expect(blocks[0][2].text).toContain(recent[0])
     expect(blocks[1][2].text).toContain('Check the cover letter below')
-    expect(blocks[3][2].text).toContain('STYLE PROBLEMS')
+    expect(blocks[3][2].text).toContain('OTHER PROBLEMS')
     expect(await quotaUsedToday(user.id)).toBe(1)
   })
 
@@ -110,21 +110,22 @@ describe('generate', () => {
     expect(board.applications).toHaveLength(1)
   })
 
-  it('asks Sonnet 5.5 for the letter with adaptive thinking at high effort and server-side fallback', async () => {
+  it('asks Opus 5.5 for the letter and Sonnet 5.5 for the check, with adaptive thinking and server-side fallback (#558)', async () => {
     user = await createUser()
     await uploadResume(user)
     await (await callFunction('generate', { token: user.token, body: { job: JOB } })).json()
 
     const [first, ...rest] = await mockClaude.requests()
-    expect(first.model).toBe('claude-sonnet-5-5')
-    expect(rest.length).toBeGreaterThan(0)
+    expect(first.model).toBe('claude-opus-5-5')
+    expect(rest[0].model).toBe('claude-sonnet-5-5')
+    expect(rest.slice(1).map((r) => r.model)).toEqual(rest.slice(1).map(() => 'claude-opus-5-5'))
     expect(rest.map((r) => r.output_config)).toEqual(rest.map(() => ({ effort: 'medium' })))
     // With thinking off, letters cited posting requirements the resume lacks in
     // 26 of 32 eval cases and read more like AI (#519). Thinking counts toward
     // max_tokens, so the limit must leave room for it (#1).
     expect(first.thinking).toEqual({ type: 'adaptive', display: 'summarized' })
     expect(first.stream).toBe(true)
-    expect(first.output_config).toEqual({ effort: 'high' })
+    expect(first.output_config).toEqual({ effort: 'medium' })
     expect(first.max_tokens).toBeGreaterThanOrEqual(8000)
     expect(first.fallbacks).toBe('default')
     expect(first.betaHeader).toBe('server-side-fallback-2026-07-01')

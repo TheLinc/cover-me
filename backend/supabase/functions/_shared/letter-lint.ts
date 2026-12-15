@@ -268,6 +268,13 @@ export function extractNumbers(text: string): ExtractedNumber[] {
   return out
 }
 
+// Sentence-level style notes. Rewriting a letter for one of these bent sentences out of shape
+// ("A ledger that agrees ... is what I like to see"), so the eval reports them and nothing fixes
+// them (docs/quality/log.md, 2026-12-15, #558).
+const STYLE_ONLY = /^(?:Labels the experience|Reacts to the employer|Explains what a fact means|Ends on a stock line|Talks about the posting|Gives the reason in a stock frame|Names the role with a bare wish|Starts three sentences in a row|Writes a count under ten|Asks the employer a question|Adds a new figure in the close|Opens with a general maxim|Opens by describing the employer|Paragraph \d+ lists|The closing sums up|Repeats the company's full name|Turns the posting back|Maps the letter onto the ad)/
+
+export const isStyleOnly = (violation: string) => STYLE_ONLY.test(violation)
+
 export function lintLetter(
   letter: string,
   opts: {

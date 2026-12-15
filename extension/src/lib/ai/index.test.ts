@@ -29,7 +29,8 @@ test('Claude gets the resume and posting as cached blocks on every step', async 
     expect(content.map((b) => b.cache_control)).toEqual([{ type: 'ephemeral' }, { type: 'ephemeral' }, undefined])
     expect(content[0].text).toContain('Rebuilt the billing export')
   }
-  expect(claude.mock.calls.map((c) => c[3])).toEqual(['high', 'medium', 'medium'])
+  expect(claude.mock.calls.map((c) => c[3])).toEqual(['medium', 'medium', 'medium'])
+  expect(claude.mock.calls.map((c) => c[5])).toEqual(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'])
 })
 
 test('the own-key letter reports each step, and thinking lines only from the write step (#519)', async () => {
