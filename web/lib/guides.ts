@@ -106,6 +106,7 @@ export const GUIDES: Guide[] = [
     title: 'How to tailor your resume in Word without losing its formatting',
     description: 'Change the words inside the paragraphs your resume already has, and leave the paragraphs alone. What breaks a Word design, how to tailor by hand, and a tested run with Cover Me.',
     date: '2026-11-07',
+    updated: '2026-12-14',
     image: '/guides/tailor-resume-in-word.png',
     imageAlt:
       "A made-up Word resume for Alex Rivera after Cover Me tailored it to a sample Marketing Manager posting. The serif name, teal section rules, square bullets and right-aligned dates are the same as in the original file; the profile, bullets and skills line are rewritten. Labels read fonts kept, words rewritten and layout kept.",
