@@ -473,15 +473,6 @@ describe('lean-prompt style checks (docs/quality/log.md, 2026-12-14)', () => {
     expect(flags('Your DC runs 40 associates a shift, which is the size of team I ran.', 'Names the role with a bare wish')).toBe(false)
   })
 
-  test('flags a walk back to an earlier job and education with dates (#584)', () => {
-    expect(flags('Before that, I spent four years as a Unit Supply Specialist.', 'Walks back to an earlier job')).toBe(true)
-    expect(flags('Before launch, every course is tested with students.', 'Walks back to an earlier job')).toBe(false)
-    expect(flags('Before that, the export held up the reports every morning.', 'Walks back to an earlier job')).toBe(false)
-    expect(flags('Before that, as a Unit Supply Specialist, I issued equipment for a company.', 'Walks back to an earlier job')).toBe(true)
-    expect(flags('I studied for my A.A.S. in Logistics Management from 2019 to 2022.', 'Gives education with its dates')).toBe(true)
-    expect(flags('I hold a BSN from Regis University.', 'Gives education with its dates')).toBe(false)
-  })
-
   test('flags three sentences in a row that start with "I"', () => {
     expect(flags('I run the payments. I reconcile statements. I chase debtors.', 'Starts three sentences')).toBe(true)
     expect(flags('I run the payments. Each week I reconcile statements. I chase debtors.', 'Starts three sentences')).toBe(false)

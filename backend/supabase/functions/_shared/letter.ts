@@ -180,7 +180,7 @@ WHAT IT DOES
 - Add what the resume can't show: how they work, what a result meant, why this move. Cut any sentence the reader could rebuild from a single resume bullet.
 - Show interest in this employer through one specific fact from the posting or ABOUT THE COMPANY, set beside something real in the applicant's own work or motive. Talk about the employer's work, never about the posting. No praise, and no posting phrases pasted back.
 - If the resume and the job are in different fields, say the move plainly and show what carries over.
-- Close in one or two sentences: ask for an interview about something specific in this employer's work, with the thanks folded into that request, not a sentence of its own. No question, no recap, no new fact.
+- Close in one or two sentences: thank them briefly and ask for an interview about something specific in this employer's work. No question, no recap, no new fact.
 - Never mention what the applicant lacks.
 
 ${VOICE}

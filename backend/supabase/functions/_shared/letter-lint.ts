@@ -115,9 +115,6 @@ const STOCK_LINE_RE = /\bis where I(?:['’]d| would) (?:like|love|hope)\b|\bthe
 // Each of these came back once the write prompt stopped naming them (#558).
 const POSTING_RE = /\b(?:your|the|this) (?:job )?(?:posting|listing|job ad|job description)\b/i
 const DRAWS_ME_RE = /\bwhat (?:draws|drew) me\b|\bappeals to me\b|\bcaught my (?:eye|attention)\b|\b(?:stood|stands) out to me\b/i
-// Resume retelling the judges marked down in the lean letters (#584).
-const JOB_WALK_RE = /^(?:Before (?:that|then)|Prior to that|Earlier in my career),? (?:I (?:spent|was|worked|served|held)\b|as an? )/i
-const DEGREE_DATES_RE = /\b(?:degree|diploma|bachelor|master|associate|B\.?S\.?N?|B\.?A\.?|A\.A\.S\.?|M\.?B\.?A|graduated|studied)\b.*\b(?:19|20)\d\d\b/i
 const WISH_BRIDGE_RE = /\bI(?:['’]d like| would like|['’]d love| want) to (?:do|bring|take|keep doing|put) (?:that|this|the same|those)\b/i
 // ponytail: a digit after a capitalised word is read as a name ("Level 2"); a count written that way slips through.
 const SMALL_COUNT_RE = /(?<![\d$£€.,:\-–/]|\b(?:to|from) |[A-Z][\w-]*\s)\b[1-9]\b(?![\d.,%\-–+:/]|\s*(?:%|percent|x\b|k\b|m\b|ms\b|s\b|hours?\b|minutes?\b|seconds?\b|a\.m|p\.m|am\b|pm\b|(?:to|or|and) \d))\s*[\w-]*/
@@ -388,14 +385,6 @@ export function lintLetter(
   const drawsMe = sentences.find((s) => DRAWS_ME_RE.test(s))
   if (drawsMe) {
     violations.push(`Gives the reason in a stock frame ("${drawsMe}") — say it in the applicant's own plain words.`)
-  }
-  const walk = sentences.find((s) => JOB_WALK_RE.test(s))
-  if (walk) {
-    violations.push(`Walks back to an earlier job ("${walk}") — cut it, or keep the earlier job to a clause only when it shows growth or a skill this job needs.`)
-  }
-  const degreeDates = sentences.find((s) => DEGREE_DATES_RE.test(s))
-  if (degreeDates) {
-    violations.push(`Gives education with its dates ("${degreeDates}") — drop the dates, and keep education to a clause only when this job requires it.`)
   }
   const wish = sentences.find((s) => WISH_BRIDGE_RE.test(s))
   if (wish) {

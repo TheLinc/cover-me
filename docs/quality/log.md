@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-15: judge picks stop steering letter wording (#584)
+
+The AI judges' questions come from the research, but their picks and free-text reasons have never been checked against real recruiters, and a recruiter panel is out of budget. So a judge's preference no longer decides how letters are worded. Judges still count what has an objective answer: claims the resume backs (L7), lint rules and speed. Chasing GPT's complaint about the thank-you line broke the process.md rule against tuning toward a judge's reasons, since L11 asks for the thanks.
+
+- #584 closed without merging. The live close keeps its brief thanks (L11). The retelling lints (L3) aren't shipped either: their only evidence was the same judge picks.
+- Real-use signal instead: when a user copies or downloads a letter in the extension, the usage count now says roughly how much of it they changed in Cover Me first, in steps of 10% and never the text. Edits made after pasting elsewhere aren't seen.
+
 ## 2026-12-14: lean write prompt and self-check (#557, #558)
 
 Quick letter set, 13 letters a run, Claude judges on the plan, same day and same code apart from the change. Times are the plan route, where every step thinks.
