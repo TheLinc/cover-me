@@ -1,6 +1,7 @@
 import type { CoverJob } from '../types'
 
-// Steps of 10 keep the usage count to values from a fixed list, never the text (#462, #587).
+// Steps of 10 keep the usage count to values from a fixed list, never the text (#462).
+// Rounding up keeps a one-word fix apart from an untouched letter (#587).
 export function changedShare(before: string, after: string): number {
   const a = before.split(/\s+/).filter(Boolean)
   const b = after.split(/\s+/).filter(Boolean)
@@ -12,7 +13,7 @@ export function changedShare(before: string, after: string): number {
     for (let j = 0; j < b.length; j++) row.push(word === b[j] ? prev[j] + 1 : Math.max(prev[j + 1], row[j]))
     prev = row
   }
-  return Math.round(10 * (1 - prev[b.length] / longest)) * 10
+  return Math.ceil((longest - prev[b.length]) * 10 / longest) * 10
 }
 
 // The stored run keeps the letter as generated. A regenerate that finished with the

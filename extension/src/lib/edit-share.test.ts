@@ -14,7 +14,11 @@ test('a letter rewritten from scratch is 100', () => {
   expect(changedShare(LETTER, '')).toBe(100)
 })
 
-test('changing two words of twenty rounds to 10', () => {
+test('changing one word of twenty still counts, as 10', () => {
+  expect(changedShare(LETTER, LETTER.replace('night', 'day'))).toBe(10)
+})
+
+test('changing two words of twenty is 10', () => {
   expect(changedShare(LETTER, LETTER.replace('night desk', 'day shift'))).toBe(10)
 })
 
