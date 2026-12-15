@@ -114,6 +114,31 @@ describe('GUIDES', () => {
   }, 20_000)
 })
 
+describe('prompts in guides', () => {
+  const PROMPT_START = /^(Here is|Here's|I'm applying|I am applying|Use|Don't|Do not|Write|Tailor|Rewrite|List|Check|Add|Pick|Now|Compare|Find|Tell|Make|Keep)\b/
+  const QUOTED = [/&ldquo;(.+?)&rdquo;/g, /“(.+?)”/g, /\\"(.+?)\\"/g, /(?<=[A-Za-z,] |\()"([^"\n]+?)"/g]
+  const sources: [string, string][] = [
+    ...readdirSync('app/guides')
+      .filter((dir) => existsSync(join('app/guides', dir, 'page.tsx')))
+      .map((dir): [string, string] => [dir, readFileSync(join('app/guides', dir, 'page.tsx'), 'utf8')]),
+    ...readdirSync('content/guides')
+      .filter((file) => file.endsWith('.md'))
+      .map((file): [string, string] => [file, readFileSync(join('content/guides', file), 'utf8')]),
+  ]
+
+  it('sets apart every prompt a reader would copy instead of quoting it inside a sentence', () => {
+    const inline = sources.flatMap(([name, text]) =>
+      QUOTED.flatMap((re) => [...text.matchAll(re)].map((m) => m[1].replace(/&rsquo;/g, "'").replace(/\\'/g, "'")))
+        .filter((quote) => quote.length > 80 && PROMPT_START.test(quote) && /\bmy\b/.test(quote))
+        .map((quote) => `${name}: "${quote.slice(0, 70)}…"`),
+    )
+    expect(
+      inline,
+      'A prompt quoted inside a sentence is hard to pick out. Put a whole prompt in <GuidePrompt>, or a prompt inside an answer in <GuideQuote>, both from components/site/GuideArticle.tsx. For a FAQ answer, give the item a `display` that uses <GuideQuote> and keep its plain `text` for the structured data. In a markdown guide, use a > blockquote. A one-line request under 80 characters can stay inline.',
+    ).toEqual([])
+  })
+})
+
 describe('moved guides', () => {
   it.each(['aiapply', 'jobscan', 'teal'])('the old %s comparison redirects permanently to its review', async (tool) => {
     const { default: config } = await import('../next.config')

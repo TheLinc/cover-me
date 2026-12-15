@@ -317,6 +317,8 @@ img, svg, video { display: block; }
 .guide-md :is(th, td) { border: 1px solid var(--line); padding: 0.5em 0.75em; text-align: left; vertical-align: top; }
 .guide-md th { color: var(--ink); font-weight: 600; }
 .guide-md img { border-radius: 12px; }
+.guide-quote,
+.guide-md blockquote { margin-block: 1rem; border-left: 3px solid var(--brand); border-radius: 0 8px 8px 0; background: var(--brand-tint); padding: 0.75rem 1.25rem; font-size: 15.5px; line-height: 1.65; color: var(--ink); }
 
 /* ATS checker: crops from the top so text never stretches. The page switches at once and the new state
    covers the old before it fades, so nothing shows twice (#278). */

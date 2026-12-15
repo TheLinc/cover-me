@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { GuideArticle, GuideFigure, GuidePrompt, ext } from '@/components/site/GuideArticle'
+import { GuideArticle, GuideFigure, GuidePrompt, GuideQuote, ext } from '@/components/site/GuideArticle'
 import { getGuide } from '@/lib/guides'
 import { PLAN_LIMITS as L } from '@/lib/limits'
 
@@ -29,8 +29,14 @@ export const metadata: Metadata = {
   },
 }
 
+const STRICT_RULES =
+  "Use only what's in my resume. Don't add any skill, tool, certification, title, year or number my resume doesn't show, even if the posting asks for it. List the requirements I don't meet separately, below the resume."
+
 const STRICT =
-  "Tailor my resume to this job posting. Use only what's in my resume. Don't add any skill, tool, certification, title, year or number my resume doesn't show, even if the posting asks for it. List the requirements I don't meet separately, below the resume.\n\nJOB POSTING:\n[PASTE THE JOB POSTING]\n\nMY RESUME:\n[PASTE YOUR RESUME]"
+  `Tailor my resume to this job posting. ${STRICT_RULES}\n\nJOB POSTING:\n[PASTE THE JOB POSTING]\n\nMY RESUME:\n[PASTE YOUR RESUME]`
+
+const STRICT_RESULT =
+  "In the test it cut Gemini's misleading lines from about 10 a resume to none, and a blind judge preferred the result to plain Claude's in 10 of 12 comparisons. The resumes changed little from the original, so expect to do some of the rewording yourself."
 
 const CHECK =
   "Check your tailored resume against my original resume. List every skill, tool, number or claim my original resume doesn't support, quote where you wrote it, and say what my resume actually says. If everything is supported, say so. Then give me the corrected resume."
@@ -52,7 +58,7 @@ const faqJsonLd = {
       name: 'Will Gemini add skills I don’t have to my resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "It did in every resume in the test. Gemini added Agile and BPMN for an operations analyst whose resume shows neither, \"Employee & Labor Relations\" for an HR coordinator with no union work, and an \"Acting Project Lead\" title for a project coordinator. The first run never claimed a missing certification. A second run made the same kinds of additions and also put fill-ins in the resume text, such as \"Daniel Okoro, CPA (Include \\\"CPA\\\" or \\\"CPA Candidate\\\" if applicable)\" and \"(PMP in progress / planned)\", which read as claims if you miss them.",
+        text: "It did in every resume in the test. Gemini added Agile and BPMN for an operations analyst whose resume shows neither, \"Employee & Labor Relations\" for an HR coordinator with no union work, and an \"Acting Project Lead\" title for a project coordinator. The first run never claimed a missing certification. A second run made the same kinds of additions and also put fill-ins in the resume text, such as \"Daniel Okoro, CPA (Include “CPA” or “CPA Candidate” if applicable)\" and \"(PMP in progress / planned)\", which read as claims if you miss them.",
       },
     },
     {
@@ -60,8 +66,15 @@ const faqJsonLd = {
       name: 'What is the best Gemini prompt to tailor a resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Add this to the request: \"Use only what's in my resume. Don't add any skill, tool, certification, title, year or number my resume doesn't show, even if the posting asks for it. List the requirements I don't meet separately, below the resume.\" In the test it cut Gemini's misleading lines from about 10 a resume to none, and a blind judge preferred the result to plain Claude's in 10 of 12 comparisons. The resumes changed little from the original, so expect to do some of the rewording yourself.",
+        text: `Add this to the request: "${STRICT_RULES}" ${STRICT_RESULT}`,
       },
+      display: (
+        <>
+          <p>Add this to the request:</p>
+          <GuideQuote>{STRICT_RULES}</GuideQuote>
+          <p>{STRICT_RESULT}</p>
+        </>
+      ),
     },
     {
       '@type': 'Question',
