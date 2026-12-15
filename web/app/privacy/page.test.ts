@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest'
+
+async function text() {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { createElement } = await import('react')
+  const { default: Page } = await import('./page')
+  return renderToStaticMarkup(createElement(Page))
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#x27;|&apos;/g, "'")
+    .replace(/\s+/g, ' ')
+}
+
+describe('/privacy', () => {
+  it('says the reader also runs on the device when Cover Me opens, not only on Generate or Tailor Resume (#346)', async () => {
+    const page = await text()
+    expect(page).not.toMatch(/injected only when you click Generate/)
+    expect(page).not.toMatch(/only triggered when you click Generate/)
+    expect(page).not.toMatch(/reads a page only when you click Generate/)
+    expect(page).not.toMatch(/Only when you click Generate or Tailor Resume, the job-posting reader is injected/)
+    expect(page.match(/when you open Cover Me on a page/gi)?.length).toBeGreaterThanOrEqual(4)
+    expect(page).toMatch(/We receive a page's address and content only when you click Generate or Tailor Resume on it\./)
+  }, 20_000)
+})
