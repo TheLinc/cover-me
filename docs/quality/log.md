@@ -2,6 +2,40 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-15: letters built on one idea, written by Opus (#558)
+
+The owner read the lean prompt's HR letter beside Teal's and disliked ours: it opened on two percentages with no reason they mattered. The full set showed why that kept happening.
+
+- **The opener rule caused it (L2).** "Open on the applicant's own work: the fact that matters most" put a figure in the first sentence of 69 of 84 letters, and "no line explaining what a result means" took away its point. L2 asks for the role and the reason first.
+- **Many bans made stiff sentences (L8).** The prompt was about 965 words, mostly rules on what not to write.
+- **Style fixes bent sentences.** A lint note about three sentences starting with "I" turned "I like the ledger to agree with what suppliers say we owe" into "A ledger that agrees with what suppliers say we owe is what I like to see".
+
+What changed:
+
+- The write prompt asks for one idea the record supports, then an opening (who, which job, why), two paragraphs told in order, and a close (L2, L3, L4, L11). One made-up example letter shows the voice. TRUTH now names the usual stretches: how often, why a result happened, what the applicant thought at the time.
+- Opus 5.5 at medium effort writes and fixes. Sonnet 5.5 at medium still checks. Short prompt on Sonnet at high effort was tried on three jobs: true, but flat, and it opened on "I'm <name>, and I'm applying for".
+- Sentence-level style notes are reported in the eval and no longer trigger a rewrite. Truth, format and AI-word lints still do.
+- The check no longer looks for a missing resume fact. Adding one put a list of duties back into the letter.
+
+Full set, 42 cases twice, Opus judge on the plan. The lean column is run 49576165546; the others ran on the developer's machine, so waits can differ a little.
+
+| | Lean (live) | First version | Shipped version |
+|---|---|---|---|
+| Letters failing a check | 12 | 3 | 0 |
+| False / misleading / stretched claims | 0 / 4 / 43 | 0 / 3 / 13 | 0 / 0 / 8 |
+| Send / edit / rewrite | 18 / 140 / 10 | 43 / 125 / 0 | 46 / 122 / 0 |
+| Manager, applicant win vs plain Claude | 30%, 24% | 67%, 77% | 72%, 82% |
+| Figure in the first sentence | 69 | 4 | 6 |
+| Letters that needed a fix | 81 | 31 | 34 |
+| Median wait, 90th percentile | 35.6 s, 45.3 s | 18.1 s, 23.3 s | 17.3 s, 22.7 s |
+| Median output tokens | 4,484 | 1,751 | 1,669 |
+| AI-likeness (5 = human) | 3.83 | 3.29 | 3.36 |
+
+- **AI-likeness fell.** The judge flags the idea sentence as a tidy saying. A version that allowed one general remark a letter scored 3.54 against 3.42 on the same 26 letters and lost on send-ready and win rates, so it was dropped. The judge's taste has never been checked against recruiters (see #584 below).
+- **The quick set hid this.** The lean prompt shipped on 13 letters, where stretches looked fine. A new write prompt or model now gets the full set before it ships.
+- Not tested: own-key letters on OpenAI, which get the same prompt.
+- "Only as good as" is in 12 of 84 letters. Watch it, but banning one phrase brings the next one (#558).
+
 ## 2026-12-15: Gemini resumes and chatbot letter tells, for two guides
 
 Two public guides, no product change. Files and every reply are in `web/public/guides/gemini-for-resume-tailoring/` and `web/public/guides/ai-cover-letter-sounds-robotic/`.
