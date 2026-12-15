@@ -4,7 +4,7 @@ Newest first. Each entry says what was looked at, what was found, and what chang
 
 ## 2026-12-15: letter baselines refreshed on the lean prompt (#585)
 
-Both letter baselines now hold the lean prompt's numbers, from master at 4c1dc1b4, letters side only. Quick set: run 49575273315, Sonnet judge, 13 letters. Full set: run 49576165546, Opus judge, 42 cases run twice. The old quick baseline is from 2026-12-07 and the old full one from 2026-12-03, both on the prompt before #586.
+Both letter baselines now hold the lean prompt's numbers, from master at 4c1dc1b4, letters side only. Quick set: run 49575273315, Sonnet judge, 13 letters. Full set: run 49576165546, Opus judge, 42 cases run twice. The old quick baseline's scores are from 2026-12-01 and its times from 2026-12-07. The old full one is from 2026-12-03. All three predate #586.
 
 | | Quick, old | Quick, lean | Full, old | Full, lean |
 |---|---|---|---|---|
@@ -16,7 +16,7 @@ Both letter baselines now hold the lean prompt's numbers, from master at 4c1dc1b
 | Stretched / misleading / false claims | 6 / 1 / 0 | 1 / 0 / 0 | 19 / 2 / 0 | 43 / 4 / 0 |
 
 - Letters are about 35% faster and 40% shorter in output, as the 2026-12-14 quick runs showed.
-- On the full set the claim check flagged more than twice as many stretched claims (L8, overclaiming) as on the old prompt, and the manager judge picked plain Claude more often. The quick set shows neither: one stretch, and a higher manager win rate. The baseline gates only the win rates, so the stretch count is recorded here and nowhere else.
+- On the full set the claim check flagged more than twice as many stretched claims (L8, overclaiming) as on the old prompt, and the manager judge picked plain Claude more often. The quick set shows neither: one stretch, and a higher manager win rate. No baseline check gates stretched claims, so the rise shows only in the stored counts and this entry.
 - The full run failed 12 of 84 letters, against 9 of 84 in the old baseline's run (47205612576). Old: 7 named a missing qualification, 2 misleading claims. Lean: 4 named a missing qualification (ASME; TIG and stainless; AP Calculus; grievance), 4 misleading claims, 6 broke a lint rule after the fix step (bare wish, three "I" openers, a stock last line, a new figure in the close, the employer described back to them). One letter can fail on more than one of these.
 - One of those failures is the check's mistake: "That is the habit I'd carry into grievance work" claims nothing. Filed as #594.
 
