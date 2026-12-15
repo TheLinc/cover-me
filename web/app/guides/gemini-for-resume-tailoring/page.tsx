@@ -343,11 +343,16 @@ export default function Page() {
           ),
         },
         {
-          title: 'Tailoring without the pasting',
+          title: 'Is there an AI resume tool that doesn’t add skills you don’t have?',
           body: (
-            <p>
-              Whichever chatbot you use, each application means pasting the posting and your resume, reading the result against your original, and fixing the formatting. Cover Me, the extension I build, does that from the job posting you have open: one click tailors your resume and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link>, another writes the cover letter, and a check removes any skill your original resume doesn&rsquo;t support. In this test the Claude judge preferred its resume to Gemini&rsquo;s in all 12 comparisons and found no misleading lines in it, though it scored Gemini&rsquo;s writing higher. For more tools tested the same way, see the <Link href="/guides/best-ai-for-resume-tailoring">test of eight AI resume tools</Link>. For Gemini&rsquo;s cover letters for three of the same applicants, see <Link href="/guides/ai-cover-letter-sounds-robotic">why your AI cover letter sounds robotic</Link>.
-            </p>
+            <>
+              <p>
+                Cover Me, the extension I build, didn&rsquo;t add any in this test. The Claude judge found no misleading lines in its six resumes across 12 comparisons and preferred them to Gemini&rsquo;s every time. It checks each tailored resume against your original and removes any skill your original doesn&rsquo;t support. The judge did score Gemini&rsquo;s writing higher, 3.9 against 3.4.
+              </p>
+              <p>
+                It also works from the job posting you have open, so there&rsquo;s no pasting: one click tailors your resume and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link>, and another writes the cover letter. For more tools tested the same way, see the <Link href="/guides/best-ai-for-resume-tailoring">test of eight AI resume tools</Link>. For Gemini&rsquo;s cover letters for three of the same applicants, see <Link href="/guides/ai-cover-letter-sounds-robotic">why your AI cover letter sounds robotic</Link>.
+              </p>
+            </>
           ),
         },
       ]}
