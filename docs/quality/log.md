@@ -45,6 +45,8 @@ The owner saw the same opener in every letter: 13 of 13 bridged from the lead fa
 
 The lean prompt is now the only write prompt: the old prompt, its VOICE block, the `lean` switch and the resume-based word aims are gone, and the lint's "too long" line says "under a page" (L7). A test fails if the write prompt passes 1,000 words; with a known employer, tone line and recent lines it is 965. New rules that code can check go in letter-lint.ts instead, since each rule added to the prompt added thinking and wait.
 
+GPT and Gemini on the final letters (results-2026-12-15T00-33-02-502Z) against today's prompt, both orders, 26 pairs each (about $0.20 on GPT, Gemini on the free tier): GPT lean 11, today 10, tie 5; Gemini lean 12, today 8, tie 6. Both narrower than the earlier lean run (13–5–8 and 15–6–5). Lean still leads on hard claims backed by the resume (GPT 85% against 42%) and on never listing what the applicant lacks (85% against 69%). It trails on "nothing generic" (GPT 15% against 81%) and on saying what the resume can't rather than restating it (GPT 73% against 92%, down from 96%; the welder, line cook, new-grad and veteran letters). Five of GPT's ten wins for today's prompt name the lean letter's thank-you line as the generic sentence.
+
 ## 2026-12-11: what the benchmark is for
 
 The owner settled, in a grill session, what the benchmark claims and how results are published. These decisions are now in `process.md` and the README:
