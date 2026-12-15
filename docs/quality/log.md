@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-15: judge picks stop steering letter wording (#584)
+
+The AI judges' questions come from the research, but their picks and free-text reasons have never been checked against real recruiters, and a recruiter panel is out of budget. So a judge's preference no longer decides how letters are worded. Judges still count what has an objective answer: claims the resume backs (L7), lint rules and speed. Chasing GPT's complaint about the thank-you line broke the process.md rule against tuning toward a judge's reasons, since L11 asks for the thanks.
+
+- #584 closed without merging. The live close keeps its brief thanks (L11). The retelling lints (L3) aren't shipped either: their only evidence was the same judge picks.
+- Real-use signal instead: when a user copies or downloads a letter in the extension, the usage count now says roughly how much of it they changed in Cover Me first, in steps of 10% and never the text. Edits made after pasting elsewhere aren't seen.
+
 ## 2026-12-14: lean write prompt and self-check (#557, #558)
 
 Quick letter set, 13 letters a run, Claude judges on the plan, same day and same code apart from the change. Times are the plan route, where every step thinks.
@@ -46,6 +53,10 @@ The owner saw the same opener in every letter: 13 of 13 bridged from the lead fa
 The lean prompt is now the only write prompt: the old prompt, its VOICE block, the `lean` switch and the resume-based word aims are gone, and the lint's "too long" line says "under a page" (L7). A test fails if the write prompt passes 1,000 words; with a known employer, tone line and recent lines it is 965. New rules that code can check go in letter-lint.ts instead, since each rule added to the prompt added thinking and wait.
 
 GPT and Gemini on the final letters (results-2026-12-15T00-33-02-502Z) against today's prompt, both orders, 26 pairs each (about $0.20 on GPT, Gemini on the free tier): GPT lean 11, today 10, tie 5; Gemini lean 12, today 8, tie 6. Both narrower than the earlier lean run (13–5–8 and 15–6–5). Lean still leads on hard claims backed by the resume (GPT 85% against 42%) and on never listing what the applicant lacks (85% against 69%). It trails on "nothing generic" (GPT 15% against 81%) and on saying what the resume can't rather than restating it (GPT 73% against 92%, down from 96%; the welder, line cook, new-grad and veteran letters). Five of GPT's ten wins for today's prompt name the lean letter's thank-you line as the generic sentence.
+
+Live timing after the merge (PR #586, `generate` version 249). Through the Anthropic API, as production sends them (`eval/run.ts --live --quick --letters --letter-api`, results-2026-12-15T02-37-30-619Z, 45 calls, 133,247 input and 41,221 output tokens, about $0.68 at $2/$10 per million): median 26 s, 90th percentile 30.6 s, median output 3,155 tokens, against 57.8 s and 7,602 tokens for the old prompt's baseline. One letter generated on the live site took 32.7 s (write 19.9 s, check 3.6 s, two fix passes 9.2 s); the last real letter on the old prompt took 57.2 s (write 41.7 s). One test letter kept a bare-wish line the fix pass didn't clear ("I want to bring that record to Gulf Coast Energy Services as a pipe welder…"). The report printed the API run's cost as $0.00 because it only prices `claude -p` calls.
+
+#584 trial (not shipped): the thanks folded into the interview request (L11), and the lint flags a walk back to an earlier job ("Before that, I spent…") and education with its dates (L3). Free run results-2026-12-15T02-42-41-563Z: no job walks or degree dates left, manager 35%, applicant 27%, send/edit/rewrite 5/18/3, AI-likeness 3.46, median 38.3 s. Closes changed shape but found a new stock tail: ", and thank you for considering me" in five, "I'd be grateful for an interview" in four, and three still thank in a sentence of their own. GPT and Gemini against the live letters (results-2026-12-15T00-33-02-502Z), both orders, 26 pairs each (about $0.19 on GPT, Gemini free tier): GPT trial 8, live 11, tie 7; Gemini trial 7, live 12, tie 7. The fold helped the "nothing generic" question (GPT 38% against 12%) but the trial lost on saying what the resume can't (GPT 54% against 88%, Gemini 62% against 81%): the judges' reasons name sentences in the live letters about how the applicant works or why the work matters that the trial letters lack. One sample of 13 letters can't separate the change from run-to-run variation.
 
 ## 2026-12-11: what the benchmark is for
 
