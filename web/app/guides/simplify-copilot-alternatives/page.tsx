@@ -10,7 +10,7 @@ const CHECKED = 'December 11, 2026'
 
 export const metadata: Metadata = {
   title: { absolute: 'Simplify Copilot Alternatives (2026): 7 Job Application Tools Compared' },
-  description: guide.description,
+  description: 'Seven Simplify Copilot alternatives compared on autofill, free AI writing, price and whether they submit for you, checked December 11, 2026.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'Simplify Copilot alternatives | Cover Me',

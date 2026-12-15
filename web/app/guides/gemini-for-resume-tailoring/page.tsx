@@ -11,7 +11,7 @@ const EARLIER = '/guides/chatgpt-vs-claude-for-resume-tailoring'
 
 export const metadata: Metadata = {
   title: { absolute: 'Gemini Resume Tailoring Tested vs ChatGPT and Claude (2026)' },
-  description: guide.description,
+  description: 'Free Gemini tailored 6 resumes and added a skill, tool or title to every one. Blind judges preferred ChatGPT, Claude and Cover Me every time.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'Is Gemini good for tailoring a resume? | Cover Me',

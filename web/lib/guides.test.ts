@@ -99,6 +99,16 @@ describe('GUIDES', () => {
     const plain = (s: string) => s.replace(/ \| Cover Me$/, '').toLowerCase()
     expect(plain(title!)).not.toBe(plain(g.title))
   }, 20_000)
+
+  it.each(GUIDES.map((g) => g.slug))('%s has a meta description short enough to show whole in search results', async (slug) => {
+    const { metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { metadata: Metadata }
+    expect(typeof metadata.description).toBe('string')
+    expect((metadata.description as string).length).toBeLessThanOrEqual(160)
+  }, 20_000)
+
+  it.each(MARKDOWN_GUIDES.map((g) => [g.guide.slug, g.guide.description] as const))('%s has a meta description short enough to show whole in search results', (_, description) => {
+    expect(description.length).toBeLessThanOrEqual(160)
+  })
 })
 
 describe('moved guides', () => {
