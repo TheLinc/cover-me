@@ -10,7 +10,7 @@ const FILES = '/guides/chatgpt-vs-claude-for-resume-tailoring'
 
 export const metadata: Metadata = {
   title: { absolute: 'ChatGPT vs Claude for Tailoring a Resume: Tested on 6 Resumes (Dec 2026)' },
-  description: "ChatGPT vs Claude for tailoring a resume, tested blind on 6 resumes. A Claude judge preferred Claude's 12 of 12 times, a ChatGPT judge 5 of 6.",
+  description: "ChatGPT vs Claude for tailoring a resume, tested blind on 6 resumes. A Claude judge preferred Claude's resume in all 12 readings, a ChatGPT judge in 5 of 6.",
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'ChatGPT vs Claude for tailoring a resume | Cover Me',

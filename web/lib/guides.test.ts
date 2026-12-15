@@ -106,9 +106,12 @@ describe('GUIDES', () => {
     expect((metadata.description as string).length).toBeLessThanOrEqual(160)
   }, 20_000)
 
-  it.each(MARKDOWN_GUIDES.map((g) => [g.guide.slug, g.guide.description] as const))('%s has a meta description short enough to show whole in search results', (_, description) => {
-    expect(description.length).toBeLessThanOrEqual(160)
-  })
+  it.each(MARKDOWN_GUIDES.map((g) => g.guide.slug))('%s has a meta description short enough to show whole in search results', async (slug) => {
+    const { generateMetadata } = (await import('../app/guides/[slug]/page')) as { generateMetadata: (p: { params: Promise<{ slug: string }> }) => Promise<Metadata> }
+    const { description } = await generateMetadata({ params: Promise.resolve({ slug }) })
+    expect(typeof description).toBe('string')
+    expect((description as string).length).toBeLessThanOrEqual(160)
+  }, 20_000)
 })
 
 describe('moved guides', () => {
