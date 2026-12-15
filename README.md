@@ -60,7 +60,7 @@ Cover Me supports two AI providers:
 **Claude (Anthropic)** — recommended
 - Go to [console.anthropic.com](https://console.anthropic.com)
 - Create an API key
-- Claude Sonnet is used for letter generation — a few cents per letter
+- Claude Opus writes each letter and Claude Sonnet checks it against your resume — a few cents per letter
 
 **OpenAI**
 - Go to [platform.openai.com](https://platform.openai.com)
@@ -314,7 +314,7 @@ cover-me/
 └── backend/                 # Supabase Edge Functions + DB migrations
     └── supabase/
         ├── functions/
-        │   ├── generate/     # Cover letter: JWT auth → rate limit → resume fetch → write, check, fix (Sonnet, _shared/letter.ts)
+        │   ├── generate/     # Cover letter: JWT auth → rate limit → resume fetch → write, check, fix (Opus writes and fixes, Sonnet checks, _shared/letter.ts)
         │   ├── tailor/       # Resume tailoring: same flow → Claude (Sonnet) → tailored resume + ATS score
         │   ├── resume/       # GET / POST / DELETE encrypted resume
         │   ├── letters/      # GET / POST / DELETE cover letter history (Pro)
@@ -337,7 +337,7 @@ cover-me/
 | Backend | Supabase (Auth + Postgres + Edge Functions) |
 | Web dashboard | Next.js on Vercel |
 | Payments | Stripe |
-| AI — hosted | Claude (Anthropic) — Sonnet for cover letters and resume tailoring |
+| AI — hosted | Claude (Anthropic) — Opus for writing cover letters, Sonnet for checking them and for resume tailoring |
 | AI — BYOK | Claude or OpenAI, user's choice |
 
 ---

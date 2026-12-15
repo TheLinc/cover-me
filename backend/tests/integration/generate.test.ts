@@ -33,7 +33,7 @@ describe('generate', () => {
 
   // Write, check, then fix (the mock letter fails the lint), each sending the
   // resume and posting as the same two cached blocks first (#453).
-  it('writes, checks and fixes the letter, sharing the cached resume and posting', async () => {
+  it('writes, checks and fixes the letter, with the resume and posting cached for the fix (#558)', async () => {
     user = await createUser()
     await uploadResume(user)
     const recent = ['At Initech I rebuilt the billing export pipeline in TypeScript.']
@@ -44,10 +44,8 @@ describe('generate', () => {
     const requests = await mockClaude.requests()
     expect(requests).toHaveLength(4)
     const blocks = requests.map((r) => r.messages[0].content as unknown as Array<{ text: string; cache_control?: unknown }>)
-    for (const b of blocks) {
-      expect(b.map((x) => !!x.cache_control)).toEqual([true, true, false])
-      expect(b.slice(0, 2)).toEqual(blocks[0].slice(0, 2))
-    }
+    expect(blocks.map((b) => b.map((x) => !!x.cache_control))).toEqual([[true, true, false], [false, false, false], [true, true, false], [true, true, false]])
+    for (const b of blocks) expect(b.slice(0, 2).map((x) => x.text)).toEqual(blocks[0].slice(0, 2).map((x) => x.text))
     expect(blocks[0][2].text).toContain(recent[0])
     expect(blocks[1][2].text).toContain('Check the cover letter below')
     expect(blocks[3][2].text).toContain('OTHER PROBLEMS')

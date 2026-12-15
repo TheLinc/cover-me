@@ -45,7 +45,7 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   const heldText = `${input.resumeText}\n${input.supplemental ?? ''}\n${input.job.title}\n${input.job.company}`
   const postingOnly = jobOnlyTerms(input.job.description.slice(0, 15000), heldText)
   const suspects = unshownSentences(draft, postingOnly, input.job.company)
-  const checked = parseCheck(await send([...context, { type: 'text', text: checkInstructions(draft, suspects) }], 'check').catch((e) => { console.warn('Letter check failed:', e instanceof Error ? e.message : String(e)); return '' }))
+  const checked = parseCheck(await send([...context.map((b): TextBlock => ({ type: 'text', text: b.text })), { type: 'text', text: checkInstructions(draft, suspects) }], 'check').catch((e) => { console.warn('Letter check failed:', e instanceof Error ? e.message : String(e)); return '' }))
   // The check read the posting, so a quote the draft doesn't hold is no finding; a quote cut
   // short with "…" or in another case still counts (#453).
   const flat = (s: string) => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase()
@@ -98,8 +98,9 @@ export function writeBlocks(input: LetterInput): TextBlock[] {
   return [...contextBlocks(input), { type: 'text', text: writeInstructions(input) }]
 }
 
-// Resume, then posting and context, each with a cache marker: all three steps
-// share them, and nothing that changes per step may come before a marker (#453).
+// Resume, then posting and context, each with a cache marker the fix reads back: nothing that
+// changes per step may come before one (#453). A cache belongs to one model, so the check sends
+// the same blocks unmarked (#558).
 function contextBlocks({ job, resumeText, supplemental, now }: LetterInput): TextBlock[] {
   // The fix rewrites year counts the check flags, so all three steps get the counted figures (#453).
   const years = yearsOfWork(resumeText, now)
@@ -144,7 +145,7 @@ const companyKnown = (job: LetterJob) => !!job.company && job.company !== 'Unkno
 const EXAMPLE = `
 An example of the voice, for another person and another job. Match how it talks and how each sentence leads to the next. Never borrow its facts, phrases or structure:
 """
-I've run the front desk at a four-vet animal hospital for six years, long enough to know that people remember how they were treated while they waited. Northside Pediatrics needs a Front Office Manager for a waiting room full of sick kids and worried parents, and that's the room I'd like to run.
+I've run the front desk at a four-vet animal hospital for six years, long enough to know that people remember how they were treated while they waited. I'd like to be the Front Office Manager at Northside Pediatrics, where the waiting room is full of sick kids and worried parents.
 
 When I started, our phones went to voicemail most mornings because check-in and calls fell to the same two people. I moved one of them to phones only until 10 a.m. and wrote a short script for the questions we heard every day. Missed calls dropped by half within three months, and the front desk stopped starting its day behind.
 
@@ -166,11 +167,11 @@ function writeInstructions(input: LetterInput): string {
 
 First decide on the one thing that makes this person a good bet for this job: something their record shows they understand about doing this kind of work well. Build the letter around it.
 
-- Opening: who they are, the job by name, why this job, and that idea. After two sentences the reader knows who is writing and why. The reason comes from something specific in this employer's work; if the candidate's context gives their own reason, use that. Results come later. Don't open with their name or "I'm applying".
+- Opening: who they are, the job and the employer by name, why this job, and that idea. After two sentences the reader knows who is writing and why. The reason comes from something specific in this employer's work; if the candidate's context gives their own reason, use that. Results come later. Don't open with their name or "I'm applying".
 - Middle, two paragraphs: each takes one of this job's main needs, the first one first, and proves the applicant meets it with one or two things the applicant did, told in order: the situation, what they did, what came of it. Each paragraph follows from the one before. Use only the duties the point needs and leave the rest to the resume. If the fields differ, say what carries over.
 - Close: one or two sentences that thank them and ask to talk about something specific in this job.
 
-Stay true. Every fact, number, title, tool, credential and event comes from the resume or the candidate's context, in words no stronger than theirs. Everything about the employer comes from the posting or ABOUT THE COMPANY. Opinions about how the work should be done are the applicant's to have when the record backs them. What they thought, said or found at the time, how often they did something, and why a result happened are facts too: leave them out unless the resume gives them. When the posting asks for a skill, tool, credential or kind of task that neither the resume nor the context mentions, leave it out of the letter completely: don't name it, and don't say a habit of theirs would carry over to it. Make the case from the needs they do meet.
+Stay true. Every fact, number, title, tool, credential and event comes from the resume or the candidate's context, in words no stronger than theirs. Everything about the employer comes from the posting or ABOUT THE COMPANY. Opinions about how the work should be done are the applicant's to have when the record backs them. What they thought, said or found at the time, how often they did something, and why a result happened are facts too: leave them out unless the resume gives them. When the posting asks for a skill, tool, credential or kind of task that neither the resume nor the context mentions, leave it out of the letter completely: don't name it, and don't say a habit of theirs would carry over to it. Make the case from the needs they do meet. Never point out something they lack or a gap in their dates, even when their context mentions it, unless the context asks for it to be said. A plan, a move or a reason stated in the context may be used as stated.
 ${EXAMPLE}
 Before you answer, read it aloud as the hiring manager. Rewrite any sentence that needs a second read, repeats a word from the sentence before it, lists duties, or could sit in someone else's letter. Plain words, contractions, no em dashes. State opinions and reasons plainly, without "I believe", "I've come to believe", "appeals to me" or "caught my eye". Don't promise to bring the same care, habit or standard to the new job: put the applicant's work beside the employer's and let the reader see the match.
 
@@ -198,7 +199,7 @@ Respond with ONLY this JSON: {"unsupported": [{"quote": "<exact words from the l
 function fixInstructions(letter: string, unsupported: UnsupportedClaim[], lint: string[]): string {
   const list = (title: string, lines: string[]) => (lines.length ? `${title}:\n${lines.map((l) => `- ${l}`).join('\n')}\n` : '')
   const found = list('UNSUPPORTED', unsupported.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`)) + list('OTHER PROBLEMS', lint)
-  return `Below is a cover letter for the job above, and what a check of it found. Correct each problem so the letter is true to the resume, and change nothing else. Where a sentence goes or changes, reword its neighbours just enough that the paragraph still reads smoothly aloud. Use the resume's own facts, add no new claim, and never mention anything the applicant lacks. Plain words, contractions, no em dashes.
+  return `Below is a cover letter for the job above, and what a check of it found. Correct each problem so the letter is true to the resume, and change nothing else. Where a sentence goes or changes, reword its neighbours just enough that the paragraph still reads smoothly aloud. Use the resume's own facts, add no new claim, and never point out anything the applicant lacks. Leave in a plan, a move or a reason that the candidate's context states. Plain words, contractions, no em dashes.
 
 LETTER:
 """

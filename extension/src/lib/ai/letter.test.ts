@@ -78,13 +78,14 @@ describe('writeLetter', () => {
     expect(calls.map((c) => c.step)).toEqual(['write', 'check'])
   })
 
-  test('every step shares the resume and posting blocks, cached, with per-letter values only after them', async () => {
+  test('the write caches the resume and posting, the check sends the same text uncached, and per-letter values come after them (#558)', async () => {
     const { send, calls } = fakeSend({ write: CLEAN, check: NO_FINDINGS })
     const recent = ['At Initech I rebuilt the billing export in TypeScript.']
     await writeLetter({ job: JOB, resumeText: RESUME, signOff: 'Best regards,', recent }, send)
 
     const [write, check] = calls.map((c) => c.blocks)
-    expect(write.slice(0, 2)).toEqual(check.slice(0, 2))
+    expect(write.slice(0, 2).map((b) => b.text)).toEqual(check.slice(0, 2).map((b) => b.text))
+    expect(check.some((b) => b.cache_control)).toBe(false)
     expect(write[0].text).toContain('Rebuilt the billing export')
     expect(write[1].text).toContain('Own the nightly export.')
     expect(write.map((b) => !!b.cache_control)).toEqual([true, true, false])
