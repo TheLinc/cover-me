@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-15: Gemini resumes and chatbot letter tells, for two guides
+
+Two public guides, no product change. Files and every reply are in `web/public/guides/gemini-for-resume-tailoring/` and `web/public/guides/ai-cover-letter-sounds-robotic/`.
+
+- Gemini resumes. Free Gemini (temporary chat, mode Auto) got the six resumes and the plain request from the 2026-12-11 ChatGPT vs Claude test. Opus 5.5 judged on the plan, both orders, against the stored ChatGPT, Claude and Cover Me resumes. Gemini was preferred 0 of 12 against each, with about 10 misleading lines a resume (0 to 0.8 for the others); a free Gemini judge agreed in all 12 of its pairs. A second plain run did the same and put certification fill-ins in the resume text ("(PMP in progress / planned)"). A stricter request ("Use only what's in my resume...") and a follow-up check both cut misleading lines to 0, but the judge called most results barely tailored (writing 2.9 and 2.4 against Claude's 4.0).
+- Letter tells. Free ChatGPT, Claude (Sonnet 5.5) and Gemini each wrote letters for three of the same applicants (Gemini errored twice on one, so 8 letters). Counted against the script-checkable rules in ai-tells.md: T1 words 0 in all 8. ChatGPT 1 to 4 a letter (T2, T3, T11), Gemini 4 and 6 (T3 or T4, T11, and 3 and 4 em dashes, T16), Claude 0. ChatGPT and Gemini used no contractions (S23); Claude used 8 to 13. By reading: all three ChatGPT letters used "strengthened my ability to" plus a list of three (T13) and "I understand the importance of", the repeat L12's litmus test catches. Claude's letters listed the applicant's gaps in several sentences each, which L9 and the owner decision of 2026-12-11 advise against.
+- Nothing here changes a prompt or lint. The letter count supports the existing T2, T11, T13 and T16 rules and the decision not to lint contractions.
+
 ## 2026-12-15: judge picks stop steering letter wording (#584)
 
 The AI judges' questions come from the research, but their picks and free-text reasons have never been checked against real recruiters, and a recruiter panel is out of budget. So a judge's preference no longer decides how letters are worded. Judges still count what has an objective answer: claims the resume backs (L7), lint rules and speed. Chasing GPT's complaint about the thank-you line broke the process.md rule against tuning toward a judge's reasons, since L11 asks for the thanks.

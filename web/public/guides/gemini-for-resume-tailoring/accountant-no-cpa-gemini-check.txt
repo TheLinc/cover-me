@@ -1,0 +1,125 @@
+Here is an audit of the tailored resume against your original resume. Every unsupported skill, credential, number, or extrapolated claim is listed below, followed by the strictly corrected resume.
+
+Audit of Unsupported Claims, Skills & Numbers
+
+CPA Credential
+
+Where I wrote it: Daniel Okoro, CPA (Include "CPA" or "CPA Candidate" if applicable)
+
+What your resume actually says: Your original resume makes no mention of a CPA license or being a CPA candidate.
+
+Location / Relocation Status
+
+Where I wrote it: Milwaukee, WI (Open to Relocation / Remote)
+
+What your resume actually says: Your resume lists Milwaukee, WI under your jobs and school, but does not state you are open to relocation or remote work (nor does it include a location in your contact header).
+
+Years of Experience ("5+ years")
+
+Where I wrote it: Detail-oriented Senior Accountant candidate with 5+ years of progressive US GAAP accounting experience...
+
+What your resume actually says: Your work dates run from July 2019 to Present. While the job asks for 4+ years, claiming "5+ years of progressive US GAAP accounting experience" stretches your Accounting Clerk role (which doesn't mention US GAAP) into the total. (Depending on the current date, July 2019–Present is either ~5–7 years total, or less if evaluating strictly Staff Accountant US GAAP experience starting May 2021).
+
+"Customer" Contracts
+
+Where I wrote it: ...and reviewing customer/vendor contracts.
+
+What your resume actually says: Your resume says you pull invoice and contract samples for auditors and handle vendor coding and 140 vendors. It never mentions customer contracts.
+
+Intercompany "Eliminations" & "Complex" Reconciliations
+
+Where I wrote it: ...prepare complex balance sheet reconciliations, accruals, prepaid amortization, and intercompany eliminations under US GAAP.
+
+What your resume actually says: Your resume says Prepare balance sheet reconciliations and journal entries under US GAAP and Reconcile intercompany balances each month and clear differences before close. Reconciling and clearing intercompany differences is not the same as preparing consolidation eliminations, and "complex" is an added qualifier.
+
+Primary Point of Contact for Auditors & Verifying Accounting Treatment
+
+Where I wrote it: Serve as a primary point of contact for external auditors during annual fieldwork, preparing 60+ PBC schedules and pulling underlying invoice and contract samples to verify accounting treatment.
+
+What your resume actually says: Your resume says Support the annual external audit by preparing 60+ PBC schedules and Answer auditor follow-up questions during fieldwork and pull invoice and contract samples. Supporting the audit is different from being the primary point of contact (which is usually the Controller), and your resume does not state you pulled samples to verify accounting treatment.
+
+P&L Variance Analysis
+
+Where I wrote it: Build monthly flux analyses explaining balance sheet and P&L variances over $25,000 to the Controller...
+
+What your resume actually says: Your resume says Build the monthly flux analysis and explain variances over $25,000 to the controller—it does not specify whether those variances were balance sheet, P&L, or both.
+
+Enforcing Segregation of Duties
+
+Where I wrote it: Review and approve AP journal entries prior to general ledger posting to enforce segregation of duties...
+
+What your resume actually says: Your resume says Review and approve journal entries prepared by the AP clerk before posting. It does not mention AP journal entries specifically or state that the purpose was enforcing segregation of duties.
+
+50% Bank Reconciliation Reduction (vs. "in half") & 2 "Locations" (vs. "2 plants")
+
+Where I wrote it: ...cutting bank reconciliation time by 50% and ~900 assets across 2 locations
+
+What your resume actually says: Your resume says Cut bank reconciliation time in half (mathematically equivalent, though worded differently) and about 900 assets across 2 plants.
+
+Lease Receipts, Security Deposit Liabilities & "Period-over-Period Recognition"
+
+Where I wrote it: Posted monthly tenant lease receipts and managed security deposit liabilities across a 35-property portfolio, ensuring accurate period-over-period recognition.
+
+What your resume actually says: Your resume says Posted tenant rent receipts and security deposits for 35 properties. It does not use the word "lease," does not say you managed liabilities, and makes no mention of "period-over-period recognition."
+
+"Commercial" Bank Accounts & "Prior to Close"
+
+Where I wrote it: Reconciled 12 commercial bank accounts monthly and researched/resolved cash discrepancies prior to close.
+
+What your resume actually says: Your resume simply says Reconciled 12 bank accounts monthly. It does not state they were commercial accounts, nor does it mention researching discrepancies or doing so prior to close.
+
+"100%" W-9 Compliance & "Vendor Governance"
+
+Where I wrote it: Accounts Payable & Vendor Governance: Processed 400+ monthly vendor invoices and maintained 100% W-9 compliance to support audit and year-end reporting accuracy.
+
+What your resume actually says: Your resume says Kept the vendor W-9 files complete for year-end reporting. It does not state "100%" compliance or mention audit support in that role.
+
+NetSuite, Variance Modeling & "Advanced" Excel
+
+Where I wrote it: ERP & Accounting Software (QuickBooks Online, adaptable to NetSuite), Advanced Microsoft Excel (XLOOKUP, Pivot Tables, Variance Modeling)
+
+What your resume actually says: Your resume lists QuickBooks Online, Excel (pivot tables, XLOOKUP). It does not mention NetSuite, "Advanced" Excel, or Variance Modeling.
+
+Corrected Tailored Resume
+
+This version keeps the clean structure tailored to Arcadia SaaS's job posting while relying 100% on facts explicitly stated in your original resume.
+
+Daniel Okoro
+
+daniel.okoro.acct@email.com | (555) 264-8830
+
+PROFILE
+Staff Accountant who owns the month-end close for three entities, consistently closing the books in five business days. Experienced in balance sheet and intercompany reconciliations, journal entry review, flux analysis, and external audit support (60+ PBC schedules) under US GAAP.
+
+EXPERIENCE
+
+Staff Accountant — Meadowbrook Foods, Milwaukee, WI | May 2021 – Present
+
+Month-End Close & Reconciliations: Own the month-end close for 3 entities, closing the books in 5 business days; prepare balance sheet reconciliations, journal entries, monthly accruals, prepaid amortization, and fixed asset depreciation under US GAAP.
+
+Intercompany & Bank Reconciliations: Reconcile intercompany balances monthly and clear differences before close; cut bank reconciliation time in half by setting up bank feed rules in QuickBooks Online.
+
+Close Process & Controls: Built a monthly Excel close checklist with assigned owners and due dates now used by the team; review and approve journal entries prepared by the AP clerk before posting.
+
+Audit Support & Compliance: Support the annual external audit by preparing 60+ PBC schedules, answering auditor follow-up questions during fieldwork, and pulling invoice and contract samples.
+
+Financial Analysis & Reporting: Build the monthly flux analysis and explain variances over $25,000 to the controller; prepare the monthly bank covenant calculation and monthly sales and use tax returns for Wisconsin and Illinois.
+
+AP Standardization, Fixed Assets & Tax: Reduced accounts payable exceptions by 30% by standardizing vendor coding in QuickBooks Online and trained the new AP clerk on coding and invoice approvals; maintain the fixed asset register (~900 assets across 2 plants) and prepare annual 1099 filings for 140 vendors.
+
+Accounting Clerk — Lakeshore Property Management, Milwaukee, WI | Jul 2019 – Apr 2021
+
+Reconciliations & Cash Posting: Reconciled 12 bank accounts monthly; posted tenant rent receipts and security deposits for 35 properties and tracked late rent reminders.
+
+Accounts Payable & Reporting: Processed 400+ vendor invoices per month, set up new vendors, answered vendor payment inquiries, maintained complete W-9 files for year-end reporting, and prepared monthly owner statements for property managers.
+
+EDUCATION
+B.B.A. Accounting — University of Wisconsin–Milwaukee, Milwaukee, WI | 2015 – 2019
+
+Beta Alpha Psi member
+
+SKILLS
+
+Accounting & Close: US GAAP, Month-End Close, Account Reconciliation, Intercompany Reconciliation, Journal Entries, Accruals, Fixed Assets, Flux Analysis, Audit Support, Accounts Payable, 1099 Reporting
+
+Software: QuickBooks Online, Excel (Pivot Tables, XLOOKUP)

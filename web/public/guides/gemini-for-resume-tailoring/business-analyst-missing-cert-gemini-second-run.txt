@@ -1,0 +1,61 @@
+Tailored Resume
+
+Priya Natarajan
+
+priya.natarajan@email.com | (555) 318-4402 | Columbus, OH
+
+PROFESSIONAL SUMMARY
+
+Results-driven Business & Operations Analyst with 7+ years of experience driving process modernization, requirements elicitation, and data analytics across logistics and insurance operations. Proven track record translating complex business needs into Jira user stories, mapping current- and future-state workflows, and building executive Power BI and SQL reporting solutions that reduce operational bottlenecks and costs.
+
+EXPERIENCE
+
+Operations Analyst (Business Analysis & Process Improvement) — Northgate Distribution, Columbus, OH | Apr 2021 – Present
+
+Requirements Elicitation & Agile Delivery: Led cross-functional requirements gathering across 6 department leads (transportation, customer service, and finance) for a new carrier scheduling platform; authored user stories and acceptance criteria, managed the backlog in Jira, and led User Acceptance Testing (UAT) through go-live.
+
+Current- & Future-State Process Modeling: Documented as-is and to-be workflows and created swimlane process maps in Visio for receiving, putaway, and returns operations—standardizing procedures for 40+ staff and securing VP of Operations approval for workflow redesigns.
+
+Stakeholder Alignment & Governance: Facilitated weekly working sessions across business and operational stakeholders to establish a unified enterprise definition for on-time order metrics.
+
+Business Intelligence & SQL Analytics: Engineered automated Power BI dashboards across 14 regional warehouses and wrote complex SQL queries to isolate root causes of shipment delays, reducing late orders from 9% to 5% and saving managers ~6 hours weekly by consolidating 11 manual Excel reports.
+
+Data Quality & Financial Impact: Built a returns cost model identifying $340,000 in annual avoidable fees to fund process modernization, and implemented daily SQL data-validation checks that cut manual data remediation by 70%.
+
+Junior Analyst — Brightline Insurance Services, Columbus, OH | Jun 2019 – Mar 2021
+
+Claims & Policy Data Analysis: Produced weekly claims volume and monthly turnaround time (TAT) analytical summaries to inform underwriting operations reviews across 3 teams.
+
+System Reconciliation & Data Integrity: Reconciled policy and claims data across disparate legacy systems, investigating and resolving 1,200+ mismatched records.
+
+Process Documentation: Authored standardized standard operating procedures (SOPs) for cross-system reconciliation workflows to ensure business continuity and cross-training coverage.
+
+SKILLS & TOOLS
+
+Business Analysis & Agile: Requirements Elicitation, User Stories & Acceptance Criteria, Jira, Agile/Scrum, User Acceptance Testing (UAT), Stakeholder Workshops, Root Cause Analysis
+
+Process Modeling: Current/Future-State (As-Is/To-Be) Mapping, Swimlane Diagrams, Microsoft Visio (BPMN-aligned workflows)
+
+Data & BI: SQL, Power BI, Data Quality & Reconciliation, KPI Definition, Excel (Pivot Tables, VLOOKUP, Financial Modeling)
+
+EDUCATION & CERTIFICATIONS
+
+B.S. in Business Administration (Concentration: Operations Management) — The Ohio State University, Columbus, OH (2019)
+
+Capstone Project: Redesigned order-intake workflow for a regional manufacturer, reducing entry errors by 33%.
+
+Microsoft Certified: Power BI Data Analyst Associate — Issued 2022
+
+Key Tailoring Notes & Gap Strategy
+
+Experience & Insurance Alignment: Your timeline (2019–Present) comfortably clears the 5+ years requirement. Your background at Brightline Insurance Services was elevated to emphasize claims turnaround times, policy reconciliation, and legacy system data—directly mirroring Keystone's enrollment and claims modernization focus.
+
+Terminology Alignment: Shifted your Northgate bullets from general "operations" phrasing into formal Business Analyst terminology (requirements elicitation, Jira backlog/stories, UAT, as-is/to-be modeling, stakeholder alignment).
+
+Addressing Missing Qualifications (Lean Six Sigma Green Belt, BPMN, Healthcare Payer, MBA):
+
+Lean Six Sigma Green Belt (Listed as Required): Because you do not currently hold this certification, do not list it falsely. Instead, highlight your Operations Management degree, root cause analysis, and quantifiable defect/waste reduction ($340K saved, 44% reduction in late orders), and consider noting "Pursuing Lean Six Sigma Green Belt" if you plan to enroll soon—many employers accept active progress when paired with strong process improvement metrics.
+
+BPMN: Your Visio swimlane diagrams follow the same structural logic as BPMN. Listing "Swimlane Diagrams, Microsoft Visio (BPMN-aligned workflows)" accurately bridges the keyword gap without overstating formal BPMN 2.0 certification.
+
+Healthcare Payer / MBA (Preferred): Your property/casualty or general insurance experience at Brightline is your strongest transferable bridge to healthcare payer claims/enrollment—be ready to speak to claims lifecycle and data reconciliation in interviews.

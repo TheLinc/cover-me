@@ -1,0 +1,73 @@
+Priya Natarajan
+priya.natarajan@email.com | (555) 318-4402
+
+PROFILE
+Analyst with experience in claims data reporting, requirements gathering, current- and future-state process mapping, SQL querying, Power BI dashboard development, and Jira user story management. Proven track record of leading cross-functional stakeholder working sessions and tracking software and workflow improvements through to delivery.
+
+EXPERIENCE
+
+Operations Analyst — Northgate Distribution, Columbus, OH (Apr 2021 – Present)
+
+Gathered requirements from 6 department leads for a new carrier scheduling tool, wrote user stories and acceptance criteria, tracked delivery in Jira, and tested each release with warehouse supervisors before go-live
+
+Ran weekly working sessions with transportation, customer service, and finance to agree on one definition of an on-time order
+
+Documented as-is and to-be processes for the returns workflow and presented recommendations to the VP of Operations
+
+Drew swimlane process maps in Visio for receiving, putaway, and returns, used to train 40 new warehouse staff
+
+Built Power BI dashboards tracking on-time delivery for 14 regional warehouses and replaced 11 emailed Excel reports with a single Power BI workspace, saving regional managers about 6 hours a week
+
+Wrote SQL queries against the order database to find root causes of late shipments, cutting late orders from 9% to 5%
+
+Set up data quality checks in SQL that flag missing carrier codes each morning, cutting manual fixes by about 70%
+
+Built a returns cost model in Excel that showed $340,000 a year in avoidable restocking fees, which funded the returns process change
+
+Answered ad hoc data requests from sales and finance, about 15 a month
+
+Junior Analyst — Brightline Insurance Services, Columbus, OH (Jun 2019 – Mar 2021)
+
+Maintained weekly claims volume reports in Excel for 3 underwriting teams
+
+Built pivot table summaries of claim turnaround times for the monthly operations review
+
+Reconciled policy data between two systems, resolving 1,200 mismatched records
+
+Wrote step-by-step guides for the reconciliation process so two other analysts could cover it
+
+Pulled data for underwriting managers from the policy system using saved report templates
+
+SKILLS
+Requirements gathering, user stories, acceptance testing, stakeholder workshops, Jira, process mapping, Visio, SQL, Power BI, Excel (pivot tables, VLOOKUP), data quality checks, root cause analysis
+
+CERTIFICATIONS
+
+Microsoft Certified: Power BI Data Analyst Associate — 2022
+
+EDUCATION
+B.S. Business Administration — Ohio State University, Columbus, OH (2015 – 2019)
+
+Concentration in operations management
+
+Capstone: redesigned the order intake process for a local furniture maker, cutting order entry errors by a third
+
+Requirements Not Met (or Not Evidenced in Your Resume)
+
+Required Qualifications & Responsibilities Not Shown:
+
+Lean Six Sigma Green Belt: Your resume lists a Power BI certification, not a Lean Six Sigma Green Belt.
+
+5+ years of business analysis experience: While you have 7+ years of total analytical experience (Jun 2019 – Present), your titles are Operations Analyst and Junior Analyst rather than Business Analyst.
+
+BPMN (Business Process Model and Notation): Your resume shows process mapping and Visio swimlane maps, but does not specifically mention BPMN.
+
+Agile methodology: Your resume shows writing user stories and managing work in Jira, but does not explicitly mention Agile teams or frameworks.
+
+Tableau: You have Power BI experience, though the posting accepts "Tableau or Power BI."
+
+Preferred Qualifications Not Shown:
+
+Healthcare payer experience: Your insurance background is in underwriting and claims at Brightline Insurance Services, but the resume does not specify healthcare payer experience (or member enrollment operations).
+
+MBA: Your resume lists a B.S. in Business Administration, not an MBA.
