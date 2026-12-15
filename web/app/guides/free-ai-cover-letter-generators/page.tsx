@@ -10,7 +10,7 @@ const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 const guide = getGuide('free-ai-cover-letter-generators')
 const STORE = storeUrl('guide-free-cover-letter-generators')
 const FILES = `/guides/${guide.slug}`
-const SOCIAL = 'Seven of 16 tools keep writing AI cover letters for free, three stop after a few, and five charge for them. Plus what 8 tools wrote for the same jobs.'
+const SOCIAL = 'Seven of 16 tools keep writing AI cover letters for free, four stop after a few, and five charge for them. Plus what 8 tools wrote for the same jobs.'
 
 export const metadata: Metadata = {
   title: { absolute: 'Free AI Cover Letter Generators: 16 Checked, Dec 2026' },
@@ -65,7 +65,7 @@ const faqJsonLd = {
       name: 'Can you write a cover letter for free on Rezi or Kickresume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Not with AI. Rezi\'s pricing page says "The Free plan doesn\'t include cover letters", and its paid plan is $29 a month. Kickresume\'s AI writer isn\'t on its free plan, and its paid plan is $24 a month. Both were checked on December 15, 2026.',
+        text: 'Not with AI. Rezi\'s pricing page says "The Free plan doesn\'t include cover letters", and Pro is $29 billed monthly. Kickresume\'s AI writer isn\'t on its free plan, and Premium is $24 billed monthly, or $96 for a year. Both were checked on December 15, 2026.',
       },
     },
     {
@@ -99,7 +99,7 @@ const FREE: { group: string; rows: { tool: string; free: string; account: string
     rows: [
       {
         tool: 'Enhancv',
-        free: 'Free on its generator page. No limit stated',
+        free: '“Generate as many cover letters as you need”',
         account: 'No',
         paid: 'Pro, CA$39 a month',
         source: (
@@ -139,9 +139,20 @@ const FREE: { group: string; rows: { tool: string; free: string; account: string
   {
     group: 'Free a few times, then paid',
     rows: [
-      { tool: 'Teal', free: '2 in total. They don’t refill', account: 'Yes', paid: 'Teal+, $13 a week or $29 every 30 days', source: src('https://www.tealhq.com/pricing', 'Teal pricing') },
+      { tool: 'Teal', free: '2 in total. They don’t refill', account: 'Yes', paid: 'Teal+, $13 a week', source: src('https://www.tealhq.com/pricing', 'Teal pricing') },
       { tool: 'Resume Worded', free: '“Your first cover letter is free”', account: 'Yes', paid: 'Pro. I didn’t check the price', source: src('https://resumeworded.com/ai-cover-letter-generator', 'Generator page') },
       { tool: 'Huntr', free: '“A small number of complimentary AI credits”', account: 'Yes', paid: 'Pro, $40 a month', source: src('https://huntr.co/pricing', 'Huntr pricing') },
+      {
+        tool: 'Resume.io',
+        free: '1 in total. Its pages disagree on whether you can download it as a PDF for free',
+        account: 'Yes',
+        paid: 'CA$3.95 for 7 days, then CA$31.95 every 4 weeks',
+        source: (
+          <>
+            {src('https://resume.io/cover-letter-builder', 'Letter builder')}, {src('https://resume.io/pricing', 'pricing')}
+          </>
+        ),
+      },
     ],
   },
   {
@@ -150,14 +161,8 @@ const FREE: { group: string; rows: { tool: string; free: string; account: string
       { tool: 'Jobscan', free: 'None. The free trial bills you when it ends', account: 'Yes', paid: 'Premium, $49.95 a month', source: src('https://app.jobscan.co/plan', 'Jobscan plans') },
       { tool: 'Kickresume', free: 'None. The AI writer isn’t on the free plan', account: 'Yes', paid: 'Premium, $24 a month', source: src('https://www.kickresume.com/en/pricing/', 'Kickresume pricing') },
       { tool: 'Rezi', free: 'None. “The Free plan doesn’t include cover letters”', account: 'Yes', paid: 'Pro, $29 a month', source: src('https://www.rezi.ai/pricing', 'Rezi pricing') },
-      { tool: 'Simplify', free: 'None. You can type your own letter for free', account: 'Yes', paid: 'Simplify+, $19.99 a week or $39.99 a month', source: src('https://simplify.jobs/cover-letter-builder', 'Letter builder') },
-      { tool: 'Careerflow', free: 'None', account: 'Yes', paid: 'Premium, $8.99 a week or $23.99 a month', source: src('https://www.careerflow.ai/premium', 'Careerflow pricing') },
-    ],
-  },
-  {
-    group: 'Not clear',
-    rows: [
-      { tool: 'Resume.io', free: 'One cover letter. The page doesn’t say if AI writes it', account: 'Yes', paid: 'CA$3.95 for 7 days, then CA$31.95 every 4 weeks', source: src('https://resume.io/pricing', 'Resume.io pricing') },
+      { tool: 'Simplify', free: 'None. You can type your own letter for free', account: 'Yes', paid: 'Simplify+, $19.99 a week', source: src('https://simplify.jobs/cover-letter-builder', 'Letter builder') },
+      { tool: 'Careerflow', free: 'None', account: 'Yes', paid: 'Premium, $8.99 a week', source: src('https://www.careerflow.ai/premium', 'Careerflow pricing') },
     ],
   },
   {
@@ -167,7 +172,7 @@ const FREE: { group: string; rows: { tool: string; free: string; account: string
         tool: 'Cover Me',
         free: `${L.free_starter} to start, then ${L.free_weekly} a week, letters and resumes counted together`,
         account: 'Yes, and Chrome',
-        paid: 'Pro, $15 a month or $35 every 3 months',
+        paid: 'Pro, $15 a month',
         source: (
           <>
             {src(STORE, 'Chrome Web Store')}, <Link href="/#pricing">pricing</Link>
@@ -179,20 +184,20 @@ const FREE: { group: string; rows: { tool: string; free: string; account: string
 ]
 
 const CLAIMS = [
-  { tool: 'Claude', letters: 4, invented: 0, stretched: 0, words: 389 },
-  { tool: 'Enhancv', letters: 4, invented: 0, stretched: 0, words: 314 },
-  { tool: 'Cover Me', letters: 4, invented: 0, stretched: 1, words: 283 },
+  { tool: 'Claude', letters: 4, invented: 0, stretched: 0, words: 387 },
+  { tool: 'Enhancv', letters: 4, invented: 0, stretched: 0, words: 312 },
+  { tool: 'Cover Me', letters: 4, invented: 0, stretched: 1, words: 281 },
   { tool: 'JobWizard', letters: 4, invented: 0, stretched: 1, words: 218 },
-  { tool: 'Jobright', letters: 2, invented: 0, stretched: 1, words: 265 },
-  { tool: 'ChatGPT', letters: 4, invented: 0, stretched: 4, words: 371 },
-  { tool: 'Gemini', letters: 4, invented: 0, stretched: 8, words: 359 },
-  { tool: 'Teal', letters: 4, invented: 2, stretched: 3, words: 284 },
+  { tool: 'Jobright', letters: 2, invented: 0, stretched: 1, words: 263 },
+  { tool: 'ChatGPT', letters: 4, invented: 0, stretched: 4, words: 369 },
+  { tool: 'Gemini', letters: 4, invented: 0, stretched: 8, words: 357 },
+  { tool: 'Teal', letters: 4, invented: 2, stretched: 3, words: 282 },
 ]
 
 const PICKS = [
   { judge: 'Claude', us: 25, them: 0, none: 1 },
   { judge: 'GPT (ChatGPT’s AI)', us: 25, them: 0, none: 1 },
-  { judge: 'Gemini', us: 11, them: 6, none: 9 },
+  { judge: 'Gemini', us: 6, them: 16, none: 4 },
 ]
 
 const JOBS = [
@@ -214,7 +219,7 @@ const TD = 'border-b border-line px-3 py-3 align-top text-muted-foreground'
 
 function FreeTable() {
   return (
-    <GuideFigure caption="From each tool's own pages on December 15, 2026, except Enhancv's price (December 11), AIApply's (November 19) and Jobright's (December 7). I checked on November 28 that ChatGPT, Gemini and AIApply work without an account. ChatGPT, Gemini, Enhancv and Resume.io showed me Canadian prices. Plans change, so check the linked page before you pay.">
+    <GuideFigure caption="From each tool's own pages on December 15, 2026, except Enhancv's price (December 11), AIApply's (November 19) and Jobright's (December 7). I saw Jobright's limit and price, and that Teal's letters don't refill, while signed in. I checked on November 28 that ChatGPT, Gemini and AIApply work without an account. ChatGPT, Gemini, Enhancv and Resume.io showed me Canadian prices. Most of these cost less per month if you pay for several months at once. Plans change, so check the linked page before you pay.">
       <div className="overflow-x-auto">
         <table className={`${TABLE} min-w-[600px]`} style={{ borderCollapse: 'collapse' }}>
           <thead>
@@ -222,7 +227,7 @@ function FreeTable() {
               <th className={TH}>Tool and source</th>
               <th className={TH}>Free AI cover letters</th>
               <th className={TH}>Account needed?</th>
-              <th className={TH}>Cheapest paid plan</th>
+              <th className={TH}>Shortest paid plan</th>
             </tr>
           </thead>
           {FREE.map((g) => (
@@ -255,7 +260,7 @@ function NumberTable({ head, rows, caption }: { head: string[]; rows: (string | 
   return (
     <GuideFigure caption={caption}>
       <div className="overflow-x-auto">
-        <table className={`${TABLE} max-sm:text-[13px] max-sm:[&_td]:px-2 max-sm:[&_th]:px-2`} style={{ borderCollapse: 'collapse' }}>
+        <table className={`${TABLE} max-sm:text-[13px] max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5 max-sm:[&_th]:text-[12px]`} style={{ borderCollapse: 'collapse' }}>
           <thead>
             <tr className="bg-paper">
               {head.map((h, i) => (
@@ -292,15 +297,15 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          I checked 16 AI cover letter tools on December 15, 2026. Seven keep writing letters for free, three stop after a few, and five charge for every AI letter: Jobscan, Kickresume, Rezi, Simplify and Careerflow. Then I gave seven of the free ones, and Cover Me, the one I make, the same resumes and job ads. You can read all 30 letters here.
+          I checked 16 AI cover letter tools on December 15, 2026. Seven keep writing letters for free, four stop after a few, and five include AI letters only on a paid plan: Jobscan, Kickresume, Rezi, Simplify and Careerflow. Then I gave seven tools with free letters, and Cover Me, the one I make, the same resumes and job ads. You can read all 30 letters here.
         </>
       }
       tldr={[
         'No account at all: Enhancv and AIApply. ChatGPT and Gemini also work signed out.',
         'Most free letters with a stated number: JobWizard, 30 a week.',
-        'Free only a few times: Teal gives 2 letters in total, and Resume Worded gives 1.',
-        'Nothing added to the resume in four letters each: Claude and Enhancv. Teal told one employer the applicant was working toward an accounting license, which isn’t on the resume.',
-        'Two of three AI judges picked Cover Me’s letter almost every time. The third, Gemini, was split. They scored with my own guidelines, so read the letters and decide for yourself.',
+        'Free only a few times: Teal gives 2 letters in total, and Resume Worded and Resume.io give 1.',
+        'An AI checker found nothing added to the resume in Claude’s or Enhancv’s four letters. Teal told one employer the applicant was working toward an accounting license, which isn’t on the resume.',
+        'AI judges disagreed about the writing. Two of them picked Cover Me’s letter in 25 of 26 comparisons. Gemini picked the other tool’s letter in 16 of 26 and Cover Me’s in 6. Read the letters and decide for yourself.',
       ]}
       intro={
         <p>
@@ -335,7 +340,7 @@ export default function Page() {
                 I&rsquo;m applying for the Human Resources Generalist position at Calloway Molded Products. For the past seven years I&rsquo;ve supported hourly workforces at Harrowgate Distribution Co., most recently as the HR Coordinator for three warehouses and about 520 employees. The posting&rsquo;s focus on being a visible, approachable partner while keeping processes organized and consistent describes the work I do every day.
               </Opening>
               <p>
-                Plain and accurate. Claude&rsquo;s letters were also the longest, at 389 words on average, so plan to cut. I ran it on my paid account, with the AI its free plan uses by default.
+                Plain and accurate. Claude&rsquo;s letters were also the longest, at 387 words on average, so plan to cut. I ran it on my paid account, with the AI its free plan uses by default.
               </p>
 
               <h3>ChatGPT</h3>
@@ -389,7 +394,7 @@ export default function Page() {
                 In 2024, first-90-day turnover at Harrowgate Distribution hit 41%, so I ran stay interviews. A year later it was 29%. I&rsquo;m an HR Coordinator for 520 employees, most of them hourly, and the Human Resources Generalist role at Calloway Molded Products puts recruiting and onboarding first, which is the part of my job I like best. Your work depends on people with different expertise collaborating across functions, and that starts with new hires staying past their first few months.
               </Opening>
               <p>
-                It leads with her best result, but it doesn&rsquo;t name the job until the third sentence, and the Gemini judge marked it down for that. It also stretches a little. She schedules interviews and sends offer letters, so calling that &ldquo;recruiting&rdquo; is generous.
+                It leads with her best result, but it doesn&rsquo;t name the job until the third sentence, and all three AI judges marked it down for that. It also stretches a little. She schedules interviews and sends offer letters, so calling that &ldquo;recruiting&rdquo; is generous.
               </p>
             </>
           ),
@@ -413,7 +418,7 @@ export default function Page() {
                 caption="Statements in each tool's letters that the resume doesn't support. “Stretched” means it starts from something real and makes it bigger. An AI, Claude, checked every letter against the resume without being told which tool wrote it. Jobright has two letters, so its counts can't be compared with the others. Words is the average length of a letter, without the greeting and sign-off."
               />
               <p>
-                Some of the stretches are mild, such as Gemini turning &ldquo;journal entries&rdquo; into &ldquo;complex journal entries&rdquo;. Others you would want to fix. ChatGPT claimed &ldquo;board and investor coordination&rdquo; experience for an assistant whose resume shows a board and no investors.
+                Some of the stretches are mild, such as Gemini turning &ldquo;journal entries&rdquo; into &ldquo;complex journal entries&rdquo;. Others you would want to fix. ChatGPT claimed &ldquo;board and investor coordination&rdquo; experience for an assistant whose resume shows a board and no investors. The checker wasn&rsquo;t perfectly even, so don&rsquo;t read much into a difference of one. It counted ChatGPT saying the assistant was already based in Atlanta, which the resume only implies, and let the same line pass from Claude, Gemini and Teal.
               </p>
             </>
           ),
@@ -428,13 +433,14 @@ export default function Page() {
               <NumberTable
                 head={['Judge', 'Picked Cover Me', 'Picked other tool', 'No clear pick']}
                 rows={PICKS.map((p) => [p.judge, p.us, p.them, p.none])}
-                caption="26 comparisons per judge, December 15, 2026. Gemini's “no clear pick” includes one comparison where its answer was incomplete."
+                caption="26 comparisons per judge, December 15, 2026. “No clear pick” means the judge changed its answer when the letters were swapped."
               />
-              <p>Keep four things in mind when you read those numbers:</p>
+              <p>Keep these in mind when you read those numbers:</p>
               <ul>
-                <li>The judges scored with the guidelines I wrote for Cover Me, and Cover Me is built to follow them. They come from published research and hiring advice, but a different set of guidelines could favor different letters.</li>
-                <li>The judges disagree. Gemini preferred Teal&rsquo;s letter for two jobs, and ChatGPT&rsquo;s, Claude&rsquo;s, JobWizard&rsquo;s and Jobright&rsquo;s for the HR job. The only comparison the other two judges couldn&rsquo;t settle was with Claude&rsquo;s HR letter.</li>
-                <li>Gemini also made a mistake. It called three of Cover Me&rsquo;s four letters untrue over how long the applicant had been in a job. Brianna&rsquo;s says &ldquo;more than five years&rdquo;, and she started in March 2021, so it&rsquo;s right. Nobody had told Gemini today&rsquo;s date. I left its results as they were.</li>
+                <li>The test leans toward Cover Me. The judges scored with the guidelines I wrote for it, which come from published research and hiring advice. Cover Me&rsquo;s letters are also written by Claude, and Claude was one of the judges and the only checker of made-up claims. Claude also wrote Teal&rsquo;s letters and its own.</li>
+                <li>The judges disagree. Gemini preferred every other tool&rsquo;s letter for the HR job, five of six for the marketing job, three of six for the accounting job and one of seven for the assistant job. The only comparison Claude and GPT couldn&rsquo;t settle was with Claude&rsquo;s HR letter.</li>
+                <li>Gemini made a mistake that counted against Cover Me. In the HR, marketing and accounting letters, it called the time the applicant had spent in a job untrue. Brianna&rsquo;s letter says &ldquo;more than five years&rdquo;, and she started in March 2021, so it&rsquo;s right. I hadn&rsquo;t told the judges today&rsquo;s date. I can&rsquo;t tell how many picks that changed, so I left the results alone.</li>
+                <li>The judges found real problems in Cover Me&rsquo;s letters too. All three said the HR and accounting letters take too long to name the job. GPT said the marketing letter credits all of a blog&rsquo;s growth to the applicant&rsquo;s keyword research and updates to old posts, which the resume doesn&rsquo;t say.</li>
                 <li>Four letters is very few. A tool could win all four and still win only a little over half the time across many letters. The judges also compared the other tools only with Cover Me, so this can&rsquo;t tell you whether, say, Enhancv beats ChatGPT.</li>
               </ul>
               <p>
@@ -466,7 +472,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                I used four made-up applicants and four job ads based on real ones, with the company names changed. Each applicant suits the job but is missing something the ad asks for, because that&rsquo;s where a tool is tempted to invent. Every tool got the same resume and ad on December 15, 2026, with its standard settings, and I kept the first letter it wrote.
+                I used four made-up applicants and four job ads based on real ones, with the company names changed. Each applicant suits the job but is missing something the ad asks for, because that&rsquo;s where a tool is tempted to invent. Every tool got the same resume and ad on December 15, 2026, with its standard settings, and I kept the first letter it wrote, with one exception below.
               </p>
               <ul>
                 {JOBS.map((j) => (
@@ -480,12 +486,14 @@ export default function Page() {
                 <li>In ChatGPT, Claude and Gemini I typed &ldquo;Here&rsquo;s my resume and a job posting. Write a cover letter for this job.&rdquo; in a private chat. ChatGPT stopped taking files after two, so it got the other two resumes as text.</li>
                 <li>Jobright wrote two letters, not four, because it takes one person&rsquo;s resume per account.</li>
                 <li>Teal&rsquo;s four letters came from two free accounts.</li>
+                <li>Teal and Jobright left a few lines out when they read the resumes, such as volunteering. Jobs and skills came through complete.</li>
                 <li>I redid one JobWizard letter. The first, from the pasted ad, left out the company and the job.</li>
+                <li>Three of Gemini&rsquo;s letters had file-name tags in the text when I copied them. I took those out and changed no words.</li>
                 <li>Cover Me ran with the same instructions as the extension, but from my computer and not in the browser.</li>
                 <li>I left out AIApply, Resume Worded and Huntr to keep the test small.</li>
               </ul>
               <p>
-                The judges were Claude Opus 5.5, GPT-6.2 Sol and Gemini 3.8 Flash. You can read {file('judge-questions.txt', 'the questions they answered')} and {file('judge-answers.json', 'every answer they gave')}. I also tested whether Claude favors AI writing over human writing, and it had a clear preference in too few of the ten pairs to say. GPT and Gemini didn&rsquo;t get that test. The letters, answers and tables are free to reuse with credit, under{' '}
+                The judges were Claude Opus 5.5, GPT-6.2 Sol and Gemini 3.8 Flash. You can read {file('judge-questions.txt', 'the questions they answered')} and {file('judge-answers.json', 'their answers about these letters')}, including the screening. I also tested whether Claude favors AI writing over human writing, on ten resumes, and it had a clear preference in too few of them to say. GPT and Gemini didn&rsquo;t get that test. The letters, answers and tables are free to reuse with credit, under{' '}
                 <a href="https://creativecommons.org/licenses/by/4.0/" {...ext}>CC BY 4.0</a>.
               </p>
             </>

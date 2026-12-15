@@ -274,7 +274,7 @@ export const GUIDES: Guide[] = [
     date: '2026-12-15',
     image: '/guides/free-ai-cover-letter-generators.png',
     imageAlt:
-      "Free AI cover letters by tool, from each company's own pages on December 15, 2026. Enhancv and AIApply: free with no account. ChatGPT, Claude and Gemini: free within usage limits. JobWizard: 30 a week. Cover Me: 10 to start, then 5 a week. Teal: 2 in total. Jobscan, Kickresume and Rezi: none, paid only.",
+      "Free AI cover letters by tool, from each company's own pages on December 15, 2026. Enhancv and AIApply: free with no account. ChatGPT, Claude and Gemini: free on the free plan. JobWizard: 30 a week. Cover Me: 10 to start, then 5 a week. Teal: 2 in total. Jobscan, Kickresume and Rezi: none, paid only.",
   },
 ]
 
