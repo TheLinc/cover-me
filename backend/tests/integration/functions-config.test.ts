@@ -25,8 +25,8 @@ describe('Edge Function declarations', () => {
   })
 })
 
-// There's no lockfile, so a range like `@2` resolves on every boot and a
-// release mid-publish stopped every function from starting (#590).
+// A range like `@2` stopped every function from starting when a release was
+// mid-publish (#590).
 describe('Edge Function npm imports', () => {
   const imports = readdirSync(join(SUPABASE_DIR, 'functions'), { recursive: true, encoding: 'utf8' })
     .filter((f) => f.endsWith('.ts'))
@@ -39,5 +39,16 @@ describe('Edge Function npm imports', () => {
 
   it('uses one supabase-js version everywhere', () => {
     expect(new Set(imports.filter((i) => i.name === '@supabase/supabase-js').map((i) => i.version)).size).toBe(1)
+  })
+})
+
+// The runtime reads the deno.json nearest each function and the deno.lock beside
+// it, so a function's own deno.json would skip the shared lockfile (#592).
+describe('Edge Function lockfile', () => {
+  it('covers every function', () => {
+    const configs = readdirSync(join(SUPABASE_DIR, 'functions'), { recursive: true, encoding: 'utf8' })
+      .filter((f) => /\bdeno\.jsonc?$/.test(f))
+    expect(configs).toEqual(['deno.json'])
+    expect(JSON.parse(readFileSync(join(SUPABASE_DIR, 'functions', 'deno.json'), 'utf8')).lock).toBeUndefined()
   })
 })
