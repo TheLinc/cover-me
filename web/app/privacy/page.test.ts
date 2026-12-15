@@ -22,8 +22,8 @@ describe('/privacy', () => {
   }, 20_000)
 
   it('names the right-click answer wherever it says when a page copy is sent, since asking for an answer sends one too', async () => {
-    const sendSentences = (await text()).split(/(?<=\.) /).filter((s) => /(sends a copy|address and content) only when you click Generate/.test(s))
-    expect(sendSentences.length).toBeGreaterThanOrEqual(2)
+    const sendSentences = (await text()).split(/(?<=\.) /).filter((s) => /(sends a copy|address and content) only when you click Generate|copy of the page you click Generate/.test(s))
+    expect(sendSentences.length).toBeGreaterThanOrEqual(3)
     for (const s of sendSentences) expect(s).toMatch(/ask for an answer/)
   }, 20_000)
 })
