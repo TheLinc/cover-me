@@ -2,6 +2,8 @@
 
 Snapshot of origin/master at 7e88817c (branch docs/quality-standard), read 2026-12-11. Line numbers are on that commit.
 
+**Cover letter rows are out of date.** The letter prompt, models and fix step changed on 2026-12-14 and 2026-12-15 (#558, see `log.md`). The rows under "Pipeline (code)" below are current, without line numbers; for the other letter rows, read the prompt in `letter.ts` first.
+
 ## How to read this
 
 - **Kinds of enforcement.** "Prompt" is an instruction to the model. "Code" changes or rejects output in the product. "Lint" is `lintLetter`, which feeds the letter's fix step and also runs in the eval. "Model check" is a second model call in the product (letter check step, resume line check, skill claim check). "Eval check" is a deterministic test in `extension/eval/checks.ts`. "Eval judge" is a model grader in the eval. "Bench" is the #556 benchmark rubric on `origin/bench/556-judges`.
@@ -60,13 +62,13 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 
 | Rule | Where | Source | Reason |
 |---|---|---|---|
-| Every letter goes write, check, fix; only the write step thinks | letter.ts:35, 39-100 | 75bf0f60, #453, #519 | A draft written without thinking read more like AI (3.15 vs 3.46 of 5) and lost more head-to-heads |
+| Every letter goes write, check, fix; Opus 5.5 writes and fixes, Sonnet 5.5 checks, all at medium effort | letter.ts `STEP_MODEL`, `STEP_EFFORT` | #453, #519, #558 | Short prompt on Opus: 34 stretched claims in 84 letters against 43, 30.6 s median wait against 35.6 s |
+| A check that fails or comes back unreadable runs once more before the letter goes out | letter.ts `runCheck` | #558 | It used to count as a pass, so the letter shipped unchecked with no finding |
 | The check's findings count only if the quote is really in the draft | letter.ts:48-59 | #453 | The check read the posting and could cite text the draft doesn't hold |
-| A "missing fact" that is really a posting-only term is dropped | letter.ts:55-60 | #519 | Without thinking, the check filed a gap as a missing fact and the fix wrote it in |
 | The fix is thrown away if it adds a credential, invented number, note to the user, missing salutation or implied-experience line, or a new claim about a posting-only term | letter.ts:76-86 | #453 | The fix sees the check's reply and can return a note or a broken letter |
 | The fix is thrown away if it adds style problems while fixing none of the claims | letter.ts:88-89 | #453 | None beyond "a claim fix may cost style" |
-| One extra style-only pass when the fix leaves style problems | letter.ts:92-99 | #519 | A fix that doesn't think can leave or add a style break |
-| The check reports at most one missing resume fact | letter.ts:210, 265 | b72a70ff, #453 | So the fix step stops turning letters into lists |
+| Sentence-level style notes are reported in the eval and never sent to the fix | letter-lint.ts `isStyleOnly` | #558 | Rewriting a sentence for one bent it out of shape |
+| One extra pass when the fix leaves a format or AI-word problem | letter.ts | #519 | A fix can leave or add one |
 | Posting-only terms in first-person sentences get a "look twice" in the check, never cut in code | letter.ts:205; letter-lint.ts:187-218 | 9a7a8238, #453 | "...a diligence set in iManage won't be what's new" got past the check; on 265 letters the rule found real slips and about 15 honest lines |
 | Markdown is stripped from every step's output | letter.ts:376 | 46f809a | None stated |
 | The applicant's recent letters are shown so the new one opens and closes differently | letter.ts:176-177 | 75bf0f60, #453 | None stated in the commit |
