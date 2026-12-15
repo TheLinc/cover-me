@@ -47,8 +47,8 @@ describe('Edge Function npm imports', () => {
 describe('Edge Function lockfile', () => {
   it('covers every function', () => {
     const configs = readdirSync(join(SUPABASE_DIR, 'functions'), { recursive: true, encoding: 'utf8' })
-      .filter((f) => /(^|[\\/])deno\.jsonc?$/.test(f))
+      .filter((f) => /\bdeno\.jsonc?$/.test(f))
     expect(configs).toEqual(['deno.json'])
-    expect(JSON.parse(readFileSync(join(SUPABASE_DIR, 'functions', 'deno.json'), 'utf8')).lock).not.toBe(false)
+    expect(JSON.parse(readFileSync(join(SUPABASE_DIR, 'functions', 'deno.json'), 'utf8')).lock).toBeUndefined()
   })
 })
