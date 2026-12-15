@@ -148,3 +148,17 @@ export function PinIcon() {
     </svg>
   )
 }
+
+const ROW_PATHS = {
+  link: <><path d="M10 13a5 5 0 007.5.5l3-3a5 5 0 00-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 00-7.5-.5l-3 3a5 5 0 007 7l1.7-1.7" /></>,
+  shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+  spark: <path d="M12 3l2.2 5.6L20 9.5l-4.4 3.9L17 19l-5-3-5 3 1.4-5.6L4 9.5l5.8-.9z" />,
+}
+
+export function RowIcon({ name }: { name: keyof typeof ROW_PATHS }) {
+  return (
+    <span className="setting-icon" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ROW_PATHS[name]}</svg>
+    </span>
+  )
+}

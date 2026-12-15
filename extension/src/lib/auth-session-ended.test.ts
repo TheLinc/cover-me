@@ -10,7 +10,7 @@ function storage(data: Record<string, unknown>) {
   vi.stubGlobal('chrome', {
     storage: {
       local: {
-        get: async (key: string | string[]) => Object.fromEntries((Array.isArray(key) ? key : [key]).filter((k) => k in data).map((k) => [k, data[k]])),
+        get: async (key: string | string[] | null) => key === null ? { ...data } : Object.fromEntries((Array.isArray(key) ? key : [key]).filter((k) => k in data).map((k) => [k, data[k]])),
         set: async (items: Record<string, unknown>) => { Object.assign(data, items) },
         remove: async (key: string | string[]) => { for (const k of Array.isArray(key) ? key : [key]) delete data[k] },
       },
@@ -110,15 +110,17 @@ test('a refresh the server rejects shows the same sign-in-again notice', async (
   expect(await takeSessionEnded()).toBe(true)
 })
 
-test('signing in clears a notice and failed runs left from an ended session, keeping a run still going', async () => {
+test('signing in clears a notice and failed runs left from an ended session on every tab, keeping a run still going', async () => {
   const loading = { id: 'run-2', status: 'loading' }
-  const data = storage({ sessionEnded: true, coverJob: { id: 'run-1', status: 'error', error: 'Your session ended. Sign in again.' }, tailorJob: loading })
+  const data = storage({ sessionEnded: true, 'coverJob:3': { id: 'run-1', status: 'error', error: 'Your session ended. Sign in again.' }, 'tailorJob:8': { id: 'run-3', status: 'error', error: 'Your session ended. Sign in again.' }, 'tailorJob:3': loading, reviewAsk: { status: 'error' } })
   vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/rest/v1/users') ? new Response('[{"tier":"hosted_free"}]') : new Response('{"error":"No resume found"}', { status: 404 }))))
   await completeSignIn(session)
   expect(data.session).toEqual(session)
   expect(data.sessionEnded).toBeUndefined()
-  expect(data.coverJob).toBeUndefined()
-  expect(data.tailorJob).toEqual(loading)
+  expect(data['coverJob:3']).toBeUndefined()
+  expect(data['tailorJob:8']).toBeUndefined()
+  expect(data['tailorJob:3']).toEqual(loading)
+  expect(data.reviewAsk).toEqual({ status: 'error' })
 })
 
 test("another call's refresh for the same account, landing during this one's, is used for the retry", async () => {

@@ -362,7 +362,7 @@ export default function PrivacyPage() {
                 the page or from your saved jobs, and whether it was a change you asked for, and reaching the answer allowance sends one
                 (answer_limit_hit) with which limit you reached. Writing a cover letter sends one (letter_generated) with
                 whether you added notes of your own, and copying, downloading or editing a cover letter or tailored
-                resume in the extension sends one (output_used) with which of the two it was and what you did: copy, PDF, Word or edit. Apart from your account ID and the time, a count holds only yes-or-no answers and choices from a fixed list. It
+                resume in the extension sends one (output_used) with which of the two it was and what you did: copy, PDF, Word or edit. When you copy or download a cover letter, that count also says roughly how much of the letter you changed in Cover Me first, rounded up to the next 10%. Apart from your account ID and the time, a count holds only yes-or-no answers and choices from a fixed list. It
                 never includes your resume, letters, the context you add, job or company details, file names
                 or posting addresses. There are no usage counts in BYOK mode. To stop them for your account,
                 email{' '}
@@ -496,9 +496,9 @@ export default function PrivacyPage() {
 
             <PermissionCard name="storage">
               <strong className="text-foreground">Why it is needed:</strong> The extension must persist
-              user data between browser sessions and popup opens/closes. Without storage access, settings,
-              resume text, API keys, cover letter history, and auth session tokens would be lost every
-              time the popup is closed.
+              user data between browser sessions and each time you open or close Cover Me. Without storage
+              access, settings, resume text, API keys, cover letter history, and auth session tokens would
+              be lost every time Cover Me is closed.
               <br /><br />
               <strong className="text-foreground">Exactly how it is used:</strong>
               <ul className="mt-2 space-y-1 pl-4 list-disc">
@@ -509,8 +509,8 @@ export default function PrivacyPage() {
                 <li>JWT session tokens (Hosted mode)</li>
                 <li>Facts you add for your letters, such as a referrer&apos;s name</li>
                 <li>Cached account tier to avoid redundant network requests</li>
-                <li>Transient in-flight generation state so results survive the popup closing mid-generation</li>
-                <li>The popup&apos;s last inputs and results, so they&apos;re still there when you reopen it</li>
+                <li>Transient in-flight generation state so results survive closing Cover Me mid-generation</li>
+                <li>The last inputs and results for each tab, so they&apos;re still there when you go back to that tab. From version 1.15.0 they&apos;re deleted when the tab closes or Chrome restarts</li>
                 <li>Your choice about sending job pages to our server to be read</li>
                 <li>From 1.14.0, a new account&apos;s email address while it waits for the code from its confirmation email, in memory only (see Account credentials above)</li>
                 <li>From 1.12.0, the links you edit under Settings for the right-click menu</li>
@@ -540,10 +540,12 @@ export default function PrivacyPage() {
               reads only that box, to place the link. It reads no cookies, browsing history or other tabs.
               <br /><br />
               <strong className="text-foreground">Access is strictly user-initiated:</strong>{' '}
-              Chrome grants this access when you click the Cover Me icon or choose a Cover Me item from
-              the right-click menu, and it ends when you leave the page or close the tab. The
-              extension uses it only when you click Generate or Tailor Resume, or choose a Cover Me item
-              from the right-click menu. It has no access to any other tab.
+              Chrome grants this access when you click the Cover Me icon (from version 1.15.0 this opens
+              Cover Me in Chrome&apos;s side panel) or choose a Cover Me item from the right-click menu,
+              and it ends when you leave the page or close the tab. The
+              extension uses it to show the posting on that tab, read on your device, and to read the
+              page when you click Generate or Tailor Resume, or choose a Cover Me item from the
+              right-click menu. It has no access to any other tab.
             </PermissionCard>
 
             <PermissionCard name="scripting">
@@ -572,6 +574,19 @@ export default function PrivacyPage() {
               the background. Earlier versions loaded a small listener into every page that did nothing
               until you clicked Generate or Tailor Resume; Chrome shows those versions as able to read
               and change your data on all websites.
+            </PermissionCard>
+
+            <PermissionCard name="sidePanel">
+              <strong className="text-foreground">Why it is needed:</strong> From version 1.15.0, Cover
+              Me opens in Chrome&apos;s side panel when you click its icon, so it stays beside the job
+              posting while you fill in the application. Chrome shows no warning for this permission
+              when you install or update the extension.
+              <br /><br />
+              <strong className="text-foreground">Exactly how it is used:</strong> The extension opens
+              the panel when you click its icon, and when you click Done in its resume editor. The
+              panel shows the same screens the popup did, for the tab you&apos;re on. While it&apos;s
+              open, it reads the posting on the tab you&apos;re viewing, on your device, to show it, and
+              sends nothing until you click Generate or Tailor Resume.
             </PermissionCard>
 
             <PermissionCard name="contextMenus">

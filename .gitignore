@@ -64,7 +64,8 @@ CLAUDE.md
 !web/public/guides/**/*.docx
 !web/public/guides/**/*.pdf
 !web/lib/ats-checker/postings/*.txt
-docs/
+docs/*
+!docs/quality/
 
 #packages
 *.zip
@@ -91,3 +92,6 @@ chrome-store/
 
 # Benchmark resume PDFs (benchmark/render-pdfs.mts)
 benchmark/pdfs/
+
+# Public resumes the benchmark bias test downloads (benchmark/judging.md)
+benchmark/**/bias-human.json

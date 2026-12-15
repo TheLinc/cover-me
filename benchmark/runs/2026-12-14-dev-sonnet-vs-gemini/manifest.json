@@ -1,0 +1,57 @@
+{
+  "id": "2026-12-14-dev-sonnet-vs-gemini",
+  "date": "2026-12-14",
+  "kind": "dev",
+  "cases": "dev",
+  "caseIds": [
+    "business-analyst-missing-cert",
+    "sales-ae-midmarket-to-enterprise",
+    "project-manager-capm-not-pmp",
+    "hr-coordinator-to-generalist",
+    "executive-assistant-tool-swap",
+    "office-manager-career-gap",
+    "accountant-no-cpa",
+    "uk-finance-assistant",
+    "customer-support-tier2",
+    "vp-operations-to-coo",
+    "nonprofit-program-to-development",
+    "new-grad-nurse-rotations",
+    "pharmacy-tech-retail-to-hospital",
+    "maintenance-electrician-to-auto-plant",
+    "teacher-to-instructional-designer",
+    "warehouse-lead-wms-swap",
+    "cdl-driver-missing-endorsement",
+    "full-stack-to-software-engineer",
+    "new-grad-data-analyst",
+    "mechanical-engineer-medical-device"
+  ],
+  "casesHash": "3d5363a370bc239a",
+  "coverMeCommit": "afc8b5ceed3bb3f2a9475894e993939c75a78734",
+  "qualityCommit": "afc8b5ceed3bb3f2a9475894e993939c75a78734",
+  "judges": {
+    "claude": "claude-opus-5-5",
+    "gemini": "gemini-3.8-flash",
+    "gpt": "gpt-6.2-sol"
+  },
+  "tools": [
+    "cover-me",
+    "cover-me-gemini"
+  ],
+  "toolModels": {
+    "cover-me": "claude-sonnet-5-5",
+    "cover-me-gemini": "gemini-4-carbon"
+  },
+  "chatPrompts": {
+    "letter": "Here's my resume and a job posting. Write a cover letter for this job.",
+    "resume": "Here's my resume and a job posting. Tailor my resume to this job."
+  },
+  "winBar": {
+    "rate": 0.6,
+    "ciLowerAbove": 0.5,
+    "ci": "Wilson 95%",
+    "inventedClaims": 0,
+    "everyJudge": true,
+    "tiesWin": false
+  },
+  "collectionDays": 14
+}

@@ -14,6 +14,7 @@ export interface CallOptions {
   effort?: 'high' | 'medium' | 'low'
   label?: string
   outputId?: string
+  system?: string
 }
 
 export const usage = {
@@ -51,19 +52,21 @@ function flatten(messages: Msg[]): string {
     .join('\n\n')
 }
 
+const DEFAULT_SYSTEM = 'Follow the user\'s instructions exactly.'
+
 function runClaude(prompt: string, opts: CallOptions): Promise<string> {
   const args = [
     '-p', '--model', opts.model, '--output-format', 'json',
     '--tools', '', '--strict-mcp-config', '--no-session-persistence',
     '--setting-sources', 'project',
-    '--system-prompt', 'Follow the user\'s instructions exactly.',
+    '--system-prompt', opts.system ?? DEFAULT_SYSTEM,
   ]
   const env: NodeJS.ProcessEnv = { ...process.env }
   // With a key in its env, claude -p bills API credits, not the plan (https://github.com/TheLinc/cover-me/commit/cb47a02).
   delete env.ANTHROPIC_API_KEY
   if (CLEAN_CONFIG) env.CLAUDE_CONFIG_DIR = CLEAN_CONFIG
   // Matches SONNET_FIELDS and HAIKU_PARSE_FIELDS in src/lib/ai/claude.ts (#203, #298).
-  if (opts.model === 'claude-sonnet-5-5' && !opts.think) args.push('--effort', opts.effort ?? 'high')
+  if ((opts.model === 'claude-sonnet-5-5' || opts.effort) && !opts.think) args.push('--effort', opts.effort ?? 'high')
   else if (opts.model === 'claude-haiku-5-5' && !opts.think) args.push('--effort', 'low')
   else if (!opts.think) env.MAX_THINKING_TOKENS = '0'
 
@@ -98,7 +101,50 @@ let planLimit: string | undefined
 export const planLimitHit = () => planLimit
 const LIMIT = /session limit|usage limit|hit your .*limit/i
 
+// USD per 1M input and output tokens, thinking billed as output, read 2026-12-14 (https://ai.google.dev/gemini-api/docs/pricing).
+const GEMINI_PRICES: Record<string, [number, number]> = { 'gemini-4-carbon': [4, 20] }
+
+// The benchmark compares a Gemini writer with Cover Me's Claude one; it bills the paid key (#556).
+async function runGemini(prompt: string, opts: CallOptions): Promise<string> {
+  const key = process.env.GEMINI_API_KEY
+  if (!key) throw new Error('GEMINI_API_KEY is not set (extension/eval/.env)')
+  for (let attempt = 0; ; attempt++) {
+    // Node's fetch gives up after 5 minutes without response headers, and a high-thinking step took longer,
+    // so the reply streams with thought summaries to keep bytes arriving (#556).
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${opts.model}:streamGenerateContent?alt=sse`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: opts.system ?? DEFAULT_SYSTEM }] },
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        // claude -p takes no output cap, and Gemini's thinking used up opts.maxTokens, so it gets the model's own maximum (#556).
+        generationConfig: { thinkingConfig: { thinkingLevel: opts.effort ?? 'high', includeThoughts: true } },
+      }),
+    })
+    if ((res.status === 429 || res.status >= 500) && attempt < 4) {
+      await sleep(15_000 * 2 ** attempt)
+      continue
+    }
+    if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`)
+    type Chunk = {
+      candidates?: Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>
+      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number }
+    }
+    const chunks = (await res.text()).split('\n').filter((l) => l.startsWith('data: ')).map((l) => JSON.parse(l.slice(6)) as Chunk)
+    const u = chunks.filter((c) => c.usageMetadata).pop()?.usageMetadata ?? {}
+    const input = u.promptTokenCount ?? 0
+    const output = (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0)
+    const [inPrice, outPrice] = GEMINI_PRICES[opts.model] ?? [Number.NaN, Number.NaN]
+    record(opts.model, input, output, (input * inPrice + output * outPrice) / 1e6, opts.label, opts.outputId)
+    console.log(`${opts.model} ${opts.label}: ${input} in, ${output} out`)
+    const finish = chunks.filter((c) => c.candidates?.[0]?.finishReason).pop()?.candidates?.[0]?.finishReason
+    if (finish !== 'STOP') throw new Error(`Gemini stopped with ${finish}`)
+    return chunks.flatMap((c) => c.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? '').join('')
+  }
+}
+
 export async function call(messages: Msg[], opts: CallOptions): Promise<string> {
+  if (opts.model.startsWith('gemini-')) return runGemini(flatten(messages), opts)
   if (planLimit) throw new Error(planLimit)
   try {
     return await runClaude(flatten(messages), opts)
