@@ -28,12 +28,28 @@ export default function PageReadNotice({ prominent = false }: { prominent?: bool
     status.current?.focus()
   }, [answer])
 
+  const shield = (
+    <svg className="page-read-shield" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    </svg>
+  )
+
   if (!show) {
     if (!prominent || !answer) return null
     return (
-      <p ref={status} tabIndex={-1} role="status" className="page-read-ask-done">
-        {answer === 'allowed' ? 'Allowed. You can turn this off in Settings.' : 'Cover Me will ask again later. You can also turn this on in Settings.'}
-      </p>
+      <section className={`page-read-ask page-read-ask-${answer}`}>
+        <div ref={status} tabIndex={-1} role="status" className="page-read-ask-head page-read-ask-done">
+          {answer === 'allowed' ? (
+            <svg className="page-read-shield" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          ) : shield}
+          <div>
+            <p className="page-read-ask-title">{answer === 'allowed' ? 'Job pages are read on Cover Me’s server.' : 'Job pages are read on your device for now.'}</p>
+            <p className="page-read-ask-sub">{answer === 'allowed' ? 'You can turn this off in Settings.' : 'Cover Me will ask again later. You can also turn this on in Settings.'}</p>
+          </div>
+        </div>
+      </section>
     )
   }
 
@@ -70,11 +86,6 @@ export default function PageReadNotice({ prominent = false }: { prominent?: bool
     <button className="page-read-ask-more" aria-expanded={expanded} aria-controls="page-read-ask-details" onClick={() => setExpanded(!expanded)}>
       {expanded ? 'Less' : 'Details'}
     </button>
-  )
-  const shield = (
-    <svg className="page-read-shield" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-    </svg>
   )
   const allow = () => close(() => setPageReadChoice(true), 'allowed')
   const later = () => close(snoozePageReadNotice, 'later')

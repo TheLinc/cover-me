@@ -64,7 +64,8 @@ CLAUDE.md
 !web/public/guides/**/*.docx
 !web/public/guides/**/*.pdf
 !web/lib/ats-checker/postings/*.txt
-docs/
+docs/*
+!docs/quality/
 
 #packages
 *.zip

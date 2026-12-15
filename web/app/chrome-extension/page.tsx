@@ -168,7 +168,7 @@ export default async function ChromeExtensionPage() {
               </li>
             </ul>
             <p>
-              <Link href="/guides/cover-me-vs-chatgpt" className={LINK}>Cover Me vs ChatGPT</Link> compares the two in detail, including when
+              <Link href="/guides/cover-me-vs-chatgpt" className={LINK}>ChatGPT vs Cover Me</Link> compares the two in detail, including when
               ChatGPT is the better choice.
             </p>
           </div>

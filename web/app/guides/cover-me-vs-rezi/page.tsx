@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: 'Rezi builds resumes in its templates, with Pro at $29 a month. Cover Me tailors the resume you have to each posting, with a free plan or Pro at $15 a month.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
-    title: 'Cover Me vs Rezi | Cover Me',
+    title: 'Rezi vs Cover Me: Pricing and Which One to Use',
     description: 'A Rezi alternative that tailors the resume you already have and writes your cover letter on the posting.',
     url: `${BASE}/guides/${guide.slug}`,
     siteName: 'Cover Me',
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Cover Me vs Rezi | Cover Me',
+    title: 'Rezi vs Cover Me: Pricing and Which One to Use',
     description: 'A Rezi alternative that tailors the resume you already have and writes your cover letter on the posting.',
     images: [`${BASE}${guide.image}`],
   },
@@ -94,7 +94,7 @@ export default function Page() {
       }
       sections={[
         {
-          title: 'What is the difference between Cover Me and Rezi?',
+          title: 'What is the difference between Rezi and Cover Me?',
           body: (
             <>
               <p>

@@ -1,5 +1,10 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { parseHTML } from 'linkedom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { previewTab, withServerRead } from './frames'
+import { FIXTURE_CASES, fixtureUrl } from '../content/scrapers/fixtures/cases.ts'
+import { scrapeHtml } from '../content/scrapers/page.ts'
+import { looksLikePosting, previewTab, withServerRead } from './frames'
 import type { FrameScrapeResponse, JobData } from '../types'
 
 const TOP_JOB: JobData = { title: 'Platform Engineer', company: 'Fernbrook Analytics', description: 'Build the data platform.', url: 'https://www.linkedin.com/jobs/view/101' }
@@ -65,5 +70,42 @@ describe('withServerRead', () => {
 
     expect(withServerRead(local, server)).toEqual({ frameId: 0, ok: true, job: { ...server.job, logo: 'https://media.licdn.com/fernbrook.png' } })
     expect(withServerRead(local, { ok: false, error: 'No posting' })).toBe(local)
+  })
+})
+
+describe('previewTab off the supported boards', () => {
+  const page = { title: 'Office Coordinator', company: 'Harbor & Pine', description: 'Harbor & Pine is hiring someone to keep the office running. '.repeat(5), url: 'https://harborpine.example/jobs/7' }
+  function stubPage(marked: boolean) {
+    vi.stubGlobal('chrome', {
+      scripting: {
+        executeScript: vi.fn(async ({ func }: { func: () => unknown }) =>
+          [{ frameId: 0, result: String(func).includes('JobPosting') ? marked : page.url }]),
+      },
+      tabs: { sendMessage: vi.fn(async () => ({ success: true, job: page, snapshot: null })), get: vi.fn(async () => ({ url: page.url })) },
+    })
+  }
+
+  it('shows a page with little job wording when it marks itself as a JobPosting', async () => {
+    stubPage(true)
+    expect(await previewTab(1)).toEqual(page)
+  })
+
+  it("says there's no posting when the page neither reads nor marks itself as one", async () => {
+    stubPage(false)
+    expect(await previewTab(1)).toBeNull()
+  })
+})
+
+describe('looksLikePosting', () => {
+  it.each(FIXTURE_CASES)('passes the saved $board posting', ({ board }) => {
+    const html = readFileSync(join(__dirname, '../content/scrapers/fixtures', `${board}.html`), 'utf8')
+    expect(looksLikePosting(scrapeHtml(parseHTML, fixtureUrl(html), html))).toBe(true)
+  })
+
+  it("turns down Gmail's inbox and a GitHub issue, which the reader takes for postings", () => {
+    const inbox = 'Search Try Gemini Upgrade Upgrade for premium Compose Inbox Starred Sent Drafts\nLinkedIn Job Alerts Frontend Engineer at Quo and 9 more jobs in Toronto\nQuo Thanks for applying to Frontend Engineer. Your application was sent.'
+    const issue = 'The store listing, demo videos, website and onboarding need a refresh #540 Open\nRequirements: Node 20, pnpm 10. Run pnpm install, then git apply the patch. Skills used: TypeScript.'
+    expect(looksLikePosting({ title: 'Search Try Gemini', company: 'Unknown Company', description: inbox, url: 'https://mail.google.com/mail/u/0/#inbox' })).toBe(false)
+    expect(looksLikePosting({ title: 'The store listing', company: 'Unknown Company', description: issue, url: 'https://github.com/TheLinc/cover-me/issues/540' })).toBe(false)
   })
 })

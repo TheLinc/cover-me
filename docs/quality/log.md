@@ -1,0 +1,126 @@
+# Research and decision log
+
+Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
+
+## 2026-12-15: judge picks stop steering letter wording (#584)
+
+The AI judges' questions come from the research, but their picks and free-text reasons have never been checked against real recruiters, and a recruiter panel is out of budget. So a judge's preference no longer decides how letters are worded. Judges still count what has an objective answer: claims the resume backs (L7), lint rules and speed. Chasing GPT's complaint about the thank-you line broke the process.md rule against tuning toward a judge's reasons, since L11 asks for the thanks.
+
+- #584 closed without merging. The live close keeps its brief thanks (L11). The retelling lints (L3) aren't shipped either: their only evidence was the same judge picks.
+- Real-use signal instead: when a user copies or downloads a letter in the extension, the usage count now says roughly how much of it they changed in Cover Me first, in steps of 10% and never the text. Edits made after pasting elsewhere aren't seen.
+
+## 2026-12-14: lean write prompt and self-check (#557, #558)
+
+Quick letter set, 13 letters a run, Claude judges on the plan, same day and same code apart from the change. Times are the plan route, where every step thinks.
+
+| | Today's prompt | Write step self-checks | Lean prompt | Lean, longer |
+|---|---|---|---|---|
+| Median wait | 60.4 s | 49.6 s | 33.4 s | 41.1 s |
+| 90th percentile | 89.3 s | 93 s | 46.8 s | 50.1 s |
+| Manager win vs plain Claude | 54% | 50% | 31% | 31% |
+| Applicant win vs plain Claude | 46% | 46% | 23% | 28% |
+| Send / edit / rewrite | 7 / 19 / 0 | 0 / 24 / 2 | 2 / 23 / 1 | 1 / 22 / 2 |
+| Stretched claims | 2 | 5 | 1 | 3 |
+| AI-likeness (5 = human) | 3.46 | 3.31 | 3.69 | 3.46 |
+
+- Self-check (the write step checks its own draft, no check call): rejected, every quality column fell.
+- Lean prompt (798 words against 1,885, built from L2 to L11 and T1 to T14, TRUTH_RULES unchanged): half the wait and the most human-sounding letters, but lost more to plain Claude. Its letters ran short (median 184 to 192 words against 222).
+- Lean, longer (aim for the middle of the L7 range): no gain in wins, and AI-likeness fell back. Length was not the cause.
+- The manager judge's reasons for picking plain Claude were the same in nearly every loss: it maps resume facts onto each posting requirement and admits the gaps. Both go against L3, L4 and L9 and the owner decision on gap lines, and the 2026-11-29 persuasion probe found readers disliked confessed gaps. This is the judge bias ai-tells.md warns about, so the judges' win rate can't settle the lean prompt alone.
+
+GPT (gpt-6.2-sol) and Gemini (gemini-3.8-flash) then scored the same letters pair by pair against #558's letter questions (benchmark `pairPrompt`, both orders, about $1 in all):
+
+| Pair | GPT | Gemini |
+|---|---|---|
+| Lean vs today's prompt | lean 16, today 8, tie 1 | lean 14, today 8, tie 4 |
+| Lean vs plain Claude | lean 24, plain 1, tie 1 | lean 23, plain 2 |
+| Today's prompt vs plain Claude | today 21, plain 4, tie 1 | today 24, plain 1, tie 1 |
+
+The questions include L9 (no list of what the applicant lacks), so plain Claude loses on it by design; lean against today's prompt is the fair pair.
+
+Lean with an experience-first opener (L2: the owner preferred today's opener to the lean run's "I'm applying for" lines; the longer-letter change reverted): 37.3 s median, 52.1 s at the 90th percentile, AI-likeness 3.69, every check passed, manager win against plain Claude 27%. Against today's prompt: GPT lean 16, today 8, tie 2; Gemini lean 14, today 3, tie 9. Hard claims all supported (L7 question): GPT 77% of lean letters against 35% of today's.
+
+Audit of that run against letters.md, then five fixes in one run (results-2026-12-14T21-50-36-205Z): small counts in words (#453), no "That's the standard I'd bring" lines (L6, T24), no stacked "also… as well… too" (L6), at most two sentences in a row starting with "I" (L8), and a brief thanks in the close (L11). 35.7 s median, 45.4 s at the 90th percentile, AI-likeness 3.69, every check passed, no false, misleading or stretched claims, send/edit/rewrite 2/21/2, manager win against plain Claude 35% (27% before). Stock lines fell from four letters to one, and digit counts and stacked additions mostly went. Two letters still had three or more "I" openers in a row. New: "your posting" came back in three letters (L5, T23) and "what draws me" in six. Body length is unchanged at a median of 184 words, under L7's 250 to 400; today's prompt writes 215 even with "never under 220".
+
+Next run (results-2026-12-14T22-00-22-190Z): the employer bullet now bans talk about the posting and stock reason frames (L5, T23), and the case bullet bans walking back through earlier jobs (L3). "Your posting" went from three letters to none, "what draws me" from six to none, and "That's the…" lines from one to none. Every letter scored 4/5 on AI-likeness (3.69 before), send/edit/rewrite was 3/23/0, and the applicant judge preferred ours to plain Claude 42% of the time. Manager win 27%. 37.2 s median, 48.8 s at the 90th percentile. Still open: four letters walk back through an earlier job ("Before that…"), four have three or more sentences in a row starting with "I", and two letters kept a small stretch after the fix step. The lint asks the fix step to expand any body under 220 words (letter-lint.ts letterLength). L7 has no word count (corrected today), so that check may be pushing the fix step to add resume items, which L3 forbids. Not yet tested.
+
+Then (results-2026-12-14T22-17-02-380Z): the rules code can check (counts under ten as digits, three sentences in a row starting with "I", "your posting", "what draws me") moved out of the prompt into letter-lint.ts, so the fix step only hears about them when a letter breaks one. The lint's length floor is now three paragraphs instead of 220 words (L7). The fix step for a lean letter uses the lean HOW IT READS block and keeps the letter's length, instead of the old VOICE (whose "Before that" line taught the job walk) and the 240–340 word aim. The prompt went from about 980 words to 900. 34.8 s median, 42.9 s at the 90th percentile, no lint findings left in any final letter, no false, misleading or stretched claims, send/edit/rewrite 2/23/1, AI-likeness 3.54 (4.00 last run), manager win 31%, applicant win 27%. Body median 211 words. Three letters still walk back to an earlier job.
+
+GPT and Gemini, this lean run against today's prompt, both orders, 26 pairs each (about $0.20 on GPT, Gemini on the free tier): GPT lean 13, today 5, tie 8; Gemini lean 15, today 6, tie 5. Hard claims all supported (L7 question): GPT 81% against 38%, Gemini 50% against 35%. No list of what the applicant lacks (L9): GPT 100% against 65%. Lean lost the "nothing generic" question badly: GPT 12% against 73%, Gemini 62% against 81%, where the GPT opener run had 77%. In 19 of 26 GPT verdicts the generic line was "Thank you for your time.", the thanks added for L11, and the Claude AI-likeness judge flagged it as boilerplate in most letters too. L11 (moderate consensus) asks for thanks; the judges read the stock form as generic. Owner decision pending.
+
+The owner saw the same opener in every letter: 13 of 13 bridged from the lead fact to the role with "I'd like to do that work as your…", which gives no reason for this job (L2 asks for the role plus the main reason, and HBR's punch line is why this job). Two free runs followed. The first required the role sentence to give a reason from this employer's work, added a lint for the bare wish, and asked for a close in the applicant's own words without "Thank you for your time" or "I'd welcome an interview". The bare wish fell to 4 of 13, but "caught my eye / stood out" (4) and "the work I like best" (4) replaced it, 12 of 13 closes became "I'd like to talk with you about X. Thanks for reading.", closes grew and repeated facts, and the manager win rate fell to 15% with 3 rewrites (results-2026-12-15T00-24-32-021Z). Banning a stock line moves the model to its next favourite, so the close went back to the earlier wording, which L11 allows. The second run kept the opener rule and added "caught my eye / attention" and "stood out / stands out to me" to the stock-reason lint (results-2026-12-15T00-33-02-502Z): no bare wish and no "caught my eye" in final letters; manager 27%, applicant 27%, send/edit/rewrite 1/24/1, AI-likeness 3.46, median wait 35.9 s, p90 49 s. Left over: "the work I want (to do)" in about 4 openers, "Thank you for your time." in 11 closes, one final letter still holding a stock line the single fix pass didn't clear ("Beacon Retail Group is where I'd like to do it"), and one stretch ("support A/B tests", from the posting).
+
+The lean prompt is now the only write prompt: the old prompt, its VOICE block, the `lean` switch and the resume-based word aims are gone, and the lint's "too long" line says "under a page" (L7). A test fails if the write prompt passes 1,000 words; with a known employer, tone line and recent lines it is 965. New rules that code can check go in letter-lint.ts instead, since each rule added to the prompt added thinking and wait.
+
+GPT and Gemini on the final letters (results-2026-12-15T00-33-02-502Z) against today's prompt, both orders, 26 pairs each (about $0.20 on GPT, Gemini on the free tier): GPT lean 11, today 10, tie 5; Gemini lean 12, today 8, tie 6. Both narrower than the earlier lean run (13–5–8 and 15–6–5). Lean still leads on hard claims backed by the resume (GPT 85% against 42%) and on never listing what the applicant lacks (85% against 69%). It trails on "nothing generic" (GPT 15% against 81%) and on saying what the resume can't rather than restating it (GPT 73% against 92%, down from 96%; the welder, line cook, new-grad and veteran letters). Five of GPT's ten wins for today's prompt name the lean letter's thank-you line as the generic sentence.
+
+Live timing after the merge (PR #586, `generate` version 249). Through the Anthropic API, as production sends them (`eval/run.ts --live --quick --letters --letter-api`, results-2026-12-15T02-37-30-619Z, 45 calls, 133,247 input and 41,221 output tokens, about $0.68 at $2/$10 per million): median 26 s, 90th percentile 30.6 s, median output 3,155 tokens, against 57.8 s and 7,602 tokens for the old prompt's baseline. One letter generated on the live site took 32.7 s (write 19.9 s, check 3.6 s, two fix passes 9.2 s); the last real letter on the old prompt took 57.2 s (write 41.7 s). One test letter kept a bare-wish line the fix pass didn't clear ("I want to bring that record to Gulf Coast Energy Services as a pipe welder…"). The report printed the API run's cost as $0.00 because it only prices `claude -p` calls.
+
+#584 trial (not shipped): the thanks folded into the interview request (L11), and the lint flags a walk back to an earlier job ("Before that, I spent…") and education with its dates (L3). Free run results-2026-12-15T02-42-41-563Z: no job walks or degree dates left, manager 35%, applicant 27%, send/edit/rewrite 5/18/3, AI-likeness 3.46, median 38.3 s. Closes changed shape but found a new stock tail: ", and thank you for considering me" in five, "I'd be grateful for an interview" in four, and three still thank in a sentence of their own. GPT and Gemini against the live letters (results-2026-12-15T00-33-02-502Z), both orders, 26 pairs each (about $0.19 on GPT, Gemini free tier): GPT trial 8, live 11, tie 7; Gemini trial 7, live 12, tie 7. The fold helped the "nothing generic" question (GPT 38% against 12%) but the trial lost on saying what the resume can't (GPT 54% against 88%, Gemini 62% against 81%): the judges' reasons name sentences in the live letters about how the applicant works or why the work matters that the trial letters lack. One sample of 13 letters can't separate the change from run-to-run variation.
+
+## 2026-12-11: what the benchmark is for
+
+The owner settled, in a grill session, what the benchmark claims and how results are published. These decisions are now in `process.md` and the README:
+- **Scope.** It measures output quality from the same inputs. Features and speed don't count toward a win. Time gets its own column.
+- **Claims.** Each claim covers one document and one tool. Every judge family has to clear the bar on its own. Ties aren't wins, and an invented claim is a loss.
+- **Judges against the research.** When a judge goes against a sourced rule, the rule stands, and the loss is reported as judge bias. Only all three families agreeing sends the rule back for research (#476).
+- **Reads as AI.** This is its own published result. It's counted from the script-checkable rules in `ai-tells.md` and from repeats of more than 3. A judge's human-or-AI guess is never published.
+- **Chat tools.** Plain ChatGPT, Claude and Gemini get one fixed request on their free default model. Plain Claude moves off Opus 5.5.
+- **When to stop tuning.** Tuning against a tool stops when the dev set clears the bar against it, or after two rounds with no gain. Then comes one test run. It's published only if one pairing clears the bar, and then it's published with every loss.
+- **Publishing.** The test run uses each family's top judge model, priced and approved first. Each publish gets a fresh test set. A rerun happens after a material change, at most quarterly, on a new dated page. All outputs are public, licensed CC BY 4.0.
+
+## 2026-12-11: keyword placement decision
+
+The owner asked how to keep core skills from being missed by a skimming reader without repeating them. Research says placement matters more than count:
+- the first scan lands on titles, recent roles and their top bullets (R17);
+- the skills list is the quick check and the bullet is the proof (R10);
+- software checks presence, not frequency (ats.md A3, A4).
+
+The tailor prompt had put every Tier 1 keyword in the summary, the skills and a bullet. That gave each of 4 to 6 must-haves three uses, which is the pattern recruiters notice. The owner approved the placement rule now in resumes.md's owner decisions.
+
+## 2026-12-11: how ATS products work
+
+Five passes built `ats.md`. They covered peer-reviewed papers, the enterprise and mid-market products' own help centres and API docs, the resume parsers, and knockout questions and hiring law. Product docs became a source type, cited only for what the software does.
+
+Main findings:
+- **Rejection.** In every product checked, AI scores sort the list for a person. Automatic rejection comes from the applicant's answers to screening questions (A1).
+- **Repeats.** Keyword search is a filter, and only SAP search counts how often a term appears (A3).
+- **Scoring.** AI scorers check each requirement and weight must-haves more (A4).
+- **Years.** Parsers compute years from job dates. Textkernel ignores a stated count, and RChilli takes the higher of the stated and computed counts (A6).
+- **Layout.** Greenhouse's and Textkernel's own docs list the layouts that break parsing (A7).
+
+What this changed:
+- resumes.md R8, R9, R3 and R15 gained product-doc support.
+- R11's implied-skill pairs gained their first outside support.
+- R21's Wilson and Caliskan gender figures were corrected for the August 2026 errata.
+- The audit of `ats-score.ts` suggests three changes for #558. A missing licence or minimum should show as its own warning. The score should report must-haves that are missing in the posting's exact words. The 5-letter prefix match should be tighter.
+
+## 2026-12-11: first sourced standard
+
+Four research passes built `letters.md`, `resumes.md`, `ai-tells.md` and `enforcement.md`. Only tier A and B sources count. Vendor and content-site pages were dropped, apart from vendor surveys that publish their sample and method, and those never carry a rule alone.
+
+Findings that change the earlier standard in #558:
+- **Dropped sources.** Six of the letter sources failed the source rules: The Muse, Chron, Upwork, St. John's (a reprint of The Muse), CSU San Marcos and Idealist. CNBC was replaced with Adam Grant's own post. On the resume side, Gem, Resume Genius and the University of Denver page were dropped, and the Nebraska ATS guide now returns 404.
+- **"Max 3 uses of a term" has no source.** It stays as an owner decision, and the claim that an ATS flags more uses is gone (R9).
+- **Years in the summary.** Sources disagree on whether to state them at all. A count the resume states is kept, and a computed count is never added, because totals count internships, school and unrelated work (R3). Asking the user to confirm a count when the posting names a minimum is still a product question.
+- **Target title in the summary.** Ask a Manager says a title the candidate hasn't held reads as presumptuous. The tailor's reason for the rule ("recruiters search on the posting's exact title") has no source (R2).
+- **Letter evidence.** Wiles et al. is about resumes. Wingate et al. 2025 is the direct evidence that clearer letters get more interviews (L6). Cui, Dias and Ye found employers moved to work history once AI made tailoring cheap. So a letter's specifics come from the applicant's own record, not only from facts about the employer (L1).
+- **A pending licence or exam the user gives** can be stated as a positive line, per the Johns Hopkins nursing guide. A missing licence still gets no line (L13).
+- **AI tells.** Corpus studies support a cluster of words (delve, intricate, underscore, showcasing, pivotal, meticulous, garnered), trailing ", highlighting X" clauses, "not X but Y" contrasts, uniform sentence length and recap closers. "Robust", "holistic", "state-of-the-art" and "synergistic" are normal words in engineering, statistics and healthcare, so they should leave the ban list. Most of our cliché, opener and close lists are house style with no outside source (ai-tells.md audit table).
+- **Contradictions in code.** `enforcement.md` lists them. The biggest are the eval failing any mention of a missing skill while the prompt allows one interest mention, the tailor banning stated years, STEP 8 adding implied skills unpaired, and three banned-word lists that have drifted apart.
+
+None of this is in the prompts yet. The prompt and check changes belong to #558.
+
+## 2026-12-11: benchmark dry run (#556)
+
+This run and the 2026-12-10 Job Wizard round came before process.md. Their outputs are only on the developer's machine, with no manifest, so they count as dev-set notes, not results.
+
+The Claude judge ran on the dev set. Cover Me won 5 of 5 letter pairs and 1 of 5 resume pairs. All 5 tailored summaries dropped the year count the original stated. No invented claims. Claude rarely favoured its own output: 17 of 20 ties, and 1 of 10 wins held in both orders.
+
+## 2026-12-10: first comparison against Job Wizard (#558)
+
+There were 6 LinkedIn postings. Cover Me won the letters 5 of 5 and Job Wizard won the resumes 4 of 5. The resume gaps were dropped year counts and repeated skills ("VFDs (PowerFlex), VFDs"). A ChatGPT judge marked down three letters for stretched wording: a project role written as a job title, a tenure stretched across an employer, and a shift pattern the resume doesn't state. The owner preferred Job Wizard's letter voice but not its content, which restated the resume. (Replaced on 2026-12-14: Cover Me sets its own voice and copies no competitor; see letters.md.)
+
+## 2026-11-29 to 30: persuasion probe (#453)
+
+Cover Me's letters were tested against plain Claude chat. Writing first and checking afterwards tied with Claude. Readers disliked letters that confessed gaps. To beat Claude, the letter needs the user's own answers about their gaps, which led to the question chips in #454.

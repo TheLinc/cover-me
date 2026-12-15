@@ -99,6 +99,10 @@ jobs:
         if: env.HAS_TOKEN == 'true'
       - name: Output eval (${{ steps.side.outputs.side }})
         run: |
+          if [ "$SIDE" = none ]; then
+            echo "Only eval unit tests changed; they run in the extension job, so there's no live eval."
+            exit 0
+          fi
           if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
             echo "::warning::No CLAUDE_CODE_OAUTH_TOKEN secret; skipping the live eval (fork PRs never get secrets)."
             exit 0

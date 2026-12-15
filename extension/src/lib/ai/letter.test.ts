@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { lintLetter } from './letter-lint'
-import { recentLines, writeLetter, yearsOfWork, type LetterStep, type TextBlock } from './letter'
+import { recentLines, writeBlocks, writeLetter, yearsOfWork, type LetterStep, type TextBlock } from './letter'
 
 const JOB = { title: 'Backend Engineer', company: 'Acme Payments', description: 'Build billing pipelines in TypeScript. Own the nightly export.' }
 const RESUME = `Sam Lee
@@ -348,4 +348,10 @@ test('recentLines takes the first sentence and the close of each letter', () => 
     'I ran the desk.',
     'Could we talk?',
   ])
+})
+
+// Rules past this go in the lint, not the prompt: each one added more thinking and wait (docs/quality/log.md, 2026-12-14, #558).
+test('the write prompt stays under 1,000 words', () => {
+  const prompt = writeBlocks({ job: JOB, resumeText: RESUME, recent: ['I ran the desk.', 'Could we talk?'] }).slice(-1)[0].text
+  expect(prompt.split(/\s+/).filter(Boolean).length).toBeLessThan(1000)
 })

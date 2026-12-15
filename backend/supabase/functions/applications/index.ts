@@ -14,6 +14,7 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
 const USE_KINDS = ['letter', 'resume']
 const USE_ACTIONS = ['copy', 'pdf', 'word', 'edit']
+const USE_CHANGED = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 
 const FULL_SELECT = `
   id, title, company, url, created_at, stage, stage_changed_at,
@@ -256,10 +257,14 @@ Deno.serve(async (req) => {
     } catch {
       return json({ error: 'Invalid request body' }, 400)
     }
-    if (!isObject(use) || Object.keys(use).length !== 2 || !USE_KINDS.includes(use.kind as string) || !USE_ACTIONS.includes(use.action as string)) {
+    if (
+      !isObject(use) || !USE_KINDS.includes(use.kind as string) || !USE_ACTIONS.includes(use.action as string) ||
+      Object.keys(use).some((k) => !['kind', 'action', 'changed'].includes(k)) ||
+      ('changed' in use && (use.kind !== 'letter' || !USE_CHANGED.includes(use.changed as number)))
+    ) {
       return json({ error: 'Invalid use' }, 400)
     }
-    EdgeRuntime.waitUntil(captureUsage(supabase, 'output_used', userId, { kind: use.kind, action: use.action }))
+    EdgeRuntime.waitUntil(captureUsage(supabase, 'output_used', userId, { kind: use.kind, action: use.action, ...('changed' in use && { changed: use.changed }) }))
     return json({ ok: true })
   }
 

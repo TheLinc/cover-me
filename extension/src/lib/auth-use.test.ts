@@ -29,6 +29,13 @@ test('a signed-in hosted account sends the kind and the action, nothing else', a
   expect(JSON.parse(init.body as string)).toEqual({ kind: 'letter', action: 'copy' })
 })
 
+test('a letter use can carry how much of it was changed', async () => {
+  const fetch = setUp({ settings: { provider: 'claude', apiKey: '', mode: 'hosted' }, session })
+  await recordUse('letter', 'copy', 20)
+  const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+  expect(JSON.parse(init.body as string)).toEqual({ kind: 'letter', action: 'copy', changed: 20 })
+})
+
 test('own-key mode sends nothing, even with a session', async () => {
   const fetch = setUp({ settings: { provider: 'claude', apiKey: 'sk-ant-x', mode: 'byok' }, session })
   await recordUse('resume', 'pdf')
