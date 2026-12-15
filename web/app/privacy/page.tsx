@@ -250,10 +250,14 @@ export default function PrivacyPage() {
                 unsubscribe link in any of those emails (no sign-in needed) or turn the setting off in
                 your dashboard. Unsubscribing stops all of our non-account email at once; turning product
                 updates back on later restarts only those. Account emails
-                (confirming your address, resetting your password, changing your email) still arrive.
+                (confirming your address, resetting your password, changing your email) and the
+                thank-you for your first Pro upgrade still arrive.
                 If you sign up but haven&apos;t generated anything a day later, we send you one short
                 email on how to get started. It is sent once, never again, and the same unsubscribe
                 link stops it.
+                The first time you complete a Pro checkout, the developer sends you one thank-you email
+                that you can reply to. It is part of your purchase, so it has no unsubscribe link, and
+                it is never sent again, even if you subscribe again later.
                 Versions before 1.3.0 offered &ldquo;Remember me&rdquo;, which saved your password on
                 your device, encrypted with AES-256-GCM, to pre-fill the sign-in form. Version 1.3.0
                 removes that feature and deletes any saved password when it updates.
@@ -443,8 +447,8 @@ export default function PrivacyPage() {
               <Li>
                 <strong className="text-foreground">Billing information (when you click Upgrade, and Pro subscribers).</strong>{' '}
                 When you click Upgrade, we send Stripe your email address and Cover Me account ID to
-                start checkout, and Stripe processes your payment. We store only your Stripe Customer ID
-                and subscription status in our database. Full payment details
+                start checkout, and Stripe processes your payment. In our database we store only your Stripe
+                Customer ID, your subscription status, and when we sent the thank-you email for your first upgrade. Full payment details
                 (card numbers, CVV, etc.) are never transmitted to or stored by our servers.
               </Li>
             </Ul>
@@ -473,6 +477,7 @@ export default function PrivacyPage() {
               <Li>To respond to support requests you initiate by contacting us directly.</Li>
               <Li>To email you about new features, only if you&apos;ve agreed to it (Hosted mode). You can stop them at any time.</Li>
               <Li>To email you once when Cover Me starts reading a job site you asked to hear about, only if you ticked the box (Hosted mode).</Li>
+              <Li>To send one thank-you email the first time you upgrade to Pro (Hosted mode).</Li>
               <Li>To send one getting-started email a day after you sign up, if you haven&apos;t generated anything yet and haven&apos;t removed the extension while signed in (Hosted mode). You can unsubscribe from it.</Li>
               <Li>To count, in aggregate, how many accounts sign up and use the service.</Li>
               <Li>To see which features people use, so we know what to improve (Hosted mode, unless you opt out).</Li>

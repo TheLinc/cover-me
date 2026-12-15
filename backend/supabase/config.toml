@@ -468,6 +468,10 @@ verify_jwt = false
 [functions.extension-removed]
 verify_jwt = false
 
+# Called by the Stripe webhook after a checkout with its own secret (PRO_THANKS_SECRET), no user (#578).
+[functions.pro-thanks]
+verify_jwt = false
+
 # Every other function requires a signed-in user, checked in its own code with
 # auth.getUser() (401 without a valid token, tests/integration/auth.test.ts).
 # The gateway check stays off: it only accepts tokens signed with the legacy JWT

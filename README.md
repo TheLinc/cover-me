@@ -60,7 +60,7 @@ Cover Me supports two AI providers:
 **Claude (Anthropic)** — recommended
 - Go to [console.anthropic.com](https://console.anthropic.com)
 - Create an API key
-- Claude Sonnet is used for letter generation — a few cents per letter
+- Claude Opus writes each letter and Claude Sonnet checks it against your resume — a few cents per letter
 
 **OpenAI**
 - Go to [platform.openai.com](https://platform.openai.com)
@@ -251,6 +251,15 @@ pnpm notify-site jobs.example.com --prod   # production, asks you to type "prod"
 
 Signed-in users can tick "Email me when it's supported" when they request a site, or later under the thanks line (#195). Once the store build that reads a site is live, run this for each host the board uses (e.g. `boards.greenhouse.io` and `job-boards.greenhouse.io`). Each account waiting on that host gets one email from the `site-watch` function, replying to you, and its request is deleted. A send Resend refused stays for the next run. Requests nobody acts on are deleted after 12 months.
 
+#### Previewing an email before it ships
+
+```bash
+RESEND_API_KEY=re_... pnpm email:preview pro-thanks you@example.com
+RESEND_API_KEY=re_... pnpm email:preview nudge-no-resume delivered@resend.dev
+```
+
+Sends one email through the real Resend, from the real address, built by the same code the function uses. Send it to your own inbox to see how it looks and whether Gmail files it under Primary. `delivered@resend.dev` checks only that Resend accepts it, without touching the domain's reputation. Run it for any change to an email's copy or layout before merging. Nudge previews have a dead unsubscribe link and no List-Unsubscribe headers.
+
 ### Resume quality eval
 
 `extension/eval/` checks the cover letter and resume tailoring prompts against 38 synthetic resumes across 18 industries (business, finance, legal, education, trades, construction, hospitality, retail, logistics, healthcare, engineering, design, government, nonprofit, science, technology, manufacturing, marketing). Every job posting asks for something its resume lacks, so the checks can confirm the output never claims it.
@@ -314,7 +323,7 @@ cover-me/
 └── backend/                 # Supabase Edge Functions + DB migrations
     └── supabase/
         ├── functions/
-        │   ├── generate/     # Cover letter: JWT auth → rate limit → resume fetch → write, check, fix (Sonnet, _shared/letter.ts)
+        │   ├── generate/     # Cover letter: JWT auth → rate limit → resume fetch → write, check, fix (Opus writes and fixes, Sonnet checks, _shared/letter.ts)
         │   ├── tailor/       # Resume tailoring: same flow → Claude (Sonnet) → tailored resume + ATS score
         │   ├── resume/       # GET / POST / DELETE encrypted resume
         │   ├── letters/      # GET / POST / DELETE cover letter history (Pro)
@@ -337,7 +346,7 @@ cover-me/
 | Backend | Supabase (Auth + Postgres + Edge Functions) |
 | Web dashboard | Next.js on Vercel |
 | Payments | Stripe |
-| AI — hosted | Claude (Anthropic) — Sonnet for cover letters and resume tailoring |
+| AI — hosted | Claude (Anthropic) — Opus for writing cover letters, Sonnet for checking them and for resume tailoring |
 | AI — BYOK | Claude or OpenAI, user's choice |
 
 ---
@@ -456,6 +465,7 @@ supabase functions deploy applications
 supabase functions deploy billing
 supabase functions deploy email-preferences
 supabase functions deploy nudge
+supabase functions deploy pro-thanks
 supabase functions deploy support
 supabase functions deploy scrape
 supabase functions deploy site-request
@@ -490,6 +500,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<anon-key>
 SUPABASE_SERVICE_KEY=<service-role-key>
 STRIPE_SECRET_KEY=sk_live_...
 STRIPE_WEBHOOK_SECRET=whsec_...
+PRO_THANKS_SECRET=<same as the pro-thanks function secret>
 NEXT_PUBLIC_SITE_URL=https://your-domain.com
 ```
 
@@ -551,11 +562,12 @@ Turn on the website's button only once users have an extension build with Google
 | `STRIPE_SECRET_KEY` | Stripe secret key |
 | `STRIPE_PRO_PRICE_ID` | Stripe price ID for Pro, $15/month (checkout) |
 | `STRIPE_PRO_QUARTERLY_PRICE_ID` | Stripe price ID for Pro, $35 every 3 months (checkout) |
-| `SITE_URL` | Your web dashboard URL (Stripe return pages, unsubscribe links) |
+| `SITE_URL` | Your web dashboard URL (Stripe return pages, unsubscribe links, the Settings link in the Pro thank-you email) |
 | `EMAIL_TOKEN_SECRET` | Signs unsubscribe links. Never change it: links already sent would stop working |
 | `NUDGE_SECRET` | Shared with the `NUDGE_SECRET` GitHub secret; the daily follow-up workflow calls `nudge` with it |
 | `NUDGE_ENABLED` | `true` to let `nudge` send the follow-up email; anything else sends nothing |
-| `RESEND_API_KEY` | Resend API key, for the follow-up email, the dashboard's support form (`support` answers 503 without it) and `site-watch`'s emails |
+| `PRO_THANKS_SECRET` | Shared with the web app's `PRO_THANKS_SECRET`; the Stripe webhook calls `pro-thanks` with it. Any long random string, e.g. `openssl rand -hex 32` |
+| `RESEND_API_KEY` | Resend API key, for the follow-up email, the thank-you to new Pro subscribers (`pro-thanks`), the dashboard's support form (`support` answers 503 without it) and `site-watch`'s emails |
 | `POSTHOG_KEY` | PostHog project token for server-side counts (`tailor_run`, `letter_generated`, `output_used`, `resume_upload`, `scrape_failed`, `answer_generated`, `answer_limit_hit`) and the extension's site requests and bug reports. Optional: without it nothing is sent |
 | `POSTHOG_SITE_SURVEY_ID` | ID of a PostHog survey in API mode with three open-text questions: type, site, page URL. `site-request` records the extension's "Request this site" and "Report bug" presses there; without it they're accepted and dropped |
 
@@ -568,6 +580,7 @@ Turn on the website's button only once users have an extension build with Google
 | `SUPABASE_SERVICE_KEY` | Supabase service role key (server-side only) |
 | `STRIPE_SECRET_KEY` | Stripe secret key |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
+| `PRO_THANKS_SECRET` | Same value as the `pro-thanks` function's secret; without it new subscribers get no thank-you email |
 | `NEXT_PUBLIC_SITE_URL` | Your web dashboard URL |
 | `NEXT_PUBLIC_GOOGLE_SIGNIN` | `1` shows "Continue with Google" (after step 10) |
 
