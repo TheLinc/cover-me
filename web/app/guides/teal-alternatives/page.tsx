@@ -10,7 +10,7 @@ const CHECKED = 'December 11, 2026'
 
 export const metadata: Metadata = {
   title: { absolute: 'Best Teal Alternatives (2026): 8 Tools Compared on Free Plans and Price' },
-  description: guide.description,
+  description: 'Eight Teal alternatives compared on job tracking, resume tailoring, cover letters and autofill, with free plans and prices checked December 11, 2026.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'Best Teal alternatives | Cover Me',
@@ -213,7 +213,7 @@ export default function Page() {
           title: '7. Rezi: a resume builder',
           body: (
             <p>
-              Rezi builds a resume in its own templates, scores it and has an AI agent that edits it. The free plan covers 1 resume, limited AI and 3 PDF downloads, and AI cover letters are paid only (<a href="https://www.rezi.ai/pricing" {...ext}>Rezi pricing</a>). Pro is $29 a month or $57 every 3 months, and Lifetime is $149 once, which suits someone who&rsquo;d rather not subscribe. <Link href="/guides/cover-me-vs-rezi">Cover Me vs Rezi</Link> explains when a builder fits better than tailoring the resume you already have.
+              Rezi builds a resume in its own templates, scores it and has an AI agent that edits it. The free plan covers 1 resume, limited AI and 3 PDF downloads, and AI cover letters are paid only (<a href="https://www.rezi.ai/pricing" {...ext}>Rezi pricing</a>). Pro is $29 a month or $57 every 3 months, and Lifetime is $149 once, which suits someone who&rsquo;d rather not subscribe. <Link href="/guides/cover-me-vs-rezi">Rezi vs Cover Me</Link> explains when a builder fits better than tailoring the resume you already have.
             </p>
           ),
         },

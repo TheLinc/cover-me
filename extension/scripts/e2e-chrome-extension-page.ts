@@ -64,7 +64,7 @@ try {
   await step('It explains what it does that pasting into ChatGPT does not, and links the comparison', page, async () => {
     const section = main.getByRole('region', { name: 'Why not just paste it into ChatGPT?' })
     await section.scrollIntoViewIfNeeded()
-    return (await section.getByRole('link', { name: 'Cover Me vs ChatGPT' }).getAttribute('href')) === '/guides/cover-me-vs-chatgpt'
+    return (await section.getByRole('link', { name: 'ChatGPT vs Cover Me' }).getAttribute('href')) === '/guides/cover-me-vs-chatgpt'
   })
 
   await step('It gives the dated test result on made-up skills, with its source', page, async () => {

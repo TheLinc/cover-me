@@ -1,0 +1,59 @@
+To position you as a strong candidate for the Senior Accountant role at Arcadia SaaS, this tailored version restructures your resume to emphasize your multi-entity month-end close ownership, internal controls, audit readiness, and contract/revenue-adjacent experience—the exact foundations needed for a pre-IPO software company.
+
+(Note: Because the job requires a CPA, ASC 606, SOX controls, and NetSuite, make sure you add your CPA license status at the top if you have it, and be prepared to speak to how your ERP experience, audit support, and contract review transfer directly to SaaS accounting.)
+
+Daniel Okoro, CPA (Include "CPA" or "CPA Candidate" if applicable)
+
+daniel.okoro.acct@email.com | (555) 264-8830 | Milwaukee, WI (Open to Relocation / Remote)
+
+PROFILE
+Detail-oriented Senior Accountant candidate with 5+ years of progressive US GAAP accounting experience and full ownership of a 5-day multi-entity month-end close. Proven track record of strengthening internal controls, maintaining audit readiness across 60+ PBC schedules, and reviewing customer/vendor contracts. Seeking to leverage strong financial close execution and process standardization to support Arcadia SaaS through IPO readiness.
+
+EXPERIENCE
+
+Staff Accountant — Meadowbrook Foods, Milwaukee, WI | May 2021 – Present
+
+Month-End Close & Reconciliations: Own the end-to-end month-end close for 3 entities, consistently closing the books in 5 business days; prepare complex balance sheet reconciliations, accruals, prepaid amortization, and intercompany eliminations under US GAAP.
+
+Internal Controls & Process Standardization: Designed and implemented a standardized month-end close checklist with clear owners and sign-offs, strengthening financial review controls and reducing accounts payable coding exceptions by 30%.
+
+External Audit & Contract Review: Serve as a primary point of contact for external auditors during annual fieldwork, preparing 60+ PBC schedules and pulling underlying invoice and contract samples to verify accounting treatment.
+
+Financial Analysis & Compliance: Build monthly flux analyses explaining balance sheet and P&L variances over $25,000 to the Controller; prepare monthly bank covenant calculations and multi-state sales and use tax returns.
+
+Journal Entry Review & Automation: Review and approve AP journal entries prior to general ledger posting to enforce segregation of duties; automated bank feed rules in QuickBooks Online, cutting bank reconciliation time by 50%.
+
+Fixed Assets & Tax Reporting: Manage the fixed asset register (~900 assets across 2 locations) and oversee annual 1099 compliance for 140+ vendors.
+
+Accounting Clerk — Lakeshore Property Management, Milwaukee, WI | Jul 2019 – Apr 2021
+
+Revenue & Cash Application: Posted monthly tenant lease receipts and managed security deposit liabilities across a 35-property portfolio, ensuring accurate period-over-period recognition.
+
+Account Reconciliations: Reconciled 12 commercial bank accounts monthly and researched/resolved cash discrepancies prior to close.
+
+Accounts Payable & Vendor Governance: Processed 400+ monthly vendor invoices and maintained 100% W-9 compliance to support audit and year-end reporting accuracy.
+
+EDUCATION
+B.B.A., Accounting — University of Wisconsin–Milwaukee, Milwaukee, WI | 2015 – 2019
+
+Member, Beta Alpha Psi
+
+SKILLS & CORE COMPETENCIES
+
+Technical Accounting & Compliance: US GAAP, Month-End Close (5-Day), Multi-Entity & Intercompany Accounting, Internal Controls & Audit Readiness (PBCs), Flux Analysis, Bank Covenants
+
+Systems & Tools: ERP & Accounting Software (QuickBooks Online, adaptable to NetSuite), Advanced Microsoft Excel (XLOOKUP, Pivot Tables, Variance Modeling)
+
+Key Adjustments Made & Gap Strategy
+
+Elevated Control & Review Language: Changed routine tasks (approving AP entries, creating a checklist, reducing AP errors) into SOX-adjacent control language (segregation of duties, review controls, process standardization).
+
+Highlighted Contract & Lease Experience: Emphasized your audit contract sampling and property lease receipt tracking to show familiarity with contract-based accounting (the core of ASC 606).
+
+Grouped & Prioritized Bullets: Consolidated your 16 bullets at Meadowbrook Foods into 6 high-impact, thematic bullets so recruiters immediately see close ownership, controls, and audit support first.
+
+Addressing Missing Requirements:
+
+CPA: The posting lists CPA required. If you are licensed, put it next to your name. If you have passed parts of the exam, list "CPA Candidate (X/4 sections passed)".
+
+NetSuite & ASC 606: Do not list NetSuite or ASC 606 as core skills if you haven't used them, as that will backfire in technical interviews. Instead, frame your QBO rule-building and GAAP foundation as transferable, and consider taking a quick CPE course on ASC 606 before interviewing so you can speak fluently about the 5-step revenue model.

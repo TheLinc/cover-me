@@ -2,7 +2,7 @@
 // account. The extension reads the question from the form; this writes the
 // answer from the account's resume and the job, against the answer allowance
 // (migration 032), which never uses up letters or resumes.
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { consumeAnswer } from '../_shared/limits.ts'
 import { ANTHROPIC_MESSAGES_URL, SONNET_BETA_HEADER, SONNET_FIELDS, SONNET_MAX_TOKENS } from '../_shared/anthropic.ts'
 import { buildAnswerPrompt, finishAnswer, type AnswerRevision } from '../_shared/answer.ts'

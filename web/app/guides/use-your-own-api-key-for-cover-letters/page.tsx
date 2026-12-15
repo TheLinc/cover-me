@@ -222,7 +222,7 @@ export default function Page() {
                 <Link href="/guides/what-is-an-ats-score">ATS score</Link>{' '}
                 calculated from the posting&rsquo;s keywords, the check that removes skills your original resume doesn&rsquo;t support, and support for{' '}
                 <Link href="/for/linkedin">LinkedIn</Link>, <Link href="/for/indeed">Indeed</Link>, <Link href="/for/greenhouse">Greenhouse</Link>, <Link href="/for/lever">Lever</Link>, <Link href="/for/workday">Workday</Link> and <Link href="/for/ashby">Ashby</Link>, with paste for any other site. If you&rsquo;re weighing this against pasting into a chatbot with the same key, see{' '}
-                <Link href="/guides/cover-me-vs-chatgpt">Cover Me vs ChatGPT</Link>.
+                <Link href="/guides/cover-me-vs-chatgpt">ChatGPT vs Cover Me</Link>.
               </p>
             </>
           ),

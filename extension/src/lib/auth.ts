@@ -836,7 +836,7 @@ export type UseKind = 'letter' | 'resume'
 export type UseAction = 'copy' | 'pdf' | 'word' | 'edit'
 
 // keepalive: copying and then closing the popup is the usual case (#462).
-export async function recordUse(kind: UseKind, action: UseAction): Promise<void> {
+export async function recordUse(kind: UseKind, action: UseAction, changed?: number): Promise<void> {
   if (await getMode() !== 'hosted') return
   const session = await ensureValidSession()
   if (!session) return
@@ -844,7 +844,7 @@ export async function recordUse(kind: UseKind, action: UseAction): Promise<void>
     method: 'POST',
     keepalive: true,
     headers: { ...authHeaders(session.access_token), ...RESUME_FIELDS },
-    body: JSON.stringify({ kind, action }),
+    body: JSON.stringify({ kind, action, changed }),
     signal: AbortSignal.timeout(5000),
   }).catch(() => {})
 }

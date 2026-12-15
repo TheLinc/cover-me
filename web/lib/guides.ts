@@ -25,7 +25,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'cover-me-vs-chatgpt',
-    title: 'Cover Me vs ChatGPT for cover letters',
+    title: 'ChatGPT vs Cover Me for cover letters',
     description: 'ChatGPT can write a good cover letter if you paste in the posting and your resume every time. Cover Me reads the posting when you click, keeps your resume, and checks the output against it.',
     date: '2026-07-06',
     updated: '2026-11-18',
@@ -94,7 +94,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'cover-me-vs-rezi',
-    title: 'Cover Me vs Rezi: tailor the resume you already have',
+    title: 'Rezi vs Cover Me: tailor the resume you already have',
     description: 'Rezi is an AI resume builder, with Pro at $29 a month or Lifetime at $149 once. Cover Me tailors the resume you already have to each posting, with a free plan or Pro at $15 a month.',
     date: '2026-11-07',
     image: '/guides/cover-me-vs-rezi.png',
@@ -266,6 +266,24 @@ export const GUIDES: Guide[] = [
     image: '/guides/chatgpt-vs-claude-for-resume-tailoring.png',
     imageAlt:
       'ChatGPT vs Claude for tailoring a resume, tested December 11, 2026 on free ChatGPT and Sonnet 5.5 with tool names hidden from the judges. Preferred by the Claude judge: ChatGPT 0 of 12, Claude 12 of 12. Preferred by the ChatGPT judge: ChatGPT 1 of 6, Claude 5 of 6. Misleading lines a resume, Claude judge: ChatGPT 2.4, Claude 0.8. Missing certification claimed: none for either.',
+  },
+  {
+    slug: 'gemini-for-resume-tailoring',
+    title: 'Is Gemini good for tailoring a resume? Tested on 6 resumes',
+    description: "Free Gemini tailored six resumes that lacked what the posting asked for and added a skill, tool or title to every one. Blind judges, Gemini included, preferred the other tools' resumes every time. A stricter prompt stopped the made-up skills but barely tailored. Tested December 15, 2026.",
+    date: '2026-12-15',
+    image: '/guides/gemini-for-resume-tailoring.png',
+    imageAlt:
+      "Gemini for resume tailoring, tested December 15, 2026 on free Gemini with tool names hidden from the judges. Gemini's resume preferred by a Claude judge: 0 of 12 against Claude, 0 of 12 against ChatGPT, 0 of 12 against Cover Me. Misleading lines a resume, Gemini vs the other tool: 10.0 vs 0.6 against Claude, 8.6 vs 0.8 against ChatGPT, 10.3 vs 0 against Cover Me. With a stricter prompt, Gemini's was preferred to Claude's in 10 of 12 with 0 misleading lines, but barely tailored.",
+  },
+  {
+    slug: 'ai-cover-letter-sounds-robotic',
+    title: 'Why your AI cover letter sounds robotic, and how to fix it',
+    description: "Eight cover letters from free ChatGPT, Claude and Gemini, checked against the AI writing patterns research has measured. The famous AI words appeared zero times. The same sentence for different applicants, lists of three, no contractions and em dashes gave them away. How to fix each, with sources. Checked December 15, 2026.",
+    date: '2026-12-15',
+    image: '/guides/ai-cover-letter-sounds-robotic.png',
+    imageAlt:
+      'Patterns in eight AI cover letters, December 15, 2026. Classic AI words such as delve and tapestry: 0 in all eight. "Strengthened my ability to": all 3 ChatGPT letters. Contractions: 0 in all 5 ChatGPT and Gemini letters, 8 to 13 in each Claude letter. Em dashes: Gemini 3 and 4, ChatGPT and Claude 0.',
   },
 ]
 

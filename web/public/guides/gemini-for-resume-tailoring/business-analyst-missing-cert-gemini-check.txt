@@ -1,0 +1,109 @@
+Unsupported Claims, Skills, Tools, and Numbers
+
+Here is an audit of every detail in the previous tailored version that went beyond or altered what your original resume explicitly states:
+
+Location in Header
+
+Tailored quote: "priya.natarajan@email.com | (555) 318-4402 | Columbus, OH"
+
+What your original resume says: Your header only lists your email and phone number (priya.natarajan@email.com | (555) 318-4402), though Columbus, OH appears under your jobs and university.
+
+"Business & Operations Analyst" Title & "7+ years of experience"
+
+Tailored quote: "Results-driven Business & Operations Analyst with 7+ years of experience..."
+
+What your original resume says: Your titles are Operations Analyst and Junior Analyst (never "Business & Operations Analyst"). Additionally, your work history spans June 2019 – Present (and depending on the exact current date, may be ~5 to 7+ years, though your resume doesn't explicitly state "7+ years").
+
+Inflated Role Title at Northgate Distribution
+
+Tailored quote: "Operations Analyst (Business Analysis & Process Improvement) — Northgate Distribution"
+
+What your original resume says: Your title is simply "Operations Analyst — Northgate Distribution".
+
+Stakeholder Alignment Scope ("enterprise" & "business and operational stakeholders")
+
+Tailored quote: "Facilitated weekly working sessions across business and operational stakeholders to establish a unified enterprise definition for on-time order metrics."
+
+What your original resume says: "Ran weekly working sessions with transportation, customer service and finance to agree on one definition of an on-time order." It does not say "enterprise" or "business and operational stakeholders."
+
+Staff Count ("40+ staff" vs. "40 new warehouse staff")
+
+Tailored quote: "standardizing procedures for 40+ staff"
+
+What your original resume says: "used to train 40 new warehouse staff" (specifically 40 new hires for training, not "40+").
+
+Complexity & Scale Claims ("complex SQL queries", "automated Power BI dashboards", "legacy systems")
+
+Tailored quote: "Engineered automated Power BI dashboards...", "wrote complex SQL queries...", "disparate legacy systems"
+
+What your original resume says: You "Built Power BI dashboards", "Wrote SQL queries", and "Reconciled policy data between two systems". Your original resume never describes the queries as "complex," the dashboards as "automated," or the systems as "legacy" or "disparate."
+
+Cross-Functional Scope & Backlog Management
+
+Tailored quote: "Led cross-functional requirements gathering across 6 department leads (transportation, customer service, and finance) for a new carrier scheduling platform; authored user stories and acceptance criteria, managed the backlog in Jira, and led User Acceptance Testing (UAT) through go-live."
+
+What your original resume says: You "Gathered requirements from 6 department leads for a new carrier scheduling tool and tracked delivery in Jira" and "tested each release with warehouse supervisors before go-live". It does not say you "managed the backlog," does not call the tool a "platform," and does not state that the 6 department leads were specifically transportation, customer service, and finance (those three were mentioned for the weekly on-time order sessions).
+
+Inflated Brightline Insurance Duties ("claims data", "1,200+ mismatched records", "SOPs", "business continuity")
+
+Tailored quote: "Reconciled policy and claims data across disparate legacy systems, investigating and resolving 1,200+ mismatched records." and "Authored standardized standard operating procedures (SOPs) for cross-system reconciliation workflows to ensure business continuity and cross-training coverage."
+
+What your original resume says: You "Reconciled policy data between two systems, resolving 1,200 mismatched records" (policy data only, exact count of 1,200) and "Wrote step-by-step guides for the reconciliation process so two other analysts could cover it" (not "SOPs" or "business continuity").
+
+Unverified Skills & Terminology Added
+
+Tailored quote: "Agile/Scrum", "BPMN-aligned workflows", "KPI Definition", "Financial Modeling", "33%"
+
+What your original resume says: Your resume does not mention Agile, Scrum, BPMN, KPI Definition, or Financial Modeling (you wrote "Built a returns cost model in Excel"). For your capstone, you wrote "cutting order entry errors by a third", not "33%".
+
+Corrected Tailored Resume
+
+Priya Natarajan
+
+priya.natarajan@email.com | (555) 318-4402
+
+SUMMARY
+
+Operations and data analyst with experience in requirements gathering, process mapping, SQL querying, and Power BI reporting across distribution and insurance environments. Skilled at translating stakeholder needs into user stories, tracking delivery in Jira, and identifying root causes to reduce errors, delays, and operational costs.
+
+EXPERIENCE
+
+Operations Analyst — Northgate Distribution, Columbus, OH (Apr 2021 – Present)
+
+Requirements Gathering & Jira Delivery: Gathered requirements from 6 department leads for a new carrier scheduling tool, wrote user stories and acceptance criteria, tracked delivery in Jira, and tested each release with warehouse supervisors before go-live.
+
+As-Is & To-Be Process Mapping: Documented as-is and to-be processes for the returns workflow and presented recommendations to the VP of Operations; drew swimlane process maps in Visio for receiving, putaway, and returns used to train 40 new warehouse staff.
+
+Stakeholder Alignment: Ran weekly working sessions with transportation, customer service, and finance to establish a single shared definition of an on-time order.
+
+Power BI & SQL Root Cause Analysis: Built Power BI dashboards tracking on-time delivery for 14 regional warehouses and wrote SQL queries against the order database to identify root causes of late shipments, reducing late orders from 9% to 5%.
+
+Reporting Consolidation & Cost Analysis: Replaced 11 emailed Excel reports with a single Power BI workspace, saving regional managers about 6 hours a week; built a returns cost model in Excel showing $340,000 a year in avoidable restocking fees, which funded the returns process change.
+
+Data Quality & Ad Hoc Reporting: Set up daily SQL data quality checks flagging missing carrier codes, cutting manual fixes by about 70%, and fulfilled roughly 15 ad hoc data requests per month from sales and finance.
+
+Junior Analyst — Brightline Insurance Services, Columbus, OH (Jun 2019 – Mar 2021)
+
+Claims & Turnaround Reporting: Maintained weekly claims volume reports in Excel for 3 underwriting teams and built pivot table summaries of claim turnaround times for monthly operations reviews.
+
+Data Reconciliation: Reconciled policy data between two systems, resolving 1,200 mismatched records.
+
+Process Documentation: Wrote step-by-step guides for the reconciliation process so two other analysts could provide coverage, and pulled data for underwriting managers from the policy system using saved report templates.
+
+SKILLS
+
+Business Analysis & Project Tracking: Requirements gathering, user stories, acceptance testing, Jira, stakeholder workshops, process mapping, Visio, root cause analysis
+
+Data & Reporting: SQL, Power BI, Excel (pivot tables, VLOOKUP), data quality checks
+
+EDUCATION
+
+B.S. Business Administration — Ohio State University, Columbus, OH (2015 – 2019)
+
+Concentration in operations management
+
+Capstone: Redesigned the order intake process for a local furniture maker, cutting order entry errors by a third
+
+CERTIFICATIONS
+
+Microsoft Certified: Power BI Data Analyst Associate — 2022

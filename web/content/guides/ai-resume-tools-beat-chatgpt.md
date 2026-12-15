@@ -50,7 +50,7 @@ Cover Me isn't a builder. It adapts the resume you already have for each job, an
 
 Yes. A Chrome extension that reads the posting you have open skips the copying and pasting. With ChatGPT, every application means copying the posting into a chat, pasting your resume, asking for the tailored version, asking again for a cover letter, and then formatting and exporting the result.
 
-Cover Me reads the job posting on sites like LinkedIn, Indeed, Greenhouse, Lever, Workday and Ashby. Click Tailor Resume to Job for the tailored resume and its ATS score, then Generate Cover Letter for a matching letter. Measured in October 2026, a cover letter takes about 20 seconds, and a letter plus a tailored resume about 30 seconds. ([Cover Me vs ChatGPT](/guides/cover-me-vs-chatgpt) walks through both, step by step.)
+Cover Me reads the job posting on sites like LinkedIn, Indeed, Greenhouse, Lever, Workday and Ashby. Click Tailor Resume to Job for the tailored resume and its ATS score, then Generate Cover Letter for a matching letter. Measured in October 2026, a cover letter takes about 20 seconds, and a letter plus a tailored resume about 30 seconds. ([ChatGPT vs Cover Me](/guides/cover-me-vs-chatgpt) walks through both, step by step.)
 
 Teal and Huntr also have Chrome extensions, but theirs save the posting to a job tracker. The resume editing happens in their web apps.
 

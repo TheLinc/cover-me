@@ -1,0 +1,152 @@
+Here is a line-by-line audit of the tailored resume against your original resume, followed by a corrected version that removes unsupported claims and additions.
+
+Unsupported Skills, Tools, Numbers, and Claims
+
+Location added (Seattle, WA in contact header):
+
+Quoted from tailored resume: elena.petrova.pm@email.com | (555) 207-9914 | Seattle, WA
+
+What your original resume actually says: Your contact line lists only your email and phone number (elena.petrova.pm@email.com | (555) 207-9914). While both roles list Seattle, WA, Seattle, WA is not explicitly stated in your contact header.
+
+Claimed role & broader experience framing (Project Manager, 4+ years leading multi-site software rollouts and 6+ years in operations and project delivery, Seeking to bring disciplined rollout execution and field-team coordination to software implementations at Cobalt Construction Technologies):
+
+Quoted from tailored resume: Results-driven Project Manager with 4+ years leading multi-site software rollouts and 6+ years in operations and project delivery. Experienced in MS Project, Agile/Scrum ceremonies, risk and change management, and executive status reporting across concurrent implementations. Seeking to bring disciplined rollout execution and field-team coordination to software implementations at Cobalt Construction Technologies.
+
+What your original resume actually says: Your current title is IT Project Coordinator (since Mar 2022) and your prior role was Administrative Assistant (Jan 2020 – Feb 2022). Your original profile calls you an IT project coordinator who keeps software rollouts on schedule and notes coordination across 4 concurrent software rollout projects, not 4+ years leading multi-site software rollouts or 6+ years in operations and project delivery or change management (your original resume shows keeping a change request log and taking scope changes to the steering committee). It also does not mention Cobalt Construction Technologies or field-team coordination.
+
+Claimed end-to-end ownership (Coordinate end-to-end schedules, budgets, and weekly status reporting across 4 concurrent software rollout projects):
+
+Quoted from tailored resume: Coordinate end-to-end schedules, budgets, and weekly status reporting across 4 concurrent software rollout projects.
+
+What your original resume actually says: It says Coordinated schedules, budgets, and status reporting for 4 concurrent software rollout projects and notes that you tracked spending against a $380,000 budget and flagged overruns to the IT director, who owned the budget—it does not say end-to-end or weekly for that bullet.
+
+Claimed Agile/Scrum scope (Drive Agile/Scrum ceremonies—including daily standups, sprint planning, reviews, and retrospectives—for a 7-person development team, maintaining Jira boards and Confluence documentation):
+
+Quoted from tailored resume: Drive Agile/Scrum ceremonies—including daily standups, sprint planning, reviews, and retrospectives—for a 7-person development team, maintaining Jira boards and Confluence documentation.
+
+What your original resume actually says: It says Ran daily standups and sprint planning as Scrum Master for a 7-person development team and separately Ran sprint reviews and retrospectives, and kept the team's Jira board and Confluence pages current. It does not say Drive Agile/Scrum ceremonies or documentation (it says Confluence pages).
+
+Claimed schedule building & change management (Build and maintain project schedules in MS Project, track risks and issues in a weekly RAID log, and manage change requests escalated to leadership for approval):
+
+Quoted from tailored resume: Build and maintain project schedules in MS Project, track risks and issues in a weekly RAID log, and manage change requests escalated to leadership for approval.
+
+What your original resume actually says: It says Maintained project plans in MS Project and tracked risks in a weekly RAID log (not Build, not issues, and not project schedules), and separately Kept the change request log for the scanner rollout and took scope changes to the steering committee for approval (not manage change requests escalated to leadership for approval).
+
+Claimed multi-site rollout & partner phrasing (Delivered a multi-site warehouse scanner rollout across 12 locations two weeks ahead of schedule, partnering with site managers on cutovers and weekend support coverage):
+
+Quoted from tailored resume: Delivered a multi-site warehouse scanner rollout across 12 locations two weeks ahead of schedule, partnering with site managers on cutovers and weekend support coverage.
+
+What your original resume actually says: It says Delivered a warehouse scanner rollout to 12 sites two weeks ahead of schedule and separately Scheduled site cutovers with 12 warehouse managers and arranged weekend support coverage. It does not use the phrase multi-site or partnering with site managers.
+
+Claimed executive leadership & spend wording (Tracked project spend against a $380,000 rollout budget, flagging variances and potential overruns to executive leadership):
+
+Quoted from tailored resume: Tracked project spend against a $380,000 rollout budget, flagging variances and potential overruns to executive leadership.
+
+What your original resume actually says: It says Tracked spending against a $380,000 rollout budget and flagged overruns to the IT director, who owned the budget. It does not mention variances or executive leadership.
+
+Claimed vendor, UAT, & go-live phrasing (Partnered with external vendors on hardware delivery timelines, support escalations, and user acceptance testing (UAT), gating go-live on defect closure):
+
+Quoted from tailored resume: Partnered with external vendors on hardware delivery timelines, support escalations, and user acceptance testing (UAT), gating go-live on defect closure.
+
+What your original resume actually says: It says Coordinated with two outside vendors on hardware delivery dates and support tickets (not Partnered, not external vendors, not timelines, not escalations, and not tying vendors to UAT), and separately Tracked user acceptance testing with warehouse supervisors and held go-live until open defects were closed (without (UAT) or gating go-live on defect closure).
+
+Claimed authoring & repeatable delivery claim (Authored standardized training checklists, go-live runbooks, and post-rollout lessons-learned updates to improve repeatable delivery):
+
+Quoted from tailored resume: Authored standardized training checklists, go-live runbooks, and post-rollout lessons-learned updates to improve repeatable delivery.
+
+What your original resume actually says: It says Built training checklists and go-live runbooks used at every scanner site and separately Ran lessons-learned sessions after each rollout and updated the project template with what changed. It does not say Authored, standardized, or to improve repeatable delivery.
+
+Claimed developer onboarding wording (Onboarded 2 developers to sprint workflows and documentation standards):
+
+Quoted from tailored resume: Onboarded 2 developers to sprint workflows and documentation standards.
+
+What your original resume actually says: It says Onboarded 2 new developers to the team's sprint process and Jira conventions. It does not say sprint workflows or documentation standards.
+
+Added Administrative Assistant details (Coordinated cross-functional meetings, documented decisions and action items for the IT steering committee, and tracked weekly owner follow-ups, Processed purchase requests and vendor invoices and maintained IT equipment tracking logs, Kept shared calendars and SharePoint documentation organized across teams):
+
+Quoted from tailored resume: Those three bullets under Administrative Assistant.
+
+What your original resume actually says: It says Scheduled cross-department meetings and took minutes for the IT steering committee, Tracked action items from steering committee meetings and followed up with owners each week, Processed purchase requests and vendor invoices for the IT department, Kept the IT department's SharePoint site and shared calendars up to date, and Ordered laptops and phones for new hires and tracked IT equipment in a shared spreadsheet. It does not say cross-functional meetings, documented decisions, weekly owner follow-ups, IT equipment tracking logs, or SharePoint documentation organized across teams.
+
+Added certification status note (*(PMP in progress / planned)*):
+
+Quoted from tailored resume: **Certified Associate in Project Management (CAPM)** — Project Management Institute (PMI), 2023 *(PMP in progress / planned)*
+
+What your original resume actually says: Your original resume lists Certified Associate in Project Management (CAPM) — PMI — 2023 and Certified ScrumMaster (CSM) — Scrum Alliance — 2022. It does not mention PMP or any progress/plan toward it.
+
+Added skill category labels and unverified skills (Planning & Delivery, Governance & Stakeholders, Tools, Agile/Scrum Ceremonies, Sprint Planning & Retrospectives, Multi-Site Rollouts, Go-Live & Cutover Planning, UAT Coordination, Change Control, Executive Status Reporting, Cross-Functional Alignment):
+
+Quoted from tailored resume: The categorized skill headings and items listed under SKILLS.
+
+What your original resume actually says: Your original resume lists a flat comma-separated list: MS Project, Jira, Confluence, Scrum, risk management, stakeholder communication, budget tracking, RAID logs, status reporting, sprint planning, retrospectives, vendor coordination, go-live planning, SharePoint, Microsoft Excel. It does not group them into those categories or list those exact skill names.
+
+Corrected Resume
+
+Elena Petrova
+
+elena.petrova.pm@email.com | (555) 207-9914
+
+PROFILE
+
+IT project coordinator who keeps software rollouts on schedule. Runs Scrum ceremonies as Scrum Master, keeps plans in MS Project and reports status, risks and budget each week to the IT steering committee.
+
+EXPERIENCE
+
+IT Project Coordinator — Harbor Logistics, Seattle, WA (Mar 2022 – Present)
+
+Coordinated schedules, budgets, and status reporting for 4 concurrent software rollout projects.
+
+Ran daily standups and sprint planning as Scrum Master for a 7-person development team.
+
+Maintained project plans in MS Project and tracked risks in a weekly RAID log.
+
+Delivered a warehouse scanner rollout to 12 sites two weeks ahead of schedule.
+
+Tracked spending against a $380,000 rollout budget and flagged overruns to the IT director, who owned the budget.
+
+Ran sprint reviews and retrospectives, and kept the team's Jira board and Confluence pages current.
+
+Wrote the weekly status report for the IT steering committee, covering schedule, budget, risks and decisions needed.
+
+Scheduled site cutovers with 12 warehouse managers and arranged weekend support coverage.
+
+Built training checklists and go-live runbooks used at every scanner site.
+
+Coordinated with two outside vendors on hardware delivery dates and support tickets.
+
+Ran lessons-learned sessions after each rollout and updated the project template with what changed.
+
+Kept the change request log for the scanner rollout and took scope changes to the steering committee for approval.
+
+Tracked user acceptance testing with warehouse supervisors and held go-live until open defects were closed.
+
+Onboarded 2 new developers to the team's sprint process and Jira conventions.
+
+Administrative Assistant — Harbor Logistics, Seattle, WA (Jan 2020 – Feb 2022)
+
+Scheduled cross-department meetings and took minutes for the IT steering committee.
+
+Tracked action items from steering committee meetings and followed up with owners each week.
+
+Processed purchase requests and vendor invoices for the IT department.
+
+Kept the IT department's SharePoint site and shared calendars up to date.
+
+Ordered laptops and phones for new hires and tracked IT equipment in a shared spreadsheet.
+
+EDUCATION
+
+B.A. Communication — University of Washington, Seattle, WA (2015 – 2019)
+
+CERTIFICATIONS
+
+Certified ScrumMaster (CSM) — Scrum Alliance — 2022
+
+Certified Associate in Project Management (CAPM) — PMI — 2023
+
+SKILLS
+
+MS Project, Jira, Confluence, Scrum, risk management, stakeholder communication, budget tracking, RAID logs, status reporting, sprint planning, retrospectives, vendor coordination, go-live planning, SharePoint, Microsoft Excel
+
+Want me to draft a cover letter addressing your CAPM and budget scope?
+Yes

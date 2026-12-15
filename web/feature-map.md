@@ -9,7 +9,7 @@ Site features under the names a visitor would use, with the route and how to rea
 - Markdown guide: `/guides/<slug>` for each `content/guides/<slug>.md`, which ChatFeatured adds through a pull request. Same layout, card and sitemap entry as a hand-written guide, with a section and contents entry per H2 (`app/guides/[slug]/page.tsx`, `lib/markdown-guides.ts`).
 - Tool reviews: `/guides/aiapply-review`, `/guides/jobscan-review`, `/guides/teal-review`, `/guides/jobright-review` (with a Jobright vs Simplify section), `/guides/careerflow-review` (with a Careerflow vs Teal section). The old `/guides/cover-me-vs-aiapply`, `-jobscan` and `-teal` addresses redirect here with a 308 (`next.config.ts`).
 - Tested comparison: `/guides/best-ai-for-resume-tailoring`. Eight AI tools were given three resumes that lacked what the posting asked for, scored blind for made-up claims, with each tool's free limits and prices and their sources. Linked from the Jobscan and Teal reviews and the ChatGPT resume prompts guide.
-- Tested comparison: `/guides/best-ai-cover-letter-generators`. Eight tools wrote a cover letter from one made-up resume; openings, unsupported lines, free limits and sign-up. Linked from the ChatGPT cover letter prompts guide and Cover Me vs ChatGPT.
+- Tested comparison: `/guides/best-ai-cover-letter-generators`. Eight tools wrote a cover letter from one made-up resume; openings, unsupported lines, free limits and sign-up. Linked from the ChatGPT cover letter prompts guide and ChatGPT vs Cover Me.
 - Comparisons: `/guides/cover-me-vs-chatgpt`, `/guides/cover-me-vs-rezi`.
 - Alternatives lists: `/guides/free-jobscan-alternatives`, `/guides/teal-alternatives`, `/guides/simplify-copilot-alternatives`.
 - Free ATS resume checkers list: `/guides/best-free-ats-resume-checkers`. Eleven checkers compared on free limits, account rules and results, each limit linked to its source. Linked from the ATS resume checker and the free Jobscan alternatives guide.
@@ -23,7 +23,7 @@ Site features under the names a visitor would use, with the route and how to rea
 
 ## Tools
 
-- Free ATS resume checker: `/ats-checker`. Nav, footer, and links from the guides. No account needed; the page is `components/site/AtsChecker.tsx`.
+- Free ATS resume checker: `/ats-checker`. Nav, footer, and links from the guides. No account needed; the page is `components/site/AtsChecker.tsx`. A Cloudflare Turnstile bot check runs before the AI check (`lib/ats-checker/turnstile.ts`); when it fails, the result is a word match with "The AI check couldn't run."
 - Resume keywords by job: `/resume-keywords`, and a page per role at `/resume-keywords/<role>` (such as `/resume-keywords/sales`). Footer, Guides column. Copy per role in `lib/roles.ts`; the counts come from `lib/role-keywords.json`, written by hand-run `scripts/role-keywords.mjs`.
 
 ## Home

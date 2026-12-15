@@ -10,7 +10,7 @@ const FILES = '/guides/chatgpt-vs-claude-for-resume-tailoring'
 
 export const metadata: Metadata = {
   title: { absolute: 'ChatGPT vs Claude for Tailoring a Resume: Tested on 6 Resumes (Dec 2026)' },
-  description: guide.description,
+  description: "ChatGPT vs Claude for tailoring a resume, tested blind on 6 resumes. A Claude judge preferred Claude's resume in all 12 readings, a ChatGPT judge in 5 of 6.",
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'ChatGPT vs Claude for tailoring a resume | Cover Me',
@@ -306,10 +306,10 @@ export default function Page() {
           body: (
             <>
               <p>
-                The problems in this test came from the tools reaching for the posting&rsquo;s words. Ask for the opposite. Tell it to use only what&rsquo;s in your resume, to leave out any skill or tool the posting asks for that you don&rsquo;t have, and to list every change it made so you can check them. Then read the result next to your original, line by line, starting with the summary and the skills list, where both tools stretched most. The <Link href="/guides/chatgpt-resume-prompts">ChatGPT resume prompts</Link> include one that checks a rewrite against your original for anything made up, and it works in Claude too.
+                The problems in this test came from the tools reaching for the posting&rsquo;s words. Ask for the opposite. Tell it to use only what&rsquo;s in your resume, to leave out any skill or tool the posting asks for that you don&rsquo;t have, and to list every change it made so you can check them. Then read the result next to your original, line by line, starting with the summary and the skills list, where both tools stretched most. The <Link href="/guides/chatgpt-resume-prompts">ChatGPT resume prompts</Link> include one that checks a rewrite against your original for anything made up, and it works in Claude too. For Gemini on the same six resumes, see <Link href="/guides/gemini-for-resume-tailoring">Is Gemini good for tailoring a resume?</Link>
               </p>
               <p>
-                If you tailor for every application, the copying adds up: paste the posting, paste the resume, copy the answer into a document, fix the formatting. Cover Me, the extension I build, runs on Claude and does that from the posting you have open. One click tailors your resume and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link>, another writes the cover letter, and a check removes any skill your original resume doesn&rsquo;t support. In this test its resumes had the fewest misleading lines of the three, though you get the gaps as a keyword list rather than advice. <Link href="/guides/cover-me-vs-chatgpt">Cover Me vs ChatGPT</Link> compares the steps.
+                If you tailor for every application, the copying adds up: paste the posting, paste the resume, copy the answer into a document, fix the formatting. Cover Me, the extension I build, runs on Claude and does that from the posting you have open. One click tailors your resume and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link>, another writes the cover letter, and a check removes any skill your original resume doesn&rsquo;t support. In this test its resumes had the fewest misleading lines of the three, though you get the gaps as a keyword list rather than advice. <Link href="/guides/cover-me-vs-chatgpt">ChatGPT vs Cover Me</Link> compares the steps.
               </p>
             </>
           ),
