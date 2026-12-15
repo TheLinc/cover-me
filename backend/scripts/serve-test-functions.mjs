@@ -25,6 +25,7 @@ export async function serveTestFunctions(mockPort) {
   const secrets = {
     ENCRYPTION_KEY: randomBytes(32).toString('hex'),
     NUDGE_SECRET: randomBytes(32).toString('hex'),
+    PRO_THANKS_SECRET: randomBytes(32).toString('hex'),
     EMAIL_TOKEN_SECRET: randomBytes(32).toString('hex'),
     // `STRIPE_FIRST_MONTH_COUPON_ID= pnpm test:functions` tests with the coupon unset (#213).
     STRIPE_FIRST_MONTH_COUPON_ID: process.env.STRIPE_FIRST_MONTH_COUPON_ID ?? 'coupon_mock_first_month',
@@ -49,6 +50,7 @@ export async function serveTestFunctions(mockPort) {
     'SITE_URL=http://localhost:3000',
     `NUDGE_SECRET=${secrets.NUDGE_SECRET}`,
     'NUDGE_ENABLED=true',
+    `PRO_THANKS_SECRET=${secrets.PRO_THANKS_SECRET}`,
     'RESEND_API_KEY=re_mock',
     `RESEND_API_BASE=http://host.docker.internal:${mockPort}`,
     'POSTHOG_KEY=phc_mock',
