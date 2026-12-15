@@ -435,7 +435,7 @@ export default function Page() {
                 <li>A letter for every application without pasting: Cover Me in Chrome, which writes from the posting you have open and the resume you uploaded once.</li>
               </ul>
               <p>
-                Whatever you use, read the letter against your resume before you send it. Check your years of experience, every certification, and anything the posting asks for that you haven&rsquo;t done. To make it sound like you, rewrite a stock first line such as &ldquo;I am writing to express my interest&rdquo;, and make sure it names one result of yours with a number. If you&rsquo;d rather write with a chatbot step by step, <Link href="/guides/chatgpt-cover-letter-prompts">these ChatGPT cover letter prompts</Link> include one that checks the letter for claims your resume doesn&rsquo;t support. <Link href="/guides/cover-me-vs-chatgpt">Cover Me vs ChatGPT</Link> compares the two in more depth.
+                Whatever you use, read the letter against your resume before you send it. Check your years of experience, every certification, and anything the posting asks for that you haven&rsquo;t done. To make it sound like you, rewrite a stock first line such as &ldquo;I am writing to express my interest&rdquo;, and make sure it names one result of yours with a number. If you&rsquo;d rather write with a chatbot step by step, <Link href="/guides/chatgpt-cover-letter-prompts">these ChatGPT cover letter prompts</Link> include one that checks the letter for claims your resume doesn&rsquo;t support. <Link href="/guides/cover-me-vs-chatgpt">ChatGPT vs Cover Me</Link> compares the two in more depth.
               </p>
             </>
           ),

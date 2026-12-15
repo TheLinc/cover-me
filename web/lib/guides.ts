@@ -25,7 +25,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'cover-me-vs-chatgpt',
-    title: 'Cover Me vs ChatGPT for cover letters',
+    title: 'ChatGPT vs Cover Me for cover letters',
     description: 'ChatGPT can write a good cover letter if you paste in the posting and your resume every time. Cover Me reads the posting when you click, keeps your resume, and checks the output against it.',
     date: '2026-07-06',
     updated: '2026-11-18',
@@ -94,7 +94,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'cover-me-vs-rezi',
-    title: 'Cover Me vs Rezi: tailor the resume you already have',
+    title: 'Rezi vs Cover Me: tailor the resume you already have',
     description: 'Rezi is an AI resume builder, with Pro at $29 a month or Lifetime at $149 once. Cover Me tailors the resume you already have to each posting, with a free plan or Pro at $15 a month.',
     date: '2026-11-07',
     image: '/guides/cover-me-vs-rezi.png',

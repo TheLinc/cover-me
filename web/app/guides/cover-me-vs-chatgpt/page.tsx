@@ -7,11 +7,11 @@ const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 const guide = getGuide('cover-me-vs-chatgpt')
 
 export const metadata: Metadata = {
-  title: { absolute: 'Cover Me vs ChatGPT for Cover Letters and Resumes' },
+  title: { absolute: 'Is ChatGPT Good for Cover Letters? ChatGPT vs Cover Me' },
   description: "ChatGPT writes good cover letters if you paste in the posting and resume each time. Cover Me works from the posting and checks the result against your resume.",
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
-    title: 'Cover Me vs ChatGPT for Cover Letters | Cover Me',
+    title: 'ChatGPT vs Cover Me for Cover Letters | Cover Me',
     description: 'What a cover letter extension does that a general chatbot leaves to you, compared honestly.',
     url: `${BASE}/guides/${guide.slug}`,
     siteName: 'Cover Me',
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Cover Me vs ChatGPT for Cover Letters | Cover Me',
+    title: 'ChatGPT vs Cover Me for Cover Letters | Cover Me',
     description: 'What a cover letter extension does that a general chatbot leaves to you, compared honestly.',
     images: [`${BASE}/guides/cover-me-vs-chatgpt.png`],
   },
@@ -97,7 +97,7 @@ export default function Page() {
       }
       sections={[
         {
-          title: 'What is the difference between Cover Me and ChatGPT?',
+          title: 'What is the difference between ChatGPT and Cover Me?',
           body: (
             <>
               <p>

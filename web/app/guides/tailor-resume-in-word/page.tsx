@@ -96,7 +96,7 @@ export default function Page() {
                 </li>
                 <li>
                   Moving the resume into a resume builder. Builders lay your content out in their own templates. <a href="https://www.rezi.ai/ai-resume-builder" target="_blank" rel="noopener noreferrer">Rezi&rsquo;s builder page</a>, for example, says an imported resume&rsquo;s experience goes into a new Rezi document (checked November 7, 2026; see{' '}
-                  <Link href="/guides/cover-me-vs-rezi">Cover Me vs Rezi</Link>). That works if you want a new design, but your own Word layout doesn&rsquo;t come with it.
+                  <Link href="/guides/cover-me-vs-rezi">Rezi vs Cover Me</Link>). That works if you want a new design, but your own Word layout doesn&rsquo;t come with it.
                 </li>
               </ul>
             </>
