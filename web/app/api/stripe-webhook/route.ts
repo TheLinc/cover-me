@@ -55,8 +55,15 @@ export async function POST(req: NextRequest) {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.PRO_THANKS_SECRET}` },
         body: JSON.stringify({ session_id: sessionId }),
         signal: AbortSignal.timeout(10_000),
+      }).catch(() => null)
+      if (res?.ok) return
+      // A mismatched PRO_THANKS_SECRET would otherwise lose every new subscriber's email in silence (#578).
+      Sentry.captureMessage('pro-thanks failed', {
+        level: 'error',
+        tags: { pro_thanks_status: String(res?.status ?? 'no answer') },
+        extra: { stripe_event_id: event.id },
       })
-      if (!res.ok) throw new Error(`pro-thanks answered ${res.status}`)
+      throw new Error(`pro-thanks answered ${res?.status ?? 'nothing'}`)
     },
   })
 

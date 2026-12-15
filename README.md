@@ -251,6 +251,15 @@ pnpm notify-site jobs.example.com --prod   # production, asks you to type "prod"
 
 Signed-in users can tick "Email me when it's supported" when they request a site, or later under the thanks line (#195). Once the store build that reads a site is live, run this for each host the board uses (e.g. `boards.greenhouse.io` and `job-boards.greenhouse.io`). Each account waiting on that host gets one email from the `site-watch` function, replying to you, and its request is deleted. A send Resend refused stays for the next run. Requests nobody acts on are deleted after 12 months.
 
+#### Previewing an email before it ships
+
+```bash
+RESEND_API_KEY=re_... pnpm email:preview pro-thanks you@example.com
+RESEND_API_KEY=re_... pnpm email:preview nudge-no-resume delivered@resend.dev
+```
+
+Sends one email through the real Resend, from the real address, built by the same code the function uses. Send it to your own inbox to see how it looks and whether Gmail files it under Primary. `delivered@resend.dev` checks only that Resend accepts it, without touching the domain's reputation. Run it for any change to an email's copy or layout before merging. Nudge previews have a dead unsubscribe link and no List-Unsubscribe headers.
+
 ### Resume quality eval
 
 `extension/eval/` checks the cover letter and resume tailoring prompts against 38 synthetic resumes across 18 industries (business, finance, legal, education, trades, construction, hospitality, retail, logistics, healthcare, engineering, design, government, nonprofit, science, technology, manufacturing, marketing). Every job posting asks for something its resume lacks, so the checks can confirm the output never claims it.

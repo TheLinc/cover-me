@@ -74,11 +74,20 @@ describe('/api/stripe-webhook', () => {
     expect(JSON.parse(init!.body as string)).toEqual({ session_id: 'cs_1' })
   })
 
-  it('answers 200 when the thank-you fails, so Stripe does not retry the event', async () => {
+  it('answers 200 when the thank-you fails, so Stripe does not retry the event, and tells Sentry', async () => {
     event = checkoutCompleted
     fetchMock.mockRejectedValue(new Error('timeout'))
     expect((await post()).status).toBe(200)
-    fetchMock.mockResolvedValue(Response.json({ sent: false }, { status: 502 }))
+    fetchMock.mockResolvedValue(Response.json({ error: 'Invalid token' }, { status: 401 }))
+    expect((await post()).status).toBe(200)
+    expect(captureMessage.mock.calls).toEqual([
+      ['pro-thanks failed', { level: 'error', tags: { pro_thanks_status: 'no answer' }, extra: { stripe_event_id: 'evt_2' } }],
+      ['pro-thanks failed', { level: 'error', tags: { pro_thanks_status: '401' }, extra: { stripe_event_id: 'evt_2' } }],
+    ])
+  })
+
+  it('a thank-you that goes through reports nothing', async () => {
+    event = checkoutCompleted
     expect((await post()).status).toBe(200)
     expect(captureMessage).not.toHaveBeenCalled()
   })
