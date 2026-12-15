@@ -11,7 +11,7 @@ const ASK_2018 = 'https://www.askamanager.org/2018/11/you-need-to-write-a-better
 
 export const metadata: Metadata = {
   title: { absolute: 'Why AI Cover Letters Sound Robotic: 8 Letters Checked (2026)' },
-  description: guide.description,
+  description: 'In 8 AI cover letters, "delve" and words like it appeared zero times. The same sentence for different people, no contractions and em dashes gave them away.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'Why your AI cover letter sounds robotic | Cover Me',
