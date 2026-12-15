@@ -71,7 +71,7 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   const lint = lintOf(draft)
   if (!findings.unsupported.length && !findings.missing.length && !lint.length) return draft
 
-  const fixed = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(input, draft, findings, lint) }], 'fix').catch((e) => { console.warn('Letter fix failed:', e instanceof Error ? e.message : String(e)); return '' }))
+  const fixed = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(draft, findings, lint) }], 'fix').catch((e) => { console.warn('Letter fix failed:', e instanceof Error ? e.message : String(e)); return '' }))
   if (!fixed) return draft
   // The fix sees the check's reply, so it can come back with a note to the user
   // or a broken letter; a claim fix may cost style, never those, even when the draft was
@@ -90,7 +90,7 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   if (!style(after).length) return fixed
 
   // A fix that doesn't think can leave or add a style break, so one more pass gets just those (#519).
-  const polished = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(input, fixed, { unsupported: [], missing: [] }, style(after)) }], 'fix').catch((e) => { console.warn('Letter style pass failed:', e instanceof Error ? e.message : String(e)); return '' }))
+  const polished = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(fixed, { unsupported: [], missing: [] }, style(after)) }], 'fix').catch((e) => { console.warn('Letter style pass failed:', e instanceof Error ? e.message : String(e)); return '' }))
   if (!polished) return fixed
   const last = lintOf(polished)
   const kept = [...broken(last)].every((k) => broken(after).has(k)) && !claimsNew(polished)
@@ -211,7 +211,7 @@ ${lookTwice}
 Respond with ONLY this JSON: {"unsupported": [{"quote": "<exact words from the letter>", "problem": "<what the resume says instead>", "rating": "false|misleading|stretch"}], "missing": [{"fact": "<the resume fact>", "requirement": "<what the posting asks for>"}]}`
 }
 
-function fixInstructions(input: LetterInput, letter: string, findings: CheckFindings, lint: string[]): string {
+function fixInstructions(letter: string, findings: CheckFindings, lint: string[]): string {
   const list = (title: string, lines: string[]) => (lines.length ? `${title}:\n${lines.map((l) => `- ${l}`).join('\n')}\n` : '')
   const found = list('UNSUPPORTED', findings.unsupported.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`)) +
     list('MISSING', findings.missing.map((m) => `${m.fact} (answers: ${m.requirement})`)) +
