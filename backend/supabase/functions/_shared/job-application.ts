@@ -6,22 +6,18 @@ interface Job {
   url?: string
 }
 
-// Find an existing job_application for this user+job, or create one.
-// Match priority: URL (covered by partial unique index) → company+title (manual entries).
 // ponytail: not concurrency-safe. A letter and a tailored resume for the same
 // posting finishing in the same instant can collide on the unique URL index;
 // generate and tailor treat that as non-fatal (and the extension retries a Pro
 // save). Re-select on a unique violation if it shows up in logs.
-// createdAt dates a new application (an upload of older local history);
-// an existing one keeps its date.
 export async function findOrCreateJobApplication(
   supabase: SupabaseClient,
   userId: string,
   job: Job,
   createdAt?: string,
 ): Promise<string> {
-  // Shortened: Postgres can't index a URL much past 2,700 bytes
-  // (job_applications_user_url), and page URLs can carry long tracking parameters.
+  // Postgres can't index a URL much past 2,700 bytes, and page URLs can carry
+  // long tracking parameters (https://github.com/TheLinc/cover-me/commit/a074665d).
   const url = job.url ? job.url.slice(0, 2_048) : null
   const title = job.title || null
   const company = job.company || null
