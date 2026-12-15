@@ -73,6 +73,14 @@ const faqJsonLd = {
     },
     {
       '@type': 'Question',
+      name: 'Is there an AI resume tool that doesn’t add skills you don’t have?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: "In this December 15, 2026 test, Cover Me's six tailored resumes had no misleading lines in 12 blind comparisons by a Claude judge. The judge preferred them to free Gemini's every time, though it scored Gemini's writing higher, 3.9 against 3.4. Cover Me is a Chrome extension built by the author of this test. It checks each tailored resume against your original and removes any skill the original doesn't support. In an earlier test of eight tools, it was the only one tested on all three resumes with no false or misleading claim.",
+      },
+    },
+    {
+      '@type': 'Question',
       name: 'Is it safe to paste my resume into Gemini?',
       acceptedAnswer: {
         '@type': 'Answer',
