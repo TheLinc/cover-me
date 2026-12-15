@@ -197,7 +197,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, a Chrome extension that writes cover letters and runs on Claude, so read the Claude results with that in mind. Every request and every letter is <a href="#how-i-checked">linked below</a>, and the patterns come from published research, listed with each one. Eight letters show what these tools do. They can&rsquo;t give you rates.
+          I build Cover Me, a Chrome extension that writes cover letters. It runs on Claude today, and I&rsquo;d switch models if another wrote better letters. My stake is that it competes with all three chatbots. Every request and every letter is <a href="#how-i-checked">linked below</a>, and the patterns come from published research, listed with each one. Eight letters show what these tools do. They can&rsquo;t give you rates.
         </p>
       }
       sections={[

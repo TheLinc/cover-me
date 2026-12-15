@@ -143,7 +143,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, a Chrome extension that tailors resumes and runs on Claude, so I have a reason to want Gemini to lose. That&rsquo;s why Gemini judged too, and why every request and reply is <a href="#how-i-tested">linked below</a>. Gemini got the same six resumes and the same request as ChatGPT and Claude in my <Link href={EARLIER}>earlier test</Link>. With six made-up applicants, treat the results as examples, not percentages.
+          I build Cover Me, a Chrome extension that tailors resumes. It runs on Claude today, and I&rsquo;d switch it to Gemini if Gemini did the job better. My stake is that Cover Me competes with free chatbots and is one of the tools judged here. A Claude judge could also favor Claude&rsquo;s own writing, so Gemini judged too, and every request and reply is <a href="#how-i-tested">linked below</a>. Gemini got the same six resumes and the same request as ChatGPT and Claude in my <Link href={EARLIER}>earlier test</Link>. With six made-up applicants, treat the results as examples, not percentages.
         </p>
       }
       sections={[

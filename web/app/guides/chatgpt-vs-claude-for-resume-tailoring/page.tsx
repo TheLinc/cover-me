@@ -131,7 +131,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, which runs on Claude, so I have a reason to want Claude to win. That&rsquo;s why a ChatGPT judge scored the same resumes as the Claude judge, and why every prompt and reply is <a href="#how-i-tested">linked below</a> for you to check. Six made-up applicants, tailored once each, give examples, not percentages.
+          I build Cover Me, which runs on Claude today. I&rsquo;d switch models if ChatGPT did this better, but Cover Me competes with both chatbots and is one of the tools tested. A Claude judge could also favor Claude&rsquo;s own writing, so a ChatGPT judge scored the same resumes, and every prompt and reply is <a href="#how-i-tested">linked below</a> for you to check. Six made-up applicants, tailored once each, give examples, not percentages.
         </p>
       }
       sections={[
