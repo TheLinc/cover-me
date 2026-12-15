@@ -62,7 +62,8 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 
 | Rule | Where | Source | Reason |
 |---|---|---|---|
-| Every letter goes write, check, fix; Opus 5.5 writes and fixes, Sonnet 5.5 checks, all at medium effort | letter.ts `STEP_MODEL`, `STEP_EFFORT` | #453, #519, #558 | Short prompt on Opus: 8 stretched claims in 84 letters against 43, in half the wait |
+| Every letter goes write, check, fix; Opus 5.5 writes and fixes, Sonnet 5.5 checks, all at medium effort | letter.ts `STEP_MODEL`, `STEP_EFFORT` | #453, #519, #558 | Short prompt on Opus: 34 stretched claims in 84 letters against 43, 30.6 s median wait against 35.6 s |
+| A check that fails or comes back unreadable runs once more before the letter goes out | letter.ts `runCheck` | #558 | It used to count as a pass, so the letter shipped unchecked with no finding |
 | The check's findings count only if the quote is really in the draft | letter.ts:48-59 | #453 | The check read the posting and could cite text the draft doesn't hold |
 | The fix is thrown away if it adds a credential, invented number, note to the user, missing salutation or implied-experience line, or a new claim about a posting-only term | letter.ts:76-86 | #453 | The fix sees the check's reply and can return a note or a broken letter |
 | The fix is thrown away if it adds style problems while fixing none of the claims | letter.ts:88-89 | #453 | None beyond "a claim fix may cost style" |

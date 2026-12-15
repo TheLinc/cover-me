@@ -144,7 +144,7 @@ async function callClaude(blocks: TextBlock[], step: LetterStep, signal?: AbortS
   })
   if (!res.ok) throw new Error(await res.text())
   const { text, usage } = onThinking ? await readStream(res, onThinking) : await readMessage(res)
-  const findings = step === 'check' ? `, findings ${parseCheck(text).length}` : ''
+  const findings = step === 'check' ? `, findings ${parseCheck(text)?.length ?? 'unreadable'}` : ''
   console.log(`letter ${step}: ${Date.now() - started} ms, ${STEP_MODEL[step]}, effort ${STEP_EFFORT[step]}, cache read ${usage.cache_read_input_tokens ?? 0}, cache write ${usage.cache_creation_input_tokens ?? 0}, input ${usage.input_tokens ?? 0}, output ${usage.output_tokens ?? 0}${findings}`)
   return text
 }

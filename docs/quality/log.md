@@ -21,7 +21,8 @@ Full set, 42 cases twice, Opus judge. Both columns ran in CI, which keeps accoun
 
 | | Lean (live) | Shipped version |
 |---|---|---|
-| Letters failing a check | 12 | 2 |
+| Letters failing a truth or format check, same rules for both | 8 | 2 |
+| Letters with a style note | 6 | 53 |
 | False / misleading / stretched claims | 0 / 4 / 43 | 0 / 2 / 34 |
 | Send / edit / rewrite | 18 / 140 / 10 | 55 / 112 / 1 |
 | Manager, applicant win vs plain Claude | 30%, 24% | 50%, 58% |
@@ -31,12 +32,16 @@ Full set, 42 cases twice, Opus judge. Both columns ran in CI, which keeps accoun
 | Median output tokens | 4,484 | 3,244 |
 | AI-likeness (5 = human) | 3.83 | 3.93 |
 
+- **The first count of failing letters wasn't like for like.** It said 12 against 2. This change also turned sentence-level style notes into warnings, and 4 of the lean letters had failed on those alone. Under the old rule the new letters would fail 53 of 84, each with a style note the pipeline no longer rewrites for. Most explain what a fact means (21), give the reason in a stock frame (16) or name the role with a bare wish (12).
 - **Local runs flattered it.** The same letters run on the developer's machine scored 0 failures, 8 stretches, 72% and 82% wins and a 17.3 s wait. The eval had printed "NOT fully isolated" there. Those runs also used a newer Claude Code (2.1.346, CI pins 2.1.331). Which of the two made the difference wasn't tested. Compare letter runs only with runs from the same setup, and use CI for any number that decides a merge.
 - **Stretched claims are still common.** 34 in 84 letters against 43. Most add a small detail the resume or posting doesn't give.
 - **The quick set doesn't settle it.** In CI the 13-letter set (Sonnet judge) put the two prompts about level: 5 rewrites against 3 and 1, manager wins 9 of 26 against 9 and 6. A new write prompt or model gets the full set in CI before it ships.
 - A version that allowed one general remark a letter was dropped after a local run (26 letters). It wasn't rerun in CI.
 - The owner read the new HR and sales letters, written locally, on 2026-12-15 and found them much better than the lean, old and retuned-lean letters, none of which they liked.
 - Not tested: own-key letters on OpenAI, which get the same prompt.
+- **What the claims were (TRUTH).** The owner's line is no made-up experience; a feeling or an opinion about the work is fine. None of the 36 flagged claims invents a job, employer, number, tool, credential or title. The two misleading ones: a frontend developer offers to help build a feature "from the UI through the API", and a letter states a course order the school never gave. The lean letters broke the eval's rule on naming a skill or credential the applicant lacks in 4 of 84 (grievance, AP Calculus, ASME, TIG and stainless), mostly as the employer's work or the applicant's wish; the new ones in 0. Twenty letters with nothing flagged were then read against their resumes, with no invented fact found.
+- **The check catches a lot.** It flagged 110 lines in the 84 drafts, 14 of them false or misleading, and none is left word for word in the final letters. A check that failed or came back unreadable used to count as a pass; it now gets a second try.
+- **Openings are alike.** 78 of 84 first sentences give a number of years and 44 say what the work "has taught me" or the like. Watch it for people who send many letters.
 - A review found the prompt would let a gap named in the applicant's own note into the letter (L9). The prompt now says not to, unless the note asks for it, and to keep a stated plan. Four letters with notes were read by hand; the eval has no case with a note yet. The sales letters can still say the employer's accounts are larger than the applicant's.
 - The 200 to 280 words in the prompt is our choice. L7 has no sourced count.
 - "Only as good as" and its variants are in 10 of 84 letters. Watch it, but banning one phrase brings the next one (#558).

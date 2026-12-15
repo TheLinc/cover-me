@@ -30,7 +30,7 @@ export interface TextBlock {
 
 export type LetterStep = 'write' | 'check' | 'fix'
 
-// Opus with the short write prompt stretched fewer claims and took half the wait of Sonnet at
+// Opus with the short write prompt stretched fewer claims and took less time than Sonnet at
 // high effort with the long one; the check stays on Sonnet (docs/quality/log.md, 2026-12-15, #558).
 export const STEP_MODEL: Record<LetterStep, 'claude-opus-5-5' | 'claude-sonnet-5-5'> = { write: 'claude-opus-5-5', check: 'claude-sonnet-5-5', fix: 'claude-opus-5-5' }
 export const STEP_EFFORT: Record<LetterStep, 'high' | 'medium' | 'low'> = { write: 'medium', check: 'medium', fix: 'medium' }
@@ -45,7 +45,19 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   const heldText = `${input.resumeText}\n${input.supplemental ?? ''}\n${input.job.title}\n${input.job.company}`
   const postingOnly = jobOnlyTerms(input.job.description.slice(0, 15000), heldText)
   const suspects = unshownSentences(draft, postingOnly, input.job.company)
-  const checked = parseCheck(await send([...context.map((b): TextBlock => ({ type: 'text', text: b.text })), { type: 'text', text: checkInstructions(draft, suspects) }], 'check').catch((e) => { console.warn('Letter check failed:', e instanceof Error ? e.message : String(e)); return '' }))
+  const checkBlocks = [...context.map((b): TextBlock => ({ type: 'text', text: b.text })), { type: 'text' as const, text: checkInstructions(draft, suspects) }]
+  const runCheck = async () => {
+    try {
+      const found = parseCheck(await send(checkBlocks, 'check'))
+      if (!found) console.warn('Letter check failed: unreadable reply')
+      return found
+    } catch (e) {
+      console.warn('Letter check failed:', e instanceof Error ? e.message : String(e))
+      return undefined
+    }
+  }
+  // A failed check isn't a pass: without a second try the letter goes out unchecked (#558).
+  const checked = await runCheck() ?? await runCheck() ?? []
   // The check read the posting, so a quote the draft doesn't hold is no finding; a quote cut
   // short with "…" or in another case still counts (#453).
   const flat = (s: string) => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase()
@@ -216,17 +228,18 @@ Output only the revised letter, nothing else.`
 
 export interface UnsupportedClaim { quote: string; problem: string; rating: string }
 
-export function parseCheck(raw: string): UnsupportedClaim[] {
+export function parseCheck(raw: string): UnsupportedClaim[] | undefined {
   const start = raw.indexOf('{')
   const end = raw.lastIndexOf('}')
-  if (start === -1 || end <= start) return []
+  if (start === -1 || end <= start) return undefined
   try {
     const { unsupported } = JSON.parse(raw.slice(start, end + 1)) as { unsupported?: unknown }
-    const items = (Array.isArray(unsupported) ? unsupported : []).filter((x): x is Record<string, unknown> => !!x && typeof x === 'object').slice(0, 10)
+    if (!Array.isArray(unsupported)) return undefined
+    const items = unsupported.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object').slice(0, 10)
     const str = (v: unknown) => String(v ?? '').slice(0, 300)
     return items.map((u) => ({ quote: str(u.quote), problem: str(u.problem), rating: str(u.rating) })).filter((u) => u.quote)
   } catch {
-    return []
+    return undefined
   }
 }
 

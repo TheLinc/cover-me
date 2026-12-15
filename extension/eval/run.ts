@@ -313,7 +313,8 @@ async function liveLetters() {
         ? await callApi(blocks, opt('model') ?? STEP_MODEL[step], effort, LETTER_API_KEY, `letter ${step}`, outputId)
         : await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: opt('model') ?? STEP_MODEL[step], maxTokens: 16000, effort, label: `letter ${step}`, outputId })
       if (step === 'check') {
-        steps.push(`check: ${parseCheck(reply).map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`).join(' | ') || 'nothing found'}`)
+        const found = parseCheck(reply)
+        steps.push(`check: ${found ? found.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`).join(' | ') || 'nothing found' : 'unreadable reply'}`)
       }
       if (step === 'fix') steps.push('fix step ran')
       return reply

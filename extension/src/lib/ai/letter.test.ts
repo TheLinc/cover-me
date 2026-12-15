@@ -142,6 +142,27 @@ describe('writeLetter', () => {
     }
   })
 
+  test.each<[string, string | Error]>([
+    ['an error', new Error('overloaded')],
+    ['an empty reply', ''],
+    ['a reply cut off mid-JSON', '{"unsupported": [{"quote": "almost two'],
+    ['JSON without the list', '{"ok": true}'],
+  ])('a check that fails with %s runs again, and its findings reach the fix (#558)', async (_, failed) => {
+    const found = JSON.stringify({ unsupported: [{ quote: 'almost two years', problem: 'a year and a half', rating: 'stretch' }] })
+    const fixed = CLEAN.replace('almost two years', 'more than a year')
+    const steps: LetterStep[] = []
+    const send = async (_blocks: TextBlock[], step: LetterStep) => {
+      steps.push(step)
+      if (step === 'write') return CLEAN
+      if (step === 'fix') return fixed
+      if (steps.filter((s) => s === 'check').length > 1) return found
+      if (failed instanceof Error) throw failed
+      return failed
+    }
+    await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(fixed)
+    expect(steps).toEqual(['write', 'check', 'check', 'fix'])
+  })
+
   test('a style note alone never sends the letter to the fix (#558)', async () => {
     const stock = CLEAN.replace('Owning the nightly export at Acme would put that pipeline work at the center of the job.', 'What draws me to Acme is owning the nightly export.')
     expect(lintLetter(stock, { companyName: JOB.company }).violations.filter(isStyleOnly)).not.toEqual([])
