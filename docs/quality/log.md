@@ -33,6 +33,7 @@ Full set, 42 cases twice, Opus judge on the plan. The lean column is run 4957616
 
 - **AI-likeness fell.** The judge flags the idea sentence as a tidy saying. A version that allowed one general remark a letter scored 3.54 against 3.42 on the same 26 letters and lost on send-ready and win rates, so it was dropped. The judge's taste has never been checked against recruiters (see #584 below).
 - **The quick set hid this.** The lean prompt shipped on 13 letters, where stretches looked fine. A new write prompt or model now gets the full set before it ships.
+- The owner read the new HR and sales letters on 2026-12-15 and found them much better than the lean, old and retuned-lean letters, none of which they liked.
 - Not tested: own-key letters on OpenAI, which get the same prompt.
 - After the full run, a review found the prompt would let a gap named in the applicant's own note into the letter (L9). The prompt now says not to, unless the note asks for it, and to keep a stated plan. Four letters with notes were read by hand; the eval has no case with a note yet.
 - The 200 to 280 words in the prompt is our choice. L7 has no sourced count.
