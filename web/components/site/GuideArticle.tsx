@@ -15,7 +15,7 @@ export const serif = Source_Serif_4({ subsets: ['latin'], weight: '600', display
 
 type GuideSection = { title: string; id?: string; body: ReactNode }
 
-type FaqJsonLd = { mainEntity: { name: string; acceptedAnswer: { text: string } }[] }
+type FaqJsonLd = { mainEntity: { name: string; acceptedAnswer: { text: string }; display?: ReactNode }[] }
 
 const FAQ_TITLE = 'Frequently asked questions'
 
@@ -47,6 +47,10 @@ export function GuideImage({ src, alt, width, height, caption, narrow }: { src: 
       />
     </GuideFigure>
   )
+}
+
+export function GuideQuote({ children }: { children: ReactNode }) {
+  return <blockquote className="my-4 rounded-r-[8px] border-l-[3px] border-brand bg-brand-tint px-5 py-3 text-[15.5px] leading-[1.65] text-ink">{children}</blockquote>
 }
 
 export const ext = { target: '_blank', rel: 'noopener noreferrer' } as const
@@ -143,7 +147,7 @@ export function GuideArticle({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(guideArticleJsonLd(guide)) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(guideBreadcrumbJsonLd(guide)) }} />
       {howTo && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(howTo) }} />}
-      {faq && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(faq) }} />}
+      {faq && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson({ ...faq, mainEntity: faq.mainEntity.map(({ display, ...q }) => q) }) }} />}
 
       <aside className="pt-[52px] max-lg:hidden">
         <GuideToc items={contents} />
@@ -209,7 +213,7 @@ export function GuideArticle({
               {faq.mainEntity.map((item) => (
                 <div key={item.name} className="py-6">
                   <h3 className="mb-2 text-[18px] tracking-[-0.01em]">{item.name}</h3>
-                  <p>{item.acceptedAnswer.text}</p>
+                  {item.display ?? <p>{item.acceptedAnswer.text}</p>}
                 </div>
               ))}
             </div>
