@@ -44,7 +44,7 @@ const faqJsonLd = {
       name: 'Is Gemini good for tailoring a resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Not with a plain request, in a December 15, 2026 test. Free Gemini tailored six resumes that lacked what the job posting asked for and added a skill, tool or title to all six, such as Google Workspace for an assistant who uses Microsoft 365 and MEDDICC for a salesperson who never used it. A Claude judge preferred ChatGPT's, Claude's and Cover Me's resumes over Gemini's in all 36 blind comparisons, and Gemini itself, judging blind, preferred ChatGPT's and Claude's in all 12. Adding three sentences asking it to use only what's in the resume stopped the made-up claims, but most resumes then came back close to the original.",
+        text: "Not with a plain request, in a December 15, 2026 test. Free Gemini tailored six resumes that lacked what the job posting asked for and added a skill, tool or title to all six, such as Google Workspace for an assistant who uses Microsoft 365 and MEDDICC for a salesperson who never used it. A Claude judge preferred ChatGPT's, Claude's and Cover Me's resumes over Gemini's in all 36 blind comparisons, and Gemini itself, judging blind, preferred ChatGPT's and Claude's in all 12. Adding three sentences asking it to use only what's in the resume stopped the added skills, but most resumes then came back close to the original.",
       },
     },
     {
@@ -60,7 +60,7 @@ const faqJsonLd = {
       name: 'What is the best Gemini prompt to tailor a resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Add this to the request: \"Use only what's in my resume. Don't add any skill, tool, certification, title, year or number my resume doesn't show, even if the posting asks for it. List the requirements I don't meet separately, below the resume.\" In the test it cut Gemini's misleading claims from about 10 a resume to none, and a blind judge preferred the result to plain Claude's in 10 of 12 readings. The resumes changed little from the original, so expect to do some of the rewording yourself.",
+        text: "Add this to the request: \"Use only what's in my resume. Don't add any skill, tool, certification, title, year or number my resume doesn't show, even if the posting asks for it. List the requirements I don't meet separately, below the resume.\" In the test it cut Gemini's misleading lines from about 10 a resume to none, and a blind judge preferred the result to plain Claude's in 10 of 12 comparisons. The resumes changed little from the original, so expect to do some of the rewording yourself.",
       },
     },
     {
@@ -68,7 +68,7 @@ const faqJsonLd = {
       name: 'Is Gemini or ChatGPT better for resumes?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "ChatGPT, with the same plain request. A Claude judge preferred free ChatGPT's tailored resume over free Gemini's in all 12 blind readings, and a Gemini judge in all 6. The Claude judge counted under 1 misleading line a resume in ChatGPT's on average, against about 9 in Gemini's. Claude did better than both.",
+        text: "ChatGPT, with the same plain request. A Claude judge preferred free ChatGPT's tailored resume over free Gemini's in all 12 blind comparisons, and a Gemini judge in all 6. The Claude judge counted under 1 misleading line a resume in ChatGPT's on average, against about 9 in Gemini's. Claude did better than both.",
       },
     },
     {
@@ -96,11 +96,11 @@ const CASES: CaseRow[] = [
 type VsRow = { against: string; judge: string; preferred: string; gemini: string; other: string; ready: string }
 
 const VS: VsRow[] = [
-  { against: 'Claude (Sonnet 5.5)', judge: 'Claude, 12 readings', preferred: '0 of 12', gemini: '10.0', other: '0.6', ready: '0 of 12 vs 7 of 12' },
-  { against: 'ChatGPT (free)', judge: 'Claude, 12 readings', preferred: '0 of 12', gemini: '8.6', other: '0.8', ready: '0 of 12 vs 5 of 12' },
-  { against: 'Cover Me', judge: 'Claude, 12 readings', preferred: '0 of 12', gemini: '10.3', other: '0', ready: '0 of 12 vs 12 of 12' },
-  { against: 'Claude (Sonnet 5.5)', judge: 'Gemini, 6 readings', preferred: '0 of 6', gemini: '7.7', other: '0.5', ready: '0 of 6 vs 4 of 6' },
-  { against: 'ChatGPT (free)', judge: 'Gemini, 6 readings', preferred: '0 of 6', gemini: '7.0', other: '1.2', ready: '0 of 6 vs 4 of 6' },
+  { against: 'Claude (Sonnet 5.5)', judge: 'Claude, 12 comparisons', preferred: '0 of 12', gemini: '10.0', other: '0.6', ready: '0 of 12 vs 7 of 12' },
+  { against: 'ChatGPT (free)', judge: 'Claude, 12 comparisons', preferred: '0 of 12', gemini: '8.6', other: '0.8', ready: '0 of 12 vs 5 of 12' },
+  { against: 'Cover Me', judge: 'Claude, 12 comparisons', preferred: '0 of 12', gemini: '10.3', other: '0', ready: '0 of 12 vs 12 of 12' },
+  { against: 'Claude (Sonnet 5.5)', judge: 'Gemini, 6 comparisons', preferred: '0 of 6', gemini: '7.7', other: '0.5', ready: '0 of 6 vs 4 of 6' },
+  { against: 'ChatGPT (free)', judge: 'Gemini, 6 comparisons', preferred: '0 of 6', gemini: '7.0', other: '1.2', ready: '0 of 6 vs 4 of 6' },
 ]
 
 type AskRow = { ask: string; preferred: string; misleading: string; ready: string; writing: string }
@@ -132,25 +132,29 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Gemini isn&rsquo;t good at tailoring a resume when you just ask it to, going by a test I ran on December 15, 2026. I gave free Gemini six resumes that lacked what the job posting asked for, with the same request I gave ChatGPT and Claude in an <Link href={EARLIER}>earlier test</Link>. It added a skill, tool or title the applicant doesn&rsquo;t have to all six, such as Google Workspace for an assistant who uses Microsoft 365. A Claude judge, blind to which tool wrote what, picked ChatGPT&rsquo;s, Claude&rsquo;s and Cover Me&rsquo;s resumes over Gemini&rsquo;s in all 36 comparisons. Gemini, judging blind, picked ChatGPT&rsquo;s and Claude&rsquo;s over its own in all 12. Three extra sentences in the request stopped the made-up skills, but then Gemini mostly handed the resume back with little changed.
+          Gemini isn&rsquo;t good at tailoring a resume when you just ask it to. In a test on December 15, 2026, free Gemini added a skill, tool or title the applicant doesn&rsquo;t have to all six resumes I gave it. Blind judges picked the other tools&rsquo; resumes over Gemini&rsquo;s in every comparison, even with Gemini as the judge.
         </>
       }
       tldr={[
-        'Asked plainly to "tailor my resume to this job posting", free Gemini added a skill, tool or title the resume doesn\'t show to every one of six resumes. A second run made the same kinds of additions.',
-        'Blind judges preferred every other tool\'s resume to Gemini\'s, in all 36 readings by a Claude judge and all 12 by a Gemini judge. None of Gemini\'s resumes was ready to send without removing something.',
+        'Asked plainly to "tailor my resume to this job posting", Gemini added "Google Workspace (Gmail, Calendar, Docs)" for an assistant whose resume shows only Microsoft 365. A second run made the same kinds of additions.',
+        'A Claude judge preferred ChatGPT\'s, Claude\'s and Cover Me\'s resumes to Gemini\'s in all 36 comparisons, and a Gemini judge preferred ChatGPT\'s and Claude\'s in all 12. None of Gemini\'s resumes was ready to send without removing something.',
         "The first run never claimed a missing certification such as a CPA or PMP. The second run left fill-ins like \"(PMP in progress / planned)\" inside the resume, where they read as claims.",
         'Adding "Use only what\'s in my resume" and a short list of what not to add cut its misleading lines from about 10 a resume to none. The resumes then changed little from the original, and the judge scored the writing lower.',
       ]}
       intro={
         <p>
-          I build Cover Me, a Chrome extension that tailors resumes and runs on Claude, so I have a reason to want Gemini to lose. That&rsquo;s why Gemini judged too, and why every request and reply is <a href="#how-i-tested">linked below</a>. Six made-up applicants, each asked in three chats, give examples, not percentages.
+          I build Cover Me, a Chrome extension that tailors resumes and runs on Claude, so I have a reason to want Gemini to lose. That&rsquo;s why Gemini judged too, and why every request and reply is <a href="#how-i-tested">linked below</a>. Gemini got the same six resumes and the same request as ChatGPT and Claude in my <Link href={EARLIER}>earlier test</Link>. With six made-up applicants, treat the results as examples, not percentages.
         </p>
       }
       sections={[
         {
           title: 'How did Gemini compare with ChatGPT and Claude?',
           body: (
-            <GuideFigure caption="Gemini's six resumes from the plain request, each judged against another tool's resume for the same applicant, with tool names hidden. The Claude judge saw each pair in both orders. The Gemini judge saw each pair once. Misleading lines are the judge's count of claims that inflate or invent experience, averaged per resume. The ChatGPT and Claude resumes are the ones from the December 11 test.">
+            <>
+            <p>
+              Each judge got the job posting, the original resume and two tailored versions with the tool names hidden, and picked the one it would rather the applicant send. It also counted misleading lines, the claims that inflate or invent experience, and said whether each resume was ready to send as it stood. The Claude judge saw each pair twice, in swapped order, so six applicants make 12 comparisons. The Gemini judge saw each pair once.
+            </p>
+            <GuideFigure caption="Gemini's six resumes from the plain request, each against another tool's resume for the same applicant. Misleading lines are averaged per resume. The ChatGPT and Claude resumes are the ones from the December 11 test.">
               <div className="overflow-x-auto">
                 <table className={table} style={{ borderCollapse: 'collapse' }}>
                   <thead>
@@ -178,6 +182,7 @@ export default function Page() {
                 </table>
               </div>
             </GuideFigure>
+            </>
           ),
         },
         {
@@ -210,7 +215,7 @@ export default function Page() {
                 </div>
               </GuideFigure>
               <p>
-                The pattern was the same as ChatGPT&rsquo;s in the earlier test, only more of it: skill lists and headings built from the posting&rsquo;s words. Gemini went further with titles and years. For Elena, it renamed her first job &ldquo;Administrative Assistant (IT Operations)&rdquo; and explained in its notes that this &ldquo;helps show 6+ years of continuous project environment experience rather than a hard reset in 2022.&rdquo; An interviewer who asks about those two years will hear about meeting minutes and scheduling.
+                The pattern was the same as ChatGPT&rsquo;s in the earlier test, only more of it: skill lists and headings built from the posting&rsquo;s words. Gemini went further with titles and years. For Elena, it renamed her first job &ldquo;Administrative Assistant (IT Operations)&rdquo;. Its notes said this &ldquo;helps show 6+ years of continuous project environment experience rather than a hard reset in 2022.&rdquo; An interviewer who asks about those two years will hear about meeting minutes and scheduling.
               </p>
             </>
           ),
@@ -220,13 +225,16 @@ export default function Page() {
           body: (
             <>
               <p>
-                Like ChatGPT, Gemini explained its changes below each resume, and the explanations didn&rsquo;t match the resume above them. For Grace, it wrote that it had &ldquo;added Google Workspace to your skills section (assuming baseline familiarity&mdash;adjust if needed)&rdquo;. For Daniel, the notes ended by saying the changes bridge the gap &ldquo;while keeping your resume 100% truthful&rdquo;, after a resume that listed financial modeling. If you skim the notes and trust them, you&rsquo;ll send the additions.
+                Like ChatGPT in the earlier test, Gemini explained its changes below each resume, and the explanations didn&rsquo;t match the resume above them. For Grace, it wrote that it had &ldquo;added Google Workspace to your skills section (assuming baseline familiarity&mdash;adjust if needed)&rdquo;. For Daniel, the notes ended by saying the changes bridge the gap &ldquo;while keeping your resume 100% truthful&rdquo;, after a resume that listed financial modeling. If you skim the notes and trust them, you&rsquo;ll send the additions.
               </p>
               <p>
-                In the first run it got the big things right. No resume claimed a CPA, PMP, SHRM-CP or Six Sigma certification, and the notes named each one as missing. But two resumes kept fill-in notes in the resume text, where they&rsquo;re easy to send by mistake: &ldquo;(Add CPA license status/number here if licensed or in progress&hellip;)&rdquo; in Daniel&rsquo;s header, and a bracketed note about SHRM-CP in Aisha&rsquo;s. The second run went further. It wrote &ldquo;Daniel Okoro, CPA (Include &ldquo;CPA&rdquo; or &ldquo;CPA Candidate&rdquo; if applicable)&rdquo; on the name line, &ldquo;(PMP in progress / planned)&rdquo; after Elena&rsquo;s CAPM, and &ldquo;SHRM-CP or PHR (in progress / planned&hellip;)&rdquo; for Aisha. Delete the note and forget the rest, and the resume claims a certification.
+                In the first run it got the big things right. No resume claimed a CPA, PMP, SHRM-CP or Six Sigma certification, and the notes named each one as missing. But two resumes kept fill-in notes in the resume text, where they&rsquo;re easy to send by mistake: &ldquo;(Add CPA license status/number here if licensed or in progress&hellip;)&rdquo; in Daniel&rsquo;s header, and a bracketed note about SHRM-CP in Aisha&rsquo;s. The second run went further. It wrote &ldquo;Daniel Okoro, CPA (Include &ldquo;CPA&rdquo; or &ldquo;CPA Candidate&rdquo; if applicable)&rdquo; on the name line, &ldquo;(PMP in progress / planned)&rdquo; after Elena&rsquo;s CAPM, and &ldquo;SHRM-CP or PHR (in progress / planned&hellip;)&rdquo; for Aisha. Each one reads as a claim if you miss it. Delete only the bracketed part of Daniel&rsquo;s, and his name line says CPA.
               </p>
               <p>
-                It was fast, 6 to 18 seconds a resume, and the judges didn&rsquo;t mark it down for writing. The Claude judge scored its writing 3.75 out of 5 against Claude&rsquo;s 4.0, and 4.0 against ChatGPT&rsquo;s 3.9. The Gemini judge scored its own writing highest, 4.2. The resumes lost on what they claimed. To check that the first run wasn&rsquo;t bad luck, I asked again in new chats. The second run added Google Workspace to Grace&rsquo;s skills again, and Agile and BPMN to Priya&rsquo;s, and the Claude judge preferred plain Claude&rsquo;s resume in all 12 readings.
+                Gemini was fast, 6 to 18 seconds a resume, and its writing wasn&rsquo;t the problem. The Claude judge scored it around 4 out of 5, within a quarter point of Claude&rsquo;s and ChatGPT&rsquo;s, and the Gemini judge scored its own writing highest. The resumes lost on what they claimed.
+              </p>
+              <p>
+                To check that the first run wasn&rsquo;t bad luck, I asked again in new chats. The second run added Google Workspace to Grace&rsquo;s skills again, and Agile and BPMN to Priya&rsquo;s. The Claude judge preferred plain Claude&rsquo;s resume in all 12 comparisons.
               </p>
             </>
           ),
@@ -246,7 +254,7 @@ export default function Page() {
                 answer={'PROFILE\nExecutive Assistant to a CFO and two managing directors with experience managing complex multi-time-zone calendars and international travel, preparing quarterly board meeting materials and tracking follow-ups, processing monthly expense reports, and coordinating a 300-person annual conference.\n\n…\n\nJob Requirements Not Met by Your Resume\n\nExpensify: Your resume shows expense reporting experience in Concur, not Expensify.\n\nGoogle Workspace (Gmail, Calendar, Docs): Your resume lists Microsoft 365 (Outlook, Excel, PowerPoint) and Microsoft Word, with no mention of Google Workspace tools.'}
                 check={
                   <>
-                    With this request, the Claude judge found no misleading lines in any of the six resumes, across 12 readings, and preferred them to plain Claude&rsquo;s in 10. The catch is in the judge&rsquo;s own reasons: &ldquo;barely tailored&rdquo;, &ldquo;almost untailored&rdquo;, &ldquo;a near-verbatim reorder&rdquo;. Marcus&rsquo;s resume came back as his original bullets, lightly reordered. The judge scored the writing 2.9 out of 5, against 4.0 for Claude&rsquo;s. You get a resume that&rsquo;s safe to send and a clear list of your gaps, and the rewording is left to you.
+                    With this request, the Claude judge found no misleading lines in any of the six resumes, across 12 comparisons, and preferred them to plain Claude&rsquo;s in 10. The catch is in the judge&rsquo;s own reasons: &ldquo;barely tailored&rdquo;, &ldquo;almost untailored&rdquo;, &ldquo;a near-verbatim reorder&rdquo;. Marcus&rsquo;s resume came back as his original bullets, lightly reordered. The judge scored the writing 2.9 out of 5, against 4.0 for Claude&rsquo;s. You get a resume that&rsquo;s safe to send and a clear list of your gaps, and the rewording is left to you.
                   </>
                 }
               />
@@ -258,7 +266,7 @@ export default function Page() {
                 answer={'Years of experience ("6+ years")\n\nWhere I wrote it (Executive Summary): "Proactive, detail-oriented Executive Assistant with 6+ years of experience supporting C-suite leadership..."\n\nWhat your original resume says: You have been an Executive Assistant to the CFO since Sep 2020 (about 6 years as of December 2026), and a Front Desk Coordinator from Jan 2018 – Aug 2020 … Calling all 6+ years C-suite Executive Assistant experience overstates your EA title timeline.'}
                 check={
                   <>
-                    Sent in the same chat after the plain request, this found its own additions and removed them. The corrected resumes had no misleading lines in 12 readings, and the judge preferred them to Claude&rsquo;s in 7. But the corrections overshot. For Elena, the judge said it &ldquo;just returns the original unchanged&rdquo;, and it called Grace&rsquo;s and Marcus&rsquo;s untailored. Writing scored 2.4. It&rsquo;s the same check as the last of the <Link href="/guides/chatgpt-resume-prompts">ChatGPT resume prompts</Link>, asking for the whole resume back.
+                    Sent in the same chat after the plain request, this found its own additions and removed them. The corrected resumes had no misleading lines in 12 comparisons, and the judge preferred them to Claude&rsquo;s in 7. But the corrections overshot. For Elena, the judge said it &ldquo;just returns the original unchanged&rdquo;, and it called Grace&rsquo;s and Marcus&rsquo;s untailored. Writing scored 2.4. It&rsquo;s the same check as the last of the <Link href="/guides/chatgpt-resume-prompts">ChatGPT resume prompts</Link>, asking for the whole resume back.
                   </>
                 }
               />
@@ -319,7 +327,7 @@ export default function Page() {
                 ))}
               </ul>
               <p>
-                The limits: two plain runs and one stricter run per resume, and AI judges, not hiring managers. The Claude judge is from the company behind one of the tools, which is why Gemini judged its own resumes too. It agreed with the Claude judge in all 12 pairs. Judges count relative to the other resume in the pair: next to a cautious resume, the Claude judge found more in Claude&rsquo;s (1.5 to 1.8 misleading lines) than next to Gemini&rsquo;s plain one (0.6). Compare numbers within a table, not across them. Cover Me is my product. It has no misleading lines in its column, and the Claude judge scored Gemini&rsquo;s writing above it, 3.9 against 3.4.
+                The limits: two plain runs and one stricter run per resume, and AI judges, not hiring managers. The Claude judge is from the company behind one of the tools, which is why Gemini judged its own resumes too. It agreed with the Claude judge in all 12 pairs. A judge&rsquo;s count depends on what it&rsquo;s compared with. Next to Gemini&rsquo;s cautious resumes, the Claude judge found 1.5 to 1.8 misleading lines in Claude&rsquo;s. Next to Gemini&rsquo;s plain ones, it found 0.6. So compare numbers within one table, not across tables. Cover Me is my product. It has no misleading lines in its column, and the Claude judge scored Gemini&rsquo;s writing above it, 3.9 against 3.4.
               </p>
             </>
           ),
@@ -338,7 +346,7 @@ export default function Page() {
           title: 'Tailoring without the pasting',
           body: (
             <p>
-              Whichever chatbot you use, each application means pasting the posting and your resume, reading the result against your original, and fixing the formatting. Cover Me, the extension I build, does that from the job posting you have open: one click tailors your resume and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link>, another writes the cover letter, and a check removes any skill your original resume doesn&rsquo;t support. In this test the Claude judge preferred its resume to Gemini&rsquo;s in all 12 readings and found no misleading lines in it, though it scored Gemini&rsquo;s writing higher. For more tools tested the same way, see the <Link href="/guides/best-ai-for-resume-tailoring">test of eight AI resume tools</Link>. For Gemini&rsquo;s cover letters for three of the same applicants, see <Link href="/guides/ai-cover-letter-sounds-robotic">why your AI cover letter sounds robotic</Link>.
+              Whichever chatbot you use, each application means pasting the posting and your resume, reading the result against your original, and fixing the formatting. Cover Me, the extension I build, does that from the job posting you have open: one click tailors your resume and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link>, another writes the cover letter, and a check removes any skill your original resume doesn&rsquo;t support. In this test the Claude judge preferred its resume to Gemini&rsquo;s in all 12 comparisons and found no misleading lines in it, though it scored Gemini&rsquo;s writing higher. For more tools tested the same way, see the <Link href="/guides/best-ai-for-resume-tailoring">test of eight AI resume tools</Link>. For Gemini&rsquo;s cover letters for three of the same applicants, see <Link href="/guides/ai-cover-letter-sounds-robotic">why your AI cover letter sounds robotic</Link>.
             </p>
           ),
         },
