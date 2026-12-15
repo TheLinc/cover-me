@@ -18,6 +18,6 @@ describe('/privacy', () => {
     expect(page).not.toMatch(/reads a page only when you click Generate/)
     expect(page).not.toMatch(/Only when you click Generate or Tailor Resume, the job-posting reader is injected/)
     expect(page.match(/when you open Cover Me on a page/gi)?.length).toBeGreaterThanOrEqual(4)
-    expect(page).toMatch(/We receive a page's address and content only when you click Generate or Tailor Resume on it\./)
+    expect(page).toMatch(/We receive a page's address and content only when you click Generate or Tailor Resume on it, or ask for an answer on it\./)
   }, 20_000)
 })

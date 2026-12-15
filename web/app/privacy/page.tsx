@@ -552,12 +552,12 @@ export default function PrivacyPage() {
               <strong className="text-foreground">Why it is needed:</strong> From version 1.3.0, Cover
               Me runs no code on web pages until you ask. Its job-posting reader is injected, using{' '}
               <code className="text-brand-light font-mono text-[12px]">chrome.scripting.executeScript</code>,
-              when you open Cover Me on a page, to show the posting on your device, and when you click
-              Generate or Tailor Resume.
+              when you open Cover Me on a page and again when that page changes while it&apos;s open, to show
+              the posting on your device, and when you click Generate or Tailor Resume.
               <br /><br />
               <strong className="text-foreground">Exactly how it is used:</strong> When you open Cover Me
               on a page, and again if that page changes while it&apos;s open, the service worker injects the
-              reader into the active tab to show the posting. That read stays on your device: it makes no copy
+              reader into the active tab and its embedded posting frames to show the posting. That read stays on your device: it makes no copy
               of the page and sends nothing to our server. When you click Generate or Tailor Resume, the
               service worker injects the reader (a file inside the extension&apos;s own package,{' '}
               <code className="text-brand-light font-mono text-[12px]">content.js</code>) into the
@@ -573,8 +573,9 @@ export default function PrivacyPage() {
               <br /><br />
               <strong className="text-foreground">Access is strictly user-initiated:</strong>{' '}
               Injection is gated by <code className="text-brand-light font-mono text-[12px]">activeTab</code>{' '}
-              and triggered only when you open Cover Me on a page (a read that stays on your device), click
-              Generate or Tailor Resume, or choose a Cover Me item from the right-click menu. No scripts are injected in
+              and triggered only when you open Cover Me on a page or that page changes while it&apos;s open
+              (a read that stays on your device), when you click Generate or Tailor Resume, or when you
+              choose a Cover Me item from the right-click menu. No scripts are injected in
               the background. Earlier versions loaded a small listener into every page that did nothing
               until you clicked Generate or Tailor Resume; Chrome shows those versions as able to read
               and change your data on all websites.
@@ -625,8 +626,10 @@ export default function PrivacyPage() {
 
             <H3>Job board host access</H3>
             <P>
-              From version 1.3.0, Cover Me does not run on the websites you visit. It reads a page only when you open Cover Me on
-              it, on your device, to show the posting, and when you click Generate or Tailor Resume, through the <code className="text-brand-light font-mono text-[12px]">activeTab</code>{' '}
+              From version 1.3.0, Cover Me does not run on the websites you visit. It reads a page only while Cover Me is open on
+              it, or when you choose a Cover Me item from the right-click menu. While Cover Me is open, it
+              reads the posting on your device to show it, and sends a copy only when you click Generate or
+              Tailor Resume. It reads through the <code className="text-brand-light font-mono text-[12px]">activeTab</code>{' '}
               permission above. Six job-board domains are listed as host permissions so Cover Me can
               also read postings that a company&apos;s careers page embeds from those services. Together
               with the API domains below, Chrome shows this during installation as{' '}
@@ -645,9 +648,10 @@ export default function PrivacyPage() {
               embedded postings requires access to these six domains.
               <br /><br />
               <strong className="text-foreground">Exactly how it is used:</strong> When you open Cover Me
-              on a page, or click Generate or Tailor Resume, the job-posting reader is injected into the
-              embedded posting frame and reads the job title, company name, and description. The read when
-              Cover Me opens stays on your device. From version 1.3.0, nothing runs on these domains at any
+              on a page, when that page changes while it&apos;s open, and when you click Generate or Tailor
+              Resume, the job-posting reader is injected into the embedded posting frame and reads the job
+              title, company name, and description. Until you click Generate or Tailor Resume, that read
+              stays on your device. From version 1.3.0, nothing runs on these domains at any
               other time, except when you choose a Cover Me item from the
               right-click menu on a box in an embedded application form, which types the answer or link into
               that box and shows a small status box beside an answer. The reader does not otherwise modify the page or add anything to it, monitor
@@ -655,8 +659,8 @@ export default function PrivacyPage() {
               <br /><br />
               <strong className="text-foreground">What we do NOT do:</strong>
               <ul className="mt-2 space-y-1 pl-4 list-disc">
-                <li>We do not read content from any tab other than the one you open Cover Me on.</li>
-                <li>We do not monitor the pages you visit. We receive a page&apos;s address and content only when you click Generate or Tailor Resume on it.</li>
+                <li>We do not read content from any tab other than the one you open Cover Me on or right-click in.</li>
+                <li>We do not monitor the pages you visit. We receive a page&apos;s address and content only when you click Generate or Tailor Resume on it, or ask for an answer on it.</li>
                 <li>We do not modify, inject into, or interact with web pages in any way beyond reading job posting data, and typing an answer or link into the box you right-clicked, on explicit user request.</li>
                 <li>We do not track your browsing history or build any profile of the sites you visit.</li>
               </ul>
