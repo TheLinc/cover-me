@@ -16,7 +16,7 @@
 // distinct_id: it is never linked to a person. Never log the URL or the error.
 // Without POSTHOG_KEY or POSTHOG_SITE_SURVEY_ID (self-hosted backends), a valid
 // request succeeds and nothing is sent.
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { handleCors, json } from '../_shared/cors.ts'
 import { checkIpRateLimit } from '../_shared/ip-rate-limit.ts'
 import { capture } from '../_shared/posthog.ts'

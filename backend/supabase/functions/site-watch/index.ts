@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { secretMatches } from '../_shared/secret.ts'
 import { json } from '../_shared/cors.ts'
 import { SEND_GAP_MS, sendEmail } from '../_shared/resend.ts'
