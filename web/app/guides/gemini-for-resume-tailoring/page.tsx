@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'Is Gemini good for tailoring a resume? | Cover Me',
-    description: 'Free Gemini tailored six resumes and added skills to every one. Blind judges, Gemini included, picked the other tools every time. A stricter prompt stopped that, but barely tailored.',
+    description: 'Free Gemini tailored six resumes and added a skill, tool or title to every one. Blind judges, Gemini included, picked the other tools every time. A stricter prompt stopped that, but barely tailored.',
     url: `${BASE}/guides/${guide.slug}`,
     siteName: 'Cover Me',
     type: 'article',
@@ -44,7 +44,7 @@ const faqJsonLd = {
       name: 'Is Gemini good for tailoring a resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Not with a plain request, in a December 15, 2026 test. Free Gemini tailored six resumes that lacked what the job posting asked for and added skills to all six, such as Google Workspace for an assistant who uses Microsoft 365 and MEDDICC for a salesperson who never used it. A Claude judge preferred ChatGPT's, Claude's and Cover Me's resumes over Gemini's in all 36 blind comparisons, and Gemini itself, judging blind, preferred ChatGPT's and Claude's in all 12. Adding three sentences asking it to use only what's in the resume stopped the made-up claims, but most resumes then came back close to the original.",
+        text: "Not with a plain request, in a December 15, 2026 test. Free Gemini tailored six resumes that lacked what the job posting asked for and added a skill, tool or title to all six, such as Google Workspace for an assistant who uses Microsoft 365 and MEDDICC for a salesperson who never used it. A Claude judge preferred ChatGPT's, Claude's and Cover Me's resumes over Gemini's in all 36 blind comparisons, and Gemini itself, judging blind, preferred ChatGPT's and Claude's in all 12. Adding three sentences asking it to use only what's in the resume stopped the made-up claims, but most resumes then came back close to the original.",
       },
     },
     {
@@ -132,7 +132,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Gemini isn&rsquo;t good at tailoring a resume when you just ask it to, going by a test I ran on December 15, 2026. I gave free Gemini six resumes that lacked what the job posting asked for, with the same request I gave ChatGPT and Claude in an <Link href={EARLIER}>earlier test</Link>. It added skills the applicant doesn&rsquo;t have to all six, such as Google Workspace for an assistant who uses Microsoft 365. A Claude judge, blind to which tool wrote what, picked ChatGPT&rsquo;s, Claude&rsquo;s and Cover Me&rsquo;s resumes over Gemini&rsquo;s in all 36 comparisons. Gemini, judging blind, picked ChatGPT&rsquo;s and Claude&rsquo;s over its own in all 12. Three extra sentences in the request stopped the made-up skills, but then Gemini mostly handed the resume back with little changed.
+          Gemini isn&rsquo;t good at tailoring a resume when you just ask it to, going by a test I ran on December 15, 2026. I gave free Gemini six resumes that lacked what the job posting asked for, with the same request I gave ChatGPT and Claude in an <Link href={EARLIER}>earlier test</Link>. It added a skill, tool or title the applicant doesn&rsquo;t have to all six, such as Google Workspace for an assistant who uses Microsoft 365. A Claude judge, blind to which tool wrote what, picked ChatGPT&rsquo;s, Claude&rsquo;s and Cover Me&rsquo;s resumes over Gemini&rsquo;s in all 36 comparisons. Gemini, judging blind, picked ChatGPT&rsquo;s and Claude&rsquo;s over its own in all 12. Three extra sentences in the request stopped the made-up skills, but then Gemini mostly handed the resume back with little changed.
         </>
       }
       tldr={[

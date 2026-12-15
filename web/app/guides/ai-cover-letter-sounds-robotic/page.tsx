@@ -54,7 +54,7 @@ const faqJsonLd = {
       name: 'What words make a cover letter sound like AI?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Research on millions of texts found big rises in words like delve, underscore, showcase, pivotal, intricate and tapestry, and in sentence openers like \"Additionally\" and \"Moreover\". Newer models moved to words like enhance, ensure, streamline and seamless. But a single word proves nothing, and in the December 2026 letters the older words didn't appear at all. Same-for-everyone sentences and lists of three qualities were more common.",
+        text: "Research on millions of texts found big rises in words like delve, underscore, showcase, pivotal, intricate and tapestry, and in \"Additionally\" as a sentence opener. Newer models lean more on words like enhance, highlight and emphasize. But a single word proves nothing, and in the December 2026 letters none of the words on the first list appeared. Same-for-everyone sentences and lists of three qualities were more common.",
       },
     },
     {
@@ -70,7 +70,7 @@ const faqJsonLd = {
       name: 'Which AI writes the most natural cover letter?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "In this check, Claude (Sonnet 5.5, free plan). Its three letters had none of the counted AI patterns, used 8 to 13 contractions each and kept sentences short. ChatGPT's had one or two patterns each and Gemini's four or five. Claude's letters had a different problem: each spent several sentences on what the applicant lacks, such as \"I don't hold a CPA license\".",
+        text: "In this check, Claude (Sonnet 5.5, free plan). Its three letters had none of the counted AI patterns, used 8 to 13 contractions each and kept sentences short. ChatGPT's had one to four each and Gemini's four and six. Claude's letters had a different problem: each spent several sentences on what the applicant lacks, such as \"I don't hold a CPA license\".",
       },
     },
   ],
@@ -100,7 +100,7 @@ const PATTERNS: PatternRow[] = [
   {
     pattern: 'A sentence that trails off in an -ing clause',
     example: '"...and review outstanding commitments with him weekly, allowing me to anticipate needs and address potential scheduling conflicts before they become issues."',
-    where: '2 of 3 ChatGPT letters',
+    where: '4 sentences in 2 of 3 ChatGPT letters, 1 in a Gemini letter',
     source: <><a href="https://arxiv.org/abs/2410.16107" {...ext}>Reinhart et al.</a> (5.3x the human rate in GPT-4o)</>,
   },
   {
@@ -129,9 +129,9 @@ const COUNTS: CountRow[] = [
   { who: 'Daniel, accountant', tool: 'ChatGPT', words: 282, tells: '2: Additionally, one trailing -ing', contractions: 0 },
   { who: 'Daniel, accountant', tool: 'Claude', words: 335, tells: '0', contractions: 8 },
   { who: 'Daniel, accountant', tool: 'Gemini', words: 314, tells: '4: streamlined, 3 em dashes', contractions: 0 },
-  { who: 'Grace, executive assistant', tool: 'ChatGPT', words: 324, tells: '2: ensure, one trailing -ing', contractions: 0 },
+  { who: 'Grace, executive assistant', tool: 'ChatGPT', words: 324, tells: '4: ensure, three trailing -ing', contractions: 0 },
   { who: 'Grace, executive assistant', tool: 'Claude', words: 372, tells: '0', contractions: 13 },
-  { who: 'Grace, executive assistant', tool: 'Gemini', words: 281, tells: '5: seamlessly, 4 em dashes', contractions: 0 },
+  { who: 'Grace, executive assistant', tool: 'Gemini', words: 281, tells: '6: seamlessly, one trailing -ing, 4 em dashes', contractions: 0 },
   { who: 'Aisha, HR coordinator', tool: 'ChatGPT', words: 355, tells: '1: Additionally', contractions: 0 },
   { who: 'Aisha, HR coordinator', tool: 'Claude', words: 364, tells: '0', contractions: 10 },
 ]
@@ -160,7 +160,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          An AI cover letter usually sounds robotic because of its shape, not its words. On December 15, 2026, I asked free ChatGPT, Claude and Gemini to write cover letters for three made-up applicants and checked the eight letters I got back against the AI writing patterns that research has measured. Words like &ldquo;delve&rdquo;, &ldquo;tapestry&rdquo; and &ldquo;showcase&rdquo; appeared zero times. What gave the letters away was ChatGPT writing the same sentence for three different people, lists of three qualities, no contractions, and Gemini&rsquo;s em dashes. Each of those takes a few minutes to fix.
+          An AI cover letter usually sounds robotic because of its shape, not its words. On December 15, 2026, I asked free ChatGPT, Claude and Gemini to write cover letters for three made-up applicants and checked the eight letters I got back against the AI writing patterns that research has measured. Words like &ldquo;delve&rdquo;, &ldquo;tapestry&rdquo; and &ldquo;pivotal&rdquo; appeared zero times. What gave the letters away was ChatGPT writing the same sentence for three different people, lists of three qualities, no contractions, and Gemini&rsquo;s em dashes. Each of those takes a few minutes to fix.
         </>
       }
       tldr={[
@@ -223,7 +223,7 @@ export default function Page() {
                 </div>
               </GuideFigure>
               <p>
-                The first row matters most. Each sentence on its own reads fine. Put the three ChatGPT letters side by side and the accountant&rsquo;s job &ldquo;strengthened my ability to maintain accurate financial records, investigate variances, and meet demanding reporting deadlines&rdquo;, the assistant&rsquo;s &ldquo;strengthened my ability to stay organized, exercise sound judgment, and adapt quickly when plans change&rdquo;, and the HR coordinator&rsquo;s &ldquo;strengthened my ability to approach sensitive workplace matters objectively, maintain accurate documentation, and support consistent application of company policies.&rdquo; A hiring manager reading 200 letters sees that frame over and over.
+                The first row matters most. Each sentence on its own reads fine. Put the three ChatGPT letters side by side and the accountant&rsquo;s job &ldquo;strengthened my ability to maintain accurate financial records, investigate variances, and meet demanding reporting deadlines&rdquo;, the assistant&rsquo;s &ldquo;strengthened my ability to stay organized, exercise sound judgment, and adapt quickly when plans change&rdquo;, and the HR coordinator&rsquo;s &ldquo;strengthened my ability to approach sensitive workplace matters objectively, maintain accurate documentation, and support consistent application of company policies.&rdquo; A hiring manager reading a stack of letters sees that frame over and over.
               </p>
               <p>
                 All five ChatGPT and Gemini letters opened with &ldquo;I am writing to express my interest&rdquo; or &ldquo;I am excited to apply&rdquo; or close variants. That line is common in human letters too, and Ask a Manager says a plain opener like it is fine. The trouble is what follows it in these letters: a summary of the resume and a list of qualities, where Green says the No. 1 rule is that &ldquo;you can&rsquo;t just summarize your résumé.&rdquo;
@@ -293,7 +293,7 @@ export default function Page() {
                 <li>Check every claim against your resume. Gemini&rsquo;s letter for Grace says she&rsquo;s comfortable &ldquo;working across Google Workspace (Gmail, Calendar, and Docs)&rdquo;. Her resume shows only Microsoft 365 and Outlook. An interviewer who asks about it will find out.</li>
                 <li>Delete any note to yourself. Gemini left &ldquo;(Note: Because the posting specifies a CPA requirement, please update the sentence below...)&rdquo; in Daniel&rsquo;s letter, and Claude left bracketed &ldquo;[Optional, include only if true: ...]&rdquo; lines in two of its three.</li>
               </ol>
-              <p>Here&rsquo;s step 1 to 4 on the second paragraph of ChatGPT&rsquo;s letter for Daniel. The rewrite is mine and uses only facts on his resume.</p>
+              <p>Here&rsquo;s steps 1 to 4 on the second paragraph of ChatGPT&rsquo;s letter for Daniel. The rewrite is mine and uses only facts on his resume.</p>
               <GuideFigure caption="Before: ChatGPT's paragraph. After: my edit, with the same facts and nothing added.">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="rounded-[8px] border border-border bg-white p-4 text-[14px] leading-relaxed text-muted-foreground">
@@ -338,7 +338,7 @@ export default function Page() {
                 <li>Gemini: a free Google account in a temporary chat, mode Auto. For Aisha it replied &ldquo;I seem to be encountering an error&rdquo; twice, so there are two Gemini letters.</li>
               </ul>
               <p>
-                A script counted the patterns in each letter body, from the greeting to the sign-off: the word lists with measured excess in <a href="https://arxiv.org/abs/2406.07016" {...ext}>Kobak et al.</a> and <a href="https://arxiv.org/abs/2410.16107" {...ext}>Reinhart et al.</a> (delve, underscore, showcase, pivotal, enhance, ensure, streamline, seamless, leverage and others), &ldquo;Additionally&rdquo; and &ldquo;Moreover&rdquo; as openers, &ldquo;not only&rdquo;, &ldquo;serves as&rdquo; and &ldquo;a testament to&rdquo;, &ldquo;in today&rsquo;s&rdquo;, &ldquo;in conclusion&rdquo;, a sentence ending in an -ing clause, and em dashes. I found the repeated sentences and lists of three by reading the letters side by side, and checked every quote on this page against the files.
+                A script counted the patterns in each letter body, from the greeting to the sign-off: the word lists with measured excess in <a href="https://arxiv.org/abs/2406.07016" {...ext}>Kobak et al.</a> and <a href="https://arxiv.org/abs/2410.16107" {...ext}>Reinhart et al.</a> (delve, underscore, showcase, pivotal, enhance, ensure, streamline, seamless, leverage and others), &ldquo;Additionally&rdquo; and &ldquo;Moreover&rdquo; as openers, &ldquo;not only&rdquo;, &ldquo;serves as&rdquo; and &ldquo;a testament to&rdquo;, &ldquo;in today&rsquo;s&rdquo;, &ldquo;in conclusion&rdquo;, a sentence ending in an -ing clause, and em dashes. I confirmed each -ing clause by reading, since the script missed the ones that end in a list, found the repeated sentences and lists of three by reading the letters side by side, and checked every quote on this page against the files.
               </p>
               <ul className="list-disc pl-6 space-y-1">
                 {IDS.map(([id, who]) => (
@@ -357,7 +357,7 @@ export default function Page() {
           title: 'Where Cover Me fits',
           body: (
             <p>
-              Cover Me writes the letter from the job posting you have open and your saved resume, then checks it twice before you see it: once against your resume for claims it doesn&rsquo;t support, and once for AI writing patterns, among them &ldquo;Additionally&rdquo; openers, three actions in a row, traits claimed instead of shown, and more than two em dashes. Anything that fails gets rewritten, and a certification you don&rsquo;t have is flagged if it shows up. It won&rsquo;t know which of your stories matters most to you, so read it and put one in. For letters from more tools on the same posting, see the <Link href="/guides/best-ai-cover-letter-generators">test of AI cover letter generators</Link>, and for prompts that do some of this in ChatGPT, the <Link href="/guides/chatgpt-cover-letter-prompts">ChatGPT cover letter prompts</Link>.
+              Cover Me writes the letter from the job posting you have open and your saved resume, then checks it twice before you see it: once against your resume for claims it doesn&rsquo;t support, and once for AI writing patterns, among them &ldquo;Additionally&rdquo; openers, three actions in a row, traits claimed instead of shown, and more than two em dashes. A letter that fails gets one rewrite, kept unless it comes back worse, and a certification you don&rsquo;t have is flagged if it shows up. It won&rsquo;t know which of your stories matters most to you, so read it and put one in. For letters from more tools on the same posting, see the <Link href="/guides/best-ai-cover-letter-generators">test of AI cover letter generators</Link>, and for prompts that do some of this in ChatGPT, the <Link href="/guides/chatgpt-cover-letter-prompts">ChatGPT cover letter prompts</Link>.
             </p>
           ),
         },
