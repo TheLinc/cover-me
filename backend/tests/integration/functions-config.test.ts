@@ -25,3 +25,20 @@ describe('Edge Function declarations', () => {
     expect(config).not.toMatch(/^verify_jwt\s*=\s*true/m)
   })
 })
+
+// There's no lockfile, so a range like `@2` resolves on every boot and a
+// release mid-publish stopped every function from starting (#590).
+describe('Edge Function npm imports', () => {
+  const imports = readdirSync(join(SUPABASE_DIR, 'functions'), { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.ts'))
+    .flatMap((f) => [...readFileSync(join(SUPABASE_DIR, 'functions', f), 'utf8').matchAll(/['"]npm:(@?[^@'"]+)@?([^'"]*)['"]/g)])
+    .map(([, name, version]) => ({ name, version }))
+
+  it('pins every npm import to an exact version', () => {
+    expect(imports.filter((i) => !/^\d+\.\d+\.\d+$/.test(i.version))).toEqual([])
+  })
+
+  it('uses one supabase-js version everywhere', () => {
+    expect(new Set(imports.filter((i) => i.name === '@supabase/supabase-js').map((i) => i.version)).size).toBe(1)
+  })
+})

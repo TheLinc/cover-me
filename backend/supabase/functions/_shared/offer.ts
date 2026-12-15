@@ -1,7 +1,7 @@
 // The first-month offer (#213, migration 030), for generate, tailor and
 // billing. A Stripe coupon, so the amount lives in Stripe and not in this
 // public repo. Unset turns the whole offer off.
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 
 export const FIRST_MONTH_COUPON = Deno.env.get('STRIPE_FIRST_MONTH_COUPON_ID')
 

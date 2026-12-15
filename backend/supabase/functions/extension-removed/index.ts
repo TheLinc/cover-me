@@ -8,7 +8,7 @@
 // account id can stop its follow-up email; account ids aren't public and the
 // only harm is a missed email (decided 2026-11-05). The answer is the same
 // whether or not the account exists.
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { handleCors, json } from '../_shared/cors.ts'
 import { checkIpRateLimit } from '../_shared/ip-rate-limit.ts'
 import { readBody } from '../_shared/read-body.ts'

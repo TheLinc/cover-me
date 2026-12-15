@@ -1,7 +1,7 @@
 // Per-IP (per /64 for IPv6) rate limit for functions that take calls without
 // an account: scrape, site-request and extension-removed. Counted by the check_scrape_rate_limit
 // RPC (migration 014). Never log or store the IP; only its HMAC is stored.
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 
 // Fails closed: a caller that gets 'unavailable' refuses the call, since
 // letting calls through unchecked would lift the limit for anyone who can

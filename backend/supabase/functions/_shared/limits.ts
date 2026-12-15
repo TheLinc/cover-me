@@ -1,7 +1,7 @@
 // Generation limits for hosted users. The numbers live in the database
 // (generation_limits(), migration 015); consume_generation applies them
 // atomically and reports what it applied, so this file never hardcodes them.
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { openFirstMonthOffer, showFirstMonthOffer } from './offer.ts'
 
 export interface Allowance {
