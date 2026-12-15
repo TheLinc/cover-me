@@ -13,7 +13,6 @@
 //   --update-timing                 write only this run's generation times to that baseline
 //   --model / --parse-model / --judge-model <id>
 //   --effort <step>=<level>,...     letter steps at these efforts instead of STEP_EFFORT's, e.g. write=low,check=high
-//   --lean                          the lean write prompt (#558)
 //   --letter-api                    letter steps through the API with LETTER_API_KEY, as prod sends them (bills the key)
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -62,7 +61,6 @@ const RUNS = Math.max(1, Number(opt('runs') ?? 1))
 const CONCURRENCY = Math.max(1, Number(opt('concurrency') ?? 6))
 const USE_PARSE = !flag('no-parse')
 const LINT_WARN = flag('lint-warn')
-const LEAN = flag('lean')
 const ONLY_CASE = opt('case')
 const ONLY_INDUSTRY = opt('industry')?.toLowerCase()
 // Different case sets and judges give scores that can't be compared (https://github.com/TheLinc/cover-me/commit/9bddb29).
@@ -300,7 +298,7 @@ Respond with ONLY this JSON: {"score": <1-5>, "flags": ["<each phrase or pattern
 }
 
 async function liveLetters() {
-  section(`Live letters (model: ${MODEL}${opt('effort') ? `, effort ${opt('effort')}` : ''}${LETTER_API_KEY ? ', via the API' : ''}${LEAN ? ', lean prompt' : ''})`)
+  section(`Live letters (model: ${MODEL}${opt('effort') ? `, effort ${opt('effort')}` : ''}${LETTER_API_KEY ? ', via the API' : ''})`)
   // Mode cases only change tailoring, so their letter would repeat the base case's (#251).
   const jobs = cases.filter((c) => !c.mode).flatMap((c, i) => Array.from({ length: RUNS }, (_, run) => ({ c, i, run })))
   process.stdout.write(`  ${jobs.length} letters `)
@@ -324,7 +322,7 @@ async function liveLetters() {
     let letter: string
     try {
       const started = Date.now()
-      letter = await writeLetter({ job: c.job, resumeText: c.resumeText, signOff, lean: LEAN }, send)
+      letter = await writeLetter({ job: c.job, resumeText: c.resumeText, signOff }, send)
       if (!letter) throw new Error('empty letter')
       timed.letters.push({ ms: Date.now() - started, output: outputTokens(outputId) })
     } catch (e) {

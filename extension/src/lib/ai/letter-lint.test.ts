@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { extractNumbers, letterLength, lintLetter, unshownSentences } from './letter-lint'
+import { extractNumbers, fullResume, lintLetter, unshownSentences } from './letter-lint'
 describe('invented numbers', () => {
   const letter = (sentence: string) => `Dear Hiring Manager,\n\n${sentence}\n\nKind regards,\nAlex Doe`
   const invented = (sentence: string, ...numberSources: string[]) =>
@@ -422,18 +422,18 @@ test('flags "the work I want to do next" as a stock line', () => {
   expect(lintLetter(letter).violations.some((v) => v.startsWith('Ends on a stock line'))).toBe(true)
 })
 
-// The aim follows the resume (#206); the lint's floor is three paragraphs, since L7 sets no word count.
-describe('letterLength', () => {
+// L7 sets no word count, so the length floor is three paragraphs (#558).
+describe('length', () => {
   const thin = Array.from({ length: 120 }, () => 'word').join(' ')
   const full = Array.from({ length: 300 }, () => 'word').join(' ')
   const body = (n: number) => `Dear Hiring Manager,\n\n${Array.from({ length: n }, () => 'word').join(' ')}.\n\nKind regards,\nAlex Doe`
   const short = (letter: string, resumeText?: string) =>
     lintLetter(letter, { resumeText }).violations.some((v) => v.includes('too short'))
 
-  test('the floor is the bottom of the aim, higher for a full resume (#453)', () => {
-    expect(letterLength(thin).min).toBe(150)
-    expect(letterLength(undefined).min).toBe(150)
-    expect(letterLength(full).min).toBe(220)
+  test('a resume of 250 words or more counts as full (#453)', () => {
+    expect(fullResume(thin)).toBe(false)
+    expect(fullResume(undefined)).toBe(false)
+    expect(fullResume(full)).toBe(true)
   })
 
   test('flags a body under three paragraphs, whatever its word count (L7)', () => {

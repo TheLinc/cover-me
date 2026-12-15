@@ -112,7 +112,7 @@ const CLOSE_QUESTION_RE = /^(?:Which|What|How|When|Where|Who|Why)\b(?![^?]*\b(?:
 // "standard I'd bring" label in another form.
 const STOCK_LINE_RE = /\bis where I(?:['’]d| would) (?:like|love|hope)\b|\bthe (?:main |real |whole )?reason I['’]m applying\b|\b(?:work|something) I want to (?:keep doing|do next)\b|\bI(?:['’]d| would) (?:like|love|hope) to find (?:both|that|this|them|it) (?:at|with)\b|\bI(?:['’]d| would) bring (?:the same|that same|this same)\b/i
 
-// Each of these came back in lean-prompt letters once the prompt stopped naming them (#558).
+// Each of these came back once the write prompt stopped naming them (#558).
 const POSTING_RE = /\b(?:your|the|this) (?:job )?(?:posting|listing|job ad|job description)\b/i
 const DRAWS_ME_RE = /\bwhat (?:draws|drew) me\b|\bappeals to me\b|\bcaught my (?:eye|attention)\b|\b(?:stood|stands) out to me\b/i
 const WISH_BRIDGE_RE = /\bI(?:['’]d like| would like|['’]d love| want) to (?:do|bring|take|keep doing|put) (?:that|this|the same|those)\b/i
@@ -232,15 +232,11 @@ const NOTE_TO_USER = [
   /\bas an ai\b/i,
 ]
 
-// A full resume's letter aims for 240–340 words: in the second blind read the developer chose plain
-// Claude's 290 to 460 word letters over ours at about 175; a thin resume runs out of true facts sooner (#453).
-// The floor is the bottom of the aim: with a floor of 130, full-resume letters
-// settled at a median of 179 words and read thin in the blind read (#453).
+// A thin resume runs out of true facts sooner, so the gap questions ask for more (#453).
 // ponytail: resume word count is the richness signal; count detailed bullets
 // instead if real resumes land on the wrong side of 250.
-export function letterLength(resumeText?: string): { min: number; aim: string; full: boolean } {
-  const full = !!resumeText && countWords(resumeText) >= 250
-  return full ? { min: 220, aim: '240–340', full } : { min: 150, aim: '170–240', full }
+export function fullResume(resumeText?: string): boolean {
+  return !!resumeText && countWords(resumeText) >= 250
 }
 
 function countWords(text: string): number {
@@ -334,11 +330,10 @@ export function lintLetter(
 
   const paragraphs = body.split(/\n\s*\n/).filter((p) => p.trim().length > 0)
   // L7 sets no word count, only three to five short paragraphs (#558).
-  const length = letterLength(opts.resumeText)
   if (paragraphs.length < 3) {
     violations.push(`Letter body is ${paragraphs.length} paragraph${paragraphs.length === 1 ? '' : 's'} — too short; give it about four short paragraphs. Spend the added words on telling the main piece of work more fully from the resume's own facts (the situation, how they went about it, what came of it) and on the applicant's reason for wanting this employer, in sentences that follow on from the ones around them. Never add a linking or summing-up line, a scene-setting sentence, restate a fact, string on more resume items, or guess what the resume does not say (an employer's industry or location, a new claim about the applicant).`)
   } else if (wordCount > 360) {
-    violations.push(`Letter body is ${wordCount} words — too long; tighten to about ${length.aim} words.`)
+    violations.push(`Letter body is ${wordCount} words — too long; keep it under a page.`)
   }
 
   // A retry once dropped the "Dear …" line (#206 council round 11).
