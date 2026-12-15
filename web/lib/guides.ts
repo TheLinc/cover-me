@@ -283,7 +283,7 @@ export const GUIDES: Guide[] = [
     date: '2026-12-15',
     image: '/guides/ai-cover-letter-sounds-robotic.png',
     imageAlt:
-      'Patterns in eight AI cover letters, December 15, 2026. Classic AI words such as delve and tapestry: 0 in all eight. "Has strengthened my ability to": all 3 ChatGPT letters. Contractions: 0 in all 5 ChatGPT and Gemini letters, 8 to 13 in each Claude letter. Em dashes: Gemini 3 and 4, ChatGPT and Claude 0.',
+      'Patterns in eight AI cover letters, December 15, 2026. Classic AI words such as delve and tapestry: 0 in all eight. "Strengthened my ability to": all 3 ChatGPT letters. Contractions: 0 in all 5 ChatGPT and Gemini letters, 8 to 13 in each Claude letter. Em dashes: Gemini 3 and 4, ChatGPT and Claude 0.',
   },
 ]
 

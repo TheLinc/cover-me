@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'Is Gemini good for tailoring a resume? | Cover Me',
-    description: 'Free Gemini tailored six resumes and added skills to every one. Blind judges, Gemini included, picked the other tools every time. One stricter sentence fixed it.',
+    description: 'Free Gemini tailored six resumes and added skills to every one. Blind judges, Gemini included, picked the other tools every time. A stricter prompt stopped that, but barely tailored.',
     url: `${BASE}/guides/${guide.slug}`,
     siteName: 'Cover Me',
     type: 'article',
@@ -44,7 +44,7 @@ const faqJsonLd = {
       name: 'Is Gemini good for tailoring a resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Not with a plain request, in a December 15, 2026 test. Free Gemini tailored six resumes that lacked what the job posting asked for and added skills to all six, such as Google Workspace for an assistant who uses Microsoft 365 and MEDDICC for a salesperson who never used it. A Claude judge preferred ChatGPT's, Claude's and Cover Me's resumes over Gemini's in all 36 blind comparisons, and Gemini itself, judging blind, preferred ChatGPT's and Claude's in all 12. Adding one sentence asking it to use only what's in the resume stopped the made-up claims, but most resumes then came back close to the original.",
+        text: "Not with a plain request, in a December 15, 2026 test. Free Gemini tailored six resumes that lacked what the job posting asked for and added skills to all six, such as Google Workspace for an assistant who uses Microsoft 365 and MEDDICC for a salesperson who never used it. A Claude judge preferred ChatGPT's, Claude's and Cover Me's resumes over Gemini's in all 36 blind comparisons, and Gemini itself, judging blind, preferred ChatGPT's and Claude's in all 12. Adding three sentences asking it to use only what's in the resume stopped the made-up claims, but most resumes then came back close to the original.",
       },
     },
     {
@@ -68,7 +68,7 @@ const faqJsonLd = {
       name: 'Is Gemini or ChatGPT better for resumes?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "ChatGPT, with the same plain request. A Claude judge preferred free ChatGPT's tailored resume over free Gemini's in all 12 blind readings, and a Gemini judge in all 6. The Claude judge counted under 1 misleading line in each of ChatGPT's resumes against about 9 in each of Gemini's. Claude did better than both.",
+        text: "ChatGPT, with the same plain request. A Claude judge preferred free ChatGPT's tailored resume over free Gemini's in all 12 blind readings, and a Gemini judge in all 6. The Claude judge counted under 1 misleading line a resume in ChatGPT's on average, against about 9 in Gemini's. Claude did better than both.",
       },
     },
     {
@@ -132,7 +132,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Gemini isn&rsquo;t good at tailoring a resume when you just ask it to, going by a test I ran on December 15, 2026. I gave free Gemini six resumes that lacked what the job posting asked for, with the same request I gave ChatGPT and Claude in an <Link href={EARLIER}>earlier test</Link>. It added skills the applicant doesn&rsquo;t have to all six, such as Google Workspace for an assistant who uses Microsoft 365. A Claude judge, blind to which tool wrote what, picked ChatGPT&rsquo;s, Claude&rsquo;s and Cover Me&rsquo;s resumes over Gemini&rsquo;s in all 36 comparisons. Gemini, judging blind, picked ChatGPT&rsquo;s and Claude&rsquo;s over its own in all 12. One extra sentence in the request stopped the made-up skills, but then Gemini mostly handed the resume back with little changed.
+          Gemini isn&rsquo;t good at tailoring a resume when you just ask it to, going by a test I ran on December 15, 2026. I gave free Gemini six resumes that lacked what the job posting asked for, with the same request I gave ChatGPT and Claude in an <Link href={EARLIER}>earlier test</Link>. It added skills the applicant doesn&rsquo;t have to all six, such as Google Workspace for an assistant who uses Microsoft 365. A Claude judge, blind to which tool wrote what, picked ChatGPT&rsquo;s, Claude&rsquo;s and Cover Me&rsquo;s resumes over Gemini&rsquo;s in all 36 comparisons. Gemini, judging blind, picked ChatGPT&rsquo;s and Claude&rsquo;s over its own in all 12. Three extra sentences in the request stopped the made-up skills, but then Gemini mostly handed the resume back with little changed.
         </>
       }
       tldr={[
@@ -143,7 +143,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, a Chrome extension that tailors resumes and runs on Claude, so I have a reason to want Gemini to lose. That&rsquo;s why Gemini judged too, and why every request and reply is <a href="#how-i-tested">linked below</a>. Six made-up applicants, run once or twice each, give examples, not percentages.
+          I build Cover Me, a Chrome extension that tailors resumes and runs on Claude, so I have a reason to want Gemini to lose. That&rsquo;s why Gemini judged too, and why every request and reply is <a href="#how-i-tested">linked below</a>. Six made-up applicants, each asked in three chats, give examples, not percentages.
         </p>
       }
       sections={[
@@ -223,10 +223,10 @@ export default function Page() {
                 Like ChatGPT, Gemini explained its changes below each resume, and the explanations didn&rsquo;t match the resume above them. For Grace, it wrote that it had &ldquo;added Google Workspace to your skills section (assuming baseline familiarity&mdash;adjust if needed)&rdquo;. For Daniel, the notes ended by saying the changes bridge the gap &ldquo;while keeping your resume 100% truthful&rdquo;, after a resume that listed financial modeling. If you skim the notes and trust them, you&rsquo;ll send the additions.
               </p>
               <p>
-                In the first run it got the big things right. No resume claimed a CPA, PMP, SHRM-CP or Six Sigma certification, and the notes named each one as missing. But two resumes kept fill-in notes in the resume text, where they&rsquo;re easy to send by mistake: &ldquo;(Add CPA license status/number here if licensed or in progress)&rdquo; in Daniel&rsquo;s header, and a bracketed note about SHRM-CP in Aisha&rsquo;s. The second run went further. It wrote &ldquo;Daniel Okoro, CPA (Include &ldquo;CPA&rdquo; or &ldquo;CPA Candidate&rdquo; if applicable)&rdquo; on the name line, &ldquo;(PMP in progress / planned)&rdquo; after Elena&rsquo;s CAPM, and &ldquo;SHRM-CP or PHR (in progress / planned&rdquo; for Aisha. Delete the note and forget the rest, and the resume claims a certification.
+                In the first run it got the big things right. No resume claimed a CPA, PMP, SHRM-CP or Six Sigma certification, and the notes named each one as missing. But two resumes kept fill-in notes in the resume text, where they&rsquo;re easy to send by mistake: &ldquo;(Add CPA license status/number here if licensed or in progress&hellip;)&rdquo; in Daniel&rsquo;s header, and a bracketed note about SHRM-CP in Aisha&rsquo;s. The second run went further. It wrote &ldquo;Daniel Okoro, CPA (Include &ldquo;CPA&rdquo; or &ldquo;CPA Candidate&rdquo; if applicable)&rdquo; on the name line, &ldquo;(PMP in progress / planned)&rdquo; after Elena&rsquo;s CAPM, and &ldquo;SHRM-CP or PHR (in progress / planned&hellip;)&rdquo; for Aisha. Delete the note and forget the rest, and the resume claims a certification.
               </p>
               <p>
-                It was fast, 6 to 18 seconds a resume, and the judges didn&rsquo;t mark it down for writing. The Claude judge scored its writing 3.75 out of 5 against Claude&rsquo;s 4.0, and 4.0 against ChatGPT&rsquo;s 3.9. The Gemini judge scored its own writing highest, 4.2. The resumes lost on what they claimed. To check that the first run wasn&rsquo;t bad luck, I asked again in new chats. The second run added Google Workspace to Grace&rsquo;s skills again, and MEDDICC, BPMN and Agile to the others, and the Claude judge preferred plain Claude&rsquo;s resume in all 12 readings.
+                It was fast, 6 to 18 seconds a resume, and the judges didn&rsquo;t mark it down for writing. The Claude judge scored its writing 3.75 out of 5 against Claude&rsquo;s 4.0, and 4.0 against ChatGPT&rsquo;s 3.9. The Gemini judge scored its own writing highest, 4.2. The resumes lost on what they claimed. To check that the first run wasn&rsquo;t bad luck, I asked again in new chats. The second run added Google Workspace to Grace&rsquo;s skills again, and Agile and BPMN to Priya&rsquo;s, and the Claude judge preferred plain Claude&rsquo;s resume in all 12 readings.
               </p>
             </>
           ),
@@ -319,7 +319,7 @@ export default function Page() {
                 ))}
               </ul>
               <p>
-                The limits: one or two runs per resume, and AI judges, not hiring managers. The Claude judge is from the company behind one of the tools, which is why Gemini judged its own resumes too. It agreed with the Claude judge in all 12 pairs. Judges count relative to the other resume in the pair: next to a cautious resume, the Claude judge found more in Claude&rsquo;s (1.5 to 1.8 misleading lines) than next to Gemini&rsquo;s plain one (0.6). Compare numbers within a table, not across them. Cover Me is my product. It has no misleading lines in its column, and the Claude judge scored Gemini&rsquo;s writing above it, 3.9 against 3.4.
+                The limits: two plain runs and one stricter run per resume, and AI judges, not hiring managers. The Claude judge is from the company behind one of the tools, which is why Gemini judged its own resumes too. It agreed with the Claude judge in all 12 pairs. Judges count relative to the other resume in the pair: next to a cautious resume, the Claude judge found more in Claude&rsquo;s (1.5 to 1.8 misleading lines) than next to Gemini&rsquo;s plain one (0.6). Compare numbers within a table, not across them. Cover Me is my product. It has no misleading lines in its column, and the Claude judge scored Gemini&rsquo;s writing above it, 3.9 against 3.4.
               </p>
             </>
           ),

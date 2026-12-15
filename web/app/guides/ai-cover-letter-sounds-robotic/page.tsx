@@ -38,7 +38,7 @@ const faqJsonLd = {
       name: 'Why does my AI cover letter sound robotic?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Mostly because of its shape, not its words. In eight letters from free ChatGPT, Claude and Gemini checked on December 15, 2026, words like \"delve\" and \"tapestry\" appeared zero times. What stood out was the same sentence written for different people (all three ChatGPT letters said the job \"has strengthened my ability to\" do three things), lists of three qualities, sentences opening with \"Additionally\", no contractions in any ChatGPT or Gemini letter, and up to four em dashes in a Gemini letter.",
+        text: "Mostly because of its shape, not its words. In eight letters from free ChatGPT, Claude and Gemini checked on December 15, 2026, words like \"delve\" and \"tapestry\" appeared zero times. What stood out was the same sentence written for different people (all three ChatGPT letters said the job \"strengthened my ability to\" do three things), lists of three qualities, sentences opening with \"Additionally\", no contractions in any ChatGPT or Gemini letter, and up to four em dashes in a Gemini letter.",
       },
     },
     {
@@ -46,7 +46,7 @@ const faqJsonLd = {
       name: 'Can employers tell if a cover letter was written by AI?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Not reliably. In a TopResume survey, 600 US hiring managers shown four resumes picked out the AI-written ones 33.5% of the time, and OpenAI withdrew its own AI text classifier in 2023 because it caught only 26% of AI text. The bigger risk is sounding like every other applicant: in a study of 5 million Freelancer.com cover letters, the link between a tailored letter and a callback fell by 52% after the site added an AI letter writer.",
+        text: "Not reliably. In a TopResume survey, 600 US hiring managers were shown four resumes, and 33.5% of them picked out the AI-written ones, and OpenAI withdrew its own AI text classifier in 2023 because it caught only 26% of AI text. The bigger risk is sounding like every other applicant: in a study of 5 million Freelancer.com cover letters, the link between a tailored letter and a callback fell by 52% after the site added an AI letter writer.",
       },
     },
     {
@@ -165,7 +165,7 @@ export default function Page() {
       }
       tldr={[
         'Across eight letters from free ChatGPT, Claude and Gemini, the classic AI words (delve, tapestry, showcase, pivotal and others) appeared zero times.',
-        'All three ChatGPT letters said the applicant\'s job "has strengthened my ability to" do three things, and all three said "I understand the importance of". That\'s the giveaway: a sentence any applicant could send.',
+        'All three ChatGPT letters said the applicant\'s job "strengthened my ability to" do three things, and all three said "I understand the importance of". That\'s the giveaway: a sentence any applicant could send.',
         "ChatGPT's and Gemini's five letters had no contractions. Gemini used three and four em dashes. Claude's three letters had none of the counted patterns.",
         "Don't run your letter through an AI detector or strip out every em dash. Replace each sentence another applicant could send with something only you did, and check every claim against your resume.",
       ]}
@@ -180,10 +180,10 @@ export default function Page() {
           body: (
             <>
               <p>
-                When Resume Genius <a href="https://resumegenius.com/blog/job-hunting/hiring-insights-report" {...ext}>asked 1,000 US hiring managers</a> in 2026 what makes a resume look AI-written, the top answers were unnatural phrasing or tone (51%), repetitive or generic language (44%), vague or inflated descriptions (41%), buzzwords (41%) and perfect grammar with no variation (39%). Em dashes came sixth, at 32%. That&rsquo;s a survey by a resume company of what people say they notice, not a test of what they catch.
+                When Resume Genius <a href="https://resumegenius.com/blog/job-hunting/hiring-insights-report" {...ext}>asked 1,000 US hiring managers</a> in 2026 what makes a resume look AI-written, the top answers were unnatural phrasing or tone (51%), repetitive or generic language (44%), vague or inflated descriptions (41%), buzzwords (41%) and perfect grammar with no variation (39%). &ldquo;Formatting habits such as em dashes&rdquo; came sixth, at 32%. That&rsquo;s a survey by a resume company of what people say they notice, not a test of what they catch.
               </p>
               <p>
-                When it is tested, people do worse. TopResume <a href="https://topresume.com/career-advice/ai-in-hiring-survey" {...ext}>showed 600 hiring managers four resumes</a>, and they picked out the AI-written ones 33.5% of the time. OpenAI <a href="https://openai.com/index/new-ai-classifier-for-indicating-ai-written-text/" {...ext}>withdrew its own AI text classifier</a> in 2023 because it caught only 26% of AI text.
+                When it is tested, people do worse. TopResume <a href="https://topresume.com/career-advice/ai-in-hiring-survey" {...ext}>showed 600 hiring managers four resumes</a>, and 33.5% of them picked out the AI-written ones. OpenAI <a href="https://openai.com/index/new-ai-classifier-for-indicating-ai-written-text/" {...ext}>withdrew its own AI text classifier</a> in 2023 because it caught only 26% of AI text.
               </p>
               <p>
                 So the risk isn&rsquo;t mainly getting caught. It&rsquo;s sounding like everyone else. A <a href="https://jingyi-cui.github.io/Signaling_AI_Cui_Dias_Ye.pdf" {...ext}>Yale and Berkeley study</a> of 5 million cover letters on Freelancer.com found that after the site added an AI letter writer, the link between a tailored letter and a callback fell by 52%. When every letter is tailored, a tailored letter stops standing out. Alison Green of Ask a Manager gives the test to use: &ldquo;<a href={ASK_2018} {...ext}>Could you imagine other applicants for this job sending in the same letter?</a>&rdquo;
@@ -196,7 +196,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                These are the patterns that showed up, each with a quote from the letters and the research that measured it. Wikipedia&rsquo;s <a href="https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing" {...ext}>guide to signs of AI writing</a>, written by editors who review thousands of AI-assisted edits, makes the same point I&rsquo;d make: one pattern proves nothing, and a cluster of them is what a reader notices.
+                These are the patterns that showed up, each with a quote from the letters and the research that measured it. Wikipedia&rsquo;s <a href="https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing" {...ext}>guide to signs of AI writing</a>, kept by its editors, makes the same point I&rsquo;d make: one pattern proves nothing, and a cluster of them is what a reader notices.
               </p>
               <GuideFigure caption="Patterns found in the eight letters, December 15, 2026. Quotes are from the letters linked below. Rates in the source column are from each study, not from these letters.">
                 <div className="overflow-x-auto">
@@ -290,7 +290,7 @@ export default function Page() {
                 <li>Cut every list of qualities (&ldquo;attention to detail, analytical rigor and a collaborative approach&rdquo;). Keep the example that shows one of them.</li>
                 <li>Start sentences with the subject, not &ldquo;Additionally&rdquo; or &ldquo;Moreover&rdquo;. End each sentence on its fact, not on &ldquo;, allowing me to&rdquo; or &ldquo;, ensuring&rdquo;.</li>
                 <li>Use contractions where you&rsquo;d say them, and break long sentences in two.</li>
-                <li>Check every claim against your resume. Gemini&rsquo;s letter for Grace says she works &ldquo;across Google Workspace (Gmail, Calendar, and Docs)&rdquo;. Her resume shows Microsoft 365 and Outlook. An interviewer who asks about it will find out.</li>
+                <li>Check every claim against your resume. Gemini&rsquo;s letter for Grace says she&rsquo;s comfortable &ldquo;working across Google Workspace (Gmail, Calendar, and Docs)&rdquo;. Her resume shows only Microsoft 365 and Outlook. An interviewer who asks about it will find out.</li>
                 <li>Delete any note to yourself. Gemini left &ldquo;(Note: Because the posting specifies a CPA requirement, please update the sentence below...)&rdquo; in Daniel&rsquo;s letter, and Claude left bracketed &ldquo;[Optional, include only if true: ...]&rdquo; lines in two of its three.</li>
               </ol>
               <p>Here&rsquo;s step 1 to 4 on the second paragraph of ChatGPT&rsquo;s letter for Daniel. The rewrite is mine and uses only facts on his resume.</p>
@@ -357,7 +357,7 @@ export default function Page() {
           title: 'Where Cover Me fits',
           body: (
             <p>
-              Cover Me writes the letter from the job posting you have open and your saved resume, then checks it twice before you see it: once against your resume for claims it doesn&rsquo;t support, and once for AI writing patterns, among them &ldquo;Additionally&rdquo; openers, lists of three, traits claimed instead of shown, and more than two em dashes. Anything that fails gets rewritten, and it never names a certification you don&rsquo;t have. It won&rsquo;t know which of your stories matters most to you, so read it and put one in. For letters from more tools on the same posting, see the <Link href="/guides/best-ai-cover-letter-generators">test of AI cover letter generators</Link>, and for prompts that do some of this in ChatGPT, the <Link href="/guides/chatgpt-cover-letter-prompts">ChatGPT cover letter prompts</Link>.
+              Cover Me writes the letter from the job posting you have open and your saved resume, then checks it twice before you see it: once against your resume for claims it doesn&rsquo;t support, and once for AI writing patterns, among them &ldquo;Additionally&rdquo; openers, three actions in a row, traits claimed instead of shown, and more than two em dashes. Anything that fails gets rewritten, and a certification you don&rsquo;t have is flagged if it shows up. It won&rsquo;t know which of your stories matters most to you, so read it and put one in. For letters from more tools on the same posting, see the <Link href="/guides/best-ai-cover-letter-generators">test of AI cover letter generators</Link>, and for prompts that do some of this in ChatGPT, the <Link href="/guides/chatgpt-cover-letter-prompts">ChatGPT cover letter prompts</Link>.
             </p>
           ),
         },
