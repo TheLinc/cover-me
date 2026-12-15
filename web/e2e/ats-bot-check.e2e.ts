@@ -16,9 +16,9 @@ test('a failed bot check falls back to a word match and reports no error', async
   })
 
   await test.step('No error is reported after Turnstile would have retried', async () => {
-    // Turnstile retries 8 s after an error unless told not to, and a removed widget then throws
+    // Turnstile retries about 10 s after an error unless told not to, and a removed widget then throws
     // (https://coverme.sentry.io/issues/COVERME-WEB-X).
-    const error = await page.waitForEvent('pageerror', { timeout: 12_000 }).catch(() => null)
+    const error = await page.waitForEvent('pageerror', { timeout: 20_000 }).catch(() => null)
     expect(error?.message).toBeUndefined()
   })
 })
