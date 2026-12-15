@@ -20,4 +20,10 @@ describe('/privacy', () => {
     expect(page.match(/when you open Cover Me on a page/gi)?.length).toBeGreaterThanOrEqual(4)
     expect(page).toMatch(/We receive a page's address and content only when you click Generate or Tailor Resume on it, or ask for an answer on it\./)
   }, 20_000)
+
+  it('names the right-click answer wherever it says when a page copy is sent, since asking for an answer sends one too', async () => {
+    const sendSentences = (await text()).split(/(?<=\.) /).filter((s) => /(sends a copy|address and content) only when you click Generate/.test(s))
+    expect(sendSentences.length).toBeGreaterThanOrEqual(2)
+    for (const s of sendSentences) expect(s).toMatch(/ask for an answer/)
+  }, 20_000)
 })
