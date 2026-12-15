@@ -260,7 +260,7 @@ Deno.serve(async (req) => {
     if (
       !isObject(use) || !USE_KINDS.includes(use.kind as string) || !USE_ACTIONS.includes(use.action as string) ||
       Object.keys(use).some((k) => !['kind', 'action', 'changed'].includes(k)) ||
-      ('changed' in use && !USE_CHANGED.includes(use.changed as number))
+      ('changed' in use && (use.kind !== 'letter' || !USE_CHANGED.includes(use.changed as number)))
     ) {
       return json({ error: 'Invalid use' }, 400)
     }

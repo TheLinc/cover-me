@@ -1,5 +1,6 @@
-// Share of words changed between two texts, in steps of 10, so the usage count
-// carries a value from a fixed list and never the text (#462, #587).
+import type { CoverJob } from '../types'
+
+// Steps of 10 keep the usage count to values from a fixed list, never the text (#462, #587).
 export function changedShare(before: string, after: string): number {
   const a = before.split(/\s+/).filter(Boolean)
   const b = after.split(/\s+/).filter(Boolean)
@@ -12,4 +13,10 @@ export function changedShare(before: string, after: string): number {
     prev = row
   }
   return Math.round(10 * (1 - prev[b.length] / longest)) * 10
+}
+
+// The stored run keeps the letter as generated. A regenerate that finished with the
+// panel closed leaves a newer run than the letter shown, so createdAt must match (#587).
+export function letterChanged(run: CoverJob | undefined, createdAt: string, shown: string): number | undefined {
+  return run?.status === 'done' && run.letter && run.createdAt === createdAt ? changedShare(run.letter, shown) : undefined
 }

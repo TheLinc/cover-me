@@ -52,6 +52,8 @@ Competitor runs and judge scores show where Cover Me falls short. They never dec
 
 When a judge rewards the opposite of a sourced rule, the rule stands, and the loss is reported as judge bias against that rule. If all three judge families go against the same rule, that's a reason to research the rule again and log it. It still changes only if the research does. One judge never changes a rule (owner decision, 2026-12-11).
 
+No judge's preference decides how letters are worded. Judge picks have never been checked against real recruiters. Judges still count what has an objective answer: claims the resume backs, lint rules and speed. The real-use signal is how much users change a letter before using it (#587) (owner decision, 2026-12-15).
+
 Tune on the dev set only. The frozen test set runs once, for a published run, so the standard can't be fitted to it. After that it joins the dev pool (`process.md`). A rule change also changes the judges' questions, so re-judge every tool on the new questions, Cover Me included, before comparing scores.
 
 The benchmark judges in `benchmark/judging.md` (#556) ask one question per rule here, and the published research article is drawn from this folder.

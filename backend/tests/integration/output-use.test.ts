@@ -39,6 +39,7 @@ describe('applications ?use=1: counting what people do with a letter or tailored
       { kind: 'letter', action: 'copy', letter: 'Dear Acme Team' },
       { kind: 'letter', action: 'copy', changed: 35 },
       { kind: 'letter', action: 'copy', changed: '30' },
+      { kind: 'resume', action: 'pdf', changed: 30 },
       'copy',
     ]) {
       expect((await use(user, body)).status).toBe(400)
