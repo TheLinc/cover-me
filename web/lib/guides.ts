@@ -217,7 +217,7 @@ export const GUIDES: Guide[] = [
     title: 'Best AI cover letter generators: 8 tools, one resume, every opening shown',
     description: 'Eight AI tools wrote a cover letter from the same resume. Their openings, what they got wrong, free limits and which need an account. Tested November 2026.',
     date: '2026-11-28',
-    updated: '2026-12-11',
+    updated: '2026-12-15',
     image: '/guides/best-ai-cover-letter-generators.png',
     imageAlt:
       "Eight AI cover letter generators, given the same nurse's resume and ICU job posting in November 2026. No account needed: Gemini, ChatGPT, Grammarly and AIApply. Account needed: Claude, Cover Me, Teal and Jobscan. Years of experience right: Gemini, ChatGPT and Claude. Not stated: AIApply and Cover Me. Understated: Grammarly, Teal and Jobscan.",
@@ -266,6 +266,15 @@ export const GUIDES: Guide[] = [
     image: '/guides/chatgpt-vs-claude-for-resume-tailoring.png',
     imageAlt:
       'ChatGPT vs Claude for tailoring a resume, tested December 11, 2026 on free ChatGPT and Sonnet 5.5 with tool names hidden from the judges. Preferred by the Claude judge: ChatGPT 0 of 12, Claude 12 of 12. Preferred by the ChatGPT judge: ChatGPT 1 of 6, Claude 5 of 6. Misleading lines a resume, Claude judge: ChatGPT 2.4, Claude 0.8. Missing certification claimed: none for either.',
+  },
+  {
+    slug: 'free-ai-cover-letter-generators',
+    title: 'Free AI cover letter generators: which of 16 tools are really free?',
+    description: 'Seven of 16 tools keep writing AI cover letters for free. Limits, sign-up and prices for each, plus all 30 letters from a test of eight, December 2026.',
+    date: '2026-12-15',
+    image: '/guides/free-ai-cover-letter-generators.png',
+    imageAlt:
+      "Free AI cover letters by tool, from each company's own pages on December 15, 2026. Enhancv and AIApply: free with no account. ChatGPT, Claude and Gemini: free within usage limits. JobWizard: 30 a week. Cover Me: 10 to start, then 5 a week. Teal: 2 in total. Jobscan, Kickresume and Rezi: none, paid only.",
   },
 ]
 

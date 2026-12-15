@@ -166,7 +166,7 @@ const ROWS = [
     source: src('https://app.jobscan.co/plan', 'Jobscan plans'),
   },
   {
-    tool: 'Enhancv (not tested)',
+    tool: 'Enhancv (not in this test)',
     free: 'Free on its generator page; it says "generate as many cover letters as you need"',
     account: 'No, on the generator page',
     paid: 'Pro, CA$39 a month, CA$69 every 3 months or CA$99 every 6 months',
@@ -192,13 +192,13 @@ const ROWS = [
   },
   {
     tool: 'Rezi (not tested)',
-    free: 'Its pricing page says you can "create unlimited cover and resignation letters", but its AI asked me to upgrade on November 26',
+    free: 'None. On December 15 its pricing page said "The Free plan doesn’t include cover letters"',
     account: 'Yes, a free account',
     paid: '$57 every 3 months, $29 a month, or $149 once',
     source: src('https://www.rezi.ai/pricing', 'Rezi pricing'),
   },
   {
-    tool: 'JobWizard (not tested)',
+    tool: 'JobWizard (not in this test)',
     free: '30 cover letters a week',
     account: 'Not stated on its pricing page. It’s a Chrome extension',
     paid: 'Plus, $19.99 for a 30-day pass. It also sells 7-day passes and a monthly plan, but the page didn’t show their prices',
@@ -210,7 +210,7 @@ function LimitsTable() {
   const th = 'border-b border-line px-3 py-3 text-left font-bold text-muted-foreground'
   const td = 'border-b border-line px-3 py-3 align-top text-muted-foreground'
   return (
-    <GuideFigure caption="Free plans and prices as each tool's own page showed them on November 28, 2026, except AIApply's price, from its help center on November 19, and Enhancv's and CoverDoc.ai's, from their own pages on December 11. ChatGPT, Gemini and Enhancv showed prices in Canadian dollars, where I checked from. Plans change often, so check the linked page before you pay.">
+    <GuideFigure caption="Free plans and prices as each tool's own page showed them on November 28, 2026, except AIApply's price, from its help center on November 19, and Enhancv's and CoverDoc.ai's, from their own pages on December 11, and Rezi's free plan, checked again on December 15. ChatGPT, Gemini and Enhancv showed prices in Canadian dollars, where I checked from. Plans change often, so check the linked page before you pay.">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[600px] overflow-hidden rounded-[8px] border border-line bg-white text-[14px] [&_a]:text-brand-strong [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-brand-deep" style={{ borderCollapse: 'collapse' }}>
           <thead>
@@ -382,9 +382,9 @@ export default function Page() {
           body: (
             <ul>
               <li>Cover Letter Copilot took the posting and the resume without an account, then asked me to sign in when I pressed Generate. Its free plan lists 1 letter a day.</li>
-              <li>Rezi&rsquo;s pricing page says the free plan lets you &ldquo;create unlimited cover and resignation letters&rdquo;, but on November 26 its AI answered &ldquo;Cover letter writing is available with a paid plan.&rdquo;</li>
-              <li>JobWizard lists 30 free cover letters a week. It works as a Chrome extension, which I didn&rsquo;t install for this test.</li>
-              <li>Enhancv&rsquo;s free generator and CoverDoc.ai were added on December 11, after the test, from their own pages. Enhancv takes your resume and the job ad with no account. CoverDoc.ai looks up news about the company and works it into the letter.</li>
+              <li>Rezi&rsquo;s AI answered &ldquo;Cover letter writing is available with a paid plan&rdquo; on November 26. Its pricing page listed unlimited cover letters on the free plan then, and on December 15 it said the free plan doesn&rsquo;t include them.</li>
+              <li>JobWizard and Enhancv weren&rsquo;t in this test. Both wrote letters for the <Link href="/guides/free-ai-cover-letter-generators">December test of free AI cover letter generators</Link>, where you can read them in full.</li>
+              <li>Enhancv&rsquo;s free generator and CoverDoc.ai were added to the table on December 11, after the test, from their own pages. Enhancv takes your resume and the job ad with no account. CoverDoc.ai looks up news about the company and works it into the letter.</li>
               <li>Left out: cover letter builders that fill a template without reading the job posting, and tools whose letters need a paid plan with no free trial.</li>
               <li>
                 Watch for cheap trials that renew. Zety&rsquo;s{' '}

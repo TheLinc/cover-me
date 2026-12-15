@@ -130,7 +130,7 @@ describe('internal links', () => {
     expect(broken).toEqual([])
   })
 
-  it.each(['aiapply-review', 'free-jobscan-alternatives', 'use-your-own-api-key-for-cover-letters', 'jobright-review', 'how-to-answer-job-application-questions', 'careerflow-review', 'teal-alternatives', 'simplify-copilot-alternatives', 'chatgpt-vs-claude-for-resume-tailoring', 'best-chrome-extensions-for-job-applications', 'best-ai-for-resume-tailoring', 'best-ai-cover-letter-generators', 'best-free-ats-resume-checkers'])(
+  it.each(['aiapply-review', 'free-jobscan-alternatives', 'use-your-own-api-key-for-cover-letters', 'jobright-review', 'how-to-answer-job-application-questions', 'careerflow-review', 'teal-alternatives', 'simplify-copilot-alternatives', 'chatgpt-vs-claude-for-resume-tailoring', 'best-chrome-extensions-for-job-applications', 'best-ai-for-resume-tailoring', 'best-ai-cover-letter-generators', 'free-ai-cover-letter-generators', 'best-free-ats-resume-checkers'])(
     '%s is linked from at least two other pages, besides the /guides index',
     (slug) => {
       const own = join('app', 'guides', slug, 'page.tsx')
@@ -306,6 +306,35 @@ describe('the AI cover letter generators guide', () => {
 
   it('links to the ChatGPT cover letter prompts for doing it by hand', async () => {
     expect(await render()).toContain('href="/guides/chatgpt-cover-letter-prompts"')
+  }, 20_000)
+})
+
+describe('the free AI cover letter generators guide', () => {
+  const slug = 'free-ai-cover-letter-generators'
+  const render = async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page } = await import(`../app/guides/${slug}/page.tsx`)
+    return renderToStaticMarkup(h(Page))
+  }
+
+  it('links every tool in the free table to an outside source, and covers 16 tools plus Cover Me', async () => {
+    const rows = (await render()).match(/<table.*?<\/table>/)![0].split('</tr>').filter((r) => r.includes('<td'))
+    expect(rows).toHaveLength(17)
+    for (const row of rows) expect(row).toMatch(/<a href="https:\/\/(?!www\.cover-me\.dev)[^"]+"/)
+  }, 20_000)
+
+  it('publishes every file it links, with 30 letters, and quotes them word for word', async () => {
+    const html = await render()
+    const dir = join(__dirname, '../public/guides', slug)
+    const linked = [...html.matchAll(new RegExp(`href="/guides/${slug}/([^"]+)"`, 'g'))].map((m) => m[1])
+    for (const f of readdirSync(dir)) expect(linked).toContain(f)
+    for (const f of linked) expect(existsSync(join(dir, f))).toBe(true)
+    const plain = (s: string) => s.replace(/&#x27;/g, "'").replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim()
+    const letters = readdirSync(dir).filter((f) => f.endsWith('-letters.txt')).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n')
+    expect(letters.match(/^Dear |^===== JobWizard/gm)).toHaveLength(30)
+    const quotes = [...html.matchAll(/<blockquote[^>]*>(.*?)<\/blockquote>/g)].map((m) => plain(m[1]))
+    expect(quotes).toHaveLength(9)
+    for (const q of quotes) expect(plain(letters)).toContain(q)
   }, 20_000)
 })
 

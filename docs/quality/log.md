@@ -2,6 +2,19 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-15: small letter test for the free-tools guide (#556)
+
+Published at `/guides/free-ai-cover-letter-generators`, with every letter, resume, job ad and judge answer in `web/public/guides/free-ai-cover-letter-generators/`. Four of the test cases, one letter each from ChatGPT, Claude, Gemini, Enhancv, Job Wizard, Teal and Cover Me, and two from Jobright.
+
+**Owner's exception to process.md.** It ran without the full case set and no tool met the bar with every judge, so the page makes no "beats" claim and states each sample size.
+
+Picks of Cover Me's letter against the other tool's, counted only when both orders agree, 26 comparisons each: Claude 25, with 1 unclear; GPT 25, with 1 unclear; Gemini 11, with 6 for the other tool, 8 unclear and 1 incomplete. Claude's letters were the closest. The claim check found 2 invented claims, both in Teal's letters, and 1 stretch in Cover Me's.
+
+**For the next run**
+- Put today's date in the judge prompt. Gemini called three of Cover Me's letters untrue for job lengths that are right, because it was never told the date.
+- These four cases are public now, so they join the dev pool.
+- Cover Me's HR letter names the job only in its third sentence (L2) and calls scheduling interviews "recruiting" (TRUTH).
+
 ## 2026-12-15: judge picks stop steering letter wording (#584)
 
 The AI judges' questions come from the research, but their picks and free-text reasons have never been checked against real recruiters, and a recruiter panel is out of budget. So a judge's preference no longer decides how letters are worded. Judges still count what has an objective answer: claims the resume backs (L7), lint rules and speed. Chasing GPT's complaint about the thank-you line broke the process.md rule against tuning toward a judge's reasons, since L11 asks for the thanks.
