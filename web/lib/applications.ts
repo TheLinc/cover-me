@@ -1,23 +1,20 @@
 import type { TailoredResume } from './pdf/types'
 
-// Where an application stands, in order (migration 020's CHECK). Closed
-// covers rejected, withdrawn and never heard back. Mirrored from
-// backend/supabase/functions/_shared/application-search.ts.
+// Must match migration 020's CHECK and backend/supabase/functions/_shared/application-search.ts.
+// Closed covers rejected, withdrawn and never heard back (#99).
 export const STAGES = ['applied', 'interviewing', 'offer', 'closed'] as const
 export type Stage = typeof STAGES[number]
 export const STAGE_LABEL: Record<Stage, string> = { applied: 'Applied', interviewing: 'Interviewing', offer: 'Offer', closed: 'Closed' }
 
-// Shown on a free account's cards, where a Pro one offers its documents.
 export const PRO_LINE = 'Your letters and resumes on any device with Pro'
 
 export interface StageState {
   stage: Stage
-  stageChangedAt: string | null // null until the user first changes it
+  stageChangedAt: string | null // null means never moved since it was applied (#99)
 }
 
-// A card: what the list shows. Letters and resumes as IDs and dates; a
-// resume's ATS score and gaps come from plain columns, so the server decrypts
-// nothing for the list.
+// IDs and dates only, with the ATS score and gaps from plain columns, so the
+// server decrypts nothing for the list (#27).
 export interface ApplicationSummary extends StageState {
   id: string
   title: string
@@ -31,8 +28,6 @@ export interface ApplicationSummary extends StageState {
   tailoredResumes: { id: string; createdAt: string; atsScore: number | null; atsGaps: string[] | null; editedAt?: string | null }[]
 }
 
-// One application in full, fetched when its details open or a Download is
-// first clicked (application-actions.ts).
 export interface ApplicationDetail extends StageState {
   id: string
   title: string
@@ -56,14 +51,12 @@ export interface ApplicationsPage {
   hasMore: boolean
 }
 
-// The applications page loads every match at once, up to this many (the
-// function's cap for summaries), and sorts and filters by stage itself.
+// The function's cap for summaries. The page loads every match at once and
+// sorts and filters by stage itself (#100).
 // ponytail: one load of the newest 200. If anyone reaches it, page per stage
 // on the server instead.
 export const PAGE_LIMIT = 200
 
-// What the website's /api/applications route asks the function for: the
-// page's search and dates, and the newest PAGE_LIMIT.
 export function queryFromParams(params: URLSearchParams): ApplicationsQuery {
   const query: ApplicationsQuery = { limit: PAGE_LIMIT }
   for (const key of ['q', 'from', 'to'] as const) {
@@ -73,19 +66,17 @@ export function queryFromParams(params: URLSearchParams): ApplicationsQuery {
   return query
 }
 
-// Date inputs give local YYYY-MM-DD; the function wants instants. "To" covers
-// its whole day, so it becomes the start of the next one (exclusive). A date
-// outside years 1-9999 (a date field takes up to 275760) is left out:
-// JavaScript can't hold some of them and Postgres won't take the rest.
+// "To" becomes the start of the next day, so the range covers its whole day. Years
+// outside 1-9999 are dropped: JavaScript can't hold some and Postgres rejects the rest (#22).
 export function dayRange(from: string, to: string): { from?: string; to?: string } | null {
   const local = (d: string, addDays = 0) => {
     const [y, m, day] = d.split('-').map(Number)
-    // setFullYear, not new Date(y, …), which reads years 0-99 as 1900-1999.
+    // new Date(y, …) would turn years 0-99 into 1900-1999 (#22).
     const date = new Date(0)
     date.setFullYear(y, m - 1, day + addDays)
     date.setHours(0, 0, 0, 0)
-    // Both years: east of UTC, local 1 January of year 1 is still year 0 in
-    // UTC, and the instant sent is UTC.
+    // The UTC year is checked too: east of UTC, local 1 January of year 1 is
+    // still year 0 in UTC, and that's the instant sent (#22).
     const ok = (year: number) => year >= 1 && year <= 9999
     return ok(date.getFullYear()) && ok(date.getUTCFullYear()) ? date : null
   }
@@ -98,9 +89,6 @@ export function dayRange(from: string, to: string): { from?: string; to?: string
   return range
 }
 
-// Summaries for the cards. null on any failure (paused project,
-// network, a hang past 5 s): the dashboard renders without the section, the
-// applications page shows a retry.
 export async function fetchApplications(
   supabaseUrl: string,
   accessToken: string,
@@ -128,8 +116,8 @@ export async function fetchApplications(
   }
 }
 
-// A posting link only for web addresses: scraped URLs. Entries pasted by hand
-// have none, and anything else isn't something to open.
+// Only http(s): an entry pasted by hand has no URL, and any other scheme isn't
+// a page to open (#27).
 export function postingHost(url: string): string | null {
   try {
     const u = new URL(url)
@@ -139,17 +127,14 @@ export function postingHost(url: string): string | null {
   }
 }
 
-// The applications page's one sort menu, for the board and the list.
 export const SORTS = ['moved', 'newest', 'oldest', 'company'] as const
 export type Sort = typeof SORTS[number]
 export const SORT_LABEL: Record<Sort, string> = { moved: 'Recently moved', newest: 'Newest applied', oldest: 'Oldest applied', company: 'Company A to Z' }
 
 const byCompany = new Intl.Collator(undefined, { sensitivity: 'base' })
 
-// A sorted copy. Recently moved counts a card never moved from when it was
-// applied; Company A to Z puts cards with no company last, ties newest first.
 export function sortApplications(list: ApplicationSummary[], sort: Sort): ApplicationSummary[] {
-  // As instants: the server's +00:00 and the browser's Z don't compare as text.
+  // The server's +00:00 and the browser's Z sort wrong as text (#100).
   const desc = (a: string, b: string) => Date.parse(b) - Date.parse(a)
   const compare: Record<Sort, (a: ApplicationSummary, b: ApplicationSummary) => number> = {
     moved: (a, b) => desc(a.stageChangedAt ?? a.createdAt, b.stageChangedAt ?? b.createdAt),
@@ -164,8 +149,6 @@ export function newest<T extends { createdAt: string }>(items: T[]): T | undefin
   return items.reduce<T | undefined>((best, item) => (!best || item.createdAt > best.createdAt ? item : best), undefined)
 }
 
-// The date picker gives a Date; the filters keep the local YYYY-MM-DD that
-// dayRange takes.
 export function toDay(date?: Date): string {
   if (!date) return ''
   const pad = (n: number, w = 2) => String(n).padStart(w, '0')
