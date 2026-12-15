@@ -16,6 +16,8 @@ export default defineConfig({
     url: `http://localhost:${PORT}/guides`,
     timeout: 180_000,
     reuseExistingServer: false,
-    env: { MARKDOWN_GUIDES_DIR: 'e2e/fixtures/guides', NEXT_PUBLIC_TURNSTILE_SITE_KEY: '' },
+    // Cloudflare's test key that always fails, so the ATS checker runs the real bot check and loses it
+    // (https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
+    env: { MARKDOWN_GUIDES_DIR: 'e2e/fixtures/guides', NEXT_PUBLIC_TURNSTILE_SITE_KEY: '2x00000000000000000000AB' },
   },
 })
