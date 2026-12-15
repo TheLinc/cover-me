@@ -46,6 +46,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
   const [confirming, setConfirming] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const [busy, setBusy] = useState<Busy>(null)
+  const [failedLogo, setFailedLogo] = useState<string>()
   // A new search brings a fresh summary for the same application (a letter the
   // extension added since, the server's stage): show that one.
   useEffect(() => {
@@ -208,9 +209,13 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
   return (
     <article className="group/tile flex flex-col justify-between gap-4 rounded-[20px] border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)] transition-[box-shadow,transform] duration-200 ease-out hover:-translate-y-px hover:shadow-[0_1px_2px_rgba(30,27,75,0.06),0_16px_36px_-16px_rgba(30,27,75,0.32)]">
       <header className="flex items-start gap-3">
-        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-tint text-[15px] font-semibold text-brand-ink">
-          {monogram}
-        </span>
+        {app.logo && failedLogo !== app.logo ? (
+          <img src={app.logo} alt="" referrerPolicy="no-referrer" onError={() => setFailedLogo(app.logo)} className="size-10 shrink-0 rounded-[12px] border border-line bg-white object-contain p-1" />
+        ) : (
+          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-tint text-[15px] font-semibold text-brand-ink">
+            {monogram}
+          </span>
+        )}
         <div className="min-w-0 flex-1 pt-px">
           <h3 className="truncate text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink">
             <button type="button" onClick={() => setDetailsOpen(true)} className="max-w-full truncate rounded-sm text-left underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">

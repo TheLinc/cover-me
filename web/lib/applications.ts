@@ -23,6 +23,7 @@ export interface ApplicationSummary extends StageState {
   title: string
   company: string
   url: string
+  logo?: string
   createdAt: string
   coverLetters: { id: string; createdAt: string }[]
   // editedAt: when the user last edited it in the extension's editor (#118),
