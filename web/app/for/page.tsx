@@ -12,7 +12,15 @@ const PAGE_URL = `${BASE}/for`
 const TITLE = 'Job Sites Cover Me Works On'
 const names = SUPPORTED_SITES.map((s) => s.name)
 const nameList = `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
-const DESCRIPTION = `Cover Me reads job postings on ${nameList}. On any other site, paste the job description.`
+const HOSTS = [
+  ['greenhouse.io', 'Greenhouse'],
+  ['lever.co', 'Lever'],
+  ['myworkdayjobs.com', 'Workday'],
+  ['ashbyhq.com', 'Ashby'],
+  ['bamboohr.com', 'BambooHR'],
+  ['workable.com', 'Workable'],
+]
+const DESCRIPTION = `Cover Me reads job postings on ${names.slice(0, 5).join(', ')} and ${names.length - 5} more job sites. On any other site, paste the job description.`
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -76,6 +84,25 @@ export default function SupportedSitesPage() {
             )
           })}
         </ul>
+
+        <section className="mb-16 max-w-[680px]">
+          <h2 className="mb-4 text-[26px] text-ink">Which system is my job on?</h2>
+          <p className="mb-4 text-[15px] leading-[1.85] text-muted-foreground">
+            Look at the address of the page where you apply. If the job runs on an applicant tracking system, the address usually names it:
+          </p>
+          <ul className="mb-4 space-y-1.5 text-[15px] leading-[1.7] text-ink-2">
+            {HOSTS.map(([host, name]) => (
+              <li key={host}>
+                <code className="font-mono text-[13.5px] text-ink">{host}</code> is {name}
+              </li>
+            ))}
+          </ul>
+          <p className="text-[15px] leading-[1.85] text-muted-foreground">
+            A company&apos;s own careers page can show a posting from one of these inside its page, and Cover Me reads those too. If the address names none of
+            them and the site isn&apos;t listed above, copy the job description and paste it into Cover Me. It works from the description text, so the
+            tailored resume, ATS score and cover letter come out the same way.
+          </p>
+        </section>
 
         <InstallCta heading="Try it on your next application" placement="for-index" />
       </main>

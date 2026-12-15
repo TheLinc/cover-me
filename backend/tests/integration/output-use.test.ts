@@ -24,12 +24,22 @@ describe('applications ?use=1: counting what people do with a letter or tailored
     }])
   })
 
+  it('a copied letter can say how much of it was changed, in steps of 10', async () => {
+    user = await createUser()
+    expect((await use(user, { kind: 'letter', action: 'copy', changed: 30 })).status).toBe(200)
+    const [event] = await mockPosthog.eventsFor('output_used', user.id)
+    expect(event?.properties).toMatchObject({ kind: 'letter', action: 'copy', changed: 30 })
+  })
+
   it('refuses a kind or action outside the fixed lists, or extra fields, and sends nothing', async () => {
     user = await createUser()
     for (const body of [
       { kind: 'answer', action: 'copy' },
       { kind: 'letter', action: 'print' },
       { kind: 'letter', action: 'copy', letter: 'Dear Acme Team' },
+      { kind: 'letter', action: 'copy', changed: 35 },
+      { kind: 'letter', action: 'copy', changed: '30' },
+      { kind: 'resume', action: 'pdf', changed: 30 },
       'copy',
     ]) {
       expect((await use(user, body)).status).toBe(400)

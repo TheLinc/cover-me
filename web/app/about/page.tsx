@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { storeUrl } from '@/lib/utils'
-import { OG_IMAGE } from '@/lib/structured-data'
+import { AUTHOR, OG_IMAGE } from '@/lib/structured-data'
 import { SiteNav } from '@/components/site/SiteNav'
 import { SiteFooter } from '@/components/site/SiteFooter'
 
@@ -39,16 +39,7 @@ const breadcrumbJsonLd = {
   ],
 }
 
-const personJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Person',
-  name: 'Lincoln Laylor',
-  url: 'https://www.linkedin.com/in/lincolnlaylor/',
-  sameAs: [
-    'https://github.com/TheLinc',
-    'https://www.linkedin.com/in/lincolnlaylor/',
-  ],
-}
+const personJsonLd = { '@context': 'https://schema.org', ...AUTHOR }
 
 export default function AboutPage() {
   return (

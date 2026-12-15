@@ -122,7 +122,8 @@ The generic scraper tries these strategies in order: JSON-LD structured data, sc
 | Permission | Why |
 |---|---|
 | `storage` | Save resume, API key (encrypted), and letter history locally |
-| `activeTab` | Read the job posting on the current tab when you click Generate |
+| `activeTab` | Read the job posting on the tab where you clicked the Cover Me icon |
+| `sidePanel` | Open Cover Me in Chrome's side panel, so it stays open while you fill in an application |
 | `scripting` | Inject the job-posting reader when you click Generate or Tailor |
 | `identity` | Continue with Google sign-in (`launchWebAuthFlow` only) |
 | `https://api.anthropic.com/*` | Direct API calls for Claude (BYOK only) |
@@ -131,6 +132,8 @@ The generic scraper tries these strategies in order: JSON-LD structured data, sc
 | `https://*.greenhouse.io/*`, `*.lever.co`, `*.myworkdayjobs.com`, `*.ashbyhq.com`, `*.bamboohr.com`, `*.workable.com` | Read postings that career pages embed from these services, only when you click Generate or Tailor |
 
 From 1.3.0, no `<all_urls>` and no content scripts: the reader is injected only when you click. Earlier versions declared a content script on all sites.
+
+From 1.15.0, Cover Me opens in the side panel and never asks for access to every site. Clicking its icon lets it read the tab it was opened on, on the device, to show the posting; it sends nothing until you click Generate or Tailor. On a page it can't read yet, it says to click the icon, or paste the job.
 
 ---
 
@@ -248,6 +251,15 @@ pnpm notify-site jobs.example.com --prod   # production, asks you to type "prod"
 
 Signed-in users can tick "Email me when it's supported" when they request a site, or later under the thanks line (#195). Once the store build that reads a site is live, run this for each host the board uses (e.g. `boards.greenhouse.io` and `job-boards.greenhouse.io`). Each account waiting on that host gets one email from the `site-watch` function, replying to you, and its request is deleted. A send Resend refused stays for the next run. Requests nobody acts on are deleted after 12 months.
 
+#### Previewing an email before it ships
+
+```bash
+RESEND_API_KEY=re_... pnpm email:preview pro-thanks you@example.com
+RESEND_API_KEY=re_... pnpm email:preview nudge-no-resume delivered@resend.dev
+```
+
+Sends one email through the real Resend, from the real address, built by the same code the function uses. Send it to your own inbox to see how it looks and whether Gmail files it under Primary. `delivered@resend.dev` checks only that Resend accepts it, without touching the domain's reputation. Run it for any change to an email's copy or layout before merging. Nudge previews have a dead unsubscribe link and no List-Unsubscribe headers.
+
 ### Resume quality eval
 
 `extension/eval/` checks the cover letter and resume tailoring prompts against 38 synthetic resumes across 18 industries (business, finance, legal, education, trades, construction, hospitality, retail, logistics, healthcare, engineering, design, government, nonprofit, science, technology, manufacturing, marketing). Every job posting asks for something its resume lacks, so the checks can confirm the output never claims it.
@@ -268,6 +280,8 @@ Live runs go through `claude -p` on your Claude plan, never API credits. For cle
 Each letter is judged against a stored plain-Claude letter for the same case (`eval/plain-claude-letters.json`, from the prompt "Write a cover letter for this job using my resume."). A hiring manager judge and an applicant judge each pick the better letter in both orders, so position bias cancels out, and the applicant also says whether they'd send ours as is, edit it, or write their own. A blind claim check lists every statement the resume doesn't support, and any false or misleading one fails the case. The AI-likeness score stays as a secondary signal. The report opens with a per-case table of these. `--baseline` fails a drop of 0.25 or more in either judge's average win rate. After a model change, regenerate the stored letters with `pnpm eval:plain --refresh`, commit them, and update both baselines. Until then `--baseline` leaves out the win rates of every case whose stored letter changed. `pnpm eval:plain` alone fills in new cases.
 
 A resume fails when the parse doesn't match its answer key, when an integrity check fails (invented skills or numbers, changed titles or dates, dropped certifications, wrong bullet counts), or when the judge scores faithfulness, field fit, relevance or readability at 2/5 or lower. `--baseline` also fails a case whose judge scores drop by a full point against `eval/baseline.json`. Refresh that file with `--update-baseline` after an intended change.
+
+Every live run also times each letter (write, check and fix) and each tailored resume (the tailor call and the checks after it), and the report opens with the median and 90th-percentile wait and the median output tokens. Time follows output tokens, so `--baseline` fails a run whose median output tokens grow 30% or more against the baseline's, or whose median wait grows 50% or more (waits also carry `claude -p` start-up and plan load, so they get more room). After an intended slowdown, save the new times with `--update-timing` (times only) or `--update-baseline` (scores and times). These are plan times, where every step thinks; production skips thinking on the steps at low or medium effort, so its letters are faster than these. The `generate` function logs each step's time in production (`letter write: … ms`).
 
 GitHub Actions runs the free checks on every push (`.github/workflows/prompt-checks.yml`). The live eval (`.github/workflows/output-eval.yml`, needs a `CLAUDE_CODE_OAUTH_TOKEN` repository secret) runs the 14-case quick set on PRs that change prompt or eval code, and only the sides the diff touches: letters, tailoring, answers to application questions, or a mix. A manual run (Actions > Output eval > Run workflow) runs every case and picks the side the same way unless you choose one. The weekly run is paused during development.
 
@@ -451,6 +465,7 @@ supabase functions deploy applications
 supabase functions deploy billing
 supabase functions deploy email-preferences
 supabase functions deploy nudge
+supabase functions deploy pro-thanks
 supabase functions deploy support
 supabase functions deploy scrape
 supabase functions deploy site-request
@@ -485,6 +500,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<anon-key>
 SUPABASE_SERVICE_KEY=<service-role-key>
 STRIPE_SECRET_KEY=sk_live_...
 STRIPE_WEBHOOK_SECRET=whsec_...
+PRO_THANKS_SECRET=<same as the pro-thanks function secret>
 NEXT_PUBLIC_SITE_URL=https://your-domain.com
 ```
 
@@ -546,11 +562,12 @@ Turn on the website's button only once users have an extension build with Google
 | `STRIPE_SECRET_KEY` | Stripe secret key |
 | `STRIPE_PRO_PRICE_ID` | Stripe price ID for Pro, $15/month (checkout) |
 | `STRIPE_PRO_QUARTERLY_PRICE_ID` | Stripe price ID for Pro, $35 every 3 months (checkout) |
-| `SITE_URL` | Your web dashboard URL (Stripe return pages, unsubscribe links) |
+| `SITE_URL` | Your web dashboard URL (Stripe return pages, unsubscribe links, the Settings link in the Pro thank-you email) |
 | `EMAIL_TOKEN_SECRET` | Signs unsubscribe links. Never change it: links already sent would stop working |
 | `NUDGE_SECRET` | Shared with the `NUDGE_SECRET` GitHub secret; the daily follow-up workflow calls `nudge` with it |
 | `NUDGE_ENABLED` | `true` to let `nudge` send the follow-up email; anything else sends nothing |
-| `RESEND_API_KEY` | Resend API key, for the follow-up email, the dashboard's support form (`support` answers 503 without it) and `site-watch`'s emails |
+| `PRO_THANKS_SECRET` | Shared with the web app's `PRO_THANKS_SECRET`; the Stripe webhook calls `pro-thanks` with it. Any long random string, e.g. `openssl rand -hex 32` |
+| `RESEND_API_KEY` | Resend API key, for the follow-up email, the thank-you to new Pro subscribers (`pro-thanks`), the dashboard's support form (`support` answers 503 without it) and `site-watch`'s emails |
 | `POSTHOG_KEY` | PostHog project token for server-side counts (`tailor_run`, `letter_generated`, `letter_revised`, `output_used`, `resume_upload`, `scrape_failed`, `answer_generated`, `answer_limit_hit`) and the extension's site requests and bug reports. Optional: without it nothing is sent |
 | `POSTHOG_SITE_SURVEY_ID` | ID of a PostHog survey in API mode with three open-text questions: type, site, page URL. `site-request` records the extension's "Request this site" and "Report bug" presses there; without it they're accepted and dropped |
 
@@ -563,6 +580,7 @@ Turn on the website's button only once users have an extension build with Google
 | `SUPABASE_SERVICE_KEY` | Supabase service role key (server-side only) |
 | `STRIPE_SECRET_KEY` | Stripe secret key |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
+| `PRO_THANKS_SECRET` | Same value as the `pro-thanks` function's secret; without it new subscribers get no thank-you email |
 | `NEXT_PUBLIC_SITE_URL` | Your web dashboard URL |
 | `NEXT_PUBLIC_GOOGLE_SIGNIN` | `1` shows "Continue with Google" (after step 10) |
 

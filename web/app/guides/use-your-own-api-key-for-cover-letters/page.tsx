@@ -39,7 +39,7 @@ const faqJsonLd = {
       name: 'Is Cover Me really free with my own API key?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Cover Me charges nothing in this mode and sets no limit on how many letters or tailored resumes you make. Your AI provider bills you for what you use at its published per-token prices, so the cost depends on how often you generate. You can see the usage on your Anthropic or OpenAI account.",
+        text: "Cover Me charges nothing in this mode and sets no limit on how many letters or tailored resumes you make. Your AI provider bills you for what you use at its published per-token prices. With a Claude key, two cover letters measured on December 9, 2026 cost about 6 and 10 cents each at Claude Sonnet 5.5's prices. You can see the usage on your Anthropic or OpenAI account.",
       },
     },
     {
@@ -168,6 +168,12 @@ export default function Page() {
                 and{' '}
                 <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener noreferrer">OpenAI&rsquo;s pricing page</a>.
               </p>
+              <p>
+                What one letter costs: on December 9, 2026, two cover letters made with Claude Sonnet 5.5 used 3,900 and 5,300 output tokens, counting
+                the AI&rsquo;s thinking, plus about 19,000 and 47,000 input tokens across the write, check and fix steps, some of it written to or read from the
+                cache. At Anthropic&rsquo;s prices that day, $2 per million input tokens, $10 per million output tokens, $2.50 per million for cache
+                writes and $0.10 per million for cache reads, they cost about 6 and 10 cents. A letter with GPT-6.1 Sol wasn&rsquo;t measured, so check OpenAI&rsquo;s pricing page for its rate.
+              </p>
             </>
           ),
         },
@@ -199,7 +205,7 @@ export default function Page() {
                 Your key is stored in the browser&rsquo;s extension storage, encrypted with AES-256-GCM through the Web Crypto API. The key that encrypts it is stored beside it, so this stops casual reads of the storage file but not someone with full access to your Chrome profile.
               </p>
               <p>
-                Two things can reach Cover Me&rsquo;s server. Under Settings, &ldquo;Reading job pages&rdquo; sends the job page&rsquo;s address and a copy of the page to the server so it can read the posting, which lets job board changes be fixed without an extension update. The server deletes the copy once it&rsquo;s read. Turn the setting off and postings are read on your device only. While it&rsquo;s on, if the server can&rsquo;t read any page from a click, it counts each site&rsquo;s name and which part of the extension tried to read it, under a random ID. If a page can&rsquo;t be read, Request this site sends only the site&rsquo;s name, and Report bug sends the page&rsquo;s address, which part of the extension tried to read it, the error and the extension version. Each sends only when you press it.
+                Two things can reach Cover Me&rsquo;s server. Under Settings, &ldquo;Where job pages are read&rdquo; has a switch, &ldquo;Read on Cover Me&rsquo;s server&rdquo;. While it&rsquo;s on, Cover Me sends the job page&rsquo;s address and a copy of the page to the server so it can read the posting, which lets job board changes be fixed without an extension update. The server deletes the copy once it&rsquo;s read. Turn the switch off and postings are read on your device only. While it&rsquo;s on, if the server can&rsquo;t read any page from a click, it counts each site&rsquo;s name and which part of the extension tried to read it, under a random ID. If a page can&rsquo;t be read, Request this site sends only the site&rsquo;s name, and Report bug sends the page&rsquo;s address, which part of the extension tried to read it, the error and the extension version. Each sends only when you press it.
               </p>
             </>
           ),
@@ -216,7 +222,7 @@ export default function Page() {
                 <Link href="/guides/what-is-an-ats-score">ATS score</Link>{' '}
                 calculated from the posting&rsquo;s keywords, the check that removes skills your original resume doesn&rsquo;t support, and support for{' '}
                 <Link href="/for/linkedin">LinkedIn</Link>, <Link href="/for/indeed">Indeed</Link>, <Link href="/for/greenhouse">Greenhouse</Link>, <Link href="/for/lever">Lever</Link>, <Link href="/for/workday">Workday</Link> and <Link href="/for/ashby">Ashby</Link>, with paste for any other site. If you&rsquo;re weighing this against pasting into a chatbot with the same key, see{' '}
-                <Link href="/guides/cover-me-vs-chatgpt">Cover Me vs ChatGPT</Link>.
+                <Link href="/guides/cover-me-vs-chatgpt">ChatGPT vs Cover Me</Link>.
               </p>
             </>
           ),

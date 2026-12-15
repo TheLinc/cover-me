@@ -160,7 +160,7 @@ export interface ClaudeRequest {
   model: string
   stream?: boolean
   messages: Array<{ role: string; content: string }>
-  thinking?: { type: string }
+  thinking?: { type: string; display?: string }
   output_config?: { effort?: string }
   max_tokens?: number
   fallbacks?: unknown
@@ -206,6 +206,7 @@ export const mockStripe = {
     subscriptionError?: { status: number; code: string }
     deleteCustomerError?: { status: number; code: string }
     discountError?: { status: number; code: string }
+    sessions?: Record<string, { status: string; metadata?: Record<string, string> }>
   }) =>
     fetch(`${MOCK_URL}/__mock/stripe-state`, { method: 'POST', body: JSON.stringify(state) }),
 }

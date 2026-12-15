@@ -1,7 +1,6 @@
 import type { JobData } from './types.ts'
 
 export function scrapeWorkday(): JobData {
-  // Workday's data-automation-id attributes are stable across tenants and versions
   const title = document.querySelector<HTMLElement>(
     '[data-automation-id="jobPostingHeader"]',
   )?.innerText?.trim()
@@ -10,7 +9,6 @@ export function scrapeWorkday(): JobData {
     '[data-automation-id="jobPostingDescription"]',
   )?.innerText?.trim()
 
-  // Company from subdomain: {company}.wd1.myworkdayjobs.com
   const subdomain = window.location.hostname.split('.')[0] ?? ''
   const company = subdomain
     ? subdomain.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
@@ -22,5 +20,14 @@ export function scrapeWorkday(): JobData {
     )
   }
 
-  return { title, company, description, url: window.location.href }
+  return { title, company, description, url: window.location.href, about: sidebarText().slice(0, 3000) || undefined }
+}
+
+// Most tenants put the employer's own blurb in the posting's sidebar (#477).
+// Only its text blocks: the "Read More" buttons sit beside them.
+function sidebarText(): string {
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-automation-id="jobSidebar"] [data-automation-id="richText"]'))
+    .map((el) => el.innerText?.trim())
+    .filter(Boolean)
+    .join('\n\n')
 }

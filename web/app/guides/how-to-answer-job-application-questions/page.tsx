@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { GuideArticle, GuideFigure, ext } from '@/components/site/GuideArticle'
+import { GuideArticle, GuideFigure, GuideQuote, ext } from '@/components/site/GuideArticle'
 import { getGuide } from '@/lib/guides'
 import { PLAN_LIMITS as L } from '@/lib/limits'
 
@@ -8,7 +8,7 @@ const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 const guide = getGuide('how-to-answer-job-application-questions')
 
 export const metadata: Metadata = {
-  title: 'Why Are You Interested in This Position? Sample Answers',
+  title: { absolute: 'Why Are You Interested in This Position? Sample Answers' },
   description: 'How to answer "Why do you want to work here?", "Why are you interested in this position?" and three more application questions, with example answers.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
@@ -181,7 +181,11 @@ export default function Page() {
           body: (
             <>
               <p>
-                On November 23, 2026, I asked ChatGPT (logged out, on chatgpt.com) each of the two questions above five times, each time in a new chat. The prompt was &ldquo;I&rsquo;m applying for this job. The application form asks: [the question] Write my answer for the form box.&rdquo;, followed by Alex Rivera&rsquo;s resume and the Northwind posting. The posting has a one-line mission statement, which invites the mission praise counted below.
+                On November 23, 2026, I asked ChatGPT (logged out, on chatgpt.com) each of the two questions above five times, each time in a new chat. The prompt was this, followed by Alex Rivera&rsquo;s resume and the Northwind posting:
+              </p>
+              <GuideQuote>I&rsquo;m applying for this job. The application form asks: [the question] Write my answer for the form box.</GuideQuote>
+              <p>
+                The posting has a one-line mission statement, which invites the mission praise counted below.
               </p>
               <GuideFigure caption="Ten answers from ChatGPT on November 23, 2026, five for each question. Each was 114 to 136 words.">
                 <div className="overflow-x-auto">

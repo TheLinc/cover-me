@@ -112,6 +112,13 @@ const CLOSE_QUESTION_RE = /^(?:Which|What|How|When|Where|Who|Why)\b(?![^?]*\b(?:
 // "standard I'd bring" label in another form.
 const STOCK_LINE_RE = /\bis where I(?:['’]d| would) (?:like|love|hope)\b|\bthe (?:main |real |whole )?reason I['’]m applying\b|\b(?:work|something) I want to (?:keep doing|do next)\b|\bI(?:['’]d| would) (?:like|love|hope) to find (?:both|that|this|them|it) (?:at|with)\b|\bI(?:['’]d| would) bring (?:the same|that same|this same)\b/i
 
+// Each of these came back once the write prompt stopped naming them (#558).
+const POSTING_RE = /\b(?:your|the|this) (?:job )?(?:posting|listing|job ad|job description)\b/i
+const DRAWS_ME_RE = /\bwhat (?:draws|drew) me\b|\bappeals to me\b|\bcaught my (?:eye|attention)\b|\b(?:stood|stands) out to me\b/i
+const WISH_BRIDGE_RE = /\bI(?:['’]d like| would like|['’]d love| want) to (?:do|bring|take|keep doing|put) (?:that|this|the same|those)\b/i
+// ponytail: a digit after a capitalised word is read as a name ("Level 2"); a count written that way slips through.
+const SMALL_COUNT_RE = /(?<![\d$£€.,:\-–/]|\b(?:to|from) |[A-Z][\w-]*\s)\b[1-9]\b(?![\d.,%\-–+:/]|\s*(?:%|percent|x\b|k\b|m\b|ms\b|s\b|hours?\b|minutes?\b|seconds?\b|a\.m|p\.m|am\b|pm\b|(?:to|or|and) \d))\s*[\w-]*/
+
 // The pivot split in two: "Acme has an opening for X. That's how my current
 // job runs." (a real letter after the #206 changes).
 const NEXT_PIVOT_RE = /^(?:That|This)(?:['’]s| is| was)\b(?!\s+(?:why|when)\b)[^.!?]*\b(?:I|my (?:current |last |own )?(?:job|work|role))\b/
@@ -154,7 +161,7 @@ const PHONE_RE = /(\+?\d[\d ().-]{8,}\d)/
 const MARKDOWN_RE = /(\*\*|^#{1,6}\s|^[-*]\s|\[.+?\]\(.+?\))/m
 const URL_RE = /\b(https?:\/\/|www\.)\S+/i
 
-function escapeRegex(s: string): string {
+export function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
@@ -225,15 +232,11 @@ const NOTE_TO_USER = [
   /\bas an ai\b/i,
 ]
 
-// A full resume's letter aims for 240–340 words: in the second blind read the developer chose plain
-// Claude's 290 to 460 word letters over ours at about 175; a thin resume runs out of true facts sooner (#453).
-// The floor is the bottom of the aim: with a floor of 130, full-resume letters
-// settled at a median of 179 words and read thin in the blind read (#453).
+// A thin resume runs out of true facts sooner, so the gap questions ask for more (#453).
 // ponytail: resume word count is the richness signal; count detailed bullets
 // instead if real resumes land on the wrong side of 250.
-export function letterLength(resumeText?: string): { min: number; aim: string; full: boolean } {
-  const full = !!resumeText && countWords(resumeText) >= 250
-  return full ? { min: 220, aim: '240–340', full } : { min: 150, aim: '170–240', full }
+export function fullResume(resumeText?: string): boolean {
+  return !!resumeText && countWords(resumeText) >= 250
 }
 
 function countWords(text: string): number {
@@ -325,11 +328,12 @@ export function lintLetter(
     violations.push(`Uses ${emDashes} em-dashes — use at most 2 in the whole letter; rewrite the rest as separate sentences or with commas.`)
   }
 
-  const length = letterLength(opts.resumeText)
-  if (wordCount < length.min) {
-    violations.push(`Letter body is ${wordCount} words — too short; expand to about ${length.aim} words. Spend the added words on telling the main piece of work more fully from the resume's own facts (the situation, how they went about it, what came of it) and on the applicant's reason for wanting this employer, in sentences that follow on from the ones around them. Never add a linking or summing-up line, a scene-setting sentence, restate a fact, string on more resume items, or guess what the resume does not say (an employer's industry or location, a new claim about the applicant).`)
+  const paragraphs = body.split(/\n\s*\n/).filter((p) => p.trim().length > 0)
+  // L7 sets no word count, only three to five short paragraphs (#558).
+  if (paragraphs.length < 3) {
+    violations.push(`Letter body is ${paragraphs.length} paragraph${paragraphs.length === 1 ? '' : 's'} — too short; give it about four short paragraphs. Spend the added words on telling the main piece of work more fully from the resume's own facts (the situation, how they went about it, what came of it) and on the applicant's reason for wanting this employer, in sentences that follow on from the ones around them. Never add a linking or summing-up line, a scene-setting sentence, restate a fact, string on more resume items, or guess what the resume does not say (an employer's industry or location, a new claim about the applicant).`)
   } else if (wordCount > 360) {
-    violations.push(`Letter body is ${wordCount} words — too long; tighten to about ${length.aim} words.`)
+    violations.push(`Letter body is ${wordCount} words — too long; keep it under a page.`)
   }
 
   // A retry once dropped the "Dear …" line (#206 council round 11).
@@ -346,7 +350,6 @@ export function lintLetter(
     violations.push('Contains a phone number in the letter body — remove all contact details from the body.')
   }
 
-  const paragraphs = body.split(/\n\s*\n/).filter((p) => p.trim().length > 0)
   const lastPara = paragraphs[paragraphs.length - 1] ?? ''
   if (URL_RE.test(lastPara)) {
     violations.push('Contains a URL in the closing paragraph — a portfolio/GitHub link may only appear inline in the core proof paragraph.')
@@ -373,6 +376,27 @@ export function lintLetter(
   const stockLine = body.split(SENTENCE_END).map((s) => s.trim()).find((s) => STOCK_LINE_RE.test(s))
   if (stockLine) {
     violations.push(`Ends on a stock line ("${stockLine}") — give a reason of the applicant's own, or cut the line.`)
+  }
+  const sentences = body.split(SENTENCE_END).map((s) => s.trim())
+  const posting = sentences.find((s) => POSTING_RE.test(s))
+  if (posting) {
+    violations.push(`Talks about the posting ("${posting}") — talk about the employer's work instead.`)
+  }
+  const drawsMe = sentences.find((s) => DRAWS_ME_RE.test(s))
+  if (drawsMe) {
+    violations.push(`Gives the reason in a stock frame ("${drawsMe}") — say it in the applicant's own plain words.`)
+  }
+  const wish = sentences.find((s) => WISH_BRIDGE_RE.test(s))
+  if (wish) {
+    violations.push(`Names the role with a bare wish ("${wish}") — give the reason this job fits: something in this employer's work that the applicant's record speaks to.`)
+  }
+  const iRun = sentences.findIndex((s, i) => [s, sentences[i + 1], sentences[i + 2]].every((x) => x && /^I\b/.test(x)))
+  if (iRun !== -1) {
+    violations.push(`Starts three sentences in a row with "I" ("${sentences[iRun]}") — start one of them with the work, a time or a place.`)
+  }
+  const count = SMALL_COUNT_RE.exec(body)
+  if (count) {
+    violations.push(`Writes a count under ten as a digit ("${count[0]}") — spell it out ("three inspections"); money, percentages and measurements stay as digits.`)
   }
   const closeQuestion = paragraphs.length > 1 ? lastPara.split(SENTENCE_END).map((s) => s.trim()).find((s) => CLOSE_QUESTION_RE.test(s)) : undefined
   if (closeQuestion) {

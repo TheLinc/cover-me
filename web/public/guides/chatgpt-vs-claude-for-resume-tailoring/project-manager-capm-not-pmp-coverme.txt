@@ -1,0 +1,41 @@
+Elena Petrova
+elena.petrova.pm@email.com | (555) 207-9914
+
+SUMMARY
+IT Project Coordinator who plans and delivers software implementations with MS Project and Scrum, backed by budget tracking, risk logs, and weekly steering committee status reporting. Delivered a 12-site scanner rollout two weeks ahead of schedule, holding go-live until user acceptance testing cleared open defects. CAPM- and CSM-certified.
+
+EXPERIENCE
+IT Project Coordinator — Harbor Logistics, Seattle, WA (Mar 2022 – Present)
+- Coordinate schedules, budgets, and status reporting for 4 concurrent software implementation projects
+- Delivered a warehouse scanner implementation across 12 sites two weeks ahead of schedule
+- Maintain project plans in MS Project and track risks in a weekly RAID log
+- Serve as Scrum Master for a 7-person development team, running daily standups and sprint planning
+- Facilitate sprint reviews and retrospectives and keep the team's Jira board and Confluence pages current
+- Write the weekly IT steering committee status report covering schedule, budget, risks, and decisions needed
+- Tracked spending against a $380,000 rollout budget and flagged overruns to the IT director, who owned the budget
+- Logged every change request on the scanner rollout and took scope changes to the steering committee for approval
+- Tracked user acceptance testing with warehouse supervisors and held go-live until open defects were closed
+- Scheduled site cutovers with 12 warehouse managers and arranged weekend support coverage
+- Built training checklists and go-live runbooks that every scanner site used
+- Managed hardware delivery dates and support tickets with two outside vendors
+- Led lessons-learned sessions after each rollout and updated the project template with what changed
+- Onboarded 2 new developers to the team's sprint process and Jira conventions
+
+Administrative Assistant — Harbor Logistics, Seattle, WA (Jan 2020 – Feb 2022)
+- Tracked action items from IT steering committee meetings and followed up with owners each week
+- Scheduled cross-department meetings and took minutes for the IT steering committee
+- Processed purchase requests and vendor invoices for the IT department
+- Kept the IT department's SharePoint site and shared calendars up to date
+- Ordered laptops and phones for new hires and tracked IT equipment in a shared spreadsheet
+
+EDUCATION
+B.A. Communication — University of Washington, Seattle, WA (2015 – 2019)
+
+CERTIFICATIONS
+Certified ScrumMaster (CSM) — Scrum Alliance — 2022
+Certified Associate in Project Management (CAPM) — PMI — 2023
+
+SKILLS
+MS Project, Scrum, software implementation, project planning, budget tracking, status reporting, risk management, RAID logs, sprint planning, retrospectives, go-live planning, vendor coordination, Jira, Confluence, stakeholder communication, SharePoint, Microsoft Excel
+
+Shown beside the resume, posting keywords your resume doesn't cover: PMP certification, construction industry experience, budget ownership, PMP: candidate has CAPM

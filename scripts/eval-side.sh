@@ -15,8 +15,13 @@ letters=false
 letter_files=false
 tailor=false
 answers=false
+tests_only=true
 while IFS= read -r f; do
   [ -z "$f" ] && continue
+  case "$f" in
+    extension/eval/*.test.ts) continue ;;
+  esac
+  tests_only=false
   case "$f" in
     extension/src/lib/ai/index.ts | extension/src/lib/ai/letter.ts | extension/src/lib/ai/letter.test.ts | \
     extension/src/lib/ai/letter-lint* | backend/supabase/functions/generate/* | \
@@ -47,6 +52,7 @@ sides=""
 [ "$tailor" = true ] && sides="$sides tailor"
 [ "$answers" = true ] && sides="$sides answers"
 sides="${sides# }"
+if [ -n "$files" ] && [ "$tests_only" = true ]; then echo none; exit 0; fi
 if [ -z "$sides" ] || [ "$sides" = "letters tailor answers" ]; then sides=all; fi
 if [ "$sides" = all ] && [ "$letter_files" = false ] && [ -n "$files" ]; then sides="all lint-warn"; fi
 echo "$sides"

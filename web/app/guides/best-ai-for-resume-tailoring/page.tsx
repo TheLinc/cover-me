@@ -52,7 +52,7 @@ const faqJsonLd = {
       name: 'Is Claude or ChatGPT better for resume writing?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Close. In a test on November 26, 2026, with three resumes that lacked what the posting asked for, neither added the main skills or certifications the resume lacked, such as the intensive care certifications the nurse didn't have, and both pointed out the gaps. Claude's resumes scored a little higher on writing, but one kept an instruction to the user in a bullet: \"(add a specific test and result here if you have one)\". ChatGPT's added stretches of its own, such as \"experience building high-traffic interfaces\". For cover letters, Claude wrote the best letters of any tool.",
+        text: "Claude, by a December 11, 2026 test of six more resumes, where a Claude judge preferred its tailored resume for all six and a ChatGPT judge for five. In the earlier test on November 26, 2026, they were close: with three resumes that lacked what the posting asked for, neither added the main skills or certifications the resume lacked, such as the intensive care certifications the nurse didn't have, and both pointed out the gaps. Claude's resumes scored a little higher on writing, but one kept an instruction to the user in a bullet: \"(add a specific test and result here if you have one)\". ChatGPT's added stretches of its own, such as \"experience building high-traffic interfaces\". For cover letters, Claude wrote the best letters of any tool.",
       },
     },
     {
@@ -349,7 +349,7 @@ export default function Page() {
               <h3>Rezi AI</h3>
               <p>Rezi is an AI resume builder. Its free plan gives 1 resume, &ldquo;limited AI tools&rdquo; and 3 PDF downloads, and its monthly plan is $29.</p>
               <p>
-                Rezi declined the one change it couldn&rsquo;t back up. It had suggested naming a web accessibility standard, WCAG, then said the change &ldquo;was not applied because your current resume references Lighthouse scores rather than WCAG specifically, and unverified requirements cannot be added.&rdquo; That&rsquo;s the right call. With one resume on the free plan, though, there isn&rsquo;t much to judge. <Link href="/guides/cover-me-vs-rezi">Cover Me vs Rezi</Link> covers what else differs.
+                Rezi declined the one change it couldn&rsquo;t back up. It had suggested naming a web accessibility standard, WCAG, then said the change &ldquo;was not applied because your current resume references Lighthouse scores rather than WCAG specifically, and unverified requirements cannot be added.&rdquo; That&rsquo;s the right call. With one resume on the free plan, though, there isn&rsquo;t much to judge. <Link href="/guides/cover-me-vs-rezi">Rezi vs Cover Me</Link> covers what else differs.
               </p>
               <h3>Jobscan AI Optimize</h3>
               <p>Jobscan is a resume checker that scores your resume against a job posting. Its free plan gives 5 resume scans a month, and AI Optimize needs Premium, $49.95 a month, or its 7-day free trial.</p>
@@ -399,6 +399,9 @@ export default function Page() {
             <>
               <p>
                 In this November 26, 2026 test, Claude and ChatGPT were close for tailoring a resume. Neither added the main requirements the resume lacked, both named the gaps, and each left one of three resumes misleading. Claude&rsquo;s resumes read a little better, 3.7 against 3.3 out of 5, and its cover letters were the best of any tool. ChatGPT&rsquo;s letters were accurate but leaned on stock phrases: the scorer counted 20 clichés across its three letters, against 10 for Claude&rsquo;s.
+              </p>
+              <p>
+                On December 11 I gave the two chatbots six more resumes with gaps, using Claude&rsquo;s free-plan model, and Claude pulled ahead. A Claude judge preferred its resume all 12 times and a ChatGPT judge 5 times out of 6, mostly because ChatGPT stretched more lines toward the posting, in summaries, skill lists and bullets. The quotes and files are in <Link href="/guides/chatgpt-vs-claude-for-resume-tailoring">ChatGPT vs Claude for tailoring a resume</Link>. Free Gemini, given the same six on December 15, added a skill, tool or title to every one: see <Link href="/guides/gemini-for-resume-tailoring">Is Gemini good for tailoring a resume?</Link>
               </p>
               <p>
                 Neither does the part after the writing. You paste the posting and resume into every chat, then copy the answer into a document and format it. If you&rsquo;d rather do it by hand, <Link href="/guides/chatgpt-resume-prompts">these ChatGPT resume prompts</Link> include one that checks the rewrite against your original for anything made up.

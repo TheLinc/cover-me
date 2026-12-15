@@ -1,18 +1,13 @@
-import type { CoverJob, TailorJob } from '../types'
+import { runsWith } from './tab-state'
 
 const CHECK_EVERY_MS = 60 * 60 * 1000
 
-export interface UpdateState {
-  pendingUpdate?: string
-  coverJob?: Pick<CoverJob, 'status'>
-  tailorJob?: Pick<TailorJob, 'status'>
-}
+export type UpdateState = { pendingUpdate?: string } & Record<string, unknown>
 
 // Reloading stops a run in the background, and a stopped run still counts
 // against the user's limit (background/index.ts setCoverJob) (#377).
 export function updateReady(state: UpdateState): string | null {
-  const running = state.coverJob?.status === 'loading' || state.tailorJob?.status === 'loading'
-  return running ? null : state.pendingUpdate ?? null
+  return runsWith(state, 'loading').length ? null : state.pendingUpdate ?? null
 }
 
 // Chrome's docs call checking on a timer a misuse, since Chrome checks every

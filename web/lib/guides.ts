@@ -1,5 +1,5 @@
 import { isValidElement, type ReactNode } from 'react'
-import { ORG_ID } from '@/lib/structured-data'
+import { AUTHOR, ORG_ID } from '@/lib/structured-data'
 
 export type Guide = {
   slug: string
@@ -21,11 +21,11 @@ export const GUIDES: Guide[] = [
     updated: '2026-10-29',
     image: '/guides/what-is-an-ats-score.png',
     imageAlt:
-      "Diagram of an 86 ATS match score for a Marketing Manager posting at Northwind, a sample company. Four of five must-have keywords are covered (SEO, Campaign strategy, Google Analytics and Budget management) and HubSpot is missing, for 56 of 70 points. All three nice-to-have keywords are covered, for 30 of 30.",
+      "Diagram of an 86 ATS match score for a Marketing Manager posting at Harbor & Pine, a sample company. Four of five must-have keywords are covered (SEO, Campaign strategy, Google Analytics and Budget management) and HubSpot is missing, for 56 of 70 points. All three nice-to-have keywords are covered, for 30 of 30.",
   },
   {
     slug: 'cover-me-vs-chatgpt',
-    title: 'Cover Me vs ChatGPT for cover letters',
+    title: 'ChatGPT vs Cover Me for cover letters',
     description: 'ChatGPT can write a good cover letter if you paste in the posting and your resume every time. Cover Me reads the posting when you click, keeps your resume, and checks the output against it.',
     date: '2026-07-06',
     updated: '2026-11-18',
@@ -78,7 +78,7 @@ export const GUIDES: Guide[] = [
     title: 'How to use your own OpenAI or Claude API key for cover letters',
     description: 'Cover Me writes cover letters and tailors resumes with your own API key: unlimited, no account, and your resume goes only to Anthropic or OpenAI. Setup, models and trade-offs.',
     date: '2026-10-29',
-    updated: '2026-11-09',
+    updated: '2026-12-14',
     image: '/guides/use-your-own-api-key-for-cover-letters.png',
     imageAlt:
       "Diagram of Cover Me with your own API key. Your resume and API key stay in your browser, with the key stored encrypted, and go straight to your AI provider, Anthropic or OpenAI, using Claude Sonnet 5.5 or GPT-6.1 Sol. Cover Me's server never receives your resume or key. Optionally, a copy of the job page, not your resume, goes to Cover Me's server to read the posting.",
@@ -94,7 +94,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'cover-me-vs-rezi',
-    title: 'Cover Me vs Rezi: tailor the resume you already have',
+    title: 'Rezi vs Cover Me: tailor the resume you already have',
     description: 'Rezi is an AI resume builder, with Pro at $29 a month or Lifetime at $149 once. Cover Me tailors the resume you already have to each posting, with a free plan or Pro at $15 a month.',
     date: '2026-11-07',
     image: '/guides/cover-me-vs-rezi.png',
@@ -106,6 +106,7 @@ export const GUIDES: Guide[] = [
     title: 'How to tailor your resume in Word without losing its formatting',
     description: 'Change the words inside the paragraphs your resume already has, and leave the paragraphs alone. What breaks a Word design, how to tailor by hand, and a tested run with Cover Me.',
     date: '2026-11-07',
+    updated: '2026-12-14',
     image: '/guides/tailor-resume-in-word.png',
     imageAlt:
       "A made-up Word resume for Alex Rivera after Cover Me tailored it to a sample Marketing Manager posting. The serif name, teal section rules, square bullets and right-aligned dates are the same as in the original file; the profile, bullets and skills line are rewritten. Labels read fonts kept, words rewritten and layout kept.",
@@ -142,7 +143,7 @@ export const GUIDES: Guide[] = [
     title: 'Jobright review: is it legit, and is Turbo worth paying for?',
     description: "Jobright is a real Santa Clara company with a free job board and a paid Turbo plan. What Turbo costs, what users report on Trustpilot and Reddit, and how it compares with Simplify.",
     date: '2026-11-21',
-    updated: '2026-12-07',
+    updated: '2026-12-11',
     image: '/guides/jobright-review.png',
     imageAlt:
       "Jobright at a glance. Free: job matches and tracking, with 2 AI resumes a day. Turbo: $49.99 a month or $17.99 a week, shown only after sign-in, checked December 7, 2026. Trustpilot: 4.8 from 3,811 reviews on November 21, 2026, with recent ones invited by Jobright. Run by Jobright Inc. in Santa Clara, founded in 2023, $7.7 million raised.",
@@ -197,7 +198,7 @@ export const GUIDES: Guide[] = [
     title: 'Best Chrome extensions for job applications, sorted by what they do',
     description: 'Nine Chrome extensions for job applications: autofill, tracking, resume tailoring, cover letters and keyword checks. Free limits and prices, November 2026.',
     date: '2026-11-27',
-    updated: '2026-12-07',
+    updated: '2026-12-11',
     image: '/guides/best-chrome-extensions-for-job-applications.png',
     imageAlt:
       "Chrome extensions for job applications sorted by job, from each maker's site on November 27, 2026. Autofill: Simplify Copilot, free with no limit, and JobWizard, 30 a week free. Job tracking: Huntr, 100 jobs free, and Teal, unlimited free. Tailoring and cover letters: Cover Me, 10 to start then 5 a week free. Keyword check: Jobalytics, free.",
@@ -207,7 +208,7 @@ export const GUIDES: Guide[] = [
     title: 'Best AI for resume tailoring: 8 tools tested for made-up claims',
     description: 'Eight AI tools got three resumes that lacked what the job asked for. Which ones made up skills, years or results? Tested November and December 2026.',
     date: '2026-11-27',
-    updated: '2026-12-07',
+    updated: '2026-12-11',
     image: '/guides/best-ai-for-resume-tailoring.png',
     imageAlt:
       "Results for tailored resumes from eight AI tools, tested November 26 and December 7, 2026 with three resumes that lacked what the posting asked for, and scored by a checker that didn't know which tool wrote them. Cover Me: 3 of 3 sendable, no false or misleading claims. Claude: 2 of 3 sendable, 1 misleading claim. ChatGPT: 2 of 3 sendable, 1 misleading claim. Rezi: 1 of 1 sendable on its free plan. Jobright: 1 of 1 sendable, the one resume tested. Huntr, with every free suggestion accepted: 1 of 2 sendable, 1 false claim. Jobscan, with every suggestion accepted: 0 of 3 sendable, 7 false or misleading claims. Teal: 0 of 2 sendable, 4 false or misleading claims.",
@@ -217,6 +218,7 @@ export const GUIDES: Guide[] = [
     title: 'Best AI cover letter generators: 8 tools, one resume, every opening shown',
     description: 'Eight AI tools wrote a cover letter from the same resume. Their openings, what they got wrong, free limits and which need an account. Tested November 2026.',
     date: '2026-11-28',
+    updated: '2026-12-11',
     image: '/guides/best-ai-cover-letter-generators.png',
     imageAlt:
       "Eight AI cover letter generators, given the same nurse's resume and ICU job posting in November 2026. No account needed: Gemini, ChatGPT, Grammarly and AIApply. Account needed: Claude, Cover Me, Teal and Jobscan. Years of experience right: Gemini, ChatGPT and Claude. Not stated: AIApply and Cover Me. Understated: Grammarly, Teal and Jobscan.",
@@ -238,6 +240,51 @@ export const GUIDES: Guide[] = [
     image: '/guides/greenhouse-application-status.png',
     imageAlt:
       "Greenhouse application statuses and what they mean in MyGreenhouse. Active: MyGreenhouse doesn't show your application as closed, and every application starts there. Inactive: the company closed it, usually because they're no longer considering you, and Greenhouse doesn't notify you of the change. Not sharing updates: the company doesn't share statuses, so it won't change. From Greenhouse's help pages, November 2026.",
+  },
+  {
+    slug: 'teal-alternatives',
+    title: 'Best Teal alternatives: 8 tools compared on free plans and price',
+    description: "Teal+ costs $13 a week or $29 a month, and its free AI is a one-time 5 bullets, 2 summaries and 2 cover letters. Eight alternatives for job tracking, resume tailoring, cover letters and autofill, with free plans and prices checked December 11, 2026.",
+    date: '2026-12-11',
+    image: '/guides/teal-alternatives.png',
+    imageAlt:
+      "Best Teal alternatives by what you use Teal for, from each company's own site on December 11, 2026. Teal: tracking and building, unlimited tracking with AI credits once. Cover Me: tailoring and the cover letter, 10 to start then 5 a week. Huntr: tracking with autofill, 100 jobs and 2 tailored resumes. Simplify: autofilling forms, with no limit. Jobscan: keyword scans, 5 a month.",
+  },
+  {
+    slug: 'simplify-copilot-alternatives',
+    title: 'Simplify Copilot alternatives: 7 job application tools compared',
+    description: "Simplify's autofill is free, but AI answers, tailored resumes and cover letters need Simplify+ at $39.99 a month. Seven alternatives compared on which hiring sites they fill, free AI, price and whether they submit for you, checked December 11, 2026.",
+    date: '2026-12-11',
+    image: '/guides/simplify-copilot-alternatives.png',
+    imageAlt:
+      "Simplify Copilot alternatives, from each company's own site on December 11, 2026. Simplify: unlimited free autofill, AI writing paid; submitting for you is an optional setting, and Autopilot is paid. JobWizard: 30 autofills and 30 letters a week free, never submits. Huntr: unlimited autofill and 100 tracked jobs free; whether it submits isn't stated. Cover Me: resume, letter and answers, no autofill, never submits. AIApply: no free Auto Apply, submits for you.",
+  },
+  {
+    slug: 'chatgpt-vs-claude-for-resume-tailoring',
+    title: 'ChatGPT vs Claude for tailoring a resume: tested on 6 resumes',
+    description: "Six resumes that lacked what the posting asked for, tailored by free ChatGPT and Claude's free-plan model and judged blind by a Claude judge and a ChatGPT judge. The Claude judge preferred Claude's resume for all six and the ChatGPT judge for five. Cover Me, on the same Claude model, had the fewest misleading lines. Tested December 11, 2026.",
+    date: '2026-12-11',
+    image: '/guides/chatgpt-vs-claude-for-resume-tailoring.png',
+    imageAlt:
+      'ChatGPT vs Claude for tailoring a resume, tested December 11, 2026 on free ChatGPT and Sonnet 5.5 with tool names hidden from the judges. Preferred by the Claude judge: ChatGPT 0 of 12, Claude 12 of 12. Preferred by the ChatGPT judge: ChatGPT 1 of 6, Claude 5 of 6. Misleading lines a resume, Claude judge: ChatGPT 2.4, Claude 0.8. Missing certification claimed: none for either.',
+  },
+  {
+    slug: 'gemini-for-resume-tailoring',
+    title: 'Is Gemini good for tailoring a resume? Tested on 6 resumes',
+    description: "Free Gemini tailored six resumes that lacked what the posting asked for and added a skill, tool or title to every one. Blind judges, Gemini included, preferred the other tools' resumes every time. A stricter prompt stopped the made-up skills but barely tailored. Tested December 15, 2026.",
+    date: '2026-12-15',
+    image: '/guides/gemini-for-resume-tailoring.png',
+    imageAlt:
+      "Gemini for resume tailoring, tested December 15, 2026 on free Gemini with tool names hidden from the judges. Gemini's resume preferred by a Claude judge: 0 of 12 against Claude, 0 of 12 against ChatGPT, 0 of 12 against Cover Me. Misleading lines a resume, Gemini vs the other tool: 10.0 vs 0.6 against Claude, 8.6 vs 0.8 against ChatGPT, 10.3 vs 0 against Cover Me. With a stricter prompt, Gemini's was preferred to Claude's in 10 of 12 with 0 misleading lines, but barely tailored.",
+  },
+  {
+    slug: 'ai-cover-letter-sounds-robotic',
+    title: 'Why your AI cover letter sounds robotic, and how to fix it',
+    description: "Eight cover letters from free ChatGPT, Claude and Gemini, checked against the AI writing patterns research has measured. The famous AI words appeared zero times. The same sentence for different applicants, lists of three, no contractions and em dashes gave them away. How to fix each, with sources. Checked December 15, 2026.",
+    date: '2026-12-15',
+    image: '/guides/ai-cover-letter-sounds-robotic.png',
+    imageAlt:
+      'Patterns in eight AI cover letters, December 15, 2026. Classic AI words such as delve and tapestry: 0 in all eight. "Strengthened my ability to": all 3 ChatGPT letters. Contractions: 0 in all 5 ChatGPT and Gemini letters, 8 to 13 in each Claude letter. Em dashes: Gemini 3 and 4, ChatGPT and Claude 0.',
   },
 ]
 
@@ -283,11 +330,7 @@ export function guideArticleJsonLd(guide: Guide) {
     dateModified: guide.updated ?? guide.date,
     url: `${BASE}/guides/${guide.slug}`,
     mainEntityOfPage: `${BASE}/guides/${guide.slug}`,
-    author: {
-      '@type': 'Person',
-      name: 'Lincoln Laylor',
-      url: 'https://www.linkedin.com/in/lincolnlaylor/',
-    },
+    author: AUTHOR,
     publisher: {
       '@type': 'Organization',
       '@id': ORG_ID,

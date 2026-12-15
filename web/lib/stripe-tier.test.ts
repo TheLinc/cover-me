@@ -3,7 +3,7 @@ import type Stripe from 'stripe'
 import { daysLeftLabel, handleStripeEvent, planState, tierFromStatuses, type Tier, type TierDeps } from './stripe-tier'
 
 function fakeDeps(statuses: string[], opts: { failSetTier?: boolean } = {}) {
-  const calls = { setTier: [] as Array<[string, Tier]>, linkCustomer: [] as Array<[string, string]> }
+  const calls = { setTier: [] as Array<[string, Tier]>, linkCustomer: [] as Array<[string, string]>, thank: [] as string[] }
   const deps: TierDeps = {
     listStatuses: async () => statuses,
     setTier: async (customerId, tier) => {
@@ -15,6 +15,9 @@ function fakeDeps(statuses: string[], opts: { failSetTier?: boolean } = {}) {
       return { error: null }
     },
     cancelGiftTrial: async () => ({ error: null }),
+    thank: async (sessionId) => {
+      calls.thank.push(sessionId)
+    },
   }
   return { calls, deps }
 }
@@ -141,6 +144,7 @@ describe('handleStripeEvent', () => {
       setTier: async () => ({ error: null }),
       linkCustomer: async () => ({ error: null }),
       cancelGiftTrial: async (id) => { order.push(`cancel ${id}`); return { error: null } },
+      thank: async () => {},
     }
     await handleStripeEvent(
       event('checkout.session.completed', { customer: 'cus_2', metadata: { supabase_user_id: 'user-1', gift_trial_subscription: 'sub_gift' } }),
@@ -187,10 +191,36 @@ describe('handleStripeEvent', () => {
       },
       linkCustomer: async () => ({ error: null }),
       cancelGiftTrial: async () => ({ error: null }),
+      thank: async () => {},
     }
     await handleStripeEvent(event('customer.subscription.updated', { customer: 'cus_1' }), deps)
     expect(writtenReadAt).toBeInstanceOf(Date)
     expect(writtenReadAt!.getTime()).toBeLessThanOrEqual(readStartedAt)
+  })
+
+  it('thanks the new subscriber once their checkout is fully handled', async () => {
+    const { calls, deps } = fakeDeps(['active'])
+    const checkout = event('checkout.session.completed', { id: 'cs_1', customer: 'cus_2', metadata: { supabase_user_id: 'user-1' } })
+    expect(await handleStripeEvent(checkout, deps)).toBe(true)
+    expect(calls.thank).toEqual(['cs_1'])
+    await handleStripeEvent(event('customer.subscription.created', { customer: 'cus_2' }), deps)
+    expect(calls.thank).toEqual(['cs_1'])
+  })
+
+  it('waits for the retry to thank when the tier update fails', async () => {
+    const { calls, deps } = fakeDeps(['active'], { failSetTier: true })
+    const checkout = event('checkout.session.completed', { id: 'cs_1', customer: 'cus_2', metadata: { supabase_user_id: 'user-1' } })
+    expect(await handleStripeEvent(checkout, deps)).toBe(false)
+    expect(calls.thank).toEqual([])
+  })
+
+  it('still reports success when the thank-you fails, so Stripe does not retry the tier update', async () => {
+    const { deps } = fakeDeps(['active'])
+    deps.thank = async () => {
+      throw new Error('functions down')
+    }
+    const checkout = event('checkout.session.completed', { id: 'cs_1', customer: 'cus_2', metadata: { supabase_user_id: 'user-1' } })
+    expect(await handleStripeEvent(checkout, deps)).toBe(true)
   })
 
   it('ignores unrelated events', async () => {

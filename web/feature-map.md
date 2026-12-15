@@ -4,14 +4,17 @@ Site features under the names a visitor would use, with the route and how to rea
 
 ## Guides
 
-- Guides index: `/guides`. Nav, Guides. A card for every entry in `lib/guides.ts`, newest update first.
+- Guides index: `/guides`. Nav, Guides. A card for every entry in `lib/guides.ts` and every markdown guide, newest update first.
 - Guide page: `/guides/<slug>`. From a card on the index. The layout is `components/site/GuideArticle.tsx`.
+- Markdown guide: `/guides/<slug>` for each `content/guides/<slug>.md`, which ChatFeatured adds through a pull request. Same layout, card and sitemap entry as a hand-written guide, with a section and contents entry per H2 (`app/guides/[slug]/page.tsx`, `lib/markdown-guides.ts`).
 - Tool reviews: `/guides/aiapply-review`, `/guides/jobscan-review`, `/guides/teal-review`, `/guides/jobright-review` (with a Jobright vs Simplify section), `/guides/careerflow-review` (with a Careerflow vs Teal section). The old `/guides/cover-me-vs-aiapply`, `-jobscan` and `-teal` addresses redirect here with a 308 (`next.config.ts`).
 - Tested comparison: `/guides/best-ai-for-resume-tailoring`. Eight AI tools were given three resumes that lacked what the posting asked for, scored blind for made-up claims, with each tool's free limits and prices and their sources. Linked from the Jobscan and Teal reviews and the ChatGPT resume prompts guide.
-- Tested comparison: `/guides/best-ai-cover-letter-generators`. Eight tools wrote a cover letter from one made-up resume; openings, unsupported lines, free limits and sign-up. Linked from the ChatGPT cover letter prompts guide and Cover Me vs ChatGPT.
+- Tested comparison: `/guides/best-ai-cover-letter-generators`. Eight tools wrote a cover letter from one made-up resume; openings, unsupported lines, free limits and sign-up. Linked from the ChatGPT cover letter prompts guide and ChatGPT vs Cover Me.
 - Comparisons: `/guides/cover-me-vs-chatgpt`, `/guides/cover-me-vs-rezi`.
+- Alternatives lists: `/guides/free-jobscan-alternatives`, `/guides/teal-alternatives`, `/guides/simplify-copilot-alternatives`.
 - Free ATS resume checkers list: `/guides/best-free-ats-resume-checkers`. Eleven checkers compared on free limits, account rules and results, each limit linked to its source. Linked from the ATS resume checker and the free Jobscan alternatives guide.
 - Chrome extensions list: `/guides/best-chrome-extensions-for-job-applications`. Nine job-seeker extensions sorted by job (autofill, tracking, tailoring and cover letters, keyword checks), with each maker's sources. Linked from the Jobright review and the free Jobscan alternatives guide.
+- ChatGPT vs Claude test: `/guides/chatgpt-vs-claude-for-resume-tailoring`. Six resumes tailored by each chatbot and by Cover Me, judged blind; the prompts and replies are in `public/guides/chatgpt-vs-claude-for-resume-tailoring/`. Linked from the resume tailoring test and the ChatGPT resume prompts.
 - ChatGPT prompt guides: `/guides/chatgpt-resume-prompts`, `/guides/chatgpt-cover-letter-prompts`. Linked from the footer, the tailoring guide, the ATS score guide and the ATS resume checker.
 - Application questions guide: `/guides/how-to-answer-job-application-questions`. Five common written questions with a sample answer each, and a section on drafting answers with the right-click menu. Linked from the tailoring guide and the ChatGPT cover letter prompts guide.
 - Workday application status guide: `/guides/workday-application-status`. What Submitted, In Progress, Completed and Withdrew mean, sourced from HR guides and Workday's manual. Linked from `/for/workday` through the board's `related` field in `lib/boards.ts`.
@@ -20,7 +23,7 @@ Site features under the names a visitor would use, with the route and how to rea
 
 ## Tools
 
-- Free ATS resume checker: `/ats-checker`. Nav, footer, and links from the guides. No account needed; the page is `components/site/AtsChecker.tsx`.
+- Free ATS resume checker: `/ats-checker`. Nav, footer, and links from the guides. No account needed; the page is `components/site/AtsChecker.tsx`. A Cloudflare Turnstile bot check runs before the AI check (`lib/ats-checker/turnstile.ts`); when it fails, the result is a word match with "The AI check couldn't run."
 - Resume keywords by job: `/resume-keywords`, and a page per role at `/resume-keywords/<role>` (such as `/resume-keywords/sales`). Footer, Guides column. Copy per role in `lib/roles.ts`; the counts come from `lib/role-keywords.json`, written by hand-run `scripts/role-keywords.mjs`.
 
 ## Home
@@ -36,16 +39,19 @@ Site features under the names a visitor would use, with the route and how to rea
 
 ## Install from a phone
 
-- Send to computer: on a touch screen, the hero, nav, dock, pricing, closing, guide, `/for` and `/for/<board>` install buttons, and the ATS checker's, become a send button ("Send this to my computer", or "Send to computer" in the nav and dock) (`components/site/SendToComputer.tsx`). It opens the share sheet, or an email when there's none, with a link back to the same page tagged `utm_campaign=<placement>-phone-send`.
+- Sign up on a phone: on a touch screen, the hero, nav, dock, pricing, closing, guide, `/for` and `/for/<board>` install buttons, and the ATS checker's, become "Create a free account" ("Sign up free" in the nav and dock) (`PhoneSignUp` in `components/site/SendToComputer.tsx`). It opens `/auth?view=signup&from=phone`, which says Cover Me installs on a computer and that the install link comes by email: the next-day follow-up's no-resume version carries it (`backend/supabase/functions/nudge/email.ts`).
+- Send to computer: the phone sign-up form's "Rather not sign up?" link. It opens the share sheet, or an email when there's none, with a link to the homepage tagged `utm_campaign=signup-phone-send`.
+- Dashboard on a phone: no store links. With no applications, it says to sign in on a computer to install.
 - Return banner: that link opened on a computer shows "Sent from your phone?" under the header of any marketing page, with an install button.
 
 ## Site header
 
-- Header: every marketing page (`components/site/SiteNav.tsx`). "Sign in" goes to `/auth`. A browser with a session cookie sees "Dashboard" there instead, to `/dashboard`. Phones get the same links from the menu button.
+- Header: every marketing page (`components/site/SiteNav.tsx`). "Sign in" goes to `/auth`. A signed-in browser sees "Dashboard" there instead, to `/dashboard`. Phones get the same links from the menu button.
 
 ## Sign in
 
 - Sign in and sign up: `/auth`. Header, Sign in, or the footer's Sign in and Upgrade to Pro (`/auth?plan=pro`). Already signed in, it shows "You're signed in." and goes to the dashboard (`/dashboard?upgrade=1` with `plan=pro`, or the `next` path).
+- Confirm a new account with its code: `/auth?view=signup`, Create free account, or Sign in with an address that was never confirmed (which sends a new code). "Check your inbox." asks for the 6-digit code from the confirmation email in six boxes (`app/auth/ConfirmCode.tsx`), with Confirm off until all six are in and "Send a new code" after a minute. The right code opens the dashboard (`/dashboard?upgrade=1` with `plan=pro`, or the `next` path). The email's button still works; that path ends on "Email confirmed." `pnpm e2e:signup` in extension/ covers both forms (#534).
 - Signed in from the extension: `/auth/extension?next=<dashboard path>`. From the extension's Dashboard links. The page asks the extension (`NEXT_PUBLIC_EXTENSION_ID`, the store ID by default) for the one-time token it fetched for this tab; a signed-out browser signs in with it, then opens `next`. A browser already signed in just opens `next`.
 
 ## Account

@@ -37,11 +37,10 @@ const breadcrumbJsonLd = {
   ],
 }
 
-// One list feeds both the visible questions and the FAQ schema, so they can't drift.
 const FAQ = [
   {
     q: "Cover Me didn't read the job posting. What do I do?",
-    a: "Open the Cover Me popup and click \"Can't detect the posting? Paste it manually\", then paste the job description. This works on any site.",
+    a: "Open Cover Me from its icon and click \"Paste a job description instead\" (or \"Wrong job? Paste it\" if it picked up the wrong job), then paste the job description. This works on any site.",
   },
   {
     q: 'I used my free generations. When do they reset?',
@@ -80,7 +79,6 @@ export default function SupportPage() {
 
       <main className="max-w-2xl mx-auto px-6 py-20">
 
-        {/* Heading */}
         <div className="mb-14">
           <h1 className="text-[36px] text-foreground mb-2">
             Support
@@ -93,10 +91,8 @@ export default function SupportPage() {
           </p>
         </div>
 
-        {/* Cards */}
         <div className="space-y-5">
 
-          {/* Email */}
           <div className="border border-border rounded-[12px] p-7 bg-surface">
             <div className="flex items-start gap-4">
               <div className="w-10 h-10 rounded-[10px] bg-brand-tint border border-brand-tint flex items-center justify-center shrink-0">
@@ -125,7 +121,6 @@ export default function SupportPage() {
             </div>
           </div>
 
-          {/* GitHub Issues */}
           <div className="border border-border rounded-[12px] p-7 bg-surface">
             <div className="flex items-start gap-4">
               <div className="w-10 h-10 rounded-[10px] bg-brand-tint border border-brand-tint flex items-center justify-center shrink-0">
@@ -155,7 +150,6 @@ export default function SupportPage() {
             </div>
           </div>
 
-          {/* Common issues */}
           <div className="border border-border rounded-[12px] p-7 bg-surface">
             <h2 className="text-[16px] text-foreground mb-5">
               Common questions
@@ -172,7 +166,6 @@ export default function SupportPage() {
 
         </div>
 
-        {/* Footer note */}
         <p className="text-center text-[13px] text-muted-foreground mt-14">
           Still stuck?{' '}
           <a href={`mailto:${SUPPORT_EMAIL}`} className="text-brand-light hover:underline">

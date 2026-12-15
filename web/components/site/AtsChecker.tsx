@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import Image from 'next/image'
-import { CaretDownIcon, CheckIcon, DeviceMobileIcon, GoogleChromeLogoIcon, PencilSimpleIcon, UploadSimpleIcon, XIcon } from '@phosphor-icons/react/dist/ssr'
+import { CaretDownIcon, CheckIcon, GoogleChromeLogoIcon, PencilSimpleIcon, UploadSimpleIcon, XIcon } from '@phosphor-icons/react/dist/ssr'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { SendToComputer } from './SendToComputer'
+import { PhoneSignUp } from './SendToComputer'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Progress } from '@/components/ui/progress'
@@ -75,6 +75,7 @@ function morph(update: () => void, then?: () => void) {
   root.classList.add('ats-morph')
   const t = (morphing = document.startViewTransition(() => flushSync(update)))
   if (then) void t.updateCallbackDone.then(then)
+  t.ready.catch(() => {})
   void t.finished.finally(() => {
     if (morphing === t) root.classList.remove('ats-morph')
   })
@@ -432,9 +433,9 @@ function Summary({ result, sample }: { result: Result; sample: boolean }) {
         </div>
       )}
       {!sample && (
-        <SendToComputer placement="ats" className={buttonVariants({ size: 'sm', className: 'self-start [@media(pointer:fine)]:hidden' })}>
-          <DeviceMobileIcon size={16} aria-hidden /> Send this to my computer
-        </SendToComputer>
+        <PhoneSignUp placement="ats" className={buttonVariants({ size: 'sm', className: 'self-start [@media(pointer:fine)]:hidden' })}>
+          Create a free account
+        </PhoneSignUp>
       )}
     </div>
   )
@@ -541,9 +542,9 @@ function MissingChip({ k, on, onPick }: { k: Checked; on: boolean; onPick: (k: C
         <a href={storeUrl('ats-gap')} target="_blank" rel="noreferrer" className="font-medium text-brand-strong underline underline-offset-2 [@media(pointer:coarse)]:hidden">
           Done it under another name? Cover Me&apos;s AI reads your bullets for it.
         </a>
-        <SendToComputer placement="ats" className="text-left font-medium text-brand-strong underline underline-offset-2 [@media(pointer:fine)]:hidden">
-          Done it under another name? Cover Me&apos;s AI reads your bullets for it. Send this to your computer.
-        </SendToComputer>
+        <PhoneSignUp placement="ats" className="text-left font-medium text-brand-strong underline underline-offset-2 [@media(pointer:fine)]:hidden">
+          Done it under another name? Cover Me&apos;s AI reads your bullets for it. Make a free account to try it on your computer.
+        </PhoneSignUp>
       </PopoverContent>
     </Popover>
   )
@@ -565,9 +566,9 @@ function Pitch() {
             <GoogleChromeLogoIcon size={18} aria-hidden /> Add Cover Me to Chrome, free
           </a>
         </Button>
-        <SendToComputer placement="ats" className={buttonVariants({ className: '[@media(pointer:fine)]:hidden' })}>
-          <DeviceMobileIcon size={16} aria-hidden /> Send this to my computer
-        </SendToComputer>
+        <PhoneSignUp placement="ats" className={buttonVariants({ className: '[@media(pointer:fine)]:hidden' })}>
+          Create a free account
+        </PhoneSignUp>
         <p className="text-[12.5px] text-ext-muted">
           <span className="[@media(pointer:coarse)]:hidden">Free plan, no card. About 30 seconds a resume.</span>
           <span className="[@media(pointer:fine)]:hidden">Cover Me runs in Chrome on a computer.</span>

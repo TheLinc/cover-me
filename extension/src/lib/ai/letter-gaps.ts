@@ -1,4 +1,4 @@
-import { letterLength } from './letter-lint.ts'
+import { fullResume } from './letter-lint.ts'
 import { candidateText, escapeRe, jobOnlyTerms, mentions } from './resume-grounding.ts'
 
 // ponytail: US states, Canadian provinces and regions only; a city ("Spokane")
@@ -99,5 +99,5 @@ export function letterGaps(resumeText: string, job: { title: string; company: st
   // What the posting only mentions stays with the tailored resume's chips (#454).
   const required = requiredText(description)
   const gaps = terms.filter((t) => mentions(required, t)).sort((a, b) => Number(!named(a)) - Number(!named(b))).slice(0, 3)
-  return { thinResume: !letterLength(resumeText).full, gaps }
+  return { thinResume: !fullResume(resumeText), gaps }
 }

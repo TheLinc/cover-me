@@ -253,7 +253,7 @@ otp_expiry = 3600
 
 # Same templates as the hosted projects, so local signup/reset emails render the real copy.
 [auth.email.template.confirmation]
-subject = "Confirm your Cover Me account"
+subject = "{{ .Token }} is your Cover Me code"
 content_path = "./supabase/email-templates/confirm-signup.html"
 
 [auth.email.template.recovery]
@@ -466,6 +466,10 @@ verify_jwt = false
 # Called by the uninstall page to stop the follow-up email (#126). No sign-in,
 # since the extension is already gone; rate-limited per IP like scrape.
 [functions.extension-removed]
+verify_jwt = false
+
+# Called by the Stripe webhook after a checkout with its own secret (PRO_THANKS_SECRET), no user (#578).
+[functions.pro-thanks]
 verify_jwt = false
 
 # Every other function requires a signed-in user, checked in its own code with

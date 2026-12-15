@@ -1,6 +1,6 @@
-import { DeviceMobileIcon, GoogleChromeLogoIcon, StarIcon } from '@phosphor-icons/react/dist/ssr'
+import { GoogleChromeLogoIcon, StarIcon } from '@phosphor-icons/react/dist/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { SendToComputer } from '@/components/site/SendToComputer'
+import { PhoneSignUp } from '@/components/site/SendToComputer'
 import { STORE_RATING } from '@/lib/structured-data'
 import { storeUrl } from '@/lib/utils'
 import { TailorRun } from './TailorRun'
@@ -14,7 +14,7 @@ export function ClosingCta() {
             Tailor your next application in 30 seconds
           </h2>
           <p className="max-w-[460px] text-[17px] leading-[1.55] text-ink-2">
-            That was Northwind. Install Cover Me, open your next posting and click the icon. The first one is free.
+            That was Harbor &amp; Pine. Install Cover Me, open your next posting and click the icon. The first one is free.
           </p>
           <Button asChild size="lg" className="self-start max-lg:self-center [@media(pointer:coarse)]:hidden">
             <a href={storeUrl('closing')} target="_blank" rel="noreferrer">
@@ -23,10 +23,9 @@ export function ClosingCta() {
             </a>
           </Button>
           <div className="flex flex-col gap-2 self-start max-lg:items-center max-lg:self-center [@media(pointer:fine)]:hidden">
-            <SendToComputer placement="closing" className={buttonVariants({ size: 'lg' })}>
-              <DeviceMobileIcon size={18} aria-hidden />
-              Send this to my computer
-            </SendToComputer>
+            <PhoneSignUp placement="closing" className={buttonVariants({ size: 'lg' })}>
+              Create a free account
+            </PhoneSignUp>
           </div>
           <a
             href={storeUrl('closing-rating')}

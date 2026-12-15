@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Confirm your Cover Me account</title>
+  <title>{{ .Token }} is your Cover Me code</title>
 </head>
 <body style="margin:0;padding:0;background-color:#0d1117;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
   <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="background-color:#0d1117;">
@@ -36,8 +36,16 @@
               <h1 style="margin:0 0 12px;color:#e2e8f0;font-size:22px;font-weight:700;letter-spacing:-0.5px;line-height:1.3;">
                 Confirm your email address
               </h1>
-              <p style="margin:0 0 28px;color:#94a3b8;font-size:15px;line-height:1.75;">
-                Thanks for signing up for Cover Me. Click the button below to confirm your email address and activate your account.
+              <p style="margin:0 0 20px;color:#94a3b8;font-size:15px;line-height:1.75;">
+                Thanks for signing up for Cover Me. Type this code where you signed up to confirm your email address:
+              </p>
+
+              <p style="margin:0 0 28px;color:#e2e8f0;font-size:32px;font-weight:700;letter-spacing:8px;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;-webkit-user-select:all;user-select:all;">
+                {{ .Token }}
+              </p>
+
+              <p style="margin:0 0 16px;color:#94a3b8;font-size:14px;line-height:1.75;">
+                Or confirm with this button instead:
               </p>
 
               <!-- CTA -->
@@ -52,7 +60,7 @@
               </table>
 
               <p style="margin:24px 0 0;color:#64748b;font-size:13px;line-height:1.65;">
-                This link expires in 24&nbsp;hours. If you didn&rsquo;t create a Cover Me account, you can safely ignore this email.
+                The code and the button expire in 1&nbsp;hour. If you didn&rsquo;t create a Cover Me account, you can safely ignore this email.
               </p>
 
             </td>

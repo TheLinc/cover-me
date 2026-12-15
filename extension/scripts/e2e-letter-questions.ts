@@ -59,6 +59,8 @@ async function generationsToday(userId: string): Promise<number> {
   return rows[0]?.count ?? 0
 }
 
+// Runs and screens are kept per tab (#522); the popup page is its own tab.
+const tabOf = (popup: Page) => popup.evaluate(async () => (await chrome.tabs.getCurrent())!.id!)
 const stored = <T>(popup: Page, key: string) => popup.evaluate(async (k) => (await chrome.storage.local.get(k))[k], key) as Promise<T>
 const letterText = (popup: Page) => popup.getByLabel('Your cover letter').inputValue()
 
@@ -71,8 +73,9 @@ const shot = async (popup: Page, name: string) => {
 
 // An open popup saved its screen again after the reset, so it leaves the page first (#454).
 async function newLetter(popup: Page, job: typeof ACLS_JOB, clear: string[] = []) {
+  const tab = await tabOf(popup)
   await popup.goto('about:blank')
-  await x.ctx.serviceWorkers()[0].evaluate((keys) => chrome.storage.local.remove(['coverJob', 'tailorJob', 'generatePage', ...keys]), clear)
+  await x.ctx.serviceWorkers()[0].evaluate((keys) => chrome.storage.local.remove(keys), [`coverJob:${tab}`, `tailorJob:${tab}`, `generatePage:${tab}`, ...clear])
   await popup.goto(x.popupUrl)
   await generateFromPastedJob(popup, job)
   await popup.getByLabel('Your cover letter').waitFor({ timeout: 60_000 })
@@ -142,7 +145,7 @@ try {
   await shot(popup, '3-updated.png')
 
   console.log('-- The update token can only update this letter, three times')
-  const cj = await stored<{ job: typeof ACLS_JOB; reviseToken: string; letter: string }>(popup, 'coverJob')
+  const cj = await stored<{ job: typeof ACLS_JOB; reviseToken: string; letter: string }>(popup, `coverJob:${await tabOf(popup)}`)
   const revise = (token: string, job = cj.job) => fetch(`${API}/functions/v1/generate`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
@@ -171,7 +174,8 @@ try {
   await popup.evaluate(async (parsed) => {
     const { resume } = await chrome.storage.local.get('resume')
     await chrome.storage.local.set({ resume: { ...resume, parsed } })
-    await chrome.storage.local.remove(['coverJob', 'tailorJob'])
+    const tab = (await chrome.tabs.getCurrent())!.id!
+    await chrome.storage.local.remove([`coverJob:${tab}`, `tailorJob:${tab}`])
   }, { ...MOCK_PARSED_RESUME, linksKept: true, parseVersion: 1 })
   await showTailoredResult(popup, {
     name: 'Jordan Example', phone: '', email: 'jordan@example.com', website: '',
@@ -188,7 +192,7 @@ try {
   await pmp.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await shot(popup, '5-chip-answer.png')
   await pmp.getByRole('button', { name: 'Yes, add it' }).click()
-  await until('the re-tailored resume', async () => (await stored<{ status: string } | undefined>(popup, 'tailorJob'))?.status === 'done', 90_000)
+  await until('the re-tailored resume', async () => (await stored<{ status: string } | undefined>(popup, `tailorJob:${await tabOf(popup)}`))?.status === 'done', 90_000)
   await popup.locator('.ats-result').waitFor()
   check(!(await popup.getByRole('button', { name: 'PMP', exact: true }).isVisible().catch(() => false)), 'PMP leaves the chips once answered')
   check((await stored<string>(popup, 'candidateContext')).split('\n').filter((l) => l.includes('PMP')).length === 1, 'About you holds one PMP line')

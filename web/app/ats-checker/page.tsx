@@ -9,7 +9,7 @@ import { BASE, OG_IMAGE, ORG_ID } from '@/lib/structured-data'
 const PAGE_URL = `${BASE}/ats-checker`
 const TITLE = 'Free ATS Resume Checker: Find Missing Keywords | Cover Me'
 const DESCRIPTION =
-  "Paste a job posting and your resume, or upload a PDF or Word file, to see which of the posting's keywords you have and which you're missing. Free and no sign-up. Your resume is sent to Anthropic to check it, and we don't store it."
+  "Paste a job posting and your resume, or upload a PDF or Word file, to see which of the posting's keywords you have and which you're missing. Free, no sign-up."
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

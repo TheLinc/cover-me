@@ -1,46 +1,55 @@
 import type { CSSProperties, ReactNode } from 'react'
 import Image from 'next/image'
-import { CheckIcon } from '@phosphor-icons/react/dist/ssr'
+import { CheckIcon, ClockIcon, FileTextIcon, GearIcon, LightningIcon } from '@phosphor-icons/react/dist/ssr'
 import { cn } from '@/lib/utils'
 
-// The real extension popup's frame, in the extension's own dark palette
-// (--ext-* tokens), so product visuals on the site match what users install.
-export function ExtensionPopup({
+const TABS = [
+  { label: 'Generate', Icon: LightningIcon },
+  { label: 'Resume', Icon: FileTextIcon },
+  { label: 'Settings', Icon: GearIcon },
+  { label: 'History', Icon: ClockIcon },
+]
+
+// The real extension's side panel, in its own dark palette (--ext-* tokens), so product
+// visuals on the site match what users install (#575).
+export function ExtensionPanel({
   status,
+  tab = 'Generate',
   children,
   footer,
   className,
   style,
 }: {
   status?: ReactNode
+  tab?: 'Generate' | 'Resume'
   children: ReactNode
   footer?: ReactNode
   className?: string
   style?: CSSProperties
 }) {
   return (
-    <div
-      style={style}
-      className={cn(
-        'overflow-hidden rounded-[18px] border border-ext-border bg-ext-bg text-ext-text shadow-[0_30px_70px_-20px_rgba(15,14,40,0.55)]',
-        className,
-      )}
-    >
+    <div style={style} className={cn('flex h-full flex-col overflow-hidden border-l border-ext-border bg-ext-bg text-ext-text', className)}>
       <div className="flex items-center gap-2 border-b border-ext-elevated px-3.5 py-3 text-[13px] font-semibold">
         <Image src="/logo.png" width={18} height={18} alt="" className="rounded-[5px]" />
         Cover Me
         {status && <span className="ml-auto text-[11px] font-medium text-ext-soft">{status}</span>}
       </div>
-      {children}
+      <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
       {footer && <div className="flex gap-2 border-t border-ext-elevated px-3.5 py-3">{footer}</div>}
+      <div className="grid grid-cols-4 border-t border-ext-elevated pb-2 pt-1.5">
+        {TABS.map(({ label, Icon }) => (
+          <span key={label} className={cn('flex flex-col items-center gap-0.5 text-[9.5px]', label === tab ? 'text-ext-accent-soft' : 'text-ext-muted')}>
+            <Icon size={14} />
+            {label}
+          </span>
+        ))}
+      </div>
     </div>
   )
 }
 
 export type StepState = 'done' | 'active' | 'todo'
 
-// One line of the popup's tailoring progress list. tone="light" draws the same
-// row on the site's paper palette (the /auth waiting view).
 export function ProgressStep({
   state,
   children,
@@ -93,7 +102,7 @@ export function ProgressStep({
   )
 }
 
-export function PopupButton({ children, primary }: { children: ReactNode; primary?: boolean }) {
+export function PanelButton({ children, primary }: { children: ReactNode; primary?: boolean }) {
   return (
     <span
       className={cn(

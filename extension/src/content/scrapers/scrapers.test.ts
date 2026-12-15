@@ -48,6 +48,18 @@ test('a posting without the card has no about', () => {
   expect(scrape(fixtureUrl(html), html).about).toBeUndefined()
 })
 
+test('a Workday posting reads the employer\'s blurb in the page sidebar (#477)', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'workday.html'), 'utf8')
+  const job = scrape(fixtureUrl(html), html)
+  expect(job.about).toMatch(/^NVIDIA pioneered accelerated computing\. Today, our AI infrastructure powers global intelligence, transforming every industry\.\s+Learn more about NVIDIA\.$/)
+})
+
+test('a Workday posting without a sidebar has no about', () => {
+  const html = readFileSync(join(__dirname, 'fixtures', 'workday.html'), 'utf8')
+    .replace('data-automation-id="jobSidebar"', 'data-automation-id="removed"')
+  expect(scrape(fixtureUrl(html), html).about).toBeUndefined()
+})
+
 test('an AppOne posting keeps its line breaks, decodes the escaped text and reads the About section (#494)', () => {
   const html = readFileSync(join(__dirname, 'fixtures', 'appone.html'), 'utf8')
   const job = scrape(fixtureUrl(html), html)

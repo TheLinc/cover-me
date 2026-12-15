@@ -1,0 +1,85 @@
+Your experience aligns well with several of Arcadia's core requirements, particularly month-end close ownership, reconciliations, US GAAP, audit support, and process improvements.
+
+The biggest gaps are **CPA status, ASC 606, SOX controls, and NetSuite**. I have tailored the resume to emphasize transferable experience without claiming qualifications or software experience you haven't listed.
+
+# Tailored Resume — Senior Accountant, Arcadia SaaS
+
+# Daniel Okoro
+daniel.okoro.acct@email.com | (555) 264-8830
+
+## PROFESSIONAL SUMMARY
+
+Accounting professional with 7+ years of progressive accounting experience, including ownership of month-end close for three entities in a multi-entity operating environment. Experienced in US GAAP, balance sheet reconciliations, journal entries, accruals, intercompany accounting, financial reporting, and external audit support. Consistently delivers a five-business-day close while strengthening accounting processes, improving reconciliation efficiency, and supporting internal financial controls. Skilled in Excel and QuickBooks Online, with experience coordinating audit requests, investigating variances, and implementing standardized close procedures.
+
+## PROFESSIONAL EXPERIENCE
+
+### Staff Accountant | Meadowbrook Foods
+Milwaukee, WI | May 2021 – Present
+
+- Own the monthly financial close for three entities, consistently closing the books within five business days.
+- Prepare and review balance sheet reconciliations, journal entries, accruals, prepaid amortization, and fixed asset depreciation in accordance with US GAAP.
+- Reconcile monthly intercompany balances, investigate discrepancies, and resolve differences before close completion.
+- Prepare monthly flux analysis and communicate significant financial variances exceeding $25,000 to the controller.
+- Support annual external audits by preparing 60+ audit schedules, responding to auditor inquiries, and providing supporting documentation.
+- Review and approve journal entries prepared by the accounts payable clerk to support accurate financial reporting.
+- Developed and implemented a standardized Excel close checklist with assigned owners and deadlines, improving close coordination and accountability.
+- Reduced accounts payable exceptions by 30% through standardized vendor coding procedures in QuickBooks Online.
+- Reduced bank reconciliation time by 50% by implementing automated bank feed rules in QuickBooks Online.
+- Maintain the fixed asset register covering approximately 900 assets across two manufacturing facilities.
+- Prepare monthly bank covenant calculations and provide supporting financial information to the controller.
+- Prepare monthly sales and use tax returns for Wisconsin and Illinois.
+- Prepare annual 1099 filings for 140 vendors and support year-end reporting requirements.
+- Respond to audit follow-up requests and retrieve invoice and contract samples to support audit testing.
+
+### Accounting Clerk | Lakeshore Property Management
+Milwaukee, WI | July 2019 – April 2021
+
+- Processed more than 400 vendor invoices monthly, ensuring accurate coding and timely processing.
+- Reconciled 12 bank accounts monthly and investigated discrepancies.
+- Recorded tenant rent receipts and security deposits across a portfolio of 35 properties.
+- Prepared monthly owner statements and financial reporting support for property managers.
+- Maintained vendor documentation, including W-9 records, to support year-end reporting and compliance.
+- Managed vendor inquiries, payment status requests, and new vendor setup.
+
+## EDUCATION
+
+**Bachelor of Business Administration (B.B.A.), Accounting**  
+University of Wisconsin–Milwaukee | Milwaukee, WI | 2015–2019
+
+- Beta Alpha Psi Member
+
+## TECHNICAL SKILLS
+
+**Accounting & Financial Reporting:** US GAAP, Month-End Close, Balance Sheet Reconciliations, Journal Entries, Accruals, Prepaid Expenses, Fixed Assets, Intercompany Accounting, Flux Analysis.
+
+**Audit & Controls:** External Audit Support, Audit Schedules, Supporting Documentation, Journal Entry Review, Close Checklists, Process Standardization.
+
+**Systems & Tools:** QuickBooks Online, Microsoft Excel (Pivot Tables, XLOOKUP), Automated Bank Feeds.
+
+**Additional Accounting:** Accounts Payable, 1099 Reporting, Sales and Use Tax, Bank Covenant Calculations.
+
+---
+
+## How this version targets Arcadia
+
+| Arcadia requirement | Relevant resume evidence |
+|---|---|
+| Month-end close | Own close for 3 entities; 5-business-day close |
+| Account reconciliations | Balance sheet, bank, and intercompany reconciliations |
+| ASC 606 | Not currently demonstrated |
+| SOX controls | Journal entry review, close checklists, process standardization |
+| NetSuite | QuickBooks Online experience; NetSuite not listed |
+| 4+ years' experience | 7+ years of accounting experience |
+| CPA required | CPA status not provided |
+
+## Five improvements that could strengthen your application
+
+1. **CPA:** If you hold an active CPA license, put "CPA" immediately after your name. If you're pursuing it, indicate your actual status.
+2. **ASC 606:** If you've worked with customer contracts, deferred revenue, or revenue cut-off, include that experience. Don't claim ASC 606 expertise unless you have it.
+3. **SOX:** If you've documented controls, tested approvals, maintained evidence, or participated in audit control testing, add those examples.
+4. **NetSuite:** If you've used NetSuite, include it. Otherwise, emphasize your accounting systems experience without implying NetSuite proficiency.
+5. **SaaS experience:** If you've handled recurring revenue, subscription billing, contract accounting, or deferred revenue, those details would be particularly valuable.
+
+**One important question:** Do you have your CPA license?
+
+That matters because Arcadia explicitly lists CPA as a requirement, and I can adjust the positioning of your resume accordingly.

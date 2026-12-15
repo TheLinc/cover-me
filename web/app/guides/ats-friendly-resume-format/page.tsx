@@ -10,7 +10,7 @@ const FILES = '/guides/ats-friendly-resume-format/files'
 const SUMMARY = 'One resume, six formats, four real ATSs. Workday read nothing from an image PDF, Ashby cut a link out of a two-column design, and SmartRecruiters mixed skills into a degree from a table.'
 
 export const metadata: Metadata = {
-  title: 'ATS-Friendly Resume Format: 6 Layouts Tested in 4 ATSs',
+  title: 'ATS-Friendly Resume Format: 6 Layouts, 4 ATSs',
   description: 'I uploaded one resume in six formats to Lever, Workday, Ashby and SmartRecruiters. What broke, what held up, and a checklist for an ATS-friendly resume.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {

@@ -10,7 +10,10 @@ export function EmptyApplications({ pro }: { pro: boolean }) {
           ? 'Letters and tailored resumes you make in the extension appear here, on every device.'
           : 'Jobs you make a letter or resume for in the extension appear here.'}
       </p>
-      <p className="max-w-[46ch] text-[13.5px] text-ink-2">
+      <p className="max-w-[46ch] text-[13.5px] text-ink-2 [@media(pointer:fine)]:hidden">
+        Cover Me runs in Chrome on a computer. Sign in at cover-me.dev there to install it.
+      </p>
+      <p className="max-w-[46ch] text-[13.5px] text-ink-2 [@media(pointer:coarse)]:hidden">
         Haven&apos;t installed the extension yet?{' '}
         <a href={storeUrl('dashboard-empty')} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-strong underline-offset-4 hover:underline">
           Add it to Chrome <ArrowUpRightIcon size={12} aria-hidden />

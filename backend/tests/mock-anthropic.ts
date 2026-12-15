@@ -106,6 +106,7 @@ type StripeCall = { path: string; params: Record<string, string>; idempotencyKey
 const stripeCalls: StripeCall[] = []
 type MockSubscription = string | { id?: string; status: string; trial_end?: number; metadata?: Record<string, string> }
 type StripeFailure = { status: number; code: string } | null
+type MockCheckoutSession = { status: string; metadata?: Record<string, string> }
 type SentEmail = { authorization: string | undefined; body: Record<string, unknown> }
 const sentEmails: SentEmail[] = []
 const posthogEvents: Record<string, unknown>[] = []
@@ -119,6 +120,7 @@ const stripeState = {
   subscriptionError: null as StripeFailure,
   deleteCustomerError: null as StripeFailure,
   discountError: null as StripeFailure,
+  sessions: {} as Record<string, MockCheckoutSession>,
 }
 
 function readBody(req: IncomingMessage): Promise<string> {
@@ -190,6 +192,7 @@ export function startMockAnthropic(port: number): Promise<Server> {
       stripeState.subscriptionError = null
       stripeState.deleteCustomerError = null
       stripeState.discountError = null
+      stripeState.sessions = {}
       failures.length = 0
       delayNext = 0
       delaySkip = 0
@@ -291,9 +294,11 @@ export function startMockAnthropic(port: number): Promise<Server> {
           return req.socket.destroy()
         }
         res.writeHead(200, { 'content-type': 'text/event-stream' })
-        const delta = nextDelta ?? MOCK_TAILOR_DELTA
-        nextDelta = null
-        const sse = sseBody(JSON.stringify(delta), body.thinking?.display === 'summarized')
+        // The letter's write step streams too, for its progress (#519).
+        const letterWrite = prompt.endsWith('Output only the letter.')
+        const delta = letterWrite ? undefined : nextDelta ?? MOCK_TAILOR_DELTA
+        if (!letterWrite) nextDelta = null
+        const sse = sseBody(letterWrite ? MOCK_LETTER : JSON.stringify(delta), body.thinking?.display === 'summarized')
         if (streamPause) {
           const ms = streamPause
           streamPause = 0
@@ -325,6 +330,17 @@ export function startMockAnthropic(port: number): Promise<Server> {
       }
       res.writeHead(200, { 'content-type': 'application/json' })
       return res.end(JSON.stringify({ data: stripeState.subscriptions.map((s) => (typeof s === 'string' ? { status: s } : s)) }))
+    }
+    if (req.method === 'GET' && url.startsWith('/v1/checkout/sessions/')) {
+      stripeCalls.push({ path: url, params: {}, idempotencyKey: null })
+      const id = decodeURIComponent(url.slice('/v1/checkout/sessions/'.length))
+      const session = stripeState.sessions[id]
+      if (!session) {
+        res.writeHead(404, { 'content-type': 'application/json' })
+        return res.end(JSON.stringify({ error: { type: 'invalid_request_error', code: 'resource_missing', param: 'session' } }))
+      }
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ id, object: 'checkout.session', metadata: {}, ...session }))
     }
     if (req.method === 'GET' && url.startsWith('/v1/coupons/')) {
       stripeCalls.push({ path: url, params: {}, idempotencyKey: null })

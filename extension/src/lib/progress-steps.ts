@@ -1,9 +1,6 @@
-// What the popup shows while generating: a short list of steps, each done,
-// active or still to come, built from the stage the stream already reports
-// (deriveTailorProgress in lib/ai/tailor-progress.ts). No invented progress.
+// Steps come only from stages the stream reports, never a timer's guess (#19).
 export type StepState = 'done' | 'active' | 'todo'
-// thought: the detail is the model's planning line, shown on its own row and
-// kept out of the live region (it changes every sentence).
+// thought: the model's planning line, kept out of the live region since it changes every sentence (#92).
 export interface Step { label: string; state: StepState; detail?: string; thought?: true }
 
 function mark(labels: string[], active: number, detail?: string): Step[] {
@@ -14,16 +11,25 @@ function mark(labels: string[], active: number, detail?: string): Step[] {
   }))
 }
 
-export function letterSteps(hasJob: boolean): Step[] {
-  return mark(['Read the posting', 'Write the letter'], hasJob ? 1 : 0)
+const LETTER_STEPS = ['Read the posting', 'Write the letter', 'Check it against your resume']
+
+// The fix runs only after a check that found something, so it is the check's detail
+// rather than a step that may never come (#519).
+export const LETTER_PROGRESS = { write: '', check: 'Checking', fix: 'Fixing' } as const
+
+export function letterSteps(progress: string, hasJob: boolean): Step[] {
+  if (!hasJob) return mark(LETTER_STEPS, 0)
+  if (progress === LETTER_PROGRESS.fix) return mark(LETTER_STEPS, 2, 'Making corrections')
+  if (progress === LETTER_PROGRESS.check) return mark(LETTER_STEPS, 2)
+  if (progress.startsWith('Planning: ')) {
+    return mark(LETTER_STEPS, 1).map((s, i) => (i === 1 ? { ...s, detail: progress.slice('Planning: '.length), thought: true } : s))
+  }
+  return mark(LETTER_STEPS, 1)
 }
 
 const TAILOR_STEPS = ['Read the posting', 'Plan the changes', 'Rewrite your resume', 'Check and score']
 
-// Four steps, so none flashes by: the model's thinking is "Plan" (its summary
-// line, "Planning: …", is the detail; checked first, since it's free text), every part
-// it writes is "Rewrite" (the part shows as the detail), and the keyword lists
-// plus the checks against the original resume that follow them are "Check".
+// Four steps so none flashes by; "Planning: …" is checked first because it is free text (#25, #92).
 export function tailorSteps(progress: string, hasJob: boolean, includeSummary: boolean): Step[] {
   if (!hasJob) return mark(TAILOR_STEPS, 0)
   if (progress.startsWith('Planning: ')) {
@@ -36,8 +42,8 @@ export function tailorSteps(progress: string, hasJob: boolean, includeSummary: b
     const role = progress.match(/\((\d+) of (\d+)\)/)
     return mark(TAILOR_STEPS, 2, role ? `Experience, ${role[1]} of ${role[2]}` : 'Experience')
   }
-  // With the summary off the model still writes an empty one first.
+  // The model writes an empty summary even when it is off, so its label can't name one (#25).
   if (/summary/i.test(progress)) return mark(TAILOR_STEPS, 2, includeSummary ? 'Summary' : undefined)
   if (/Reading your resume/.test(progress)) return mark(TAILOR_STEPS, 1, 'Reading your resume first')
-  return mark(TAILOR_STEPS, 1) // thinking, or a stage label we don't know
+  return mark(TAILOR_STEPS, 1)
 }
