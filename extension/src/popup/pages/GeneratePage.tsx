@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type AnimationEvent } from 'react'
 import { ensureValidSession, recordUse, saveResumeEditToBackend } from '../../lib/auth'
 import { GOOGLE_SIGNIN } from '../../lib/config'
+import { changedShare } from '../../lib/edit-share'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { letterSteps, tailorSteps } from '../../lib/progress-steps'
@@ -617,19 +618,25 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
     setReviewAt(at)
   }
 
+  // The run keeps the letter as generated; edits only change the page's copy (#587).
+  async function recordLetterUse(action: 'copy' | 'pdf') {
+    const run = (await chrome.storage.local.get(ck))[ck] as CoverJob | undefined
+    await recordUse('letter', action, run?.status === 'done' && run.letter ? changedShare(run.letter, letter) : undefined)
+  }
+
   async function copy() {
     await navigator.clipboard.writeText(letter)
     setCopied(true)
     setPasteTip(true)
     setTimeout(() => setCopied(false), 2000)
-    void recordUse('letter', 'copy')
+    void recordLetterUse('copy')
     askForReview('letter')
   }
 
   function downloadPdf() {
     if (!job) return
     downloadCoverLetterPdf(letter, job, createdAt)
-    void recordUse('letter', 'pdf')
+    void recordLetterUse('pdf')
     askForReview('letter')
   }
 
