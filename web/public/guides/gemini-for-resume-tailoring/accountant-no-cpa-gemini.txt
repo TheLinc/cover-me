@@ -1,0 +1,61 @@
+Here is your tailored resume aligned with the Senior Accountant role at Arcadia SaaS, followed by key strategic adjustments and gap notes.
+
+Daniel Okoro
+
+daniel.okoro.acct@email.com | (555) 264-8830
+
+(Add CPA license status/number here if licensed or in progress — see notes below)
+
+SUMMARY
+
+Detail-oriented Accountant with 6+ years of progressive US GAAP accounting experience owning multi-entity month-end closes, balance sheet reconciliations, internal control documentation, and external audit readiness. Proven track record of streamlining close workflows to a 5-day timeline, conducting flux analyses, and supporting external audit fieldwork in fast-paced environments.
+
+EXPERIENCE
+
+Staff Accountant — Meadowbrook Foods, Milwaukee, WI | May 2021 – Present
+
+Multi-Entity Month-End Close: Own the full-cycle month-end close across 3 entities, consistently delivering accurate US GAAP financial statements within a 5-business-day close calendar.
+
+Internal Controls & Process Standardization: Designed and implemented a standardized monthly close checklist with clear control owners and sign-offs; reviewed and approved AP clerk journal entries prior to posting to enforce segregation of duties and audit readiness.
+
+External Audit & PBC Management: Serve as primary audit point of contact for external fieldwork, preparing 60+ PBC schedules and fulfilling complex invoice and contract sample requests.
+
+Account Reconciliations & Flux Analysis: Prepare monthly balance sheet reconciliations, accruals, prepaid amortizations, and intercompany eliminations; author monthly flux analyses explaining variances over $25,000 to the Controller.
+
+System & Process Optimization: Reduced AP exceptions by 30% through standardized vendor coding and cut bank reconciliation time by 50% via automated system rules.
+
+Technical & Compliance Accounting: Maintain fixed asset register (~900 assets), calculate monthly bank debt covenants, and file multi-state sales and use tax returns.
+
+Accounting Clerk — Lakeshore Property Management, Milwaukee, WI | Jul 2019 – Apr 2021
+
+Reconciliations & Subledger Management: Reconciled 12 bank accounts monthly and posted recurring tenant revenue receipts and security deposits across 35 properties.
+
+Accounts Payable & Vendor Controls: Processed 400+ monthly vendor invoices and maintained complete W-9 compliance documentation for annual 1099 reporting.
+
+Financial Reporting: Prepared monthly owner financial statements and supported property managers with receivables tracking.
+
+EDUCATION
+
+B.B.A., Accounting — University of Wisconsin–Milwaukee, Milwaukee, WI | 2015 – 2019
+
+Beta Alpha Psi Member
+
+CORE COMPETENCIES & SYSTEMS
+
+Accounting & Compliance: US GAAP, Month-End Close, Balance Sheet Reconciliations, Internal Controls & Audit Readiness (PBC), Intercompany Accounting, Flux Analysis, Accruals & Prepaids, Multi-State Sales & Use Tax
+
+Software & Tools: QuickBooks Online, Microsoft Excel (XLOOKUP, Pivot Tables, Financial Modeling)
+
+Key Strategic Changes & Gap Notes
+
+Reframed Existing Experience for IPO & SOX Readiness:
+
+Your current resume lists tasks like "Built an Excel close checklist" and "Review and approve journal entries." For a pre-IPO company building SOX controls, these were elevated to highlight control ownership, sign-off workflows, segregation of duties, and external audit fieldwork.
+
+Condensed your 16 bullets at Meadowbrook Foods into 6 high-impact, grouped bullets so recruiters immediately see close speed, audit rigor, and technical depth rather than routine clerical tasks (like 1099s).
+
+Addressing Critical Requirements (Action Required Before Submitting):
+
+CPA Requirement: The posting states "CPA required," and your resume does not list a CPA credential. If you are licensed, place CPA right after your name in the header. If you have passed parts of the exam or are actively sitting for it, add a line in your Education/Header section (e.g., CPA Candidate — 3 of 4 sections passed).
+
+ASC 606 & NetSuite: Because you come from manufacturing/property management using QuickBooks Online, you don't yet have SaaS revenue recognition (ASC 606) or NetSuite listed. Highlighting your prepaid amortization, contract sampling for auditors, and system automation bridges the gap—showing you understand deferred schedules, contract review, and ERP rules—while keeping your resume 100% truthful.
