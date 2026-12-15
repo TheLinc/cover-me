@@ -114,7 +114,8 @@ const STOCK_LINE_RE = /\bis where I(?:['’]d| would) (?:like|love|hope)\b|\bthe
 
 // Each of these came back in lean-prompt letters once the prompt stopped naming them (#558).
 const POSTING_RE = /\b(?:your|the|this) (?:job )?(?:posting|listing|job ad|job description)\b/i
-const DRAWS_ME_RE = /\bwhat (?:draws|drew) me\b|\bappeals to me\b/i
+const DRAWS_ME_RE = /\bwhat (?:draws|drew) me\b|\bappeals to me\b|\bcaught my (?:eye|attention)\b|\b(?:stood|stands) out to me\b/i
+const WISH_BRIDGE_RE = /\bI(?:['’]d like| would like|['’]d love| want) to (?:do|bring|take|keep doing|put) (?:that|this|the same|those)\b/i
 // ponytail: a digit after a capitalised word is read as a name ("Level 2"); a count written that way slips through.
 const SMALL_COUNT_RE = /(?<![\d$£€.,:\-–/]|\b(?:to|from) |[A-Z][\w-]*\s)\b[1-9]\b(?![\d.,%\-–+:/]|\s*(?:%|percent|x\b|k\b|m\b|ms\b|s\b|hours?\b|minutes?\b|seconds?\b|a\.m|p\.m|am\b|pm\b|(?:to|or|and) \d))\s*[\w-]*/
 
@@ -389,6 +390,10 @@ export function lintLetter(
   const drawsMe = sentences.find((s) => DRAWS_ME_RE.test(s))
   if (drawsMe) {
     violations.push(`Gives the reason in a stock frame ("${drawsMe}") — say it in the applicant's own plain words.`)
+  }
+  const wish = sentences.find((s) => WISH_BRIDGE_RE.test(s))
+  if (wish) {
+    violations.push(`Names the role with a bare wish ("${wish}") — give the reason this job fits: something in this employer's work that the applicant's record speaks to.`)
   }
   const iRun = sentences.findIndex((s, i) => [s, sentences[i + 1], sentences[i + 2]].every((x) => x && /^I\b/.test(x)))
   if (iRun !== -1) {

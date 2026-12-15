@@ -463,6 +463,14 @@ describe('lean-prompt style checks (docs/quality/log.md, 2026-12-14)', () => {
     expect(flags('Your posting lists SQL first.', 'Talks about the posting')).toBe(true)
     expect(flags('Your team ships every week.', 'Talks about the posting')).toBe(false)
     expect(flags('Your turnaround work is what draws me.', 'Gives the reason in a stock frame')).toBe(true)
+    expect(flags('That is why the role caught my eye.', 'Gives the reason in a stock frame')).toBe(true)
+    expect(flags('The Bradford role stood out to me.', 'Gives the reason in a stock frame')).toBe(true)
+  })
+
+  test('flags a bare wish standing in for the reason (L2)', () => {
+    expect(flags("I'd like to do that kind of work as your Operations Supervisor.", 'Names the role with a bare wish')).toBe(true)
+    expect(flags('I want to take that into the Sous Chef role.', 'Names the role with a bare wish')).toBe(true)
+    expect(flags('Your DC runs 40 associates a shift, which is the size of team I ran.', 'Names the role with a bare wish')).toBe(false)
   })
 
   test('flags three sentences in a row that start with "I"', () => {
