@@ -2,6 +2,51 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-14: lean write prompt and self-check (#557, #558)
+
+Quick letter set, 13 letters a run, Claude judges on the plan, same day and same code apart from the change. Times are the plan route, where every step thinks.
+
+| | Today's prompt | Write step self-checks | Lean prompt | Lean, longer |
+|---|---|---|---|---|
+| Median wait | 60.4 s | 49.6 s | 33.4 s | 41.1 s |
+| 90th percentile | 89.3 s | 93 s | 46.8 s | 50.1 s |
+| Manager win vs plain Claude | 54% | 50% | 31% | 31% |
+| Applicant win vs plain Claude | 46% | 46% | 23% | 28% |
+| Send / edit / rewrite | 7 / 19 / 0 | 0 / 24 / 2 | 2 / 23 / 1 | 1 / 22 / 2 |
+| Stretched claims | 2 | 5 | 1 | 3 |
+| AI-likeness (5 = human) | 3.46 | 3.31 | 3.69 | 3.46 |
+
+- Self-check (the write step checks its own draft, no check call): rejected, every quality column fell.
+- Lean prompt (798 words against 1,885, built from L2 to L11 and T1 to T14, TRUTH_RULES unchanged): half the wait and the most human-sounding letters, but lost more to plain Claude. Its letters ran short (median 184 to 192 words against 222).
+- Lean, longer (aim for the middle of the L7 range): no gain in wins, and AI-likeness fell back. Length was not the cause.
+- The manager judge's reasons for picking plain Claude were the same in nearly every loss: it maps resume facts onto each posting requirement and admits the gaps. Both go against L3, L4 and L9 and the owner decision on gap lines, and the 2026-11-29 persuasion probe found readers disliked confessed gaps. This is the judge bias ai-tells.md warns about, so the judges' win rate can't settle the lean prompt alone.
+
+GPT (gpt-6.2-sol) and Gemini (gemini-3.8-flash) then scored the same letters pair by pair against #558's letter questions (benchmark `pairPrompt`, both orders, about $1 in all):
+
+| Pair | GPT | Gemini |
+|---|---|---|
+| Lean vs today's prompt | lean 16, today 8, tie 1 | lean 14, today 8, tie 4 |
+| Lean vs plain Claude | lean 24, plain 1, tie 1 | lean 23, plain 2 |
+| Today's prompt vs plain Claude | today 21, plain 4, tie 1 | today 24, plain 1, tie 1 |
+
+The questions include L9 (no list of what the applicant lacks), so plain Claude loses on it by design; lean against today's prompt is the fair pair.
+
+Lean with an experience-first opener (L2: the owner preferred today's opener to the lean run's "I'm applying for" lines; the longer-letter change reverted): 37.3 s median, 52.1 s at the 90th percentile, AI-likeness 3.69, every check passed, manager win against plain Claude 27%. Against today's prompt: GPT lean 16, today 8, tie 2; Gemini lean 14, today 3, tie 9. Hard claims all supported (L7 question): GPT 77% of lean letters against 35% of today's.
+
+Audit of that run against letters.md, then five fixes in one run (results-2026-12-14T21-50-36-205Z): small counts in words (#453), no "That's the standard I'd bring" lines (L6, T24), no stacked "also… as well… too" (L6), at most two sentences in a row starting with "I" (L8), and a brief thanks in the close (L11). 35.7 s median, 45.4 s at the 90th percentile, AI-likeness 3.69, every check passed, no false, misleading or stretched claims, send/edit/rewrite 2/21/2, manager win against plain Claude 35% (27% before). Stock lines fell from four letters to one, and digit counts and stacked additions mostly went. Two letters still had three or more "I" openers in a row. New: "your posting" came back in three letters (L5, T23) and "what draws me" in six. Body length is unchanged at a median of 184 words, under L7's 250 to 400; today's prompt writes 215 even with "never under 220".
+
+Next run (results-2026-12-14T22-00-22-190Z): the employer bullet now bans talk about the posting and stock reason frames (L5, T23), and the case bullet bans walking back through earlier jobs (L3). "Your posting" went from three letters to none, "what draws me" from six to none, and "That's the…" lines from one to none. Every letter scored 4/5 on AI-likeness (3.69 before), send/edit/rewrite was 3/23/0, and the applicant judge preferred ours to plain Claude 42% of the time. Manager win 27%. 37.2 s median, 48.8 s at the 90th percentile. Still open: four letters walk back through an earlier job ("Before that…"), four have three or more sentences in a row starting with "I", and two letters kept a small stretch after the fix step. The lint asks the fix step to expand any body under 220 words (letter-lint.ts letterLength). L7 has no word count (corrected today), so that check may be pushing the fix step to add resume items, which L3 forbids. Not yet tested.
+
+Then (results-2026-12-14T22-17-02-380Z): the rules code can check (counts under ten as digits, three sentences in a row starting with "I", "your posting", "what draws me") moved out of the prompt into letter-lint.ts, so the fix step only hears about them when a letter breaks one. The lint's length floor is now three paragraphs instead of 220 words (L7). The fix step for a lean letter uses the lean HOW IT READS block and keeps the letter's length, instead of the old VOICE (whose "Before that" line taught the job walk) and the 240–340 word aim. The prompt went from about 980 words to 900. 34.8 s median, 42.9 s at the 90th percentile, no lint findings left in any final letter, no false, misleading or stretched claims, send/edit/rewrite 2/23/1, AI-likeness 3.54 (4.00 last run), manager win 31%, applicant win 27%. Body median 211 words. Three letters still walk back to an earlier job.
+
+GPT and Gemini, this lean run against today's prompt, both orders, 26 pairs each (about $0.20 on GPT, Gemini on the free tier): GPT lean 13, today 5, tie 8; Gemini lean 15, today 6, tie 5. Hard claims all supported (L7 question): GPT 81% against 38%, Gemini 50% against 35%. No list of what the applicant lacks (L9): GPT 100% against 65%. Lean lost the "nothing generic" question badly: GPT 12% against 73%, Gemini 62% against 81%, where the GPT opener run had 77%. In 19 of 26 GPT verdicts the generic line was "Thank you for your time.", the thanks added for L11, and the Claude AI-likeness judge flagged it as boilerplate in most letters too. L11 (moderate consensus) asks for thanks; the judges read the stock form as generic. Owner decision pending.
+
+The owner saw the same opener in every letter: 13 of 13 bridged from the lead fact to the role with "I'd like to do that work as your…", which gives no reason for this job (L2 asks for the role plus the main reason, and HBR's punch line is why this job). Two free runs followed. The first required the role sentence to give a reason from this employer's work, added a lint for the bare wish, and asked for a close in the applicant's own words without "Thank you for your time" or "I'd welcome an interview". The bare wish fell to 4 of 13, but "caught my eye / stood out" (4) and "the work I like best" (4) replaced it, 12 of 13 closes became "I'd like to talk with you about X. Thanks for reading.", closes grew and repeated facts, and the manager win rate fell to 15% with 3 rewrites (results-2026-12-15T00-24-32-021Z). Banning a stock line moves the model to its next favourite, so the close went back to the earlier wording, which L11 allows. The second run kept the opener rule and added "caught my eye / attention" and "stood out / stands out to me" to the stock-reason lint (results-2026-12-15T00-33-02-502Z): no bare wish and no "caught my eye" in final letters; manager 27%, applicant 27%, send/edit/rewrite 1/24/1, AI-likeness 3.46, median wait 35.9 s, p90 49 s. Left over: "the work I want (to do)" in about 4 openers, "Thank you for your time." in 11 closes, one final letter still holding a stock line the single fix pass didn't clear ("Beacon Retail Group is where I'd like to do it"), and one stretch ("support A/B tests", from the posting).
+
+The lean prompt is now the only write prompt: the old prompt, its VOICE block, the `lean` switch and the resume-based word aims are gone, and the lint's "too long" line says "under a page" (L7). A test fails if the write prompt passes 1,000 words; with a known employer, tone line and recent lines it is 965. New rules that code can check go in letter-lint.ts instead, since each rule added to the prompt added thinking and wait.
+
+GPT and Gemini on the final letters (results-2026-12-15T00-33-02-502Z) against today's prompt, both orders, 26 pairs each (about $0.20 on GPT, Gemini on the free tier): GPT lean 11, today 10, tie 5; Gemini lean 12, today 8, tie 6. Both narrower than the earlier lean run (13–5–8 and 15–6–5). Lean still leads on hard claims backed by the resume (GPT 85% against 42%) and on never listing what the applicant lacks (85% against 69%). It trails on "nothing generic" (GPT 15% against 81%) and on saying what the resume can't rather than restating it (GPT 73% against 92%, down from 96%; the welder, line cook, new-grad and veteran letters). Five of GPT's ten wins for today's prompt name the lean letter's thank-you line as the generic sentence.
+
 ## 2026-12-11: what the benchmark is for
 
 The owner settled, in a grill session, what the benchmark claims and how results are published. These decisions are now in `process.md` and the README:
