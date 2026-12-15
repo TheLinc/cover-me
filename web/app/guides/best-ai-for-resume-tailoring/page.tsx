@@ -349,7 +349,7 @@ export default function Page() {
               <h3>Rezi AI</h3>
               <p>Rezi is an AI resume builder. Its free plan gives 1 resume, &ldquo;limited AI tools&rdquo; and 3 PDF downloads, and its monthly plan is $29.</p>
               <p>
-                Rezi declined the one change it couldn&rsquo;t back up. It had suggested naming a web accessibility standard, WCAG, then said the change &ldquo;was not applied because your current resume references Lighthouse scores rather than WCAG specifically, and unverified requirements cannot be added.&rdquo; That&rsquo;s the right call. With one resume on the free plan, though, there isn&rsquo;t much to judge. <Link href="/guides/cover-me-vs-rezi">Cover Me vs Rezi</Link> covers what else differs.
+                Rezi declined the one change it couldn&rsquo;t back up. It had suggested naming a web accessibility standard, WCAG, then said the change &ldquo;was not applied because your current resume references Lighthouse scores rather than WCAG specifically, and unverified requirements cannot be added.&rdquo; That&rsquo;s the right call. With one resume on the free plan, though, there isn&rsquo;t much to judge. <Link href="/guides/cover-me-vs-rezi">Rezi vs Cover Me</Link> covers what else differs.
               </p>
               <h3>Jobscan AI Optimize</h3>
               <p>Jobscan is a resume checker that scores your resume against a job posting. Its free plan gives 5 resume scans a month, and AI Optimize needs Premium, $49.95 a month, or its 7-day free trial.</p>

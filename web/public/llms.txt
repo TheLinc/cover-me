@@ -55,7 +55,7 @@ Key facts:
 ## Guides
 
 - [What is an ATS score?](https://www.cover-me.dev/guides/what-is-an-ats-score)
-- [Cover Me vs ChatGPT for cover letters](https://www.cover-me.dev/guides/cover-me-vs-chatgpt)
+- [ChatGPT vs Cover Me for cover letters](https://www.cover-me.dev/guides/cover-me-vs-chatgpt)
 - [How to tailor your resume to a job description](https://www.cover-me.dev/guides/tailor-resume-to-job-description)
 - [What is a master resume, and how do you build one?](https://www.cover-me.dev/guides/master-resume): one file with every role, bullet, project, certification and skill, with the numbers, cut down for each job; Cover Me reads the first 20,000 characters (about 4,000 words), and with "Cut what doesn't fit this job" on a long master keeps at most 6 bullets for the latest role, 4 for the next two and 3 for older ones; a tested run cut a 14-bullet role to 6
 - [ChatGPT resume prompts](https://www.cover-me.dev/guides/chatgpt-resume-prompts): four prompts that tailor a resume to a job posting in ChatGPT or Claude (keywords, summary, bullets, a check for anything made up), each run on a real posting in November 2026 with the answers shown
@@ -76,7 +76,7 @@ Key facts:
 - [Teal review](https://www.cover-me.dev/guides/teal-review): whether Teal is legit, where its job board's listings come from, and Teal+ prices
 - [Jobright review](https://www.cover-me.dev/guides/jobright-review): who runs Jobright, what Turbo costs (shown only after sign-in) and what the free plan caps and its refund policy, what users on Trustpilot and Reddit report, and Jobright vs Simplify, checked November 2026, with Turbo's prices from December 7, 2026
 - [Careerflow review](https://www.cover-me.dev/guides/careerflow-review): who runs Careerflow, Premium and Premium Plus prices on every billing term, what the free plan leaves out, its refund terms, what users on Reddit and Trustpilot report, and Careerflow vs Teal, checked November 2026
-- [Cover Me vs Rezi](https://www.cover-me.dev/guides/cover-me-vs-rezi): Rezi builds resumes in its templates; Cover Me tailors the resume you already have, and a Word upload keeps its own design (beta)
+- [Rezi vs Cover Me](https://www.cover-me.dev/guides/cover-me-vs-rezi): Rezi builds resumes in its templates; Cover Me tailors the resume you already have, and a Word upload keeps its own design (beta)
 - [Use your own OpenAI or Claude API key for cover letters](https://www.cover-me.dev/guides/use-your-own-api-key-for-cover-letters): setup, which models run (Claude Sonnet 5.5 or GPT-6.1 Sol), where the resume and key go, and trade-offs against hosted plans
 - [How to make your resume ATS friendly](https://www.cover-me.dev/guides/ats-friendly-resume-format): one resume in six formats tested on the resume autofill of Lever, Workday, Ashby and SmartRecruiters, plus Apache Tika and pdftotext; which layouts lose text and a formatting checklist
 - [Free ATS resume template for Word](https://www.cover-me.dev/guides/ats-resume-template): a one-column .docx with placeholder text in the layout Cover Me downloads, free with no sign-up; a filled-in copy was read correctly by Lever, Workday, Ashby and SmartRecruiters on November 24, 2026
