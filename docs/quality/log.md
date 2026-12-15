@@ -17,28 +17,29 @@ What changed:
 - Sentence-level style notes are reported in the eval and no longer trigger a rewrite. Truth, format and AI-word lints still do.
 - The check no longer looks for a missing resume fact. Adding one put a list of duties back into the letter.
 
-Full set, 42 cases twice, Opus judge on the plan. The lean column is run 49576165546; the others ran on the developer's machine, so waits can differ a little.
+Full set, 42 cases twice, Opus judge. Both columns ran in CI, which keeps account settings away from the model: lean is run 49576165546, shipped is run 49640867467 on 02cd2065.
 
-| | Lean (live) | First version | Shipped version |
-|---|---|---|---|
-| Letters failing a check | 12 | 3 | 0 |
-| False / misleading / stretched claims | 0 / 4 / 43 | 0 / 3 / 13 | 0 / 0 / 8 |
-| Send / edit / rewrite | 18 / 140 / 10 | 43 / 125 / 0 | 46 / 122 / 0 |
-| Manager, applicant win vs plain Claude | 30%, 24% | 67%, 77% | 72%, 82% |
-| Figure in the first sentence | 69 | 4 | 6 |
-| Letters that needed a fix | 81 | 31 | 34 |
-| Median wait, 90th percentile | 35.6 s, 45.3 s | 18.1 s, 23.3 s | 17.3 s, 22.7 s |
-| Median output tokens | 4,484 | 1,751 | 1,669 |
-| AI-likeness (5 = human) | 3.83 | 3.29 | 3.36 |
+| | Lean (live) | Shipped version |
+|---|---|---|
+| Letters failing a check | 12 | 2 |
+| False / misleading / stretched claims | 0 / 4 / 43 | 0 / 2 / 34 |
+| Send / edit / rewrite | 18 / 140 / 10 | 55 / 112 / 1 |
+| Manager, applicant win vs plain Claude | 30%, 24% | 50%, 58% |
+| Figure in the first sentence | 69 | 4 |
+| Letters that needed a fix | 81 | 62 |
+| Median wait, 90th percentile | 35.6 s, 45.3 s | 30.6 s, 35.2 s |
+| Median output tokens | 4,484 | 3,244 |
+| AI-likeness (5 = human) | 3.83 | 3.93 |
 
-- **AI-likeness fell.** The judge flags the idea sentence as a tidy saying. A version that allowed one general remark a letter scored 3.54 against 3.42 on the same 26 letters and lost on send-ready and win rates, so it was dropped. The judge's taste has never been checked against recruiters (see #584 below).
-- **The quick set hid this.** The lean prompt shipped on 13 letters, where stretches looked fine. A new write prompt or model now gets the full set before it ships.
-- The owner read the new HR and sales letters on 2026-12-15 and found them much better than the lean, old and retuned-lean letters, none of which they liked.
+- **Local runs flattered it.** The same letters run on the developer's machine scored 0 failures, 8 stretches, 72% and 82% wins and a 17.3 s wait. The eval had printed "NOT fully isolated" there. Those runs also used a newer Claude Code (2.1.346, CI pins 2.1.331). Which of the two made the difference wasn't tested. Compare letter runs only with runs from the same setup, and use CI for any number that decides a merge.
+- **Stretched claims are still common.** 34 in 84 letters against 43. Most add a small detail the resume or posting doesn't give.
+- **The quick set doesn't settle it.** In CI the 13-letter set (Sonnet judge) put the two prompts about level: 5 rewrites against 3 and 1, manager wins 9 of 26 against 9 and 6. A new write prompt or model gets the full set in CI before it ships.
+- A version that allowed one general remark a letter was dropped after a local run (26 letters). It wasn't rerun in CI.
+- The owner read the new HR and sales letters, written locally, on 2026-12-15 and found them much better than the lean, old and retuned-lean letters, none of which they liked.
 - Not tested: own-key letters on OpenAI, which get the same prompt.
-- After the full run, a review found the prompt would let a gap named in the applicant's own note into the letter (L9). The prompt now says not to, unless the note asks for it, and to keep a stated plan. Four letters with notes were read by hand; the eval has no case with a note yet.
+- A review found the prompt would let a gap named in the applicant's own note into the letter (L9). The prompt now says not to, unless the note asks for it, and to keep a stated plan. Four letters with notes were read by hand; the eval has no case with a note yet. The sales letters can still say the employer's accounts are larger than the applicant's.
 - The 200 to 280 words in the prompt is our choice. L7 has no sourced count.
-- The next full run on the old baseline will fail on AI-likeness (3.86 to 3.36). Refresh that baseline after this ships.
-- "Only as good as" is in 12 of 84 letters. Watch it, but banning one phrase brings the next one (#558).
+- "Only as good as" and its variants are in 10 of 84 letters. Watch it, but banning one phrase brings the next one (#558).
 
 ## 2026-12-15: Gemini resumes and chatbot letter tells, for two guides
 
