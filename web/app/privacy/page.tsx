@@ -629,7 +629,7 @@ export default function PrivacyPage() {
               From version 1.3.0, Cover Me does not run on the websites you visit. It reads a page only while Cover Me is open on
               it, or when you choose a Cover Me item from the right-click menu. While Cover Me is open, it
               reads the posting on your device to show it, and sends a copy only when you click Generate or
-              Tailor Resume. It reads through the <code className="text-brand-light font-mono text-[12px]">activeTab</code>{' '}
+              Tailor Resume or ask for an answer. It reads through the <code className="text-brand-light font-mono text-[12px]">activeTab</code>{' '}
               permission above. Six job-board domains are listed as host permissions so Cover Me can
               also read postings that a company&apos;s careers page embeds from those services. Together
               with the API domains below, Chrome shows this during installation as{' '}
@@ -648,13 +648,13 @@ export default function PrivacyPage() {
               embedded postings requires access to these six domains.
               <br /><br />
               <strong className="text-foreground">Exactly how it is used:</strong> When you open Cover Me
-              on a page, when that page changes while it&apos;s open, and when you click Generate or Tailor
-              Resume, the job-posting reader is injected into the embedded posting frame and reads the job
-              title, company name, and description. Until you click Generate or Tailor Resume, that read
-              stays on your device. From version 1.3.0, nothing runs on these domains at any
-              other time, except when you choose a Cover Me item from the
-              right-click menu on a box in an embedded application form, which types the answer or link into
-              that box and shows a small status box beside an answer. The reader does not otherwise modify the page or add anything to it, monitor
+              on a page, when that page changes while it&apos;s open, when you click Generate or Tailor
+              Resume, and when you choose &quot;write an answer&quot; from the right-click menu, the job-posting
+              reader is injected into the embedded posting frame and reads the job title, company name, and
+              description. Until you click Generate or Tailor Resume or ask for an answer, that read stays on
+              your device. From version 1.3.0, nothing runs on these domains at any other time. A Cover Me
+              item chosen from the right-click menu on a box in an embedded application form also types the
+              answer or link into that box and shows a small status box beside an answer. The reader does not otherwise modify the page or add anything to it, monitor
               navigation, or transmit data independently.
               <br /><br />
               <strong className="text-foreground">What we do NOT do:</strong>
