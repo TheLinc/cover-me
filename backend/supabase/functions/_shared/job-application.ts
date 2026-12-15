@@ -17,7 +17,7 @@ export async function findOrCreateJobApplication(
   createdAt?: string,
 ): Promise<string> {
   // Postgres can't index a URL much past 2,700 bytes, and page URLs can carry
-  // long tracking parameters (https://github.com/TheLinc/cover-me/commit/a074665d).
+  // long tracking parameters (#24).
   const url = job.url ? job.url.slice(0, 2_048) : null
   const title = job.title || null
   const company = job.company || null

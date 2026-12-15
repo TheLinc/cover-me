@@ -38,6 +38,8 @@ export async function consumeGeneration(supabase: SupabaseClient, userId: string
     return { ok: false, status: 500, body: { error: 'Could not check your allowance. Please try again.' } }
   }
   const allowance = data as Allowance
+  // remaining is counted before this take, so <= 1 means the week's last free
+  // generation or a refusal. Either opens the first-month offer (#213).
   if (allowance.kind === 'weekly' && allowance.remaining <= 1) await openFirstMonthOffer(supabase, userId)
   if (!allowance.allowed) {
     const offerEndsAt = allowance.kind === 'weekly' ? await showFirstMonthOffer(supabase, userId) : null

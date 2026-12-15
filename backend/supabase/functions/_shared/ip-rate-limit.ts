@@ -1,9 +1,9 @@
-// Never log or store the IP; only its HMAC is stored (#130).
+// Never log or store the IP; only its HMAC is stored (#3).
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 
-// Fails closed, since letting calls through unchecked would lift the limit for
-// anyone who can provoke the failure. scrape keeps the bare IP as its key, as
-// it was before the other functions shared this (#130).
+// Callers refuse the call on 'unavailable', since letting it through would lift
+// the limit for anyone who can provoke the failure (#3). scrape keeps the bare
+// IP as its key, as it was before the other functions shared this (#130).
 export async function checkIpRateLimit(
   supabase: SupabaseClient,
   req: Request,
@@ -25,7 +25,7 @@ export async function checkIpRateLimit(
 }
 
 // Cloudflare overwrites cf-connecting-ip. A client can only add entries before
-// the last x-forwarded-for one, so only that one is trusted (#130).
+// the last x-forwarded-for one, so only that one is trusted (#3).
 function clientKey(req: Request, fn: string): string {
   const ip = req.headers.get('cf-connecting-ip')?.trim() ||
     req.headers.get('x-forwarded-for')?.split(',').map((s) => s.trim()).filter(Boolean).at(-1)
@@ -36,7 +36,7 @@ function clientKey(req: Request, fn: string): string {
   return rateKey(ip)
 }
 
-// IPv6 is limited per /64, since one subscriber usually holds a whole /64 (#130).
+// IPv6 is limited per /64, since one subscriber usually holds a whole /64 (#3).
 function rateKey(ip: string): string {
   const v4 = ip.match(/^(?:::ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$/i)
   if (v4) return v4[1]
@@ -50,7 +50,7 @@ function rateKey(ip: string): string {
 }
 
 // An HMAC, since a plain SHA-256 of an IPv4 address can be brute-forced. Its key
-// comes from ENCRYPTION_KEY, so there's no new secret to set (#130).
+// comes from ENCRYPTION_KEY, so there's no new secret to set (#3).
 let hmacKey: Promise<CryptoKey> | undefined
 async function ipHash(ip: string): Promise<string> {
   hmacKey ??= (async () => {
