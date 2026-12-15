@@ -10,7 +10,7 @@ const FILES = '/guides/ai-cover-letter-sounds-robotic'
 const ASK_2018 = 'https://www.askamanager.org/2018/11/you-need-to-write-a-better-cover-letter.html'
 
 export const metadata: Metadata = {
-  title: { absolute: 'Why AI Cover Letters Sound Robotic: 8 Letters Checked (Dec 2026)' },
+  title: { absolute: 'Why AI Cover Letters Sound Robotic: 8 Letters Checked (2026)' },
   description: guide.description,
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
@@ -39,6 +39,14 @@ const faqJsonLd = {
       acceptedAnswer: {
         '@type': 'Answer',
         text: "Mostly because of its shape, not its words. In eight letters from free ChatGPT, Claude and Gemini checked on December 15, 2026, words like \"delve\" and \"tapestry\" appeared zero times. What stood out was the same sentence written for different people (all three ChatGPT letters said the job \"strengthened my ability to\" do three things), lists of three qualities, sentences opening with \"Additionally\", no contractions in any ChatGPT or Gemini letter, and up to four em dashes in a Gemini letter.",
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How do I make an AI cover letter sound human?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: "Replace every sentence another applicant could send with something you did, using a number or a name from your resume. Cut lists of qualities like \"attention to detail, analytical rigor and a collaborative approach\". Start sentences with the subject instead of \"Additionally\", end them on the fact instead of an -ing clause, and use contractions where you'd say them. Then check every claim against your resume. Swapping words from an \"AI words to avoid\" list does little: in eight chatbot letters checked in December 2026, those words never appeared and the letters still read as generic.",
       },
     },
     {
@@ -148,6 +156,24 @@ const IDS: [string, string][] = [
 
 const a = (href: string, label: string) => <a href={href} {...ext}>{label}</a>
 
+const FIX_STEPS: { name: string; text: string }[] = [
+  { name: 'Replace what anyone could send', text: 'Read each sentence and ask if another applicant could send it. If yes, replace it with something you did, with a number or a name from your resume, or delete it.' },
+  { name: 'Cut lists of qualities', text: 'Cut every list of qualities (“attention to detail, analytical rigor and a collaborative approach”). Keep the example that shows one of them.' },
+  { name: 'Fix how sentences start and end', text: 'Start sentences with the subject, not “Additionally” or “Moreover”. End each sentence on its fact, not on “, allowing me to” or “, ensuring”.' },
+  { name: 'Write the way you talk', text: 'Use contractions where you’d say them, and break long sentences in two.' },
+  { name: 'Check every claim', text: 'Check every claim against your resume. Gemini’s letter for Grace says she’s comfortable “working across Google Workspace (Gmail, Calendar, and Docs)”. Her resume shows only Microsoft 365 and Outlook. An interviewer who asks about it will find out.' },
+  { name: 'Delete notes to yourself', text: 'Delete any note to yourself. Gemini left “(Note: Because the posting specifies a CPA requirement, please update the sentence below...)” in Daniel’s letter, and Claude left bracketed “[Optional, include only if true: ...]” lines in two of its three.' },
+]
+
+const howToJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: 'How to make an AI cover letter sound human',
+  description: 'Six edits that remove the patterns that make a chatbot cover letter read as generic, checked against eight letters from ChatGPT, Claude and Gemini.',
+  totalTime: 'PT15M',
+  step: FIX_STEPS.map((s, i) => ({ '@type': 'HowToStep', name: s.name, text: s.text, position: i + 1 })),
+}
+
 const BEFORE =
   'In my current role, I prepare journal entries, balance sheet reconciliations, accruals, and monthly flux analyses under US GAAP. I also reconcile intercompany balances, maintain fixed asset records covering approximately 900 assets, and prepare more than 60 audit schedules annually. These responsibilities have strengthened my ability to maintain accurate financial records, investigate variances, and meet demanding reporting deadlines. Additionally, I developed an Excel close checklist to improve accountability across the accounting team and standardized vendor coding processes, reducing accounts payable exceptions by 30%.'
 
@@ -176,7 +202,7 @@ export default function Page() {
       }
       sections={[
         {
-          title: 'What hiring managers say gives a letter away',
+          title: 'Can employers tell a cover letter is AI-written?',
           body: (
             <>
               <p>
@@ -192,7 +218,7 @@ export default function Page() {
           ),
         },
         {
-          title: 'The patterns in eight real letters',
+          title: 'What makes an AI cover letter sound robotic?',
           body: (
             <>
               <p>
@@ -232,7 +258,7 @@ export default function Page() {
           ),
         },
         {
-          title: 'How each letter counted',
+          title: 'How did ChatGPT, Claude and Gemini compare?',
           body: (
             <GuideFigure caption="Counted patterns in each letter body, from the greeting to the sign-off: the word lists, sentence openers, trailing -ing clauses and em dashes with published evidence behind them (the counting script's rules are listed in How I checked). Contractions counted separately. Gemini returned an error for the HR coordinator twice and no letter.">
               <div className="overflow-x-auto">
@@ -263,7 +289,7 @@ export default function Page() {
           ),
         },
         {
-          title: 'What not to do',
+          title: 'What won’t make a letter sound human?',
           body: (
             <ul className="list-disc pl-6 space-y-2">
               <li>
@@ -282,18 +308,15 @@ export default function Page() {
           ),
         },
         {
-          title: 'How to fix a robotic cover letter',
+          title: 'How do you make an AI cover letter sound human?',
           body: (
             <>
               <ol className="list-decimal pl-6 space-y-2">
-                <li>Read each sentence and ask if another applicant could send it. If yes, replace it with something you did, with a number or a name from your resume, or delete it.</li>
-                <li>Cut every list of qualities (&ldquo;attention to detail, analytical rigor and a collaborative approach&rdquo;). Keep the example that shows one of them.</li>
-                <li>Start sentences with the subject, not &ldquo;Additionally&rdquo; or &ldquo;Moreover&rdquo;. End each sentence on its fact, not on &ldquo;, allowing me to&rdquo; or &ldquo;, ensuring&rdquo;.</li>
-                <li>Use contractions where you&rsquo;d say them, and break long sentences in two.</li>
-                <li>Check every claim against your resume. Gemini&rsquo;s letter for Grace says she&rsquo;s comfortable &ldquo;working across Google Workspace (Gmail, Calendar, and Docs)&rdquo;. Her resume shows only Microsoft 365 and Outlook. An interviewer who asks about it will find out.</li>
-                <li>Delete any note to yourself. Gemini left &ldquo;(Note: Because the posting specifies a CPA requirement, please update the sentence below...)&rdquo; in Daniel&rsquo;s letter, and Claude left bracketed &ldquo;[Optional, include only if true: ...]&rdquo; lines in two of its three.</li>
+                {FIX_STEPS.map((s) => (
+                  <li key={s.name}>{s.text}</li>
+                ))}
               </ol>
-              <p>Here&rsquo;s steps 1 to 4 on the second paragraph of ChatGPT&rsquo;s letter for Daniel. The rewrite is mine and uses only facts on his resume.</p>
+              <p>Here are steps 1 to 4 applied to the second paragraph of ChatGPT&rsquo;s letter for Daniel. The rewrite is mine and uses only facts on his resume.</p>
               <GuideFigure caption="Before: ChatGPT's paragraph. After: my edit, with the same facts and nothing added.">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="rounded-[8px] border border-border bg-white p-4 text-[14px] leading-relaxed text-muted-foreground">
@@ -313,7 +336,7 @@ export default function Page() {
           ),
         },
         {
-          title: "Claude's letters had a different problem",
+          title: 'Should your cover letter say what you lack?',
           body: (
             <>
               <p>
@@ -335,7 +358,7 @@ export default function Page() {
               <ul className="list-disc pl-6 space-y-2">
                 <li>ChatGPT: a free account in a temporary chat. The first replies for Grace and Aisha weren&rsquo;t saved, so those two were asked again in new chats, and the files are the second replies. I removed ChatGPT&rsquo;s document-block tags from the files.</li>
                 <li>Claude: Sonnet 5.5, the model on Claude&rsquo;s free plan, in an incognito chat. I removed the app&rsquo;s timestamps and thinking summary from the files.</li>
-                <li>Gemini: a free Google account in a temporary chat, mode Auto. For Aisha it replied &ldquo;I seem to be encountering an error&rdquo; twice, so there are two Gemini letters.</li>
+                <li>Gemini: a free Google account in a temporary chat, mode Auto. For Aisha it replied &ldquo;I seem to be encountering an error&rdquo; twice, so there are two Gemini letters. For how Gemini handled resumes for the same applicants, see <Link href="/guides/gemini-for-resume-tailoring">Is Gemini good for tailoring a resume?</Link></li>
               </ul>
               <p>
                 A script counted the patterns in each letter body, from the greeting to the sign-off: the word lists with measured excess in <a href="https://arxiv.org/abs/2406.07016" {...ext}>Kobak et al.</a> and <a href="https://arxiv.org/abs/2410.16107" {...ext}>Reinhart et al.</a> (delve, underscore, showcase, pivotal, enhance, ensure, streamline, seamless, leverage and others), &ldquo;Additionally&rdquo; and &ldquo;Moreover&rdquo; as openers, &ldquo;not only&rdquo;, &ldquo;serves as&rdquo; and &ldquo;a testament to&rdquo;, &ldquo;in today&rsquo;s&rdquo;, &ldquo;in conclusion&rdquo;, a sentence ending in an -ing clause, and em dashes. The script missed -ing clauses that end in a list, so I counted those by reading. I found the repeated sentences and lists of three by reading the letters side by side, and checked every quote on this page against the files.
@@ -363,6 +386,7 @@ export default function Page() {
         },
       ]}
       faq={faqJsonLd}
+      howTo={howToJsonLd}
       cta={{
         title: 'Write a cover letter that sounds like you, free',
         body: `A free account gets ${L.free_starter} generations to start, then ${L.free_weekly} a week. No credit card required.`,

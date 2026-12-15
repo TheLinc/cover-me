@@ -10,7 +10,7 @@ const FILES = '/guides/gemini-for-resume-tailoring'
 const EARLIER = '/guides/chatgpt-vs-claude-for-resume-tailoring'
 
 export const metadata: Metadata = {
-  title: { absolute: 'Gemini for Resume Tailoring: Tested Against ChatGPT and Claude (Dec 2026)' },
+  title: { absolute: 'Gemini Resume Tailoring Tested vs ChatGPT and Claude (2026)' },
   description: guide.description,
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
@@ -148,7 +148,7 @@ export default function Page() {
       }
       sections={[
         {
-          title: 'Results at a glance',
+          title: 'How did Gemini compare with ChatGPT and Claude?',
           body: (
             <GuideFigure caption="Gemini's six resumes from the plain request, each judged against another tool's resume for the same applicant, with tool names hidden. The Claude judge saw each pair in both orders. The Gemini judge saw each pair once. Misleading lines are the judge's count of claims that inflate or invent experience, averaged per resume. The ChatGPT and Claude resumes are the ones from the December 11 test.">
               <div className="overflow-x-auto">
@@ -181,7 +181,7 @@ export default function Page() {
           ),
         },
         {
-          title: 'What Gemini added to each resume',
+          title: 'Does Gemini add skills you don’t have to your resume?',
           body: (
             <>
               <p>
@@ -216,7 +216,7 @@ export default function Page() {
           ),
         },
         {
-          title: "Gemini's notes said the resumes were honest",
+          title: 'Can you trust Gemini’s notes on what it changed?',
           body: (
             <>
               <p>
@@ -232,7 +232,7 @@ export default function Page() {
           ),
         },
         {
-          title: 'Two ways to stop Gemini adding skills',
+          title: 'How do you stop Gemini adding skills?',
           body: (
             <>
               <p>
@@ -325,7 +325,7 @@ export default function Page() {
           ),
         },
         {
-          title: 'Free plan and privacy',
+          title: 'Is it safe to paste your resume into Gemini?',
           body: (
             <>
               <p>
@@ -338,7 +338,7 @@ export default function Page() {
           title: 'Tailoring without the pasting',
           body: (
             <p>
-              Whichever chatbot you use, each application means pasting the posting and your resume, reading the result against your original, and fixing the formatting. Cover Me, the extension I build, does that from the job posting you have open: one click tailors your resume and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link>, another writes the cover letter, and a check removes any skill your original resume doesn&rsquo;t support. In this test the Claude judge preferred its resume to Gemini&rsquo;s in all 12 readings and found no misleading lines in it, though it scored Gemini&rsquo;s writing higher. For more tools tested the same way, see the <Link href="/guides/best-ai-for-resume-tailoring">test of eight AI resume tools</Link>.
+              Whichever chatbot you use, each application means pasting the posting and your resume, reading the result against your original, and fixing the formatting. Cover Me, the extension I build, does that from the job posting you have open: one click tailors your resume and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link>, another writes the cover letter, and a check removes any skill your original resume doesn&rsquo;t support. In this test the Claude judge preferred its resume to Gemini&rsquo;s in all 12 readings and found no misleading lines in it, though it scored Gemini&rsquo;s writing higher. For more tools tested the same way, see the <Link href="/guides/best-ai-for-resume-tailoring">test of eight AI resume tools</Link>. For Gemini&rsquo;s cover letters for three of the same applicants, see <Link href="/guides/ai-cover-letter-sounds-robotic">why your AI cover letter sounds robotic</Link>.
             </p>
           ),
         },
