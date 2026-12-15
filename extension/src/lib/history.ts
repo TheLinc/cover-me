@@ -8,6 +8,7 @@ export interface JobGroup {
   title: string
   company: string
   url: string
+  logo?: string
   latestAt: string
   coverLetters: CoverLetterEntry[]
   tailoredResumes: TailoredResumeEntry[]
@@ -40,6 +41,7 @@ const plainName = (s = '') => s === 'Unknown Company' ? '' : s.toLowerCase().rep
 
 export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHistoryEntry[]): JobGroup[] {
   const map = new Map<string, JobGroup>()
+  const logoAt = new Map<JobGroup, string>()
   const groupFor = (job: CoverLetter['job'], createdAt: string): JobGroup => {
     const key = jobKey(job)
     let g = map.get(key)
@@ -48,6 +50,10 @@ export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHist
       map.set(key, g)
     }
     if (createdAt > g.latestAt) g.latestAt = createdAt
+    if (job.logo && createdAt >= (logoAt.get(g) ?? '')) {
+      g.logo = job.logo
+      logoAt.set(g, createdAt)
+    }
     return g
   }
   for (const cl of letters) {
@@ -213,6 +219,7 @@ export function groupsFromApplications(apps: ApplicationRecord[]): JobGroup[] {
     title: app.title,
     company: app.company,
     url: app.url,
+    logo: app.logo,
     latestAt: [...app.coverLetters, ...app.tailoredResumes].reduce((latest, e) => (e.createdAt > latest ? e.createdAt : latest), app.createdAt),
     coverLetters: app.coverLetters,
     tailoredResumes: app.tailoredResumes,
