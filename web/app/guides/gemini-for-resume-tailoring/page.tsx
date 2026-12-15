@@ -58,7 +58,7 @@ const faqJsonLd = {
       name: 'Will Gemini add skills I don’t have to my resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "It did in every resume in the test. Gemini added Agile and BPMN for an operations analyst whose resume shows neither, \"Employee & Labor Relations\" for an HR coordinator with no union work, and an \"Acting Project Lead\" title for a project coordinator. The first run never claimed a missing certification. A second run made the same kinds of additions and also put fill-ins in the resume text, such as \"Daniel Okoro, CPA (Include \\\"CPA\\\" or \\\"CPA Candidate\\\" if applicable)\" and \"(PMP in progress / planned)\", which read as claims if you miss them.",
+        text: "It did in every resume in the test. Gemini added Agile and BPMN for an operations analyst whose resume shows neither, \"Employee & Labor Relations\" for an HR coordinator with no union work, and an \"Acting Project Lead\" title for a project coordinator. The first run never claimed a missing certification. A second run made the same kinds of additions and also put fill-ins in the resume text, such as \"Daniel Okoro, CPA (Include “CPA” or “CPA Candidate” if applicable)\" and \"(PMP in progress / planned)\", which read as claims if you miss them.",
       },
     },
     {

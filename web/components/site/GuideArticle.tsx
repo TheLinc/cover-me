@@ -50,7 +50,7 @@ export function GuideImage({ src, alt, width, height, caption, narrow }: { src: 
 }
 
 export function GuideQuote({ children }: { children: ReactNode }) {
-  return <blockquote className="my-4 rounded-r-[8px] border-l-[3px] border-brand bg-brand-tint px-5 py-3 text-[15.5px] leading-[1.65] text-ink">{children}</blockquote>
+  return <blockquote className="guide-quote">{children}</blockquote>
 }
 
 export const ext = { target: '_blank', rel: 'noopener noreferrer' } as const
