@@ -5,7 +5,7 @@ import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { isUuid, MAX_JOB_FIELD, MAX_LETTER_CHARS } from '../_shared/history-upload.ts'
 import { MAX_BODY_BYTES, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
-import { reportAs, serveHosted } from '../_shared/sentry.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
@@ -25,11 +25,12 @@ serveHosted('letters', async (req) => {
 
   const userId = user.id
 
-  const { data: userData } = await supabase
+  const { data: userData, error: userError } = await supabase
     .from('users')
     .select('tier')
     .eq('id', userId)
     .single()
+  if (userError) reportError('Plan read', userError)
 
   if (userData?.tier !== 'hosted_pro') {
     return json({ error: 'History sync requires a Pro subscription.' }, 403)

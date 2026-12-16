@@ -59,6 +59,8 @@ describe.skipIf(!process.env.SENTRY_DSN)('errors in Hosted requests reach Sentry
     const [{ event }] = await arrived(1)
     expect(event.tags.function).toBe('tailor')
     expect(event.user).toEqual({ id: user!.id })
+    await new Promise((r) => setTimeout(r, 1000))
+    expect(await mockSentry.reports()).toHaveLength(1)
   })
 
   it('a failed cover letter is reported although the answer is HTTP 200', async () => {
@@ -101,6 +103,21 @@ describe.skipIf(!process.env.SENTRY_DSN)('errors in Hosted requests reach Sentry
     expect(event.tags.function).toBe('billing')
     expect(event.exception.values[0].type).toBe('TypeError')
     expect(event.exception.values[0].stacktrace!.frames.at(-1)).toMatchObject({ filename: 'billing/index.ts', lineno: expect.any(Number) })
+  })
+
+  it('an account with no resume yet is not an error', async () => {
+    const fresh = await createUser('hosted_free')
+    try {
+      for (const name of ['tailor', 'generate', 'answer']) {
+        const res = await callFunction(name, { token: fresh.token, body: { job: JOB, question: 'Why us?' } })
+        expect(await res.json()).toEqual({ error: 'No resume found. Upload your resume in the extension first.' })
+      }
+      expect((await callFunction('resume', { token: fresh.token })).status).toBe(404)
+      await new Promise((r) => setTimeout(r, 1000))
+      expect(await mockSentry.reports()).toEqual([])
+    } finally {
+      await deleteUser(fresh)
+    }
   })
 
   it('pressing Cancel is not an error', async () => {

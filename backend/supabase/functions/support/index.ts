@@ -62,7 +62,8 @@ serveHosted('support', async (req) => {
     p_per_minute: PER_MINUTE,
     p_per_day: PER_DAY,
   })
-  if (limitError || !allowed) return json({ error: 'Too many messages' }, 429)
+  if (limitError) reportError('Rate limit check', limitError)
+  if (!allowed) return json({ error: 'Too many messages' }, 429)
 
   const plan = await planLabel(supabase, user.id)
   const text = [

@@ -567,20 +567,22 @@ serveHosted('tailor', async (req) => {
 
   const userId = user.id
 
-  const { data: userData } = await supabase
+  const { data: userData, error: userError } = await supabase
     .from('users')
     .select('tier')
     .eq('id', userId)
     .single()
+  if (userError) reportError('Plan read', userError)
   const tier = userData?.tier ?? 'hosted_free'
 
   const { data: resumeRow, error: resumeError } = await supabase
     .from('resumes')
     .select('text_encrypted, structured_encrypted, filename, uploaded_at, updated_at')
     .eq('user_id', userId)
-    .single()
+    .maybeSingle()
 
-  if (resumeError || !resumeRow) {
+  if (resumeError) reportError('Resume read', resumeError)
+  if (!resumeRow) {
     return json({ error: 'No resume found. Upload your resume in the extension first.' }, 400)
   }
 

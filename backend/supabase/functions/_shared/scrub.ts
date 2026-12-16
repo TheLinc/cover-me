@@ -22,7 +22,7 @@ export function describeError(err: unknown): { type: string; message: string } {
   const raw = String(own ?? err ?? '')
   try {
     const { type, message } = JSON.parse(raw).error
-    if (/^\w+$/.test(type)) return { type, message: scrub(String(message)) }
+    if (typeof type === 'string' && /^\w+$/.test(type)) return { type, message: scrub(String(message)) }
   } catch { /* not an Anthropic error body (#184) */ }
   // A database or Stripe error's code still says what failed once the quoted names are gone (#184).
   const type = typeof code === 'string' && /^\w+$/.test(code) ? code : err instanceof Error ? err.name : 'Error'

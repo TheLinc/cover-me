@@ -111,11 +111,12 @@ serveHosted('applications', async (req) => {
 
   const userId = user.id
 
-  const { data: userData } = await supabase
+  const { data: userData, error: userError } = await supabase
     .from('users')
     .select('tier')
     .eq('id', userId)
     .single()
+  if (userError) reportError('Plan read', userError)
 
   // The extension's history reads the full list, so a free account there
   // gets 403 while the dashboard still shows its summaries (#101).

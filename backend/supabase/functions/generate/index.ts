@@ -51,9 +51,10 @@ serveHosted('generate', async (req) => {
     .from('resumes')
     .select('text_encrypted')
     .eq('user_id', userId)
-    .single()
+    .maybeSingle()
 
-  if (resumeError || !resumeRow) {
+  if (resumeError) reportError('Resume read', resumeError)
+  if (!resumeRow) {
     return json({ error: 'No resume found. Upload your resume in the extension first.' }, 400)
   }
 

@@ -65,7 +65,8 @@ serveHosted('answer', async (req) => {
   const job = readJob(body.job)
   if (!job) return json({ error: 'Missing job title or description' }, 400)
 
-  const { data: resumeRow } = await supabase.from('resumes').select('text_encrypted').eq('user_id', userId).maybeSingle()
+  const { data: resumeRow, error: resumeError } = await supabase.from('resumes').select('text_encrypted').eq('user_id', userId).maybeSingle()
+  if (resumeError) reportError('Resume read', resumeError)
   if (!resumeRow) return json({ error: 'No resume found. Upload your resume in the extension first.' }, 400)
   let resumeText: string
   try {

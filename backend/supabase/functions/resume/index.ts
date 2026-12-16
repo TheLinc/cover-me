@@ -53,9 +53,10 @@ serveHosted('resume', async (req) => {
       .from('resumes')
       .select('text_encrypted, filename, updated_at, design_hash, reader_version, uploaded_at')
       .eq('user_id', userId)
-      .single()
+      .maybeSingle()
 
-    if (error || !data) return json({ error: 'No resume found' }, 404)
+    if (error) reportError('Resume read', error)
+    if (!data) return json({ error: 'No resume found' }, 404)
 
     let text: string
     try {
@@ -78,7 +79,8 @@ serveHosted('resume', async (req) => {
   // it would be kept with the wrong parse and restored as the wrong design.
   // Older extensions don't send it (#131).
   if (req.method === 'POST' && new URL(req.url).searchParams.has('file')) {
-    const { data: account } = await supabase.from('users').select('tier').eq('id', userId).single()
+    const { data: account, error: accountError } = await supabase.from('users').select('tier').eq('id', userId).single()
+    if (accountError) reportError('Plan read', accountError)
     if (account?.tier !== 'hosted_pro') return json({ error: 'Keeping your Word file requires a Pro subscription.' }, 403)
     const raw = await readBody(req, MAX_DOCX_BODY)
     if (raw === null) return json({ error: 'Word file too large (max 2 MB)' }, 413)

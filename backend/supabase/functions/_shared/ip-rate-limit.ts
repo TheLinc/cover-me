@@ -1,5 +1,6 @@
 // Never log or store the IP; only its HMAC is stored (#3).
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
+import { reportError } from './sentry.ts'
 
 // Callers refuse the call on 'unavailable', since letting it through would lift
 // the limit for anyone who can provoke the failure (#3). scrape keeps the bare
@@ -18,7 +19,7 @@ export async function checkIpRateLimit(
     p_per_day: perDay,
   })
   if (error) {
-    console.error(`${fn}: rate limit check failed:`, error.message)
+    reportError(`${fn}: rate limit check`, error)
     return 'unavailable'
   }
   return data === true ? 'ok' : 'over'

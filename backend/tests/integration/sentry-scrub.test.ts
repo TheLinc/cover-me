@@ -40,6 +40,10 @@ describe('what an error report may say (#184)', () => {
       .not.toContain('Managed')
   })
 
+  it.each(['{"error":"upstream timeout"}', '{"error":{"message":"upstream timeout"}}'])('still says what it is when the error names no type: %s', (body) => {
+    expect(describeError(new Error(body)).type).toBe('Error')
+  })
+
   it('reads a database error, a string and nothing at all', () => {
     expect(describeError({ message: 'permission denied', code: '42501' })).toEqual({ type: '42501', message: 'permission denied' })
     expect(describeError('no answer')).toEqual({ type: 'Error', message: 'no answer' })
