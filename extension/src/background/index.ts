@@ -22,6 +22,7 @@ import { acceptsMessage } from './sender'
 import { forgetAllTabs, forgetStoppedRuns, forgetTab, forgetWaiting, leftPage, openPanel, pageKey, runKey, saveRun } from '../lib/tab-state'
 import { openWebsite, takeWebSignIn } from './web-handoff'
 import { bestJob, CONTENT_SCRIPT_FILE, listScrapableFrames, previewTab, readFrames, topFrameUrl, withServerRead, type FrameScrape } from './frames'
+import { saveRevisionToAccount } from './save-revision'
 import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeSource, ScrapeFailure, ScrapeResponse, TailoredResume, TailorJob, TailorResponse } from '../types'
 
 chrome.runtime.onInstalled.addListener((details) => {
@@ -605,7 +606,12 @@ async function reviseCover({ tabId, createdAt, letter, answers, saves }: Revisio
     // A popup closed during the update reopens on its saved screen, not on coverJob (#454).
     const screen = (await chrome.storage.local.get(pageKey(tabId)))[pageKey(tabId)] as Record<string, unknown> | undefined
     if (screen?.letter === letter) await chrome.storage.local.set({ [pageKey(tabId)]: { ...screen, letter: revised, ...detail } })
-    if (cj.entryId) await saveHistory((await getHistory()).map((e) => (e.id === cj.entryId ? { ...e, letter: revised } : e)))
+    if (cj.entryId) {
+      const history = (await getHistory()).map((e) => (e.id === cj.entryId ? { ...e, letter: revised } : e))
+      await saveHistory(history)
+      const saved = history.find((e) => e.id === cj.entryId)
+      if (saved) saveRevisionToAccount(saved).catch(() => {})
+    }
     return { success: true, letter: revised, job: cj.job }
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : 'Updating the letter failed. Please try again.' }
