@@ -3,8 +3,8 @@
 // clients that show only text. Every value put into the HTML is ours: fixed copy,
 // the mailing address, and URLs whose parts are encoded.
 
-export type Version = 'install' | 'resume' | 'no_resume'
-export type Links = { site: string; unsubscribe: string; address: string }
+type Version = 'install' | 'resume' | 'no_resume'
+type Links = { site: string; unsubscribe: string; address: string }
 
 const OPEN_POSTING = 'Open a job posting on LinkedIn, Indeed, Greenhouse, Lever or Workday'
 const FROM_THE_ICON = [
@@ -45,10 +45,9 @@ export const mailingAddress = () => Deno.env.get('MAILING_ADDRESS')?.trim() ?? '
 export function setupEmail(version: Version, { site, unsubscribe, address }: Links) {
   const { subject, heading, opening, medium, already, steps } = COPY[version]
   const install = medium && `${site}/install?utm_source=email&utm_medium=${medium}`
-  const end = already ? ` ${already}` : ''
-  const textSteps = [...(install ? [`On your computer, open this link and add Cover Me to Chrome: ${install}${end && `\n  ${end}`}`] : []), ...steps]
+  const textSteps = [...(install ? [`On your computer, open this link and add Cover Me to Chrome: ${install}${already ? `\n   ${already}` : ''}`] : []), ...steps]
   const htmlSteps = [
-    ...(install ? [`On your computer, <a href="${esc(install)}" style="color:#818cf8;text-decoration:underline;">open this link</a> or go to cover-me.dev/install, and add Cover Me to Chrome.${esc(end)}`] : []),
+    ...(install ? [`On your computer, <a href="${esc(install)}" style="color:#818cf8;text-decoration:underline;">open this link</a> or go to cover-me.dev/install, and add Cover Me to Chrome.${already ? ` ${esc(already)}` : ''}`] : []),
     ...steps.map(esc),
   ]
 

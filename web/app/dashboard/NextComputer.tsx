@@ -6,33 +6,23 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { emailInstallLink, type InstallLinkReply } from '@/lib/install-link'
 
-type State = 'checking' | 'sending' | 'ready'
-
 export function NextComputer({ email, emailed: alreadyEmailed }: { email: string; emailed: boolean }) {
-  const [state, setState] = useState<State>(alreadyEmailed ? 'ready' : 'checking')
-  const [emailed, setEmailed] = useState(alreadyEmailed)
-  const [left, setLeft] = useState<number | null>(null)
-  const [error, setError] = useState('')
-  const [resent, setResent] = useState(false)
-
-  function show(reply: InstallLinkReply) {
-    if (reply.emailed) setEmailed(true)
-    setLeft(reply.left ?? null)
-    setError(reply.error ?? '')
-    setState('ready')
-  }
+  const [state, setState] = useState<'checking' | 'ready' | 'sending' | 'resent'>(alreadyEmailed ? 'ready' : 'checking')
+  const [{ emailed, left, error }, setReply] = useState<InstallLinkReply>({ emailed: alreadyEmailed })
 
   useEffect(() => {
     if (alreadyEmailed || !window.matchMedia('(pointer: coarse)').matches) return
-    void emailInstallLink(false).then(show)
+    void emailInstallLink(false).then((reply) => {
+      setReply(reply)
+      setState('ready')
+    })
   }, [alreadyEmailed])
 
   async function send() {
     setState('sending')
-    setResent(false)
     const reply = await emailInstallLink(true)
-    show(reply)
-    setResent(!reply.error)
+    setReply({ ...reply, emailed: emailed || reply.emailed })
+    setState(reply.error ? 'ready' : 'resent')
   }
 
   return (
@@ -43,7 +33,7 @@ export function NextComputer({ email, emailed: alreadyEmailed }: { email: string
       </h2>
       <p role="status" className="text-[15px] leading-[1.55] text-ink [overflow-wrap:anywhere]">
         {state === 'checking' ? 'Sending your install link…' : emailed ? (
-          <>We emailed the install link to <strong className="font-semibold">{email}</strong>. Open it on your computer to add Cover Me to Chrome.{resent && ' We just sent it again. Check your spam folder if you don’t see it.'}</>
+          <>We emailed the install link to <strong className="font-semibold">{email}</strong>. Open it on your computer to add Cover Me to Chrome.{state === 'resent' && ' We just sent it again. Check your spam folder if you don’t see it.'}</>
         ) : (
           <>Cover Me runs in Chrome on a computer. We can email the install link to <strong className="font-semibold">{email}</strong>.</>
         )}
