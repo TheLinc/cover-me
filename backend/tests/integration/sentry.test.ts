@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { callFunction, createUser, deleteUser, JOB, mockClaude, mockSentry, RESUME_TEXT, type TestUser, uploadResume } from './helpers'
+import { MOCK_TURNSTILE_TOKEN } from '../mock-anthropic'
 
 const NDJSON = { Accept: 'application/x-ndjson' }
 const QUOTES_THE_REQUEST = JSON.stringify({
@@ -97,11 +98,12 @@ describe.skipIf(!process.env.SENTRY_DSN)('errors in Hosted requests reach Sentry
   })
 
   it('failures without a Hosted account send nothing: scrape, site-request and ats-check', async () => {
-    const scrape = await callFunction('scrape', { body: { pages: [{ url: JOB.url, html: '<html><body></body></html>' }] } })
+    const headers = { 'cf-connecting-ip': `10.184.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` }
+    const scrape = await callFunction('scrape', { body: { pages: [{ url: JOB.url, html: '<html><body></body></html>' }] }, headers })
     expect((await scrape.json()).results[0].ok).toBe(false)
-    expect((await callFunction('site-request', { body: { kind: 'bug' } })).status).toBe(400)
+    expect((await callFunction('site-request', { body: { kind: 'bug' }, headers })).status).toBe(400)
     await mockClaude.failNext(500)
-    const check = await callFunction('ats-check', { body: { posting: JOB.description, resume: RESUME_TEXT, token: 'XXXX.DUMMY.TOKEN.XXXX' } })
+    const check = await callFunction('ats-check', { body: { posting: JOB.description, resume: RESUME_TEXT, token: MOCK_TURNSTILE_TOKEN }, headers })
     expect(check.status).toBe(502)
 
     await mockClaude.failNext(500)
