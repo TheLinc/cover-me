@@ -86,6 +86,7 @@ try {
 
   step("History shows the employer's logo")
   await popup.getByRole('button', { name: 'History' }).click()
+  await popup.getByText('Syncing…').waitFor({ state: 'hidden', timeout: 30_000 })
   const card = popup.locator('.job-card', { hasText: 'Office Manager' })
   await card.waitFor()
   check(await logoLoaded(card), "the History card for Office Manager shows Harbor & Pine's logo, not a letter")
