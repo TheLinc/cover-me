@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { admin, callFunction, createUser, deleteUser, JOB, mockClaude, mockStripe, setUsage, type TestUser, uploadResume } from './helpers'
 
+const DOCKER_CLOCK_SKEW_MS = 60_000
+
 describe('billing', () => {
   let user: TestUser | undefined
 
@@ -147,7 +149,6 @@ describe('billing', () => {
     const { data } = await admin.from('users').select('stripe_customer_id').eq('id', user.id).single()
     expect(data?.stripe_customer_id).toMatch(/^cus_mock_/)
     const customer = (await mockStripe.calls()).find((c) => c.path === '/v1/customers')
-    // Stripe replays the deleted customer for the original key for 24 hours (#1).
     expect(customer?.idempotencyKey).not.toBe(`customer-${user.id}`)
     expect(customer?.idempotencyKey?.startsWith(`customer-${user.id}-`)).toBe(true)
   })
@@ -266,7 +267,7 @@ describe('billing', () => {
       if (!COUPON) return expect(data?.first_month_offer_at).toBeNull()
       const wait = Date.parse(data!.first_month_offer_at as string) - Date.now()
       expect(wait).toBeGreaterThan(23 * 3_600_000)
-      expect(wait).toBeLessThanOrEqual(24 * 3_600_000 + 60_000) // Docker's clock can run a minute off the host's (https://github.com/TheLinc/cover-me/commit/92046c76).
+      expect(wait).toBeLessThanOrEqual(24 * 3_600_000 + DOCKER_CLOCK_SKEW_MS)
     })
 
     it('charges full price on the day the weekly limit refuses a generation', async () => {
