@@ -11,7 +11,7 @@ export function EmptyApplications({ pro }: { pro: boolean }) {
           : 'Jobs you make a letter or resume for in the extension appear here.'}
       </p>
       <p className="max-w-[46ch] text-[13.5px] text-ink-2 [@media(pointer:fine)]:hidden">
-        Cover Me runs in Chrome on a computer. Sign in at cover-me.dev there to install it.
+        Cover Me runs in Chrome on a computer. Open cover-me.dev/install there to add it.
       </p>
       <p className="max-w-[46ch] text-[13.5px] text-ink-2 [@media(pointer:coarse)]:hidden">
         Haven&apos;t installed the extension yet?{' '}

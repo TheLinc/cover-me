@@ -106,7 +106,7 @@ export default async function SettingsPage() {
             ) : (
               <>
                 <Badge variant="free">Free plan</Badge>
-                <Link href="/dashboard#upgrade" className="text-[13.5px] font-medium text-brand-strong underline-offset-4 hover:underline">
+                <Link href="/dashboard?upgrade=1#upgrade" className="text-[13.5px] font-medium text-brand-strong underline-offset-4 hover:underline">
                   See Pro plans
                 </Link>
               </>

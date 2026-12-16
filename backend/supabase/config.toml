@@ -500,7 +500,11 @@ verify_jwt = false
 [functions.letters]
 verify_jwt = false
 
-# Called by the daily scheduler with its own secret (NUDGE_SECRET), no user.
+# The phone dashboard's "Send it again", and its first send (#610).
+[functions.install-link]
+verify_jwt = false
+
+# Called by the signup-reminder cron job with its own secret (NUDGE_SECRET), no user.
 [functions.nudge]
 verify_jwt = false
 

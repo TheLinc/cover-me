@@ -79,7 +79,7 @@ const QUESTIONS = [
   },
   {
     q: 'Does it work on my phone?',
-    a: 'No. Chrome on phones and tablets doesn’t run extensions, so Cover Me works in Chrome on a Windows, Mac, Linux or Chromebook computer. On a phone, Create a free account lets you send yourself the link to open later.',
+    a: 'No. Chrome on phones and tablets doesn’t run extensions, so Cover Me works in Chrome on a Windows, Mac, Linux or Chromebook computer. On a phone, create a free account and we’ll email you the link to install it on your computer.',
   },
   {
     q: 'Does Cover Me fill in or submit my application?',

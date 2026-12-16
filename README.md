@@ -258,7 +258,7 @@ RESEND_API_KEY=re_... pnpm email:preview pro-thanks you@example.com
 RESEND_API_KEY=re_... pnpm email:preview nudge-no-resume delivered@resend.dev
 ```
 
-Sends one email through the real Resend, from the real address, built by the same code the function uses. Send it to your own inbox to see how it looks and whether Gmail files it under Primary. `delivered@resend.dev` checks only that Resend accepts it, without touching the domain's reputation. Run it for any change to an email's copy or layout before merging. Nudge previews have a dead unsubscribe link and no List-Unsubscribe headers.
+Sends one email through the real Resend, from the real address, built by the same code the function uses. Send it to your own inbox to see how it looks and whether Gmail files it under Primary. `delivered@resend.dev` checks only that Resend accepts it, without touching the domain's reputation. Run it for any change to an email's copy or layout before merging. Set `MAILING_ADDRESS` too for `install-link` and the nudge emails. Their previews have a dead unsubscribe link and no List-Unsubscribe headers.
 
 ### Resume quality eval
 
@@ -467,12 +467,22 @@ supabase functions deploy applications
 supabase functions deploy billing
 supabase functions deploy email-preferences
 supabase functions deploy nudge
+supabase functions deploy install-link
 supabase functions deploy pro-thanks
 supabase functions deploy support
 supabase functions deploy scrape
 supabase functions deploy site-request
 supabase functions deploy extension-removed
 ```
+
+The database calls `nudge` at 15:00 UTC every day (the `signup-reminder` job in migration 041). It reads the address and the secret from Supabase Vault, so add both once in the SQL editor:
+
+```sql
+select vault.create_secret('https://<project>.supabase.co/functions/v1/nudge', 'nudge_url');
+select vault.create_secret('<the NUDGE_SECRET value>', 'nudge_secret');
+```
+
+`select * from cron.job_run_details order by start_time desc limit 5` shows when it ran, and `select * from net._http_response order by created desc limit 5` shows what `nudge` answered, for about six hours.
 
 ### 7. Set up Stripe
 
@@ -566,10 +576,11 @@ Turn on the website's button only once users have an extension build with Google
 | `STRIPE_PRO_QUARTERLY_PRICE_ID` | Stripe price ID for Pro, $35 every 3 months (checkout) |
 | `SITE_URL` | Your web dashboard URL (Stripe return pages, unsubscribe links, the Settings link in the Pro thank-you email) |
 | `EMAIL_TOKEN_SECRET` | Signs unsubscribe links. Never change it: links already sent would stop working |
-| `NUDGE_SECRET` | Shared with the `NUDGE_SECRET` GitHub secret; the daily follow-up workflow calls `nudge` with it |
-| `NUDGE_ENABLED` | `true` to let `nudge` send the follow-up email; anything else sends nothing |
+| `NUDGE_SECRET` | The `signup-reminder` cron job calls `nudge` with it. Keep the same value in Supabase Vault as `nudge_secret` (see below) |
+| `NUDGE_ENABLED` | `true` to let `nudge` send the next-day reminder; anything else sends nothing |
+| `MAILING_ADDRESS` | The postal address at the foot of the install link and reminder emails. Without it neither is sent (`install-link` answers 503) |
 | `PRO_THANKS_SECRET` | Shared with the web app's `PRO_THANKS_SECRET`; the Stripe webhook calls `pro-thanks` with it. Any long random string, e.g. `openssl rand -hex 32` |
-| `RESEND_API_KEY` | Resend API key, for the follow-up email, the thank-you to new Pro subscribers (`pro-thanks`), the dashboard's support form (`support` answers 503 without it) and `site-watch`'s emails |
+| `RESEND_API_KEY` | Resend API key, for the install link (`install-link`), the next-day reminder (`nudge`), the thank-you to new Pro subscribers (`pro-thanks`), the dashboard's support form (`support` answers 503 without it) and `site-watch`'s emails |
 | `POSTHOG_KEY` | PostHog project token for server-side counts (`tailor_run`, `letter_generated`, `output_used`, `resume_upload`, `scrape_failed`, `answer_generated`, `answer_limit_hit`) and the extension's site requests and bug reports. Optional: without it nothing is sent |
 | `POSTHOG_SITE_SURVEY_ID` | ID of a PostHog survey in API mode with three open-text questions: type, site, page URL. `site-request` records the extension's "Request this site" and "Report bug" presses there; without it they're accepted and dropped |
 

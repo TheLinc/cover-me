@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { admin, API_URL, callFunction, createUser, deleteUser, mockClaude, mockResend, setUsage, type SentEmail, type TestUser, unsubscribeToken } from './helpers'
 
-// The daily follow-up to accounts that signed up but never generated (#113).
-// The scheduler calls it with NUDGE_SECRET; it sends through Resend (the mock).
+// The next-day reminder to accounts that signed up but never generated (#113).
+// The signup-reminder cron job calls it with NUDGE_SECRET; it sends through Resend (the mock).
 
 const runNudge = (secret = process.env.NUDGE_SECRET!) =>
   callFunction('nudge', { method: 'POST', headers: { Authorization: `Bearer ${secret}` } })
@@ -69,13 +69,15 @@ describe('nudge', () => {
       reply_to: 'lincoln@cover-me.dev',
       subject: 'Your resume is in. Try it on one job',
     })
-    expect(email.body.text).toContain('You added your resume to Cover Me yesterday')
-    expect(email.body.text).toContain('press Tailor')
+    expect(email.body.text).toContain("You added your resume to Cover Me but haven't tailored it to a job yet.")
+    expect(email.body.text).toContain('3. Press Tailor.')
     // "-- " keeps its space so mail clients fold the signature: https://www.rfc-editor.org/rfc/rfc3676#section-4.3
-    expect(email.body.text).toContain("\nLincoln\n\n-- \nDon't want emails like this?")
+    expect(email.body.text).toContain("\nLincoln\n\n-- \nCover Me, PO Box 000, Testville\nDon't want emails like this?")
     expect(email.body.html).toContain('>Try it on one job</h1>')
-    expect(email.body.html).toContain('You added your resume to Cover Me yesterday but haven&#39;t tailored it to a job yet.')
+    expect(email.body.html).toContain('You added your resume to Cover Me but haven&#39;t tailored it to a job yet.')
     expect(email.body.html).toMatch(/3\.<\/strong>&nbsp; Press Tailor\./)
+    expect(email.body.html).toContain('PO Box 000, Testville')
+    expect(email.body.html).not.toContain('Settings')
     expect(await nudgeSentAt(user.id)).not.toBeNull()
 
     await runNudge()
@@ -86,13 +88,23 @@ describe('nudge', () => {
     const user = await signedUpTwoDaysAgo()
     expect((await (await runNudge()).json()).sent.no_resume).toBeGreaterThanOrEqual(1)
     const [email] = await sentTo(user.email)
-    expect(email.body.subject).toBe('One step left: add your resume')
-    expect(email.body.text).toMatch(/^You made a Cover Me account yesterday\. Add your resume in the extension's Settings/)
-    expect(email.body.html).toContain('>One step left: add your resume</h1>')
-    expect(email.body.html).toContain('add your resume in Settings.')
-    expect(email.body.text).toContain('press Tailor')
-    expect(email.body.text).toContain("Haven't installed it yet? On your computer, open this link and add it to Chrome: https://chromewebstore.google.com/detail/")
-    expect(email.body.html).toMatch(/Haven&rsquo;t installed it yet\? On your computer, <a href="https:\/\/chromewebstore\.google\.com\/detail\/[^"]+"[^>]*>add it to Chrome<\/a>/)
+    expect(email.body.subject).toBe('Finish setting up Cover Me on your computer')
+    for (const body of [email.body.text, email.body.html!]) {
+      const steps = ['open this link', 'add Cover Me to Chrome', 'Click the Cover Me icon', 'Sign in', 'Resume tab', 'Open a job posting', 'press Tailor'].map((step) => body.indexOf(step))
+      expect(steps, body).not.toContain(-1)
+      expect(steps).toEqual([...steps].sort((a, b) => a - b))
+      expect(body).toContain('PO Box 000, Testville')
+      expect(body).not.toMatch(/Settings|yesterday/)
+    }
+    expect(email.body.text).toContain('http://localhost:3000/install?utm_source=email&utm_medium=reminder')
+    expect(email.body.html).toContain('href="http://localhost:3000/install?utm_source=email&amp;utm_medium=reminder"')
+  })
+
+  it('reaches someone who signed up last night', async () => {
+    const user = await signedUpTwoDaysAgo()
+    await setAge(user.id, 11 * HOUR)
+    await runNudge()
+    expect(await sentTo(user.email)).toHaveLength(1)
   })
 
   it('carries an unsubscribe link and one-click headers that work', async () => {
@@ -118,7 +130,7 @@ describe('nudge', () => {
 
   it('skips accounts too new, too old, unconfirmed, on Pro, that generated, unsubscribed, or removed the extension', async () => {
     const tooNew = await signedUpTwoDaysAgo()
-    await setAge(tooNew.id, 23 * HOUR)
+    await setAge(tooNew.id, 9 * HOUR)
     const tooOld = await signedUpTwoDaysAgo()
     await setAge(tooOld.id, 8 * 24 * HOUR)
     const generated = await signedUpTwoDaysAgo()

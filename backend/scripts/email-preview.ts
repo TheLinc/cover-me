@@ -1,17 +1,18 @@
 // Sends one of the developer's emails through the real Resend, so it can be checked in an
-// inbox before it ships (#578). Nudge previews have a dead unsubscribe link and no
+// inbox before it ships (#578). The other previews have a dead unsubscribe link and no
 // List-Unsubscribe headers: those need a real user and EMAIL_TOKEN_SECRET.
 import { sendEmail } from '../supabase/functions/_shared/resend.ts'
-import { nudgeEmail } from '../supabase/functions/nudge/email.ts'
+import { setupEmail } from '../supabase/functions/_shared/setup-email.ts'
 import { proThanksEmail } from '../supabase/functions/pro-thanks/email.ts'
 import { PLAN_LIMITS } from '../../web/lib/limits.ts'
 
 const SITE = 'https://www.cover-me.dev'
-const UNSUBSCRIBE = `${SITE}/unsubscribe?token=preview`
+const LINKS = { site: SITE, unsubscribe: `${SITE}/unsubscribe?token=preview`, address: Deno.env.get('MAILING_ADDRESS') ?? '(MAILING_ADDRESS is not set)' }
 const EMAILS = {
   'pro-thanks': () => proThanksEmail(PLAN_LIMITS, SITE),
-  'nudge-resume': () => nudgeEmail('resume', UNSUBSCRIBE, SITE),
-  'nudge-no-resume': () => nudgeEmail('no_resume', UNSUBSCRIBE, SITE),
+  'install-link': () => setupEmail('install', LINKS),
+  'nudge-resume': () => setupEmail('resume', LINKS),
+  'nudge-no-resume': () => setupEmail('no_resume', LINKS),
 }
 
 const [name, to] = Deno.args

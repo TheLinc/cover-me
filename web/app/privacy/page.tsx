@@ -252,9 +252,12 @@ export default function PrivacyPage() {
                 updates back on later restarts only those. Account emails
                 (confirming your address, resetting your password, changing your email) and the
                 thank-you for your first Pro upgrade still arrive.
-                If you sign up but haven&apos;t generated anything a day later, we send you one short
-                email on how to get started. It is sent once, never again, and the same unsubscribe
-                link stops it.
+                If you open your dashboard on a phone within a day of signing up, before you&apos;ve
+                generated anything, we email you the link to install Cover Me on a computer. We send it
+                once by ourselves, and again only when you ask, up to three more times. If you still
+                haven&apos;t generated anything the next day, we send you one reminder on how to get
+                started. It is sent once, never again. The same unsubscribe link stops both, and with
+                your account we keep when we sent each one and how many times we sent the install link.
                 The first time you complete a Pro checkout, the developer sends you one thank-you email
                 that you can reply to. It is part of your purchase, so it has no unsubscribe link, and
                 it is never sent again, even if you subscribe again later.
@@ -404,7 +407,8 @@ export default function PrivacyPage() {
                 Chrome&rdquo;). When you run the free ATS checker, we count the check, whether the AI check or the
                 quick word match ran, and the score, never the posting or resume. When you press a Create a free account button on
                 a phone, we count the press and which button it was. When you press a Send to computer button on
-                a phone, we count the press and which button it was, never who you sent the link to. No other clicks are recorded. Counting visits stores nothing in your browser: no cookies
+                a phone, we count the press and which button it was, never who you sent the link to. When you open the install link from our emails,
+                we count that, whether it was on a phone or a computer, and which email it came from, never who you are. No other clicks are recorded. Counting visits stores nothing in your browser: no cookies
                 and no local storage. PostHog uses your IP address only to make a one-day visitor count, a one-way
                 hash with your browser details and a salt it deletes daily, and does not store the
                 address or any location derived from it.
@@ -436,7 +440,7 @@ export default function PrivacyPage() {
                 <strong className="text-foreground">Extension removal (only if you were signed in).</strong>{' '}
                 When the uninstall survey&apos;s address carries your account ID, opening the page saves
                 the time you removed the extension with your account on our server, whether or not
-                you answer. We use it only to stop the getting-started email, which tells you to use the
+                you answer. We use it only to stop the getting-started reminder, which tells you to use the
                 extension. Signing in to the extension again clears it, and it is deleted with your account.
               </Li>
               <Li>
@@ -479,7 +483,8 @@ export default function PrivacyPage() {
               <Li>To email you about new features, only if you&apos;ve agreed to it (Hosted mode). You can stop them at any time.</Li>
               <Li>To email you once when Cover Me starts reading a job site you asked to hear about, only if you ticked the box (Hosted mode).</Li>
               <Li>To send one thank-you email the first time you upgrade to Pro (Hosted mode).</Li>
-              <Li>To send one getting-started email a day after you sign up, if you haven&apos;t generated anything yet and haven&apos;t removed the extension while signed in (Hosted mode). You can unsubscribe from it.</Li>
+              <Li>To email you the link to install Cover Me, when you sign up and open your dashboard on a phone, or ask for it there (Hosted mode). You can unsubscribe from it.</Li>
+              <Li>To send one getting-started reminder the day after you sign up, if you haven&apos;t generated anything yet and haven&apos;t removed the extension while signed in (Hosted mode). You can unsubscribe from it.</Li>
               <Li>To count, in aggregate, how many accounts sign up and use the service.</Li>
               <Li>To see which features people use, so we know what to improve (Hosted mode, unless you opt out).</Li>
             </Ul>
@@ -790,7 +795,7 @@ export default function PrivacyPage() {
                   name: 'Resend',
                   url: 'https://resend.com/legal/privacy-policy',
                   when: 'Hosted mode, when we email you or you message support',
-                  receives: 'Your email address and the email itself: account emails (confirming your address, resetting your password, changing your email), the one getting-started email after signup, the one email saying Cover Me now reads a site you asked to hear back about, and product updates if you agreed to them; and messages you send from the dashboard\'s support form. Resend delivers them for us and keeps a delivery log.',
+                  receives: 'Your email address and the email itself: account emails (confirming your address, resetting your password, changing your email), the install link if you sign up on a phone, the one getting-started reminder after signup, the one email saying Cover Me now reads a site you asked to hear back about, and product updates if you agreed to them; and messages you send from the dashboard\'s support form. Resend delivers them for us and keeps a delivery log.',
                 },
                 {
                   name: 'Vercel',
@@ -820,7 +825,7 @@ export default function PrivacyPage() {
                   name: 'PostHog',
                   url: 'https://posthog.com/privacy',
                   when: 'Visitors to the public pages of cover-me.dev (not the extension, and not signed-in pages), anyone who answers the uninstall survey, anyone who presses Request this site or Report bug in the extension, clicks where our server reads no job page, and Hosted accounts that have not opted out of usage counts',
-                  receives: 'A count of each page visit: the page address with only its campaign tags (such as utm_ parameters; ad click IDs are blanked first), the referring site, browser details (browser, operating system, device type, screen size, language) and time zone, plus a count of clicks on links to our Chrome Web Store page with the link\'s label, a count of each ATS checker run with whether the AI check or the word match ran and the score, never the posting or resume, a count of each press of a Create a free account button on a phone with which button it was, and a count of each press of a Send to computer button on a phone with which button it was, never who the link went to. Requests go through cover-me.dev. Your IP address is used only to make a daily visitor hash and is not stored, nor is any location derived from it. No cookies or browser storage are used, and visits are not linked to your account. If you answer the uninstall survey: your answers, your comment, the extension version and, if you were signed in, your Cover Me account ID. For site requests and bug reports, in any mode, under a random ID: the site name, or for a bug report the page address, the part of the extension that tried to read it, the error and the extension version. For clicks where our server reads no job page, under a random ID: the site name of each page and the part of the extension that tried to read it. For Hosted accounts that have not opted out: usage counts with your Cover Me account ID, your plan and the features and options you used, never your resume, letters, added context, job or company details, file names or posting addresses.',
+                  receives: 'A count of each page visit: the page address with only its campaign tags (such as utm_ parameters; ad click IDs are blanked first), the referring site, browser details (browser, operating system, device type, screen size, language) and time zone, plus a count of clicks on links to our Chrome Web Store page with the link\'s label, a count of each ATS checker run with whether the AI check or the word match ran and the score, never the posting or resume, a count of each press of a Create a free account button on a phone with which button it was, and a count of each press of a Send to computer button on a phone with which button it was, never who the link went to, and a count of each time the install link from our emails is opened, with whether it was on a phone or a computer and which email it came from. Requests go through cover-me.dev. Your IP address is used only to make a daily visitor hash and is not stored, nor is any location derived from it. No cookies or browser storage are used, and visits are not linked to your account. If you answer the uninstall survey: your answers, your comment, the extension version and, if you were signed in, your Cover Me account ID. For site requests and bug reports, in any mode, under a random ID: the site name, or for a bug report the page address, the part of the extension that tried to read it, the error and the extension version. For clicks where our server reads no job page, under a random ID: the site name of each page and the part of the extension that tried to read it. For Hosted accounts that have not opted out: usage counts with your Cover Me account ID, your plan and the features and options you used, never your resume, letters, added context, job or company details, file names or posting addresses.',
                 },
               ].map((svc) => (
                 <div key={svc.name} className="bg-surface border border-border rounded-[10px] px-5 py-4">

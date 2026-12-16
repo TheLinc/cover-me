@@ -3,23 +3,23 @@ import { secretMatches } from '../_shared/secret.ts'
 import { json } from '../_shared/cors.ts'
 import { unsubscribeHeaders, unsubscribeUrl } from '../_shared/email-consent.ts'
 import { SEND_GAP_MS, sendEmail } from '../_shared/resend.ts'
-import { nudgeEmail, type Version } from './email.ts'
+import { mailingAddress, setupEmail } from '../_shared/setup-email.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.cover-me.dev').replace(/\/+$/, '')
 
-// The one-day follow-up (#113). The daily workflow (.github/workflows/nudge.yml)
+// The next-day reminder (#113). The signup-reminder cron job (migration 041)
 // POSTs here with NUDGE_SECRET. Who gets it is nudge_candidates() (migration
-// 024), which goes through can_email(..., 'onboarding'). Unsubscribing is
+// 041), which goes through can_email(..., 'onboarding'). Unsubscribing is
 // email-preferences' job; this only links to it.
-// Sends nothing until the NUDGE_ENABLED secret is "true".
+// Sends nothing until the NUDGE_ENABLED secret is "true" and MAILING_ADDRESS is set.
 Deno.serve(async (req) => {
   if (!(await secretMatches(req.headers.get('Authorization')?.replace(/^Bearer /, ''), Deno.env.get('NUDGE_SECRET')))) return json({ error: 'Invalid token' }, 401)
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
   const sent = { resume: 0, no_resume: 0 }
-  if (Deno.env.get('NUDGE_ENABLED') !== 'true') return json({ enabled: false, sent, failed: 0 })
+  if (Deno.env.get('NUDGE_ENABLED') !== 'true' || !mailingAddress()) return json({ enabled: false, sent, failed: 0 })
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY)
   const { data: candidates, error } = await supabase.rpc('nudge_candidates')
@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
       continue
     }
     if (!claimed?.length) continue
-    const version: Version = c.has_resume ? 'resume' : 'no_resume'
+    const version = c.has_resume ? 'resume' : 'no_resume'
     const outcome = await send(c, version)
     if (outcome === 'sent') {
       sent[version]++
@@ -62,10 +62,10 @@ Deno.serve(async (req) => {
 
 type Candidate = { user_id: string; email: string; has_resume: boolean }
 
-function send({ user_id: userId, email }: Candidate, version: Version) {
+function send({ user_id: userId, email }: Candidate, version: 'resume' | 'no_resume') {
   return sendEmail('nudge', async () => ({
     to: [email],
-    ...nudgeEmail(version, await unsubscribeUrl(userId), SITE_URL),
+    ...setupEmail(version, { site: SITE_URL, unsubscribe: await unsubscribeUrl(userId), address: mailingAddress() }),
     headers: await unsubscribeHeaders(userId),
   }))
 }
