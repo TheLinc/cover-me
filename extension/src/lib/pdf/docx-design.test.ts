@@ -165,6 +165,23 @@ describe('tailorDesign', () => {
     expect((await paragraphs(bytes!)).slice(-1)[0]).toBe('Skills: Postgres, Go')
   })
 
+  test('the title line under the name takes the tailored title (#606)', async () => {
+    const file = await docx(p('Ada Example', 'Title') + p('Growth and performance marketer', 'Subtitle') + PLAIN)
+    const bullets = [['Built the billing service in Go', 'Cut page load time from 3s to 1s', 'Mentored two junior engineers']]
+    const { check, bytes } = await tailorDesign(file, parsed(bullets, { headline: 'Growth and performance marketer' }), parsed(bullets, { headline: 'Growth Marketing Manager' }))
+    expect(check.headline).toBe(true)
+    expect((await paragraphs(bytes!)).slice(0, 2)).toEqual(['Ada Example', 'Growth Marketing Manager'])
+    expect(await bodyOf(bytes!)).toContain('<w:pStyle w:val="Subtitle"/>')
+  })
+
+  test("a title that shares the name's line isn't matched, and the line stays (#606)", async () => {
+    const file = await docx(p('Ada Example | Growth and performance marketer', 'Title') + PLAIN)
+    const bullets = [['Built the billing service in Go', 'Cut page load time from 3s to 1s', 'Mentored two junior engineers']]
+    const { check, bytes } = await tailorDesign(file, parsed(bullets, { headline: 'Growth and performance marketer' }), parsed(bullets, { headline: 'Growth Marketing Manager' }))
+    expect(check.headline).toBe(false)
+    expect((await paragraphs(bytes!))[0]).toBe('Ada Example | Growth and performance marketer')
+  })
+
   test('a summary heading over several lines is left alone', async () => {
     const file = await docx(heading('Summary') + p(SUMMARY, 'Normal') + p('Shipped payment systems for marketplaces, logistics firms and two banks.', 'Normal') + PLAIN)
     const bullets = [['Built the billing service in Go', 'Cut page load time from 3s to 1s', 'Mentored two junior engineers']]

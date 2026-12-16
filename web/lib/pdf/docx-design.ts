@@ -16,23 +16,24 @@ import { resumeFileName, saveFile } from './file-name'
 import type { TailoredResume } from './types'
 
 export interface DesignCheck {
-  matched: number // bullets found as their own paragraph
-  total: number // bullets in the parse (experience and projects)
-  unmatched: string[] // bullets that stay as written
-  textBoxBullets: number // of those, how many sit in text boxes
-  summary: boolean // the file has a summary paragraph
+  matched: number
+  total: number
+  unmatched: string[]
+  textBoxBullets: number
+  summary: boolean
+  headline?: boolean
   skills: 'reordered' | 'table' | 'split' | 'none'
-  layoutWarning?: 'columns' | 'table' | 'textbox' // may be read out of order by application systems
+  // An application system may read these layouts out of order (#131).
+  layoutWarning?: 'columns' | 'table' | 'textbox'
 }
 
-// Below this share of bullets matched, the file isn't edited.
 export const DESIGN_MIN_MATCH = 0.8
 
 export function designUsable(check: DesignCheck): boolean {
   return check.total > 0 && check.matched / check.total >= DESIGN_MIN_MATCH
 }
 
-type Source = Pick<TailoredResume, 'experience' | 'projects' | 'skills'>
+type Source = Pick<TailoredResume, 'experience' | 'projects' | 'skills' | 'headline'>
 
 interface TextRun { tagStart: number; contentEnd: number; text: string }
 interface Para {
@@ -42,14 +43,12 @@ interface Para {
   text: string
   inTable: boolean
   inTextBox: boolean
-  cell: number // the table cell it sits in, -1 outside tables
-  keep: boolean // holds the section's settings or an anchored shape: emptied, never removed
-  breaks: Edit[] // its soft line breaks and non-breaking hyphens, removed when its text is replaced
+  cell: number
+  // Removing it would take the section's settings or an anchored shape with it (#131).
+  keep: boolean
+  breaks: Edit[]
 }
 
-// Tailors file's text from tailored (when given) and reports what could be
-// matched. bytes is missing when there's nothing to write or the file
-// shouldn't be edited (designUsable is false).
 export async function tailorDesign(
   file: Uint8Array | ArrayBuffer,
   parsed: Source,
@@ -63,7 +62,6 @@ export async function tailorDesign(
   const cellCount = new Map<number, number>()
   for (const p of paras) if (p.cell >= 0) cellCount.set(p.cell, (cellCount.get(p.cell) ?? 0) + 1)
 
-  // Each parsed bullet, in order, takes the first unused paragraph with its text.
   const byText = new Map<string, number[]>()
   const inBoxes = new Set<string>()
   paras.forEach((p, i) => {
@@ -95,6 +93,7 @@ export async function tailorDesign(
 
   const skills = findSkills(paras, used, parsed.skills)
   const summaryAt = findSummary(paras, skills.at === undefined ? used : new Set([...used, skills.at]), firstBullet)
+  const headlineAt = findHeadline(paras, firstBullet, parsed)
 
   const check: DesignCheck = {
     matched: total - unmatched.length,
@@ -102,11 +101,11 @@ export async function tailorDesign(
     unmatched,
     textBoxBullets,
     summary: summaryAt !== undefined,
+    headline: headlineAt !== undefined,
     skills: skills.state,
     ...(layoutWarning ? { layoutWarning } : {}),
   }
   if (!tailored) return { check }
-  // A tailored resume from a different parse (other roles) can't be placed.
   const aligned = tailored.experience.length === parsed.experience.length &&
     tailored.experience.every((r, i) => r.title === parsed.experience[i].title && r.company === parsed.experience[i].company) &&
     (tailored.projects ?? []).length === (parsed.projects ?? []).length
@@ -115,7 +114,7 @@ export async function tailorDesign(
 
   const edits: Edit[] = []
   const setText = (i: number, text: string) => edits.push(...replaceText(paras[i], text))
-  // A table cell must keep a paragraph, so its last one is emptied instead.
+  // Word needs a paragraph in every table cell, so a cell's last one is emptied (#131).
   const drop = (i: number) => {
     const p = paras[i]
     const left = cellCount.get(p.cell) ?? 0
@@ -123,8 +122,6 @@ export async function tailorDesign(
     if (p.cell >= 0) cellCount.set(p.cell, left - 1)
     edits.push({ start: p.start, end: p.end, text: '' })
   }
-  // Slot k of an entry takes its tailored bullet k (the tailor reorders bullets
-  // within a role). A bullet the tailor dropped removes its paragraph.
   // ponytail: a role with an unmatched bullet fills its matched slots with the
   // first tailored bullets, so the rewrite of the unmatched one can be lost or
   // doubled; marking which tailored bullet came from which needs the model.
@@ -132,8 +129,8 @@ export async function tailorDesign(
   roles.forEach((slots, i) => fill(slots, tailored.experience[i].bullets))
   projects.forEach((slots, i) => fill(slots, tailored.projects![i].bullets))
   if (summaryAt !== undefined && tailored.summary?.trim()) setText(summaryAt, tailored.summary.trim())
+  if (headlineAt !== undefined && tailored.headline?.trim()) setText(headlineAt, tailored.headline.trim())
   if (skills.at !== undefined && tailored.skills?.trim()) {
-    // A label in runs of its own ("Skills: " in bold) keeps them.
     const p = paras[skills.at]
     let k = 0
     let label = ''
@@ -152,8 +149,6 @@ export async function tailorDesign(
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
-// Downloads resume tailored inside the user's file. False when the file can't
-// take it; the caller then offers the Cover Me layout.
 export async function downloadDesignDocx(file: Uint8Array | ArrayBuffer, parsed: Source, resume: TailoredResume, jobTitle?: string): Promise<boolean> {
   const { bytes } = await tailorDesign(file, parsed, resume)
   if (!bytes) return false
@@ -165,10 +160,7 @@ const allBullets = (r: Source) => [...r.experience, ...(r.projects ?? [])].flatM
 
 interface Edit { start: number; end: number; text: string }
 
-// The new text goes into the run that held the most text, after any bullet
-// glyph typed at the start of that run. The paragraph's other runs are
-// emptied, apart from a glyph in a run of its own in front, and its soft line
-// breaks go: they wrapped the old text.
+// A typed bullet glyph stays in front of the new text. Soft line breaks go: they wrapped the old text (#131).
 function replaceText(p: Para, text: string): Edit[] {
   const main = p.runs.reduce((a, b) => (b.text.length > a.text.length ? b : a))
   const lead = main.text.match(LEADING_GLYPH)?.[0] ?? ''
@@ -186,16 +178,12 @@ function replaceText(p: Para, text: string): Edit[] {
 const SUMMARY_HEADING = /^(professional |career |executive )?(summary|profile|objective|about me|overview):?$/i
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length
 
-// The paragraph under a Summary/Profile heading, or else a long paragraph of
-// prose above the first bullet. The parse leaves the summary out, so the file
-// is the only place to find it.
+// The parse leaves the summary out, so it's found in the file (#131).
 function findSummary(paras: Para[], used: Set<number>, firstBullet: number): number | undefined {
   const free = (i: number) => !used.has(i) && !paras[i].inTextBox && paras[i].text.trim() !== ''
   const h = paras.findIndex((p) => !p.inTextBox && SUMMARY_HEADING.test(p.text.trim()))
   if (h >= 0) {
-    // The first paragraph with text under the heading, if it's prose and
-    // the only prose there: a summary of several paragraphs or lines would
-    // come out half old, half new.
+    // A summary over several paragraphs would come out half old, half new (#131).
     const next = (from: number) => {
       for (let i = from; i < paras.length; i++) if (!paras[i].inTextBox && paras[i].text.trim()) return i
       return -1
@@ -205,8 +193,6 @@ function findSummary(paras: Para[], used: Set<number>, firstBullet: number): num
     const after = next(at + 1)
     return after >= 0 && free(after) && words(paras[after].text) >= 8 ? undefined : at
   }
-  // Without a heading, only near the top of the page (under the name and
-  // contact lines), and not a labelled line like "Relevant coursework: …".
   let seen = 0
   for (let i = 0; i < firstBullet && seen < 5; i++) {
     if (paras[i].inTextBox || !paras[i].text.trim()) continue
@@ -216,8 +202,15 @@ function findSummary(paras: Para[], used: Set<number>, firstBullet: number): num
   return undefined
 }
 
-// Skills are replaced only when the parse's skills text is one paragraph,
-// optionally after a short label ("Skills: ").
+// One line that a role's title also matches may be that role's line, so it's left (#606).
+function findHeadline(paras: Para[], firstBullet: number, parsed: Source): number | undefined {
+  const want = norm(parsed.headline ?? '')
+  if (!want) return undefined
+  const hits = paras.slice(0, firstBullet).flatMap((p, i) => (!p.inTextBox && norm(p.text) === want ? [i] : []))
+  const roleToo = [...parsed.experience.map((r) => r.title), ...(parsed.projects ?? []).map((r) => r.name)].some((t) => norm(t ?? '') === want)
+  return hits.length > (roleToo ? 1 : 0) ? hits[0] : undefined
+}
+
 function findSkills(paras: Para[], used: Set<number>, skills: string | undefined): { state: DesignCheck['skills']; at?: number; label: string } {
   if (!skills?.trim()) return { state: 'none', label: '' }
   const want = norm(skills)
@@ -236,8 +229,7 @@ function findSkills(paras: Para[], used: Set<number>, skills: string | undefined
 
 const LEADING_GLYPH = /^[\s•·▪▫◦●■□‣⁃➢→–—*>-]+/
 
-// Compares text the way the parse may have copied it: quotes, dashes, spaces,
-// a typed bullet glyph, a final full stop and case don't count.
+// The parse may change quotes, dashes, spaces, a bullet glyph, a final full stop and case (#131).
 export function norm(s: string): string {
   return s.normalize('NFKC')
     .replace(LEADING_GLYPH, '')
@@ -250,15 +242,12 @@ export function norm(s: string): string {
     .toLowerCase()
 }
 
-// Elements a paragraph can anchor (text boxes, shapes, pictures, comments)
-// that would go with it if it were removed.
+// These go with a paragraph when it's removed (#131).
 const ANCHORS = new Set(['w:drawing', 'w:pict', 'w:object', 'mc:AlternateContent', 'w:commentRangeStart'])
 
 const TAG = /<(\/?)([A-Za-z][\w.-]*(?::[\w.-]+)?)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g
 
-// Every paragraph with its text runs, and whether the layout uses columns,
-// tables or text boxes. Paragraphs inside a text box nest inside an outer
-// paragraph; each run belongs to its innermost paragraph.
+// A text box's paragraphs nest inside an outer one, so a run belongs to the innermost (#131).
 function scan(xml: string): { paras: Para[]; layoutWarning?: DesignCheck['layoutWarning'] } {
   const paras: Para[] = []
   const stack: string[] = []
@@ -300,7 +289,6 @@ function scan(xml: string): { paras: Para[]; layoutWarning?: DesignCheck['layout
       } else if (name === 'w:tr') {
         if ((rows.pop()?.cells ?? 0) >= 2) columns = true
       }
-      // Pop back to the matching element (tolerates odd nesting).
       const k = stack.lastIndexOf(name)
       if (k >= 0) stack.length = k
       continue
@@ -320,11 +308,11 @@ function scan(xml: string): { paras: Para[]; layoutWarning?: DesignCheck['layout
       textTag = at
       textStart = end
     } else if (name === 'w:noBreakHyphen' && stack[stack.length - 1] === 'w:r' && para) {
-      pieces.get(para)!.push('‑') // as mammoth reads it
-      para.breaks.push({ start: at, end, text: '' }) // part of the old text
+      // mammoth, which reads the parse's text, gives U+2011 (#131).
+      pieces.get(para)!.push('‑')
+      para.breaks.push({ start: at, end, text: '' })
     } else if ((name === 'w:tab' || name === 'w:br' || name === 'w:cr') && stack[stack.length - 1] === 'w:r' && para) {
       pieces.get(para)!.push(' ')
-      // A line break, not a page or column break.
       if (name !== 'w:tab' && selfClosing && !/w:type="(page|column)"/.test(attrs)) para.breaks.push({ start: at, end, text: '' })
     } else if ((name === 'w:sectPr' || ANCHORS.has(name)) && para) {
       para.keep = true
