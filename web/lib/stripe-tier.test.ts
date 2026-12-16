@@ -182,10 +182,11 @@ describe('handleStripeEvent', () => {
     expect(calls.saveHire).toEqual([['cus_1', 'fo_1', '2026-12-16T00:00:00.000Z']])
   })
 
-  it('asks Stripe to retry when that reason could not be saved', async () => {
-    const { deps } = fakeDeps(['active'])
+  it('asks Stripe to retry when that reason could not be saved, with the tier already set', async () => {
+    const { calls, deps } = fakeDeps(['active'])
     const failing = { ...deps, saveHire: async () => ({ error: 'db down' }) }
     expect(await handleStripeEvent(event('customer.subscription.updated', { customer: 'cus_1', canceled_at: 1, cancellation_details: { feedback_option: 'fo_1' } }), failing)).toBe(false)
+    expect(calls.setTier).toEqual([['cus_1', 'hosted_pro']])
   })
 
   it('links the customer to the user on checkout, then sets the tier', async () => {

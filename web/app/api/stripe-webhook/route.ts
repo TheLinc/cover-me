@@ -53,10 +53,14 @@ export async function POST(req: NextRequest) {
       }
     },
     saveHire: async (customerId, reasonId, at) => {
-      const reason = await stripe.rawRequest('GET', `/v1/billing/feedback_options/${reasonId}`, undefined, { apiVersion: '2026-09-30.endive' }) as { description?: string }
-      if (reason.description !== HIRED_REASON) return { error: null }
-      const { error } = await adminSupabase.from('users').update({ got_job_at: at.toISOString() }).eq('stripe_customer_id', customerId)
-      return { error: error?.message ?? null }
+      try {
+        const reason = await stripe.rawRequest('GET', `/v1/billing/feedback_options/${reasonId}`, undefined, { apiVersion: '2026-09-30.endive' }) as { description?: string }
+        if (reason.description !== HIRED_REASON) return { error: null }
+        const { error } = await adminSupabase.from('users').update({ got_job_at: at.toISOString() }).eq('stripe_customer_id', customerId)
+        return { error: error?.message ?? null }
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : 'reason lookup failed' }
+      }
     },
     thank: async (sessionId) => {
       const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/pro-thanks`, {

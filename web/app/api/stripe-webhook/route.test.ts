@@ -33,7 +33,7 @@ const rpcError = { value: null as { message: string } | null }
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     rpc: async () => ({ error: rpcError.value }),
-    from: () => ({ update: (row: object) => ({ eq: async () => { updates.push(row); return { error: null } } }) }),
+    from: () => ({ update: (row: object) => ({ eq: async (column: string, value: string) => { updates.push({ ...row, where: [column, value] }); return { error: null } } }) }),
   }),
 }))
 
@@ -60,7 +60,7 @@ describe('/api/stripe-webhook', () => {
     event = cancelled
     reason = 'I got a new job'
     expect((await post()).status).toBe(200)
-    expect(updates).toEqual([{ got_job_at: '2026-12-16T00:00:00.000Z' }])
+    expect(updates).toEqual([{ got_job_at: '2026-12-16T00:00:00.000Z', where: ['stripe_customer_id', 'cus_secret'] }])
 
     reason = 'Something else'
     await post()
