@@ -6,10 +6,29 @@ Newest first. Each entry says what was looked at, what was found, and what chang
 
 The owner generated two live letters on their own resume after #599 went out. One opened "An LLM answer is only useful once something checks it before anyone acts on it, and I've built a couple of those checks", which read as odd to them. The other also opened on a saying, and read better.
 
-- **Cause.** The app sends the first and last lines of up to five recent letters with "open and close this one differently". The eval never sent any. Eight cases run with them, write step only, opened on a saying or on the employer in 7 of 8. Without them, 78 of 84 first sentences gave a number of years and 44 said what the work "has taught me", which is how the prompt's own example letter opened.
+- **Cause.** The app sends the first and last lines of up to five recent letters with "open and close this one differently". The eval never sent any. Eight cases run with them, write step only, opened on a saying or on the employer in 6 of 8. Without them, 78 of 84 first sentences gave a number of years and 44 said what the work "has taught me", which is how the prompt's own example letter opened.
 - **Change.** The opening introduces the applicant, the way they'd do it in person, then names the job and the reason. The one idea is shown by what they did and not written out as a lesson. The example letter opens the same way. The recent lines ask for different wording that still introduces the applicant.
 - **Expected, before the full run.** Openings start with the applicant in both kinds of letter, with truth, win rates and wait no worse than #599. Same eight cases on the developer's machine: 16 of 16 open with the applicant.
 - **Eval.** Each case's second letter now gets the first one's opening and closing lines, so half the full set covers returning users. The quick set writes one letter a case and doesn't cover it.
+
+Full set in CI, 42 cases twice, Opus judge: #599 is run 49640867467, this change is run 49679803132. Only the second column's second letters were sent earlier openings.
+
+| | #599 (live) | This change |
+|---|---|---|
+| First sentence says what the work "taught me" or a like lesson | 40 | 0 |
+| First sentence gives a number of years | 78 | 39 |
+| Letters failing a truth or format check | 2 | 1 |
+| False / misleading / stretched claims | 0 / 2 / 34 | 0 / 1 / 38 |
+| Send / edit / rewrite | 55 / 112 / 1 | 59 / 105 / 3 |
+| Manager, applicant win vs plain Claude | 50%, 58% | 46%, 50% |
+| Letters that needed a fix | 62 | 75 |
+| Median wait, 90th percentile | 30.6 s, 35.2 s | 33.5 s, 37.5 s |
+| AI-likeness (5 = human) | 3.93 | 3.88 |
+
+- All 84 openings were read. Each introduces the applicant within the first sentence or two, and none opens on a saying.
+- Truth in the final letters is about level. The drafts stretch more (157 lines flagged by the check against 110), so the fix runs more often and the wait is about 3 s longer.
+- Judge wins are a little lower. The gap is within what two runs of one prompt can differ by, and judge picks don't steer wording (owner decision, 2026-12-15).
+- Not run: the #599 prompt with earlier openings in CI. The only evidence for that side is the eight local openings above and the owner's two live letters.
 
 ## 2026-12-15: letters built on one idea, written by Opus (#558)
 
