@@ -27,6 +27,10 @@ describe('the skills list in default mode (#400)', () => {
     expect(skillFailures(checkTailored(out(all.replace('Oracle ERP', 'Oracle ERP (ERP)')), c))).toEqual([])
   })
 
+  test('passes one in the posting\'s plural', () => {
+    expect(skillFailures(checkTailored(out(all.replace('Oracle ERP', 'Oracle ERPs')), c))).toEqual([])
+  })
+
   test('fails one that drops a skill', () => {
     expect(skillFailures(checkTailored(out(all.replace('Kaizen', '').replace(/, $/, '')), c))).toEqual(['default mode dropped a resume skill: "Kaizen"'])
   })

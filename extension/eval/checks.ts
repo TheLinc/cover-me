@@ -331,7 +331,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     // "Microsoft 365, Outlook" keeps "Microsoft 365 (Outlook)", and "Excel (pivot
     // tables)" doesn't keep "Excel (pivot tables, VLOOKUP)" (#400).
     if (!c.mode && input.skills) {
-      const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}+#.]+/gu) ?? []
+      const words = (s: string) => (s.toLowerCase().match(/[\p{L}\p{N}+#.]+/gu) ?? []).map((w) => w.replace(/(?<=..)s$/, ''))
       const parts = (s: string) => [s.replace(/\([^()]*\)/g, ''), ...[...s.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1].split(','))]
       const outWords = items(out.skills, /\n/).map((s) => new Set(words(s)))
       for (const own of items(input.skills, /[\n|•·;]/)) {
