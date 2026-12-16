@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { handleCors, json } from '../_shared/cors.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
@@ -23,7 +24,7 @@ const HOSTNAME = /^[a-z0-9.-]{1,253}$/i
 // The dashboard's support form (#133). POST { type, message, site? } with the
 // user's token sends one email to the support inbox, replying to the account.
 // Logs carry status codes only: never the message, the email or the site.
-Deno.serve(async (req) => {
+serveHosted('support', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
@@ -32,6 +33,7 @@ Deno.serve(async (req) => {
   const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY)
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) return json({ error: 'Invalid token' }, 401)
+  reportAs(user.id)
 
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
@@ -89,11 +91,11 @@ Deno.serve(async (req) => {
       signal: AbortSignal.timeout(15_000),
     })
     if (!res.ok) {
-      console.error(`[support] Resend answered ${res.status}`)
+      reportError(`Resend answered ${res.status}`)
       return json({ error: 'Could not send' }, 502)
     }
-  } catch {
-    console.error('[support] Resend unreachable')
+  } catch (err) {
+    reportError('Resend unreachable', err)
     return json({ error: 'Could not send' }, 502)
   }
   return json({ sent: true })

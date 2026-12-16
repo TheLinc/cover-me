@@ -10,6 +10,7 @@ import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
 import { captureUsage } from '../_shared/posthog.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 
@@ -17,7 +18,7 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!
 
-Deno.serve(async (req) => {
+serveHosted('generate', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
@@ -28,6 +29,7 @@ Deno.serve(async (req) => {
 
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) return json({ error: 'Invalid token' }, 401)
+  reportAs(user.id)
 
   const userId = user.id
 
@@ -73,7 +75,7 @@ Deno.serve(async (req) => {
   // the generation (#358).
   const refund = async () => {
     const { error } = await supabase.rpc('decrement_rate_limit', { p_user_id: userId, p_date: today })
-    if (error) console.error('Rate limit refund RPC error:', error.message)
+    if (error) reportError('Refund', error)
   }
 
   // A hang-up is the user's Cancel (#482). It isn't refunded, or dropping the connection is a free run (#10).
@@ -90,7 +92,7 @@ Deno.serve(async (req) => {
         return callClaude(blocks, step, deadline(step), step === 'write' ? (text) => emit({ type: 'thinking', text }) : undefined)
       })
     } catch (err) {
-      console.error('Claude error:', err instanceof Error ? err.message : String(err))
+      reportError('Claude', err)
       if (!gone.aborted) await refund()
       return { error: 'AI generation failed. Please try again.' }
     }
@@ -103,8 +105,8 @@ Deno.serve(async (req) => {
     // (letters function), under this same application. Non-fatal (#105).
     try {
       await findOrCreateJobApplication(supabase, userId, job)
-    } catch {
-      console.error('Failed to save job application')
+    } catch (err) {
+      reportError('Job application save', err)
     }
 
     EdgeRuntime.waitUntil(captureUsage(supabase, 'letter_generated', userId, { hasContext: !!supplemental }))
@@ -114,7 +116,7 @@ Deno.serve(async (req) => {
     try {
       return { letter, ...letterGaps(resumeText, job, supplemental) }
     } catch (err) {
-      console.error('Letter gaps error:', err instanceof Error ? err.message : String(err))
+      reportError('Letter gaps', err)
       return { letter }
     }
   }, wantsProgress)

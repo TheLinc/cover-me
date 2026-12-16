@@ -1,4 +1,5 @@
 import { corsHeaders } from './cors.ts'
+import { reportError } from './sentry.ts'
 
 // Chrome stops an extension service worker whose fetch() gets no response for
 // 30 s, and some answers take longer: a letter's write, check and fix calls
@@ -33,7 +34,7 @@ export function heartbeatJson(
       try {
         result = await work(hangUp.signal, emit)
       } catch (err) {
-        console.error(`${name} error:`, err instanceof Error ? err.message : String(err))
+        reportError(name, err)
         result = { error: failure }
       }
       clearInterval(beat)

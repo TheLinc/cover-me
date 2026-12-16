@@ -6,6 +6,7 @@ import { hasSectionOrder, isCurrentParse, isValidParsedResume, parseResumeStruct
 import { readBody } from '../_shared/read-body.ts'
 import { captureUsage } from '../_shared/posthog.ts'
 import { withOlderFields } from '../_shared/resume-fields.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 const SUPABASE_URL        = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
@@ -24,7 +25,7 @@ const PARSES_PER_DAY    = 10
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 
-Deno.serve(async (req) => {
+serveHosted('resume', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
@@ -35,6 +36,7 @@ Deno.serve(async (req) => {
 
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) return json({ error: 'Invalid token' }, 401)
+  reportAs(user.id)
 
   const userId = user.id
 
@@ -42,7 +44,7 @@ Deno.serve(async (req) => {
   // so the account has the extension again: the follow-up email may go (#126).
   const { error: clearError } = await supabase.from('users').update({ extension_removed_at: null })
     .eq('id', userId).not('extension_removed_at', 'is', null)
-  if (clearError) console.error('resume: clearing extension_removed_at failed')
+  if (clearError) reportError('Clearing extension_removed_at', clearError)
 
   // GET — fetch resume text. design_hash, for Pro: the Word file that goes
   // with this text, so the extension can restore it on another computer (#174).
@@ -296,10 +298,10 @@ async function parseNow(supabase: SupabaseClient, userId: string, text: string, 
     const structured_encrypted = await encrypt(JSON.stringify(structured))
     const { error: saveError } = await supabase.from('resumes').update({ structured_encrypted })
       .eq('user_id', userId).like('text_encrypted', sameCiphertext(textEncrypted))
-    if (saveError) console.error('Resume parse: saving it failed')
+    if (saveError) reportError('Parsed resume save', saveError)
     return structured
-  } catch {
-    console.error('Resume parse failed')
+  } catch (err) {
+    reportError('Resume parse', err)
     return null
   }
 }

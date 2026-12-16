@@ -7,6 +7,7 @@ import { readBody } from '../_shared/read-body.ts'
 import { withOlderFields } from '../_shared/resume-fields.ts'
 import { isStage, likeContains, parseSearch, type Stage } from '../_shared/application-search.ts'
 import { captureUsage } from '../_shared/posthog.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 
@@ -95,7 +96,7 @@ function summaryApplication(row: Row) {
   }
 }
 
-Deno.serve(async (req) => {
+serveHosted('applications', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
@@ -106,6 +107,7 @@ Deno.serve(async (req) => {
 
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) return json({ error: 'Invalid token' }, 401)
+  reportAs(user.id)
 
   const userId = user.id
 
@@ -283,6 +285,7 @@ Deno.serve(async (req) => {
     if ('error' in upload) return json({ error: upload.error }, 400)
 
     const failed: string[] = []
+    let failure: unknown
     if (!upload.check && upload.entries.length > 0) {
       // IDs that already exist, in any account, are skipped before a job
       // application is made for them: one that belongs to someone else must
@@ -313,11 +316,13 @@ Deno.serve(async (req) => {
               { ...row, resume_json_encrypted: await encrypt(JSON.stringify(e.resume)), ...resumeColumns(e.resume) },
               { onConflict: 'id', ignoreDuplicates: true },
             )
-          if (error) failed.push(e.id)
-        } catch {
+          if (error) throw error
+        } catch (err) {
           failed.push(e.id)
+          failure = err
         }
       }
+      if (failure) reportError('History upload', failure)
     }
 
     // What this account holds now, read back so "saved" means saved (#24).

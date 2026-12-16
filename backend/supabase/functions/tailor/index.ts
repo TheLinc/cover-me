@@ -14,6 +14,7 @@ import { withOlderFields } from '../_shared/resume-fields.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
 import { HEARTBEAT_MS } from '../_shared/heartbeat-json.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
@@ -551,7 +552,7 @@ Return ONLY this exact JSON structure — emit the keys in exactly this top-to-b
 ${buildTailorSchema(parsed)}`
 }
 
-Deno.serve(async (req) => {
+serveHosted('tailor', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
@@ -562,6 +563,7 @@ Deno.serve(async (req) => {
 
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) return json({ error: 'Invalid token' }, 401)
+  reportAs(user.id)
 
   const userId = user.id
 
@@ -641,7 +643,7 @@ Deno.serve(async (req) => {
     if (!charged || gone.aborted) return
     charged = false
     const { error } = await supabase.rpc('decrement_rate_limit', { p_user_id: userId, p_date: today })
-    if (error) console.error('Rate limit refund RPC error:', error.message)
+    if (error) reportError('Refund', error)
   }
 
   // Logs the resume and prompt, so local/staging only: https://github.com/TheLinc/cover-me/commit/9f4ea308d03f2c9ca2a38a38b6e1aeb9b0305051
@@ -669,13 +671,15 @@ Deno.serve(async (req) => {
       let resumeText: string
       try {
         resumeText = await decrypt(resumeRow.text_encrypted)
-      } catch {
+      } catch (err) {
+        reportError('Resume decrypt', err)
         await refund()
         return { error: 'Failed to read resume. Please re-upload.', status: 500 }
       }
       try {
         structured = upgradedParse(cached, await parseResumeStructure(resumeText, ANTHROPIC_API_KEY, gone))
       } catch (err) {
+        reportError('Resume parse', err)
         // A cache from before #165 or #238 still tailors.
         if (!Array.isArray(cached?.otherSections)) {
           if (!(err instanceof ParseReplyError)) await refund()
@@ -689,9 +693,9 @@ Deno.serve(async (req) => {
         // Only if the resume text wasn't replaced meanwhile: https://github.com/TheLinc/cover-me/commit/7684e73cf9a3cced3d7fa9072d4e263d9771590c
         const { error } = await supabase.from('resumes').update({ structured_encrypted })
           .eq('user_id', userId).like('text_encrypted', sameCiphertext(resumeRow.text_encrypted))
-        if (error) console.error('Failed to cache structured resume')
-      } catch {
-        console.error('Failed to cache structured resume')
+        if (error) throw error
+      } catch (err) {
+        reportError('Parsed resume save', err)
       }
     }
 
@@ -729,13 +733,13 @@ Deno.serve(async (req) => {
       })
     } catch (err) {
       // A dropped connection throws instead of returning a 5xx: https://github.com/TheLinc/cover-me/commit/f8ea13f486e111d019e4c29819313c93255c7d68
-      console.error('Claude connection error:', err instanceof Error ? err.message : err)
+      reportError('Claude connection', err)
       await refund()
       return { error: 'AI generation failed. Please try again.', status: 502 }
     }
 
     if (!claudeRes.ok || !claudeRes.body) {
-      console.error('Claude error:', await claudeRes.text())
+      reportError('Claude', await claudeRes.text())
       await refund()
       return { error: 'AI generation failed. Please try again.', status: 502 }
     }
@@ -838,8 +842,8 @@ ${job.description}`)
     let jobAppId: string | undefined
     try {
       jobAppId = await findOrCreateJobApplication(supabase, userId, job)
-    } catch {
-      console.error('Failed to save job application')
+    } catch (err) {
+      reportError('Job application save', err)
     }
     let savedId: string | undefined
     if (tier === 'hosted_pro' && jobAppId) {
@@ -861,8 +865,8 @@ ${job.description}`)
         ).select('id')
         if (error) throw error
         savedId = data?.[0]?.id
-      } catch {
-        console.error('Failed to persist tailored resume')
+      } catch (err) {
+        reportError('Tailored resume save', err)
       }
     }
 
@@ -878,7 +882,7 @@ ${job.description}`)
       const { resume, savedId } = await assemble(await readUpstream())
       return json({ resume: withOlderFields(resume, req), savedId })
     } catch (err) {
-      console.error('Tailor error:', err instanceof Error ? err.message : err)
+      reportError('Tailor', err)
       if (!replied) await refund()
       return json({ error: 'AI generation failed. Please try again.' }, 502)
     }
@@ -914,7 +918,7 @@ ${job.description}`)
         const { resume, savedId } = await assemble(raw)
         send({ type: 'done', resume: withOlderFields(resume, req), savedId })
       } catch (err) {
-        console.error('Tailor stream error:', err instanceof Error ? err.message : err)
+        reportError('Tailor', err)
         if (!replied) await refund()
         send({ type: 'error', error: 'AI generation failed. Please try again.' })
       } finally {
