@@ -131,6 +131,14 @@ test('a Pro subscriber who only wants to cancel goes to Stripe, not through "I g
   })
 })
 
+test('a Pro account with no Stripe plan gets no billing buttons', async ({ page }) => {
+  const plan = page.getByRole('region', { name: 'Plan and usage' })
+  account.removeStripeCustomer()
+  await page.goto('/dashboard')
+  await expect(plan.getByText('24 of 25 left')).toBeVisible()
+  await expect(plan.getByRole('button')).toHaveCount(0)
+})
+
 test('someone hired while Pro is paused ends the plan, so it never starts again', async ({ page, baseURL }) => {
   const plan = page.getByRole('region', { name: 'Plan and usage' })
   const dialog = page.getByRole('alertdialog')
@@ -141,6 +149,11 @@ test('someone hired while Pro is paused ends the plan, so it never starts again'
     await account.stripeEvent(baseURL!)
     await page.goto('/dashboard')
     await plan.getByRole('button', { name: 'I got the job' }).click()
+  })
+
+  await test.step('It points them to Manage billing if they only want to cancel', async () => {
+    await expect(dialog.getByText('Just want to cancel, or start Pro again?')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Manage billing' })).toBeEnabled()
   })
 
   await test.step('It says the plan ends now, then congratulates them', async () => {

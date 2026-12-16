@@ -11,6 +11,7 @@ export type FakeAccount = Awaited<ReturnType<typeof fakeProAccount>>
 export async function fakeProAccount(renewsAt: string) {
   let tier = 'hosted_pro'
   let cancelFails = false
+  let customer: string | null = CUSTOMER
   let schedule: { id: string } & Record<string, unknown> | null = null
   const sub = { id: 'sub_e2e', object: 'subscription', customer: CUSTOMER, status: 'active', metadata: {}, trial_end: null,
     pending_update: null as object | null, current_period_end: seconds(renewsAt), cancel_at_period_end: false, cancel_at: null as number | null,
@@ -19,7 +20,7 @@ export async function fakeProAccount(renewsAt: string) {
   const allowance = (limit: number) => ({ kind: tier === 'hosted_pro' ? 'daily' : 'weekly', limit, used: 1, remaining: limit - 1, allowed: true, resets_at: null, pro_daily: limit })
   const answer = ({ pathname: path, searchParams }: URL, body: string): object | null => {
     if (path === '/auth/v1/user') return USER
-    if (path === '/rest/v1/users') return { tier, stripe_customer_id: CUSTOMER, created_at: USER.created_at, product_updates: false }
+    if (path === '/rest/v1/users') return { tier, stripe_customer_id: customer, created_at: USER.created_at, product_updates: false }
     if (path === '/rest/v1/rpc/my_generation_allowance') return allowance(tier === 'hosted_pro' ? 25 : 5)
     if (path === '/rest/v1/rpc/my_answer_allowance') return allowance(tier === 'hosted_pro' ? 50 : 5)
     if (path === '/rest/v1/rpc/set_tier_if_newer') {
@@ -63,6 +64,9 @@ export async function fakeProAccount(renewsAt: string) {
         pause: { pause_at: seconds(pausesAt), status: { type: 'scheduled' } },
         resume: { resume_at: seconds(resumesAt), status: { type: 'scheduled' } },
       }] }
+    },
+    removeStripeCustomer() {
+      customer = null
     },
     failNextCancel() {
       cancelFails = true

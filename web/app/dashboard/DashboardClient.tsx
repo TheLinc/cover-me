@@ -30,6 +30,7 @@ interface Props {
   greeting: string;
   tier: string;
   plan: PlanState;
+  hasBilling: boolean;
   allowance: Allowance | null;
   // Answers to application questions, counted apart (#232).
   answers: Allowance | null;
@@ -42,6 +43,7 @@ export default function DashboardClient({
   greeting,
   tier,
   plan: { giftTrialEnd, firstPayment, renews, endsAt, pausesAt, paused },
+  hasBilling,
   allowance,
   answers,
   history,
@@ -141,7 +143,7 @@ export default function DashboardClient({
                   </p>
                 )}
                 {endsAt && <p className="text-[13.5px] text-ink-2">Pro ends <LocalDate iso={endsAt} />.</p>}
-                <div className="mt-1 flex flex-wrap gap-2"><ManageBilling />{proUntil && <GotTheJob proUntil={proUntil} />}</div>
+                {hasBilling && <div className="mt-1 flex flex-wrap gap-2"><ManageBilling />{proUntil && <GotTheJob proUntil={proUntil} />}</div>}
               </div>
             ) : paused ? (
               <div className={cn(TILE, "items-start gap-2.5")}>

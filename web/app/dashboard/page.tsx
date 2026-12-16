@@ -47,6 +47,7 @@ export default async function DashboardPage() {
       greeting={greetingFor(new Date())}
       tier={userData?.tier ?? 'hosted_free'}
       plan={plan}
+      hasBilling={!!userData?.stripe_customer_id}
       allowance={(allowance as Allowance | null) ?? null}
       answers={(answers as Allowance | null) ?? null}
       history={history}

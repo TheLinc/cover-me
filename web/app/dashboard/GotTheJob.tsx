@@ -70,7 +70,7 @@ export function GotTheJob({ proUntil }: { proUntil: string | null }) {
               <AlertDialogTitle>Did you get the job?</AlertDialogTitle>
               <AlertDialogDescription>
                 {proUntil
-                  ? <>If so, we&apos;ll stop your Pro plan from renewing. You keep Pro until <strong className="font-semibold text-ink"><LocalDate iso={proUntil} /></strong>, and you won&apos;t be charged again.</>
+                  ? <>If so, we&apos;ll stop your Pro plan from renewing. You keep Pro until <strong className="font-semibold text-ink"><LocalDate iso={proUntil} /></strong>, and your card won&apos;t be charged.</>
                   : <>If so, we&apos;ll end your Pro plan. It&apos;s paused, so it ends now and won&apos;t start again. You stay on the free plan.</>}
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -82,7 +82,7 @@ export function GotTheJob({ proUntil }: { proUntil: string | null }) {
               </Button>
             </AlertDialogFooter>
             <div className="flex flex-wrap items-baseline justify-center gap-x-1.5 border-t border-line pt-4 text-center text-[13px] text-subtle">
-              {proUntil ? 'Just want to cancel or pause?' : 'Want to start Pro again?'} <ManageBilling inline />
+              {proUntil ? 'Just want to cancel or pause?' : 'Just want to cancel, or start Pro again?'} <ManageBilling inline disabled={busy} />
             </div>
           </>
         )}
