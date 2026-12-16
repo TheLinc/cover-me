@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test'
+import { FAKE_URL, WEBHOOK_SECRET } from './e2e/fixtures/services'
 
 const PORT = 3210
 
@@ -18,6 +19,16 @@ export default defineConfig({
     reuseExistingServer: false,
     // Cloudflare's test key that always fails, so the ATS checker runs the real bot check and loses it
     // (https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
-    env: { MARKDOWN_GUIDES_DIR: 'e2e/fixtures/guides', NEXT_PUBLIC_TURNSTILE_SITE_KEY: '2x00000000000000000000AB' },
+    env: {
+      MARKDOWN_GUIDES_DIR: 'e2e/fixtures/guides',
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: '2x00000000000000000000AB',
+      NEXT_PUBLIC_SUPABASE_URL: FAKE_URL,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'e2e',
+      SUPABASE_SERVICE_KEY: 'e2e',
+      STRIPE_SECRET_KEY: 'sk_test_e2e',
+      STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+      E2E_FAKE_URL: FAKE_URL,
+      NODE_OPTIONS: '--import ./e2e/fixtures/stripe-to-fake.mjs',
+    },
   },
 })

@@ -1,0 +1,97 @@
+import { expect, test } from '@playwright/test'
+import { fakeProAccount, type FakeAccount } from './fixtures/account'
+
+const RENEWS = '2027-01-16T15:00:00Z'
+const RESUMES = '2027-03-16T15:00:00Z'
+
+let account: FakeAccount
+test.beforeEach(async ({ context, baseURL }) => {
+  account = await fakeProAccount(RENEWS)
+  await account.signIn(context, baseURL!)
+})
+test.afterEach(() => account.close())
+
+test('a Pro subscriber pauses for two months and comes back to Pro', async ({ page, baseURL }) => {
+  const plan = page.getByRole('region', { name: 'Plan and usage' })
+
+  await test.step('A Pro subscriber opens the dashboard', async () => {
+    await page.goto('/dashboard')
+    await expect(plan.getByText('Pro', { exact: true })).toBeVisible()
+    await expect(plan.getByText('24 of 25 left')).toBeVisible()
+  })
+
+  await test.step('After they pick a 2-month pause in Stripe, Settings says when Pro pauses and until when', async () => {
+    account.schedulePause(RENEWS, RESUMES)
+    await page.goto('/dashboard/settings')
+    const settings = page.getByRole('region', { name: 'Plan' })
+    await expect(settings.getByText('Pauses January 16')).toBeVisible()
+    await expect(settings.getByText('Pro starts again March 16.')).toBeVisible()
+  })
+
+  await test.step('The dashboard keeps Pro until then', async () => {
+    await page.goto('/dashboard')
+    await expect(plan.getByText('24 of 25 left')).toBeVisible()
+    await expect(plan.getByText('Pro pauses January 16 until March 16.')).toBeVisible()
+  })
+
+  await test.step('When the pause starts, the dashboard says "Pro is paused until March 16" and the account is on the free plan', async () => {
+    account.startPause()
+    expect((await account.stripeEvent(baseURL!)).status).toBe(200)
+    await page.goto('/dashboard')
+    await expect(plan.getByText('4 of 5 left')).toBeVisible()
+    await expect(plan.getByText('Pro is paused until March 16')).toBeVisible()
+  })
+
+  await test.step('It offers Manage billing, not a second plan', async () => {
+    await expect(plan.getByRole('button', { name: 'Manage billing' })).toBeVisible()
+    await expect(plan.getByRole('button', { name: /Upgrade|every 3 months/ })).toHaveCount(0)
+  })
+
+  await test.step('Settings says Pro is paused and when it starts again', async () => {
+    await page.goto('/dashboard/settings')
+    const settings = page.getByRole('region', { name: 'Plan' })
+    await expect(settings.getByText('Paused', { exact: true })).toBeVisible()
+    await expect(settings.getByText('Starts again March 16')).toBeVisible()
+  })
+
+  await test.step('When the pause ends, the dashboard is back on Pro', async () => {
+    account.endPause('2027-04-16T15:00:00Z')
+    expect((await account.stripeEvent(baseURL!)).status).toBe(200)
+    await page.goto('/dashboard')
+    await expect(plan.getByText('24 of 25 left')).toBeVisible()
+    await expect(plan.getByText(/pause/)).toHaveCount(0)
+  })
+})
+
+test('a Pro subscriber who got the job ends their plan and is asked for a review', async ({ page }) => {
+  const plan = page.getByRole('region', { name: 'Plan and usage' })
+  const dialog = page.getByRole('alertdialog')
+
+  await test.step('A Pro subscriber clicks "I got the job"', async () => {
+    await page.goto('/dashboard')
+    await expect(plan.getByText('24 of 25 left')).toBeVisible()
+    await plan.getByRole('button', { name: 'I got the job' }).click({ timeout: 15_000 })
+  })
+
+  await test.step('It says what happens to the plan before doing it', async () => {
+    await expect(dialog.getByText('You keep Pro until January 16')).toBeVisible()
+    await dialog.getByRole('button', { name: 'End my plan' }).click()
+  })
+
+  await test.step('It congratulates them and says when Pro ends', async () => {
+    await expect(dialog.getByRole('heading', { name: 'Congratulations on the new job!' })).toBeVisible()
+    await expect(dialog.getByText("Pro ends January 16, and you won't be charged again.")).toBeVisible()
+  })
+
+  await test.step('It asks for a Chrome Web Store review, with no reward', async () => {
+    const rate = dialog.getByRole('link', { name: 'Rate Cover Me' })
+    await expect(rate).toHaveAttribute('href', /^https:\/\/chromewebstore\.google\.com\/detail\/.+\/reviews\?/)
+    await expect(dialog).not.toContainText(/free|discount|reward|credit/i)
+  })
+
+  await test.step('Back on the dashboard, Pro shows its last day', async () => {
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(plan.getByText('Pro ends January 16.')).toBeVisible()
+    await expect(plan.getByRole('button', { name: 'I got the job' })).toHaveCount(0)
+  })
+})
