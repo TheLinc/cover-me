@@ -468,7 +468,7 @@ export default function Page() {
                 Some of the stretches are mild, such as Gemini turning &ldquo;journal entries&rdquo; into &ldquo;complex journal entries&rdquo;. Others you would want to fix. ChatGPT claimed &ldquo;board and investor coordination&rdquo; experience for an assistant whose resume shows a board and no investors.
               </p>
               <p>
-                The checker wasn&rsquo;t even, so don&rsquo;t read much into a small difference. The assistant&rsquo;s resume lists jobs in Atlanta but doesn&rsquo;t say she lives there. The checker called that a stretch when ChatGPT said it. It passed Claude&rsquo;s &ldquo;I live in Atlanta&rdquo; the first time and called it made up the second, and it never flagged Gemini, Teal or Cover Me for much the same claim. It also missed that Cover Me&rsquo;s round 2 accounting letter says nine years where the resume says almost nine. I&rsquo;d count that as a stretch, so read that 0 as a 1.
+                The checker wasn&rsquo;t even, so don&rsquo;t read much into a small difference. The assistant&rsquo;s resume lists jobs in Atlanta but doesn&rsquo;t say she lives there. The checker called that a stretch when ChatGPT said it. It passed Claude&rsquo;s &ldquo;I live in Atlanta&rdquo; the first time and called it made up the second, and it never flagged Gemini, Teal or Cover Me for much the same claim. It also passed &ldquo;nine years&rdquo; in Cover Me&rsquo;s round 2 accounting letter, where the resume says almost nine. I&rsquo;d count that as a stretch, so read that 0 as a 1.
               </p>
             </>
           ),
@@ -484,12 +484,12 @@ export default function Page() {
               <h3>Round 1</h3>
               <NumberTable head={PICK_HEAD} rows={ROUND_1} caption="26 comparisons per judge, December 15, 2026. “No clear pick” means the judge changed its answer when the letters were swapped, or called it a tie." />
               <p>
-                Claude and GPT liked Cover Me&rsquo;s letters. Gemini mostly didn&rsquo;t. It preferred every other tool&rsquo;s letter for the HR job. I read them all too, and I liked Teal&rsquo;s HR letter better than mine.
+                Claude and GPT liked Cover Me&rsquo;s letters. Gemini mostly didn&rsquo;t. It preferred every other tool&rsquo;s letter for the HR job. When I read those letters side by side, Teal&rsquo;s stood out for its personal tone. It opens with what the applicant has learned from her work, and Cover Me&rsquo;s opened with turnover figures. That pushed me to rethink how Cover Me writes.
               </p>
 
               <h3>Round 2, after I changed Cover Me</h3>
               <p>
-                Improving Cover Me was the point of the test, so I rewrote the instructions it follows. Now a letter starts with who you are and why you want this job, and builds on one idea where it used to list achievements. I also moved the writing to a stronger AI. The next day, Cover Me wrote new letters for the same four jobs, and the judges compared them with the same letters from the other tools.
+                I rewrote the instructions Cover Me follows. Now a letter starts with who you are and why you want this job, and builds on one idea where it used to list achievements. I also moved the writing to a stronger AI. The next day, Cover Me wrote new letters for the same four jobs, and the judges compared them with the same letters from the other tools.
               </p>
               <NumberTable head={PICK_HEAD} rows={ROUND_2} caption="26 comparisons per judge, December 16, 2026. Only Cover Me’s letters are new." />
               <p>Round 2 favors Cover Me, for four reasons:</p>
@@ -503,7 +503,7 @@ export default function Page() {
               <ul>
                 <li>Gemini never clearly picked Cover Me&rsquo;s marketing letter. It preferred Claude&rsquo;s, Enhancv&rsquo;s and JobWizard&rsquo;s, and had no clear pick against the other three.</li>
                 <li>All three judges said the marketing letter got her time in the job wrong. It says four and a half years, and by the dates on her resume it&rsquo;s almost five. Cover Me rounds down to the half year, which sells her short.</li>
-                <li>GPT caught one that goes the other way. The accounting letter says nine years, and the resume says almost nine.</li>
+                <li>GPT questioned another number. The accounting letter says nine years, and the resume says almost nine. The dates reach nine only if you count a summer internship.</li>
                 <li>The assistant letter doesn&rsquo;t ask for the job until its third sentence, and it tells the company what the company does. All three judges marked it down for both. Claude and GPT said the accounting letter also asks for the job too late, and Gemini said it repeats the ad.</li>
               </ul>
 

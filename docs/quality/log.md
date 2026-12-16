@@ -16,8 +16,8 @@ Overall picks over 26 comparisons, counted when both orders agree:
 
 - **Not a held-out test.** The writer changed after the owner read round 1, two of the four cases were used while tuning, and the other tools got no second try. It can't support a "beats X" claim.
 - **The judges were told the date this time.** In round 1 Gemini called three year counts false. Two were right and the marketing one was low, so part of its change may be the date and not the letters.
-- **Half-year rounding undersells.** All three judges called "four and a half years" false for a job held since January 2022. `yearsOfWork` rounds down to the half year (#453). "Almost five years" would be true and stronger. Not changed here.
-- **Rounding up happens too.** The accounting letter turned the resume's "almost nine years" into "nine years in the field". GPT caught it, the claim check didn't.
+- **Half-year rounding undersells.** All three judges called "four and a half years" false for a job held since January 2022. `yearsOfWork` rounds down to the half year (#453). "Almost five years" would be true and stronger (#617).
+- **The total counts internships.** The accounting letter says "nine years in the field" where the resume's summary says "almost nine". The dates reach nine only with a four-month internship. GPT called it false, the claim check passed it.
 - **Same model on both sides.** Cover Me now writes with Opus 5.5, which is also the Claude judge and the claim checker.
 - **L2 and L5 misses.** The assistant letter names the job in its third sentence and hands the ad's own wording back. All three judges marked it. Claude and GPT marked the accounting letter for L2, and Gemini for L5.
 - **The claim check is noisy.** Rerun on unchanged letters, Gemini went from 8 stretched to 5 and Claude from none to 1 made up and 1 stretched. Small differences mean nothing.
