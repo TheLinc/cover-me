@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react'
 import { daysLeftLabel } from '@/lib/stripe-tier'
 
+const DAY: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric' }
+
 // The server renders in UTC and the browser then switches to the reader's own
 // time zone: identical text at hydration, the right day after it (#17).
-export function LocalDate({ iso, options }: { iso: string; options: Intl.DateTimeFormatOptions }) {
+export function LocalDate({ iso, options = DAY }: { iso: string; options?: Intl.DateTimeFormatOptions }) {
   const [text, setText] = useState(() => new Date(iso).toLocaleDateString('en-US', { ...options, timeZone: 'UTC' }))
   useEffect(() => {
     setText(new Date(iso).toLocaleDateString('en-US', options))

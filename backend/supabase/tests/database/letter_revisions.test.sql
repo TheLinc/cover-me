@@ -1,4 +1,4 @@
--- Free letter updates (migration 039, #454): a token works for its own user
+-- Free letter updates (migration 043, #454): a token works for its own user
 -- and posting, a set number of times. Run: pnpm db:test (from backend/)
 begin;
 select plan(7);

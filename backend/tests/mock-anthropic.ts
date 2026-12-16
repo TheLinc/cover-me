@@ -104,7 +104,7 @@ let nextDelta: unknown = null
 
 type StripeCall = { path: string; params: Record<string, string>; idempotencyKey: string | null }
 const stripeCalls: StripeCall[] = []
-type MockSubscription = string | { id?: string; status: string; trial_end?: number; metadata?: Record<string, string> }
+type MockSubscription = string | { id?: string; status: string; trial_end?: number; metadata?: Record<string, string>; schedule?: string | null; period_end?: number }
 type StripeFailure = { status: number; code: string } | null
 type MockCheckoutSession = { status: string; metadata?: Record<string, string> }
 type SentEmail = { authorization: string | undefined; body: Record<string, unknown> }
@@ -118,6 +118,7 @@ const stripeState = {
   missingCustomer: false,
   customerError: null as StripeFailure,
   subscriptionError: null as StripeFailure,
+  cancelError: null as StripeFailure,
   deleteCustomerError: null as StripeFailure,
   discountError: null as StripeFailure,
   sessions: {} as Record<string, MockCheckoutSession>,
@@ -190,6 +191,7 @@ export function startMockAnthropic(port: number): Promise<Server> {
       stripeState.missingCustomer = false
       stripeState.customerError = null
       stripeState.subscriptionError = null
+      stripeState.cancelError = null
       stripeState.deleteCustomerError = null
       stripeState.discountError = null
       stripeState.sessions = {}
@@ -355,6 +357,25 @@ export function startMockAnthropic(port: number): Promise<Server> {
       return res.end(JSON.stringify(failure
         ? { error: { type: 'invalid_request_error', code: failure.code } }
         : { id: decodeURIComponent(url.slice('/v1/customers/'.length)), object: 'customer', deleted: true }))
+    }
+    const schedule = url.match(/^\/v1\/subscription_schedules\/([^/]+)\/release$/)?.[1]
+    const subId = url.match(/^\/v1\/subscriptions\/([^/?]+)$/)?.[1]
+    if ((req.method === 'POST' && schedule) || (subId && (req.method === 'POST' || req.method === 'DELETE'))) {
+      const params = Object.fromEntries(new URLSearchParams(await readBody(req)))
+      stripeCalls.push({ path: url, params: req.method === 'DELETE' ? { method: 'DELETE' } : params, idempotencyKey: null })
+      const sub = stripeState.subscriptions.find((s) => typeof s !== 'string' && (schedule ? s.schedule === schedule : s.id === subId))
+      // Stripe refuses both (sandbox, 2026-12-16, #543).
+      const refused = typeof sub !== 'object' || (subId && req.method === 'POST' && (sub.schedule || sub.status === 'paused'))
+      if (subId && stripeState.cancelError) {
+        res.writeHead(stripeState.cancelError.status, { 'content-type': 'application/json' })
+        stripeState.cancelError = null
+        return res.end(JSON.stringify({ error: { type: 'api_error' } }))
+      }
+      if (!refused && schedule) sub.schedule = null
+      res.writeHead(refused ? 400 : 200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify(refused
+        ? { error: { type: 'invalid_request_error' } }
+        : req.method === 'DELETE' ? { id: subId, status: 'canceled', cancel_at: null } : { id: subId ?? schedule, cancel_at: sub.period_end }))
     }
     if (req.method === 'POST' && ['/v1/customers', '/v1/subscriptions', '/v1/checkout/sessions', '/v1/billing_portal/sessions'].includes(url)) {
       const params = Object.fromEntries(new URLSearchParams(await readBody(req)))

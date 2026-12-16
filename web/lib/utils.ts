@@ -22,3 +22,7 @@ export const EXTENSION_ID = process.env.NEXT_PUBLIC_EXTENSION_ID || STORE_EXTENS
 export function storeUrl(campaign: string): string {
   return `${CHROME_STORE_URL}?${new URLSearchParams({ utm_source: 'cover-me.dev', utm_medium: 'site', utm_campaign: campaign })}`
 }
+
+export function reviewUrl(campaign: string): string {
+  return `${CHROME_STORE_URL}/reviews?${new URLSearchParams({ utm_source: 'cover-me.dev', utm_medium: 'rating-ask', utm_campaign: campaign })}`
+}

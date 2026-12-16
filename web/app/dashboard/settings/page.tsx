@@ -13,14 +13,13 @@ import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { readPlan } from '@/lib/stripe-plan'
 import type { PlanState } from '@/lib/stripe-tier'
+import { GotTheJob } from '../GotTheJob'
 import { DaysLeft, LocalDate } from '../LocalDate'
 import { DeleteAccount } from './DeleteAccount'
 import { ManageBilling } from './ManageBilling'
 import { ProductUpdatesSwitch } from './ProductUpdatesSwitch'
 
 export const metadata: Metadata = { title: 'Settings', robots: { index: false } }
-
-const DAY: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric' }
 
 const TILE = 'flex flex-col items-start gap-2.5 rounded-[20px] border border-line bg-surface px-6 py-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]'
 
@@ -37,7 +36,7 @@ function Section({ title, icon: SectionIcon, children }: { title: string; icon: 
   )
 }
 
-type Next = { status: ReactNode; tone: BadgeProps['variant']; sub: string; event: string; date: string; then: string }
+type Next = { status: ReactNode; tone: BadgeProps['variant']; sub: string; event: string; date: string | null; then: ReactNode }
 
 function nextFor(plan: PlanState): Next | null {
   if (plan.giftTrialEnd) {
@@ -46,11 +45,22 @@ function nextFor(plan: PlanState): Next | null {
   }
   if (plan.firstPayment) return { status: 'Trial', tone: 'tint', sub: plan.firstPayment.price, event: 'First payment', date: plan.firstPayment.date, then: 'Nothing is charged before then.' }
   if (plan.renews) return { status: 'Active', tone: 'active', sub: plan.renews.price, event: 'Renews', date: plan.renews.date, then: 'Cancel any time before then.' }
+  if (plan.pausesAt) {
+    const { date, until } = plan.pausesAt
+    return { status: 'Active', tone: 'active', sub: "You won't be charged while it's paused.", event: 'Pauses', date, then: until ? <>Pro starts again <LocalDate iso={until} />.</> : 'Start it again from Manage billing.' }
+  }
+  if (plan.paused) {
+    const { until, paymentFailed } = plan.paused
+    const paused = { status: 'Paused', tone: 'free', sub: "You're on the free plan for now.", date: until } as const
+    if (until) return { ...paused, event: 'Starts again', then: 'Your card is charged then. You can start sooner from Manage billing.' }
+    if (paymentFailed) return { ...paused, event: "Payment didn't go through", then: 'Pay it or change your card in Manage billing.' }
+    return { ...paused, event: 'No restart date', then: 'Start it again from Manage billing.' }
+  }
   if (plan.endsAt) return { status: 'Ending', tone: 'free', sub: "You won't be charged again.", event: 'Ends', date: plan.endsAt, then: "Then you're back on the free plan." }
   return null
 }
 
-function ProPlan({ plan }: { plan: PlanState }) {
+function ProPlan({ plan, hasBilling }: { plan: PlanState; hasBilling: boolean }) {
   const next = nextFor(plan)
   return (
     <>
@@ -69,11 +79,11 @@ function ProPlan({ plan }: { plan: PlanState }) {
       <div className={cn('flex w-full flex-wrap items-center justify-between gap-4', next && 'mt-1.5 border-t border-line pt-3.5')}>
         {next && (
           <p className="text-[14px] leading-snug text-ink-2">
-            <strong className="block text-[15px] font-semibold text-ink">{next.event} <LocalDate iso={next.date} options={DAY} /></strong>
+            <strong className="block text-[15px] font-semibold text-ink">{next.event}{next.date && <> <LocalDate iso={next.date} /></>}</strong>
             {next.then}
           </p>
         )}
-        <div className="flex flex-col items-start gap-2"><ManageBilling /></div>
+        {hasBilling && <div className="flex flex-wrap gap-1.5"><ManageBilling /><GotTheJob plan={plan} /></div>}
       </div>
     </>
   )
@@ -85,7 +95,7 @@ export default async function SettingsPage() {
   if (!user) redirect('/auth?next=/dashboard/settings')
   const { data: userData } = await supabase.from('users').select('tier, created_at, product_updates, stripe_customer_id').eq('id', user.id).single()
   const email = user.email ?? ''
-  const plan = await readPlan(userData?.tier === 'hosted_pro' ? userData.stripe_customer_id : null)
+  const plan = await readPlan(userData?.stripe_customer_id ?? null)
 
   return (
     <div className="min-h-screen bg-background">
@@ -101,8 +111,8 @@ export default async function SettingsPage() {
             </p>
           </Section>
           <Section title="Plan" icon={CreditCardIcon}>
-            {userData?.tier === 'hosted_pro' ? (
-              <ProPlan plan={plan} />
+            {userData?.tier === 'hosted_pro' || plan.paused ? (
+              <ProPlan plan={plan} hasBilling={!!userData?.stripe_customer_id} />
             ) : (
               <>
                 <Badge variant="free">Free plan</Badge>
