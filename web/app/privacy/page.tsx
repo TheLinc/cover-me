@@ -322,7 +322,8 @@ export default function PrivacyPage() {
                 browser storage. In Hosted mode (Free and Pro), every job you generate a letter or
                 resume for is also saved to your account on our backend: its job title, company, posting
                 address, dates and application stage, so you can track it on the dashboard from any
-                device. On Hosted Free the letters and resumes themselves are not stored on our backend;
+                device. When the posting showed the employer&apos;s logo, the logo&apos;s address is
+                saved too, and your dashboard and the extension load the logo from that address. On Hosted Free the letters and resumes themselves are not stored on our backend;
                 they stay in your browser. On Hosted Pro they are also synced to our backend, encrypted,
                 for cross-device access, with each tailored resume&apos;s ATS match score and missing
                 keywords. The job details, stage, ATS match score and missing keywords are not
@@ -734,7 +735,7 @@ export default function PrivacyPage() {
             <H3>Server-side storage</H3>
             <Ul>
               <Li>Resume text, a parsed copy of its structure and, on Hosted Pro, your Word file are encrypted with AES-256-GCM before being stored in our Supabase Postgres database. The encryption key is derived from a server-side secret. Plaintext resume text is never persisted to disk.</Li>
-              <Li>Cover letters and tailored resumes (Pro mode) are encrypted with AES-256-GCM before storage. The job title, company, posting address, dates and application stage (every Hosted account), and each tailored resume&apos;s ATS match score and missing keywords (Pro mode), are stored unencrypted so you can search and filter them. Your resume's file name and upload date are stored unencrypted too.</Li>
+              <Li>Cover letters and tailored resumes (Pro mode) are encrypted with AES-256-GCM before storage. The job title, company, posting address, employer&apos;s logo address, dates and application stage (every Hosted account), and each tailored resume&apos;s ATS match score and missing keywords (Pro mode), are stored unencrypted so you can search and filter them. Your resume's file name and upload date are stored unencrypted too.</Li>
               <Li>Rate-limit counters (all modes) hold only a keyed hash of an IP address, or a hash of your account ID when a new resume is read or a support message is sent, and a counter not updated for two days is deleted at the next cleanup.</Li>
               <Li>All data in transit is protected by TLS 1.2 or higher (enforced by Supabase and Vercel).</Li>
               <Li>Database access is protected by Supabase Row-Level Security policies. Users can only access their own data rows.</Li>

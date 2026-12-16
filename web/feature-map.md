@@ -56,7 +56,7 @@ Site features under the names a visitor would use, with the route and how to rea
 
 ## Account
 
-- Dashboard: `/dashboard`. After sign-in, or Nav, Dashboard. The Plan tile shows a gift trial's end or a paid plan's first payment (`lib/stripe-plan.ts`). A notice from `lib/notices.ts` shows under the greeting until it's closed on this device or until 00:00 UTC on its `until` date. A new ID shows again to people who closed an older one. With several open, the last entry wins.
+- Dashboard: `/dashboard`. After sign-in, or Nav, Dashboard. Each application card starts with the employer's logo saved with the job, or the company's first letter when there's none or it no longer loads, such as an expired signed-in LinkedIn address (`app/dashboard/applications/ApplicationCard.tsx`, #427). The Plan tile shows a gift trial's end or a paid plan's first payment (`lib/stripe-plan.ts`). A notice from `lib/notices.ts` shows under the greeting until it's closed on this device or until 00:00 UTC on its `until` date. A new ID shows again to people who closed an older one. With several open, the last entry wins.
 - Settings: `/dashboard/settings`. Account menu, Settings. The Plan section shows Pro with a Trial, Active or Ending pill, the next date (trial end, first payment, renewal or end) from Stripe, and Manage billing (opens the Stripe portal).
 - Sign out: Account menu (the avatar, top right), Sign out. Ends this browser's session only: the extension and other computers stay signed in (#420). Lands on `/`, or on the redeem page's own link.
 
