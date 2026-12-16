@@ -165,6 +165,33 @@ describe('tailor', () => {
     })
   })
 
+  it('offers a missing skill a tool on the resume shows, and once confirmed writes it with its source (#455)', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    await cacheParsedResume(user.id, { ...MOCK_PARSED_RESUME, skills: 'TypeScript, Supabase', linksKept: true })
+    const job = { ...JOB, description: 'Acme is hiring an engineer to work in TypeScript and PostgreSQL on AWS.' }
+    const tailor = async (skills: string[], supplemental?: string) => {
+      await mockClaude.tailorDelta({
+        ...MOCK_TAILOR_DELTA, summary: '', skills: skills.map((skill) => ({ skill })),
+        keywordMatch: { tier1Covered: ['TypeScript'], tier1Missing: ['PostgreSQL'], tier2Covered: [], tier2Missing: ['AWS'], gatingGaps: [] },
+      })
+      const res = await callFunction('tailor', { token: user!.token, body: { job, supplemental } })
+      expect(res.status).toBe(200)
+      return (await res.json()).resume
+    }
+
+    const offered = await tailor(['TypeScript', 'Supabase'])
+    expect(offered.toolTies).toEqual([{ skill: 'PostgreSQL', via: 'Supabase', points: 35 }])
+    expect(offered.atsGaps).toEqual(['PostgreSQL', 'AWS'])
+    expect(offered.skills).toBe('TypeScript, Supabase')
+
+    const confirmed = await tailor(['PostgreSQL', 'TypeScript', 'Supabase'], 'Has: PostgreSQL (via Supabase)')
+    expect(confirmed.skills).toBe('PostgreSQL (via Supabase), TypeScript, Supabase')
+    expect(confirmed.atsGaps).toEqual(['AWS'])
+    expect(confirmed.atsScore).toBe(offered.atsScore + 35)
+    expect(confirmed.toolTies).toBeUndefined()
+  })
+
   it('scores an either/or requirement as covered when the resume has the other option', async () => {
     user = await createUser()
     await uploadResume(user)
@@ -212,7 +239,7 @@ describe('tailor', () => {
     await callFunction('tailor', { token: user.token, body: { job: JOB } })
     const prompts = (await mockClaude.requests()).map((r) => r.messages[0].content)
     expect(prompts.some((p) => p.startsWith('You are a resume parser'))).toBe(false)
-    const checks = ['SKILL CLAIM CHECK', 'RESUME ACCURACY CHECK', 'RESUME LINE REWRITE']
+    const checks = ['SKILL CLAIM CHECK', 'RESUME ACCURACY CHECK', 'RESUME LINE REWRITE', 'TOOL TIES']
     expect(prompts.filter((p) => !checks.some((c) => p.startsWith(c)))).toHaveLength(1)
   })
 

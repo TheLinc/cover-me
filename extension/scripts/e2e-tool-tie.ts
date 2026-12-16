@@ -30,7 +30,6 @@ const developer: Case = {
     skills: 'TypeScript, Supabase, Vercel',
   } as ParsedResume,
   job: { title: 'Full-Stack Developer', company: 'Brightline', description: 'Brightline is hiring a developer who works in TypeScript and PostgreSQL, and deploys to AWS. '.repeat(4) },
-  // PostgreSQL comes back without its source on purpose: the app has to add it.
   skills: ['TypeScript', 'Supabase', 'Vercel'],
   covered: ['TypeScript'], missing: ['PostgreSQL', 'AWS'],
   ties: [{ skill: 'PostgreSQL', via: 'Supabase' }],
