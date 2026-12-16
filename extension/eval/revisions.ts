@@ -77,7 +77,7 @@ export const KEPT_MIN = 0.6
 
 export const buildWhyJudgePrompt = (letter: string, why: string) => `The applicant told us why they want this job, in their words: "${why}"
 
-Read the cover letter below. List every other reason it gives for wanting this job or this employer: something the applicant wants, enjoys, is drawn to or cares about there, beyond that one reason. Restating their reason, or tying it to the employer's work, is not another reason. Facts about their experience are not reasons.
+Read the cover letter below. List every other reason it gives for wanting this job or this employer: something the applicant wants, enjoys, is drawn to or cares about there, beyond that one reason. Restating their reason, or tying it to what the employer does or plans, is not another reason. Facts about their experience are not reasons. Nor is the closing's thanks or wish to talk, whatever it offers to talk about.
 
 Letter:
 """
