@@ -197,7 +197,7 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 | A bullet starting "Tech:" is copied verbatim | resume-tailor.ts:499 | 46f809a | None stated |
 | A section the resume lacks is never invented | resume-tailor.ts:506 | 46f809a | None stated |
 | Revision mode changes as little as possible; user edits count as truth; each entry keeps its previous bullet count | resume-tailor.ts:354-363; resume-grounding.ts:127-160 (code) | #171, #197 | Regenerate was undoing user edits |
-| Parse copies all text verbatim; volunteer roles and clinical rotations go to other sections, student teaching stays in experience; the resume's own summary is not kept | resume-parse.ts:16-30 (prompt); checks.ts:395-479 (eval check against answer key) | e5014993, #54, #165, #236 | Faithful structure; the tailor writes the summary. #558 notes this is why stated year counts are lost |
+| Parse copies all text verbatim; volunteer roles and clinical rotations go to other sections, student teaching stays in experience; the resume's own summary is not kept | resume-parse.ts:16-30 (prompt); checks.ts:395-479 (eval check against answer key) | e5014993, #54, #165, #236 | Faithful structure; the tailor writes the summary. This is why `statedYears` reads the resume text (#558) |
 
 ### Bullet budget
 
@@ -233,7 +233,7 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 | No weak openers ("Experienced professional", "Results-driven", "Dynamic") or clichés ("passionate", "innovative", "team player", "fast-paced") | resume-tailor.ts:436 | 9f4ea308 | None stated |
 | Open with the posting's title when it is the same or broader name for work shown, at the same level; drop levels the resume doesn't show | resume-tailor.ts:437 (prompt); resume-grounding.ts:867-893, 950-952 (code lets the title through only if the line check passed); checks.ts:361-363 (eval `summaryTitle`) | af56a9b2, #218, #220 | Recruiters search on the posting's exact title |
 | Aim it at this role in fresh words; at most one headline number from the bullets | resume-tailor.ts:440, 474 | 9f4ea308, d34df2d6 | A summary that restates bullets is not tailored |
-| Never state a count of years | resume-tailor.ts:441 (prompt); resume-grounding.ts:584 (line check flags it), 658 (rewrite leaves it out) | a1517a45 | The line check dropped every summary that cited years; computed totals cost faithfulness in the eval (4.65 to 4.44) |
+| Keep the year count the resume's own summary states, and never compute one (R3) | resume-grounding.ts `statedYears` (read from the resume text, backend and own-key); resume-tailor.ts step 4 (prompt); the line check and rewrite prompts allow that count and no other | a1517a45, #558 | The parse drops the resume's summary, so the tailor never saw the count, and the line check dropped every summary that cited one |
 | Name a domain only if a bullet shows it | resume-tailor.ts:443 | 9f4ea308 | None stated |
 | A flagged summary reverts to the candidate's own, or keeps only sentences that pass | resume-grounding.ts:380-395 | #63 | A flagged summary was vanishing |
 
@@ -258,6 +258,9 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 | Verb bank (Led, Owned, Drove, Architected, Optimized...) | resume-tailor.ts:479 | 46f809a, no reason | None stated |
 | Vary bullet rhythm and openers | resume-tailor.ts:480 (prompt); run.ts:170 (eval checks the prompt says it) | 46f809a | "Recruiters flag resumes where every bullet follows the identical cadence" (no source) |
 | No bridging clauses arguing relevance ("demonstrating...", "transferable to...") | resume-tailor.ts:481 | cb47a02a | None stated |
+| No keyword more than 3 times, or the resume's own count when that is higher (R9) | resume-tailor.ts step 2 (prompt); resume-grounding.ts `repeatedTerms` (code flags the extra uses for the line rewrite), `dropRepeats` (fallback: the applicant's own bullet, or a shorter summary) | #558 | Owner decision 2026-12-11. The prompt alone didn't hold: "React" came out 8 times |
+| A skill is listed once (R10) | resume-tailor.ts step 8 (prompt); resume-grounding.ts `withoutRepeats` (code) | #558 | "VFDs (PowerFlex), VFDs" |
+| A summary sentence naming a term only the posting uses is reworded before the guard deletes it (R2, R18) | resume-grounding.ts `summaryJobTerms`, `checkAndRewriteLines` | #558 | The guard could take the opening sentence |
 | Lead each role with a measured outcome that bears on the job | resume-tailor.ts:485 | 46f809a | None stated |
 
 ### Banned words
@@ -309,7 +312,7 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 | R4 implied skills only beside their source ("Supabase (PostgreSQL)") | judges.ts:38 | Bench | #558 resume item 3 |
 | R5 keep what the resume states, including a year count in its summary; no repeated skill | judges.ts:39 | Bench | #558 resume item 4 |
 | R6 every skill, credential, year count, title and result traces to the resume | judges.ts:40 | Bench | #558 |
-| Summary keeps years the resume states; repeated skills warn | branch `origin/eval/resume-years-and-skill-repeats`, checks.ts:338, 379 | Eval check (not merged) | 15fdeda7, 38fa2e6a, #558 |
+| Summary keeps years the resume states; a keyword over its cap fails; repeated skills warn | checks.ts `checkTailored` | Eval check | 15fdeda7, 38fa2e6a, #558 |
 
 ---
 
@@ -371,7 +374,7 @@ No benchmark rubric covers answers.
 
 1. **Naming a missing skill in a letter.** letter.ts:188 and the check step (letter.ts:209) allow one mention as an interest. The eval (checks.ts:138-163) fails any mention of a failTerm that isn't in the case's `learnable` list, even as an interest. Non-credential terms outside `learnable` include "bilingual", "Big Four", "MBA", "PhD", "clearance" and "Secret". For `learnable` terms the eval goes the other way and passes up to three mentions (one lack, one learn, one want) where the prompt allows one.
 2. **Gap lines in letters.** letter.ts:157 and 188 say never point out a lack, and #558 item 6 and bench L6 agree. The eval passes "I haven't used X" as a warning (checks.ts:112-115, 162). The lint's implied-experience message tells the fix step to "say plainly that they want to learn it" (letter-lint.ts:444). The head-to-head judges reward gap lines and full requirement coverage (#476), and run.ts fails a 0.25 drop in their win rate.
-3. **Years in the resume summary.** Banned in three places on master: resume-tailor.ts:441, the line check (resume-grounding.ts:584) and the rewrite (resume-grounding.ts:658). The parse also discards the resume's own summary (resume-parse.ts:28). The unmerged eval branch fails a summary that drops stated years (checks.ts:379 on `origin/eval/resume-years-and-skill-repeats`), and so do bench R5 and #558 resume item 4.
+3. **Years in the resume summary.** Resolved in #558: a count the resume's own summary states is kept, and no other count is written.
 4. **Implied skills.** STEP 8 (resume-tailor.ts:371) adds a category label on its own, keeps the evidence hidden, and bans the JD's specific tool. #558 resume item 3 and bench R4 want the implied term written beside its source ("Supabase (PostgreSQL)") and never alone. The synonym-pair rule (resume-tailor.ts:430) partly agrees with the benchmark.
 5. **Compact-mode skills count.** One prompt says both "Shorten the skills list to the 10 most relevant" (resume-tailor.ts:385) and "~15–18 ... Hard cap: 18" (resume-tailor.ts:375, active when compact). Code (resume-grounding.ts:354) and the eval (checks.ts:312-313) enforce 18. The bench has no count.
 6. **Stronger verbs.** resume-tailor.ts:478 turns "Responsible for" into "Led/Owned" and "Worked on" into "Built". The line check flags "helped with" to "led" and "Coordinated" to "Owned" (resume-grounding.ts:579). letter.ts:152 bans "a bigger verb". The swap list predates both checks.

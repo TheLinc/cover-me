@@ -2,6 +2,28 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-16: tailored resumes keep the stated years, cap each keyword at 3 and list a skill once (R3, R9, R10, #558)
+
+Three owner decisions of 2026-12-11 were in the prompt or only in the docs, and live output broke all three. They are now held in code (#569, with the checks from #559).
+
+- **Years (R3).** Master dropped the stated count in 6 of 6 runs. Three causes: the parse has no field for the resume's summary, the prompt banned counts, and the line check flagged every count. The count is now read from the stored resume text when tailoring, so it needs no new upload and no new extension field.
+- **Keywords (R9).** The unit counted is the posting's keyword as the model's report names it ("account reconciliations"), plurals and longer names included. Words that different keywords share ("lean" in "Lean manufacturing" and "Lean Six Sigma", "travel", "board") aren't capped, because "data" or "patient" would be cut from ordinary sentences. They still warn in the eval. A resume that already uses a term more often sets its own limit.
+- **Skills (R10).** A repeat is dropped in code, keeping the more specific item or the posting's spelling. A skill the resume lists is never lost to a rejected rewording, which trim mode used to do.
+- **Opening sentence (R2).** The guard against posting-only terms deleted the summary's first sentence in 2 of 3 runs of the tech case. Such a sentence now goes through the line rewrite first.
+
+Dev cases, run live one at a time, tailor side only. No full run, and the frozen test set wasn't used. Uses of a keyword, worst case per resume:
+
+| Case | Resume itself | Before | After |
+|---|---|---|---|
+| tech-prompt-injection, "React" | 6 | 8 | 6 |
+| accountant-no-cpa, "account reconciliations" | 1 | 5 | 3 |
+| vp-operations-to-coo, "manufacturing" | 2 | 6 | 3 |
+| maintenance-electrician-to-auto-plant, "VFDs" | 2 | 3 | 3 |
+
+- **Match score.** On one fixed keyword list the after version is never lower. The displayed score swings with the keywords the model lists that run: accountant-no-cpa gave 23, 23 and 53 on master, and 53, 53, 23, 23, 53 and 23 on this branch.
+- **Open: two decisions pull against each other.** Core must-haves belong in the summary, but a term the resume already uses 3 or more times has no use left for it. The tech case's summary no longer names React or TypeScript, and one run described the TypeScript work vaguely instead.
+- **Own-key users** get this with the next store build. Signed-in users get it on merge.
+
 ## 2026-12-16: free-tools letter test, round 2 (#556)
 
 Cover Me's writer changed in #599 and #607 after the first round (entry of 2026-12-15 below), so it wrote the same four letters again. The other tools' letters are the first round's. Both rounds are in the guide.
