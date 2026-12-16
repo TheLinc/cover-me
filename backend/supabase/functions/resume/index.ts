@@ -293,7 +293,8 @@ async function parseNow(supabase: SupabaseClient, userId: string, text: string, 
       p_per_minute: PARSES_PER_MINUTE,
       p_per_day: PARSES_PER_DAY,
     })
-    if (error || !allowed) return null
+    if (error) throw error
+    if (!allowed) return null
     const structured = upgradedParse(cached, await parseResumeStructure(text, ANTHROPIC_API_KEY))
     const structured_encrypted = await encrypt(JSON.stringify(structured))
     const { error: saveError } = await supabase.from('resumes').update({ structured_encrypted })
