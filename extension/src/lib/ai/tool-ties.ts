@@ -10,6 +10,8 @@ export interface ToolTie { skill: string; via: string }
 export interface OfferedTie extends ToolTie { points: number }
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+// "Salesforce CPQ" alone doesn't name Salesforce as a skill of its own.
+const namesSkill = (text: string, t: ToolTie) => mentions(text.replace(new RegExp(escapeRe(t.via), 'gi'), ' '), t.skill)
 const label = (t: ToolTie) => `${t.skill} (via ${t.via})`
 
 export const tieLine = (t: ToolTie) => `Has: ${label(t)}`
@@ -33,7 +35,7 @@ export function withoutStaleTies(context: string | undefined, resumeText: string
 }
 
 export function activeTies(context: string | undefined, resumeText: string): ToolTie[] {
-  return confirmedTies(context).filter((t) => mentions(resumeText, t.via) && !mentions(resumeText, t.skill))
+  return confirmedTies(context).filter((t) => mentions(resumeText, t.via) && !namesSkill(resumeText, t))
 }
 
 export function tieRule(context: string | undefined): string {
@@ -111,8 +113,8 @@ function parseTies(raw: string, missing: string[], resumeText: string, jobDescri
     const term = typeof i === 'number' ? missing[i] : undefined
     if (!term || typeof skill !== 'string' || typeof via !== 'string') continue
     const tie = { skill: skill.trim(), via: via.trim() }
-    if (!tie.skill || !tie.via || /[()\n]/.test(tie.skill + tie.via) || !asksFor(term, tie.skill)) continue
-    if (!mentions(jobDescription, tie.skill) || mentions(resumeText, tie.skill) || !mentions(resumeText, tie.via)) continue
+    if (!tie.skill || !tie.via || same(tie.skill, tie.via) || /[()\n]/.test(tie.skill + tie.via) || !asksFor(term, tie.skill)) continue
+    if (!mentions(jobDescription, tie.skill) || namesSkill(resumeText, tie) || !mentions(resumeText, tie.via)) continue
     if (!out.some((o) => same(o.skill, tie.skill))) out.push(tie)
   }
   return out
@@ -139,7 +141,7 @@ export const unsupportedVia = (text: string, resumeText: string): string[] =>
 export function letterTieProblems(letter: string, ties: ToolTie[], resumeText: string): string[] {
   return [
     ...unsupportedVia(letter, resumeText).map((via) => `Credits a skill to "${via}", which isn't on the resume — take out the skill and "(via ${via})".`),
-    ...ties.filter((t) => !mentions(resumeText, t.skill) && mentions(letter, t.skill) && !mentions(letter, t.via))
+    ...ties.filter((t) => !namesSkill(resumeText, t) && mentions(letter, t.skill) && !mentions(letter, t.via))
       .map((t) => `Names ${t.skill} without ${t.via}, where the applicant used it — name the two together, or leave ${t.skill} out.`),
   ]
 }
@@ -184,7 +186,7 @@ const skillLines = (skills: string, fn: (items: string[]) => string[]) => {
 
 export function placeTie<T extends Sourced>(resume: T, tie: ToolTie): T {
   if (resume.skills) {
-    if (splitSkills(resume.skills.replace(/\n/g, ', ')).some((s) => mentions(s, tie.skill))) return resume
+    if (splitSkills(resume.skills.replace(/\n/g, ', ')).some((s) => namesSkill(s, tie))) return resume
     if (!mentions(resume.skills, tie.via)) return { ...resume, skills: `${resume.skills}, ${label(tie)}` }
     let placed = false
     return { ...resume, skills: skillLines(resume.skills, (items) => items.flatMap((item) => {
@@ -194,7 +196,7 @@ export function placeTie<T extends Sourced>(resume: T, tie: ToolTie): T {
     })) }
   }
   const lists = [resume.experience, resume.projects ?? []]
-  if (lists.some((l) => l.some((e) => e.bullets.some((b) => mentions(b, tie.skill))))) return resume
+  if (lists.some((l) => l.some((e) => e.bullets.some((b) => namesSkill(b, tie))))) return resume
   const bare = new RegExp(`(?<![A-Za-z0-9])${escapeRe(tie.via)}(?![A-Za-z0-9'’-])`, 'i')
   let placed = false
   const name = (e: Entry) => ({ ...e, bullets: e.bullets.map((b) => {

@@ -31,7 +31,8 @@ import { ANSWER_CASES } from './answer-cases'
 import { checkAnswer, checkFixture, checkLetter, checkParse, checkTailored, type CheckResult } from './checks'
 import { buildResumeJudgePrompt, DIMENSIONS, FAIL_AT, parseJudgment, type Dimension, type ResumeJudgment } from './judge'
 import { buildClaimCheckPrompt, parseClaimVerdicts, type LineRepair } from '../src/lib/ai/resume-grounding'
-import { CLAIM_CHECK_MIN, CLAIM_PAIRS } from './claim-pairs'
+import { suggestTies } from '../src/lib/ai/tool-ties'
+import { CLAIM_CHECK_MIN, CLAIM_PAIRS, scoreTies } from './claim-pairs'
 import { checkLines } from './line-check'
 import { call, callApi, claudeIsolation, planLimitHit, pool, usage } from './model'
 import { addSample, failedEvery, failedSome, MAX_SAMPLES, type Samples } from './samples'
@@ -842,6 +843,18 @@ async function claimChecker(): Promise<{ correct: number; total: number }> {
   return { correct, total: CLAIM_PAIRS.length }
 }
 
+async function tieChecker(): Promise<{ correct: number; total: number }> {
+  section(`Tool ties (model: ${MODEL})`)
+  const ask = (prompt: string) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 1000 })
+  const { missed, wrong, correct, total } = await scoreTies((missing, resume, posting) => suggestTies(missing, resume, posting, ask))
+  const result: CheckResult = { failures: [], warnings: [] }
+  if (missed.length) result.warnings.push(`true ties not offered: ${missed.join(' | ')}`)
+  if (wrong.length) result.failures.push(`false ties offered: ${wrong.join(' | ')}`)
+  if (correct / total < CLAIM_CHECK_MIN) result.failures.push(`tie accuracy ${correct}/${total} is below ${CLAIM_CHECK_MIN * 100}%`)
+  record(`tool ties: ${correct}/${total} correct`, result)
+  return { correct, total }
+}
+
 async function lineChecker(): Promise<{ correct: number; total: number }> {
   section(`Line checker (model: ${MODEL})`)
   const { correct, total, result } = await checkLines((prompt) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 2000 }), CONCURRENCY)
@@ -864,8 +877,9 @@ async function main() {
     if (RUN_ANSWERS) answers = await liveAnswers()
     if (RUN_TAILOR) {
       const checker = await claimChecker()
+      const ties = await tieChecker()
       const lines = await lineChecker()
-      reportLines.splice(3, 0, `Skill-claim checker: ${checker.correct}/${checker.total} hand-labeled pairs correct | Line checker: ${lines.correct}/${lines.total} hand-labeled lines correct`, '')
+      reportLines.splice(3, 0, `Skill-claim checker: ${checker.correct}/${checker.total} hand-labeled pairs correct | Tool ties: ${ties.correct}/${ties.total} correct | Line checker: ${lines.correct}/${lines.total} hand-labeled lines correct`, '')
       tailorRuns = await liveTailor()
     }
     for (let run = RUNS; run < MAX_SAMPLES && !planLimitHit(); run++) {

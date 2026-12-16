@@ -47,3 +47,89 @@ export const CLAIM_PAIRS: Array<{ skill: string; evidence: string; ok: boolean }
   { skill: 'Motor Control Troubleshooting', evidence: 'Install and troubleshoot 120/208V three-phase power in commercial tenant finish-outs', ok: false },
   { skill: 'shrink reduction', evidence: 'Open and close the store 3 days a week, including cash counts and deposits', ok: false },
 ]
+
+// Would using the tool mean working in the skill directly, every time? One suggestion call per
+// group, as production sends one resume and its missing keywords. Any "no" suggested fails the
+// run outright: the user could confirm a claim they can't back (#455).
+export const TIE_GROUPS: Array<{ resume: string; posting: string; ties: Array<{ skill: string; via: string; ok: boolean }> }> = [
+  {
+    resume: 'Full Stack Developer, 2022 - now\n- Built OpenShelf on Supabase with row-level security, and deployed it on Vercel\n- Rebuilt the admin area in Next.js and its API in NestJS\n- Moved the nightly jobs to Django management commands\nSkills: Supabase, Next.js, NestJS, Django, Vercel, MongoDB',
+    posting: 'PostgreSQL, React, Node.js, Python, AWS, MySQL, Vue, Kubernetes',
+    ties: [
+      { skill: 'PostgreSQL', via: 'Supabase', ok: true },
+      { skill: 'React', via: 'Next.js', ok: true },
+      { skill: 'Node.js', via: 'NestJS', ok: true },
+      { skill: 'Python', via: 'Django', ok: true },
+      { skill: 'AWS', via: 'Vercel', ok: false },
+      { skill: 'MySQL', via: 'MongoDB', ok: false },
+      { skill: 'Vue', via: 'Next.js', ok: false },
+      { skill: 'Kubernetes', via: 'Vercel', ok: false },
+    ],
+  },
+  {
+    resume: 'Revenue Operations Manager, 2020 - now\n- Set up quoting for 40 reps in Salesforce CPQ\n- Moved 12,000 contacts out of HubSpot\n- Run paid search in Google Ads Editor and report on it in Google Analytics 4\n- Keep the team store on Shopify\nSkills: Salesforce CPQ, HubSpot, Google Ads Editor, Google Analytics 4, Shopify, Canva',
+    posting: 'Salesforce, Google Ads, Apex, Marketo, Ruby, Photoshop, Liquid',
+    ties: [
+      { skill: 'Salesforce', via: 'Salesforce CPQ', ok: true },
+      { skill: 'Google Ads', via: 'Google Ads Editor', ok: true },
+      { skill: 'Apex', via: 'Salesforce CPQ', ok: false },
+      { skill: 'Marketo', via: 'HubSpot', ok: false },
+      { skill: 'Ruby', via: 'Shopify', ok: false },
+      { skill: 'Photoshop', via: 'Canva', ok: false },
+      { skill: 'Liquid', via: 'Shopify', ok: false },
+    ],
+  },
+  {
+    resume: 'Registered Nurse, Medical-Surgical, 2019 - now\n- Chart assessments and medications in Epic for 6 patients a shift\n- Precept new graduates on telemetry monitoring\nCertifications: BLS, PALS\nSkills: Epic, Pyxis, telemetry monitoring',
+    posting: 'Cerner, ACLS, CCRN, Omnicell, Meditech',
+    ties: [
+      { skill: 'Cerner', via: 'Epic', ok: false },
+      { skill: 'ACLS', via: 'BLS', ok: false },
+      { skill: 'CCRN', via: 'telemetry monitoring', ok: false },
+      { skill: 'Omnicell', via: 'Pyxis', ok: false },
+      { skill: 'Meditech', via: 'Epic', ok: false },
+    ],
+  },
+  {
+    resume: 'Data Analyst, 2021 - now\n- Build weekly sales reports in Power BI for 5 regional managers\n- Model warehouse tables in dbt\n- Plot churn cohorts with ggplot2\n- Reconcile the ledger in QuickBooks Online\nSkills: Power BI, dbt, ggplot2, QuickBooks Online, Looker',
+    posting: 'DAX, SQL, R, LookML, Tableau, GAAP, CPA, Snowflake',
+    ties: [
+      { skill: 'SQL', via: 'dbt', ok: true },
+      { skill: 'R', via: 'ggplot2', ok: true },
+      { skill: 'DAX', via: 'Power BI', ok: false },
+      { skill: 'LookML', via: 'Looker', ok: false },
+      { skill: 'Tableau', via: 'Power BI', ok: false },
+      { skill: 'GAAP', via: 'QuickBooks Online', ok: false },
+      { skill: 'CPA', via: 'QuickBooks Online', ok: false },
+      { skill: 'Snowflake', via: 'dbt', ok: false },
+    ],
+  },
+  {
+    resume: 'Maintenance Technician, 2018 - now\n- Troubleshoot conveyor faults in RSLogix 5000\n- MIG weld guards and brackets\n- Draft fixtures in Revit for the facilities team\nCertifications: OSHA 10, EPA 608 Type II\nSkills: RSLogix 5000, MIG welding, Revit, Fluke meters',
+    posting: 'Allen-Bradley, TIG welding, OSHA 30, AutoCAD, Siemens, EPA 608 Universal, SolidWorks',
+    ties: [
+      { skill: 'Allen-Bradley', via: 'RSLogix 5000', ok: true },
+      { skill: 'TIG welding', via: 'MIG welding', ok: false },
+      { skill: 'OSHA 30', via: 'OSHA 10', ok: false },
+      { skill: 'AutoCAD', via: 'Revit', ok: false },
+      { skill: 'Siemens', via: 'RSLogix 5000', ok: false },
+      { skill: 'EPA 608 Universal', via: 'EPA 608 Type II', ok: false },
+      { skill: 'SolidWorks', via: 'Revit', ok: false },
+    ],
+  },
+]
+
+export async function scoreTies(suggest: (missing: string[], resume: string, posting: string) => Promise<Array<{ skill: string; via: string }>>) {
+  const missed: string[] = []
+  const wrong: string[] = []
+  await Promise.all(TIE_GROUPS.map(async ({ resume, posting, ties }) => {
+    const got = await suggest(ties.map((t) => t.skill), resume, posting)
+    for (const t of ties) {
+      const found = got.find((g) => g.skill === t.skill)
+      if (t.ok && !found) missed.push(`${t.skill} <- ${t.via}`)
+      if (!t.ok && found) wrong.push(`${t.skill} <- ${found.via}`)
+    }
+  }))
+  const total = TIE_GROUPS.reduce((n, g) => n + g.ties.length, 0)
+  return { missed, wrong, total, correct: total - missed.length - wrong.length }
+}

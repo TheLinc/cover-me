@@ -26,6 +26,14 @@ describe('suggestTies', () => {
       .toEqual([{ skill: 'PostgreSQL', via: 'Supabase' }])
   })
 
+  test('offers a product whose name sits inside its edition on the resume', async () => {
+    expect(await suggestTies(['Salesforce'], 'Set up quoting in Salesforce CPQ', 'Salesforce admin', reply({ i: 0, skill: 'Salesforce', via: 'Salesforce CPQ' })))
+      .toEqual([{ skill: 'Salesforce', via: 'Salesforce CPQ' }])
+    const cpq = { experience: [], skills: 'Salesforce CPQ, Excel' }
+    const ties = activeTies('Has: Salesforce (via Salesforce CPQ)', 'Salesforce CPQ, Excel')
+    expect(sourceTies(cpq, cpq, ties, 'Salesforce CPQ, Excel').skills).toBe('Salesforce CPQ, Salesforce (via Salesforce CPQ), Excel')
+  })
+
   test('does not ask the model when nothing is missing, and suggests nothing when the call fails', async () => {
     let calls = 0
     expect(await suggestTies([], RESUME, POSTING, async () => { calls++; return '{}' })).toEqual([])
