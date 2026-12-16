@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { chosenOrder, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, withSections } from './resume-edit'
+import { chosenOrder, confirmTie, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, tieToAsk, withSections } from './resume-edit'
 import { getTailoredHistory } from './storage'
 import type { TailoredResume } from '../types'
 
@@ -326,5 +326,61 @@ describe('the editor tab returns to the job tab (#223)', () => {
     await expect(returnToTab(42)).resolves.toBeUndefined()
     chrome.sidePanel.open.mockRejectedValueOnce(new Error('No tab with id: 42'))
     expect(() => openPanelOn(42)).not.toThrow()
+  })
+})
+
+describe('a missing skill a tool on the resume shows (#455)', () => {
+  const postgres = { skill: 'PostgreSQL', via: 'Supabase', points: 9 }
+  const salesforce = { skill: 'Salesforce', via: 'Salesforce CPQ', points: 4 }
+  const offered: TailoredResume = {
+    ...resume,
+    skills: 'TypeScript, Supabase, Figma',
+    atsGaps: ['PostgreSQL', 'Kafka'],
+    toolTies: [postgres, salesforce],
+    changes: { reworded: 0, movedUp: 0, trimmed: 0, unchanged: 2, bullets: [], mentions: [] },
+  }
+
+  test('yes writes the skill with its source, drops the gap and raises the score', () => {
+    const next = confirmTie(offered, postgres)
+    expect(next.skills).toBe('TypeScript, Supabase, PostgreSQL (via Supabase), Figma')
+    expect(next.atsGaps).toEqual(['Kafka'])
+    expect(next.atsScore).toBe(81)
+    expect(next.toolTies).toEqual([salesforce])
+    expect(next.changes?.skills).toEqual({ added: ['PostgreSQL (via Supabase)'], removed: [], reordered: false })
+    expect(next.editedAt).toBeUndefined()
+  })
+
+  test('the score stops at 100', () => {
+    expect(confirmTie({ ...offered, atsScore: 97 }, postgres).atsScore).toBe(100)
+  })
+
+  test('a years requirement stays a gap', () => {
+    const next = confirmTie({ ...offered, atsGaps: ['PostgreSQL', 'PostgreSQL: 5+ years'], atsRequirements: ['PostgreSQL: 5+ years'] }, postgres)
+    expect(next.atsGaps).toEqual(['PostgreSQL: 5+ years'])
+    expect(next.atsRequirements).toEqual(['PostgreSQL: 5+ years'])
+  })
+
+  test('the gap stays gone after a later edit in the editor', () => {
+    const next = confirmTie({ ...offered, atsGapsBeforeEdits: ['PostgreSQL', 'Kafka', 'Go'] }, postgres)
+    expect(editedResume(next, { ...next, skills: 'TypeScript' }).atsGaps).toEqual(['Kafka', 'Go'])
+  })
+
+  test('with no skills section the skill goes beside the tool in a bullet, and no skill is listed as added', () => {
+    const { skills: _s, ...rest } = offered
+    const next = confirmTie({ ...rest, experience: [{ ...resume.experience[0], bullets: ['Built the app on Supabase'] }] }, postgres)
+    expect(next.experience[0].bullets).toEqual(['Built the app on Supabase (PostgreSQL)'])
+    expect(next.changes?.skills).toBeUndefined()
+  })
+
+  test('asks one at a time, and never about a pair already answered no', () => {
+    const gaps = { ...offered, atsGaps: ['PostgreSQL', 'Salesforce'] }
+    expect(tieToAsk(gaps, [])).toEqual(postgres)
+    expect(tieToAsk(gaps, [{ skill: 'postgresql', via: 'supabase' }])).toEqual(salesforce)
+    expect(tieToAsk(gaps, [postgres, salesforce])).toBeUndefined()
+  })
+
+  test('asks nothing once an edit filled the gap, or on a resume with no ties', () => {
+    expect(tieToAsk({ ...offered, atsGaps: ['Kafka'] }, [])).toBeUndefined()
+    expect(tieToAsk(resume, [])).toBeUndefined()
   })
 })

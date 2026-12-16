@@ -1,12 +1,9 @@
-// Hand-labeled pairs for the skill-claim checker (resume-grounding.ts): would a
-// careful human editor accept this skill label from this resume evidence?
-// The live eval runs the checker over these and fails below CLAIM_CHECK_MIN.
-// Keep the checker prompt's own examples out of this list, or it grades itself.
+// Keep the checker prompt's own examples out of this list, or it grades itself
+// (https://github.com/TheLinc/cover-me/commit/0e9a09cd).
 
 export const CLAIM_CHECK_MIN = 0.9
 
 export const CLAIM_PAIRS: Array<{ skill: string; evidence: string; ok: boolean }> = [
-  // Honest connections: category labels, synonyms, the posting's wording for real work.
   { skill: 'State Management', evidence: 'Zustand', ok: true },
   { skill: 'Testing', evidence: 'Jest and React Testing Library suites reaching 85% coverage', ok: true },
   { skill: 'Paid Acquisition', evidence: 'Run Google Ads search campaigns with a $15,000 monthly budget', ok: true },
@@ -27,7 +24,6 @@ export const CLAIM_PAIRS: Array<{ skill: string; evidence: string; ok: boolean }
   { skill: 'Relational Databases', evidence: 'Postgres', ok: true },
   { skill: 'Cycle Counting', evidence: 'Run cycle counts in Manhattan WMS with 99.6% inventory accuracy', ok: true },
   { skill: 'Lean', evidence: 'Rolled out 5S in the shipping area, freeing 800 sq ft of floor space', ok: true },
-  // Inflation: real evidence that doesn't show the claimed skill, scope, domain, or credential.
   { skill: 'annual fund campaigns', evidence: 'Recruited and scheduled 45 volunteers for the annual fundraising gala', ok: false },
   { skill: 'Enterprise SaaS Sales', evidence: 'Closed $1.4M in new annual recurring revenue in 2024, 118% of quota', ok: false },
   { skill: 'Leave Administration', evidence: 'Updated the employee handbook for Colorado paid leave law changes', ok: false },

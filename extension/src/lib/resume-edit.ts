@@ -1,4 +1,5 @@
 import { mentions, titleWithoutLevel } from './ai/resume-grounding'
+import { clearsRequirement, placeTie, tieLabel, type OfferedTie, type ToolTie } from './ai/tool-ties'
 import { contactParts } from './pdf/contact'
 import { orderedSections, type PlacedSection, type StandardSection } from './pdf/sections'
 import type { DeletedSection, SectionKey } from './pdf/types'
@@ -63,6 +64,28 @@ export function editedResume(scored: TailoredResume, draft: TailoredResume, now 
     ...(scored.atsScore !== undefined && { atsScore: scored.atsScore }),
     ...(before && { atsGaps: remainingGaps(before, draft), atsGapsBeforeEdits: before }),
     editedAt: now.toISOString(),
+  }
+}
+
+const sameTie = (a: ToolTie, b: ToolTie) =>
+  a.skill.toLowerCase() === b.skill.toLowerCase() && a.via.toLowerCase() === b.via.toLowerCase()
+
+export function tieToAsk(r: TailoredResume, declined: ToolTie[]): OfferedTie | undefined {
+  return r.toolTies?.find((t) => !declined.some((d) => sameTie(d, t)) && (r.atsGaps ?? []).some((g) => clearsRequirement(g, [t])))
+}
+
+export function confirmTie(r: TailoredResume, tie: OfferedTie): TailoredResume {
+  const left = (gaps: string[]) => gaps.filter((g) => !clearsRequirement(g, [tie]))
+  const placed = placeTie(r, tie)
+  const skills = r.changes?.skills ?? { added: [], removed: [], reordered: false }
+  return {
+    ...placed,
+    toolTies: r.toolTies?.filter((t) => !sameTie(t, tie)),
+    ...(r.atsScore !== undefined && { atsScore: Math.min(100, r.atsScore + tie.points) }),
+    ...(r.atsGaps && { atsGaps: left(r.atsGaps) }),
+    ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: left(r.atsGapsBeforeEdits) }),
+    ...(r.atsRequirements && { atsRequirements: left(r.atsRequirements) }),
+    ...(r.changes && placed.skills !== r.skills && { changes: { ...r.changes, skills: { ...skills, added: [...skills.added, tieLabel(tie)] } } }),
   }
 }
 

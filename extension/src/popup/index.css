@@ -1020,7 +1020,15 @@ img.posting-logo, img.recent-logo { object-fit: contain; background: #fff; paddi
   gap: 14px;
 }
 .ats-detail { flex: 1; min-width: 0; align-self: center; }
-.ats-result > .gap-chips { flex-basis: 100%; }
+.ats-result > .gap-chips, .ats-result > .tie-question { flex-basis: 100%; }
+.tie-question { border-top: 1px solid var(--border); padding-top: 12px; font-size: 12px; line-height: 1.5; color: var(--text-2); }
+.tie-question p { margin: 0; }
+.tie-question strong { color: var(--text); font-weight: 600; }
+.tie-question .hint { margin-top: 4px; }
+.tie-added { color: var(--success); }
+.tie-added:not(:empty) + p { margin-top: 10px; }
+.tie-answers { display: flex; gap: 6px; margin-top: 10px; }
+.tie-answers .btn { width: auto; min-width: 56px; }
 .ats-detail > :last-child { margin-bottom: 0; }
 .score-ring { flex-shrink: 0; font-family: inherit; }
 

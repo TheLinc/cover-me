@@ -6,15 +6,15 @@ import { scoreFromMatch, type KeywordMatch } from './ats-score.ts'
 import { escapeRe, mentions, originalsFor, splitSkills, type AskModel } from './resume-grounding.ts'
 
 export interface ToolTie { skill: string; via: string }
-// points: what confirming it adds to the match score, so a yes needs no new scoring call.
+// points: what confirming it adds to the match score, so a yes needs no new scoring call (#455).
 export interface OfferedTie extends ToolTie { points: number }
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
-// "Salesforce CPQ" alone doesn't name Salesforce as a skill of its own.
+// "Salesforce CPQ" alone doesn't name Salesforce as a skill of its own (#455).
 const namesSkill = (text: string, t: ToolTie) => mentions(text.replace(new RegExp(escapeRe(t.via), 'gi'), ' '), t.skill)
-const label = (t: ToolTie) => `${t.skill} (via ${t.via})`
+export const tieLabel = (t: ToolTie) => `${t.skill} (via ${t.via})`
 
-export const tieLine = (t: ToolTie) => `Has: ${label(t)}`
+export const tieLine = (t: ToolTie) => `Has: ${tieLabel(t)}`
 
 const TIE_LINE = /^Has: (.+?) \(via ([^()]+)\)$/
 const readLine = (line: string): ToolTie | undefined => {
@@ -50,7 +50,7 @@ export function letterTieRule(context: string | undefined): string {
     : ''
 }
 
-// "PostgreSQL or MySQL databases" asks for PostgreSQL; "PostgreSQL administration" asks for more than it.
+// "PostgreSQL or MySQL databases" asks for PostgreSQL; "PostgreSQL administration" asks for more than it (#455).
 const GENERIC = /(?:\s+(?:databases?|experience|development|skills?|knowledge))+$/i
 const options = (term: string) => [term, ...term.split(/\s*(?:[/,()]|\bor\b)\s*/i)].map((o) => o.replace(GENERIC, '').trim())
 export const asksFor = (term: string, skill: string) => options(term).some((o) => same(o, skill))
@@ -73,7 +73,7 @@ export function coverTies(m: KeywordMatch, ties: ToolTie[]): KeywordMatch {
 export const clearsRequirement = (gap: string, ties: ToolTie[]) =>
   !/\d\s*\+?\s*(?:yrs?|years?)\b/i.test(gap) && ties.some((t) => asksFor(gap.split(':')[0], t.skill))
 
-// Examples come from fields eval/claim-pairs.ts doesn't score, so the prompt isn't graded on its own answers.
+// Examples come from fields eval/claim-pairs.ts doesn't score, so the prompt isn't graded on its own answers (#455).
 export function buildTiePrompt(missing: string[], resumeText: string): string {
   return `TOOL TIES. A job posting asks for the items below, and the candidate's resume doesn't name them. Find each item the resume shows anyway, because a tool or product it names means working directly in that item.
 
@@ -169,7 +169,7 @@ export function sourceTies<T extends Sourced>(resume: T, base: Sourced, ties: To
         return mentions(resumeText, bare) ? bare : []
       }
       const tie = ties.find((t) => mentions(item, t.skill) && !mentions(item, t.via))
-      return tie ? label(tie) : item
+      return tie ? tieLabel(tie) : item
     })) }),
   }
   return ties.reduce(placeTie, sourced)
@@ -187,12 +187,12 @@ const skillLines = (skills: string, fn: (items: string[]) => string[]) => {
 export function placeTie<T extends Sourced>(resume: T, tie: ToolTie): T {
   if (resume.skills) {
     if (splitSkills(resume.skills.replace(/\n/g, ', ')).some((s) => namesSkill(s, tie))) return resume
-    if (!mentions(resume.skills, tie.via)) return { ...resume, skills: `${resume.skills}, ${label(tie)}` }
+    if (!mentions(resume.skills, tie.via)) return { ...resume, skills: `${resume.skills}, ${tieLabel(tie)}` }
     let placed = false
     return { ...resume, skills: skillLines(resume.skills, (items) => items.flatMap((item) => {
       if (placed || !mentions(item, tie.via)) return item
       placed = true
-      return [item, label(tie)]
+      return [item, tieLabel(tie)]
     })) }
   }
   const lists = [resume.experience, resume.projects ?? []]

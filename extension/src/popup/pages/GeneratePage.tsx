@@ -5,11 +5,12 @@ import { letterChanged } from '../../lib/edit-share'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { letterSteps, tailorSteps } from '../../lib/progress-steps'
-import { openResumeEditor, postingTitleInSummary, saveResumeEdit } from '../../lib/resume-edit'
+import { confirmTie, openResumeEditor, postingTitleInSummary, saveResumeEdit, tieToAsk } from '../../lib/resume-edit'
+import { tieLabel, tieLine, type OfferedTie, type ToolTie } from '../../lib/ai/tool-ties'
 import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
 import { usingLine } from '../../lib/resume-file'
-import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
+import { declineTie, getCandidateContext, getDeclinedTies, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
 import { madeForPosting } from '../../lib/history'
 import { tabAccess, type TabAccess } from '../../lib/tab-access'
 import { leftPage, pageKey, runKey } from '../../lib/tab-state'
@@ -30,6 +31,7 @@ import ProgressSteps from '../components/ProgressSteps'
 import ReviewAsk from '../components/ReviewAsk'
 import ScrapeFailurePanel, { type ShownFailure } from '../components/ScrapeFailure'
 import ScoreRing, { scoreRose } from '../components/ScoreRing'
+import TieQuestion from '../components/TieQuestion'
 import WhatChanged from '../components/WhatChanged'
 import TemplatePicker, { Reveal, useCachedPro, useTemplatesUnlocked } from '../components/TemplatePicker'
 import UpgradePrompt from '../components/UpgradePrompt'
@@ -272,6 +274,8 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   const [supplemental, setSupplemental] = useState('')
   const [letterSupplemental, setLetterSupplemental] = useState('')
   const [initialContext, setInitialContext] = useState('')
+  const [declinedTies, setDeclinedTies] = useState<ToolTie[]>([])
+  const [tieAdded, setTieAdded] = useState<{ entryId: string | null; text: string } | null>(null)
   const [compact, setCompact] = useState(false)
   const [trim, setTrim] = useState(false)
   const [includeSummary, setIncludeSummary] = useState(true)
@@ -315,6 +319,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
   useEffect(() => {
     getCandidateContext().then(setInitialContext)
+    getDeclinedTies().then(setDeclinedTies)
     chrome.storage.local.get([pk, 'resume', 'settings', 'session', ck, tk, 'ringFilledFor']).then((r) => {
       setRingFilledFor((r.ringFilledFor as string | undefined) ?? null)
       const storedSettings = r.settings as Settings | undefined
@@ -648,9 +653,27 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
   async function pickLook(look: ResumeLook) {
     if (!tailoredResume || !tailoredEntryId) return
-    const next = { ...tailoredResume, ...look }
-    setTailoredResume(next)
     void saveResumeLook(look)
+    await updateResume({ ...tailoredResume, ...look })
+  }
+
+  async function answerTie(tie: OfferedTie, yes: boolean) {
+    if (!tailoredResume) return
+    if (!yes) {
+      setTieAdded(null)
+      setDeclinedTies(await declineTie(tie))
+      return
+    }
+    const next = confirmTie(tailoredResume, tie)
+    setInitialContext((cur) => [cur.trimEnd(), tieLine(tie)].filter(Boolean).join('\n'))
+    const what = next.skills === tailoredResume.skills ? `${tie.skill} beside ${tie.via}` : `"${tieLabel(tie)}" to your skills`
+    setTieAdded({ entryId: tailoredEntryId, text: `Added ${what}. Your next letters and resumes will use it too.` })
+    await updateResume(next)
+  }
+
+  async function updateResume(next: TailoredResume) {
+    setTailoredResume(next)
+    if (!tailoredEntryId) return
     await saveResumeEdit(tailoredEntryId, next)
     const session = pro ? await ensureValidSession() : null
     if (session) await saveResumeEditToBackend(session.access_token, tailoredEntryId, next).catch(() => {})
@@ -1376,6 +1399,12 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                         )}
                       </div>
                       <GapChips gaps={tailoredResume.atsGaps ?? []} requirements={tailoredResume.atsRequirements} rows={2} />
+                      <TieQuestion
+                        tie={tieToAsk(tailoredResume, declinedTies)}
+                        inSkills={!!tailoredResume.skills}
+                        added={tieAdded?.entryId === tailoredEntryId ? tieAdded.text : undefined}
+                        onAnswer={(tie, yes) => void answerTie(tie, yes)}
+                      />
                     </div>
                   )}
                   {reviewAt === 'resume' && reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}
