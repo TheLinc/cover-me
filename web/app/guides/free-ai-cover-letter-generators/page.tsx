@@ -510,7 +510,7 @@ export default function Page() {
               <h3>What to keep in mind for both rounds</h3>
               <ul>
                 <li>The test leans toward Cover Me. The judges scored with the guidelines I wrote for it, which come from published research and hiring advice. Cover Me&rsquo;s letters are also written by Claude, and Claude was one of the judges and the only checker of made-up claims. Claude also wrote Teal&rsquo;s letters and its own.</li>
-                <li>Four letters is very few. A tool could win all four and still win only a little over half the time across many letters.</li>
+                <li>Four letters is very few. A tool could win all four and still win only a little over half the time across many letters. When I compared 84 Cover Me letters with Claude&rsquo;s alone, the two were close. Claude was the only judge, and it picked Cover Me&rsquo;s letter 57% of the time when it played the applicant and 47% when it played the hiring manager. The other tools weren&rsquo;t in that test.</li>
                 <li>The judges compared the other tools only with Cover Me, so this can&rsquo;t tell you whether, say, Enhancv beats ChatGPT.</li>
               </ul>
               <p>
@@ -528,7 +528,7 @@ export default function Page() {
                 <li>You want to use a chatbot: of the three here, Claude had the fewest stretched claims, though the checker was also Claude. Ask it to keep the letter under 300 words.</li>
                 <li>You apply to a lot of jobs in Chrome: JobWizard, for its 30 free letters a week. Add the greeting and your name.</li>
                 <li>
-                  You want the letter and a resume tailored to the same job: <a href={STORE} {...ext}>Cover Me</a>, which I built for that. Its free plan is smaller than JobWizard&rsquo;s, at {L.free_starter} to start and then {L.free_weekly} a week.
+                  You want the letter and a resume tailored to the same job: <a href={STORE} {...ext}>Cover Me</a>, which I built for that. It reads the job page you have open, so there&rsquo;s no prompt to write. Its free plan is smaller than JobWizard&rsquo;s, at {L.free_starter} to start and then {L.free_weekly} a week.
                 </li>
               </ul>
               <p>
