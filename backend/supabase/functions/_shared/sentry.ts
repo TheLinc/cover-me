@@ -44,7 +44,7 @@ export function reportError(where: string, err?: unknown) {
     level: 'error',
     // SENTRY_DSN is set only in production (#184).
     environment: 'production',
-    tags: { function: request.fn, region: Deno.env.get('SB_REGION') ?? 'unknown' },
+    tags: { function: request.fn },
     ...(request.userId && { user: { id: request.userId } }),
     fingerprint: [request.fn, where, type, message.replace(/\d+/g, '0')],
     exception: { values: [{ type, value, ...(frames.length && { stacktrace: { frames } }) }] },

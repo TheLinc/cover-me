@@ -33,7 +33,7 @@ const arrived = (count: number) => vi.waitFor(async () => {
 }, { timeout: 5_000, interval: 100 })
 
 describe.skipIf(!process.env.SENTRY_DSN)('errors in Hosted requests reach Sentry (#184)', () => {
-  it('a failed tailored resume is reported with the function, region and account, and nothing the user wrote', async () => {
+  it('a failed tailored resume is reported with the function and account, and nothing the user wrote', async () => {
     await mockClaude.failNext(400, QUOTES_THE_REQUEST)
     expect((await tailor()).status).toBe(502)
 
@@ -41,10 +41,9 @@ describe.skipIf(!process.env.SENTRY_DSN)('errors in Hosted requests reach Sentry
     expect(auth).toContain('sentry_key=mockkey')
     // The privacy policy lists what a server report holds: a new field needs it changed first (#184).
     expect(Object.keys(event).sort()).toEqual(['environment', 'event_id', 'exception', 'fingerprint', 'level', 'platform', 'sdk', 'tags', 'timestamp', 'user'])
-    expect(Object.keys(event.tags).sort()).toEqual(['function', 'region'])
+    expect(Object.keys(event.tags).sort()).toEqual(['function'])
     expect(event.environment).toBe('production')
     expect(event.tags.function).toBe('tailor')
-    expect(event.tags.region).toBeTruthy()
     expect(event.user).toEqual({ id: user!.id })
     expect(event.exception.values[0].type).toBe('invalid_request_error')
     expect(event.exception.values[0].value).toContain('Rejected')
