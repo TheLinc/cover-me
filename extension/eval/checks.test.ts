@@ -195,13 +195,19 @@ ${c.parsed.name}`
 
 describe('a posting term used more than 3 times (#558)', () => {
   const c = CASES.find((x) => x.id === 'tech-mid-to-senior-title')!
-  const count = (r: { failures: string[] }) => r.failures.filter((f) => f.includes('times (max 3)'))
+  const count = (r: { failures: string[] }) => r.failures.filter((f) => f.includes('times (max'))
   const withSummary = (summary: string) => ({ ...c.parsed, summary }) as TailoredResume
   const base = JSON.stringify(c.parsed).match(/(?<![A-Za-z])TypeScript(?![A-Za-z])/gi)?.length ?? 0
 
   test('fails a summary that pushes a term past 3 and past the resume', () => {
     const extra = Array(Math.max(4, base + 1) - base).fill('TypeScript').join(', ')
-    expect(count(checkTailored(withSummary(extra), c))).toEqual([`"TypeScript" appears ${Math.max(4, base + 1)} times (max 3)`])
+    expect(count(checkTailored(withSummary(extra), c))).toEqual([`"typescript" appears ${Math.max(4, base + 1)} times (max ${Math.max(3, base)})`])
+  })
+
+  test('a must-keep word the report doesn\'t name as a keyword only warns', () => {
+    const result = checkTailored(withSummary(Array(9).fill('TypeScript').join(', ')), c, c.parsed, ['React'])
+    expect(count(result)).toEqual([])
+    expect(result.warnings.join()).toContain('"typescript" appears')
   })
 
   test('passes a term the resume itself uses this often', () => {

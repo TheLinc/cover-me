@@ -3,7 +3,7 @@ import { debugGroup, debugLog } from '../debug'
 import { derivePlanningProgress, deriveTailorProgress } from './tailor-progress'
 import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, trustedNotes, type AskModel, type LineRepair } from './resume-grounding'
 import { SONNET_FIELDS, streamSonnet } from './claude'
-import { newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score'
+import { coveredKeywords, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules'
 import { callOpenAI, OPENAI_MODEL } from './openai'
 
@@ -425,7 +425,7 @@ Identify the industry from the JD vocabulary; it sets which keywords and metrics
 
 STEP 2 — EXTRACT & TIER KEYWORDS
 ${KEYWORD_TIERS}
-Place only the keywords the candidate GENUINELY HAS (Integrity 3), where a reader skimming the page will see them, not over and over. Every keyword goes in the skills, in the JD's exact words, and in the one bullet that best shows it in use, within that bullet's first few words; prefer the most recent role that shows it, and that bullet leads its role (STEP 7). Only the 2–3 Tier 1 keywords most central to this job also go in the summary, and each one at most once there; a keyword the resume already uses 3 or more times stays out of the summary, since the reader meets it anyway. No JD term appears more than 3 times in the whole resume unless the candidate's own lines already use it more: never add a bullet or phrase just to repeat a term, and other bullets describe related work in the candidate's own words. Soft-skill clichés never appear in skills. When a bullet already demonstrates a behavioral requirement, protect that bullet (Integrity 6).
+Place only the keywords the candidate GENUINELY HAS (Integrity 3), where a reader skimming the page will see them, not over and over. Every keyword goes in the skills, in the JD's exact words, and in the one bullet that best shows it in use, within that bullet's first few words; prefer the most recent role that shows it, and that bullet leads its role (STEP 7). Only the 2–3 Tier 1 keywords most central to this job also go in the summary, and each one at most once there; a keyword the resume already uses 3 or more times stays out of the summary, since the reader meets it anyway. No JD term appears more than 3 times in the whole resume unless the candidate's own lines already use it more, and a term inside a longer name counts ("React" in "React Testing Library"): never add a bullet or phrase just to repeat a term, and other bullets describe related work in the candidate's own words. Soft-skill clichés never appear in skills. When a bullet already demonstrates a behavioral requirement, protect that bullet (Integrity 6).
 ${parsed.skills ? '' : '\nNote: this resume has no skills section — put each keyword in the one bullet that best shows it, and the 2–3 core Tier 1 keywords in the summary too.\n'}
 
 SYNONYM PAIRS — when the resume and JD name the same thing differently and both fit one phrase, keep both: "localization (i18n)"; "PostgreSQL (SQL)"; "REST API integrations".
@@ -545,7 +545,7 @@ ${grounding.jobDescription}`)
   let merged = keepSeen(mergeTailorDelta(base, delta, { exactBulletCounts: grounding.exactBulletCounts, maxBullets: grounding.maxBullets && seenBudget(grounding.maxBullets, base, parsed) }) as TailoredResume, parsed, base)
   let title = ''
   if (grounding.ask) {
-    const lines = await checkAndRewriteLines(merged, base, grounding.jobDescription, grounding.ask, grounding.supplemental)
+    const lines = await checkAndRewriteLines(merged, base, grounding.jobDescription, grounding.ask, grounding.supplemental, coveredKeywords(delta.keywordMatch))
     merged = lines.resume
     title = await checkedTitle(grounding.jobTitle ?? '', base, merged, lines.repair, grounding.ask, grounding.supplemental)
     grounding.onLineRepair?.(lines.repair)

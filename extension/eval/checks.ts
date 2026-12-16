@@ -4,7 +4,7 @@
 import type { ParsedResume, TailoredResume } from '../src/types'
 import type { EvalCase } from './fixtures'
 import { extractNumbers, isStyleOnly, lintLetter } from '../src/lib/ai/letter-lint'
-import { MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills } from '../src/lib/ai/resume-grounding'
+import { candidateText, MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills, termUses } from '../src/lib/ai/resume-grounding'
 import { shownInSection, urlCore } from '../src/lib/ai/resume-parse'
 import { bulletBudget, isResultBullet } from '../src/lib/ai/resume-tailor'
 
@@ -188,7 +188,9 @@ ${c.job.about ?? ''}`),
 
 // `input` is the resume the tailor call actually received: the model's parse
 // in the full pipeline, the fixture's answer key with --no-parse (https://github.com/TheLinc/cover-me/commit/cb47a02aefb4309f0fc6c8b28701bae612283d9f).
-export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedResume = c.parsed): CheckResult {
+// `terms` are the posting's keywords the tailor's own report names. mustKeepSkills holds parts of terms too
+// ("lean", "travel", "board"), so one that isn't a keyword itself only warns (R9).
+export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedResume = c.parsed, terms: string[] = c.mustKeepSkills): CheckResult {
   const result: CheckResult = { failures: [], warnings: [] }
 
   const same = (label: string, a: string | undefined, b: string | undefined) => {
@@ -303,10 +305,12 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     if (containsTerm(prose, w)) result.failures.push(`output contains banned filler word "${w}"`)
   }
   // The owner's cap on any posting term; a term the resume already repeats more is the applicant's own (#558).
-  const uses = (text: string, term: string) => text.match(new RegExp(`(?<![A-Za-z])${escapeRegex(term)}(?![A-Za-z])`, 'gi'))?.length ?? 0
-  for (const t of c.mustKeepSkills) {
-    const n = uses(`${prose}\n${out.skills ?? ''}`, t)
-    if (n > Math.max(3, uses(JSON.stringify(input), t))) result.failures.push(`"${t}" appears ${n} times (max 3)`)
+  const all = candidateText({ ...out, atsGaps: undefined, atsRequirements: undefined, changes: undefined })
+  const keywords = new Set(terms.map((t) => t.toLowerCase()))
+  for (const t of new Set([...keywords, ...c.mustKeepSkills.map((k) => k.toLowerCase())])) {
+    const n = termUses(all, t)
+    const max = Math.max(3, termUses(candidateText(input), t))
+    if (n > max) (keywords.has(t) ? result.failures : result.warnings).push(`"${t}" appears ${n} times (max ${max})`)
   }
 
   // Skills list invariants (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).

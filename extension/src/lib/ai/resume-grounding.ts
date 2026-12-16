@@ -703,8 +703,9 @@ SOURCE LINE (the original this came from; use only its facts): ${sources.get(id)
 OTHER LINES ALREADY ON THE RESUME FOR THIS ROLE (never repeat their facts):
 ${others.map((b) => `- ${b}`).join('\n')}`
   })
-  return `RESUME LINE REWRITE. These lines from a tailored resume claim more than the candidate's original resume supports, or are in the wrong tense. Rewrite each one to remove the named problem.
+  return `RESUME LINE REWRITE. These lines from a tailored resume claim more than the candidate's original resume supports, are in the wrong tense, or repeat a term too often. Rewrite each one to remove the named problem.
 - A line whose only problem is its tense has itself as its SOURCE LINE: change only the verb tense and keep every other word.
+- A line whose only problem is a repeated term also starts from its own wording: name the same work in plain words without the term (or with it as often as the problem says), and keep every other fact, number and name. Don't replace the term with a vague word or a longer phrase.
 - Use only the facts in its SOURCE LINE (for the summary, the original resume lines). Never bring in facts from the other lines listed: they are already on the resume, and repeating them duplicates it.
 - Remove the problem without adding anything new: no new clause, outcome, purpose, or qualifier, not even a general one ("to ensure...", "maintaining...", "...across all X").
 - Keep every number exactly as the source states it; add none. ${original.statedYears ? `The summary keeps the year count the candidate's own summary states ("${original.statedYears}"), for the same work, and states no other count of years.` : 'In the summary, leave out counts of years.'}
@@ -798,6 +799,53 @@ export function mixedTenseLines(r: Groundable): Map<LineId, string> {
   return flags
 }
 
+/** How often a text uses a posting's keyword, in either number and with or without hyphens ("VFD", "root-cause analysis"). */
+export function termUses(text: string, term: string): number {
+  const body = escapeRe(term.trim().replace(/(?<=[a-z]{2}|[A-Z]{3})s$/, '')).replace(/(?:\s|-)+/g, '[\\s-]+')
+  return body ? [...text.matchAll(new RegExp(`(?<![A-Za-z0-9])${body}s?(?![A-Za-z0-9+#])`, term.length > 2 ? 'gi' : 'g'))].length : 0
+}
+
+const MAX_TERM_USES = 3
+
+/**
+ * Lines that push a posting's term past 3 uses, or past the resume's own count when that is higher (R9),
+ * with the fix as the reason. Only the summary and bullets that gained the term are touched: the
+ * applicant's own uses stay. One summary mention and the first bullet to gain the term are the last to go.
+ */
+export function repeatedTerms(out: Groundable, original: Groundable, terms: string[]): Map<LineId, string> {
+  const flags = new Map<LineId, string>()
+  const own = candidateText(original)
+  const all = candidateText(out)
+  const bullets = (['experience', 'projects'] as const).flatMap((key) => (out[key] ?? []).flatMap((entry, i) => {
+    const sources = originalsFor(entry.bullets, original[key]?.[i]?.bullets ?? [])
+    return entry.bullets.map((text, k) => ({ id: `${key[0]}${i}b${k}`, text, source: sources[k] ?? '' }))
+  }))
+  for (const term of new Map(terms.map((t) => [t.toLowerCase(), t])).values()) {
+    let over = termUses(all, term) - Math.max(MAX_TERM_USES, termUses(own, term))
+    if (over <= 0) continue
+    const drop = new Map<LineId, { uses: number; cut: number }>()
+    const cut = (id: LineId, uses: number, most: number) => {
+      const n = Math.min(over, most)
+      if (n <= 0) return
+      over -= n
+      drop.set(id, { uses, cut: (drop.get(id)?.cut ?? 0) + n })
+    }
+    const inSummary = termUses(out.summary ?? '', term)
+    const gained = bullets.map((b) => ({ ...b, uses: termUses(b.text, term), gain: termUses(b.text, term) - termUses(b.source, term) })).filter((b) => b.gain > 0)
+    const shown = bullets.some((b) => termUses(b.source, term) > 0 && termUses(b.text, term) > 0)
+    cut('summary', inSummary, inSummary - 1)
+    for (const b of gained.slice(shown ? 0 : 1).reverse()) cut(b.id, b.uses, b.gain)
+    cut('summary', inSummary, Math.min(inSummary, 1))
+    if (!shown && gained[0]) cut(gained[0].id, gained[0].uses, gained[0].gain)
+    for (const [id, d] of drop) {
+      const left = d.uses - d.cut
+      const fix = left ? `uses "${term}" ${d.uses} times: use it ${left === 1 ? 'once' : `${left} times`}` : `repeats "${term}", which the resume already says often enough: say the same without it`
+      flags.set(id, flags.has(id) ? `${flags.get(id)}; also ${fix}` : fix)
+    }
+  }
+  return flags
+}
+
 export interface LineRepair {
   flagged: string[]
   rewritten: number
@@ -812,6 +860,7 @@ export async function checkAndRewriteLines<T extends Groundable>(
   jobDescription: string,
   ask: AskModel,
   supplemental?: string,
+  terms: string[] = [],
 ): Promise<{ resume: T; repair: LineRepair }> {
   let flags: Map<LineId, string> | null
   try {
@@ -848,16 +897,17 @@ export async function checkAndRewriteLines<T extends Groundable>(
   const tense = mixedTenseLines(tailored)
   const asSource = { experience: tailored.experience.map((e, i) => ({ ...e, bullets: e.bullets.map((b, k) => (claimFlags.has(`e${i}b${k}`) && sources.get(`e${i}b${k}`)) || b) })) }
   for (const [id, reason] of mixedTenseLines(asSource)) if (claimFlags.has(id)) tense.set(id, reason)
-  for (const [id, reason] of tense) flags.set(id, flags.has(id) ? `${flags.get(id)}; also ${reason}` : reason)
-  const tenseOnly = (id: LineId) => tense.has(id) && !claimFlags.has(id)
+  const repeats = repeatedTerms(tailored, original, terms)
+  for (const [id, reason] of [...tense, ...repeats]) flags.set(id, flags.has(id) ? `${flags.get(id)}; also ${reason}` : reason)
+  const styleOnly = (id: LineId) => !claimFlags.has(id)
   if (flags.size === 0) return { resume: tailored, repair: { flagged: [], rewritten: 0, reverted: 0 } }
   const allOriginal = summarySources(original)
 
   let rewrites = new Map<LineId, string>()
   try {
-    // A tense-only line is its own source, so the rewrite keeps its tailoring. (#202)
+    // A line flagged only for tense or a repeated term is its own source, so the rewrite keeps its tailoring. (#202)
     const promptSources = new Map(sources)
-    for (const id of tense.keys()) if (tenseOnly(id)) promptSources.set(id, lineAt(tailored, id)!)
+    for (const id of flags.keys()) if (styleOnly(id)) promptSources.set(id, lineAt(tailored, id)!)
     rewrites = parseLineRewrites(await ask(buildLineRewritePrompt(original, tailored, flags, jobDescription, promptSources)))
   } catch {
     // Rewrite unavailable: every flagged line reverts below. (https://github.com/TheLinc/cover-me/commit/48b8913)
@@ -875,12 +925,12 @@ export async function checkAndRewriteLines<T extends Groundable>(
         const source = sources.get(ids[k])
         const text = rewrites.get(ids[k])
         const siblings = [...bullets, ...entry.bullets.slice(k + 1).filter((_, j) => !flags!.has(ids[k + 1 + j]))]
-        const allowed = tenseOnly(ids[k]) ? `${source ?? ''} ${b}` : source
+        const allowed = styleOnly(ids[k]) ? `${source ?? ''} ${b}` : source
         if (text && allowed && usableRewrite(text, allowed, siblings)) {
           rewritten++
           bullets.push(text)
-        } else if (tenseOnly(ids[k])) {
-          // The line claims nothing new; only its tense was off, so keep it. (#202)
+        } else if (styleOnly(ids[k])) {
+          // The line claims nothing new, so keep it. (#202)
           bullets.push(b)
         } else {
           reverted++
@@ -898,9 +948,10 @@ export async function checkAndRewriteLines<T extends Groundable>(
     const text = rewrites.get('summary') ?? ''
     if (text && usableRewrite(text, allOriginal, [])) {
       rewritten++
-      summary = 'rewritten'
+      // Only a claim needs checkedTitle's second look (#218).
+      summary = styleOnly('summary') ? undefined : 'rewritten'
       resume.summary = text
-    } else {
+    } else if (!styleOnly('summary')) {
       // Like a bullet, revert to the candidate's own summary. With none, keep
       // the rewrite's sentences that pass; empty only when none do. (#63)
       reverted++
@@ -910,9 +961,31 @@ export async function checkAndRewriteLines<T extends Groundable>(
       summary = own ? 'original' : kept ? 'trimmed' : 'emptied'
     }
   }
+  dropRepeats(resume, original, terms)
   return {
     resume,
     repair: { flagged: [...flags].map(([id, reason]) => `${lineAt(tailored, id)} (${reason})`), rewritten, reverted, summary },
+  }
+}
+
+// What the rewrite left over the cap (R9): a bullet goes back to the applicant's own line, and the summary
+// loses a later sentence that repeats the term, as the bullets already say it. The first sentence and
+// the year count stay.
+function dropRepeats(r: Groundable, original: Groundable, terms: string[]): void {
+  const left = repeatedTerms(r, original, terms)
+  const revert = (key: 'experience' | 'projects') => (r[key] ?? []).map((entry, i) => {
+    const sources = originalsFor(entry.bullets, original[key]?.[i]?.bullets ?? [])
+    return { ...entry, bullets: entry.bullets.map((b, k) => (left.has(`${key[0]}${i}b${k}`) && sources[k]) || b) }
+  })
+  r.experience = revert('experience')
+  if (r.projects) r.projects = revert('projects')
+  for (const term of terms) {
+    const sentences = (r.summary ?? '').split(/(?<=[.!?])\s+/)
+    for (let i = sentences.length - 1; i > 0 && repeatedTerms(r, original, [term]).has('summary'); i--) {
+      if (!termUses(sentences[i], term) || yearCounts(sentences[i]).length) continue
+      sentences.splice(i, 1)
+      r.summary = sentences.join(' ')
+    }
   }
 }
 
