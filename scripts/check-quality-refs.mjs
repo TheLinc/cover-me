@@ -5,6 +5,7 @@ const WRITING = [
   /^extension\/src\/lib\/ai\/(letter|letter-lint|letter-gaps|resume-tailor|resume-parse|resume-grounding|answer|keyword-rules|ats-score)\.ts$/,
   /^backend\/supabase\/functions\/(tailor\/index|_shared\/(letter|letter-lint|letter-gaps|resume-parse|resume-grounding|answer|keyword-rules|ats-score))\.ts$/,
   /^extension\/eval\/(?!.*\.test\.ts$).+\.ts$/,
+  /^extension\/eval\/baseline(-full)?\.json$/,
   /^benchmark\/(judges|score)\.ts$/,
   /^benchmark\/cases/,
 ]
