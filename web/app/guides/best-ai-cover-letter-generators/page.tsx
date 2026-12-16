@@ -259,7 +259,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          I gave eight AI cover letter generators the same nurse&rsquo;s resume and the same intensive care job posting, then checked every line they wrote against the resume. In my reading, Claude wrote the most persuasive letter. A separate AI that didn&rsquo;t know which tool wrote which found nothing the resume doesn&rsquo;t support only in the letter from Cover Me, the Chrome extension I build, and it was the plainest. Gemini, Grammarly and AIApply wrote a letter with no account. Jobscan, Teal and Grammarly understated the nurse&rsquo;s experience.
+          I gave eight AI cover letter generators the same nurse&rsquo;s resume and the same intensive care job posting, then checked every line they wrote against the resume. In my reading, Claude wrote the most persuasive letter. A separate AI that didn&rsquo;t know which tool wrote which found nothing the resume doesn&rsquo;t support only in the letter from Cover Me, our Chrome extension, and it was the plainest. Gemini, Grammarly and AIApply wrote a letter with no account. Jobscan, Teal and Grammarly understated the nurse&rsquo;s experience.
         </>
       }
       tldr={[
@@ -270,7 +270,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, one of the eight, so read this with that in mind. Every quote below is copied from the tool&rsquo;s own output, and the accuracy check was done by a separate AI that didn&rsquo;t know which tool wrote which letter. I don&rsquo;t score the writing. Where I call one letter more persuasive than another, that&rsquo;s my opinion, so read the openings side by side and judge for yourself. Five tools ran on November 26, 2026, for the{' '}
+          We make Cover Me, one of the eight, so read this with that in mind. Every quote below is copied from the tool&rsquo;s own output, and the accuracy check was done by a separate AI that didn&rsquo;t know which tool wrote which letter. I don&rsquo;t score the writing. Where I call one letter more persuasive than another, that&rsquo;s my opinion, so read the openings side by side and judge for yourself. Five tools ran on November 26, 2026, for the{' '}
           <Link href="/guides/best-ai-for-resume-tailoring">resume tailoring test</Link>, and three more on November 28.
         </p>
       }

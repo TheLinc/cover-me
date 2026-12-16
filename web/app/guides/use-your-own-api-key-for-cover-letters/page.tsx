@@ -130,7 +130,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me. This guide explains what bringing your own key means, how to set it up, and what you give up compared with a hosted plan.
+          We make Cover Me. This guide explains what bringing your own key means, how to set it up, and what you give up compared with a hosted plan.
         </p>
       }
       sections={[

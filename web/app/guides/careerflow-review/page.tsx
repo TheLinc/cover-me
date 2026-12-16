@@ -122,7 +122,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, which also tailors resumes and writes cover letters, so weigh this review with that in mind. Everything here is from Careerflow&rsquo;s pricing page, terms and help center, its Chrome Web Store listing, Trustpilot and Reddit, checked on November 24, 2026 unless a date says otherwise. Careerflow publishes its prices, so I didn&rsquo;t need an account to read them. I didn&rsquo;t sign up or pay, so what it&rsquo;s like to use comes from what users report.
+          We make Cover Me, which also tailors resumes and writes cover letters, so weigh this review with that in mind. Everything here is from Careerflow&rsquo;s pricing page, terms and help center, its Chrome Web Store listing, Trustpilot and Reddit, checked on November 24, 2026 unless a date says otherwise. Careerflow publishes its prices, so I didn&rsquo;t need an account to read them. I didn&rsquo;t sign up or pay, so what it&rsquo;s like to use comes from what users report.
         </p>
       }
       sections={[
