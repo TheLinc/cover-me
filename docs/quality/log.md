@@ -173,7 +173,7 @@ Two public guides, no product change. Files and every reply are in `web/public/g
 
 ## 2026-12-15: small letter test for the free-tools guide (#556)
 
-Published at `/guides/free-ai-cover-letter-generators`, with every letter, resume, job ad and judge answer in `web/public/guides/free-ai-cover-letter-generators/`. Four of the test cases, one letter each from ChatGPT, Claude, Gemini, Enhancv, Job Wizard, Teal and Cover Me, and two from Jobright.
+Published at `/guides/ai-cover-letter-tools-judged-by-ai`, with every letter, resume, job ad and judge answer in `web/public/guides/ai-cover-letter-tools-judged-by-ai/`. Four of the test cases, one letter each from ChatGPT, Claude, Gemini, Enhancv, Job Wizard, Teal and Cover Me, and two from Jobright.
 
 **Owner's exception to process.md.** It ran without the full case set and no tool met the bar with every judge, so the page makes no "beats" claim and states each sample size.
 

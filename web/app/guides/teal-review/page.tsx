@@ -131,7 +131,7 @@ export default function Page() {
                 From <a href="https://www.tealhq.com/pricing" {...ext}>Teal&rsquo;s pricing page</a>, checked November 19, 2026:
               </p>
               <ul>
-                <li>Free: unlimited resumes and job tracking, 10 templates, the top 5 keywords for each job, and one-time AI credits for 5 bullets, 2 summaries and 2 cover letters. You can read what Teal wrote in a <Link href="/guides/free-ai-cover-letter-generators">test of free AI cover letter generators</Link>.</li>
+                <li>Free: unlimited resumes and job tracking, 10 templates, the top 5 keywords for each job, and one-time AI credits for 5 bullets, 2 summaries and 2 cover letters. You can read what Teal wrote in a <Link href="/guides/ai-cover-letter-tools-judged-by-ai">study of eight AI cover letter tools</Link>.</li>
                 <li>Teal+: $13 every 7 days, $29 every 30 days or $79 every 90 days, with every keyword and unlimited AI.</li>
               </ul>
               <p>

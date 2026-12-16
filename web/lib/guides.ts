@@ -198,7 +198,7 @@ export const GUIDES: Guide[] = [
     title: 'Best Chrome extensions for job applications, sorted by what they do',
     description: 'Nine Chrome extensions for job applications: autofill, tracking, resume tailoring, cover letters and keyword checks. Free limits and prices, November 2026.',
     date: '2026-11-27',
-    updated: '2026-12-11',
+    updated: '2026-12-16',
     image: '/guides/best-chrome-extensions-for-job-applications.png',
     imageAlt:
       "Chrome extensions for job applications sorted by job, from each maker's site on November 27, 2026. Autofill: Simplify Copilot, free with no limit, and JobWizard, 30 a week free. Job tracking: Huntr, 100 jobs free, and Teal, unlimited free. Tailoring and cover letters: Cover Me, 10 to start then 5 a week free. Keyword check: Jobalytics, free.",
@@ -215,10 +215,10 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'best-ai-cover-letter-generators',
-    title: 'Best AI cover letter generators: 8 tools, one resume, every opening shown',
-    description: 'Eight AI tools wrote a cover letter from the same resume. Their openings, what they got wrong, free limits and which need an account. Tested November 2026.',
+    title: 'Best AI cover letter generators, compared on letters, free plans and price',
+    description: 'Two tests of AI cover letter generators: what each tool wrote, what it got wrong, how AI judges compared them, and which of 19 are really free.',
     date: '2026-11-28',
-    updated: '2026-12-15',
+    updated: '2026-12-16',
     image: '/guides/best-ai-cover-letter-generators.png',
     imageAlt:
       "Eight AI cover letter generators, given the same nurse's resume and ICU job posting in November 2026. No account needed: Gemini, ChatGPT, Grammarly and AIApply. Account needed: Claude, Cover Me, Teal and Jobscan. Years of experience right: Gemini, ChatGPT and Claude. Not stated: AIApply and Cover Me. Understated: Grammarly, Teal and Jobscan.",
@@ -287,13 +287,13 @@ export const GUIDES: Guide[] = [
       'Patterns in eight AI cover letters, December 15, 2026. Classic AI words such as delve and tapestry: 0 in all eight. "Strengthened my ability to": all 3 ChatGPT letters. Contractions: 0 in all 5 ChatGPT and Gemini letters, 8 to 13 in each Claude letter. Em dashes: Gemini 3 and 4, ChatGPT and Claude 0.',
   },
   {
-    slug: 'free-ai-cover-letter-generators',
-    title: 'Free AI cover letter generators: which of 16 tools are really free?',
-    description: 'Seven of 16 tools keep writing AI cover letters for free. Limits, sign-up and prices for each, plus all 34 letters from a test of eight, December 2026.',
+    slug: 'ai-cover-letter-tools-judged-by-ai',
+    title: 'Which AI writes the best cover letters? GPT, Claude and Gemini judged 8 tools',
+    description: 'Eight AI tools wrote cover letters for the same four jobs, and three AI judges compared them blind. The results, made-up claims and all 34 letters.',
     date: '2026-12-16',
-    image: '/guides/free-ai-cover-letter-generators.png',
+    image: '/guides/ai-cover-letter-tools-judged-by-ai.png',
     imageAlt:
-      "Free AI cover letters by tool, from each company's own pages on December 15, 2026. Enhancv and AIApply: free with no account. ChatGPT, Claude and Gemini: free on the free plan. JobWizard: 30 a week. Cover Me: 10 to start, then 5 a week. Teal: 2 in total. Jobscan, Kickresume and Rezi: none, paid only.",
+      "How often each AI judge picked Cover Me's cover letter over another tool's, out of 26 comparisons, December 2026. Claude: 25 in round 1, 26 in round 2. GPT: 25, then 26. Gemini: 6, then 20. Cover Me ran the test and improved its letters between the rounds.",
   },
 ]
 

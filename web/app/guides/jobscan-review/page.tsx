@@ -102,7 +102,7 @@ export default function Page() {
           body: (
             <p>
               You give Jobscan your resume and a job description, and its scanner runs{' '}
-              <a href="https://www.jobscan.co/resume-scanner" {...ext}>30+ checks across five categories</a> and reports a match rate. The report lists the hard skills and job title the posting uses that your resume doesn&rsquo;t. Paid plans add AI rewriting, a cover letter generator, a LinkedIn profile optimizer and a few auto-apply credits. If you only need letters, <Link href="/guides/free-ai-cover-letter-generators">seven tools write them for free</Link>. A job tracker, a resume builder and a Chrome extension that saves jobs come with every plan.
+              <a href="https://www.jobscan.co/resume-scanner" {...ext}>30+ checks across five categories</a> and reports a match rate. The report lists the hard skills and job title the posting uses that your resume doesn&rsquo;t. Paid plans add AI rewriting, a cover letter generator, a LinkedIn profile optimizer and a few auto-apply credits. If you only need letters, <Link href="/guides/best-ai-cover-letter-generators#which-ai-cover-letter-generators-are-free-with-no-sign-up">nine tools keep writing them for free</Link>. A job tracker, a resume builder and a Chrome extension that saves jobs come with every plan.
             </p>
           ),
         },
