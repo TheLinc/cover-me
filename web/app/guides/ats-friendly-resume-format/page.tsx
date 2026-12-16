@@ -155,7 +155,7 @@ export default function Page() {
       }
       intro={
         <p>
-          I build Cover Me, a Chrome extension that tailors resumes to job postings. I ran this test because most resume formatting advice gets repeated from article to article without anyone checking it.
+          We make Cover Me, a Chrome extension that tailors resumes to job postings. I ran this test because most resume formatting advice gets repeated from article to article without anyone checking it.
         </p>
       }
       sections={[

@@ -4,7 +4,7 @@
 // config.toml and calls are rate-limited per IP instead (#3).
 // The HTML can carry a signed-in user's name: never log it or put it in an
 // error. Never log or store the IP either, only its HMAC (#3).
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { Parser } from 'npm:htmlparser2@10.1.0'
 import { parseHTML } from 'npm:linkedom@0.18.13'
 import { handleCors, json } from '../_shared/cors.ts'

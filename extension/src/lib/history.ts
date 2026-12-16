@@ -8,6 +8,7 @@ export interface JobGroup {
   title: string
   company: string
   url: string
+  logo?: string
   latestAt: string
   coverLetters: CoverLetterEntry[]
   tailoredResumes: TailoredResumeEntry[]
@@ -18,8 +19,29 @@ export interface JobGroup {
 
 export const jobKey = (job: Pick<JobData, 'url' | 'company' | 'title'>) => job.url || `${job.company}|||${job.title}`
 
+export function jobMadeLine(group: JobGroup): string {
+  const score = group.tailoredResumes[0]?.resume.atsScore
+  const resume = group.tailoredResumes.length ? `resume${typeof score === 'number' ? ` ${score}` : ''}` : ''
+  if (!group.coverLetters.length) return resume.charAt(0).toUpperCase() + resume.slice(1)
+  return resume ? `Letter, ${resume}` : 'Letter'
+}
+
+// A job board's Apply often leads to the company's own site, a different address for
+// the same job, so the company and title match too (#522).
+export function madeForPosting(groups: JobGroup[], posting: JobData | null | undefined): JobGroup | null {
+  if (!posting?.url) return null
+  const company = plainName(posting.company)
+  const title = plainName(posting.title)
+  return groups.find((g) => g.url === posting.url)
+    ?? (company && title ? groups.find((g) => plainName(g.company) === company && plainName(g.title) === title) : undefined)
+    ?? null
+}
+
+const plainName = (s = '') => s === 'Unknown Company' ? '' : s.toLowerCase().replace(/\b(inc|llc|ltd|limited|corp|corporation|co|gmbh)\b\.?/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim()
+
 export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHistoryEntry[]): JobGroup[] {
   const map = new Map<string, JobGroup>()
+  const logoAt = new Map<JobGroup, string>()
   const groupFor = (job: CoverLetter['job'], createdAt: string): JobGroup => {
     const key = jobKey(job)
     let g = map.get(key)
@@ -28,6 +50,10 @@ export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHist
       map.set(key, g)
     }
     if (createdAt > g.latestAt) g.latestAt = createdAt
+    if (job.logo && createdAt >= (logoAt.get(g) ?? '')) {
+      g.logo = job.logo
+      logoAt.set(g, createdAt)
+    }
     return g
   }
   for (const cl of letters) {
@@ -193,6 +219,7 @@ export function groupsFromApplications(apps: ApplicationRecord[]): JobGroup[] {
     title: app.title,
     company: app.company,
     url: app.url,
+    logo: app.logo,
     latestAt: [...app.coverLetters, ...app.tailoredResumes].reduce((latest, e) => (e.createdAt > latest ? e.createdAt : latest), app.createdAt),
     coverLetters: app.coverLetters,
     tailoredResumes: app.tailoredResumes,
@@ -222,4 +249,10 @@ export function historyDate(iso: string, now = Date.now(), locale?: string): str
   if (secs < 86400) return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
   if (secs < 604800) return d.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' })
   return d.toLocaleDateString(locale, { month: 'short', day: 'numeric' })
+}
+
+// Pro accounts swap the device's list for the server's, whose keys differ, so
+// the job asked for keeps the card it first got and opens only once (#522).
+export function cardKeyOf(g: JobGroup, groups: JobGroup[], asked: JobGroup | undefined, first: string | null): string {
+  return g === asked && first !== null && !groups.some((o) => o !== g && o.key === first) ? first : g.key
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { accountUpdates, capWarning, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
+import { accountUpdates, capWarning, cardKeyOf, jobMadeLine, madeForPosting, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
 
 const job = (url: string, company = 'Northwind', title = 'Engineer') => ({ title, company, url, description: '' })
 const resume = { name: 'Pat', phone: '', email: '', website: '', experience: [], education: [] }
@@ -22,6 +22,15 @@ describe('groupLocalHistory', () => {
     const source = { filename: 'Pat.pdf', uploadedAt: '2026-09-30T00:00:00Z', fileId: 'f' }
     const [g] = groupLocalHistory([{ id: 'l1', job: job('https://jobs.example/1'), letter: 'x', createdAt: '2026-10-01T00:00:00Z', source }], [])
     expect(g.coverLetters[0].source).toEqual(source)
+  })
+
+  test("a job shows the employer's logo its newest entry was read with (#427)", () => {
+    const logo = (url: string) => ({ ...job('https://jobs.example/1'), logo: url })
+    const [g] = groupLocalHistory(
+      [{ id: 'l1', job: logo('https://img.example/new.png'), letter: 'x', createdAt: '2026-10-03T00:00:00Z' }],
+      [{ id: 't1', job: logo('https://img.example/old.png'), resume, createdAt: '2026-10-01T00:00:00Z' }, { id: 't2', job: job('https://jobs.example/1'), resume, createdAt: '2026-10-05T00:00:00Z' }],
+    )
+    expect(g.logo).toBe('https://img.example/new.png')
   })
 
   test('with no URL, company and title decide the group', () => {
@@ -188,6 +197,11 @@ describe('groupsFromApplications', () => {
     expect(groups.map((g) => g.id)).toEqual(['a', 'b'])
   })
 
+  test("carries the employer's logo the account saved (#427)", () => {
+    const [g] = groupsFromApplications([{ id: 'app1', title: 'A', company: 'Acme', url: '', logo: 'https://img.example/a.png', createdAt: '2026-10-01T00:00:00Z', coverLetters: [], tailoredResumes: [] }])
+    expect(g.logo).toBe('https://img.example/a.png')
+  })
+
   test('an application with nothing in it keeps its own date', () => {
     const [g] = groupsFromApplications([{ id: 'app1', title: 'A', company: 'Acme', url: '', createdAt: '2026-10-01T00:00:00Z', coverLetters: [], tailoredResumes: [] }])
     expect(g.latestAt).toBe('2026-10-01T00:00:00Z')
@@ -334,4 +348,53 @@ test('ownedBy keeps only entries no other account holds', () => {
   const entries = [{ account: 'u1' }, { account: 'other' }, {}, { saveTo: 'u2' }]
   expect(entries.filter(ownedBy('u1'))).toEqual([{ account: 'u1' }, {}])
   expect(entries.filter(ownedBy(undefined))).toEqual([{}])
+})
+
+describe('recent jobs in the side panel (#522)', () => {
+  const job = { title: 'Office Manager', company: 'Northwind', description: 'Runs the office.', url: 'https://jobs.example/1' }
+  const letter = (id: string, createdAt: string, j = job) => ({ id, job: j, letter: 'Dear Northwind', createdAt })
+  const resume = (id: string, createdAt: string, atsScore?: number) => ({ id, job, resume: { name: 'A', phone: '', email: '', website: '', experience: [], education: [], atsScore }, createdAt })
+
+  test('a row says what was made for the job', () => {
+    expect(jobMadeLine(groupLocalHistory([letter('l', '2026-12-01')], [])[0])).toBe('Letter')
+    expect(jobMadeLine(groupLocalHistory([], [resume('r', '2026-12-01', 86)])[0])).toBe('Resume 86')
+    expect(jobMadeLine(groupLocalHistory([letter('l', '2026-12-01')], [resume('r', '2026-12-02', 86)])[0])).toBe('Letter, resume 86')
+    expect(jobMadeLine(groupLocalHistory([], [resume('r', '2026-12-02')])[0])).toBe('Resume')
+  })
+
+  test('the posting on the tab finds what was already made for it', () => {
+    const groups = groupLocalHistory([letter('l', '2026-12-01')], [])
+    expect(madeForPosting(groups, job)?.coverLetters[0].id).toBe('l')
+    expect(madeForPosting(groups, { ...job, url: 'https://jobs.example/2', title: 'Receptionist' })).toBeNull()
+    expect(madeForPosting(groups, null)).toBeNull()
+  })
+
+  test('the same job on the company\'s own site matches by company and title (#522)', () => {
+    const groups = groupLocalHistory([letter('l', '2026-12-01', { ...job, url: 'https://linkedin.com/jobs/view/1', company: 'Quo, Inc.', title: 'Frontend Engineer' })], [])
+    const own = { ...job, url: 'https://jobs.ashbyhq.com/quo/1', company: 'Quo', title: 'Frontend  Engineer' }
+    expect(madeForPosting(groups, own)?.coverLetters[0].id).toBe('l')
+    expect(madeForPosting(groups, { ...own, title: 'Backend Engineer' })).toBeNull()
+    expect(madeForPosting(groups, { ...own, company: 'Unknown Company' })).toBeNull()
+  })
+
+  test('a pasted job, saved with no address, never matches a posting', () => {
+    const groups = groupLocalHistory([letter('l', '2026-12-01', { ...job, url: '' })], [])
+    expect(madeForPosting(groups, { ...job, url: '' })).toBeNull()
+  })
+})
+
+describe('cardKeyOf', () => {
+  const group = (key: string) => ({ key }) as JobGroup
+  test('the asked-for job keeps its first card when the account\'s list replaces the device\'s', () => {
+    const server = [group('srv-1'), group('srv-2')]
+    expect(cardKeyOf(server[0], server, server[0], 'local-1')).toBe('local-1')
+    expect(cardKeyOf(server[1], server, server[0], 'local-1')).toBe('srv-2')
+  })
+  test('falls back to its own key when another card already holds the first one', () => {
+    const server = [group('srv-1'), group('local-1')]
+    expect(cardKeyOf(server[0], server, server[0], 'local-1')).toBe('srv-1')
+  })
+  test('with nothing asked for, every card keeps its own key', () => {
+    expect(cardKeyOf(group('a'), [group('a')], undefined, null)).toBe('a')
+  })
 })

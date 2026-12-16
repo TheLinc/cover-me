@@ -75,7 +75,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, a Chrome extension that tailors resumes to job postings, so weigh what I say about it with that in mind. The resume, the person and the posting below are all made up. You can download{' '}
+          We make Cover Me, a Chrome extension that tailors resumes to job postings, so weigh what I say about it with that in mind. The resume, the person and the posting below are all made up. You can download{' '}
           <a href={`${FILES}/Alex_Rivera_Resume.docx`}>the sample resume</a> and try it yourself.
         </p>
       }
@@ -96,7 +96,7 @@ export default function Page() {
                 </li>
                 <li>
                   Moving the resume into a resume builder. Builders lay your content out in their own templates. <a href="https://www.rezi.ai/ai-resume-builder" target="_blank" rel="noopener noreferrer">Rezi&rsquo;s builder page</a>, for example, says an imported resume&rsquo;s experience goes into a new Rezi document (checked November 7, 2026; see{' '}
-                  <Link href="/guides/cover-me-vs-rezi">Cover Me vs Rezi</Link>). That works if you want a new design, but your own Word layout doesn&rsquo;t come with it.
+                  <Link href="/guides/cover-me-vs-rezi">Rezi vs Cover Me</Link>). That works if you want a new design, but your own Word layout doesn&rsquo;t come with it.
                 </li>
               </ul>
             </>
@@ -161,30 +161,30 @@ export default function Page() {
               </p>
               <ol>
                 <li>On the Resume tab, upload your .docx. From Google Docs, use File, Download, Microsoft Word first.</li>
-                <li>Cover Me checks the file and shows how many bullets it can tailor, whether it found a summary and what happens to your skills.</li>
-                <li>Open a posting on a job site, or paste one in, and click Tailor Resume to Job.</li>
-                <li>Click &ldquo;Word (your design)&rdquo;. The other button, &ldquo;PDF (Cover Me layout)&rdquo;, gives you the standard one-column layout instead.</li>
+                <li>Cover Me checks the file. Open &ldquo;Tailored resumes&rdquo; under it to see how many bullets it can tailor, whether it found a summary and what happens to your skills.</li>
+                <li>Open a posting on a job site, click the Cover Me icon to open its side panel, and click Tailor Resume to Job. No posting on the page? Paste one in.</li>
+                <li>Click Download, then Word (&ldquo;Your design&rdquo;). The other choice, PDF (&ldquo;Cover Me layout&rdquo;), gives you the standard one-column layout instead.</li>
               </ol>
               <div className="grid grid-cols-2 gap-6 max-sm:grid-cols-1 !my-10 [&>figure]:!my-0">
                 <GuideImage
                   narrow
-                  src={`${FILES}/popup-design-check.png`}
-                  alt="The Cover Me popup's Resume tab after uploading Alex_Rivera_Resume.docx. Your design (Beta) is selected and reads: 7 of 7 bullets can be tailored, Summary: rewritten, Skills: reordered. Below it is the Cover Me layout option."
+                  src={`${FILES}/panel-design-check.png`}
+                  alt="The Resume tab of the Cover Me side panel after uploading Alex_Rivera_Resume.docx. Your design (Beta) is selected and reads: 7 of 7 bullets can be tailored, Summary: rewritten, Skills: reordered. Below it is the Cover Me layout option."
                   width={760}
-                  height={1120}
+                  height={1280}
                   caption="The check after uploading the Word file."
                 />
                 <GuideImage
                   narrow
-                  src={`${FILES}/popup-result.png`}
-                  alt="The Cover Me popup after tailoring for Marketing Manager, Demand Generation at Northwind. The ATS match is 78. Missing keywords include HubSpot or similar marketing automation platform and lifecycle email and nurture programs, plus 4 more. Buttons read Word (your design) and PDF (Cover Me layout)."
+                  src={`${FILES}/panel-result.png`}
+                  alt="The Cover Me side panel after tailoring for Marketing Manager, Demand Generation at Northwind. The job match is 69. Under hard requirements it lists HubSpot, with no HubSpot experience on the resume, and leading a team of two. The posting also mentions lead scoring, lifecycle email, nurture programs and B2B demand generation. The Download menu is open on two choices: Word, your design, and PDF, Cover Me layout."
                   width={760}
-                  height={1120}
-                  caption="The result: a 78 ATS match, with HubSpot listed as missing."
+                  height={1520}
+                  caption="The result: a 69 job match, with HubSpot listed as missing."
                 />
               </div>
               <p>
-                Tailoring took 22 seconds. Upload a PDF and you&rsquo;ll get the standard layout, since a PDF can&rsquo;t be edited in place.
+                The two screenshots come from a later run of the same file and posting, in the side panel. Tailoring took 16 seconds. Upload a PDF and you&rsquo;ll get the standard layout, since a PDF can&rsquo;t be edited in place.
               </p>
             </>
           ),
@@ -194,7 +194,7 @@ export default function Page() {
           body: (
             <p>
               Either works if the layout is simple, so send what the application asks for. When I uploaded{' '}
-              <Link href="/guides/ats-friendly-resume-format">one resume in six formats</Link> to Lever, Workday, Ashby and SmartRecruiters, all four filled in the same details from the one-column Word file and the one-column PDF. To send your own design as a PDF, open the tailored Word file and use File, Save As, PDF. Cover Me&rsquo;s PDF button uses its own layout, which is also a <Link href="/guides/ats-resume-template">free ATS resume template</Link> for Word.
+              <Link href="/guides/ats-friendly-resume-format">one resume in six formats</Link> to Lever, Workday, Ashby and SmartRecruiters, all four filled in the same details from the one-column Word file and the one-column PDF. To send your own design as a PDF, open the tailored Word file and use File, Save As, PDF. The PDF choice in Cover Me&rsquo;s Download menu uses its own layout, which is also a <Link href="/guides/ats-resume-template">free ATS resume template</Link> for Word.
             </p>
           ),
         },

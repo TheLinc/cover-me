@@ -1,7 +1,6 @@
-// Generation limits for hosted users. The numbers live in the database
-// (generation_limits(), migration 015); consume_generation applies them
-// atomically and reports what it applied, so this file never hardcodes them.
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
+// The limits live in the database (generation_limits(), migration 015), so
+// nothing here hardcodes them (#10).
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { openFirstMonthOffer, showFirstMonthOffer } from './offer.ts'
 
 export interface Allowance {
@@ -14,8 +13,6 @@ export interface Allowance {
   pro_daily: number
 }
 
-// noun: what the allowance counts. Letters and resumes share 'generations';
-// answers to application questions have their own (migration 032).
 export function limitMessage(a: Allowance, noun = 'generations'): string {
   if (a.kind === 'daily') {
     return `You've reached Pro's fair-use limit of ${a.limit} ${noun} today. It resets at midnight UTC.`
@@ -33,7 +30,6 @@ function offerLine(endsAt: string): string {
   return ` Your first month of monthly Pro is discounted at checkout for ${days} more day${days === 1 ? '' : 's'}.`
 }
 
-// Takes one generation from the user's allowance, or explains why not.
 export async function consumeGeneration(supabase: SupabaseClient, userId: string):
   Promise<{ ok: true } | { ok: false; status: 429 | 500; body: Record<string, unknown> }> {
   const { data, error } = await supabase.rpc('consume_generation', { p_user_id: userId })
@@ -42,8 +38,8 @@ export async function consumeGeneration(supabase: SupabaseClient, userId: string
     return { ok: false, status: 500, body: { error: 'Could not check your allowance. Please try again.' } }
   }
   const allowance = data as Allowance
-  // Taking the week's last free generation, or being refused one, makes the
-  // first-month offer available a day later. A refusal names it once it is.
+  // remaining is counted before this take, so <= 1 means the week's last free
+  // generation or a refusal. Either opens the first-month offer (#213).
   if (allowance.kind === 'weekly' && allowance.remaining <= 1) await openFirstMonthOffer(supabase, userId)
   if (!allowance.allowed) {
     const offerEndsAt = allowance.kind === 'weekly' ? await showFirstMonthOffer(supabase, userId) : null

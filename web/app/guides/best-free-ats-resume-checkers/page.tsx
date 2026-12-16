@@ -137,7 +137,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, one of the tools on this list, and I wrote the test, so weigh both with that in mind. You can rerun it: the resume and posting are linked below. I ran eight of them on their free plans on {CHECKED}, and read each free limit on the tool&rsquo;s own pricing, help or product page the same day. The link under each tool&rsquo;s name in the second table goes to that page. Free plans change often, so check the linked page before you rely on one.
+          We make Cover Me, one of the tools on this list, and I wrote the test, so weigh both with that in mind. You can rerun it: the resume and posting are linked below. I ran eight of them on their free plans on {CHECKED}, and read each free limit on the tool&rsquo;s own pricing, help or product page the same day. The link under each tool&rsquo;s name in the second table goes to that page. Free plans change often, so check the linked page before you rely on one.
         </p>
       }
       sections={[
@@ -286,7 +286,7 @@ export default function Page() {
           title: '7. Rezi: a free score that moves your resume into its template',
           body: (
             <p>
-              Rezi&rsquo;s <a href={SRC.rezi} {...ext}>resume checker</a> is free with a Rezi account. It reads a PDF or Word file up to 2 MB, rebuilds it in a one-column template and scores it out of 100 on up to 23 checks, or 27 with Pro. A job description is optional. In the test it listed all 4 missing keywords for free and hid 10 more behind Pro. Its 64 is a score for the resume itself, not the match. The import also changed the dates: &ldquo;March 2022 to present&rdquo; became &ldquo;March 2022&rdquo;, and &ldquo;June 2020 to February 2022&rdquo; became &ldquo;February 2022&rdquo;, so check the rebuilt resume before you download it. The free plan on Rezi&rsquo;s <a href={SRC.reziPricing} {...ext}>pricing page</a> allows 1 resume and 3 PDF downloads. Pro is $29 a month or $57 every 3 months, and Lifetime is $149 once. <Link href="/guides/cover-me-vs-rezi">Cover Me vs Rezi</Link> compares the two approaches.
+              Rezi&rsquo;s <a href={SRC.rezi} {...ext}>resume checker</a> is free with a Rezi account. It reads a PDF or Word file up to 2 MB, rebuilds it in a one-column template and scores it out of 100 on up to 23 checks, or 27 with Pro. A job description is optional. In the test it listed all 4 missing keywords for free and hid 10 more behind Pro. Its 64 is a score for the resume itself, not the match. The import also changed the dates: &ldquo;March 2022 to present&rdquo; became &ldquo;March 2022&rdquo;, and &ldquo;June 2020 to February 2022&rdquo; became &ldquo;February 2022&rdquo;, so check the rebuilt resume before you download it. The free plan on Rezi&rsquo;s <a href={SRC.reziPricing} {...ext}>pricing page</a> allows 1 resume and 3 PDF downloads. Pro is $29 a month or $57 every 3 months, and Lifetime is $149 once. <Link href="/guides/cover-me-vs-rezi">Rezi vs Cover Me</Link> compares the two approaches.
             </p>
           ),
         },

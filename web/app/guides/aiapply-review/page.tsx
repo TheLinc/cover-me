@@ -93,7 +93,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, which writes tailored resumes and cover letters but never submits them, so weigh this review with that in mind. Prices are from AIApply&rsquo;s help center and terms, and reviews from Trustpilot and Reddit, all checked on November 19, 2026. I tried its free ATS checker without an account. I didn&rsquo;t buy Auto Apply, because testing it means sending real applications to real employers.
+          We make Cover Me, which writes tailored resumes and cover letters but never submits them, so weigh this review with that in mind. Prices are from AIApply&rsquo;s help center and terms, and reviews from Trustpilot and Reddit, all checked on November 19, 2026. I tried its free ATS checker without an account. I didn&rsquo;t buy Auto Apply, because testing it means sending real applications to real employers.
         </p>
       }
       sections={[

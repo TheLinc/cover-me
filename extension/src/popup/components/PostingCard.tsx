@@ -12,19 +12,19 @@ function siteOf(url: string) {
   return URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, '') : ''
 }
 
-function Logo({ job }: { job: JobData }) {
+export function CompanyLogo({ logo, name, className }: { logo?: string; name: string; className: string }) {
   const [failed, setFailed] = useState<string>()
-  if (job.logo && failed !== job.logo) {
-    return <img className="posting-logo" src={job.logo} alt="" referrerPolicy="no-referrer" onError={() => setFailed(job.logo)} />
+  if (logo && failed !== logo) {
+    return <img className={className} src={logo} alt="" referrerPolicy="no-referrer" onError={() => setFailed(logo)} />
   }
-  return <span className="posting-logo" aria-hidden="true">{job.company.trim().charAt(0).toUpperCase()}</span>
+  return <span className={className} aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
 }
 
 export function PostingMain({ job }: { job: JobData }) {
   const site = siteOf(job.url)
   return (
     <div className="posting-main">
-      <Logo job={job} />
+      <CompanyLogo logo={job.logo} name={job.company} className="posting-logo" />
       <div className="posting-text">
         <div className="posting-title" title={job.title}>{job.title}</div>
         <div className="posting-meta">{[job.company, site].filter(Boolean).join(' · ')}</div>
@@ -69,7 +69,7 @@ export default function PostingCard({ posting, onPaste }: { posting: JobData | n
             </a>
           ))}
         </div>
-        <button className="upload-link posting-paste" onClick={onPaste}>Paste a job description instead</button>
+        <button type="button" className="text-button posting-paste" onClick={onPaste}>Paste a job description instead</button>
       </div>
     )
   }
@@ -80,7 +80,7 @@ export default function PostingCard({ posting, onPaste }: { posting: JobData | n
       <PostingMain job={posting} />
       <div className="posting-foot">
         <span>Read from this tab</span>
-        <button className="upload-link" onClick={onPaste}>Wrong job? Paste it</button>
+        <button type="button" className="text-button" onClick={onPaste}>Wrong job? Paste it</button>
       </div>
     </div>
   )

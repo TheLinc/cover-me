@@ -1,11 +1,10 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { corsHeaders, handleCors, json } from '../_shared/cors.ts'
 import { verifyUnsubscribeToken } from '../_shared/email-consent.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.cover-me.dev').replace(/\/+$/, '')
-// How long after the account is created a Google signup's box is accepted.
 const SIGNUP_WINDOW_MS = 10 * 60_000
 
 // Email consent (#114). Two ways in:
@@ -62,8 +61,7 @@ Deno.serve(async (req) => {
   if (typeof product_updates !== 'boolean') return json({ error: 'product_updates must be true or false' }, 400)
   if (source !== 'signup' && source !== 'dashboard') return json({ error: 'Unknown source' }, 400)
 
-  // A signup choice comes right after a Google signup. Later, the dashboard
-  // (now Settings) is the way in, so a replayed signup request can't forge consent.
+  // Only accepted just after signup, so a replayed request can't forge consent (#114).
   if (source === 'signup') {
     const { data: row } = await supabase.from('users').select('created_at').eq('id', user.id).single()
     if (!row || Date.now() - Date.parse(row.created_at as string) > SIGNUP_WINDOW_MS) {

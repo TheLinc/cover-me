@@ -15,7 +15,7 @@ export const serif = Source_Serif_4({ subsets: ['latin'], weight: '600', display
 
 type GuideSection = { title: string; id?: string; body: ReactNode }
 
-type FaqJsonLd = { mainEntity: { name: string; acceptedAnswer: { text: string } }[] }
+type FaqJsonLd = { mainEntity: { name: string; acceptedAnswer: { text: string }; display?: ReactNode }[] }
 
 const FAQ_TITLE = 'Frequently asked questions'
 
@@ -47,6 +47,10 @@ export function GuideImage({ src, alt, width, height, caption, narrow }: { src: 
       />
     </GuideFigure>
   )
+}
+
+export function GuideQuote({ children }: { children: ReactNode }) {
+  return <blockquote className="guide-quote">{children}</blockquote>
 }
 
 export const ext = { target: '_blank', rel: 'noopener noreferrer' } as const
@@ -143,7 +147,7 @@ export function GuideArticle({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(guideArticleJsonLd(guide)) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(guideBreadcrumbJsonLd(guide)) }} />
       {howTo && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(howTo) }} />}
-      {faq && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(faq) }} />}
+      {faq && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson({ ...faq, mainEntity: faq.mainEntity.map(({ display, ...q }) => q) }) }} />}
 
       <aside className="pt-[52px] max-lg:hidden">
         <GuideToc items={contents} />
@@ -209,7 +213,7 @@ export function GuideArticle({
               {faq.mainEntity.map((item) => (
                 <div key={item.name} className="py-6">
                   <h3 className="mb-2 text-[18px] tracking-[-0.01em]">{item.name}</h3>
-                  <p>{item.acceptedAnswer.text}</p>
+                  {item.display ?? <p>{item.acceptedAnswer.text}</p>}
                 </div>
               ))}
             </div>
@@ -221,7 +225,7 @@ export function GuideArticle({
           <Link href="/about" className="font-semibold text-ink underline decoration-line underline-offset-[3px] hover:decoration-current">
             Lincoln Laylor
           </Link>
-          , a software developer in Canada who builds Cover Me.
+          {' '}for Cover Me.
         </p>
 
         <div className="mt-16 rounded-[16px] border border-line bg-surface px-8 py-10 text-center max-sm:px-5">

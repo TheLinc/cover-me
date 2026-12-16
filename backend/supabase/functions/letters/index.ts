@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { handleCors, json } from '../_shared/cors.ts'
 import { decrypt, encrypt } from '../_shared/encrypt.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
   if (req.method === 'POST') {
     let body: {
       id: string
-      job?: { title?: unknown; company?: unknown; url?: unknown }
+      job?: { title?: unknown; company?: unknown; url?: unknown; logo?: unknown }
       letter: unknown
       createdAt: string
     }
@@ -97,6 +97,7 @@ Deno.serve(async (req) => {
         title: text(body.job?.title, MAX_JOB_FIELD),
         company: text(body.job?.company, MAX_JOB_FIELD),
         url: text(body.job?.url, MAX_JOB_FIELD),
+        logo: body.job?.logo,
       })
     } catch {
       return json({ error: 'Failed to resolve job application' }, 500)

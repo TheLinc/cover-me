@@ -93,7 +93,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, which also tailors resumes, so weigh this review with that in mind. Prices are from Teal&rsquo;s pricing page and reviews from Trustpilot and Reddit, all checked on November 19, 2026. I browsed Teal&rsquo;s job board without an account, so what Teal does after sign-up comes from its own pages and from users, apart from a later test of its free AI credits on November 26, 2026.
+          We make Cover Me, which also tailors resumes, so weigh this review with that in mind. Prices are from Teal&rsquo;s pricing page and reviews from Trustpilot and Reddit, all checked on November 19, 2026. I browsed Teal&rsquo;s job board without an account, so what Teal does after sign-up comes from its own pages and from users, apart from a later test of its free AI credits on November 26, 2026.
         </p>
       }
       sections={[
@@ -131,7 +131,7 @@ export default function Page() {
                 From <a href="https://www.tealhq.com/pricing" {...ext}>Teal&rsquo;s pricing page</a>, checked November 19, 2026:
               </p>
               <ul>
-                <li>Free: unlimited resumes and job tracking, 10 templates, the top 5 keywords for each job, and one-time AI credits for 5 bullets, 2 summaries and 2 cover letters.</li>
+                <li>Free: unlimited resumes and job tracking, 10 templates, the top 5 keywords for each job, and one-time AI credits for 5 bullets, 2 summaries and 2 cover letters. You can read what Teal wrote in a <Link href="/guides/ai-cover-letter-tools-judged-by-ai">study of eight AI cover letter tools</Link>.</li>
                 <li>Teal+: $13 every 7 days, $29 every 30 days or $79 every 90 days, with every keyword and unlimited AI.</li>
               </ul>
               <p>
@@ -201,7 +201,7 @@ export default function Page() {
               <ComparisonTable name="Teal" rows={COMPARISON} caption="Teal details are from its pricing page, checked November 19, 2026." />
               <p>
                 The free plan gives 10 generations to start, then 5 a week, and Pro is $15 a month or $35 every 3 months. With{' '}
-                <Link href="/guides/use-your-own-api-key-for-cover-letters">your own OpenAI or Claude API key</Link> it&rsquo;s free and unlimited, and you pay the AI provider for what you use. The two work together too: Teal to find and track jobs, Cover Me to tailor each application. For other tools, see the <Link href="/guides/jobscan-review">Jobscan review</Link>, the <Link href="/guides/aiapply-review">AIApply review</Link> and <Link href="/guides/free-jobscan-alternatives">free Jobscan alternatives</Link>. Weighing Teal against Careerflow? The <Link href="/guides/careerflow-review">Careerflow review</Link> compares the two.
+                <Link href="/guides/use-your-own-api-key-for-cover-letters">your own OpenAI or Claude API key</Link> it&rsquo;s free and unlimited, and you pay the AI provider for what you use. The two work together too: Teal to find and track jobs, Cover Me to tailor each application. For eight other tools compared on free plans and price, see the <Link href="/guides/teal-alternatives">best Teal alternatives</Link>, or the <Link href="/guides/jobscan-review">Jobscan review</Link>, the <Link href="/guides/aiapply-review">AIApply review</Link> and <Link href="/guides/free-jobscan-alternatives">free Jobscan alternatives</Link>. Weighing Teal against Careerflow? The <Link href="/guides/careerflow-review">Careerflow review</Link> compares the two.
               </p>
             </>
           ),

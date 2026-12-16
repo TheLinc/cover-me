@@ -187,6 +187,25 @@ img, svg, video { display: block; }
 @keyframes fadeUp  { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
 
+/* Sign-in page (AuthContent). Reduced motion leaves the papers where they rest. */
+.auth-doc { position: absolute; top: 0; left: var(--x); width: 280px; scale: var(--s); translate: 0 var(--rest); rotate: var(--r); perspective: 1200px; }
+.auth-swing { display: grid; grid-template-columns: 280px; transform-style: preserve-3d; }
+/* FallingDocs shows each sheet once it has placed it, so the still pile never flashes first (#552). */
+@media (prefers-reduced-motion: no-preference) { .auth-doc { visibility: hidden; } }
+.auth-strip, .auth-shadow { grid-area: 1 / 1; }
+/* Room above and below for a turned page's corners (#552). */
+.auth-strip { overflow: clip; padding-block: 140px; margin-block: -140px; }
+.auth-page { position: relative; }
+/* One soft shadow under the whole curved sheet; per-strip shadows cut into steps,
+ * and a filter on the sheet costs too many frames (#552). */
+.auth-page > :first-child { box-shadow: 0 0 0 1px rgba(30, 27, 75, 0.07); }
+.auth-shadow { transform: translateZ(-6px); border-radius: 16px; background: rgba(30, 27, 75, 0.05); box-shadow: 0 0 28px 10px rgba(30, 27, 75, 0.07); }
+/* Short phones have little room under the form, so the corner sheets sit lower (#552). */
+@media (max-height: 740px) {
+  .auth-corner-bl { translate: -36px 70px; }
+}
+.auth-dim { position: absolute; inset: 0; border-radius: 16px; background: #1e1b4b; opacity: 0; }
+
 /* Time-based motion. Without it (reduced motion) everything is in its end state. */
 @media (prefers-reduced-motion: no-preference) {
   .flow-line { animation: flow 0.56s linear infinite; }
@@ -200,6 +219,11 @@ img, svg, video { display: block; }
 .packet { opacity: 0; }
 @keyframes packet  { 0% { transform: translateX(0); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
 @keyframes shake   { 20% { translate: -7px 0; rotate: -0.6deg; } 45% { translate: 6px 0; rotate: 0.5deg; } 70% { translate: -3px 0; } 100% { translate: 0 0; } }
+
+.hired-scrap { transform: translate(var(--x), var(--y)) rotate(var(--r)); animation: hired-scrap 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.45s backwards; }
+.hired-stamp { transform: translateX(-50%) rotate(-9deg); animation: hired-stamp 0.3s cubic-bezier(0.3, 0, 0.2, 1) 0.3s backwards; }
+@keyframes hired-scrap { from { transform: translate(0, 70px) rotate(0) scale(0.3); opacity: 0; } }
+@keyframes hired-stamp { from { transform: translateX(-50%) rotate(6deg) scale(2.4); opacity: 0; } }
 
 /* Hero (Hero.tsx). These rules are the finished frame; the keyframes below
  * play once from each element's --d (seconds after load) and end on it. */
@@ -298,6 +322,8 @@ img, svg, video { display: block; }
 .guide-md :is(th, td) { border: 1px solid var(--line); padding: 0.5em 0.75em; text-align: left; vertical-align: top; }
 .guide-md th { color: var(--ink); font-weight: 600; }
 .guide-md img { border-radius: 12px; }
+.guide-quote,
+.guide-md blockquote { margin-block: 1rem; border-left: 3px solid var(--brand); border-radius: 0 8px 8px 0; background: var(--brand-tint); padding: 0.75rem 1.25rem; font-size: 15.5px; line-height: 1.65; color: var(--ink); }
 
 /* ATS checker: crops from the top so text never stretches. The page switches at once and the new state
    covers the old before it fades, so nothing shows twice (#278). */

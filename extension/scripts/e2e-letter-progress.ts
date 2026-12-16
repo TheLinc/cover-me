@@ -138,7 +138,7 @@ try {
 } catch (err) {
   const popup = x.ctx.pages().find((p) => p.url().startsWith(x.popupUrl))
   await popup?.screenshot({ path: join(out, 'failed.png') })
-  console.log('coverJob at failure:', JSON.stringify(await popup?.evaluate(async () => (await chrome.storage.local.get('coverJob')).coverJob)))
+  console.log('coverJob at failure:', JSON.stringify(await popup?.evaluate(async () => Object.entries(await chrome.storage.local.get(null)).filter(([k]) => k.startsWith('coverJob')))))
   console.log('functions log:', log().slice(-4000))
   throw err
 } finally {

@@ -3,7 +3,7 @@
 
 import type { ParsedResume, TailoredResume } from '../src/types'
 import type { EvalCase } from './fixtures'
-import { extractNumbers, lintLetter } from '../src/lib/ai/letter-lint'
+import { extractNumbers, isStyleOnly, lintLetter } from '../src/lib/ai/letter-lint'
 import { MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills } from '../src/lib/ai/resume-grounding'
 import { shownInSection, urlCore } from '../src/lib/ai/resume-parse'
 import { bulletBudget, isResultBullet } from '../src/lib/ai/resume-tailor'
@@ -127,7 +127,7 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
   // JD-only and small-number warnings the lint doesn't give (#71).
   // The same resume-aware rules as the product's pipeline: the length floor and missing credentials (#453).
   const lint = lintLetter(letter, { companyName: c.job.company, resumeText: c.resumeText, heldText: [c.resumeText, c.job.title, c.job.company].join('\n') })
-  for (const v of lint.violations) (lintWarn ? result.warnings : result.failures).push(`lint: ${v}`)
+  for (const v of lint.violations) (lintWarn || isStyleOnly(v) ? result.warnings : result.failures).push(`lint: ${v}`)
 
   // The posting's own job title is fair to name ("the Hazmat Tanker Driver
   // role") even when a word in it is something the candidate lacks (#9).

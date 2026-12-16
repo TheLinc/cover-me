@@ -4,7 +4,7 @@ export const MOCK_LETTER = `Dear Acme Team,
 
 At Initech I rebuilt the billing export pipeline in TypeScript and cut nightly run time from four hours to forty minutes. Acme's posting describes a reporting stack that has outgrown its batch jobs, and that is work I have done before.
 
-Over three years I owned the data services behind Initech's customer dashboard. I moved the heaviest queries onto Postgres materialized views, added load tests before each release, and paired with support so the slow pages they reported got fixed first. When the on-call rotation shrank to two people, I wrote the runbooks that let new engineers take a shift in their second week.
+Over three years I owned the data services behind Initech's customer dashboard. I leveraged Postgres for the heaviest queries, moved them onto materialized views, added load tests before each release, and paired with support so the slow pages they reported got fixed first. When the on-call rotation shrank to two people, I wrote the runbooks that let new engineers take a shift in their second week.
 
 The posting mentions a move from cron scripts to an event queue. I ran a similar migration at Initech, including the month both systems ran side by side. Acme's team of six engineers matches the group I work in now.
 
@@ -104,8 +104,9 @@ let nextDelta: unknown = null
 
 type StripeCall = { path: string; params: Record<string, string>; idempotencyKey: string | null }
 const stripeCalls: StripeCall[] = []
-type MockSubscription = string | { id?: string; status: string; trial_end?: number; metadata?: Record<string, string> }
+type MockSubscription = string | { id?: string; status: string; trial_end?: number; metadata?: Record<string, string>; schedule?: string | null; period_end?: number }
 type StripeFailure = { status: number; code: string } | null
+type MockCheckoutSession = { status: string; metadata?: Record<string, string> }
 type SentEmail = { authorization: string | undefined; body: Record<string, unknown> }
 const sentEmails: SentEmail[] = []
 const posthogEvents: Record<string, unknown>[] = []
@@ -117,8 +118,10 @@ const stripeState = {
   missingCustomer: false,
   customerError: null as StripeFailure,
   subscriptionError: null as StripeFailure,
+  cancelError: null as StripeFailure,
   deleteCustomerError: null as StripeFailure,
   discountError: null as StripeFailure,
+  sessions: {} as Record<string, MockCheckoutSession>,
 }
 
 function readBody(req: IncomingMessage): Promise<string> {
@@ -183,8 +186,10 @@ export function startMockAnthropic(port: number): Promise<Server> {
       stripeState.missingCustomer = false
       stripeState.customerError = null
       stripeState.subscriptionError = null
+      stripeState.cancelError = null
       stripeState.deleteCustomerError = null
       stripeState.discountError = null
+      stripeState.sessions = {}
       failures.length = 0
       delayNext = 0
       delaySkip = 0
@@ -311,6 +316,17 @@ export function startMockAnthropic(port: number): Promise<Server> {
       res.writeHead(200, { 'content-type': 'application/json' })
       return res.end(JSON.stringify({ data: stripeState.subscriptions.map((s) => (typeof s === 'string' ? { status: s } : s)) }))
     }
+    if (req.method === 'GET' && url.startsWith('/v1/checkout/sessions/')) {
+      stripeCalls.push({ path: url, params: {}, idempotencyKey: null })
+      const id = decodeURIComponent(url.slice('/v1/checkout/sessions/'.length))
+      const session = stripeState.sessions[id]
+      if (!session) {
+        res.writeHead(404, { 'content-type': 'application/json' })
+        return res.end(JSON.stringify({ error: { type: 'invalid_request_error', code: 'resource_missing', param: 'session' } }))
+      }
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ id, object: 'checkout.session', metadata: {}, ...session }))
+    }
     if (req.method === 'GET' && url.startsWith('/v1/coupons/')) {
       stripeCalls.push({ path: url, params: {}, idempotencyKey: null })
       res.writeHead(200, { 'content-type': 'application/json' })
@@ -324,6 +340,25 @@ export function startMockAnthropic(port: number): Promise<Server> {
       return res.end(JSON.stringify(failure
         ? { error: { type: 'invalid_request_error', code: failure.code } }
         : { id: decodeURIComponent(url.slice('/v1/customers/'.length)), object: 'customer', deleted: true }))
+    }
+    const schedule = url.match(/^\/v1\/subscription_schedules\/([^/]+)\/release$/)?.[1]
+    const subId = url.match(/^\/v1\/subscriptions\/([^/?]+)$/)?.[1]
+    if ((req.method === 'POST' && schedule) || (subId && (req.method === 'POST' || req.method === 'DELETE'))) {
+      const params = Object.fromEntries(new URLSearchParams(await readBody(req)))
+      stripeCalls.push({ path: url, params: req.method === 'DELETE' ? { method: 'DELETE' } : params, idempotencyKey: null })
+      const sub = stripeState.subscriptions.find((s) => typeof s !== 'string' && (schedule ? s.schedule === schedule : s.id === subId))
+      // Stripe refuses both (sandbox, 2026-12-16, #543).
+      const refused = typeof sub !== 'object' || (subId && req.method === 'POST' && (sub.schedule || sub.status === 'paused'))
+      if (subId && stripeState.cancelError) {
+        res.writeHead(stripeState.cancelError.status, { 'content-type': 'application/json' })
+        stripeState.cancelError = null
+        return res.end(JSON.stringify({ error: { type: 'api_error' } }))
+      }
+      if (!refused && schedule) sub.schedule = null
+      res.writeHead(refused ? 400 : 200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify(refused
+        ? { error: { type: 'invalid_request_error' } }
+        : req.method === 'DELETE' ? { id: subId, status: 'canceled', cancel_at: null } : { id: subId ?? schedule, cancel_at: sub.period_end }))
     }
     if (req.method === 'POST' && ['/v1/customers', '/v1/subscriptions', '/v1/checkout/sessions', '/v1/billing_portal/sessions'].includes(url)) {
       const params = Object.fromEntries(new URLSearchParams(await readBody(req)))

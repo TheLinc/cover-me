@@ -1,4 +1,4 @@
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 
 // Everything a sender of non-account email needs (#114). Supabase Auth's own
 // emails (confirm, reset, change email) don't go through here.

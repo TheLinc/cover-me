@@ -1,9 +1,10 @@
 {
   "name": "cover-me-extension",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "dev": "vite --mode localdb",
     "build:local": "node ../scripts/check-prompt-sync.mjs && node ../scripts/sync-scrapers.mjs --check && node ../scripts/sync-pdf.mjs --check && vite build --mode localdb && node scripts/check-dist.mjs",
     "build": "node ../scripts/check-prompt-sync.mjs && node ../scripts/sync-scrapers.mjs --check && node ../scripts/sync-pdf.mjs --check && vite build && node scripts/check-dist.mjs",
@@ -30,6 +31,9 @@
     "e2e:history-download": "tsx scripts/e2e-history-download.ts",
     "e2e:chrome-extension-page": "tsx scripts/e2e-chrome-extension-page.ts",
     "e2e:company-about": "tsx scripts/e2e-company-about.ts",
+    "e2e:side-panel": "tsx scripts/e2e-side-panel.ts",
+    "e2e:saved-job-logo": "tsx scripts/e2e-saved-job-logo.ts",
+    "e2e:design-title": "tsx scripts/e2e-design-title.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
