@@ -84,6 +84,11 @@ describe('a skills list that repeats an item', () => {
     expect(repeats(`${c.parsed.skills}, DMM`)).toEqual(['skills repeat "DMM" inside "Fluke DMM"'])
   })
 
+  test('fails half of a pair and the same word spelled another way', () => {
+    const k = CASES.find((x) => x.id === 'maintenance-electrician-to-auto-plant')!
+    expect(repeats('electrical schematics and ladder diagrams, schematics, preventative maintenance, preventive maintenance', k)).toEqual(['skills repeat "schematics" inside "electrical schematics and ladder diagrams"', 'skills repeat "preventive maintenance" inside "preventative maintenance"'])
+  })
+
   test('passes two items the resume listed apart', () => {
     const k = CASES.find((x) => x.id === 'mechanical-engineer-medical-device')!
     expect(k.parsed.skills).toContain('SolidWorks, SolidWorks Simulation')

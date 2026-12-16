@@ -367,7 +367,7 @@ export async function groundSkills(skills: unknown, candidate: string, ask?: Ask
 
 const ownSkillItems = (own: string) => own.split(/[\n|•·;]+/).flatMap((line) => splitSkills(line.replace(/^\s*[^:,(]{2,48}:\s*/, '')))
 
-const skillName = (s: string) => tokens(s.replace(/\([^()]*\)/g, ' ')).map((w) => w.replace(/(?<=..)s$/, '')).join(' ')
+const skillName = (s: string) => tokens(s.replace(/\([^()]*\)/g, ' ')).map((w) => w.replace(/(?<=..)s$/, '').replace(/ative$/, 'ive')).join(' ')
 
 // "VFDs" beside "VFDs (PowerFlex)", "Redux" beside "Redux Toolkit": one stays, in the earlier one's place (R10, #558).
 // Two items the resume lists itself both stay, and so does one whose parentheses say something the other doesn't.
@@ -376,8 +376,12 @@ function withoutRepeats<T extends { skill: string }>(items: T[], own: string, jo
   const isOwn = (s: string) => ownNames.some((o) => o.toLowerCase() === s.toLowerCase())
   const says = (s: string, part: string) => ` ${tokens(s).map((w) => w.replace(/(?<=..)s$/, '')).join(' ')} `.includes(` ${skillName(part)} `)
   const details = (s: string) => [...s.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1].split(','))
+  // "schematics" beside "electrical schematics and ladder diagrams" (#558)
+  const joined = items.filter((i) => / and /i.test(i.skill)).map((i) => ({ item: i, parts: i.skill.split(/ and /i).map(skillName) }))
+  const inJoined = (i: T) => skillName(i.skill) && joined.some((j) => j.item !== i && j.parts.some((p) => p === skillName(i.skill) || p.endsWith(` ${skillName(i.skill)}`)) && details(i.skill).every((d) => says(j.item.skill, d)) && !(isOwn(i.skill) && isOwn(j.item.skill)))
   const out: T[] = []
   for (const item of items) {
+    if (inJoined(item)) continue
     const at = out.findIndex((o) => {
       const [a, b] = [skillName(o.skill), skillName(item.skill)]
       const [short, long] = a.length <= b.length ? [a, b] : [b, a]

@@ -331,18 +331,18 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     // "Microsoft 365, Outlook" keeps "Microsoft 365 (Outlook)", and "Excel (pivot
     // tables)" doesn't keep "Excel (pivot tables, VLOOKUP)" (#400).
     if (!c.mode && input.skills) {
-      const words = (s: string) => (s.toLowerCase().match(/[\p{L}\p{N}+#.]+/gu) ?? []).map((w) => w.replace(/(?<=..)s$/, ''))
+      const words = (s: string) => (s.toLowerCase().match(/[\p{L}\p{N}+#.]+/gu) ?? []).map((w) => w.replace(/(?<=..)s$/, '').replace(/ative$/, 'ive'))
       const parts = (s: string) => [s.replace(/\([^()]*\)/g, ''), ...[...s.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1].split(','))]
       const outWords = items(out.skills, /\n/).map((s) => new Set(words(s)))
       for (const own of items(input.skills, /[\n|•·;]/)) {
         if (!parts(own).every((p) => outWords.some((w) => words(p).every((x) => w.has(x))))) result.failures.push(`default mode dropped a resume skill: "${own}"`)
       }
     }
-    const core = (s: string): string[] => s.replace(/\([^()]*\)/g, '').toLowerCase().match(/[\p{L}\p{N}+#.]+/gu) ?? []
+    const core = (s: string): string[] => s.replace(/\([^()]*\)/g, '').toLowerCase().match(/[\p{L}\p{N}+#.]+/gu)?.map((w) => w.replace(/ative$/, 'ive')) ?? []
     const own = new Set(items(input.skills ?? '', /[\n|•·;]/).map((s) => core(s).join(' ')))
     const listed = items(out.skills, /\n/).map((s) => ({ s, w: core(s), k: core(s).join(' ') }))
     listed.forEach((a, i) => {
-      const edge = (b: string[]) => [b.slice(0, a.w.length), b.slice(-a.w.length)].some((part) => part.join(' ') === a.k)
+      const edge = (b: string[]) => b.join(' ').split(' and ').map((p) => p.split(' ')).concat([b]).some((p) => [p.slice(0, a.w.length), p.slice(-a.w.length)].some((part) => part.join(' ') === a.k))
       const b = listed.find((b, j) => j !== i && a.w.length > 0 && edge(b.w) &&
         (a.w.length < b.w.length || j < i) && !(a.k !== b.k && own.has(a.k) && own.has(b.k)))
       if (b) result.warnings.push(`skills repeat "${a.s}" inside "${b.s}"`)

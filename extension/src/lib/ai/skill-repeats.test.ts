@@ -26,6 +26,12 @@ describe('a skill is listed once (R10)', () => {
     expect(await tailored('Excel (VLOOKUP), Excel (pivot tables)', ['Excel (VLOOKUP)', 'Excel (pivot tables)'])).toBe('Excel (VLOOKUP), Excel (pivot tables)')
   })
 
+  test('a skill the output also lists as half of a pair, or in the posting\'s spelling', async () => {
+    const posting = 'Electrical schematics and ladder diagrams; preventative maintenance'
+    expect(await tailored('schematics, preventive maintenance', ['Electrical schematics and ladder diagrams', 'preventative maintenance'], posting, true, 'read electrical schematics and ladder diagrams')).toBe('Electrical schematics and ladder diagrams, preventative maintenance')
+    expect(await tailored('Word, Word and Excel', ['Word', 'Word and Excel'])).toBe('Word, Word and Excel')
+  })
+
   test('a label in the middle of a product name stays', async () => {
     expect(await tailored('React Testing Library', ['React Testing Library', 'Testing'], 'Testing')).toBe('React Testing Library, Testing')
   })
