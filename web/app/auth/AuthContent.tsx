@@ -943,7 +943,7 @@ function AuthForm() {
                 </Button>
               </form>
 
-              <p className="text-center text-[13px] text-dim mt-4">
+              <p className="auth-foot mt-4">
                 Remember it?{" "}
                 <button
                   type="button"
@@ -1092,7 +1092,7 @@ function AuthForm() {
                 </Button>
               </form>
 
-              <p className="text-center text-[13px] text-dim mt-4">
+              <p className="auth-foot mt-4">
                 {view === "signin" ? (
                   <>
                     No account?{" "}

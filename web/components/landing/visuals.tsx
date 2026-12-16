@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 export const EXAMPLE = {
   company: 'Harbor & Pine',
   role: 'Marketing Manager',
+  place: 'Denver, CO',
   keywords: ['SEO', 'Campaign strategy', 'Google Analytics', 'Budget management', 'Team leadership', 'HubSpot'],
   gaps: ['HubSpot'],
   matchedLines: ['SEO, Campaign strategy, Google Analytics', 'Budget management, Team leadership'],

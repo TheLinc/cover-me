@@ -50,6 +50,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       email={user.email ?? ''}
       avatar={avatarUrl(user.user_metadata)}
       greeting={greetingFor(new Date(), madeNothing)}
+      madeNothing={madeNothing}
       installEmail={madeNothing && installEmail ? { sent: !!installEmail.install_email_sent_at } : null}
       hideUpgradeOnPhone={madeNothing && !upgrade}
       tier={userData?.tier ?? 'hosted_free'}

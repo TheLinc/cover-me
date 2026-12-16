@@ -1,13 +1,10 @@
 import type { CSSProperties } from 'react'
 
-// Background depth behind a section: soft color glows, a dot field that fades
-// out at its edges, and an outlined rounded square (the shape of the product's
-// check marks) that drifts as the page scrolls. The section needs `relative
-// isolate`; everything here sits behind its content and ignores the pointer.
 type Pos = Pick<CSSProperties, 'left' | 'right' | 'top' | 'bottom'>
 const TONES = {
   brand: 'rgba(99, 102, 241, 0.2)',
   warm: 'rgba(249, 115, 22, 0.12)',
+  night: 'rgba(99, 102, 241, 0.45)',
 }
 
 export function Ambient({

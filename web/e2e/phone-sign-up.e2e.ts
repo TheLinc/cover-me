@@ -35,6 +35,13 @@ test('signing up with email on a phone sends the install link and says to go to 
     await expect(next).toContainText(`We emailed the install link to ${email}`)
     await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(/again|back/)
   })
+  const demo = page.getByRole('region', { name: 'Pick a job' })
+  await test.step('Picking an example job rewrites the example resume for it', async () => {
+    await expect(demo.getByRole('link', { name: 'Add to Chrome' })).toBeHidden()
+    await demo.getByRole('button', { name: 'Program Manager' }).click()
+    await expect(demo.getByRole('status')).toContainText('tailored for Program Manager at Cedar Row: match score 74, with Salesforce missing')
+    await expect(demo.getByText('program budget').last()).toBeInViewport()
+  })
   await test.step('Go Pro is hidden until they make something', async () => {
     await expect(page.getByText('Go Pro')).toBeHidden()
   })
@@ -61,11 +68,12 @@ test('signing up with email on a phone sends the install link and says to go to 
     await page.waitForURL(/\/dashboard/)
     await expect(page.getByText('Go Pro')).toBeVisible()
   })
-  await test.step('Once they make something, the card goes and Go Pro is back', async () => {
+  await test.step('Once they make something, the card and the example jobs go, and Go Pro is back', async () => {
     await page.request.post(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/made-something?email=${encodeURIComponent(email)}`)
     await page.goto('/dashboard')
     await expect(page.getByText('Go Pro')).toBeVisible()
     await expect(next).toHaveCount(0)
+    await expect(demo).toHaveCount(0)
   })
   await test.step('The phone homepage now offers the dashboard in place of Sign up free', async () => {
     await page.goto('/')
@@ -104,7 +112,7 @@ test('the link in the email opens the right thing on each device', async ({ page
   })
 })
 
-test('a computer gets the dashboard without the phone card or email', async ({ browser, baseURL }) => {
+test('a computer gets the example jobs with Add to Chrome, without the phone card or email', async ({ browser, baseURL }) => {
   const desktop = await browser.newContext({ ...devices['Desktop Chrome'], baseURL })
   const page = await desktop.newPage()
   const email = `sam-${randomUUID()}@example.com`
@@ -120,6 +128,18 @@ test('a computer gets the dashboard without the phone card or email', async ({ b
     await expect(page.getByText('Go Pro')).toBeVisible()
     await expect(page.getByText('Next: your computer')).toBeHidden()
     expect(await emailsSent(page, email)).toBe(0)
+  })
+  const demo = page.getByRole('region', { name: 'Pick a job' })
+  await test.step('Picking an example job rewrites the example resume, next to Add to Chrome', async () => {
+    await demo.getByRole('button', { name: 'Marketing Manager' }).click()
+    await expect(demo.getByRole('status')).toContainText('tailored for Marketing Manager at Harbor & Pine: match score 86, with HubSpot missing')
+    await expect(demo.getByRole('link', { name: 'Add to Chrome' })).toHaveAttribute('href', /utm_campaign=dashboard-demo/)
+  })
+  await test.step('Once they make something, the example jobs go', async () => {
+    await page.request.post(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/made-something?email=${encodeURIComponent(email)}`)
+    await page.reload()
+    await expect(page.getByText('Go Pro')).toBeVisible()
+    await expect(demo).toHaveCount(0)
   })
   await desktop.close()
 })

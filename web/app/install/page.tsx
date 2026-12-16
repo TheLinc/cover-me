@@ -12,7 +12,7 @@ export default function InstallPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <LogoHeader />
-      <main className="mx-auto max-w-xl px-6 py-16">
+      <main className="mx-auto max-w-xl px-5 py-10 sm:py-16">
         <Suspense>
           <InstallRedirect />
         </Suspense>

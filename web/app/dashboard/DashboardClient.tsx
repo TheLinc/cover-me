@@ -13,12 +13,14 @@ import {
   GoogleChromeLogoIcon,
   StarIcon,
 } from "@phosphor-icons/react";
+import { Ambient } from '@/components/landing/Ambient'
 import { Spinner } from "@/components/ui/spinner";
 import { SiteNav } from '@/components/site/SiteNav'
 import { APP_LINKS } from '@/components/site/app-links'
 import { AccountMenu } from '@/components/site/AccountMenu'
 import { DashboardNotice } from './DashboardNotice'
 import { NextComputer } from './NextComputer'
+import { JobDemo } from '@/components/site/JobDemo'
 
 const TILE = "flex flex-col rounded-[20px] border border-line bg-surface px-6 py-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]";
 
@@ -34,6 +36,7 @@ interface Props {
   // Answers to application questions, counted apart (#232).
   answers: Allowance | null;
   history: ReactNode;
+  madeNothing: boolean;
   installEmail: { sent: boolean } | null;
   hideUpgradeOnPhone: boolean;
 }
@@ -47,6 +50,7 @@ export default function DashboardClient({
   allowance,
   answers,
   history,
+  madeNothing,
   installEmail,
   hideUpgradeOnPhone,
 }: Props) {
@@ -93,7 +97,13 @@ export default function DashboardClient({
 
           <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-ink">{greeting}</h1>
 
-          {installEmail && <NextComputer email={email} emailed={installEmail.sent} />}
+          {madeNothing && (
+            <div className="relative isolate overflow-hidden rounded-[28px] bg-night max-sm:-mx-2">
+              <Ambient glows={[{ right: -160, bottom: -240, size: 640, tone: 'night' }, { left: -260, top: -300, size: 680, tone: 'night' }]} />
+              {installEmail && <NextComputer email={email} emailed={installEmail.sent} />}
+              <JobDemo store="dashboard-demo" />
+            </div>
+          )}
 
           <DashboardNotice />
 

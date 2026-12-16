@@ -3,6 +3,9 @@
 import { useEffect } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { Ambient } from '@/components/landing/Ambient'
+import { TypeScene } from '@/components/site/ComputerScene'
+import { JobDemo } from '@/components/site/JobDemo'
 import { buttonVariants } from '@/components/ui/button'
 import { capture } from '@/lib/analytics'
 import { storeUrl } from '@/lib/utils'
@@ -37,15 +40,22 @@ export function InstallRedirect() {
           If nothing happens, <a href={store} className="font-medium text-brand-strong underline underline-offset-4">open the Cover Me listing</a> and click Add to Chrome.
         </p>
       </div>
-      <div className="flex flex-col items-start gap-4 [@media(pointer:fine)]:hidden">
-        <h1 className={HEADING}>Open this on your computer</h1>
-        <p className={TEXT}>
-          Cover Me runs in Chrome on a computer, so it can&apos;t be installed from a phone. Open the same email there and click the link again, or type this
-          address into Chrome:
-        </p>
-        <p className="rounded-[10px] border border-line bg-surface px-4 py-2.5 font-mono text-[16px] text-ink">cover-me.dev/install</p>
-        <p className={TEXT}>While you&apos;re on your phone, you can see how well your resume fits a job.</p>
-        <Link href="/ats-checker" className={buttonVariants({ variant: 'outline', size: 'lg' })}>Check my resume against a job</Link>
+      <div className="relative isolate overflow-hidden rounded-[28px] bg-night max-sm:-mx-2 [@media(pointer:fine)]:hidden">
+        <Ambient glows={[{ left: -200, bottom: -200, size: 640, tone: 'night' }]} />
+        <div className="flex flex-col items-start gap-4 px-5 pt-7 sm:px-8">
+          <div className="mx-auto w-full max-w-[400px]">
+            <TypeScene />
+          </div>
+          <h1 className="mt-2 text-balance text-[36px] font-semibold leading-[1.02] tracking-[-0.035em] text-on-night">Open this on your computer</h1>
+          <p className="text-[16px] leading-[1.6] text-on-night-2">
+            Cover Me runs in Chrome there, not on a phone. Open the same email and click the link again, or type in <strong className="whitespace-nowrap font-semibold text-on-night">cover-me.dev/install</strong>.
+          </p>
+        </div>
+        <JobDemo />
+        <div className="flex flex-col items-start gap-4 border-t border-ext-border px-5 py-8 sm:px-8">
+          <p className="text-[16px] leading-[1.6] text-on-night-2">While you&apos;re on your phone, you can see how well your own resume fits a job.</p>
+          <Link href="/ats-checker" className={buttonVariants({ variant: 'outline', size: 'lg' })}>Check my resume against a job</Link>
+        </div>
       </div>
     </>
   )

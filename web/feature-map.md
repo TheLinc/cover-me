@@ -44,6 +44,7 @@ Site features under the names a visitor would use, with the route and how to rea
 - Next: your computer: the card at the top of the dashboard on a touch screen, until the account generates something (`app/dashboard/NextComputer.tsx`). A new account's first visit emails the install link (`backend/supabase/functions/install-link`), and "Send it again" sends it up to three more times. Go Pro is hidden until then, unless the visitor chose Pro (`/dashboard?upgrade=1`).
 - Install link: `/install`, from the install email and the next-day reminder. On a computer it goes to the Chrome Web Store; on a touch screen it says to open it on a computer. PostHog counts each open as `install_link_opened`, with the device and which email.
 - Phone homepage: "Works on your computer, in Chrome" above the hero's button, and "Check my resume against a job" beside it, to `/ats-checker`.
+- Example jobs: "Pick a job. Watch the resume change." on the dashboard until the account generates something, on every device, and on `/install` on a phone (`components/site/JobDemo.tsx`). Three made-up jobs rewrite the same made-up resume with the homepage hero's animation (`components/landing/TailorScene.tsx`). On a computer it carries an Add to Chrome button (`utm_campaign=dashboard-demo`).
 - Return banner: that link opened on a computer shows "Sent from your phone?" under the header of any marketing page, with an install button.
 
 ## Site header
