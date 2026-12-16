@@ -120,7 +120,7 @@ function contextBlocks({ job, resumeText, supplemental, now }: LetterInput): Tex
   // The fix rewrites year counts the check flags, so all three steps get the counted figures (#453).
   const years = yearsOfWork(resumeText, now)
   const yearsLine = years
-    ? `\nTIME IN EACH JOB, counted from the resume's dates:\n${years.jobs.map((j) => `- ${j.label}: ${j.years}${j.ended ? ' (ended)' : ' (current)'}`).join('\n')}\n- All of them together, related or not: ${years.total}\nThe figures are rounded down. A job marked ended is written in the past tense ("I taught", never "I've taught" or "I teach"). Any count of years in the letter is one of these figures as given, or rounded down further ("more than seven years"), for the work it covers: the total only when every job above is the kind of work the posting asks for. Never add figures up yourself.\n`
+    ? `\nTIME IN EACH JOB, counted from the resume's dates:\n${years.jobs.map((j) => `- ${j.label}: ${j.years}${j.ended ? ' (ended)' : ' (current)'}`).join('\n')}\n- All of them together, related or not: ${years.total}\nThe figures are rounded down, except that "almost" means just short: keep it, or say "nearly". A job marked ended is written in the past tense ("I taught", never "I've taught" or "I teach"). Any count of years in the letter is one of these figures as given, or rounded down further ("more than seven years"), for the work it covers: the total only when every job above is the kind of work the posting asks for. Never add figures up yourself.\n`
     : ''
   const known = companyKnown(job)
   const context = supplemental?.trim()
@@ -314,9 +314,10 @@ function monthOf(token: string, now: Date): number {
 
 const YEAR_WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ')
 
-const yearsText = (months: number) => {
+const yearsText = (months: number, exact: boolean) => {
   // In words, not 12.5 or "7 and a half": the lint reads a decimal as an invented figure, and a digit beside words reads as a filled-in template (#453).
   const years = Math.floor(months / 12)
+  if (exact && months % 12 >= 10) return years < 1 ? 'almost a year' : `almost ${YEAR_WORDS[years + 1] ?? years + 1} years`
   const half = months % 12 >= 6 ? ' and a half' : ''
   return years < 1 ? 'under a year' : `${YEAR_WORDS[years] ?? years}${half} year${years === 1 && !half ? '' : 's'}`
 }
@@ -329,7 +330,7 @@ const yearsText = (months: number) => {
  */
 export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array<{ label: string; years: string; ended?: boolean }>; total: string } | undefined {
   const lines = resumeText.split('\n')
-  const ranges: Array<{ label: string; start: number; end: number; current: boolean }> = []
+  const ranges: Array<{ label: string; start: number; end: number; current: boolean; exact: boolean }> = []
   let skip = false
   lines.forEach((line, i) => {
     if (NOT_WORK_HEADING.test(line)) skip = true
@@ -343,7 +344,8 @@ export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array
       if (end < start) continue
       const rest = line.replace(m[0], '').replace(/[\s,|()–—-]+$|^[\s,|()–—-]+/g, '').trim()
       const label = rest.length >= 3 ? rest : (lines.slice(0, i).reverse().find((l) => l.trim()) ?? 'A job').trim()
-      ranges.push({ label, start, end, current })
+      // "2017" counts from January but may mean December, so "almost" could add a year that never was (#617).
+      ranges.push({ label, start, end, current, exact: !/^\d{4}$/.test(m[1]) })
     }
   })
   if (!ranges.length) return undefined
@@ -354,8 +356,8 @@ export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array
     return acc
   }, [])
   return {
-    jobs: ranges.map((r) => ({ label: r.label, years: yearsText(r.end - r.start), ...(r.current ? {} : { ended: true }) })),
-    total: yearsText(merged.reduce((n, [s, e]) => n + e - s, 0)),
+    jobs: ranges.map((r) => ({ label: r.label, years: yearsText(r.end - r.start, r.exact), ...(r.current ? {} : { ended: true }) })),
+    total: yearsText(merged.reduce((n, [s, e]) => n + e - s, 0), ranges.every((r) => r.exact)),
   }
 }
 
