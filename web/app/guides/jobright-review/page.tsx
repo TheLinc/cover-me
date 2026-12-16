@@ -102,7 +102,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, which writes tailored resumes and cover letters but doesn&rsquo;t find jobs, so weigh this review with that in mind. Everything here is from Jobright&rsquo;s and Simplify&rsquo;s own pages, their App Store and Chrome Web Store listings, press coverage, Trustpilot and Reddit, checked on November 21, 2026, with Turbo&rsquo;s prices checked again on December 7. Jobright shows Turbo&rsquo;s prices only after you sign in, so I made a free account to read its upgrade page. I didn&rsquo;t pay for Turbo, so what it&rsquo;s like to use comes from what users report.
+          We make Cover Me, which writes tailored resumes and cover letters but doesn&rsquo;t find jobs, so weigh this review with that in mind. Everything here is from Jobright&rsquo;s and Simplify&rsquo;s own pages, their App Store and Chrome Web Store listings, press coverage, Trustpilot and Reddit, checked on November 21, 2026, with Turbo&rsquo;s prices checked again on December 7. Jobright shows Turbo&rsquo;s prices only after you sign in, so I made a free account to read its upgrade page. I didn&rsquo;t pay for Turbo, so what it&rsquo;s like to use comes from what users report.
         </p>
       }
       sections={[

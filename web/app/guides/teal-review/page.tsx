@@ -93,7 +93,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, which also tailors resumes, so weigh this review with that in mind. Prices are from Teal&rsquo;s pricing page and reviews from Trustpilot and Reddit, all checked on November 19, 2026. I browsed Teal&rsquo;s job board without an account, so what Teal does after sign-up comes from its own pages and from users, apart from a later test of its free AI credits on November 26, 2026.
+          We make Cover Me, which also tailors resumes, so weigh this review with that in mind. Prices are from Teal&rsquo;s pricing page and reviews from Trustpilot and Reddit, all checked on November 19, 2026. I browsed Teal&rsquo;s job board without an account, so what Teal does after sign-up comes from its own pages and from users, apart from a later test of its free AI credits on November 26, 2026.
         </p>
       }
       sections={[

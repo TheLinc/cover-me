@@ -137,7 +137,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, one of the tools on this list, and I wrote the test, so weigh both with that in mind. You can rerun it: the resume and posting are linked below. I ran eight of them on their free plans on {CHECKED}, and read each free limit on the tool&rsquo;s own pricing, help or product page the same day. The link under each tool&rsquo;s name in the second table goes to that page. Free plans change often, so check the linked page before you rely on one.
+          We make Cover Me, one of the tools on this list, and I wrote the test, so weigh both with that in mind. You can rerun it: the resume and posting are linked below. I ran eight of them on their free plans on {CHECKED}, and read each free limit on the tool&rsquo;s own pricing, help or product page the same day. The link under each tool&rsquo;s name in the second table goes to that page. Free plans change often, so check the linked page before you rely on one.
         </p>
       }
       sections={[

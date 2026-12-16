@@ -52,7 +52,7 @@ describe('/chrome-extension', () => {
     expect(html).toContain('href="/guides/cover-me-vs-chatgpt"')
     expect(html).toContain('href="/guides/best-ai-for-resume-tailoring"')
     expect(html).toContain('On November 26, 2026')
-    expect(html).toContain('made by this site&#x27;s author')
+    expect(html).toContain('which runs this site')
   }, 20_000)
 
   // Guide pages load next/font, which doesn't run under vitest, so their source is read instead (#500).

@@ -115,7 +115,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, so weigh its place in this list with that in mind. Every other fact comes from each tool&rsquo;s own site, help center and Chrome Web Store listing, checked on {CHECKED}, except Jobright&rsquo;s limits and prices, which it shows only after sign-in and which come from the <Link href="/guides/jobright-review">Jobright review</Link> (December 7). I didn&rsquo;t install the other extensions, so the hiring sites listed are the ones each maker names.
+          We make Cover Me, so weigh its place in this list with that in mind. Every other fact comes from each tool&rsquo;s own site, help center and Chrome Web Store listing, checked on {CHECKED}, except Jobright&rsquo;s limits and prices, which it shows only after sign-in and which come from the <Link href="/guides/jobright-review">Jobright review</Link> (December 7). I didn&rsquo;t install the other extensions, so the hiring sites listed are the ones each maker names.
         </p>
       }
       sections={[
