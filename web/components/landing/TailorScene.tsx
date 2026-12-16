@@ -6,8 +6,6 @@ import { BrowserFrame, EXAMPLE } from './visuals'
 // The markup is the finished frame and the hero-* keyframes in globals.css run only
 // under no-preference, so reduced motion shows the result (#32).
 
-// Seconds after load. Requirement i lights up at TERM(i) and its bullet is
-// rewritten REWRITE later; the missing one lights after the matched ones. (#32)
 const PRESS = 0.75
 const TERM = (i: number) => 1.05 + i * 0.45
 const REWRITE = 0.25

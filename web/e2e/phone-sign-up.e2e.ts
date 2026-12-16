@@ -38,8 +38,8 @@ test('signing up with email on a phone sends the install link and says to go to 
   const demo = page.getByRole('region', { name: 'Pick a job' })
   await test.step('Picking an example job rewrites the example resume for it', async () => {
     await expect(demo.getByRole('link', { name: 'Add to Chrome' })).toBeHidden()
-    await demo.getByRole('button', { name: 'Program Manager' }).click()
-    await expect(demo.getByRole('status')).toContainText('tailored for Program Manager at Cedar Row: match score 74, with Salesforce missing')
+    await demo.getByRole('button', { name: 'Programs' }).click()
+    await expect(demo.getByRole('status')).toContainText('tailored for Program Manager at Cedar Row: match score 70, with Salesforce missing')
     await expect(demo.getByText('program budget').last()).toBeInViewport()
   })
   await test.step('Go Pro is hidden until they make something', async () => {
@@ -49,6 +49,13 @@ test('signing up with email on a phone sends the install link and says to go to 
     await page.reload({ waitUntil: 'networkidle' })
     await expect(next).toContainText(`We emailed the install link to ${email}`)
     expect(await emailsSent(page, email)).toBe(1)
+  })
+  await test.step('When a resend fails, the card says so and does not play the delivery', async () => {
+    await page.route('**/functions/v1/install-link', (route) => route.request().method() === 'POST' ? route.fulfill({ status: 500, json: {}, headers: { 'access-control-allow-origin': '*' } }) : route.continue())
+    await next.getByRole('button', { name: 'Send it again' }).click()
+    await expect(next.getByRole('alert')).toContainText("Couldn't send the email")
+    await expect(next.locator('.scene-fly-x')).toHaveCount(0)
+    await page.unroute('**/functions/v1/install-link')
   })
   await test.step('Send it again sends another, up to its limit', async () => {
     const again = next.getByRole('button', { name: 'Send it again' })
@@ -101,6 +108,25 @@ test('the link in the email opens the right thing on each device', async ({ page
     await page.goto(link)
     await expect(page.getByRole('heading', { name: 'Open this on your computer' })).toBeVisible()
   })
+  await test.step('The example jobs fit a phone and a tablet on its side, with no Add to Chrome', async () => {
+    const demo = page.getByRole('region', { name: 'Pick a job' })
+    for (const size of [{ width: 375, height: 553 }, { width: 1180, height: 820 }]) {
+      await page.setViewportSize(size)
+      await demo.getByRole('button', { name: 'Programs' }).click()
+      await expect(demo.getByText('boards.greenhouse.io/cedarrow')).toBeInViewport()
+      const [heading, resume] = await Promise.all([demo.getByRole('heading', { name: 'Pick a job' }), demo.getByText('Alex Rivera', { exact: true })].map((l) => l.boundingBox()))
+      expect(heading!.width).toBeGreaterThan(250)
+      expect(heading!.y + heading!.height, 'the heading is above the resume').toBeLessThan(resume!.y)
+    }
+    await expect(demo.getByRole('link', { name: 'Add to Chrome' })).toBeHidden()
+  })
+  await test.step('With animations turned off, the example shows its finished resume', async () => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.reload()
+    const demo = page.getByRole('region', { name: 'Pick a job' })
+    await expect(demo.locator('.hero-after').first()).toHaveCSS('clip-path', 'none')
+    await expect(demo.locator('.hero-before').first()).toHaveCSS('opacity', '0')
+  })
   await test.step('On a computer, the link goes to the Chrome Web Store', async () => {
     const desktop = await browser.newContext({ ...devices['Desktop Chrome'], baseURL })
     const tab = await desktop.newPage()
@@ -131,7 +157,7 @@ test('a computer gets the example jobs with Add to Chrome, without the phone car
   })
   const demo = page.getByRole('region', { name: 'Pick a job' })
   await test.step('Picking an example job rewrites the example resume, next to Add to Chrome', async () => {
-    await demo.getByRole('button', { name: 'Marketing Manager' }).click()
+    await demo.getByRole('button', { name: 'Marketing' }).click()
     await expect(demo.getByRole('status')).toContainText('tailored for Marketing Manager at Harbor & Pine: match score 86, with HubSpot missing')
     await expect(demo.getByRole('link', { name: 'Add to Chrome' })).toHaveAttribute('href', /utm_campaign=dashboard-demo/)
   })
