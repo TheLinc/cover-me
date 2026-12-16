@@ -36,7 +36,7 @@ export function RealRecordings() {
           <h2 className="max-w-[620px] text-[clamp(30px,3.4vw,44px)] leading-[1.05]">See it on a real job posting</h2>
         </div>
         <p className="max-w-[380px] text-[16px] leading-[1.55] text-ink-2">
-          The real extension on a live posting, with a made-up candidate. Waiting is sped up.
+          The real extension on live postings, with a made-up candidate. It plays a little faster than real life, and waiting is sped up more.
         </p>
       </div>
       <div className="mt-10 grid gap-x-6 gap-y-10 md:grid-cols-6">
@@ -59,7 +59,7 @@ export function RealRecordings() {
       </div>
 
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
-        <DialogContent onCloseAutoFocus={(e) => { e.preventDefault(); card.current?.focus() }} className="max-w-[min(1100px,94vw)] gap-4 p-4 pt-12 sm:p-5 sm:pt-12 lg:pt-5">
+        <DialogContent onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }} onCloseAutoFocus={(e) => { e.preventDefault(); card.current?.focus() }} className="max-w-[min(1100px,94vw,calc((100dvh-8rem)*16/9))] gap-4 focus:outline-none p-4 pt-12 sm:p-5 sm:pt-12 lg:pt-5">
           <DialogTitle className="sr-only">{current?.title ?? 'Cover Me video'}</DialogTitle>
           <DialogDescription className="sr-only">{current?.blurb}</DialogDescription>
           <Tabs value={open ?? undefined} onValueChange={setOpen} className="max-lg:hidden">

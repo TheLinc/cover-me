@@ -21,7 +21,7 @@ export const SOCIAL = {
 
 export const ORG_ID = `${BASE}/#organization`
 
-export const CHROME_EXTENSION_PAGE_UPDATED = '2026-12-07'
+export const CHROME_EXTENSION_PAGE_UPDATED = '2026-12-16'
 
 const SITE_DESCRIPTION = 'Cover Me is a Chrome extension that tailors your resume and writes a cover letter for the job posting you have open, with an ATS match score and answers to application questions. It reads postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, Rippling, Terminal and AppOne, and has a free plan to start.'
 

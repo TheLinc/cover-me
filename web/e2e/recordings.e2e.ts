@@ -32,6 +32,16 @@ test('a visitor can play each how-to recording and find our social accounts', as
       await expect(cards.getByRole('button', { name: title })).toBeFocused()
     })
   }
+  for (const [name, width, height] of [['held upright', 390, 844], ['held sideways', 844, 390]] as const) {
+    await test.step(`On a phone ${name}, Close is on screen and Escape closes the video`, async () => {
+      await page.setViewportSize({ width, height })
+      await cards.getByRole('button', { name: VIDEOS[0][0] }).click()
+      const player = page.getByRole('dialog', { name: VIDEOS[0][0] })
+      await expect(player.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 })
+      await page.keyboard.press('Escape')
+      await expect(player).toBeHidden()
+    })
+  }
   await test.step('The footer links our YouTube, TikTok and Instagram', async () => {
     const footer = page.getByRole('contentinfo')
     await expect(footer.getByRole('link', { name: 'Cover Me on YouTube' })).toHaveAttribute('href', 'https://www.youtube.com/@cover-me-dev')
