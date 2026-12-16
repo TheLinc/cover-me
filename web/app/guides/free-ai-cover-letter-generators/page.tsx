@@ -352,7 +352,7 @@ export default function Page() {
               </p>
               <FreeTable />
               <p>
-                Two of these are easy to get wrong. Rezi&rsquo;s pricing page said in November that its free plan had unlimited cover letters, and now it says the free plan has none. Simplify&rsquo;s letter builder says &ldquo;Write a letter for free, or generate one with Simplify+&rdquo;, so the free part is you typing.
+                Two of these are easy to get wrong. Rezi&rsquo;s pricing page said in November that its free plan lets you &ldquo;create unlimited cover and resignation letters&rdquo;, and now it says the free plan has none. Simplify&rsquo;s letter builder says &ldquo;Write a letter for free, or generate one with Simplify+&rdquo;, so the free part is you typing.
               </p>
             </>
           ),

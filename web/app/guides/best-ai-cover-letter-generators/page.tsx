@@ -382,7 +382,7 @@ export default function Page() {
           body: (
             <ul>
               <li>Cover Letter Copilot took the posting and the resume without an account, then asked me to sign in when I pressed Generate. Its free plan lists 1 letter a day.</li>
-              <li>Rezi&rsquo;s AI answered &ldquo;Cover letter writing is available with a paid plan&rdquo; on November 26. Its pricing page listed unlimited cover letters on the free plan then, and on December 15 it said the free plan doesn&rsquo;t include them.</li>
+              <li>Rezi&rsquo;s AI answered &ldquo;Cover letter writing is available with a paid plan&rdquo; on November 26. Its pricing page said then that the free plan lets you &ldquo;create unlimited cover and resignation letters&rdquo;, and on December 15 it said the free plan doesn&rsquo;t include them.</li>
               <li>JobWizard and Enhancv weren&rsquo;t in this test. Both wrote letters for the <Link href="/guides/free-ai-cover-letter-generators">December test of free AI cover letter generators</Link>, where you can read them in full.</li>
               <li>Enhancv&rsquo;s free generator and CoverDoc.ai were added to the table on December 11, after the test, from their own pages. Enhancv takes your resume and the job ad with no account. CoverDoc.ai looks up news about the company and works it into the letter.</li>
               <li>Left out: cover letter builders that fill a template without reading the job posting, and tools whose letters need a paid plan with no free trial.</li>
