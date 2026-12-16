@@ -4,6 +4,9 @@ import * as Sentry from '@sentry/nextjs'
 import { createClient } from '@supabase/supabase-js'
 import { handleStripeEvent, isGiftTrial } from '@/lib/stripe-tier'
 
+// The custom reason on Stripe's cancel page. Renaming it there stops these hires from being saved (#543).
+const HIRED_REASON = 'I got a new job'
+
 export async function POST(req: NextRequest) {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
   const adminSupabase = createClient(
@@ -48,6 +51,12 @@ export async function POST(req: NextRequest) {
       } catch (err) {
         return { error: err instanceof Error ? err.message : 'cancel failed' }
       }
+    },
+    saveHire: async (customerId, reasonId, at) => {
+      const reason = await stripe.rawRequest('GET', `/v1/billing/feedback_options/${reasonId}`, undefined, { apiVersion: '2026-09-30.endive' }) as { description?: string }
+      if (reason.description !== HIRED_REASON) return { error: null }
+      const { error } = await adminSupabase.from('users').update({ got_job_at: at.toISOString() }).eq('stripe_customer_id', customerId)
+      return { error: error?.message ?? null }
     },
     thank: async (sessionId) => {
       const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/pro-thanks`, {

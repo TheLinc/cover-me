@@ -3,7 +3,7 @@ import type Stripe from 'stripe'
 import { daysLeftLabel, handleStripeEvent, planState, tierFromStatuses, type Tier, type TierDeps } from './stripe-tier'
 
 function fakeDeps(statuses: string[], opts: { failSetTier?: boolean } = {}) {
-  const calls = { setTier: [] as Array<[string, Tier]>, linkCustomer: [] as Array<[string, string]>, thank: [] as string[] }
+  const calls = { setTier: [] as Array<[string, Tier]>, linkCustomer: [] as Array<[string, string]>, thank: [] as string[], saveHire: [] as Array<[string, string, string]> }
   const deps: TierDeps = {
     listStatuses: async () => statuses,
     setTier: async (customerId, tier) => {
@@ -15,6 +15,10 @@ function fakeDeps(statuses: string[], opts: { failSetTier?: boolean } = {}) {
       return { error: null }
     },
     cancelGiftTrial: async () => ({ error: null }),
+    saveHire: async (customerId, reasonId, at) => {
+      calls.saveHire.push([customerId, reasonId, at.toISOString()])
+      return { error: null }
+    },
     thank: async (sessionId) => {
       calls.thank.push(sessionId)
     },
@@ -170,6 +174,20 @@ describe('handleStripeEvent', () => {
     expect(calls.setTier).toEqual([['cus_1', 'hosted_free']])
   })
 
+  it("passes on a custom reason picked on Stripe's cancel page, with when they cancelled", async () => {
+    const { calls, deps } = fakeDeps(['active'])
+    const canceled_at = Date.UTC(2026, 11, 16) / 1000
+    await handleStripeEvent(event('customer.subscription.updated', { customer: 'cus_1', canceled_at, cancellation_details: { feedback_option: 'fo_1' } }), deps)
+    await handleStripeEvent(event('customer.subscription.updated', { customer: 'cus_1', canceled_at, cancellation_details: { feedback: 'too_expensive', feedback_option: null } }), deps)
+    expect(calls.saveHire).toEqual([['cus_1', 'fo_1', '2026-12-16T00:00:00.000Z']])
+  })
+
+  it('asks Stripe to retry when that reason could not be saved', async () => {
+    const { deps } = fakeDeps(['active'])
+    const failing = { ...deps, saveHire: async () => ({ error: 'db down' }) }
+    expect(await handleStripeEvent(event('customer.subscription.updated', { customer: 'cus_1', canceled_at: 1, cancellation_details: { feedback_option: 'fo_1' } }), failing)).toBe(false)
+  })
+
   it('links the customer to the user on checkout, then sets the tier', async () => {
     const { calls, deps } = fakeDeps(['active'])
     await handleStripeEvent(
@@ -188,6 +206,7 @@ describe('handleStripeEvent', () => {
       linkCustomer: async () => ({ error: null }),
       cancelGiftTrial: async (id) => { order.push(`cancel ${id}`); return { error: null } },
       thank: async () => {},
+      saveHire: async () => ({ error: null }),
     }
     await handleStripeEvent(
       event('checkout.session.completed', { customer: 'cus_2', metadata: { supabase_user_id: 'user-1', gift_trial_subscription: 'sub_gift' } }),
@@ -235,6 +254,7 @@ describe('handleStripeEvent', () => {
       linkCustomer: async () => ({ error: null }),
       cancelGiftTrial: async () => ({ error: null }),
       thank: async () => {},
+      saveHire: async () => ({ error: null }),
     }
     await handleStripeEvent(event('customer.subscription.updated', { customer: 'cus_1' }), deps)
     expect(writtenReadAt).toBeInstanceOf(Date)

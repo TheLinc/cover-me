@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ConfettiIcon, StarIcon } from '@phosphor-icons/react'
+import { StarIcon } from '@phosphor-icons/react'
 import { openBilling } from '@/lib/billing'
+import type { PlanState } from '@/lib/stripe-tier'
 import { reviewUrl } from '@/lib/utils'
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -13,14 +14,18 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { HiredPapers } from './HiredPapers'
 import { LocalDate } from './LocalDate'
+import { PartyPopper } from './PartyPopper'
 import { ManageBilling } from './settings/ManageBilling'
 
-export function GotTheJob({ proUntil }: { proUntil: string | null }) {
+export function GotTheJob({ plan }: { plan: PlanState }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [ended, setEnded] = useState<{ endsAt: string | null } | null>(null)
   const [error, setError] = useState('')
+
+  const proUntil = (plan.renews ?? plan.firstPayment ?? plan.pausesAt)?.date
+  if (!proUntil && !plan.paused) return null
 
   async function endPlan() {
     setBusy(true)
@@ -41,7 +46,7 @@ export function GotTheJob({ proUntil }: { proUntil: string | null }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="px-2 text-ink-2"><ConfettiIcon size={15} aria-hidden />I got the job</Button>
+        <Button variant="ghost" size="sm" className="group gap-1 bg-offer-tint pl-2.5 pr-3 font-semibold text-offer-ink hover:bg-offer-tint hover:shadow-[0_0_0_2px_var(--offer)]"><PartyPopper />I got the job</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <HiredPapers hired={!!ended} />

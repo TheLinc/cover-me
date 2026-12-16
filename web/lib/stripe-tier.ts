@@ -78,6 +78,8 @@ export interface TierDeps {
   linkCustomer(userId: string, customerId: string): Promise<{ error: string | null }>
   /** Ends a gift trial, a no-op once it's already over (#112). */
   cancelGiftTrial(subscriptionId: string): Promise<{ error: string | null }>
+  /** Saves a hire if the custom reason they picked on Stripe's cancel page says so (#543). */
+  saveHire(customerId: string, reasonId: string, at: Date): Promise<{ error: string | null }>
   /** Emails the new subscriber once (#578); the function it calls makes repeats a no-op. */
   thank(checkoutSessionId: string): Promise<void>
 }
@@ -89,6 +91,7 @@ export interface TierDeps {
 export async function handleStripeEvent(event: Stripe.Event, deps: TierDeps): Promise<boolean> {
   let customerId: string | undefined
   let checkoutSessionId: string | undefined
+  let cancelled: { reasonId: string; at: Date } | undefined
 
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object as Stripe.Checkout.Session
@@ -107,7 +110,11 @@ export async function handleStripeEvent(event: Stripe.Event, deps: TierDeps): Pr
       if (error) return false
     }
   } else if (event.type.startsWith('customer.subscription.')) {
-    customerId = (event.data.object as Stripe.Subscription).customer as string
+    const sub = event.data.object as Stripe.Subscription
+    customerId = sub.customer as string
+    // stripe-node 17's types predate custom cancel reasons (https://docs.stripe.com/changelog/endive/2026-09-30/feedback-options-api).
+    const reasonId = (sub.cancellation_details as { feedback_option?: string | null } | null)?.feedback_option
+    if (reasonId && sub.canceled_at) cancelled = { reasonId, at: new Date(sub.canceled_at * 1000) }
   } else {
     return true
   }
@@ -117,6 +124,7 @@ export async function handleStripeEvent(event: Stripe.Event, deps: TierDeps): Pr
   const tier = tierFromStatuses(await deps.listStatuses(customerId))
   const { error } = await deps.setTier(customerId, tier, readAt)
   if (error) return false
+  if (cancelled && (await deps.saveHire(customerId, cancelled.reasonId, cancelled.at)).error) return false
   // A failed thank-you must not fail the event: Stripe would retry the tier update for it (#578).
   if (checkoutSessionId) {
     await deps.thank(checkoutSessionId).catch((err) => console.error('[stripe-webhook] pro-thanks failed for event', event.id, err instanceof Error ? err.message : err))

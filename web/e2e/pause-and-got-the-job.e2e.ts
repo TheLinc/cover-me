@@ -131,12 +131,34 @@ test('a Pro subscriber who only wants to cancel goes to Stripe, not through "I g
   })
 })
 
+test('a Pro subscriber ends their plan from Settings with "I got the job"', async ({ page }) => {
+  const settings = page.getByRole('region', { name: 'Plan' })
+  const dialog = page.getByRole('alertdialog')
+
+  await test.step('Settings has "I got the job" beside Manage billing', async () => {
+    await page.goto('/dashboard/settings')
+    await expect(settings.getByRole('button', { name: 'Manage billing' })).toBeVisible()
+    await settings.getByRole('button', { name: 'I got the job' }).click({ timeout: 15_000 })
+  })
+
+  await test.step('Confirming congratulates them, and Settings shows the last day', async () => {
+    await dialog.getByRole('button', { name: 'Yes, I got the job' }).click()
+    await expect(dialog.getByRole('heading', { name: 'Congratulations on the new job!' })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(settings.getByText('Ends January 16')).toBeVisible()
+    await expect(settings.getByRole('button', { name: 'I got the job' })).toHaveCount(0)
+  })
+})
+
 test('a Pro account with no Stripe plan gets no billing buttons', async ({ page }) => {
   const plan = page.getByRole('region', { name: 'Plan and usage' })
   account.removeStripeCustomer()
   await page.goto('/dashboard')
   await expect(plan.getByText('24 of 25 left')).toBeVisible()
   await expect(plan.getByRole('button')).toHaveCount(0)
+  await page.goto('/dashboard/settings')
+  await expect(page.getByText('Member since')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Manage billing' })).toHaveCount(0)
 })
 
 test('someone hired while Pro is paused ends the plan, so it never starts again', async ({ page, baseURL }) => {

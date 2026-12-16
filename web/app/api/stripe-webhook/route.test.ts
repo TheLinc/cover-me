@@ -14,19 +14,26 @@ const checkoutCompleted = {
   type: 'checkout.session.completed',
   data: { object: { id: 'cs_1', customer: 'cus_secret', metadata: { supabase_user_id: 'user-1' } } },
 }
+const cancelled = {
+  ...subscriptionUpdated,
+  data: { object: { id: 'sub_1', customer: 'cus_secret', canceled_at: Date.UTC(2026, 11, 16) / 1000, cancellation_details: { feedback_option: 'fo_1' } } },
+}
 let event: object = subscriptionUpdated
+let reason = 'I got a new job'
 vi.mock('stripe', () => ({
   default: class {
     webhooks = { constructEvent: () => event }
     subscriptions = { list: async () => ({ data: [{ status: 'active' }] }) }
+    rawRequest = async (_: string, path: string) => (path === '/v1/billing/feedback_options/fo_1' ? { description: reason } : null)
   },
 }))
 
+const updates: object[] = []
 const rpcError = { value: null as { message: string } | null }
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     rpc: async () => ({ error: rpcError.value }),
-    from: () => ({ update: () => ({ eq: async () => ({ error: null }) }) }),
+    from: () => ({ update: (row: object) => ({ eq: async () => { updates.push(row); return { error: null } } }) }),
   }),
 }))
 
@@ -43,11 +50,23 @@ beforeEach(() => {
   captureMessage.mockClear()
   rpcError.value = null
   event = subscriptionUpdated
+  updates.length = 0
   fetchMock.mockReset()
   fetchMock.mockResolvedValue(Response.json({ sent: true }))
 })
 
 describe('/api/stripe-webhook', () => {
+  it("saves a hire when they pick \"I got a new job\" on Stripe's cancel page, and no other custom reason", async () => {
+    event = cancelled
+    reason = 'I got a new job'
+    expect((await post()).status).toBe(200)
+    expect(updates).toEqual([{ got_job_at: '2026-12-16T00:00:00.000Z' }])
+
+    reason = 'Something else'
+    await post()
+    expect(updates).toHaveLength(1)
+  })
+
   it('a failed plan update reports to Sentry with the event type and no customer data', async () => {
     rpcError.value = { message: 'db down' }
     expect((await post()).status).toBe(500)

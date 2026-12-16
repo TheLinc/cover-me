@@ -13,6 +13,7 @@ import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { readPlan } from '@/lib/stripe-plan'
 import type { PlanState } from '@/lib/stripe-tier'
+import { GotTheJob } from '../GotTheJob'
 import { DaysLeft, LocalDate } from '../LocalDate'
 import { DeleteAccount } from './DeleteAccount'
 import { ManageBilling } from './ManageBilling'
@@ -59,7 +60,7 @@ function nextFor(plan: PlanState): Next | null {
   return null
 }
 
-function ProPlan({ plan }: { plan: PlanState }) {
+function ProPlan({ plan, hasBilling }: { plan: PlanState; hasBilling: boolean }) {
   const next = nextFor(plan)
   return (
     <>
@@ -82,7 +83,7 @@ function ProPlan({ plan }: { plan: PlanState }) {
             {next.then}
           </p>
         )}
-        <div className="flex flex-col items-start gap-2"><ManageBilling /></div>
+        {hasBilling && <div className="flex flex-wrap gap-1.5"><ManageBilling /><GotTheJob plan={plan} /></div>}
       </div>
     </>
   )
@@ -111,7 +112,7 @@ export default async function SettingsPage() {
           </Section>
           <Section title="Plan" icon={CreditCardIcon}>
             {userData?.tier === 'hosted_pro' || plan.paused ? (
-              <ProPlan plan={plan} />
+              <ProPlan plan={plan} hasBilling={!!userData?.stripe_customer_id} />
             ) : (
               <>
                 <Badge variant="free">Free plan</Badge>

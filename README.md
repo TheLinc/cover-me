@@ -487,6 +487,7 @@ supabase functions deploy extension-removed
 5. Copy the **webhook signing secret** (starts with `whsec_...`)
 6. In **Settings > Billing > Customer portal**, turn on **Pause subscriptions** with durations of 1, 2 and 3 months. Customers can only pause subscriptions in [flexible billing mode](https://docs.stripe.com/billing/subscriptions/billing-mode), the default on Stripe API version `2025-09-30.clover` and later
 7. In **Settings > Billing > Subscriptions and emails**, turn on **Send emails about upcoming renewals**
+8. In **Settings > Billing > Customer portal > Cancellations**, edit the survey and add the custom reason **I got a new job**, worded exactly like that. The webhook saves it as a hire
 
 For local testing, use the [Stripe CLI](https://stripe.com/docs/stripe-cli). Pass your test-mode secret key so the listener uses your account, whichever one the CLI last signed in to:
 

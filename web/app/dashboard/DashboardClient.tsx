@@ -42,7 +42,7 @@ export default function DashboardClient({
   avatar,
   greeting,
   tier,
-  plan: { giftTrialEnd, firstPayment, renews, endsAt, pausesAt, paused },
+  plan,
   hasBilling,
   allowance,
   answers,
@@ -52,7 +52,7 @@ export default function DashboardClient({
   const [upgradeError, setUpgradeError]     = useState('');
   const [offer, setOffer]                   = useState<FirstMonthOffer | null>(null);
   const isPro = tier === "hosted_pro";
-  const proUntil = (renews ?? firstPayment ?? pausesAt)?.date;
+  const { giftTrialEnd, firstPayment, endsAt, pausesAt, paused } = plan;
 
   // The first-month offer (#213), if one is open. Loads after the page, and
   // any failure just leaves it out.
@@ -143,7 +143,7 @@ export default function DashboardClient({
                   </p>
                 )}
                 {endsAt && <p className="text-[13.5px] text-ink-2">Pro ends <LocalDate iso={endsAt} />.</p>}
-                {hasBilling && <div className="mt-1 flex flex-wrap gap-2"><ManageBilling />{proUntil && <GotTheJob proUntil={proUntil} />}</div>}
+                {hasBilling && <div className="mt-1 flex flex-wrap gap-1.5"><ManageBilling /><GotTheJob plan={plan} /></div>}
               </div>
             ) : paused ? (
               <div className={cn(TILE, "items-start gap-2.5")}>
@@ -156,7 +156,7 @@ export default function DashboardClient({
                     : paused.paymentFailed ? "The payment to start Pro again didn't go through. Pay it or change your card in Manage billing."
                     : "You're on the free plan for now. To start Pro again, open Manage billing."}
                 </p>
-                <div className="mt-1 flex flex-wrap gap-2"><ManageBilling /><GotTheJob proUntil={null} /></div>
+                <div className="mt-1 flex flex-wrap gap-1.5"><ManageBilling /><GotTheJob plan={plan} /></div>
               </div>
             ) : (
               <div id="upgrade" className={cn(TILE, "scroll-mt-24 items-start gap-2.5 border-brand-tint bg-brand-tint")}>
