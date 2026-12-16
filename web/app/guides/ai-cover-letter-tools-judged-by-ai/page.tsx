@@ -248,7 +248,7 @@ export default function Page() {
               <p>The new letters still have problems, and the judges found them:</p>
               <ul>
                 <li>Gemini never clearly picked Cover Me&rsquo;s marketing letter. It preferred Claude&rsquo;s, Enhancv&rsquo;s and JobWizard&rsquo;s, and had no clear pick against the other three.</li>
-                <li>All three judges said the marketing letter got her time in the job wrong. It says four and a half years, and by the dates on her resume it&rsquo;s almost five. Cover Me rounds down to the half year, which sells her short.</li>
+                <li>All three judges said the marketing letter got her time in the job wrong. It says four and a half years, and by the dates on her resume it&rsquo;s almost five. Cover Me rounded down to the half year, which sold her short. We&rsquo;ve since fixed that.</li>
                 <li>GPT questioned another number. The accounting letter says nine years, and the resume says almost nine. The dates reach nine only if you count a summer internship.</li>
                 <li>The assistant letter doesn&rsquo;t ask for the job until its third sentence, and it tells the company what the company does. All three judges marked it down for both. Claude and GPT said the accounting letter also asks for the job too late, and Gemini said it repeats the ad.</li>
               </ul>
