@@ -4,7 +4,7 @@ import { FAKE_URL, WEBHOOK_SECRET } from './services'
 import { USER } from './session'
 
 const CUSTOMER = 'cus_e2e'
-const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type' }
 const seconds = (iso: string) => Date.parse(iso) / 1000
 
 export interface FakeAccount {
