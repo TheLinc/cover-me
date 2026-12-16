@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-16: does the update make letters better? First full run (#454)
+
+The update eval checks one answer at a time. This run did the whole card on 14 eval postings, on the plan with the app's models: write the letter, ask the questions the card would ask, have a stand-in applicant (Sonnet) answer them, update. The gap button answer rotated through Yes, Working on it or Learning it now, Want to learn it, and No. Three agents (Opus) judged it: a hiring manager comparing before and after blind, an auditor checking each answer against the answer rules, and a reviewer of the questions. Script and output: `F:\scratch\study-454` (local).
+
+- **Not better on average.** The manager preferred the updated letter in 6 of 14, the first letter in 8, nearly all by a slight margin. Mean interview score 4.86 after, 5.0 before. Wins came from a requirement answered (ICRA held, ACLS booked) and from a new result (no spills, the elevator night).
+- **The why answer caused most losses (L5, L9).** The rule makes the user's reason the letter's only reason, so it replaced the letter's employer-specific reason in all 14, and six updates gained an "I'd learn X" line from it ("learn SQL and Salesforce", "learn Storyline and Rise"). The manager marked down wanting to be trained in a core requirement almost every time.
+- **Answers were applied correctly.** The auditor found no wrong application: no Getting or New-to item claimed as held, no "No" item named, no apology, detail results accurate with hedges kept except one "I think". Issues were placement, a cut that left the close pointing at nothing, and length: every letter grew, 3% to 24%, mean 14% (L7).
+- **Questions.** Clean when the gap is one known credential (ServSafe Manager, ACLS, PMP). CPA, TWIC and MBA are asked as skills, with "Want to learn it". Preferred items say "requires" (CHA). The injection case would ask about "PURPLE". In 6 of 14 the main missing requirement (Hazmat, OSHA 30, Storyline, Salesforce) wasn't found. Detail questions run to three sentences, and three of 12 asked about the wrong resume fact.
+
+Limits: one sample each, one manager judge, stand-in answers, and Opus both writes and judges.
+
 ## 2026-12-16: questions under a letter, and the update step (#454)
 
 Users dislike a letter that confesses its gaps (persuasion probe, #453), so the questions under a finished letter ask about the posting's missing requirements, and the letter is updated from the answers.
