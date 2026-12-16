@@ -354,7 +354,8 @@ export async function groundSkills(skills: unknown, candidate: string, ask?: Ask
   const own = new Map(ownSkillItems(originalSkills ?? '').map((s) => [flat(s), s]))
   const keptItems = items.flatMap((i) => {
     if (!i.claim || !rejected.has(i.skill)) return [i]
-    const was = own.get(flat(i.claim.evidence))
+    const said = tokens(i.skill)
+    const was = own.get(flat(i.claim.evidence)) ?? [...own.values()].find((s) => tokens(s)[0] === said[0])
     return was && !items.some((o) => flat(o.skill) === flat(was)) ? [{ skill: was, category: i.category }] : []
   })
   const groups = skillGroups(originalSkills)

@@ -47,4 +47,6 @@ test('a rejected rewording gives back the skill it replaced (#558)', async () =>
   const reject = async () => '{"verdicts": [{"i": 0, "ok": false}, {"i": 1, "ok": false}]}'
   const { skills } = await groundSkills(claims, `${own}\nBooked travel`, reject, own, '', false)
   expect(skills).toBe('travel planning, Concur')
+  const cited = [{ skill: 'travel management', evidence: 'Booked travel' }, { skill: 'Concur' }]
+  expect((await groundSkills(cited, `${own}\nBooked travel`, reject, own, '', false)).skills).toBe('travel planning, Concur')
 })
