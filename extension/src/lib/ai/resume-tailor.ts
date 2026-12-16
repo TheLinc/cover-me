@@ -365,7 +365,7 @@ REVISION MODE — revise, do not rebuild:
 
   const step8 = parsed.skills ? `
 STEP 8 — OPTIMIZE SKILLS
-Reorder the skills so the most relevant to this job appear first, using the JD's exact phrasing where it differs from the resume. Write every added or reworded skill in the capitalization style of the resume's own skills list (sentence case, Title Case, or lowercase), keeping acronyms and product names as written.
+Reorder the skills so the most relevant to this job appear first, using the JD's exact phrasing where it differs from the resume. Write every added or reworded skill in the capitalization style of the resume's own skills list (sentence case, Title Case, or lowercase), keeping acronyms and product names as written. List each skill once: never a term beside a longer item that already says it ("Redux" beside "Redux Toolkit", "VFDs" beside "VFDs (PowerFlex)"), and never one skill spelled two ways.
 
 ADD a skill only when it is in the JD AND either named in the supplemental context as something the candidate has used or holds (add it as worded there) or justified by the resume in one of two ways:
   - Direct superset/subset of an existing skill — JavaScript on resume + JD says TypeScript → {"skill": "TypeScript", "evidence": "JavaScript"}.

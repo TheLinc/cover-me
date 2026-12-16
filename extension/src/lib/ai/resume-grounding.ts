@@ -161,10 +161,9 @@ export function keepSeen<T extends Groundable>(merged: T, upload: Groundable, se
 
 const UNITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
 const TENS = ['twenty', 'thirty', 'forty']
-// A job's length beside its dates ("4 years 2 months", "(3 years)") and time away from work aren't experience the summary claims (R3 in docs/quality/resumes.md).
+// Skips a job's length beside its dates ("4 years 2 months", "(3 years)") and time away from work (#558).
 const YEAR_COUNT = new RegExp(String.raw`(?<![\w(.$])(\d{1,2}|(?:(?:${TENS.join('|')})-)?(?:${UNITS.join('|')})|${TENS.join('|')})\+?[ -](?:(?:full|solid)[ -])?(?:years?|yrs?)\b(?![ -]old\b|,? \d+ (?:months?|mos?)\b| (?:career |employment )?(?:break|gap|leave|away|off)\b)|\b(?:a|one|two|three) decades?\b`, 'gi')
 
-/** The year counts a text states, as numbers: "nine years" and "9+ years" are both 9. */
 export function yearCounts(text: string): number[] {
   return [...text.matchAll(YEAR_COUNT)].map((m) => {
     const n = m[1]?.toLowerCase()
@@ -175,10 +174,7 @@ export function yearCounts(text: string): number[] {
   })
 }
 
-/**
- * The sentences of the resume's own summary that state a year count, as written (R3), or ''. The parse
- * leaves the summary out, so they come from the resume's text: above its first bullet and in no parsed section.
- */
+// The parse leaves the summary out, so the count comes from the resume's text: above its first bullet, in no parsed section (#558).
 export function statedYears(resumeText: string, parsed: Groundable): string {
   const flat = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase()
   const bullets = [...parsed.experience, ...(parsed.projects ?? [])].flatMap((e) => e.bullets).map(flat).filter((b) => b.length >= 12)
@@ -191,7 +187,6 @@ export function statedYears(resumeText: string, parsed: Groundable): string {
     const parsedLine = yearCounts(line).length > 0 && own.includes(flat(line))
     if (!line || parsedLine || /[@|]|\d{3}[ .-]\d{4}/.test(line) || /^[-•*·▪◦]/.test(line)) prose.push([])
     if (line && !parsedLine) prose[prose.length - 1].push(line.replace(/^[-•*·▪◦]\s*/, ''))
-    // A heading or a title line ends where it stands; a wrapped line of prose runs on.
     if (line.length < 40 && !/[a-z,;]$/.test(line)) prose.push([])
   }
   return prose.flatMap((p) => p.join(' ').split(/(?<=[.!?])\s+(?=[A-Z])/))
@@ -199,10 +194,7 @@ export function statedYears(resumeText: string, parsed: Groundable): string {
     .join(' ').slice(0, 400)
 }
 
-/**
- * The parse with the year count its summary must keep. A version the candidate edited decides instead,
- * so a count they typed stays and one they deleted doesn't come back.
- */
+// A version the candidate edited decides, so a count they typed stays and one they deleted doesn't come back (#558).
 export function withStatedYears<T extends Groundable>(parsed: T, resumeText: string, previous?: unknown): T & { statedYears?: string } {
   const prev = editedVersion(previous)
   const edited = prev?.editedAt && typeof prev.summary === 'string' ? prev.summary : undefined
@@ -361,9 +353,42 @@ export async function groundSkills(skills: unknown, candidate: string, ask?: Ask
   const keptItems = items.filter((i) => !i.claim || !rejected.has(i.skill))
   const groups = skillGroups(originalSkills)
   if (keepAll && originalSkills) keptItems.push(...missingOwnSkills(keptItems, originalSkills, groups.length > 0))
-  const kept = keptItems.map((i) => i.skill)
-  if (groups.length && kept.length) return { skills: groupSkills(keptItems, groups, jobDescription, !keepAll), dropped }
+  const listed = withoutRepeats(keptItems, originalSkills ?? '', jobDescription)
+  const kept = listed.map((i) => i.skill)
+  if (groups.length && kept.length) return { skills: groupSkills(listed, groups, jobDescription, !keepAll), dropped }
   return { skills: kept.length ? kept.join(', ') : undefined, dropped }
+}
+
+const skillName = (s: string) => tokens(s.replace(/\([^()]*\)/g, ' ')).map((w) => w.replace(/(?<=..)s$/, '')).join(' ')
+
+// "VFDs" beside "VFDs (PowerFlex)", "Redux" beside "Redux Toolkit": one stays, in the earlier one's place (R10, #558).
+// Two items the resume lists itself both stay, and so does one whose parentheses say something the other doesn't.
+function withoutRepeats<T extends { skill: string }>(items: T[], own: string, jobDescription: string): T[] {
+  const ownNames = own.split(/[\n|•·;]+/).flatMap((line) => splitSkills(line.replace(/^\s*[^:,(]{2,48}:\s*/, '')))
+  const isOwn = (s: string) => ownNames.some((o) => o.toLowerCase() === s.toLowerCase())
+  const says = (s: string, part: string) => ` ${tokens(s).map((w) => w.replace(/(?<=..)s$/, '')).join(' ')} `.includes(` ${skillName(part)} `)
+  const details = (s: string) => [...s.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1].split(','))
+  const out: T[] = []
+  for (const item of items) {
+    const at = out.findIndex((o) => {
+      const [a, b] = [skillName(o.skill), skillName(item.skill)]
+      const [short, long] = a.length <= b.length ? [a, b] : [b, a]
+      return short && (long === short || long.startsWith(`${short} `) || long.endsWith(` ${short}`)) && !(isOwn(o.skill) && isOwn(item.skill) && o.skill.toLowerCase() !== item.skill.toLowerCase())
+    })
+    if (at < 0) {
+      out.push(item)
+      continue
+    }
+    const [short, long] = skillName(out[at].skill).length <= skillName(item.skill).length ? [out[at], item] : [item, out[at]]
+    const rank = (s: string) => (details(s).length ? 4 : 0) + (mentions(jobDescription, s) ? 2 : 0) + (isOwn(s) ? 1 : 0)
+    const keepLong = skillName(short.skill) === skillName(long.skill)
+      ? rank(long.skill) > rank(short.skill)
+      : isOwn(long.skill) || mentions(jobDescription, long.skill) || !isOwn(short.skill)
+    const [keep, drop] = keepLong ? [long, short] : [short, long]
+    if (details(drop.skill).every((d) => says(keep.skill, d))) out[at] = keep
+    else out.push(item)
+  }
+  return out
 }
 
 // With no cutting option on, every skill the resume lists stays: one the model
@@ -799,7 +824,6 @@ export function mixedTenseLines(r: Groundable): Map<LineId, string> {
   return flags
 }
 
-/** How often a text uses a posting's keyword, in either number and with or without hyphens ("VFD", "root-cause analysis"). */
 export function termUses(text: string, term: string): number {
   const body = escapeRe(term.trim().replace(/(?<=[a-z]{2}|[A-Z]{3})s$/, '')).replace(/(?:\s|-)+/g, '[\\s-]+')
   return body ? [...text.matchAll(new RegExp(`(?<![A-Za-z0-9])${body}s?(?![A-Za-z0-9+#])`, term.length > 2 ? 'gi' : 'g'))].length : 0
@@ -807,11 +831,8 @@ export function termUses(text: string, term: string): number {
 
 const MAX_TERM_USES = 3
 
-/**
- * Lines that push a posting's term past 3 uses, or past the resume's own count when that is higher (R9),
- * with the fix as the reason. Only the summary and bullets that gained the term are touched: the
- * applicant's own uses stay. One summary mention and the first bullet to gain the term are the last to go.
- */
+// The prompt's cap alone didn't hold: the model adds terms to the summary and to bullets that never had them.
+// The applicant's own uses stay; one summary mention and the first bullet to gain the term go last (#558).
 export function repeatedTerms(out: Groundable, original: Groundable, terms: string[]): Map<LineId, string> {
   const flags = new Map<LineId, string>()
   const own = candidateText(original)
@@ -968,9 +989,7 @@ export async function checkAndRewriteLines<T extends Groundable>(
   }
 }
 
-// What the rewrite left over the cap (R9): a bullet goes back to the applicant's own line, and the summary
-// loses a later sentence that repeats the term, as the bullets already say it. The first sentence and
-// the year count stay.
+// What the rewrite left over the cap. A later summary sentence can go, as the bullets already say it (#558).
 function dropRepeats(r: Groundable, original: Groundable, terms: string[]): void {
   const left = repeatedTerms(r, original, terms)
   const revert = (key: 'experience' | 'projects') => (r[key] ?? []).map((entry, i) => {

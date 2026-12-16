@@ -103,7 +103,6 @@ function hasKeyword(stems: Set<string>, keyword: string): boolean {
   })
 }
 
-/** The posting's keywords the report says the candidate has, each option of "Python or R" on its own (R9). */
 export function coveredKeywords(m: KeywordMatch | undefined): string[] {
   const named = [...strArr(m?.tier1Covered), ...strArr(m?.tier2Covered)]
   return [...new Set(named.flatMap((k) => k.split(/\s+or\s+|[(),]/i)).map((k) => k.trim()).filter(Boolean))]
