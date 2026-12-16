@@ -84,6 +84,12 @@ describe('the layout of a tailor', () => {
     })
   })
 
+  test("a title the user set in the editor stays on Regenerate, as the tailor didn't change it (#606)", async () => {
+    await store({ fileParse: { ...current(), headline: 'Backend developer' }, top: ['Ada Example | Backend developer'] })
+    const edited = { ...resume(), headline: 'Platform Engineer', changes: { reworded: 0, movedUp: 0, unchanged: 2, trimmed: 0, bullets: [], mentions: [] } }
+    expect(await finishDesign(edited, await designForTailor())).toMatchObject({ headline: 'Platform Engineer' })
+  })
+
   test('a result that can\'t be placed in the file falls back to the Cover Me layout', async () => {
     await store()
     const d = await designForTailor()
