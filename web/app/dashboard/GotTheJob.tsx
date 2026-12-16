@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
+import { HiredPapers } from './HiredPapers'
 import { LocalDate } from './LocalDate'
 
 export function GotTheJob({ proUntil }: { proUntil: string | null }) {
@@ -42,9 +43,10 @@ export function GotTheJob({ proUntil }: { proUntil: string | null }) {
         <Button variant="outline" size="sm"><ConfettiIcon size={15} aria-hidden />I got the job</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
+        <HiredPapers hired={!!ended} />
         {ended ? (
           <>
-            <AlertDialogHeader>
+            <AlertDialogHeader className="text-center">
               <AlertDialogTitle>Congratulations on the new job!</AlertDialogTitle>
               <AlertDialogDescription asChild>
                 <div className="flex flex-col gap-2">
@@ -54,7 +56,7 @@ export function GotTheJob({ proUntil }: { proUntil: string | null }) {
               </AlertDialogDescription>
             </AlertDialogHeader>
             {/* No reward for rating, per the Web Store spam policy (#96). */}
-            <AlertDialogFooter>
+            <AlertDialogFooter className="sm:[&>*]:flex-1">
               <AlertDialogCancel>Close</AlertDialogCancel>
               <Button asChild>
                 <a href={reviewUrl('got-the-job')} target="_blank" rel="noreferrer"><StarIcon size={15} weight="fill" aria-hidden />Rate Cover Me</a>
@@ -63,16 +65,16 @@ export function GotTheJob({ proUntil }: { proUntil: string | null }) {
           </>
         ) : (
           <>
-            <AlertDialogHeader>
+            <AlertDialogHeader className="text-center">
               <AlertDialogTitle>Got the job? End your Pro plan</AlertDialogTitle>
               <AlertDialogDescription>
                 {proUntil
-                  ? <>You keep Pro until <LocalDate iso={proUntil} />. After that you&apos;re on the free plan, and you won&apos;t be charged again.</>
+                  ? <>You keep Pro until <strong className="font-semibold text-ink"><LocalDate iso={proUntil} /></strong>. After that you&apos;re on the free plan, and you won&apos;t be charged again.</>
                   : <>Your plan is paused, so it ends now and won&apos;t start again. You stay on the free plan.</>}
               </AlertDialogDescription>
             </AlertDialogHeader>
-            {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
-            <AlertDialogFooter>
+            {error && <p role="alert" className="text-center text-[13px] text-destructive">{error}</p>}
+            <AlertDialogFooter className="sm:[&>*]:flex-1">
               <AlertDialogCancel disabled={busy}>Not yet</AlertDialogCancel>
               <Button onClick={endPlan} disabled={busy}>
                 {busy ? <><Spinner className="size-3.5" />Ending</> : 'End my plan'}
