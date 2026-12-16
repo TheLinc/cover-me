@@ -53,7 +53,7 @@ const INNER_CAPS = /^[A-Za-z]*[a-z][A-Z]/
 // the requirement only when the output capitalizes it too: lowercase "web" is
 // an everyday word. Acronyms, tokens with digits and inner capitals (HIPAA,
 // 401k, NetSuite) match in any case. (https://github.com/TheLinc/cover-me/commit/cb47a02)
-function namesTerm(text: string, term: string): boolean {
+export function namesTerm(text: string, term: string): boolean {
   if (!plainWord(term)) return mentions(text, term)
   const re = new RegExp(`(?:^|[^A-Za-z0-9])(${escapeRe(term)})(?=$|[^A-Za-z0-9])`, 'gi')
   return [...text.matchAll(re)].some((m) => m[1] !== m[1].toLowerCase())

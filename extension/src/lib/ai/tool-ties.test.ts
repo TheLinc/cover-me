@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { activeTies, clearsRequirement, confirmedTies, coverTies, sourceTies, suggestTies, tieLine, withoutStaleTies } from './tool-ties'
+import { canPlace, clearsRequirement, confirmedTies, coverTies, placeTie, sourceTies, suggestTies, tieLine, withoutStaleTies } from './tool-ties'
 
 const RESUME = 'Maya Chen\nBuilt OpenShelf on Supabase with row-level security\nSupabase, Next.js, Vercel'
 const POSTING = 'We run PostgreSQL and React on AWS. Terraform is a plus.'
@@ -16,9 +16,10 @@ describe('suggestTies', () => {
     ['a skill that is only part of the missing term', { i: 2, skill: 'Salesforce', via: 'Supabase' }],
     ['a skill other than the missing term', { i: 0, skill: 'React', via: 'Next.js' }],
     ['a term that was not asked about', { i: 9, skill: 'React', via: 'Next.js' }],
+    ['a tool inside the skill it would prove', { i: 3, skill: 'Microsoft Supabase', via: 'Supabase' }],
     ['a tool named as its own source', { i: 0, skill: 'PostgreSQL', via: 'PostgreSQL' }],
   ])('drops %s', async (_why, tie) => {
-    expect(await suggestTies(['PostgreSQL', 'Terraform', 'Salesforce Apex'], RESUME, `${POSTING} Salesforce Apex`, reply(tie))).toEqual([])
+    expect(await suggestTies(['PostgreSQL', 'Terraform', 'Salesforce Apex', 'Microsoft Supabase'], RESUME, `${POSTING} Salesforce Apex, Microsoft Supabase`, reply(tie))).toEqual([])
   })
 
   test('reads the one option named in a missing term that lists several', async () => {
@@ -30,8 +31,8 @@ describe('suggestTies', () => {
     expect(await suggestTies(['Salesforce'], 'Set up quoting in Salesforce CPQ', 'Salesforce admin', reply({ i: 0, skill: 'Salesforce', via: 'Salesforce CPQ' })))
       .toEqual([{ skill: 'Salesforce', via: 'Salesforce CPQ' }])
     const cpq = { experience: [], skills: 'Salesforce CPQ, Excel' }
-    const ties = activeTies('Has: Salesforce (via Salesforce CPQ)', 'Salesforce CPQ, Excel')
-    expect(sourceTies(cpq, cpq, ties, 'Salesforce CPQ, Excel', 'Salesforce').skills).toBe('Salesforce CPQ, Salesforce (via Salesforce CPQ), Excel')
+    expect(withoutStaleTies('Has: Salesforce (via Salesforce CPQ)', cpq.skills)).toBe('Has: Salesforce (via Salesforce CPQ)')
+    expect(sourceTies(cpq, cpq, [{ skill: 'Salesforce', via: 'Salesforce CPQ' }], 'Salesforce CPQ, Excel', 'Salesforce').skills).toBe('Salesforce CPQ, Salesforce (via Salesforce CPQ), Excel')
   })
 
   test('does not ask the model when nothing is missing, and suggests nothing when the call fails', async () => {
@@ -57,14 +58,19 @@ describe('saved ties', () => {
     expect(withoutStaleTies(context, 'Built a shop on Firebase')).toBe('I led the chess club.\nHas: PMP')
   })
 
-  test('a tie does nothing when the resume already names the skill', () => {
-    expect(activeTies(context, `${RESUME}\nPostgreSQL`)).toEqual([])
+  test('a tie is left out when the resume or the rest of the note names the skill itself', () => {
+    expect(withoutStaleTies(context, `${RESUME}\nPostgreSQL`)).toBe('I led the chess club.\nHas: PMP')
+    expect(withoutStaleTies('Has: PostgreSQL (via Supabase)\nI also ran the PostgreSQL backups.', RESUME)).toBe('I also ran the PostgreSQL backups.')
+  })
+
+  test('an everyday word does not name a skill spelled like it', () => {
+    const go = 'Has: Go (via Gin)'
+    expect(withoutStaleTies(go, 'Wrote the go-to-market site in Gin')).toBe(go)
   })
 
   test('a tool name the PDF text wrapped over two lines still counts as on the resume', () => {
     const cpq = 'Has: Salesforce (via Salesforce CPQ)'
     expect(withoutStaleTies(cpq, 'Quotes in Salesforce\nCPQ')).toBe(cpq)
-    expect(activeTies(cpq, 'Quotes in Salesforce\nCPQ')).toEqual([{ skill: 'Salesforce', via: 'Salesforce CPQ' }])
   })
 })
 
@@ -77,7 +83,7 @@ describe('coverTies', () => {
   })
 
   test('leaves a longer name and a years requirement missing', () => {
-    const km = { tier1Covered: [], tier1Missing: ['PostgreSQL administration'], tier2Covered: [], tier2Missing: [], gatingGaps: ['PostgreSQL: requires 5yr, candidate ~1yr'] }
+    const km = { tier1Covered: [], tier1Missing: ['PostgreSQL administration', 'PostgreSQL (5+ years)'], tier2Covered: [], tier2Missing: [], gatingGaps: ['PostgreSQL: requires 5yr, candidate ~1yr'] }
     expect(coverTies(km, ties)).toEqual(km)
   })
 })
@@ -146,6 +152,22 @@ describe('sourceTies', () => {
     const out = sourceTies(bare, base, [tie], RESUME, 'We use Postgres.')
     expect(out).toEqual({ ...base, skills: 'PostgreSQL (via Supabase), TypeScript' })
     expect(sourceTies(base, base, [tie], RESUME, 'We use Postgres.')).toEqual(base)
+  })
+
+  test('an everyday word is not taken for a skill spelled like it', () => {
+    const go = { skill: 'Go', via: 'Gin' }
+    const plain = { summary: 'Ready to go live.', experience: [{ bullets: ['Wrote the go-to-market plan'] }] }
+    expect(sourceTies(plain, base, [go], 'Built APIs in Gin', POSTING)).toEqual(plain)
+  })
+
+  test('a tool that is only a group label still leaves room for the skill', () => {
+    const grouped = { ...base, skills: 'Development: TypeScript\nSupabase: auth, storage' }
+    expect(canPlace(grouped, tie)).toBe(true)
+    expect(placeTie(grouped, tie).skills).toBe('Development: TypeScript, PostgreSQL (via Supabase)\nSupabase: auth, storage')
+  })
+
+  test("keeps the summary's line breaks", () => {
+    expect(run({ summary: 'Builds apps.\n\nShips them.' }).summary).toBe('Builds apps.\n\nShips them.')
   })
 
   test("keeps words the user's own edited version already had", () => {

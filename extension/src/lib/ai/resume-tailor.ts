@@ -4,7 +4,7 @@ import { derivePlanningProgress, deriveTailorProgress } from './tailor-progress'
 import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, trustedNotes, type AskModel, type LineRepair } from './resume-grounding'
 import { SONNET_FIELDS, streamSonnet } from './claude'
 import { newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score'
-import { activeTies, canPlace, coverTies, offerTies, sourceTies, tieRule, withoutStaleTies } from './tool-ties'
+import { canPlace, confirmedTies, coverTies, offerTies, sourceTies, tieRule, withoutStaleTies } from './tool-ties'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules'
 import { callOpenAI, OPENAI_MODEL } from './openai'
 
@@ -538,7 +538,7 @@ export async function assembleTailored(
   // An ATS sees only the uploaded resume (#228), not the notes.
   const before = candidateText(parsed)
   const supplemental = withoutStaleTies(grounding.supplemental, before)
-  const ties = activeTies(supplemental, before)
+  const ties = confirmedTies(supplemental)
   // The user's edited version (#171) is trusted like the note and is the base checks run against.
   const notes = trustedNotes(supplemental, grounding.previous)
   const base = seenVersion(parsed, grounding.previous)

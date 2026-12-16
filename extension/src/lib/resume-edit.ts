@@ -74,12 +74,13 @@ export function tieToAsk(r: TailoredResume, declined: ToolTie[]): OfferedTie | u
 
 export function confirmTie(r: TailoredResume, tie: OfferedTie): TailoredResume {
   const left = (gaps: string[]) => gaps.filter((g) => !clearsRequirement(g, [tie]))
+  if (!r.atsGaps || left(r.atsGaps).length === r.atsGaps.length) return r
   const placed = placeTie(r, tie)
   const skills = r.changes?.skills ?? { added: [], removed: [], reordered: false }
   return {
     ...placed,
     ...(r.atsScore !== undefined && { atsScore: Math.min(100, r.atsScore + tie.points) }),
-    ...(r.atsGaps && { atsGaps: left(r.atsGaps) }),
+    atsGaps: left(r.atsGaps),
     ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: left(r.atsGapsBeforeEdits) }),
     ...(r.atsRequirements && { atsRequirements: left(r.atsRequirements) }),
     ...(r.changes && placed.skills !== r.skills && { changes: { ...r.changes, skills: { ...skills, added: [...skills.added, tieLabel(tie)] } } }),
@@ -183,6 +184,9 @@ export function chosenOrder(r: TailoredResume): { sectionOrder: SectionKey[]; he
 export function withResumeEdit(list: TailoredHistoryEntry[], id: string, saved: TailoredResume): TailoredHistoryEntry[] | null {
   return list.some((e) => e.id === id) ? list.map((e) => (e.id === id ? { ...e, resume: saved } : e)) : null
 }
+
+// Set by a Yes to a tool tie and by nothing the editor saves, so the editor can tell the two apart (#455).
+export const scoredGaps = (r: TailoredResume) => (r.atsGapsBeforeEdits ?? r.atsGaps ?? []).join('\n')
 
 export async function saveResumeEdit(id: string, saved: TailoredResume): Promise<void> {
   const next = withResumeEdit(await getTailoredHistory(), id, saved)

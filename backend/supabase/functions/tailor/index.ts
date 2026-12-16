@@ -10,7 +10,7 @@ import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groun
 import { newMentions, scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from '../_shared/keyword-rules.ts'
 import { captureUsage } from '../_shared/posthog.ts'
-import { activeTies, canPlace, coverTies, offerTies, sourceTies, tieRule, withoutStaleTies } from '../_shared/tool-ties.ts'
+import { canPlace, confirmedTies, coverTies, offerTies, sourceTies, tieRule, withoutStaleTies } from '../_shared/tool-ties.ts'
 import { wantsToolTies, withOlderFields } from '../_shared/resume-fields.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
@@ -795,7 +795,7 @@ Deno.serve(async (req) => {
     const delta = parseDelta(raw)
     // An ATS sees only the uploaded resume (#228), not the notes.
     const before = candidateText(structuredResume)
-    const ties = activeTies(supplemental, before)
+    const ties = confirmedTies(supplemental)
     // The user's edited version (#171) is trusted like the note and is the base checks run against.
     const notes = trustedNotes(supplemental, previous)
     const base = seenVersion(structuredResume, previous)

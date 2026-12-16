@@ -47,14 +47,21 @@ describe('tool ties in a letter', () => {
   })
 
   test("the job's title and company may name the skill", async () => {
-    const job = { ...JOB, title: 'PostgreSQL Developer', company: 'PostgreSQL Partners' }
-    const draft = GOOD.replace('the next Developer at Acme', 'the next PostgreSQL Developer at PostgreSQL Partners')
+    const job = { ...JOB, title: 'Senior PostgreSQL Developer, Payments', company: 'PostgreSQL Partners' }
+    const draft = GOOD.replace('the next Developer at Acme', 'the next PostgreSQL developer at PostgreSQL Partners')
     const fixes: string[] = []
     await writeLetter({ job, resumeText: RESUME, supplemental: SAVED }, async (blocks, step) => {
       if (step === 'fix') fixes.push(blocks[blocks.length - 1].text)
       return step === 'check' ? '{"unsupported": []}' : draft
     })
     expect(fixes.join('\n')).not.toContain('Names PostgreSQL')
+  })
+
+  test('once the resume names the skill itself, the letter may too', async () => {
+    const seen: string[] = []
+    const draft = letter('I tuned PostgreSQL indexes.')
+    await writeLetter({ job: JOB, resumeText: `${RESUME}\n- Tuned PostgreSQL indexes`, supplemental: SAVED }, async (blocks, step) => { seen.push(`${step} ${blocks.map((b) => b.text).join('\n')}`); return step === 'check' ? '{"unsupported": []}' : draft })
+    expect(seen.join('\n')).not.toMatch(/via Y|Names PostgreSQL/)
   })
 
   test('a "(via X)" whose X is not on the resume is fixed', async () => {

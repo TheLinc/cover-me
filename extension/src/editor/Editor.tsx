@@ -5,7 +5,7 @@ import { hasSectionOrder, withChosenOrder } from '../lib/ai/resume-parse'
 import { downloadTailoredResumePdf, tailoredResumePdf, templateOf } from '../lib/pdf/resume'
 import type { PlacedSection } from '../lib/pdf/sections'
 import type { DeletedSection, ResumeTemplate } from '../lib/pdf/types'
-import { chosenOrder, postingTitleInSummary, openPanelOn, restoreSection, returnToTab, saveResumeEdit, savedResume, shownSections, withResumeEdit, withSections } from '../lib/resume-edit'
+import { chosenOrder, postingTitleInSummary, openPanelOn, restoreSection, returnToTab, saveResumeEdit, savedResume, scoredGaps, shownSections, withResumeEdit, withSections } from '../lib/resume-edit'
 import { isCachedPro, saveResumeLook } from '../lib/resume-template'
 import { getMode, getResume, getTailoredHistory, saveParsedResume } from '../lib/storage'
 import DownloadMenu from '../popup/components/DownloadMenu'
@@ -128,13 +128,17 @@ export default function Editor() {
   const accountOk = useRef(true)
   const session = useRef<AuthSession | null>(null)
 
+  function show(scored: TailoredResume) {
+    setForm({ draft: structuredClone(scored), skills: skillLines(scored.skills) })
+    setTemplate(scored.template)
+    setAccent(scored.accent)
+  }
+
   useEffect(() => {
     openResume(id).then((o) => {
       setOpened(o)
       if (!o) return
-      setForm({ draft: structuredClone(o.scored), skills: skillLines(o.scored.skills) })
-      setTemplate(o.scored.template)
-      setAccent(o.scored.accent)
+      show(o.scored)
       document.title = `Edit resume · ${o.jobTitle || 'Cover Me'}`
       void recordUse('resume', 'edit')
       // Ready for a save as the tab closes, which can't wait for a refresh. (#118)
@@ -212,6 +216,25 @@ export default function Editor() {
   // No time to read History as the tab closes, so a current copy is kept here. The account's
   // copy goes with keepalive (saveResumeEditToBackend), so it lands after the page is gone (#118).
   const history = useRef<TailoredHistoryEntry[] | null>(null)
+
+  // The panel's "Count your Supabase work as PostgreSQL?" changes the resume while it's open here,
+  // and saving this copy over it would undo the Yes (#455).
+  useEffect(() => {
+    if (!scored) return
+    const listener = (changes: Record<string, chrome.storage.StorageChange>) => {
+      const now = (changes.tailoredHistory?.newValue as TailoredHistoryEntry[] | undefined)?.find((e) => e.id === id)?.resume
+      if (!now || scoredGaps(now) === scoredGaps(scored)) return
+      forAccount.current = null
+      setOpened((o) => (typeof o === 'object' && o ? { ...o, scored: now } : o))
+      show(now)
+      setSteps({ past: [], future: [] })
+      setDirty(false)
+      setPicked(false)
+    }
+    chrome.storage.local.onChanged.addListener(listener)
+    return () => chrome.storage.local.onChanged.removeListener(listener)
+  }, [id, scored])
+
   useEffect(() => {
     const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       if (area === 'local' && 'tailoredHistory' in changes) history.current = (changes.tailoredHistory.newValue as TailoredHistoryEntry[]) ?? []

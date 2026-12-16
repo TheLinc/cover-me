@@ -7,7 +7,7 @@ Newest first. Each entry says what was looked at, what was found, and what chang
 Serves R11 and A5. A posting asking for PostgreSQL counted it as missing from a resume that names Supabase, which is a PostgreSQL database. Now a separate model call suggests such ties, the user answers Yes or No, and a Yes is written with its source, "PostgreSQL (via Supabase)".
 
 - **Expected before any result:** no wrong tie offered, the claim check still at or above 90%, and prompts unchanged for anyone who hasn't confirmed a tie.
-- **Tie suggestions, live on Sonnet 5.5, two runs of 35 labelled pairs in five fields:** 35 of 35 both times. It offered no wrong tie and missed none. Vercel to AWS, Epic to Cerner, BLS to ACLS and Shopify to Ruby were all left out. The pairs are in `extension/eval/claim-pairs.ts`, and one wrong offer fails the eval.
+- **Tie suggestions, live on Sonnet 5.5, 35 labelled pairs in five fields, run twice:** 35 of 35 both times. It offered no wrong tie and missed none. Vercel to AWS, Epic to Cerner, BLS to ACLS and Shopify to Ruby were all left out. The pairs are in `extension/eval/claim-pairs.ts`, and one wrong offer fails the eval. The first prompt's examples came from the same fields as the pairs, so they were moved to fields the pairs don't cover (mapping, law, publishing). Two more runs scored 35 of 35 again.
 - **A check on two resumes with a confirmed tie, one run each.** Both next resumes wrote the pair in the skills list. The developer's letter said "It runs on Supabase's PostgreSQL database". The sales letter kept to "Salesforce CPQ" and never named Salesforce alone.
 - **Not measured:** the dev set. The change only acts after a user's Yes, and no dev-set case has one.
 - **Decision:** kept.

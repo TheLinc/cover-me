@@ -350,6 +350,11 @@ describe('a missing skill a tool on the resume shows (#455)', () => {
     expect(next.editedAt).toBeUndefined()
   })
 
+  test('a second yes, from another panel showing the same resume, adds nothing more', () => {
+    const next = confirmTie(offered, postgres)
+    expect(confirmTie(next, postgres)).toEqual(next)
+  })
+
   test('the score stops at 100', () => {
     expect(confirmTie({ ...offered, atsScore: 97 }, postgres).atsScore).toBe(100)
   })

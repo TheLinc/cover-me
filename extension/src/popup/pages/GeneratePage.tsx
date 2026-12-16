@@ -428,9 +428,9 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   useEffect(() => {
     function handler(changes: { [key: string]: chrome.storage.StorageChange }, area: string) {
       if (area !== 'local') return
-      // The design check finishes in the worker while the popup stays open. (#131)
       // Another tab's panel changed it. The focused one is where the user is typing (#455).
       if (changes.candidateContext && !document.hasFocus()) setInitialContext((changes.candidateContext.newValue as string | undefined) ?? '')
+      // The design check finishes in the worker while the popup stays open. (#131)
       if (changes.resume) {
         setResumeData((changes.resume.newValue as ResumeData | undefined) ?? null)
         setHasResume(!!changes.resume.newValue)
@@ -530,10 +530,10 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
   // Its own storage key, so it survives "Write another" and applies to every later generation
   // (https://github.com/TheLinc/cover-me/commit/46f809a).
-  useEffect(() => {
-    if (!loaded.current) return
-    saveCandidateContext(initialContext)
-  }, [initialContext])
+  function editContext(text: string) {
+    setInitialContext(text)
+    void saveCandidateContext(text)
+  }
 
   const markReported = () => setScrapeFailure((f) => f && { ...f, reported: true })
 
@@ -1134,7 +1134,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                     contextExpanded={contextExpanded}
                     setContextExpanded={setContextExpanded}
                     initialContext={initialContext}
-                    setInitialContext={setInitialContext}
+                    setInitialContext={editContext}
                   />
                   {resumeData && <button type="button" className="upload-link using-line" title="Open the Resume tab" onClick={() => onNavigate('resume')}>{usingLine(resumeData)}</button>}
                   <button className="btn btn-primary" onClick={generate}>
@@ -1203,7 +1203,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                     contextExpanded={contextExpanded}
                     setContextExpanded={setContextExpanded}
                     initialContext={initialContext}
-                    setInitialContext={setInitialContext}
+                    setInitialContext={editContext}
                   />
                   {resumeData && <button type="button" className="upload-link using-line" title="Open the Resume tab" onClick={() => onNavigate('resume')}>{usingLine(resumeData)}</button>}
                   <button className="btn btn-primary manual-submit" onClick={generateManual} disabled={!manualReady}>

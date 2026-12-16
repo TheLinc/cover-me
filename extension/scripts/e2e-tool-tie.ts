@@ -93,8 +93,8 @@ const gap = (name: string) => popup.locator('.chip-gap', { hasText: new RegExp(`
 const score = async () => Number(/Job match (\d+)/.exec((await popup.locator('.score-ring').getAttribute('aria-label')) ?? '')?.[1])
 const stored = () => popup.evaluate(async () => {
   const r = await chrome.storage.local.get(['tailoredHistory', 'candidateContext'])
-  const newest = (r.tailoredHistory as { resume: { skills?: string; summary?: string; atsGaps?: string[] } }[])[0].resume
-  return { skills: newest.skills, summary: newest.summary, gaps: newest.atsGaps, aboutYou: (r.candidateContext as string | undefined) ?? '' }
+  const newest = (r.tailoredHistory as { resume: { skills?: string; experience: { bullets: string[] }[]; atsGaps?: string[] } }[])[0].resume
+  return { skills: newest.skills, bullet: newest.experience[0].bullets[0], gaps: newest.atsGaps, aboutYou: (r.candidateContext as string | undefined) ?? '' }
 })
 const shot = (name: string) => popup.locator('.ats-result').screenshot({ path: join(out, `${name}.png`) })
 
@@ -109,6 +109,8 @@ try {
     await route.fulfill({ status: 200, contentType: 'text/event-stream', body: `data: ${JSON.stringify(delta)}\n\ndata: {"type":"message_stop"}\n\n` })
   })
   await popup.goto(x.popupUrl)
+  // Pinned to its tab as the side panel is, so it stays put while the editor tab is open (#522).
+  await popup.goto(`${x.popupUrl}?tab=${await popup.evaluate(async () => (await chrome.tabs.getCurrent())!.id)}`)
   await seedOwnKey(popup, { provider: 'claude', apiKey: 'sk-ant-e2e', resumeText: 'Maya Chen' })
 
   await tailor(developer)
@@ -134,11 +136,24 @@ try {
 
   await popup.evaluate(() => chrome.storage.local.remove('declinedTies'))
   await tailor(developer)
-  await popup.evaluate(async () => {
-    const { tailoredHistory } = await chrome.storage.local.get('tailoredHistory') as { tailoredHistory: { resume: { summary?: string } }[] }
-    tailoredHistory[0].resume.summary = 'Edited in the editor tab.'
-    await chrome.storage.local.set({ tailoredHistory, candidateContext: 'I led the chess club.' })
+  const editor = await x.ctx.newPage()
+  const entryId = await popup.evaluate(async () => {
+    const { tailoredHistory } = await chrome.storage.local.get('tailoredHistory') as { tailoredHistory: { id: string }[] }
+    await chrome.storage.local.set({ candidateContext: 'I led the chess club.' })
+    return tailoredHistory[0].id
   })
+  await editor.goto(x.popupUrl.replace('popup/index.html', `editor/index.html?id=${encodeURIComponent(entryId)}`))
+  const bullet = editor.getByRole('textbox', { name: 'Bullet 1' })
+  const savedBullet = async (text: string) => {
+    const deadline = Date.now() + 5000
+    while (!(await stored()).bullet.includes(text)) {
+      if (Date.now() > deadline) throw new Error(`the editor tab never saved "${text}"`)
+      await popup.waitForTimeout(100)
+    }
+  }
+  await bullet.fill('Built OpenShelf on Supabase, edited once')
+  await savedBullet('edited once')
+  await popup.bringToFront()
   await step('Yes adds PostgreSQL with its source, removes the gap and raises the match')
   await popup.getByRole('button', { name: 'Yes', exact: true }).click()
   await popup.getByText('Added "PostgreSQL (via Supabase)" to your skills.').waitFor()
@@ -149,7 +164,12 @@ try {
   check(confirmed.skills === 'TypeScript, Supabase, PostgreSQL (via Supabase), Vercel', `the saved resume lists it beside Supabase (${confirmed.skills})`)
   check(confirmed.gaps?.join() === 'AWS', 'the saved resume has only AWS as a gap')
   check(confirmed.aboutYou === 'I led the chess club.\nHas: PostgreSQL (via Supabase)', '"About you" holds the answer after what was there')
-  check(confirmed.summary === 'Edited in the editor tab.', 'an edit saved from the editor tab is kept')
+  check(confirmed.bullet === 'Built OpenShelf on Supabase, edited once', `Yes keeps an edit made in the editor tab (${confirmed.bullet})`)
+  await bullet.fill('Built OpenShelf on Supabase, edited twice')
+  await savedBullet('edited twice')
+  const edited = await stored()
+  check(edited.skills === confirmed.skills && edited.gaps?.join() === 'AWS', `editing again in the open editor tab keeps the Yes (${edited.skills})`)
+  await editor.close()
   await popup.waitForTimeout(record ? 3000 : 1000)
   await shot('3-after-yes')
 
