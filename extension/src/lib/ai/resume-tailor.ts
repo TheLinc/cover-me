@@ -1,7 +1,7 @@
 import type { AIProvider, JobData, ParsedResume, TailoredResume } from '../../types'
 import { debugGroup, debugLog } from '../debug'
 import { derivePlanningProgress, deriveTailorProgress } from './tailor-progress'
-import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, trustedNotes, type AskModel, type LineRepair } from './resume-grounding'
+import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, summaryJobTerms, trustedNotes, type AskModel, type LineRepair } from './resume-grounding'
 import { SONNET_FIELDS, streamSonnet } from './claude'
 import { coveredKeywords, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules'
@@ -545,7 +545,7 @@ ${grounding.jobDescription}`)
   let merged = keepSeen(mergeTailorDelta(base, delta, { exactBulletCounts: grounding.exactBulletCounts, maxBullets: grounding.maxBullets && seenBudget(grounding.maxBullets, base, parsed) }) as TailoredResume, parsed, base)
   let title = ''
   if (grounding.ask) {
-    const lines = await checkAndRewriteLines(merged, base, grounding.jobDescription, grounding.ask, grounding.supplemental, coveredKeywords(delta.keywordMatch))
+    const lines = await checkAndRewriteLines(merged, base, grounding.jobDescription, grounding.ask, grounding.supplemental, coveredKeywords(delta.keywordMatch), summaryJobTerms(grounding.jobDescription, candidate, grounding.jobTitle ?? ''))
     merged = lines.resume
     title = await checkedTitle(grounding.jobTitle ?? '', base, merged, lines.repair, grounding.ask, grounding.supplemental)
     grounding.onLineRepair?.(lines.repair)

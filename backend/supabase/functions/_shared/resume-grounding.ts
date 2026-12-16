@@ -742,7 +742,7 @@ ${others.map((b) => `- ${b}`).join('\n')}`
   })
   return `RESUME LINE REWRITE. These lines from a tailored resume claim more than the candidate's original resume supports, are in the wrong tense, or repeat a term too often. Rewrite each one to remove the named problem.
 - A line whose only problem is its tense has itself as its SOURCE LINE: change only the verb tense and keep every other word.
-- A line whose only problem is a repeated term also starts from its own wording: name the same work in plain words without the term (or with it as often as the problem says), and keep every other fact, number and name. Don't replace the term with a vague word or a longer phrase.
+- A line whose only problem is a term it repeats or the resume doesn't name also starts from its own wording: name the same work in plain words without the term (or with it as often as the problem says), and keep every other fact, number and name. Don't replace the term with a vague word or a longer phrase.
 - Use only the facts in its SOURCE LINE (for the summary, the original resume lines). Never bring in facts from the other lines listed: they are already on the resume, and repeating them duplicates it.
 - Remove the problem without adding anything new: no new clause, outcome, purpose, or qualifier, not even a general one ("to ensure...", "maintaining...", "...across all X").
 - Keep every number exactly as the source states it; add none. ${original.statedYears ? `The summary keeps the year count the candidate's own summary states ("${original.statedYears}"), for the same work, and states no other count of years.` : 'In the summary, leave out counts of years.'}
@@ -894,6 +894,7 @@ export async function checkAndRewriteLines<T extends Groundable>(
   ask: AskModel,
   supplemental?: string,
   terms: string[] = [],
+  jobOnly: string[] = [],
 ): Promise<{ resume: T; repair: LineRepair }> {
   let flags: Map<LineId, string> | null
   try {
@@ -931,7 +932,9 @@ export async function checkAndRewriteLines<T extends Groundable>(
   const asSource = { experience: tailored.experience.map((e, i) => ({ ...e, bullets: e.bullets.map((b, k) => (claimFlags.has(`e${i}b${k}`) && sources.get(`e${i}b${k}`)) || b) })) }
   for (const [id, reason] of mixedTenseLines(asSource)) if (claimFlags.has(id)) tense.set(id, reason)
   const repeats = repeatedTerms(tailored, original, terms)
-  for (const [id, reason] of [...tense, ...repeats]) flags.set(id, flags.has(id) ? `${flags.get(id)}; also ${reason}` : reason)
+  // groundTailored deletes a summary sentence that names one, often the opening one, so it gets a rewrite first (#558).
+  const unbacked = jobOnly.filter((t) => namesTerm(tailored.summary ?? '', t)).map((t): [LineId, string] => ['summary', `names "${t}", which the resume doesn't: say the same without it`])
+  for (const [id, reason] of [...tense, ...repeats, ...unbacked]) flags.set(id, flags.has(id) ? `${flags.get(id)}; also ${reason}` : reason)
   const styleOnly = (id: LineId) => !claimFlags.has(id)
   if (flags.size === 0) return { resume: tailored, repair: { flagged: [], rewritten: 0, reverted: 0 } }
   const allOriginal = summarySources(original)
@@ -1095,6 +1098,18 @@ function groundHeadline<T extends Groundable>(tailored: T, original: Groundable,
   return { ...tailored, headline: original.headline }
 }
 
+// The posting's title names the role, not a requirement, so the summary may
+// use it (#218). Pass jobTitle from checkedTitle. A level in the title
+// (Senior, Lead) and words the posting uses elsewhere stay checked.
+export function summaryJobTerms(jobDescription: string, candidate: string, jobTitle: string): string[] {
+  const title = titleWithoutLevel(jobTitle)
+  const postingWithoutTitle = title
+    ? jobDescription.replace(new RegExp(`(?<![A-Za-z0-9])${escapeRe(title)}(?![A-Za-z0-9])`, 'gi'), ' ')
+    : jobDescription
+  const terms = new Set(jobOnlyTerms(jobDescription, candidate))
+  return jobOnlyTerms(postingWithoutTitle, candidate).filter((t) => terms.has(t))
+}
+
 export function groundTailored<T extends Groundable>(
   tailored: T,
   original: Groundable,
@@ -1103,15 +1118,7 @@ export function groundTailored<T extends Groundable>(
   jobTitle = '',
 ): { resume: T; removed: string[] } {
   const terms = jobOnlyTerms(jobDescription, candidate)
-  // The posting's title names the role, not a requirement, so the summary may
-  // use it (#218). Pass jobTitle from checkedTitle. A level in the title
-  // (Senior, Lead) and words the posting uses elsewhere stay checked.
-  const title = titleWithoutLevel(jobTitle)
-  const postingWithoutTitle = title
-    ? jobDescription.replace(new RegExp(`(?<![A-Za-z0-9])${escapeRe(title)}(?![A-Za-z0-9])`, 'gi'), ' ')
-    : jobDescription
-  const termSet = new Set(terms)
-  const summaryTerms = jobOnlyTerms(postingWithoutTitle, candidate).filter((t) => termSet.has(t))
+  const summaryTerms = summaryJobTerms(jobDescription, candidate, jobTitle)
   const removed = new Set<string>()
   const hits = (text: string, list = terms): string[] => {
     const found = list.filter((t) => namesTerm(text, t))

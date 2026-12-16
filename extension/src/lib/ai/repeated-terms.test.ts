@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { coveredKeywords } from './ats-score'
-import { checkAndRewriteLines, repeatedTerms, termUses } from './resume-grounding'
+import { candidateText, checkAndRewriteLines, groundTailored, repeatedTerms, summaryJobTerms, termUses } from './resume-grounding'
 
 const own = {
   experience: [{ title: 'Analyst', company: 'Acme', bullets: ['Automated the weekly sales report with Python, saving 4 hours', 'Surveyed 200 students about study habits', 'Presented findings to the dean'] }],
@@ -51,6 +51,18 @@ describe('a posting term used more than 3 times (R9)', () => {
     expect(prompts[1]).toContain('[summary] SUMMARY (problem: uses "Python" 2 times: use it once)')
     expect(resume.summary).toBe('Analyst who writes Python. Automates weekly reports.')
     expect(repair.summary).toBeUndefined()
+  })
+
+  test('a term only the posting uses is reworded, so the guard keeps the opening sentence', async () => {
+    const prompts: string[] = []
+    const posting = 'Data Analyst. UI dashboards, SQL.'
+    const jobOnly = summaryJobTerms(posting, candidateText(own), 'Data Analyst')
+    expect(jobOnly).toContain('UI')
+    const replies = ['{"flags": [], "summary": null}', '{"rewrites": [{"id": "summary", "text": "Data Analyst building dashboards. Automates reports."}]}']
+    const { resume, repair } = await checkAndRewriteLines(out('Data Analyst building UI dashboards. Automates reports.'), own, posting, async (p) => (prompts.push(p), replies.shift()!), undefined, [], jobOnly)
+    expect(prompts[1]).toContain('names "UI", which the resume doesn\'t')
+    expect(repair.summary).toBeUndefined()
+    expect(groundTailored(resume, own, candidateText(own), posting, 'Data Analyst').resume.summary).toBe('Data Analyst building dashboards. Automates reports.')
   })
 
   test('a rewrite that fails falls back to the applicant\'s own bullet and a shorter summary', async () => {
