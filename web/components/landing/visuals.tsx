@@ -99,11 +99,13 @@ export function LetterDoc({ className }: { className?: string }) {
 export function BrowserFrame({
   url,
   toolbar,
+  side,
   children,
   className,
 }: {
   url: string
   toolbar?: ReactNode
+  side?: ReactNode
   children: ReactNode
   className?: string
 }) {
@@ -116,7 +118,10 @@ export function BrowserFrame({
         <div className="ml-3 flex h-5 flex-1 items-center truncate rounded-full bg-white px-2.5 text-[11px] text-subtle">{url}</div>
         {toolbar}
       </div>
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-b-[16px]">{children}</div>
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-b-[16px]">
+        {children}
+        {side && <div className="absolute inset-y-0 right-0 z-10 flex">{side}</div>}
+      </div>
     </div>
   )
 }

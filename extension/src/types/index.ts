@@ -208,6 +208,7 @@ export interface ApplicationRecord {
   title: string
   company: string
   url: string
+  logo?: string
   createdAt: string
   coverLetters: CoverLetterEntry[]
   tailoredResumes: TailoredResumeEntry[]

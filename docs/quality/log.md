@@ -2,6 +2,133 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-15: the job is named through its reason, not "I'd like to do that work as" (L2, #558)
+
+The owner read a letter from the change below and saw "I'd like to do that kind of work as a Software Engineer at ...", the bare wish they had already turned down on 2026-12-15 (entry further down). It gives no reason for this job, which L2 asks for.
+
+- **Cause.** The new example letter opened "I run ..., and I'd like to be the ...". The model copied that frame: "I'd like to" or "I want to" was in 77 of 84 openings (57 in #599), and when the two jobs are alike it became "do that work as". Counted by hand-written pattern, 17 of 84 openings had it, against 8 in #599. The lint saw it, but since #599 style notes only report.
+- **First try, dropped.** Three example openings that named the job through what the employer needs. The full run (49696538989) hit the plan's usage limit after the writing, so 80 letters exist and none were judged. "Do that work as" was in none, but 37 of 80 openings never said the applicant wants the job (17 of 84 in #599) and about half described the job back to the employer, which two of the three examples did. The same prompt on the developer's machine showed it far less (3 of 42), so a local run can't clear an opening change.
+- **Second try, dropped.** Examples and a bullet that give the applicant's own reason fixed that (0 of 42 without a reason), but one frame took over: "I want the job because" in 81%. Showing one of five examples at random brought it to about 75%, since the bullet itself asked for that frame.
+- **Change.** Each letter gets one of four ways to give the reason, with an example opening that does it, picked at random like the sign-off: from the employer's work, from the part of their own work they enjoy most, from what they want next, or said plainly. The bullet also says not to describe the job back to the employer. No new lint and no style fix: banning this line alone moved the model to its next favourite last time.
+- **Local check, write step only,** 42 cases, half with earlier openings sent: no "do that work as", 41 of 42 say why the applicant wants the job, and "I want / I'd like ... because" is in 16.
+- **Expected, before the full run.** "Do that work as" in no more than 2 of 84, no more openings without the applicant's reason than #599's 17, no single frame in more than half, and truth and wait no worse than the run below.
+
+Full set in CI, 42 cases twice, Opus judge, each case's second letter sent the first one's opening: this change is run 49793560447, the openings it replaces are run 49679803132, #599 is run 49640867467.
+
+| | #599 (live) | Entry below | This change |
+|---|---|---|---|
+| "I'd like to do that work as" and close variants | 8 | 17 | 2 |
+| "I'd like to" or "I want to" | 57 | 77 | 45 |
+| Never says the applicant wants the job | 17 | 5 | 5 |
+| Describes the job back to the employer | 9 | 4 | 3 |
+| False / misleading / stretched claims | 0 / 2 / 34 | 0 / 1 / 38 | 0 / 0 / 40 |
+| Letters failing a truth or format check | 2 | 1 | 2 |
+| Send / edit / rewrite | 55 / 112 / 1 | 59 / 105 / 3 | 51 / 116 / 1 |
+| Manager, applicant win vs plain Claude | 50%, 58% | 46%, 50% | 46%, 51% |
+| Letters that needed a fix | 62 | 75 | 76 |
+| Median wait, 90th percentile | 30.6 s, 35.2 s | 33.5 s, 37.5 s | 32.7 s, 38 s |
+| AI-likeness (5 = human) | 3.93 | 3.88 | 3.92 |
+
+- All 84 openings were read. The two "do that work as" hits are "I'd like to bring that work to ..." and "I'd like to do it for ..."; the exact line is in none.
+- No false or misleading claim. The two failures are the forbidden-term check on "due diligence" and "P&L". Both letters use the term for the employer's work and neither says the applicant has done it.
+- Most common frames: "I want / I'd like ... because" in 24, "what I'm looking for next" and the like in 16, "I'd get to ..." in 13. The last comes from the second example opening. It stays: each one goes on to name something specific to the job, and rewording one example only moves the model to the new wording. If users notice it, add more shapes.
+- Against #599 the median wait is about 2 s longer and the 90th percentile about 3 s, because more drafts need a fix. Judge preference is a little lower and doesn't steer wording (owner decision, 2026-12-15).
+
+## 2026-12-15: letters open by introducing the applicant (L2, #558)
+
+The owner generated two live letters on their own resume after #599 went out. One opened "An LLM answer is only useful once something checks it before anyone acts on it, and I've built a couple of those checks", which read as odd to them. The other also opened on a saying, and read better.
+
+- **Cause.** The app sends the first and last lines of up to five recent letters with "open and close this one differently". The eval never sent any. Eight cases run with them, write step only, opened on a saying or on the employer in 6 of 8. Without them, 78 of 84 first sentences gave a number of years and 44 said what the work "has taught me", which is how the prompt's own example letter opened.
+- **Change.** The opening introduces the applicant, the way they'd do it in person, then names the job and the reason. The one idea is shown by what they did and not written out as a lesson. The example letter opens the same way. The recent lines ask for different wording that still introduces the applicant.
+- **Expected, before the full run.** Openings start with the applicant in both kinds of letter, with truth, win rates and wait no worse than #599. Same eight cases on the developer's machine: 16 of 16 open with the applicant.
+- **Eval.** Each case's second letter now gets the first one's opening and closing lines, so half the full set covers returning users. The quick set writes one letter a case and doesn't cover it.
+
+Full set in CI, 42 cases twice, Opus judge: #599 is run 49640867467, this change is run 49679803132. Only the second column's second letters were sent earlier openings.
+
+| | #599 (live) | This change |
+|---|---|---|
+| First sentence says what the work "taught me" or a like lesson | 40 | 0 |
+| First sentence gives a number of years | 78 | 39 |
+| Letters failing a truth or format check | 2 | 1 |
+| False / misleading / stretched claims | 0 / 2 / 34 | 0 / 1 / 38 |
+| Send / edit / rewrite | 55 / 112 / 1 | 59 / 105 / 3 |
+| Manager, applicant win vs plain Claude | 50%, 58% | 46%, 50% |
+| Letters that needed a fix | 62 | 75 |
+| Median wait, 90th percentile | 30.6 s, 35.2 s | 33.5 s, 37.5 s |
+| AI-likeness (5 = human) | 3.93 | 3.88 |
+
+- All 84 openings were read. Each introduces the applicant within the first sentence or two, and none opens on a saying.
+- Truth in the final letters is about level. The drafts stretch more (157 lines flagged by the check against 110), so the fix runs more often and the wait is about 3 s longer.
+- Judge wins are a little lower. The gap is within what two runs of one prompt can differ by, and judge picks don't steer wording (owner decision, 2026-12-15).
+- Not run: the #599 prompt with earlier openings in CI. The only evidence for that side is the eight local openings above and the owner's two live letters.
+## 2026-12-15: one bad sample no longer fails an eval run
+
+Any one bad output failed the whole run, so red stopped meaning anything: 68 of 254 finished PR runs and 38 of 41 finished manual runs since 2026-10-08 were red. PR #593, which only pinned a package version, failed on three letters.
+
+The saved results of 13 full letter runs (42 cases, two samples each) show what separates noise from a regression:
+
+| Run | Failed letters of 84 | Cases that failed both samples |
+| --- | --- | --- |
+| The 5 runs with fewest failures | 1 to 9 | 0, except one case in one run |
+| The 7 in between | 16 to 27 | 2 to 7 |
+| 47160718198, the worst | 46 | 21 |
+
+What changed: the eval writes a failed case again, up to three samples, and only a case that fails all of them fails the run. No check, threshold or prompt changed. A case that failed and then passed is still listed at the top of the report. Cost is one to two extra samples per failed case.
+
+Limit: an invented claim that shows up in one letter of ten now passes the run most of the time. It's still in the report, and `process.md` says to read it and treat it as a failure.
+
+## 2026-12-15: letters built on one idea, written by Opus (#558)
+
+The owner read the lean prompt's HR letter beside Teal's and disliked ours: it opened on two percentages with no reason they mattered. The full set showed why that kept happening.
+
+- **The opener rule caused it (L2).** "Open on the applicant's own work: the fact that matters most" put a figure in the first sentence of 69 of 84 letters, and "no line explaining what a result means" took away its point. L2 asks for the role and the reason first.
+- **Many bans made stiff sentences (L8).** The prompt was about 965 words, mostly rules on what not to write.
+- **Style fixes bent sentences.** A lint note about three sentences starting with "I" turned "I like the ledger to agree with what suppliers say we owe" into "A ledger that agrees with what suppliers say we owe is what I like to see".
+
+What changed:
+
+- The write prompt asks for one idea the record supports, then an opening (who, which job, why), two paragraphs told in order, and a close (L2, L3, L4, L11). One made-up example letter shows the voice. TRUTH now names the usual stretches: how often, why a result happened, what the applicant thought at the time.
+- Opus 5.5 at medium effort writes and fixes. Sonnet 5.5 at medium still checks. Short prompt on Sonnet at high effort was tried on three jobs: true, but flat, and it opened on "I'm <name>, and I'm applying for".
+- Sentence-level style notes are reported in the eval and no longer trigger a rewrite. Truth, format and AI-word lints still do.
+- The check no longer looks for a missing resume fact. Adding one put a list of duties back into the letter.
+
+Full set, 42 cases twice, Opus judge. Both columns ran in CI, which keeps account settings away from the model: lean is run 49576165546, shipped is run 49640867467 on 02cd2065.
+
+| | Lean (live) | Shipped version |
+|---|---|---|
+| Letters failing a truth or format check, same rules for both | 8 | 2 |
+| Letters with a style note | 6 | 53 |
+| False / misleading / stretched claims | 0 / 4 / 43 | 0 / 2 / 34 |
+| Send / edit / rewrite | 18 / 140 / 10 | 55 / 112 / 1 |
+| Manager, applicant win vs plain Claude | 30%, 24% | 50%, 58% |
+| Figure in the first sentence | 69 | 4 |
+| Letters that needed a fix | 81 | 62 |
+| Median wait, 90th percentile | 35.6 s, 45.3 s | 30.6 s, 35.2 s |
+| Median output tokens | 4,484 | 3,244 |
+| AI-likeness (5 = human) | 3.83 | 3.93 |
+
+- **The first count of failing letters wasn't like for like.** It said 12 against 2. This change also turned sentence-level style notes into warnings, and 4 of the lean letters had failed on those alone. Under the old rule the new letters would fail 53 of 84, each with a style note the pipeline no longer rewrites for. Most explain what a fact means (21), give the reason in a stock frame (16) or name the role with a bare wish (12).
+- **Local runs flattered it.** The same letters run on the developer's machine scored 0 failures, 8 stretches, 72% and 82% wins and a 17.3 s wait. The eval had printed "NOT fully isolated" there. Those runs also used a newer Claude Code (2.1.346, CI pins 2.1.331). Which of the two made the difference wasn't tested. Compare letter runs only with runs from the same setup, and use CI for any number that decides a merge.
+- **Stretched claims are still common.** 34 in 84 letters against 43. Most add a small detail the resume or posting doesn't give.
+- **The quick set doesn't settle it.** In CI the 13-letter set (Sonnet judge) put the two prompts about level: 5 rewrites against 3 and 1, manager wins 9 of 26 against 9 and 6. A new write prompt or model gets the full set in CI before it ships.
+- A version that allowed one general remark a letter was dropped after a local run (26 letters). It wasn't rerun in CI.
+- The owner read the new HR and sales letters, written locally, on 2026-12-15 and found them much better than the lean, old and retuned-lean letters, none of which they liked.
+- Not tested: own-key letters on OpenAI, which get the same prompt.
+- **What the claims were (TRUTH).** The owner's line is no made-up experience; a feeling or an opinion about the work is fine. None of the 36 flagged claims invents a job, employer, number, tool, credential or title. The two misleading ones: a frontend developer offers to help build a feature "from the UI through the API", and a letter states a course order the school never gave. The lean letters broke the eval's rule on naming a skill or credential the applicant lacks in 4 of 84 (grievance, AP Calculus, ASME, TIG and stainless), mostly as the employer's work or the applicant's wish; the new ones in 0. Twenty letters with nothing flagged were then read against their resumes, with no invented fact found.
+- **The check catches a lot.** It flagged 110 lines in the 84 drafts, 14 of them false or misleading, and none is left word for word in the final letters. A check that failed or came back unreadable used to count as a pass; it now gets a second try.
+- **Openings are alike.** 78 of 84 first sentences give a number of years and 44 say what the work "has taught me" or the like. Watch it for people who send many letters.
+- A review found the prompt would let a gap named in the applicant's own note into the letter (L9). The prompt now says not to, unless the note asks for it, and to keep a stated plan. Four letters with notes were read by hand; the eval has no case with a note yet. The sales letters can still say the employer's accounts are larger than the applicant's.
+- The 200 to 280 words in the prompt is our choice. L7 has no sourced count.
+- "Only as good as" and its variants are in 10 of 84 letters. Watch it, but banning one phrase brings the next one (#558).
+
+## 2026-12-15: Gemini resumes and chatbot letter tells, for two guides
+
+Two public guides, no product change. Files and every reply are in `web/public/guides/gemini-for-resume-tailoring/` and `web/public/guides/ai-cover-letter-sounds-robotic/`.
+
+- Gemini resumes. Free Gemini (temporary chat, mode Auto) got the six resumes and the plain request from the 2026-12-11 ChatGPT vs Claude test. Opus 5.5 judged on the plan, both orders, against the stored ChatGPT, Claude and Cover Me resumes. Gemini was preferred 0 of 12 against each, with about 10 misleading lines a resume (0 to 0.8 for the others); a free Gemini judge agreed in all 12 of its pairs. A second plain run did the same and put certification fill-ins in the resume text ("(PMP in progress / planned)"). A stricter request ("Use only what's in my resume...") and a follow-up check both cut misleading lines to 0, but the judge called most results barely tailored (writing 2.9 and 2.4 against Claude's 4.0).
+- Letter tells. Free ChatGPT, Claude (Sonnet 5.5) and Gemini each wrote letters for three of the same applicants (Gemini errored twice on one, so 8 letters). Counted against the script-checkable rules in ai-tells.md: T1 words 0 in all 8. ChatGPT 1 to 4 a letter (T2, T3, T11), Gemini 4 and 6 (T3 or T4, T11, and 3 and 4 em dashes, T16), Claude 0. ChatGPT and Gemini used no contractions (S23); Claude used 8 to 13. By reading: all three ChatGPT letters used "strengthened my ability to" plus a list of three (T13) and "I understand the importance of", the repeat L12's litmus test catches. Claude's letters listed the applicant's gaps in several sentences each, which L9 and the owner decision of 2026-12-11 advise against.
+- Nothing here changes a prompt or lint. The letter count supports the existing T2, T11, T13 and T16 rules and the decision not to lint contractions.
+
 ## 2026-12-15: small letter test for the free-tools guide (#556)
 
 Published at `/guides/free-ai-cover-letter-generators`, with every letter, resume, job ad and judge answer in `web/public/guides/free-ai-cover-letter-generators/`. Four of the test cases, one letter each from ChatGPT, Claude, Gemini, Enhancv, Job Wizard, Teal and Cover Me, and two from Jobright.

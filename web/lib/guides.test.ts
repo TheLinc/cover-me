@@ -99,6 +99,44 @@ describe('GUIDES', () => {
     const plain = (s: string) => s.replace(/ \| Cover Me$/, '').toLowerCase()
     expect(plain(title!)).not.toBe(plain(g.title))
   }, 20_000)
+
+  it.each(GUIDES.map((g) => g.slug))('%s has a meta description short enough to show whole in search results', async (slug) => {
+    const { metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { metadata: Metadata }
+    expect(typeof metadata.description).toBe('string')
+    expect((metadata.description as string).length).toBeLessThanOrEqual(160)
+  }, 20_000)
+
+  it.each(MARKDOWN_GUIDES.map((g) => g.guide.slug))('%s has a meta description short enough to show whole in search results', async (slug) => {
+    const { generateMetadata } = (await import('../app/guides/[slug]/page')) as { generateMetadata: (p: { params: Promise<{ slug: string }> }) => Promise<Metadata> }
+    const { description } = await generateMetadata({ params: Promise.resolve({ slug }) })
+    expect(typeof description).toBe('string')
+    expect((description as string).length).toBeLessThanOrEqual(160)
+  }, 20_000)
+})
+
+describe('prompts in guides', () => {
+  const PROMPT_START = /^(Here is|Here's|I'm applying|I am applying|Use|Don't|Do not|Write|Tailor|Rewrite|List|Check|Add|Pick|Now|Compare|Find|Tell|Make|Keep)\b/
+  const QUOTED = [/&ldquo;(.+?)&rdquo;/g, /“(.+?)”/g, /\\"(.+?)\\"/g, /(?<=[A-Za-z,] |\()"([^"\n]+?)"/g]
+  const sources: [string, string][] = [
+    ...readdirSync('app/guides')
+      .filter((dir) => existsSync(join('app/guides', dir, 'page.tsx')))
+      .map((dir): [string, string] => [dir, readFileSync(join('app/guides', dir, 'page.tsx'), 'utf8')]),
+    ...readdirSync('content/guides')
+      .filter((file) => file.endsWith('.md'))
+      .map((file): [string, string] => [file, readFileSync(join('content/guides', file), 'utf8')]),
+  ]
+
+  it('sets apart every prompt a reader would copy instead of quoting it inside a sentence', () => {
+    const inline = sources.flatMap(([name, text]) =>
+      QUOTED.flatMap((re) => [...text.matchAll(re)].map((m) => m[1].replace(/&rsquo;/g, "'").replace(/\\'/g, "'")))
+        .filter((quote) => quote.length > 80 && PROMPT_START.test(quote) && /\bmy\b/.test(quote))
+        .map((quote) => `${name}: "${quote.slice(0, 70)}…"`),
+    )
+    expect(
+      inline,
+      'A prompt quoted inside a sentence is hard to pick out. Put a whole prompt in <GuidePrompt>, or a prompt inside an answer in <GuideQuote>, both from components/site/GuideArticle.tsx. For a FAQ answer, give the item a `display` that uses <GuideQuote> and keep its plain `text` for the structured data. In a markdown guide, use a > blockquote. A one-line request under 80 characters can stay inline.',
+    ).toEqual([])
+  })
 })
 
 describe('moved guides', () => {
@@ -130,7 +168,7 @@ describe('internal links', () => {
     expect(broken).toEqual([])
   })
 
-  it.each(['aiapply-review', 'free-jobscan-alternatives', 'use-your-own-api-key-for-cover-letters', 'jobright-review', 'how-to-answer-job-application-questions', 'careerflow-review', 'teal-alternatives', 'simplify-copilot-alternatives', 'chatgpt-vs-claude-for-resume-tailoring', 'best-chrome-extensions-for-job-applications', 'best-ai-for-resume-tailoring', 'best-ai-cover-letter-generators', 'free-ai-cover-letter-generators', 'best-free-ats-resume-checkers'])(
+  it.each(['aiapply-review', 'free-jobscan-alternatives', 'use-your-own-api-key-for-cover-letters', 'jobright-review', 'how-to-answer-job-application-questions', 'careerflow-review', 'teal-alternatives', 'simplify-copilot-alternatives', 'chatgpt-vs-claude-for-resume-tailoring', 'best-chrome-extensions-for-job-applications', 'best-ai-for-resume-tailoring', 'best-ai-cover-letter-generators', 'free-ai-cover-letter-generators', 'best-free-ats-resume-checkers', 'gemini-for-resume-tailoring', 'ai-cover-letter-sounds-robotic'])(
     '%s is linked from at least two other pages, besides the /guides index',
     (slug) => {
       const own = join('app', 'guides', slug, 'page.tsx')

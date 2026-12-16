@@ -64,6 +64,8 @@ export interface TierDeps {
   linkCustomer(userId: string, customerId: string): Promise<{ error: string | null }>
   /** Ends a gift trial, a no-op once it's already over (#112). */
   cancelGiftTrial(subscriptionId: string): Promise<{ error: string | null }>
+  /** Emails the new subscriber once (#578); the function it calls makes repeats a no-op. */
+  thank(checkoutSessionId: string): Promise<void>
 }
 
 // Reads the customer's subscriptions from Stripe instead of trusting the event
@@ -72,9 +74,11 @@ export interface TierDeps {
 // Returns false when a DB write failed; the route answers 500 and Stripe retries.
 export async function handleStripeEvent(event: Stripe.Event, deps: TierDeps): Promise<boolean> {
   let customerId: string | undefined
+  let checkoutSessionId: string | undefined
 
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object as Stripe.Checkout.Session
+    checkoutSessionId = session.id
     customerId = (session.customer as string | null) ?? undefined
     const userId = session.metadata?.supabase_user_id
     if (userId && customerId) {
@@ -98,5 +102,10 @@ export async function handleStripeEvent(event: Stripe.Event, deps: TierDeps): Pr
   const readAt = new Date()
   const tier = tierFromStatuses(await deps.listStatuses(customerId))
   const { error } = await deps.setTier(customerId, tier, readAt)
-  return !error
+  if (error) return false
+  // A failed thank-you must not fail the event: Stripe would retry the tier update for it (#578).
+  if (checkoutSessionId) {
+    await deps.thank(checkoutSessionId).catch((err) => console.error('[stripe-webhook] pro-thanks failed for event', event.id, err instanceof Error ? err.message : err))
+  }
+  return true
 }

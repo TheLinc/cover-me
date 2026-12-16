@@ -19,17 +19,18 @@ beforeEach(() => {
   openai.mockReset()
 })
 
-test('Claude gets the resume and posting as cached blocks on every step', async () => {
+test('Claude gets the resume and posting on every step, cached for the two on the same model (#558)', async () => {
   claude.mockResolvedValueOnce(DRAFT).mockResolvedValueOnce(CHECK).mockResolvedValueOnce(FIXED)
   await expect(generateCoverLetter(JOB, RESUME, 'claude', 'sk-test')).resolves.toBe(FIXED)
   expect(claude).toHaveBeenCalledTimes(3)
-  for (const [messages, key] of claude.mock.calls) {
+  for (const [i, [messages, key]] of claude.mock.calls.entries()) {
     expect(key).toBe('sk-test')
     const content = (messages as Array<{ content: Array<{ text: string; cache_control?: unknown }> }>)[0].content
-    expect(content.map((b) => b.cache_control)).toEqual([{ type: 'ephemeral' }, { type: 'ephemeral' }, undefined])
+    expect(content.map((b) => b.cache_control)).toEqual(i === 1 ? [undefined, undefined, undefined] : [{ type: 'ephemeral' }, { type: 'ephemeral' }, undefined])
     expect(content[0].text).toContain('Rebuilt the billing export')
   }
-  expect(claude.mock.calls.map((c) => c[3])).toEqual(['high', 'medium', 'medium'])
+  expect(claude.mock.calls.map((c) => c[3])).toEqual(['medium', 'medium', 'medium'])
+  expect(claude.mock.calls.map((c) => c[5])).toEqual(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'])
 })
 
 test('the own-key letter reports each step, and thinking lines only from the write step (#519)', async () => {

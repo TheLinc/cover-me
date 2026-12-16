@@ -11,7 +11,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: "What is the ATS match score?",
-    a: "It's a score from 0 to 100 for how well your tailored resume covers a specific posting's keywords. The AI reports which of the posting's keywords your resume covers, and Cover Me calculates the score in code: must-have keywords are worth 70 points, nice-to-have keywords 30, and each unmet hard requirement takes off 10, up to 25. The same keyword coverage always gives the same score, and you see every matched and missing keyword.",
+    a: "It's a score from 0 to 100 for how well your tailored resume covers a specific posting's keywords. The AI reports which of the posting's keywords your resume covers, and Cover Me calculates the score in code: must-have keywords are worth 70 points, nice-to-have keywords 30, and each unmet hard requirement takes off 10, up to 25. The same keyword coverage always gives the same score, and you see the keywords you're missing.",
   },
   {
     q: "What job boards does Cover Me support?",

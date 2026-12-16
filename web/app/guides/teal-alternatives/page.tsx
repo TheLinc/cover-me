@@ -10,7 +10,7 @@ const CHECKED = 'December 11, 2026'
 
 export const metadata: Metadata = {
   title: { absolute: 'Best Teal Alternatives (2026): 8 Tools Compared on Free Plans and Price' },
-  description: guide.description,
+  description: 'Eight Teal alternatives compared on job tracking, resume tailoring, cover letters and autofill, with free plans and prices checked December 11, 2026.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'Best Teal alternatives | Cover Me',
