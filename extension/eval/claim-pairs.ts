@@ -44,9 +44,7 @@ export const CLAIM_PAIRS: Array<{ skill: string; evidence: string; ok: boolean }
   { skill: 'shrink reduction', evidence: 'Open and close the store 3 days a week, including cash counts and deposits', ok: false },
 ]
 
-// Would using the tool mean working in the skill directly, every time? One suggestion call per
-// group, as production sends one resume and its missing keywords. Any "no" suggested fails the
-// run outright: the user could confirm a claim they can't back (#455).
+// A wrong offer fails the run outright: the user could confirm a claim they can't back (#455).
 export const TIE_GROUPS: Array<{ resume: string; posting: string; ties: Array<{ skill: string; via: string; ok: boolean }> }> = [
   {
     resume: 'Full Stack Developer, 2022 - now\n- Built OpenShelf on Supabase with row-level security, and deployed it on Vercel\n- Rebuilt the admin area in Next.js and its API in NestJS\n- Moved the nightly jobs to Django management commands\nSkills: Supabase, Next.js, NestJS, Django, Vercel, MongoDB',

@@ -37,6 +37,13 @@ describe('a tailored resume and tool ties', () => {
     expect(resume.skills).toBe('TypeScript, Supabase')
   })
 
+  test('a saved tie with nowhere to go stays a gap', async () => {
+    const { skills: _s, ...noSkills } = parsed
+    const other = { ...noSkills, experience: [{ ...parsed.experience[0], bullets: ["Moved Supabase's auth to SSO"] }] }
+    const resume = await assembleTailored(other, JSON.stringify({ summary: '', experience: [{ bullets: ["Moved Supabase's auth to SSO"] }], keywordMatch: MISSING }), { jobDescription: JOB.description, supplemental: SAVED, ask })
+    expect(resume.atsGaps).toEqual(['PostgreSQL', 'AWS'])
+  })
+
   test('a saved tie is ignored once the resume no longer names its tool', async () => {
     const other = { ...parsed, skills: 'TypeScript, Firebase', experience: [{ ...parsed.experience[0], bullets: ['Built OpenShelf on Firebase'] }] }
     const resume = await assembleTailored(other, raw(['PostgreSQL (via Supabase)', 'TypeScript', 'Firebase'], MISSING), { jobDescription: JOB.description, supplemental: SAVED, ask })

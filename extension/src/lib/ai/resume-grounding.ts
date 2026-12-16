@@ -26,7 +26,7 @@
 // resume are not enough on their own (#285).
 
 interface GroundEntry { bullets: string[]; title?: string; company?: string; name?: string; tech?: string; dates?: string }
-interface Groundable {
+export interface Groundable {
   headline?: string
   summary?: string
   experience: GroundEntry[]
@@ -405,7 +405,7 @@ export function recaseSkills(skills: string | undefined, ownSkills: string | und
 // Each line of a grouped skills list through fn, its label kept. A line with
 // no label ("Bilingual in Spanish and English") goes through whole, so it isn't
 // lost; a line fn empties is dropped (#190).
-function mapSkillLines(skills: string, fn: (items: string) => string | undefined): string {
+export function mapSkillLines(skills: string, fn: (items: string) => string | undefined): string {
   return skills.split(/\n+/).map((line) => {
     const m = /^([^:,\n]{2,48}):\s*(.+)$/.exec(line.trim())
     const items = fn(m ? m[2].trim() : line.trim())
@@ -501,7 +501,7 @@ function words(s: string): Set<string> {
 
 // Pair each rewritten bullet with the original it most likely came from
 // (greedy by shared words, one-to-one), so an offending rewrite can be undone. (https://github.com/TheLinc/cover-me/commit/cb47a02)
-export function originalsFor(rewritten: string[], originals: string[]): Array<string | undefined> {
+function originalsFor(rewritten: string[], originals: string[]): Array<string | undefined> {
   const pairs: Array<[number, number, number]> = []
   rewritten.forEach((r, i) => {
     const rw = words(r)
@@ -522,6 +522,14 @@ export function originalsFor(rewritten: string[], originals: string[]): Array<st
     usedO.add(j)
   }
   return out
+}
+
+export function revertBullets<T extends { bullets: string[] }>(entries: T[], originals: Array<{ bullets: string[] }> | undefined, bad: (bullet: string) => boolean): T[] {
+  return entries.map((entry, i) => {
+    if (!entry.bullets.some(bad)) return entry
+    const origins = originalsFor(entry.bullets, originals?.[i]?.bullets ?? [])
+    return { ...entry, bullets: entry.bullets.flatMap((b, k) => (bad(b) ? origins[k] || [] : b)) }
+  })
 }
 
 // A model reads each rewritten bullet (and the summary) next to the candidate's
@@ -965,13 +973,7 @@ export function groundTailored<T extends Groundable>(
   const headlineFixed = groundHeadline(tailored, original, terms, removed)
   if (terms.length === 0) return { resume: headlineFixed, removed: [...removed] }
 
-  const fixEntries = (out: GroundEntry[] | undefined, input: GroundEntry[] | undefined) =>
-    out?.map((entry, i) => {
-      if (!entry.bullets.some((b) => terms.some((t) => namesTerm(b, t)))) return entry
-      const origins = originalsFor(entry.bullets, input?.[i]?.bullets ?? [])
-      const bullets = entry.bullets.flatMap((b, k) => (hits(b).length === 0 ? [b] : origins[k] ? [origins[k]!] : []))
-      return { ...entry, bullets }
-    })
+  const ungrounded = (bullet: string) => hits(bullet).length > 0
 
   const resume = { ...headlineFixed }
   if (tailored.summary) {
@@ -980,8 +982,8 @@ export function groundTailored<T extends Groundable>(
       .filter((sentence) => hits(sentence, summaryTerms).length === 0)
       .join(' ')
   }
-  resume.experience = fixEntries(tailored.experience, original.experience) ?? []
-  if (tailored.projects) resume.projects = fixEntries(tailored.projects, original.projects)
+  resume.experience = revertBullets(tailored.experience ?? [], original.experience, ungrounded)
+  if (tailored.projects) resume.projects = revertBullets(tailored.projects, original.projects, ungrounded)
   if (tailored.skills) {
     const clean = (list: string) => splitSkills(list)
       .map((item) => {

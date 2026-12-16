@@ -20,7 +20,7 @@ const GATING_PENALTY = 10
 // Capped so strong-skill candidates aren't cratered (https://github.com/TheLinc/cover-me/commit/19482ab32c90e661ebfd9ca22cd04e6829aa0c6c).
 const MAX_GATING_PENALTY = 25
 
-function strArr(v: unknown): string[] {
+export function strArr(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : []
 }
 

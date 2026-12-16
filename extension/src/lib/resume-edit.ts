@@ -1,5 +1,5 @@
 import { mentions, titleWithoutLevel } from './ai/resume-grounding'
-import { clearsRequirement, placeTie, tieLabel, type OfferedTie, type ToolTie } from './ai/tool-ties'
+import { canPlace, clearsRequirement, placeTie, tieLabel, type OfferedTie, type ToolTie } from './ai/tool-ties'
 import { contactParts } from './pdf/contact'
 import { orderedSections, type PlacedSection, type StandardSection } from './pdf/sections'
 import type { DeletedSection, SectionKey } from './pdf/types'
@@ -67,11 +67,9 @@ export function editedResume(scored: TailoredResume, draft: TailoredResume, now 
   }
 }
 
-const sameTie = (a: ToolTie, b: ToolTie) =>
-  a.skill.toLowerCase() === b.skill.toLowerCase() && a.via.toLowerCase() === b.via.toLowerCase()
-
 export function tieToAsk(r: TailoredResume, declined: ToolTie[]): OfferedTie | undefined {
-  return r.toolTies?.find((t) => !declined.some((d) => sameTie(d, t)) && (r.atsGaps ?? []).some((g) => clearsRequirement(g, [t])))
+  const answeredNo = new Set(declined.map((d) => tieLabel(d).toLowerCase()))
+  return r.toolTies?.find((t) => !answeredNo.has(tieLabel(t).toLowerCase()) && canPlace(r, t) && (r.atsGaps ?? []).some((g) => clearsRequirement(g, [t])))
 }
 
 export function confirmTie(r: TailoredResume, tie: OfferedTie): TailoredResume {
@@ -80,7 +78,6 @@ export function confirmTie(r: TailoredResume, tie: OfferedTie): TailoredResume {
   const skills = r.changes?.skills ?? { added: [], removed: [], reordered: false }
   return {
     ...placed,
-    toolTies: r.toolTies?.filter((t) => !sameTie(t, tie)),
     ...(r.atsScore !== undefined && { atsScore: Math.min(100, r.atsScore + tie.points) }),
     ...(r.atsGaps && { atsGaps: left(r.atsGaps) }),
     ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: left(r.atsGapsBeforeEdits) }),
@@ -190,6 +187,13 @@ export function withResumeEdit(list: TailoredHistoryEntry[], id: string, saved: 
 export async function saveResumeEdit(id: string, saved: TailoredResume): Promise<void> {
   const next = withResumeEdit(await getTailoredHistory(), id, saved)
   if (next) await chrome.storage.local.set({ tailoredHistory: next })
+}
+
+// The editor tab may have saved since the panel read its copy, so the change goes on the saved one (#455).
+export async function changeSavedResume(id: string | null, shown: TailoredResume, change: (r: TailoredResume) => TailoredResume): Promise<TailoredResume> {
+  const next = change((await getTailoredHistory()).find((e) => e.id === id)?.resume ?? shown)
+  if (id) await saveResumeEdit(id, next)
+  return next
 }
 
 // The editor tab, a page of its own (vite.config.ts builds it) (#118).

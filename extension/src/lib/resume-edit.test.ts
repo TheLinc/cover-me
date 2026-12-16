@@ -345,7 +345,7 @@ describe('a missing skill a tool on the resume shows (#455)', () => {
     expect(next.skills).toBe('TypeScript, Supabase, PostgreSQL (via Supabase), Figma')
     expect(next.atsGaps).toEqual(['Kafka'])
     expect(next.atsScore).toBe(81)
-    expect(next.toolTies).toEqual([salesforce])
+    expect(tieToAsk(next, [])).toBeUndefined()
     expect(next.changes?.skills).toEqual({ added: ['PostgreSQL (via Supabase)'], removed: [], reordered: false })
     expect(next.editedAt).toBeUndefined()
   })
@@ -377,6 +377,12 @@ describe('a missing skill a tool on the resume shows (#455)', () => {
     expect(tieToAsk(gaps, [])).toEqual(postgres)
     expect(tieToAsk(gaps, [{ skill: 'postgresql', via: 'supabase' }])).toEqual(salesforce)
     expect(tieToAsk(gaps, [postgres, salesforce])).toBeUndefined()
+  })
+
+  test('asks nothing when the resume has nowhere to write the answer', () => {
+    const { skills: _s, ...rest } = offered
+    expect(tieToAsk({ ...rest, experience: [{ ...resume.experience[0], bullets: ["Moved Supabase's auth to SSO"] }] }, [])).toBeUndefined()
+    expect(tieToAsk({ ...rest, projects: [{ name: 'Ledger', tech: 'Supabase', bullets: [] }] }, [])).toEqual(postgres)
   })
 
   test('asks nothing once an edit filled the gap, or on a resume with no ties', () => {

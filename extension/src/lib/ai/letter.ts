@@ -72,7 +72,7 @@ export async function writeLetter(request: LetterInput, send: (blocks: TextBlock
   const unsupported = checked.filter((u) => held(u.quote))
   const newToLetter = postingOnly.filter((t) => !names(draft, t))
   const claimsNew = (letter: string) => unshownSentences(letter, newToLetter, input.job.company).length > 0
-  const lintOf = (letter: string) => [...letterTieProblems(letter, ties, input.resumeText), ...lintLetter(letter, {
+  const lintOf = (letter: string) => [...letterTieProblems(letter, ties, input.resumeText, input.job), ...lintLetter(letter, {
     companyName: input.job.company,
     resumeText: input.resumeText,
     // The letter names the role and the employer, so a credential in either isn't a claim (#453).

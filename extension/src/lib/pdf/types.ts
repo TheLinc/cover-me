@@ -75,13 +75,12 @@ export interface TailoredResume {
   atsScoreBefore?: number
   atsGaps?: string[]
   atsRequirements?: string[]
-  // Missing keywords a tool on the resume shows, for the user to confirm (#455).
   toolTies?: Array<{ skill: string; via: string; points: number }>
   // What tailoring changed (#461): bullets against the version it started from,
   // keywords against the upload, like the score gain. Missing on older resumes.
   changes?: ResumeChanges
   // Set when the user edits it in the extension's editor tab (#118). The ATS
-  // score is from before the edit, and says so. atsGapsBeforeEdits keeps the
+  // score is from before the edit, plus any tie confirmed since (#455), and says so. atsGapsBeforeEdits keeps the
   // gaps that score found; atsGaps drops the ones the edits filled.
   editedAt?: string
   atsGapsBeforeEdits?: string[]

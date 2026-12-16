@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { activeTies, confirmedTies, coverTies, sourceTies, suggestTies, tieLine, tieRule, withoutStaleTies } from './tool-ties'
+import { activeTies, clearsRequirement, confirmedTies, coverTies, sourceTies, suggestTies, tieLine, withoutStaleTies } from './tool-ties'
 
 const RESUME = 'Maya Chen\nBuilt OpenShelf on Supabase with row-level security\nSupabase, Next.js, Vercel'
 const POSTING = 'We run PostgreSQL and React on AWS. Terraform is a plus.'
@@ -31,7 +31,7 @@ describe('suggestTies', () => {
       .toEqual([{ skill: 'Salesforce', via: 'Salesforce CPQ' }])
     const cpq = { experience: [], skills: 'Salesforce CPQ, Excel' }
     const ties = activeTies('Has: Salesforce (via Salesforce CPQ)', 'Salesforce CPQ, Excel')
-    expect(sourceTies(cpq, cpq, ties, 'Salesforce CPQ, Excel').skills).toBe('Salesforce CPQ, Salesforce (via Salesforce CPQ), Excel')
+    expect(sourceTies(cpq, cpq, ties, 'Salesforce CPQ, Excel', 'Salesforce').skills).toBe('Salesforce CPQ, Salesforce (via Salesforce CPQ), Excel')
   })
 
   test('does not ask the model when nothing is missing, and suggests nothing when the call fails', async () => {
@@ -61,9 +61,10 @@ describe('saved ties', () => {
     expect(activeTies(context, `${RESUME}\nPostgreSQL`)).toEqual([])
   })
 
-  test('the prompt rule is empty without a confirmed tie, so the prompts stay as they were', () => {
-    expect(tieRule('Has: PMP')).toBe('')
-    expect(tieRule(context)).toContain('"X (via Y)"')
+  test('a tool name the PDF text wrapped over two lines still counts as on the resume', () => {
+    const cpq = 'Has: Salesforce (via Salesforce CPQ)'
+    expect(withoutStaleTies(cpq, 'Quotes in Salesforce\nCPQ')).toBe(cpq)
+    expect(activeTies(cpq, 'Quotes in Salesforce\nCPQ')).toEqual([{ skill: 'Salesforce', via: 'Salesforce CPQ' }])
   })
 })
 
@@ -81,10 +82,26 @@ describe('coverTies', () => {
   })
 })
 
+describe('clearsRequirement', () => {
+  const ties = [{ skill: 'PostgreSQL', via: 'Supabase' }, { skill: 'Salesforce', via: 'Salesforce CPQ' }]
+
+  test.each(['PostgreSQL', 'PostgreSQL: required, none on resume', 'PostgreSQL or MySQL databases', 'SQL databases (PostgreSQL, MySQL)', 'PostgreSQL/MySQL'])('clears "%s"', (gap) => {
+    expect(clearsRequirement(gap, ties)).toBe(true)
+  })
+
+  test.each([
+    'PostgreSQL: 5+ years', 'PostgreSQL: requires five years, candidate has none', 'PostgreSQL: requires 12 months',
+    'Salesforce: Administrator certification required, none on resume', 'Salesforce: advanced user required',
+    'Salesforce, HubSpot and Marketo', 'PostgreSQL & Redis', 'PostgreSQL administration',
+  ])('leaves "%s" missing', (gap) => {
+    expect(clearsRequirement(gap, ties)).toBe(false)
+  })
+})
+
 describe('sourceTies', () => {
   const tie = { skill: 'PostgreSQL', via: 'Supabase' }
   const base = { experience: [{ bullets: ['Built OpenShelf on Supabase', 'Ran the help desk'] }], summary: '', skills: 'TypeScript, Supabase, Vercel' }
-  const run = (resume: Partial<typeof base>, ties = [tie], resumeText = RESUME) => sourceTies({ ...base, ...resume }, base, ties, resumeText)
+  const run = (resume: Partial<typeof base>, ties = [tie], own = base) => sourceTies({ ...base, ...resume }, own, ties, RESUME, POSTING)
 
   test('puts a confirmed skill in the skills list, beside its tool', () => {
     expect(run({}).skills).toBe('TypeScript, Supabase, PostgreSQL (via Supabase), Vercel')
@@ -103,7 +120,7 @@ describe('sourceTies', () => {
 
   test('a resume with no skills section names the skill in the bullet that shows the tool', () => {
     const { skills: _s, ...noSkills } = base
-    const out = sourceTies(noSkills, noSkills, [tie], RESUME)
+    const out = sourceTies(noSkills, noSkills, [tie], RESUME, POSTING)
     expect(out).not.toHaveProperty('skills')
     expect(out.experience[0].bullets).toEqual(['Built OpenShelf on Supabase (PostgreSQL)', 'Ran the help desk'])
   })
@@ -111,7 +128,29 @@ describe('sourceTies', () => {
   test('passes over a bullet that writes the tool as a possessive', () => {
     const { skills: _s, ...noSkills } = base
     const two = { ...noSkills, experience: [{ bullets: ["Moved Supabase's auth to SSO", 'Built OpenShelf on Supabase'] }] }
-    expect(sourceTies(two, two, [tie], RESUME).experience[0].bullets).toEqual(["Moved Supabase's auth to SSO", 'Built OpenShelf on Supabase (PostgreSQL)'])
+    expect(sourceTies(two, two, [tie], RESUME, POSTING).experience[0].bullets).toEqual(["Moved Supabase's auth to SSO", 'Built OpenShelf on Supabase (PostgreSQL)'])
+  })
+
+  test('a tool named only in bullets puts the skill in the first group', () => {
+    expect(run({ skills: 'Development: TypeScript, SQL\nLanguages: English, Spanish' }).skills)
+      .toBe('Development: TypeScript, SQL, PostgreSQL (via Supabase)\nLanguages: English, Spanish')
+  })
+
+  test("with no skills section and no bullet for the tool, the skill goes in the project's tech line", () => {
+    const tech = { experience: [{ bullets: ['Ran the help desk'] }], projects: [{ name: 'OpenShelf', tech: 'React, Supabase', bullets: ['Built it'] }] }
+    expect(sourceTies(tech, tech, [tie], RESUME, POSTING).projects[0].tech).toBe('React, Supabase (PostgreSQL)')
+  })
+
+  test('a posting that words the skill differently adds nothing, but a bare mention still gets its source', () => {
+    const bare = { ...base, summary: 'Runs PostgreSQL in production.', skills: 'PostgreSQL, TypeScript', experience: [{ bullets: ['Built OpenShelf on PostgreSQL', 'Ran the help desk'] }] }
+    const out = sourceTies(bare, base, [tie], RESUME, 'We use Postgres.')
+    expect(out).toEqual({ ...base, skills: 'PostgreSQL (via Supabase), TypeScript' })
+    expect(sourceTies(base, base, [tie], RESUME, 'We use Postgres.')).toEqual(base)
+  })
+
+  test("keeps words the user's own edited version already had", () => {
+    const own = { ...base, summary: 'I tuned PostgreSQL indexes for two years.', skills: 'PostgreSQL, TypeScript', experience: [{ bullets: ['Ran PostgreSQL backups'] }] }
+    expect(run(own, [tie], own)).toEqual(own)
   })
 
   test('takes back a bullet or summary sentence that names the skill without its tool', () => {
@@ -121,7 +160,6 @@ describe('sourceTies', () => {
     expect(run({ experience: [{ bullets: ["Built OpenShelf on Supabase's PostgreSQL database", 'Ran the help desk'] }] }).experience[0].bullets[0]).toBe("Built OpenShelf on Supabase's PostgreSQL database")
   })
 
-  // The ticket's check: a "(via X)" needs X on the resume, confirmed or not (#455).
   test('removes a "(via X)" whose X is not on the resume', () => {
     const out = run({
       skills: 'TypeScript, Kafka (via Confluent), Vercel (via Netlify), React (via Next.js)',
@@ -135,6 +173,6 @@ describe('sourceTies', () => {
 
   test('changes nothing without a tie or a "(via X)"', () => {
     const resume = { ...base, skills: 'PostgreSQL,TypeScript | Go\n\nJava' }
-    expect(sourceTies(resume, base, [], RESUME)).toEqual(resume)
+    expect(sourceTies(resume, base, [], RESUME, POSTING)).toEqual(resume)
   })
 })

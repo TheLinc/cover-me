@@ -5,12 +5,12 @@ import { letterChanged } from '../../lib/edit-share'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { letterSteps, tailorSteps } from '../../lib/progress-steps'
-import { confirmTie, openResumeEditor, postingTitleInSummary, saveResumeEdit, tieToAsk } from '../../lib/resume-edit'
+import { changeSavedResume, confirmTie, openResumeEditor, postingTitleInSummary, tieToAsk } from '../../lib/resume-edit'
 import { tieLabel, tieLine, type OfferedTie, type ToolTie } from '../../lib/ai/tool-ties'
 import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
 import { usingLine } from '../../lib/resume-file'
-import { declineTie, getCandidateContext, getDeclinedTies, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
+import { addToCandidateContext, declineTie, getCandidateContext, getDeclinedTies, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
 import { madeForPosting } from '../../lib/history'
 import { tabAccess, type TabAccess } from '../../lib/tab-access'
 import { leftPage, pageKey, runKey } from '../../lib/tab-state'
@@ -429,6 +429,8 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
     function handler(changes: { [key: string]: chrome.storage.StorageChange }, area: string) {
       if (area !== 'local') return
       // The design check finishes in the worker while the popup stays open. (#131)
+      // Another tab's panel changed it. The focused one is where the user is typing (#455).
+      if (changes.candidateContext && !document.hasFocus()) setInitialContext((changes.candidateContext.newValue as string | undefined) ?? '')
       if (changes.resume) {
         setResumeData((changes.resume.newValue as ResumeData | undefined) ?? null)
         setHasResume(!!changes.resume.newValue)
@@ -654,29 +656,32 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   async function pickLook(look: ResumeLook) {
     if (!tailoredResume || !tailoredEntryId) return
     void saveResumeLook(look)
-    await updateResume({ ...tailoredResume, ...look })
+    await updateResume((r) => ({ ...r, ...look }))
   }
 
   async function answerTie(tie: OfferedTie, yes: boolean) {
-    if (!tailoredResume) return
     if (!yes) {
       setTieAdded(null)
       setDeclinedTies(await declineTie(tie))
       return
     }
-    const next = confirmTie(tailoredResume, tie)
-    setInitialContext((cur) => [cur.trimEnd(), tieLine(tie)].filter(Boolean).join('\n'))
-    const what = next.skills === tailoredResume.skills ? `${tie.skill} beside ${tie.via}` : `"${tieLabel(tie)}" to your skills`
+    setInitialContext(await addToCandidateContext(tieLine(tie)))
+    const next = await updateResume((r) => confirmTie(r, tie))
+    const what = next?.skills ? `"${tieLabel(tie)}" to your skills` : `${tie.skill} beside ${tie.via}`
     setTieAdded({ entryId: tailoredEntryId, text: `Added ${what}. Your next letters and resumes will use it too.` })
-    await updateResume(next)
   }
 
-  async function updateResume(next: TailoredResume) {
+  async function updateResume(change: (r: TailoredResume) => TailoredResume) {
+    if (!tailoredResume) return
+    const next = await changeSavedResume(tailoredEntryId, tailoredResume, change)
     setTailoredResume(next)
-    if (!tailoredEntryId) return
-    await saveResumeEdit(tailoredEntryId, next)
+    if (tailoredEntryId) void syncResume(tailoredEntryId, next)
+    return next
+  }
+
+  async function syncResume(id: string, next: TailoredResume) {
     const session = pro ? await ensureValidSession() : null
-    if (session) await saveResumeEditToBackend(session.access_token, tailoredEntryId, next).catch(() => {})
+    if (session) await saveResumeEditToBackend(session.access_token, id, next).catch(() => {})
   }
 
   async function downloadResumeDocx() {

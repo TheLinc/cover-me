@@ -41,6 +41,22 @@ describe('tool ties in a letter', () => {
     expect(out).toBe(GOOD)
   })
 
+  test('naming the tool in another paragraph is not enough', async () => {
+    const draft = GOOD.replace("I'd be glad to talk", "I have years of PostgreSQL experience. I'd be glad to talk")
+    expect((await run(draft, SAVED)).fixes[0]).toContain('Names PostgreSQL without Supabase')
+  })
+
+  test("the job's title and company may name the skill", async () => {
+    const job = { ...JOB, title: 'PostgreSQL Developer', company: 'PostgreSQL Partners' }
+    const draft = GOOD.replace('the next Developer at Acme', 'the next PostgreSQL Developer at PostgreSQL Partners')
+    const fixes: string[] = []
+    await writeLetter({ job, resumeText: RESUME, supplemental: SAVED }, async (blocks, step) => {
+      if (step === 'fix') fixes.push(blocks[blocks.length - 1].text)
+      return step === 'check' ? '{"unsupported": []}' : draft
+    })
+    expect(fixes.join('\n')).not.toContain('Names PostgreSQL')
+  })
+
   test('a "(via X)" whose X is not on the resume is fixed', async () => {
     const { fixes } = await run(letter('I built OpenShelf with TypeScript (via Firebase).'))
     expect(fixes[0]).toContain('Credits a skill to "Firebase"')

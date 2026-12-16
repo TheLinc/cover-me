@@ -12,6 +12,7 @@ import { decrypt } from '../_shared/encrypt.ts'
 import { captureUsage } from '../_shared/posthog.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
+import { withoutStaleTies } from '../_shared/tool-ties.ts'
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 
@@ -86,7 +87,7 @@ Deno.serve(async (req) => {
     if (error) console.error('Answer refund RPC error:', error.message)
   }
 
-  const prompt = buildAnswerPrompt(job, resumeText, question, maxLength, supplemental, revision)
+  const prompt = buildAnswerPrompt(job, resumeText, question, maxLength, withoutStaleTies(supplemental, resumeText), revision)
 
   return heartbeatJson('answer', FAILED, async () => {
     let answer: string

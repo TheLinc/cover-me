@@ -6,12 +6,12 @@ import { decrypt, encrypt, sameCiphertext } from '../_shared/encrypt.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { isObject, isUuid, MAX_RESUME_JSON } from '../_shared/history-upload.ts'
 import { isCurrentParse, isValidParsedResume, parseResumeStructure, type ParsedResume, ParseReplyError, upgradedParse } from '../_shared/resume-parse.ts'
-import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, mentions, recaseSkills, seenVersion, skillGroups, splitSkills, trustedNotes } from '../_shared/resume-grounding.ts'
+import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, trustedNotes } from '../_shared/resume-grounding.ts'
 import { newMentions, scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from '../_shared/keyword-rules.ts'
 import { captureUsage } from '../_shared/posthog.ts'
-import { activeTies, coverTies, offerTies, sourceTies, tieRule, withoutStaleTies } from '../_shared/tool-ties.ts'
-import { withOlderFields } from '../_shared/resume-fields.ts'
+import { activeTies, canPlace, coverTies, offerTies, sourceTies, tieRule, withoutStaleTies } from '../_shared/tool-ties.ts'
+import { wantsToolTies, withOlderFields } from '../_shared/resume-fields.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
 import { HEARTBEAT_MS } from '../_shared/heartbeat-json.ts'
@@ -795,7 +795,7 @@ Deno.serve(async (req) => {
     const delta = parseDelta(raw)
     // An ATS sees only the uploaded resume (#228), not the notes.
     const before = candidateText(structuredResume)
-    const ties = activeTies(supplemental, before).filter((t) => mentions(job.description, t.skill))
+    const ties = activeTies(supplemental, before)
     // The user's edited version (#171) is trusted like the note and is the base checks run against.
     const notes = trustedNotes(supplemental, previous)
     const base = seenVersion(structuredResume, previous)
@@ -803,8 +803,8 @@ Deno.serve(async (req) => {
     delta.skills = recaseSkills((await groundSkills(delta.skills, candidate, ask, base.skills, job.description, !compact && !trim)).skills, base.skills, `${candidate}
 ${job.description}`)
     const merged = keepSeen(mergeTailorDelta(base, delta, { exactBulletCounts: !compact && !trim, maxBullets: trim && !compact ? seenBudget(bulletBudget(structuredResume), base, structuredResume) : undefined }), structuredResume, base)
-    const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? coverTies(delta.keywordMatch, ties) : undefined
-    const offered = km ? offerTies(km, job.description, candidate, before, ask) : undefined
+    const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? coverTies(delta.keywordMatch, ties.filter((t) => canPlace(base, t))) : undefined
+    const offered = km && wantsToolTies(req) ? offerTies(km, job.description, candidate, before, ask) : undefined
     const { resume: lined, repair } = await checkAndRewriteLines(merged, base, job.description, ask, supplemental)
     // Counts only: repair.flagged holds resume text (#58).
     if (repair.flagged.length || repair.checkFailed) {
@@ -812,7 +812,7 @@ ${job.description}`)
       console.log('[CoverMe] line check:', JSON.stringify({ flagged: repair.flagged.length, rewritten, reverted, summary, checkFailed }))
     }
     const checked = groundTailored(lined, base, candidate, job.description, await checkedTitle(job.title, base, lined, repair, ask, supplemental)).resume
-    const grounded = sourceTies(checked, base, ties, `${before}\n${candidateText(base)}`)
+    const grounded = sourceTies(checked, base, ties, `${before}\n${candidateText(base)}`, job.description)
     const resume: Record<string, unknown> = { ...grounded }
 
     let atsScore: number | undefined
