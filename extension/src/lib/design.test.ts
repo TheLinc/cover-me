@@ -75,6 +75,11 @@ describe('the layout of a tailor', () => {
       expect(done).toMatchObject({ sourceHash: hash, headline: 'Backend developer', changes: { reworded: 2 } })
       expect(done.changes?.headline).toBeUndefined()
     })
+
+    test("stays when the file's parse has no title to keep", async () => {
+      await store({ top: ['Ada Example | Backend developer'] })
+      expect(await finishDesign(retitled(), await designForTailor())).toMatchObject({ headline: 'Engineer', changes: { headline: 'Engineer' } })
+    })
   })
 
   test('a result that can\'t be placed in the file falls back to the Cover Me layout', async () => {

@@ -189,7 +189,7 @@ export async function finishDesign(resume: TailoredResume, d: Awaited<ReturnType
     const { bytes, check } = await tailorDesign(d.file, d.parsed, plain).catch(() => ({ bytes: undefined, check: undefined }))
     if (bytes) {
       // The Word file keeps its title, so the result and its change list do too (#606).
-      const lost = !check?.headline && plain.headline !== d.parsed.headline
+      const lost = !check?.headline && !!d.parsed.headline && plain.headline !== d.parsed.headline
       return { ...plain, ...(lost ? { headline: d.parsed.headline, changes: plain.changes && { ...plain.changes, headline: undefined } } : {}), sourceHash: d.design.sourceHash }
     }
   }

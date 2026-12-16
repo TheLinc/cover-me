@@ -182,6 +182,16 @@ describe('tailorDesign', () => {
     expect((await paragraphs(bytes!))[0]).toBe('Ada Example | Growth and performance marketer')
   })
 
+  test("a title shared with a role is found under the name, and a role's own line isn't taken for it (#606)", async () => {
+    const roles = (first: string) => ({ ...parsed([['Built the billing service in Go'], ['Cut page load time from 3s to 1s']], { headline: 'Software Engineer' }), experience: [
+      { title: first, company: 'Acme', location: '', dates: '2023', bullets: ['Built the billing service in Go'] },
+      { title: 'Software Engineer', company: 'Initech', location: '', dates: '2020', bullets: ['Cut page load time from 3s to 1s'] },
+    ] })
+    const body = (top: string, first: string) => docx(p('Ada Example', 'Title') + top + p(first) + p('Built the billing service in Go') + p('Software Engineer') + p('Cut page load time from 3s to 1s'))
+    expect((await tailorDesign(await body(p('Software Engineer', 'Subtitle'), 'Senior Software Engineer'), roles('Senior Software Engineer'))).check.headline).toBe(true)
+    expect((await tailorDesign(await body('', 'Software Engineer'), roles('Software Engineer'))).check.headline).toBe(false)
+  })
+
   test('a summary heading over several lines is left alone', async () => {
     const file = await docx(heading('Summary') + p(SUMMARY, 'Normal') + p('Shipped payment systems for marketplaces, logistics firms and two banks.', 'Normal') + PLAIN)
     const bullets = [['Built the billing service in Go', 'Cut page load time from 3s to 1s', 'Mentored two junior engineers']]

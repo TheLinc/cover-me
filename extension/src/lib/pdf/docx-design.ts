@@ -129,7 +129,7 @@ export async function tailorDesign(
   roles.forEach((slots, i) => fill(slots, tailored.experience[i].bullets))
   projects.forEach((slots, i) => fill(slots, tailored.projects![i].bullets))
   if (summaryAt !== undefined && tailored.summary?.trim()) setText(summaryAt, tailored.summary.trim())
-  if (headlineAt !== undefined && tailored.headline?.trim()) setText(headlineAt, tailored.headline.trim())
+  if (headlineAt !== undefined && tailored.headline?.trim() && norm(tailored.headline) !== norm(parsed.headline ?? '')) setText(headlineAt, tailored.headline.trim())
   if (skills.at !== undefined && tailored.skills?.trim()) {
     const p = paras[skills.at]
     let k = 0
@@ -160,7 +160,7 @@ const allBullets = (r: Source) => [...r.experience, ...(r.projects ?? [])].flatM
 
 interface Edit { start: number; end: number; text: string }
 
-// A typed bullet glyph stays in front of the new text. Soft line breaks go: they wrapped the old text (#131).
+// Soft line breaks go: they wrapped the old text (#131).
 function replaceText(p: Para, text: string): Edit[] {
   const main = p.runs.reduce((a, b) => (b.text.length > a.text.length ? b : a))
   const lead = main.text.match(LEADING_GLYPH)?.[0] ?? ''
@@ -202,12 +202,12 @@ function findSummary(paras: Para[], used: Set<number>, firstBullet: number): num
   return undefined
 }
 
-// One line that a role's title also matches may be that role's line, so it's left (#606).
+// One line that the first role's title also matches may be that role's line, so it's left (#606).
 function findHeadline(paras: Para[], firstBullet: number, parsed: Source): number | undefined {
   const want = norm(parsed.headline ?? '')
   if (!want) return undefined
   const hits = paras.slice(0, firstBullet).flatMap((p, i) => (!p.inTextBox && norm(p.text) === want ? [i] : []))
-  const roleToo = [...parsed.experience.map((r) => r.title), ...(parsed.projects ?? []).map((r) => r.name)].some((t) => norm(t ?? '') === want)
+  const roleToo = [parsed.experience[0]?.title, parsed.projects?.[0]?.name].some((t) => norm(t ?? '') === want)
   return hits.length > (roleToo ? 1 : 0) ? hits[0] : undefined
 }
 
@@ -229,7 +229,7 @@ function findSkills(paras: Para[], used: Set<number>, skills: string | undefined
 
 const LEADING_GLYPH = /^[\s•·▪▫◦●■□‣⁃➢→–—*>-]+/
 
-// The parse may change quotes, dashes, spaces, a bullet glyph, a final full stop and case (#131).
+// The parse may not copy the file's text exactly (#131).
 export function norm(s: string): string {
   return s.normalize('NFKC')
     .replace(LEADING_GLYPH, '')
