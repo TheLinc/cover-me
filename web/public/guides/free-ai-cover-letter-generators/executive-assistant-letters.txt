@@ -1,6 +1,6 @@
 Cover letters for Executive Assistant, CEO at Copperpine Financial
 Applicant: Monique Baptiste (made up)
-Written December 15, 2026. First result from each tool, except one JobWizard letter noted below. Wording is unchanged.
+Written December 15, 2026, except Cover Me's second letter, from December 16. First result from each tool, apart from the exceptions listed in the guide.
 
 ===== ChatGPT =====
 
@@ -81,8 +81,6 @@ Monique Baptiste
 
 ===== JobWizard =====
 
-(Second result. The first, made by pasting the ad, named neither the company nor the job.)
-
 For nine years, I've helped senior leaders stay focused by protecting their time, preparing them for important decisions, and making sure commitments turn into action. Supporting a credit union CEO and board in Atlanta has prepared me to bring that same steady, thoughtful support to Copperpine Financial.
 
 I managed a CEO's calendar of 30+ meetings a week, grouping conversations to preserve preparation time and deciding what needed his attention, what to delegate, and what could wait. I coordinated domestic and international travel, including same-day changes, and built monthly agendas and board packets for a nine-member board. I also prepared briefing notes for regulator meetings and tracked leadership follow-ups through to completion.
@@ -125,7 +123,7 @@ Sincerely,
 
 Monique Baptiste
 
-===== Cover Me =====
+===== Cover Me, round 1 (December 15) =====
 
 Dear Hiring Manager,
 
@@ -138,5 +136,21 @@ I booked his domestic and international travel, including conference trips to Wa
 Thank you for reading this. I'd welcome an interview to talk about the CEO's calendar and what you're building for owner-run businesses.
 
 Sincerely,
+
+Monique Baptiste
+
+===== Cover Me, round 2 (December 16, after its instructions were rewritten) =====
+
+Dear Hiring Manager,
+
+I'm an executive assistant in Atlanta, and I spent three years supporting the CEO of Hollowell Federal Credit Union. For my next job, I want to stay close to banking but help a company that's still being built, and Copperpine Financial is rebuilding it for business owners stuck with outdated banks. That's why I'd like to be Executive Assistant to your CEO.
+
+At Hollowell, the CEO often had more than 30 meetings a week, with members, regulators and staff all needing time. A full calendar can still be a good one if the order is right, so I grouped those conversations by kind and left him room to prepare between them. I also kept his weekly one-on-ones with seven direct reports from getting bumped. Every Sunday evening, I sent him a single page of priorities, so he had it in hand before Monday.
+
+When the credit union announced a merger, I handled confidential material for the deal and ran logistics for announcement week, which meant staff meetings at six branches in two days. I was on call evenings and weekends, and as the first point of contact for his office, I sorted what went to him, what a VP could take and what could hold. Calls from reporters went to marketing. The monthly packet and agenda for our nine-member board were mine too, along with the minutes and the action items that followed.
+
+I'd love to talk about how your CEO's week runs now, and which conversations should sit side by side. Thank you for your time.
+
+Best regards,
 
 Monique Baptiste

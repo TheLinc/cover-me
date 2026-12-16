@@ -289,8 +289,8 @@ export const GUIDES: Guide[] = [
   {
     slug: 'free-ai-cover-letter-generators',
     title: 'Free AI cover letter generators: which of 16 tools are really free?',
-    description: 'Seven of 16 tools keep writing AI cover letters for free. Limits, sign-up and prices for each, plus all 30 letters from a test of eight, December 2026.',
-    date: '2026-12-15',
+    description: 'Seven of 16 tools keep writing AI cover letters for free. Limits, sign-up and prices for each, plus all 34 letters from a test of eight, December 2026.',
+    date: '2026-12-16',
     image: '/guides/free-ai-cover-letter-generators.png',
     imageAlt:
       "Free AI cover letters by tool, from each company's own pages on December 15, 2026. Enhancv and AIApply: free with no account. ChatGPT, Claude and Gemini: free on the free plan. JobWizard: 30 a week. Cover Me: 10 to start, then 5 a week. Teal: 2 in total. Jobscan, Kickresume and Rezi: none, paid only.",

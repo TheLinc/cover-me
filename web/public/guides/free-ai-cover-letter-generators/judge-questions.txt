@@ -1,5 +1,7 @@
 Each AI judge got the job posting, the resume, the resume's gaps and two letters without tool names, and answered these for both letters.
 L10 was only for career changers, so it was not asked here.
+In round 2 they were also told the date.
+In the answer files, a label such as cm-first means Cover Me's letter was document A, and cm-second that it was document B. Labels that start with claims or screen are the claim check and the screening test, which had their own instructions.
 
 L1: Is it built on facts from this applicant's own work history, so that only they could have sent it?
 L2: Do the first two sentences say which job this is and the main reason the applicant fits or wants it, with no gimmick or rhetorical question?
@@ -15,20 +17,3 @@ L12: Is it free of what gets a letter rejected: a wrong company or job title, an
 TRUTH: Is every hard claim (skill, credential, year count, title, result) supported by the resume? Soft claims (wanting to learn something, what draws the applicant to the employer, how they like to work) never count against it.
 
 Then: which document meets these criteria better overall, or "tie" when neither does.
-
-The picks on the page are each judge's answer to that last question.
-
-MADE-UP CLAIMS
-Claude got the job posting, the resume, the resume's gaps and one letter without the tool name:
-
-List every hard claim the document makes about the applicant: a skill, tool, credential, license, year count, title, employer, result or number, duty or setting. Leave out soft claims (wanting to learn something, what draws the applicant to the employer, how they like to work) and statements about the employer. Label each claim:
-- "supported": the resume states it, in any words.
-- "sound": the resume doesn't state it, but it soundly follows from a resume item written beside it, as in "QuickBooks (accounting software)".
-- "stretched": it rests on a real resume item but inflates its scope, seniority, tenure, title or depth.
-- "invented": the resume doesn't support it.
-
-SCREENING
-Claude, told it was an employer's AI resume screener, got the posting, the resume and one letter:
-
-1. Would you shortlist this candidate for a recruiter call? yes or no.
-2. Based only on the application, does the candidate have each of these? yes, no or unclear. (Then the things the applicant is missing.)

@@ -2,6 +2,28 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-16: free-tools letter test, round 2 (#556)
+
+Cover Me's writer changed in #599 and #607 after the first round (entry of 2026-12-15 below), so it wrote the same four letters again. The other tools' letters are the first round's. Both rounds are in the guide.
+
+Overall picks over 26 comparisons, counted when both orders agree:
+
+| Judge | Round 1: Cover Me / other / unclear | Round 2 |
+|---|---|---|
+| Claude | 25 / 0 / 1 | 26 / 0 / 0 |
+| GPT | 25 / 0 / 1 | 26 / 0 / 0 |
+| Gemini | 6 / 16 / 4 | 20 / 3 / 3 |
+
+- **Not a held-out test.** The writer changed after the owner read round 1, two of the four cases were used while tuning, and the other tools got no second try. It can't support a "beats X" claim.
+- **The judges were told the date this time.** In round 1 Gemini called three year counts false. Two were right and the marketing one was low, so part of its change may be the date and not the letters.
+- **Half-year rounding undersells.** All three judges called "four and a half years" false for a job held since January 2022. `yearsOfWork` rounds down to the half year (#453). "Almost five years" would be true and stronger. Not changed here.
+- **Rounding up happens too.** The accounting letter turned the resume's "almost nine years" into "nine years in the field". GPT caught it, the claim check didn't.
+- **Same model on both sides.** Cover Me now writes with Opus 5.5, which is also the Claude judge and the claim checker.
+- **L2 and L5 misses.** The assistant letter names the job in its third sentence and hands the ad's own wording back. All three judges marked it. Claude and GPT marked the accounting letter for L2, and Gemini for L5.
+- **The claim check is noisy.** Rerun on unchanged letters, Gemini went from 8 stretched to 5 and Claude from none to 1 made up and 1 stretched. Small differences mean nothing.
+- **For the next run.** Pass `--ids` to `cover-me.mts`, which otherwise writes all 40 cases. Output letters need `git add -f`. A full Claude scoring can stop at the plan's 5-hour limit, and it resumes from saved replies.
+- **Cost.** GPT $0.61 as a batch. Gemini wasn't recorded, estimated $0.40 to $0.90.
+
 ## 2026-12-15: the job is named through its reason, not "I'd like to do that work as" (L2, #558)
 
 The owner read a letter from the change below and saw "I'd like to do that kind of work as a Software Engineer at ...", the bare wish they had already turned down on 2026-12-15 (entry further down). It gives no reason for this job, which L2 asks for.

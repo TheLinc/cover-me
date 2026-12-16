@@ -1,6 +1,6 @@
 Cover letters for Senior Content Marketing & Social Media Manager at Relaybird
 Applicant: Naomi Feld (made up)
-Written December 15, 2026. First result from each tool. Wording is unchanged.
+Written December 15, 2026, except Cover Me's second letter, from December 16. First result from each tool, apart from the exceptions listed in the guide.
 
 ===== ChatGPT =====
 
@@ -112,7 +112,7 @@ Sincerely,
 
 Naomi Feld
 
-===== Cover Me =====
+===== Cover Me, round 1 (December 15) =====
 
 Dear Relaybird Team,
 
@@ -123,6 +123,22 @@ The traffic came from keyword research and content briefs in Semrush, then a tra
 The messaging comes from talking to buyers. In 2023 I interviewed 25 accounting firm owners to build the personas behind the messaging framework and the voice and tone guide I wrote after our rebrand. Customer stories start the same way: 14 so far, five of them video case studies, and I find the customer, run the interview and write the script. With our agency, I wrote and produced a six-episode customer video series, then cut it into 40+ clips for LinkedIn and Instagram. On the executive side, I ghostwrite LinkedIn posts and bylines for our CEO and VP of product, and I wrote the CEO's talks and slides for two industry conferences.
 
 Thank you for reading. I'd welcome an interview to talk about how Relaybird should tell customer stories of an AI agent booking an appointment on a call, and which of your audiences needs them first.
+
+Best regards,
+
+Naomi Feld
+
+===== Cover Me, round 2 (December 16, after its instructions were rewritten) =====
+
+Dear Hiring Manager,
+
+I run content at Brassfield Software, where I've spent four and a half years planning, writing and editing the work that helps sell practice management software to small and mid-size accounting firms. What I'm looking for next is a product whose value a busy owner can feel in a single missed call, and I see that at Relaybird, so I'd love to be your Senior Content Marketing & Social Media Manager.
+
+Brassfield rebranded in 2023, and we needed messaging that firm owners would recognize themselves in. I interviewed 25 of them, built our buyer personas from those conversations, and wrote the messaging framework and voice guide on top. To see whether content was reaching real deals, I worked with marketing ops to build attribution reporting in HubSpot. In 2025, content touched 41% of our sales opportunities. Search has grown too, with organic blog sessions going from 38,000 to 121,000 a month over two years.
+
+I also help our customers tell their own stories. I've produced 14 customer stories, five of them on video, finding each customer, running the interview and writing the script myself. I also wrote and produced a six-episode customer video series with our agency and cut it into more than 40 short clips for LinkedIn and Instagram. A plumber whose phone gets answered at 9 p.m. could make a great story for you.
+
+Thank you for reading. I'd enjoy talking about which Relaybird customers you'd put on camera first, and how we'd trace their stories through to pipeline.
 
 Best regards,
 

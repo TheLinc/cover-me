@@ -210,7 +210,7 @@ function LimitsTable() {
   const th = 'border-b border-line px-3 py-3 text-left font-bold text-muted-foreground'
   const td = 'border-b border-line px-3 py-3 align-top text-muted-foreground'
   return (
-    <GuideFigure caption="Free plans and prices as each tool's own page showed them on November 28, 2026, except AIApply's price, from its help center on November 19, and Enhancv's and CoverDoc.ai's, from their own pages on December 11, and Rezi's free plan, checked again on December 15. ChatGPT, Gemini and Enhancv showed prices in Canadian dollars, where I checked from. Plans change often, so check the linked page before you pay.">
+    <GuideFigure caption="Free plans and prices as each tool's own page showed them on November 28, 2026, except AIApply's price (its help center, November 19), Enhancv's and CoverDoc.ai's (their own pages, December 11) and Rezi's free plan (December 15). ChatGPT, Gemini and Enhancv showed prices in Canadian dollars, where I checked from. Plans change often, so check the linked page before you pay.">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[600px] overflow-hidden rounded-[8px] border border-line bg-white text-[14px] [&_a]:text-brand-strong [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-brand-deep" style={{ borderCollapse: 'collapse' }}>
           <thead>

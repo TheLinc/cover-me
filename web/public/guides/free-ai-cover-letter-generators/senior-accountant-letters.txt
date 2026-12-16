@@ -1,6 +1,6 @@
 Cover letters for Senior Accountant at Meridell Pharmacy Services
 Applicant: Vikram Shah (made up)
-Written December 15, 2026. First result from each tool. Wording is unchanged.
+Written December 15, 2026, except Cover Me's second letter, from December 16. First result from each tool, apart from the exceptions listed in the guide.
 
 ===== ChatGPT =====
 
@@ -109,7 +109,7 @@ Sincerely,
 
 Vikram Shah
 
-===== Cover Me =====
+===== Cover Me, round 1 (December 15) =====
 
 Dear Hiring Manager,
 
@@ -120,6 +120,22 @@ The audit is where a close gets tested. I prepare the PBC schedules for our annu
 I also fix the process around the close. In 2023 I moved our AP approval flow into Bill.com, which took paper invoices out of the close. For the 2024 NetSuite upgrade, I tested the saved searches, bank feeds and reports. At Harlan & Pike Distributors, I helped move the books from QuickBooks Desktop to NetSuite in 2021, mapping the chart of accounts and checking the converted balances. Now I write desk procedures and close checklists in FloQast for every recurring task, and I train and review the work of two staff accountants.
 
 Thank you for your time. I'd welcome an interview to hear how the close runs across Meridell's long-term care, assisted living and at-home business units.
+
+Sincerely,
+
+Vikram Shah
+
+===== Cover Me, round 2 (December 16, after its instructions were rewritten) =====
+
+Dear Hiring Manager,
+
+I'm a senior staff accountant with a B.S. in Accounting and nine years in the field, and I run the month-end close for three entities in NetSuite at Ostrander Industrial Supply. For my next role, I'm looking for a company whose books cover more than one kind of business, and Meridell Pharmacy Services both manages medication for patients and builds the technology that connects their care settings. That mix is why I'd like to join you as a Senior Accountant.
+
+A close is easier to trust when anyone on the team can follow how a number got there. At Ostrander, paper invoices were still part of ours until 2023, when I moved AP approvals into Bill.com and took the paper out. I also wrote desk procedures and close checklists in FloQast for every recurring task, and I train two staff accountants and review their work. Our close finishes on business day 6, with eliminations and consolidated statements for all three entities.
+
+Those numbers then have to hold up in front of someone outside the company. I reconcile more than 60 balance sheet accounts a month and write the variance analysis our controller uses to compare results with budget and prior year. When the external auditors come in each year, I prepare their schedules and answer their questions myself. We had no audit adjustments in 2024 or 2025.
+
+I'd welcome the chance to talk about how your close calendar works across business units and where it gets tight. Thank you for your time and consideration.
 
 Sincerely,
 

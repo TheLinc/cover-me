@@ -361,7 +361,7 @@ describe('the free AI cover letter generators guide', () => {
     for (const row of rows) expect(row).toMatch(/<a href="https:\/\/(?!www\.cover-me\.dev)[^"]+"/)
   }, 20_000)
 
-  it('publishes every file it links, with 30 letters, and quotes them word for word', async () => {
+  it('publishes every file it links, with 34 letters, quotes them word for word and shows the HR letters in full', async () => {
     const html = await render()
     const dir = join(__dirname, '../public/guides', slug)
     const linked = [...html.matchAll(new RegExp(`href="/guides/${slug}/([^"]+)"`, 'g'))].map((m) => m[1])
@@ -369,10 +369,11 @@ describe('the free AI cover letter generators guide', () => {
     for (const f of linked) expect(existsSync(join(dir, f))).toBe(true)
     const plain = (s: string) => s.replace(/&#x27;/g, "'").replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim()
     const letters = readdirSync(dir).filter((f) => f.endsWith('-letters.txt')).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n')
-    expect(letters.match(/^Dear |^===== JobWizard/gm)).toHaveLength(30)
+    expect(letters.match(/^Dear |^===== JobWizard/gm)).toHaveLength(34)
     const quotes = [...html.matchAll(/<blockquote[^>]*>(.*?)<\/blockquote>/g)].map((m) => plain(m[1]))
-    expect(quotes).toHaveLength(9)
+    expect(quotes).toHaveLength(10)
     for (const q of quotes) expect(plain(letters)).toContain(q)
+    expect(html.match(/<details/g)).toHaveLength(9)
   }, 20_000)
 })
 

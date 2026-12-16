@@ -1,6 +1,6 @@
 Cover letters for Human Resources Generalist at Calloway Molded Products
 Applicant: Brianna Coleman (made up)
-Written December 15, 2026. First result from each tool. Wording is unchanged.
+Written December 15, 2026, except Cover Me's second letter, from December 16. First result from each tool, apart from the exceptions listed in the guide.
 
 ===== ChatGPT =====
 
@@ -112,7 +112,7 @@ Sincerely,
 
 Brianna Coleman
 
-===== Cover Me =====
+===== Cover Me, round 1 (December 15) =====
 
 Dear Hiring Manager,
 
@@ -125,5 +125,21 @@ I also take notes in employee relations meetings and write up the documentation 
 Thank you for your time. I'd welcome an interview to talk about how your Generalist would work with leaders on staffing needs at Calloway.
 
 Sincerely,
+
+Brianna Coleman
+
+===== Cover Me, round 2 (December 16, after its instructions were rewritten) =====
+
+Dear Hiring Manager,
+
+I'm the HR coordinator for three warehouses and 520 employees, most of them hourly, and every Monday I run orientation for our newest hires. I want to be the Human Resources Generalist at Calloway Molded Products because you've put recruiting, onboarding and the employee experience in one role, and I want a hand in all three.
+
+A hire only counts if the person stays, and in 2024 too many of ours at Harrowgate Distribution didn't. Turnover in the first 90 days had reached 41%, so I ran stay interviews to hear from people while they were still with us. A year later, that number was 29%. I also schedule interviews for warehouse supervisor and office roles and send the approved offer letters, so I see both how people come in and what their first months look like.
+
+Those first months go better when the paperwork behind them is right. When I was an HR assistant at Harrowgate, I audited our personnel files and fixed more than 300 incomplete I-9s before an internal audit. I also built a new-hire checklist that all three sites still use. Now, as HR coordinator, I take the notes and write the documentation for 20 to 30 employee relations investigations a year. Those records have to be fair to everyone in the room, including the person who's worried about what I'm writing down. They also have to stay private.
+
+I'd welcome the chance to talk about what the first 90 days look like for a new employee at Calloway, and where you'd like them to go better. Thank you for your time.
+
+Kind regards,
 
 Brianna Coleman
