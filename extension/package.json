@@ -31,6 +31,8 @@
     "e2e:history-download": "tsx scripts/e2e-history-download.ts",
     "e2e:chrome-extension-page": "tsx scripts/e2e-chrome-extension-page.ts",
     "e2e:company-about": "tsx scripts/e2e-company-about.ts",
+    "e2e:letter-questions": "tsx scripts/e2e-letter-questions.ts",
+    "e2e:letter-update-account": "tsx scripts/e2e-letter-update-account.ts",
     "e2e:side-panel": "tsx scripts/e2e-side-panel.ts",
     "e2e:saved-job-logo": "tsx scripts/e2e-saved-job-logo.ts",
     "e2e:design-title": "tsx scripts/e2e-design-title.ts",

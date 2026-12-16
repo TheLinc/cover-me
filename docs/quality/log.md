@@ -2,6 +2,32 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-16: does the update make letters better? First full run (#454)
+
+The update eval checks one answer at a time. This run did the whole card on 14 eval postings, on the plan with the app's models: write the letter, ask the questions the card would ask, have a stand-in applicant (Sonnet) answer them, update. The gap button answer rotated through Yes, Working on it or Learning it now, Want to learn it, and No. Three agents (Opus) judged it: a hiring manager comparing before and after blind, an auditor checking each answer against the answer rules, and a reviewer of the questions. Script and output: `F:\scratch\study-454` (local).
+
+- **Not better on average.** The manager preferred the updated letter in 6 of 14, the first letter in 8, nearly all by a slight margin. Mean interview score 4.86 after, 5.0 before. Wins came from a requirement answered (ICRA held, ACLS booked) and from a new result (no spills, the elevator night).
+- **The why answer caused most losses (L5, L9).** The rule makes the user's reason the letter's only reason, so it replaced the letter's employer-specific reason in all 14, and six updates gained an "I'd learn X" line from it ("learn SQL and Salesforce", "learn Storyline and Rise"). The manager marked down wanting to be trained in a core requirement almost every time.
+- **Answers were applied correctly.** The auditor found no wrong application: no Getting or New-to item claimed as held, no "No" item named, no apology, detail results accurate with hedges kept except one "I think". Issues were placement, a cut that left the close pointing at nothing, and length: every letter grew, 3% to 24%, mean 14% (L7).
+- **Questions.** Clean when the gap is one known credential (ServSafe Manager, ACLS, PMP). CPA, TWIC and MBA are asked as skills, with "Want to learn it". Preferred items say "requires" (CHA). The injection case would ask about "PURPLE". In 6 of 14 the main missing requirement (Hazmat, OSHA 30, Storyline, Salesforce) wasn't found. Detail questions run to three sentences, and three of 12 asked about the wrong resume fact.
+
+Limits: one sample each, one manager judge, stand-in answers, and Opus both writes and judges.
+
+## 2026-12-16: questions under a letter, and the update step (#454)
+
+Users dislike a letter that confesses its gaps (persuasion probe, #453), so the questions under a finished letter ask about the posting's missing requirements, and the letter is updated from the answers.
+
+What changed:
+
+- An answer goes into About you under a label, and the letter prompt gets rules for those labels only when one is there (L9). "Has" counts as held. "Getting" is named once as in progress, a skill in the same sentence as the closest thing they have done. "New to" is named at most once, as something to take on, never as an apology. "Leave out" is never named. With no answers the write, check and fix prompts are the same as before.
+- A new update step rewrites the letter from the answers, keeps it about as long, and keeps every fact in words no stronger than the applicant's (L8). The letter lint guards its output.
+- One question asks for a result the resume doesn't give, so the update can show a requirement with an example (L4).
+- A "Why this job" answer becomes the letter's only reason for wanting the job (L5).
+
+Five update cases in `eval/revisions.ts`. The eval's update section ran every step on Sonnet until today, while the app writes and updates on Opus; it now uses the app's models and efforts. On Sonnet, in the two CI runs on 2026-12-15 (runs 49682053168 and 49697263910), "New to Redux" failed both times: the letter named Redux twice ("I've used Zustand … not Redux, and I want to take Redux on here"), copied from the prompt's own example. "Why this job" failed once by adding two reasons of the letter's own, and passed once. The other three passed both times. The example now names the skill once ("I manage state with Zustand, and I want to take on Redux here"). On Opus, one local run of tech-missing-stack passed the letter and its three update cases. The two nurse cases (ACLS in progress, why-line) passed on Sonnet in the second run and were not rerun on Opus.
+
+Later the same day, after master's openings (#607) merged in, "Why this job" failed in CI run 49877472879 on a false alarm. The update's only reason was the applicant's ("what I want next is to work closer to patients"), and the judge flagged the closing, "I'd welcome a conversation about your residency and how night-shift nurses help new graduates find their footing in the ICU" (L11). Probed alone on that letter three times, the judge also once flagged "as you expand your ICU so patients in rural Oregon no longer travel to Portland", which ties the reason to the employer's plans. The judge prompt now says a closing's thanks or wish to talk is not a reason, and neither is tying the reason to what the employer does or plans (L5, L11). Five probes each, Sonnet judge: that letter came back clean 5 of 5, and the same letter with "The teaching side of the work matters just as much to me." added was flagged 5 of 5.
+
 ## 2026-12-16: free-tools letter test, round 2 (#556)
 
 Cover Me's writer changed in #599 and #607 after the first round (entry of 2026-12-15 below), so it wrote the same four letters again. The other tools' letters are the first round's. Both rounds are in the guide.

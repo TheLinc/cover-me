@@ -31,13 +31,13 @@ describe('letterGaps', () => {
   })
 
   test('a name the posting splits into words comes back whole', () => {
-    const job = { title: 'Development Manager', company: 'Harbor Arts', description: 'You will run donor records in Raiser\'s Edge.\nA Lean Six Sigma Green Belt is a plus.\nYou will own CI/CD.' }
+    const job = { title: 'Development Manager', company: 'Harbor Arts', description: 'Requirements:\nYou will run donor records in Raiser\'s Edge.\nA Lean Six Sigma Green Belt is a plus.\nYou will own CI/CD.' }
     expect(letterGaps(fullResume, job).gaps).toEqual(['CI/CD', "Raiser's Edge", 'Lean Six Sigma Green Belt'])
     expect(letterGaps(fullResume, { ...job, description: 'Pages must meet WCAG 2.1 AA.' }).gaps).toEqual(['WCAG 2.1 AA'])
   })
 
   test('skips pay, durations, dates and employer descriptors', () => {
-    const job = { title: 'Analyst', company: 'Beacon', description: 'We are a B2B SaaS company paying 60K to 70K with a 401k and a 12-week onboarding.\nReviews happen every Tuesday in May at our level II site.\nYou know Tableau.' }
+    const job = { title: 'Analyst', company: 'Beacon', description: 'Requirements:\nWe are a B2B SaaS company paying 60K to 70K with a 401k and a 12-week onboarding.\nReviews happen every Tuesday in May at our level II site.\nYou know Tableau.' }
     expect(letterGaps(fullResume, job).gaps).toEqual(['Tableau'])
   })
 
@@ -52,7 +52,7 @@ describe('letterGaps', () => {
   })
 
   test('skips title initials, benefits and shift times', () => {
-    const job = { title: 'Senior .NET Developer, Registered Nurse Liaison', company: 'Mercy', description: 'As our RN liaison you will keep our NET services up.\nWe offer PTO and a 401k. Mercy is an EOE and EEO employer.\nWork 3rd shift, 7pm-7am, using Kubernetes.' }
+    const job = { title: 'Senior .NET Developer, Registered Nurse Liaison', company: 'Mercy', description: 'Requirements:\nAs our RN liaison you will keep our NET services up.\nWe offer PTO and a 401k. Mercy is an EOE and EEO employer.\nWork 3rd shift, 7pm-7am, using Kubernetes.' }
     expect(letterGaps(fullResume, job).gaps).toEqual(['Kubernetes'])
   })
 
@@ -62,17 +62,17 @@ describe('letterGaps', () => {
   })
 
   test('names the whole item when the resume has part of it, and keeps a standard\'s number', () => {
-    const job = { title: 'Sous Chef', company: 'Vine', description: 'Track food cost in QuickBooks Online.\nRequirements: ServSafe Manager certification and ISO 22000 audits.' }
-    expect(letterGaps('Line cook. ServSafe Food Handler. QuickBooks.', job).gaps).toEqual(['ServSafe Manager', 'ISO 22000', 'QuickBooks Online'])
+    const job = { title: 'Sous Chef', company: 'Vine', description: 'Requirements:\nTrack food cost in QuickBooks Online.\nServSafe Manager certification and ISO 22000 audits.' }
+    expect(letterGaps('Line cook. ServSafe Food Handler. QuickBooks.', job).gaps).toEqual(['QuickBooks Online', 'ServSafe Manager', 'ISO 22000'])
   })
 
-  test('ranks what the posting requires ahead of what it mentions', () => {
+  test('names only what the posting requires, not what it mentions', () => {
     const job = { title: 'Senior Accountant', company: 'Arcadia', description: 'Arcadia is preparing for an IPO.\nYou will work in NetSuite.\n\nRequirements:\nCPA\nSOX testing' }
-    expect(letterGaps(fullResume, job).gaps).toEqual(['CPA', 'SOX', 'IPO'])
+    expect(letterGaps(fullResume, job).gaps).toEqual(['CPA', 'SOX'])
   })
 
   test('keeps a product name that starts with a place word', () => {
-    const job = { title: 'SRE', company: 'Acme', description: 'You will monitor services with New Relic in West Texas.' }
+    const job = { title: 'SRE', company: 'Acme', description: 'Requirements:\nYou will monitor services with New Relic in West Texas.' }
     expect(letterGaps(fullResume, job).gaps).toEqual(['New Relic'])
   })
 
@@ -80,7 +80,7 @@ describe('letterGaps', () => {
     const job = {
       title: 'Analyst',
       company: 'Acme',
-      description: 'BENEFITS\nPay is 3,850 USD or 4,300 CAD with an RRSP match and WFH Fridays.\nShifts run 30a-1900p in Ontario. Submit your Resume online.\nAcme is an Equal Opportunity Employer and welcomes every Veteran.\nYou know Tableau.',
+      description: 'Requirements:\nPay is 3,850 USD or 4,300 CAD with an RRSP match and WFH Fridays.\nShifts run 30a-1900p in Ontario. Submit your Resume online.\nAcme is an Equal Opportunity Employer and welcomes every Veteran.\nYou know Tableau.\nBENEFITS',
     }
     expect(letterGaps(fullResume, job).gaps).toEqual(['Tableau'])
   })
@@ -93,7 +93,7 @@ describe('letterGaps', () => {
   })
 
   test('never names a longer form of the company name', () => {
-    const job = { title: 'Engineer', company: 'Walmart', description: 'Join Walmart Global Tech and our Walmart+ team to build on EC2.' }
+    const job = { title: 'Engineer', company: 'Walmart', description: 'Requirements:\nJoin Walmart Global Tech and our Walmart+ team to build on EC2.' }
     expect(letterGaps(fullResume, job).gaps).toEqual(['EC2'])
   })
 
@@ -103,7 +103,7 @@ describe('letterGaps', () => {
   })
 
   test('names at most three items', () => {
-    const job = { title: 'Engineer', company: 'Acme', description: 'You know AWS, GCP, Terraform, Docker and Kubernetes.' }
+    const job = { title: 'Engineer', company: 'Acme', description: 'Requirements:\nYou know AWS, GCP, Terraform, Docker and Kubernetes.' }
     expect(letterGaps(fullResume, job).gaps).toHaveLength(3)
   })
 
