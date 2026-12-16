@@ -2,6 +2,65 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-15: the job is named through its reason, not "I'd like to do that work as" (L2, #558)
+
+The owner read a letter from the change below and saw "I'd like to do that kind of work as a Software Engineer at ...", the bare wish they had already turned down on 2026-12-15 (entry further down). It gives no reason for this job, which L2 asks for.
+
+- **Cause.** The new example letter opened "I run ..., and I'd like to be the ...". The model copied that frame: "I'd like to" or "I want to" was in 77 of 84 openings (57 in #599), and when the two jobs are alike it became "do that work as". Counted by hand-written pattern, 17 of 84 openings had it, against 8 in #599. The lint saw it, but since #599 style notes only report.
+- **First try, dropped.** Three example openings that named the job through what the employer needs. The full run (49696538989) hit the plan's usage limit after the writing, so 80 letters exist and none were judged. "Do that work as" was in none, but 37 of 80 openings never said the applicant wants the job (17 of 84 in #599) and about half described the job back to the employer, which two of the three examples did. The same prompt on the developer's machine showed it far less (3 of 42), so a local run can't clear an opening change.
+- **Second try, dropped.** Examples and a bullet that give the applicant's own reason fixed that (0 of 42 without a reason), but one frame took over: "I want the job because" in 81%. Showing one of five examples at random brought it to about 75%, since the bullet itself asked for that frame.
+- **Change.** Each letter gets one of four ways to give the reason, with an example opening that does it, picked at random like the sign-off: from the employer's work, from the part of their own work they enjoy most, from what they want next, or said plainly. The bullet also says not to describe the job back to the employer. No new lint and no style fix: banning this line alone moved the model to its next favourite last time.
+- **Local check, write step only,** 42 cases, half with earlier openings sent: no "do that work as", 41 of 42 say why the applicant wants the job, and "I want / I'd like ... because" is in 16.
+- **Expected, before the full run.** "Do that work as" in no more than 2 of 84, no more openings without the applicant's reason than #599's 17, no single frame in more than half, and truth and wait no worse than the run below.
+
+Full set in CI, 42 cases twice, Opus judge, each case's second letter sent the first one's opening: this change is run 49793560447, the openings it replaces are run 49679803132, #599 is run 49640867467.
+
+| | #599 (live) | Entry below | This change |
+|---|---|---|---|
+| "I'd like to do that work as" and close variants | 8 | 17 | 2 |
+| "I'd like to" or "I want to" | 57 | 77 | 45 |
+| Never says the applicant wants the job | 17 | 5 | 5 |
+| Describes the job back to the employer | 9 | 4 | 3 |
+| False / misleading / stretched claims | 0 / 2 / 34 | 0 / 1 / 38 | 0 / 0 / 40 |
+| Letters failing a truth or format check | 2 | 1 | 2 |
+| Send / edit / rewrite | 55 / 112 / 1 | 59 / 105 / 3 | 51 / 116 / 1 |
+| Manager, applicant win vs plain Claude | 50%, 58% | 46%, 50% | 46%, 51% |
+| Letters that needed a fix | 62 | 75 | 76 |
+| Median wait, 90th percentile | 30.6 s, 35.2 s | 33.5 s, 37.5 s | 32.7 s, 38 s |
+| AI-likeness (5 = human) | 3.93 | 3.88 | 3.92 |
+
+- All 84 openings were read. The two "do that work as" hits are "I'd like to bring that work to ..." and "I'd like to do it for ..."; the exact line is in none.
+- No false or misleading claim. The two failures are the forbidden-term check on "due diligence" and "P&L". Both letters use the term for the employer's work and neither says the applicant has done it.
+- Most common frames: "I want / I'd like ... because" in 24, "what I'm looking for next" and the like in 16, "I'd get to ..." in 13. The last comes from the second example opening. It stays: each one goes on to name something specific to the job, and rewording one example only moves the model to the new wording. If users notice it, add more shapes.
+- Against #599 the median wait is about 2 s longer and the 90th percentile about 3 s, because more drafts need a fix. Judge preference is a little lower and doesn't steer wording (owner decision, 2026-12-15).
+
+## 2026-12-15: letters open by introducing the applicant (L2, #558)
+
+The owner generated two live letters on their own resume after #599 went out. One opened "An LLM answer is only useful once something checks it before anyone acts on it, and I've built a couple of those checks", which read as odd to them. The other also opened on a saying, and read better.
+
+- **Cause.** The app sends the first and last lines of up to five recent letters with "open and close this one differently". The eval never sent any. Eight cases run with them, write step only, opened on a saying or on the employer in 6 of 8. Without them, 78 of 84 first sentences gave a number of years and 44 said what the work "has taught me", which is how the prompt's own example letter opened.
+- **Change.** The opening introduces the applicant, the way they'd do it in person, then names the job and the reason. The one idea is shown by what they did and not written out as a lesson. The example letter opens the same way. The recent lines ask for different wording that still introduces the applicant.
+- **Expected, before the full run.** Openings start with the applicant in both kinds of letter, with truth, win rates and wait no worse than #599. Same eight cases on the developer's machine: 16 of 16 open with the applicant.
+- **Eval.** Each case's second letter now gets the first one's opening and closing lines, so half the full set covers returning users. The quick set writes one letter a case and doesn't cover it.
+
+Full set in CI, 42 cases twice, Opus judge: #599 is run 49640867467, this change is run 49679803132. Only the second column's second letters were sent earlier openings.
+
+| | #599 (live) | This change |
+|---|---|---|
+| First sentence says what the work "taught me" or a like lesson | 40 | 0 |
+| First sentence gives a number of years | 78 | 39 |
+| Letters failing a truth or format check | 2 | 1 |
+| False / misleading / stretched claims | 0 / 2 / 34 | 0 / 1 / 38 |
+| Send / edit / rewrite | 55 / 112 / 1 | 59 / 105 / 3 |
+| Manager, applicant win vs plain Claude | 50%, 58% | 46%, 50% |
+| Letters that needed a fix | 62 | 75 |
+| Median wait, 90th percentile | 30.6 s, 35.2 s | 33.5 s, 37.5 s |
+| AI-likeness (5 = human) | 3.93 | 3.88 |
+
+- All 84 openings were read. Each introduces the applicant within the first sentence or two, and none opens on a saying.
+- Truth in the final letters is about level. The drafts stretch more (157 lines flagged by the check against 110), so the fix runs more often and the wait is about 3 s longer.
+- Judge wins are a little lower. The gap is within what two runs of one prompt can differ by, and judge picks don't steer wording (owner decision, 2026-12-15).
+- Not run: the #599 prompt with earlier openings in CI. The only evidence for that side is the eight local openings above and the owner's two live letters.
 ## 2026-12-15: one bad sample no longer fails an eval run
 
 Any one bad output failed the whole run, so red stopped meaning anything: 68 of 254 finished PR runs and 38 of 41 finished manual runs since 2026-10-08 were red. PR #593, which only pinned a package version, failed on three letters.
