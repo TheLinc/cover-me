@@ -13,6 +13,27 @@ The owner read a letter from the change below and saw "I'd like to do that kind 
 - **Local check, write step only,** 42 cases, half with earlier openings sent: no "do that work as", 41 of 42 say why the applicant wants the job, and "I want / I'd like ... because" is in 16.
 - **Expected, before the full run.** "Do that work as" in no more than 2 of 84, no more openings without the applicant's reason than #599's 17, no single frame in more than half, and truth and wait no worse than the run below.
 
+Full set in CI, 42 cases twice, Opus judge, each case's second letter sent the first one's opening: this change is run 49793560447, the openings it replaces are run 49679803132, #599 is run 49640867467.
+
+| | #599 (live) | Entry below | This change |
+|---|---|---|---|
+| "I'd like to do that work as" and close variants | 8 | 17 | 2 |
+| "I'd like to" or "I want to" | 57 | 77 | 45 |
+| Never says the applicant wants the job | 17 | 5 | 5 |
+| Describes the job back to the employer | 9 | 4 | 3 |
+| False / misleading / stretched claims | 0 / 2 / 34 | 0 / 1 / 38 | 0 / 0 / 40 |
+| Letters failing a truth or format check | 2 | 1 | 2 |
+| Send / edit / rewrite | 55 / 112 / 1 | 59 / 105 / 3 | 51 / 116 / 1 |
+| Manager, applicant win vs plain Claude | 50%, 58% | 46%, 50% | 46%, 51% |
+| Letters that needed a fix | 62 | 75 | 76 |
+| Median wait, 90th percentile | 30.6 s, 35.2 s | 33.5 s, 37.5 s | 32.7 s, 38 s |
+| AI-likeness (5 = human) | 3.93 | 3.88 | 3.92 |
+
+- All 84 openings were read. The two "do that work as" hits are "I'd like to bring that work to ..." and "I'd like to do it for ..."; the exact line is in none.
+- No false or misleading claim. The two failures are the forbidden-term check on "due diligence" and "P&L". Both letters use the term for the employer's work and neither says the applicant has done it.
+- Most common frames: "I want / I'd like ... because" in 24, "what I'm looking for next" and the like in 16, "I'd get to ..." in 13. The last comes from the second example opening. It stays: each one goes on to name something specific to the job, and rewording one example only moves the model to the new wording. If users notice it, add more shapes.
+- Against #599 the median wait is about 2 s longer and the 90th percentile about 3 s, because more drafts need a fix. Judge preference is a little lower and doesn't steer wording (owner decision, 2026-12-15).
+
 ## 2026-12-15: letters open by introducing the applicant (L2, #558)
 
 The owner generated two live letters on their own resume after #599 went out. One opened "An LLM answer is only useful once something checks it before anyone acts on it, and I've built a couple of those checks", which read as odd to them. The other also opened on a saying, and read better.
