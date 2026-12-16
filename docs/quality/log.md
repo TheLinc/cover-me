@@ -23,6 +23,18 @@ Dev cases, run live one at a time, tailor side only. No full run, and the frozen
 - **Match score.** On one fixed keyword list the after version is never lower. The displayed score swings with the keywords the model lists that run: accountant-no-cpa gave 23, 23 and 53 on master. On this branch it gave 53 in three of eight runs and 23 in five, and which one depends on whether the model lists revenue recognition and control testing as keywords.
 - **Open: two decisions pull against each other.** Core must-haves belong in the summary, but a term the resume already uses 3 or more times has no use left for it. The tech case's summary no longer names React or TypeScript, and one run described the TypeScript work vaguely instead.
 - **Own-key users** get this with the next store build. Signed-in users get it on merge.
+## 2026-12-16: letters say "almost five years" at 4 years 11 months (L8, #617)
+
+The write step was handed job lengths rounded down to the half year, so 4 years 11 months became "four and a half years". With 10 or 11 months of the last year done it now gets "almost five years" ("almost a year" in a first year). Every other length is unchanged, and the prompt says to keep "almost" or say "nearly".
+
+- **Start year only.** "2017 – Present" counts from January, so every November and December it would have become "almost ten years" for a job that may have started in December 2017. Those resumes keep the rounded-down figure, and so does the total when any job on the resume gives only its start year.
+- **Reach.** On today's date, 19 of the 45 eval resumes have a job or a total that changes.
+- **Letters.** Three eval cases, two letters each before and after, through `claude -p`. Where a letter gave one of these lengths it went from "four and a half" to "almost" or "nearly five" (sales), from "eight and a half" to "almost nine" (teacher) and from "more than seven" to "almost eight" (VP). The eval's claim check had no finding in the six letters after. Before, it had one, on a sales letter's year count.
+- **The product's check step,** one sales letter with the length swapped, four runs each: "almost", "nearly" and "more than four years" passed every time, "five" and "more than five years" were flagged every time. A first wording, keep the word "almost", also flagged "nearly" in 2 of 3 runs, so it was loosened. A draft that said "five years" came out of the fix step as "nearly five years".
+- **The eval's claim check can't see this error.** It isn't told today's date. It passed "five years" for 4 years 10 months in all four runs, and once, with thinking off, read a job held since February 2022 as "roughly 3 years". Not changed here.
+- **Quick eval in CI,** run 49908653872 on PR #620, 13 letters, against the stored baseline: median wait 31.6 s (32.7), 90th percentile 36.2 s (36.8), median output tokens 3,428 (3,397), manager win 42% (19%), applicant win 36% (23%), send / edit / rewrite 4 / 21 / 0 (2 / 20 / 4), stretched / misleading / false claims 0 / 0 / 0 (3 / 0 / 0). No sign of a drop. With one letter per case, the gains are within what two runs of the same prompt can differ by, so they aren't credited to this change. The three letters that gave a length in the window said "nearly five", "almost nine" and "almost eight years".
+- **One failed sample.** nurse-missing-certs named "critical care", which isn't in the resume, and passed its second sample. That resume has no length in the window.
+- **Decision:** kept. No full set was run.
 
 ## 2026-12-16: free-tools letter test, round 2 (#556)
 

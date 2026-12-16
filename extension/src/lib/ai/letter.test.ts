@@ -306,9 +306,46 @@ describe('yearsOfWork', () => {
 
   test('a job still held counts to today and is not marked ended (#453)', () => {
     expect(yearsOfWork('Analyst, Initech, Jan 2021 – Present\nClerk, Globex, Aug 2016 – Jun 2020', now)?.jobs).toEqual([
-      { label: 'Analyst, Initech', years: 'five and a half years' },
-      { label: 'Clerk, Globex', years: 'three and a half years', ended: true },
+      { label: 'Analyst, Initech', years: 'almost six years' },
+      { label: 'Clerk, Globex', years: 'almost four years', ended: true },
     ])
+  })
+
+  const years = (dates: string) => yearsOfWork(`Analyst, Initech, ${dates}`, now)?.total
+
+  test('says "almost" once 10 months of the next year are done, and never rounds up without it (#617)', () => {
+    expect(years('Jan 2022 – Present')).toBe('almost five years')
+    expect(years('Feb 2022 – Present')).toBe('almost five years')
+    expect(years('Aug 2016 – Jun 2025')).toBe('almost nine years')
+    expect(years('Jun 2019 – Mar 2021')).toBe('almost two years')
+    expect(years('Dec 2021 – Present')).toBe('five years')
+    expect(years('Mar 2022 – Present')).toBe('four and a half years')
+    expect(years('Jun 2022 – Present')).toBe('four and a half years')
+    expect(years('Jul 2022 – Present')).toBe('four years')
+  })
+
+  test('calls a first year with 10 or 11 months done "almost a year" (#617)', () => {
+    expect(years('Feb 2026 – Present')).toBe('almost a year')
+    expect(years('Mar 2026 – Present')).toBe('under a year')
+    expect(years('Dec 2025 – Present')).toBe('one year')
+  })
+
+  // "2017" could be any month of 2017, so "almost ten years" might be nine (#617).
+  test('keeps the rounded-down figure when a resume gives only the start year', () => {
+    const found = yearsOfWork('Analyst, Initech, 2017 – Present\nClerk, Globex, Feb 2015 – Dec 2015', now)
+    expect(found).toEqual({
+      jobs: [
+        { label: 'Analyst, Initech', years: 'nine and a half years' },
+        { label: 'Clerk, Globex', years: 'almost a year', ended: true },
+      ],
+      total: 'ten and a half years',
+    })
+  })
+
+  test('the figures block tells the model to keep "almost" (#617)', () => {
+    const text = writeBlocks({ job: JOB, resumeText: 'Analyst, Initech, Jan 2022 – Present', now }).map((b) => b.text).join('\n')
+    expect(text).toContain('- Analyst, Initech: almost five years (current)')
+    expect(text).toContain('"almost" means just short: keep it')
   })
 
   test('labels a range on its own line with the line above, and reads numeric months', () => {
@@ -346,7 +383,7 @@ American Heart Association, 2022 – 2026`
   })
 
   test('keeps jobs in MA or MS, a Scrum Master, and any kind of experience heading', () => {
-    expect(yearsOfWork('Senior Engineer, Acme, Boston, MA, Jan 2016 – Present\nJunior Developer, Foo, Jan 2013 – Dec 2015', now)?.total).toBe('thirteen and a half years')
+    expect(yearsOfWork('Senior Engineer, Acme, Boston, MA, Jan 2016 – Present\nJunior Developer, Foo, Jan 2013 – Dec 2015', now)?.total).toBe('almost fourteen years')
     expect(yearsOfWork('Office Manager | Jackson, MS | 2017 – Present', now)?.total).toBe('nine and a half years')
     expect(yearsOfWork('Scrum Master, Initech, 2018 – Present', now)?.total).toBe('eight and a half years')
     const nurse = 'EDUCATION\nBSN, State University, 2018 – 2022\n\nCLINICAL EXPERIENCE\nRegistered Nurse, Mercy, June 2022 – Present\n\nVOLUNTEER EXPERIENCE\nFood bank, 2015 – 2016'
