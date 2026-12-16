@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test'
-import { FAKE_URL, WEBHOOK_SECRET } from './e2e/fixtures/services'
+import { FAKE_URL, WEBHOOK_SECRET } from './e2e/fixtures/session'
 
 const PORT = 3210
 
@@ -27,7 +27,6 @@ export default defineConfig({
       SUPABASE_SERVICE_KEY: 'e2e',
       STRIPE_SECRET_KEY: 'sk_test_e2e',
       STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
-      E2E_FAKE_URL: FAKE_URL,
       NODE_OPTIONS: '--import ./e2e/fixtures/stripe-to-fake.mjs',
     },
   },

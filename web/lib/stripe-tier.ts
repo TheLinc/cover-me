@@ -32,8 +32,7 @@ export const NO_PLAN: PlanState = { giftTrialEnd: null, firstPayment: null, rene
 type PauseSchedule = { pause: { pause_at: number; status: { type: string } } | null; resume: { resume_at: number; status: { type: string } } | null }
 
 function pauseOf({ schedule }: Stripe.Subscription): PauseSchedule | undefined {
-  if (!schedule || typeof schedule === 'string') return undefined
-  return (schedule as Stripe.SubscriptionSchedule & { pause_schedules?: PauseSchedule[] }).pause_schedules?.[0]
+  return (schedule as { pause_schedules?: PauseSchedule[] } | null)?.pause_schedules?.[0]
 }
 
 // A paid plan wins over a gift trial: the gift trial is about to be cancelled (#112).

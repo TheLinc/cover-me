@@ -1,22 +1,14 @@
-import { createServer, type Server } from 'node:http'
+import { createServer } from 'node:http'
 import Stripe from 'stripe'
-import { FAKE_URL, WEBHOOK_SECRET } from './services'
-import { USER } from './session'
+import { FAKE_URL, USER, WEBHOOK_SECRET } from './session'
 
 const CUSTOMER = 'cus_e2e'
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type' }
 const seconds = (iso: string) => Date.parse(iso) / 1000
 
-export interface FakeAccount {
-  /** What a pause picked in Stripe's portal does to the subscription: nothing until the paid period ends (#543). */
-  schedulePause(pausesAt: string, resumesAt: string): void
-  startPause(): void
-  endPause(renewsAt: string): void
-  stripeEvent(baseURL: string): Promise<Response>
-  close(): Promise<void>
-}
+export type FakeAccount = Awaited<ReturnType<typeof fakeProAccount>>
 
-export async function fakeProAccount(renewsAt: string): Promise<FakeAccount> {
+export async function fakeProAccount(renewsAt: string) {
   let tier = 'hosted_pro'
   let schedule: { id: string } & Record<string, unknown> | null = null
   const sub = { id: 'sub_e2e', object: 'subscription', customer: CUSTOMER, status: 'active', metadata: {}, trial_end: null,
@@ -47,7 +39,7 @@ export async function fakeProAccount(renewsAt: string): Promise<FakeAccount> {
     return null
   }
 
-  const server: Server = createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     let body = ''
     for await (const chunk of req) body += chunk
     if (req.method === 'OPTIONS') return res.writeHead(204, CORS).end()
@@ -57,7 +49,8 @@ export async function fakeProAccount(renewsAt: string): Promise<FakeAccount> {
   await new Promise<void>((resolve) => server.listen(Number(new URL(FAKE_URL).port), '127.0.0.1', resolve))
 
   return {
-    schedulePause(pausesAt, resumesAt) {
+    /** A pause picked in Stripe's portal changes nothing until the paid period ends (#543). */
+    schedulePause(pausesAt: string, resumesAt: string) {
       schedule = { id: 'sub_sched_e2e', status: 'active', pause_schedules: [{
         pause: { pause_at: seconds(pausesAt), status: { type: 'scheduled' } },
         resume: { resume_at: seconds(resumesAt), status: { type: 'scheduled' } },
@@ -66,16 +59,16 @@ export async function fakeProAccount(renewsAt: string): Promise<FakeAccount> {
     startPause() {
       sub.status = 'paused'
     },
-    endPause(next) {
+    endPause(next: string) {
       Object.assign(sub, { status: 'active', current_period_end: seconds(next) })
       schedule = null
     },
-    stripeEvent(baseURL) {
+    stripeEvent(baseURL: string) {
       const payload = JSON.stringify({ id: 'evt_e2e', object: 'event', type: 'customer.subscription.updated', data: { object: { id: sub.id, customer: CUSTOMER } } })
       const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: WEBHOOK_SECRET })
       return fetch(`${baseURL}/api/stripe-webhook`, { method: 'POST', headers: { 'stripe-signature': signature }, body: payload })
     },
-    close: () => new Promise((resolve) => {
+    close: () => new Promise<void>((resolve) => {
       server.close(() => resolve())
       server.closeAllConnections()
     }),

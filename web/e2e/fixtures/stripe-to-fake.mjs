@@ -2,7 +2,7 @@ import http from 'node:http'
 import https from 'node:https'
 
 const real = https.request
-const { hostname, port } = new URL(process.env.E2E_FAKE_URL)
+const { hostname, port } = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL)
 
 https.request = (options, ...rest) => {
   if (options?.host !== 'api.stripe.com') return real(options, ...rest)

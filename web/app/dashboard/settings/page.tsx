@@ -20,8 +20,6 @@ import { ProductUpdatesSwitch } from './ProductUpdatesSwitch'
 
 export const metadata: Metadata = { title: 'Settings', robots: { index: false } }
 
-const DAY: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric' }
-
 const TILE = 'flex flex-col items-start gap-2.5 rounded-[20px] border border-line bg-surface px-6 py-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]'
 
 function Section({ title, icon: SectionIcon, children }: { title: string; icon: Icon; children: ReactNode }) {
@@ -48,7 +46,7 @@ function nextFor(plan: PlanState): Next | null {
   if (plan.renews) return { status: 'Active', tone: 'active', sub: plan.renews.price, event: 'Renews', date: plan.renews.date, then: 'Cancel any time before then.' }
   if (plan.pausesAt) {
     const { date, until } = plan.pausesAt
-    return { status: 'Active', tone: 'active', sub: "You won't be charged while it's paused.", event: 'Pauses', date, then: until ? <>Pro starts again <LocalDate iso={until} options={DAY} />.</> : 'Start it again from Manage billing.' }
+    return { status: 'Active', tone: 'active', sub: "You won't be charged while it's paused.", event: 'Pauses', date, then: until ? <>Pro starts again <LocalDate iso={until} />.</> : 'Start it again from Manage billing.' }
   }
   if (plan.paused) {
     const { until } = plan.paused
@@ -77,7 +75,7 @@ function ProPlan({ plan }: { plan: PlanState }) {
       <div className={cn('flex w-full flex-wrap items-center justify-between gap-4', next && 'mt-1.5 border-t border-line pt-3.5')}>
         {next && (
           <p className="text-[14px] leading-snug text-ink-2">
-            <strong className="block text-[15px] font-semibold text-ink">{next.event}{next.date && <> <LocalDate iso={next.date} options={DAY} /></>}</strong>
+            <strong className="block text-[15px] font-semibold text-ink">{next.event}{next.date && <> <LocalDate iso={next.date} /></>}</strong>
             {next.then}
           </p>
         )}
