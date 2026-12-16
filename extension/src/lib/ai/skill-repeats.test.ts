@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest'
 import { groundSkills } from './resume-grounding'
 
 const tailored = async (own: string, skills: string[], posting = '', keepAll = true, resume = '') => {
-  // "new wording < resume words it stands for"
   const claims = skills.map((s) => s.split(' < ')).map(([skill, evidence = skill]) => ({ skill, evidence }))
   return (await groundSkills(claims, `${own}\n${resume}`, undefined, own, posting, keepAll)).skills
 }

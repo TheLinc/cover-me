@@ -20,7 +20,7 @@ Dev cases, run live one at a time, tailor side only. No full run, and the frozen
 | vp-operations-to-coo, "manufacturing" | 2 | 6 | 3 |
 | maintenance-electrician-to-auto-plant, "VFDs" | 2 | 3 | 3 |
 
-- **Match score.** On one fixed keyword list the after version is never lower. The displayed score swings with the keywords the model lists that run: accountant-no-cpa gave 23, 23 and 53 on master, and 53, 53, 23, 23, 53 and 23 on this branch.
+- **Match score.** On one fixed keyword list the after version is never lower. The displayed score swings with the keywords the model lists that run: accountant-no-cpa gave 23, 23 and 53 on master. On this branch it gave 53 in three of eight runs and 23 in five, and which one depends on whether the model lists revenue recognition and control testing as keywords.
 - **Open: two decisions pull against each other.** Core must-haves belong in the summary, but a term the resume already uses 3 or more times has no use left for it. The tech case's summary no longer names React or TypeScript, and one run described the TypeScript work vaguely instead.
 - **Own-key users** get this with the next store build. Signed-in users get it on merge.
 
