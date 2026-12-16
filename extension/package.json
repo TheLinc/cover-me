@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "dev": "vite --mode localdb",
     "build:local": "node ../scripts/check-prompt-sync.mjs && node ../scripts/sync-scrapers.mjs --check && node ../scripts/sync-pdf.mjs --check && vite build --mode localdb && node scripts/check-dist.mjs",
     "build": "node ../scripts/check-prompt-sync.mjs && node ../scripts/sync-scrapers.mjs --check && node ../scripts/sync-pdf.mjs --check && vite build && node scripts/check-dist.mjs",

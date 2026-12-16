@@ -1,10 +1,5 @@
-// Tells Bing (and the other IndexNow engines) which pages changed, so ChatGPT
-// search, which reads Bing's index, sees new content within days.
-// Runs from .github/workflows/indexnow.yml after each production deploy.
-//
-//   node scripts/indexnow.mjs          pages whose sitemap lastmod is in the last 7 days
-//   node scripts/indexnow.mjs --all    every page in the sitemap
-//
+// ChatGPT search reads Bing's index, and IndexNow gets changed pages into it within days
+// (https://github.com/TheLinc/cover-me/pull/81). Add --all to submit every page in the sitemap.
 // The key is public by design: engines confirm it by fetching /<key>.txt.
 
 import { pathToFileURL } from 'node:url'
@@ -37,7 +32,10 @@ async function main() {
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
     body: JSON.stringify({ host: new URL(SITE).host, key: KEY, keyLocation: `${SITE}/${KEY}.txt`, urlList }),
   })
-  // 200 and 202 both mean accepted; 202 is returned while the key is still being checked.
+  // 202 is also accepted: the key is still being checked (https://www.indexnow.org/documentation).
+  if (submit.status >= 500 || submit.status === 429) {
+    return console.log(`::warning::IndexNow is unavailable (${submit.status}). The next deploy submits these pages again.`)
+  }
   if (submit.status !== 200 && submit.status !== 202) {
     throw new Error(`IndexNow rejected the submission: ${submit.status} ${await submit.text()}`)
   }

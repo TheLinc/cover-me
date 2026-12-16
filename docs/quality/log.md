@@ -2,6 +2,22 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-15: one bad sample no longer fails an eval run
+
+Any one bad output failed the whole run, so red stopped meaning anything: 68 of 254 finished PR runs and 38 of 41 finished manual runs since 2026-10-08 were red. PR #593, which only pinned a package version, failed on three letters.
+
+The saved results of 13 full letter runs (42 cases, two samples each) show what separates noise from a regression:
+
+| Run | Failed letters of 84 | Cases that failed both samples |
+| --- | --- | --- |
+| The 5 runs with fewest failures | 1 to 9 | 0, except one case in one run |
+| The 7 in between | 16 to 27 | 2 to 7 |
+| 47160718198, the worst | 46 | 21 |
+
+What changed: the eval writes a failed case again, up to three samples, and only a case that fails all of them fails the run. No check, threshold or prompt changed. A case that failed and then passed is still listed at the top of the report. Cost is one to two extra samples per failed case.
+
+Limit: an invented claim that shows up in one letter of ten now passes the run most of the time. It's still in the report, and `process.md` says to read it and treat it as a failure.
+
 ## 2026-12-15: letters built on one idea, written by Opus (#558)
 
 The owner read the lean prompt's HR letter beside Teal's and disliked ours: it opened on two percentages with no reason they mattered. The full set showed why that kept happening.
