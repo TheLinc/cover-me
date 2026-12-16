@@ -31,9 +31,9 @@ const beforeLinks = () => ({ ...resume(), otherSections: [], sectionOrder: ['exp
 const hash = 'c'.repeat(64)
 const check = { matched: 2, total: 2, unmatched: [], textBoxBullets: 0, summary: false, skills: 'none' as const }
 
-async function store({ layout, withFile = true, extra = {}, status = 'done', fileParse = current() }: { layout?: 'yours' | 'cover-me'; withFile?: boolean; extra?: Record<string, unknown>; status?: string; fileParse?: object } = {}) {
+async function store({ layout, withFile = true, extra = {}, status = 'done', fileParse = current(), top = [] }: { layout?: 'yours' | 'cover-me'; withFile?: boolean; extra?: Record<string, unknown>; status?: string; fileParse?: object; top?: string[] } = {}) {
   const zip = new JSZip()
-  const body = bullets.map((b) => `<w:p><w:r><w:t>${b}</w:t></w:r></w:p>`).join('')
+  const body = [...top, ...bullets].map((b) => `<w:p><w:r><w:t>${b}</w:t></w:r></w:p>`).join('')
   zip.file('word/document.xml', `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`)
   const data = toBase64(await zip.generateAsync({ type: 'uint8array' }))
   const { resume: resumeExtra, ...rest } = extra
@@ -53,6 +53,41 @@ describe('the layout of a tailor', () => {
     const done = await finishDesign({ ...resume(['Shipped a Go billing service', 'Mentored two engineers']), summary: '' }, d)
     expect(done.sourceHash).toBe(hash)
     expect(done.designFellBack).toBeUndefined()
+  })
+
+  describe('a new title under the name (#606)', () => {
+    const withTitle = { ...current(), headline: 'Backend developer' }
+    const retitled = () => ({
+      ...resume(['Shipped a Go billing service', 'Mentored two engineers']),
+      headline: 'Engineer',
+      changes: { reworded: 2, movedUp: 0, unchanged: 0, trimmed: 0, bullets: [], headline: 'Engineer', mentions: [] },
+    })
+
+    test('stays, and is listed, when the file has the title line', async () => {
+      await store({ fileParse: withTitle, top: ['Ada Example', 'Backend developer'] })
+      const done = await finishDesign(retitled(), await designForTailor())
+      expect(done).toMatchObject({ sourceHash: hash, headline: 'Engineer', changes: { headline: 'Engineer' } })
+    })
+
+    test("goes back to the resume's own, and isn't listed, when the file has no title line", async () => {
+      await store({ fileParse: withTitle, top: ['Ada Example | Backend developer'] })
+      const done = await finishDesign(retitled(), await designForTailor())
+      expect(done).toMatchObject({ sourceHash: hash, headline: 'Backend developer', changes: { reworded: 2 } })
+      expect(done.changes?.headline).toBeUndefined()
+    })
+
+    test("isn't listed when the file's parse has no title, and stays in the result with nothing to go back to", async () => {
+      await store({ top: ['Ada Example | Backend developer'] })
+      const done = await finishDesign(retitled(), await designForTailor())
+      expect(done.headline).toBe('Engineer')
+      expect(done.changes?.headline).toBeUndefined()
+    })
+  })
+
+  test("a title the user set in the editor stays on Regenerate, as the tailor didn't change it (#606)", async () => {
+    await store({ fileParse: { ...current(), headline: 'Backend developer' }, top: ['Ada Example | Backend developer'] })
+    const edited = { ...resume(), headline: 'Platform Engineer', changes: { reworded: 0, movedUp: 0, unchanged: 2, trimmed: 0, bullets: [], mentions: [] } }
+    expect(await finishDesign(edited, await designForTailor())).toMatchObject({ headline: 'Platform Engineer' })
   })
 
   test('a result that can\'t be placed in the file falls back to the Cover Me layout', async () => {

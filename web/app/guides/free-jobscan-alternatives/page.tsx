@@ -91,7 +91,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, so weigh this list with that in mind. The other tools&rsquo; limits and prices are from their own pricing and help pages, checked on November 9, 2026. Free plans change often, so check one before you rely on it.
+          We make Cover Me, so weigh this list with that in mind. The other tools&rsquo; limits and prices are from their own pricing and help pages, checked on November 9, 2026. Free plans change often, so check one before you rely on it.
         </p>
       }
       sections={[

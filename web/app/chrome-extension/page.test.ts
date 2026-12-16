@@ -43,7 +43,7 @@ describe('/chrome-extension', () => {
 
   it('shows when it was updated and the latest extension version', async () => {
     const { html } = await render()
-    expect(html).toContain('<time dateTime="2026-12-07">Updated December 7, 2026</time>')
+    expect(html).toContain('<time dateTime="2026-12-16">Updated December 16, 2026</time>')
     expect(html).toContain('Extension version 1.11.0')
   }, 20_000)
 
@@ -52,7 +52,7 @@ describe('/chrome-extension', () => {
     expect(html).toContain('href="/guides/cover-me-vs-chatgpt"')
     expect(html).toContain('href="/guides/best-ai-for-resume-tailoring"')
     expect(html).toContain('On November 26, 2026')
-    expect(html).toContain('made by this site&#x27;s author')
+    expect(html).toContain('which runs this site')
   }, 20_000)
 
   // Guide pages load next/font, which doesn't run under vitest, so their source is read instead (#500).
@@ -100,7 +100,7 @@ describe('/chrome-extension', () => {
 
   it('is in the sitemap with its own date', async () => {
     const { default: sitemap } = await import('../sitemap')
-    expect(sitemap().find((e) => e.url === 'https://www.cover-me.dev/chrome-extension')?.lastModified).toBe('2026-12-07')
+    expect(sitemap().find((e) => e.url === 'https://www.cover-me.dev/chrome-extension')?.lastModified).toBe('2026-12-16')
   })
 
   it('is linked from the site footer', async () => {

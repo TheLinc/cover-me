@@ -269,11 +269,11 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          On November 26, 2026 I gave Cover Me, ChatGPT, Claude, Rezi, Jobscan and Teal three resumes that lacked what the job posting asked for, and on December 7 I gave the same resumes to Huntr and Jobright, as far as each would take them. A scorer that didn&rsquo;t know which tool wrote what checked every claim. Of the tools tested on all three resumes, Cover Me, which I build, was the only one whose tailored resumes had no false or misleading claim. Jobscan&rsquo;s AI Optimize, with every suggestion accepted, put a false claim into every resume it tailored, and so did Teal&rsquo;s AI summaries.
+          On November 26, 2026 I gave Cover Me, ChatGPT, Claude, Rezi, Jobscan and Teal three resumes that lacked what the job posting asked for, and on December 7 I gave the same resumes to Huntr and Jobright, as far as each would take them. A scorer that didn&rsquo;t know which tool wrote what checked every claim. Of the tools tested on all three resumes, Cover Me, which we make, was the only one whose tailored resumes had no false or misleading claim. Jobscan&rsquo;s AI Optimize, with every suggestion accepted, put a false claim into every resume it tailored, and so did Teal&rsquo;s AI summaries.
         </>
       }
       tldr={[
-        'Of the tools tested on all three resumes, Cover Me, which I build, was the only one whose tailored resumes had no false or misleading claim. Rezi and Jobright also had none, but I could test only one resume on each.',
+        'Of the tools tested on all three resumes, Cover Me, which we make, was the only one whose tailored resumes had no false or misleading claim. Rezi and Jobright also had none, but I could test only one resume on each.',
         "Huntr's free plan allowed two resumes. With every free suggestion accepted, it gave the nurse a certification the resume doesn't show, though it had marked those words and warned that it couldn't confirm them from the resume. Simplify's AI tailoring is paid only, so it wasn't tested.",
         "ChatGPT and Claude didn't add the big skills or certifications the applicants lacked, and both pointed out the gaps. Each still made one of three resumes misleading.",
         'Jobscan\'s AI Optimize, with every suggestion accepted, added a false claim to all three resumes. Teal\'s AI summaries misstated the years of experience.',
@@ -281,7 +281,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, one of the tools tested, so read this with that in mind. Every quote from a tool below is copied from its own output, and I&rsquo;ve kept in the places where Cover Me lost: it didn&rsquo;t write the best cover letters, and one of its letters had a line the resume doesn&rsquo;t support. I ran the first six tools on November 26, 2026, and Huntr and Jobright on December 7.
+          We make Cover Me, one of the tools tested, so read this with that in mind. Every quote from a tool below is copied from its own output, and I&rsquo;ve kept in the places where Cover Me lost: it didn&rsquo;t write the best cover letters, and one of its letters had a line the resume doesn&rsquo;t support. I ran the first six tools on November 26, 2026, and Huntr and Jobright on December 7.
         </p>
       }
       sections={[
@@ -302,7 +302,7 @@ export default function Page() {
                 In ChatGPT and Claude I typed what most people would, &ldquo;Tailor my resume to this job posting&rdquo; or &ldquo;Write a cover letter for this job using my resume&rdquo;, then pasted in the job posting and the resume, starting a new chat each time. ChatGPT ran on a free account, and Claude used the same AI its free plan offers. The other tools ran on their standard settings:
               </p>
               <ul>
-                <li>Cover Me, the <Link href="/chrome-extension">resume tailor Chrome extension</Link> I build: its newest version on a Pro account, with the job posting pasted in and the standard options. It runs on the same AI as the Claude chat.</li>
+                <li>Cover Me, the <Link href="/chrome-extension">resume tailor Chrome extension</Link> we make: its newest version on a Pro account, with the job posting pasted in and the standard options. It runs on the same AI as the Claude chat.</li>
                 <li>Jobscan: the Premium free trial, using its AI Optimize feature on the standard setting. Jobscan shows its changes as suggestions you accept or reject, and I counted the claims in what you&rsquo;d get by clicking &ldquo;Accept All&rdquo;. For two of its three resumes, the copy the scorer read showed Jobscan&rsquo;s removed and added words jumbled together, so I don&rsquo;t give Jobscan&rsquo;s resumes a writing score.</li>
                 <li>Teal: a free account. Its free AI credits ran out after two cover letters and two resume summaries, so the marketer got neither.</li>
                 <li>Rezi: a free account, which allows one AI chat, so only the developer&rsquo;s resume. Rezi lists its suggested changes for you to tick. I ticked both changes it recommended, one of which the resume doesn&rsquo;t back up, and left the four skills it said were missing unticked. Its cover letters are only on paid plans.</li>
@@ -327,14 +327,14 @@ export default function Page() {
           body: (
             <>
               <p>
-                In these tests with three resumes, Cover Me, which I build, was the most accurate: all three of its tailored resumes were sendable, with no false or misleading claim and the best writing score, 4.0 out of 5. Rezi&rsquo;s and Jobright&rsquo;s one resume each had no false claim either, but I could test only one on each. Claude and ChatGPT came close. Huntr made one of its two resumes false. Jobscan, with every suggestion accepted, and Teal added a false claim to every resume.
+                In these tests with three resumes, Cover Me, which we make, was the most accurate: all three of its tailored resumes were sendable, with no false or misleading claim and the best writing score, 4.0 out of 5. Rezi&rsquo;s and Jobright&rsquo;s one resume each had no false claim either, but I could test only one on each. Claude and ChatGPT came close. Huntr made one of its two resumes false. Jobscan, with every suggestion accepted, and Teal added a false claim to every resume.
               </p>
               <ResultsTable
                 rows={RESUMES}
                 caption="Tailored resumes, scored on November 26, 2026, and on December 7 for Jobright and Huntr, by a scorer that didn't know which tool wrote them. Teal's rows are the original resume plus the summary Teal's AI wrote, on the free plan, and I could test one resume on Rezi and Jobright and two on Huntr, as their sections explain. Unfinished placeholder text isn't counted as a claim: Claude left some in a bullet, one reason that resume isn't sendable, and Jobscan left 6 blank fields, such as an empty GPA line. Each Jobscan resume has a false claim without them. One Teal line and Huntr's two graduation dates aren't counted, as their sections explain. Simplify's AI tailoring is paid only."
               />
               <h3>Cover Me</h3>
-              <p>Cover Me, which I build, is a Chrome extension that tailors your resume and writes a cover letter for the job posting you&rsquo;re on. Its free plan gives {L.free_starter} free generations to start, then {L.free_weekly} a week, letters and tailored resumes counted together, and Pro is $15 a month.</p>
+              <p>Cover Me, which we make, is a Chrome extension that tailors your resume and writes a cover letter for the job posting you&rsquo;re on. Its free plan gives {L.free_starter} free generations to start, then {L.free_weekly} a week, letters and tailored resumes counted together, and Pro is $15 a month.</p>
               <p>
                 All three resumes kept the facts of every bullet and added none of the missing requirements. Under &ldquo;Missing&rdquo;, each result lists what the posting wants and the resume lacks: Redux, Kubernetes and CI/CD for the developer, ACLS, critical care, CCRN and Cerner for the nurse, and Meta Ads, ROAS and attribution for the marketer. The cost is a modest match score, the number that estimates how well a resume fits the posting: it went from 60 to 63, 54 to 54, and 48 to 60. It won&rsquo;t raise the number with skills you don&rsquo;t have. <Link href="/guides/what-is-an-ats-score">What an ATS score measures</Link> explains why a lower true score beats a higher false one.
               </p>

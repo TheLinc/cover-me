@@ -14,6 +14,11 @@ test('a rule id, a docs/quality change or "Rule: none" passes it', () => {
   assert.deepEqual(missingRef([tailor], 'Rename a variable\n\nRule: none (no prompt text changed)'), [])
 })
 
+test('a baseline refresh needs a log entry or a rule id', () => {
+  assert.deepEqual(missingRef(['extension/eval/baseline-full.json'], 'Full letter baseline from run 1'), ['extension/eval/baseline-full.json'])
+  assert.deepEqual(missingRef(['extension/eval/baseline.json', 'docs/quality/log.md'], 'Quick letter baseline from run 1'), [])
+})
+
 test('tests and unrelated files need nothing', () => {
   assert.deepEqual(missingRef(['extension/eval/checks.test.ts', 'web/app/page.tsx'], 'Fix a test'), [])
 })

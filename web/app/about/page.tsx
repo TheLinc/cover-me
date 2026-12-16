@@ -59,10 +59,10 @@ export default function AboutPage() {
             Tailoring one application shouldn&apos;t take 12 minutes.
           </h1>
           <p className="text-[12px] text-muted-foreground mb-5">
-            <time dateTime="2026-11-27">Last updated November 27, 2026</time>
+            <time dateTime="2026-12-16">Last updated December 16, 2026</time>
           </p>
           <p className="text-[17px] text-muted-foreground leading-[1.75]">
-            Cover Me (cover-me.dev) is a Chrome extension that tailors your resume and writes a cover letter for the job posting you have open. Lincoln Laylor, a software developer in Canada, builds it. It reads postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, Rippling, Terminal and AppOne, shows an ATS match score with the keywords you&apos;re missing, and removes any skill your original resume doesn&apos;t support. There&apos;s a free plan to start. Cover Me isn&apos;t related to the CoverMe AI project on GitHub.
+            Cover Me (cover-me.dev) is a Chrome extension that tailors your resume and writes a cover letter for the job posting you have open. It reads postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, Rippling, Terminal and AppOne, shows an ATS match score with the keywords you&apos;re missing, and removes any skill your original resume doesn&apos;t support. There&apos;s a free plan to start. Cover Me isn&apos;t related to the CoverMe AI project on GitHub.
           </p>
         </div>
 
@@ -123,11 +123,8 @@ export default function AboutPage() {
               <h3 className="text-[16px] font-bold text-foreground tracking-[-0.3px] mb-1">
                 Lincoln Laylor
               </h3>
-              <p className="text-[13px] text-muted-foreground mb-4">
-                Developer
-              </p>
               <p className="text-[13px] text-muted-foreground leading-[1.7] mb-5">
-                Software developer based in Canada, and the one person who builds Cover Me.
+                Author of the Cover Me guides.
               </p>
               <div className="flex flex-col gap-2.5">
                 <a

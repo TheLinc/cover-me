@@ -17,12 +17,12 @@ const USE_ACTIONS = ['copy', 'pdf', 'word', 'edit']
 const USE_CHANGED = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 
 const FULL_SELECT = `
-  id, title, company, url, created_at, stage, stage_changed_at,
+  id, title, company, url, logo, created_at, stage, stage_changed_at,
   cover_letters(id, letter_encrypted, created_at),
   tailored_resumes(id, resume_json_encrypted, created_at, source_hash)
 `
 const SUMMARY_SELECT = `
-  id, title, company, url, created_at, stage, stage_changed_at,
+  id, title, company, url, logo, created_at, stage, stage_changed_at,
   cover_letters(id, created_at),
   tailored_resumes(id, created_at, ats_score, ats_gaps, edited_at)
 `
@@ -32,6 +32,7 @@ type Row = {
   title: string | null
   company: string | null
   url: string | null
+  logo: string | null
   created_at: string
   stage: Stage
   stage_changed_at: string | null
@@ -46,6 +47,7 @@ const base = (row: Row) => ({
   title: row.title ?? '',
   company: row.company ?? '',
   url: row.url ?? '',
+  logo: row.logo ?? undefined,
   createdAt: row.created_at,
   stage: row.stage,
   stageChangedAt: row.stage_changed_at,

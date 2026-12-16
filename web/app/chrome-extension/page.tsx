@@ -183,8 +183,8 @@ export default async function ChromeExtensionPage() {
             </p>
             <p>
               On November 26, 2026, six AI tools tailored up to three resumes that lacked what the job asked for, and a separate AI that
-              didn&apos;t know which tool wrote what checked every claim. Of the tools tried on all three resumes, Cover Me, made by this
-              site&apos;s author, was the only one whose tailored resumes had no false or misleading claim. Three made-up job seekers give
+              didn&apos;t know which tool wrote what checked every claim. Of the tools tried on all three resumes, Cover Me, which runs this
+              site, was the only one whose tailored resumes had no false or misleading claim. Three made-up job seekers give
               examples, not percentages. The{' '}
               <Link href="/guides/best-ai-for-resume-tailoring" className={LINK}>full test</Link> has the resumes, the quotes, and where
               Cover Me fell short, including a made-up detail in one of its cover letters.

@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { isStyleOnly, lintLetter } from './letter-lint'
-import { askDetail, recentLines, reviseLetter, writeBlocks, writeLetter, writeLetterWithDetail, yearsOfWork, type LetterStep, type TextBlock } from './letter'
+import { askDetail, OPENINGS, recentLines, reviseLetter, writeBlocks, writeLetter, writeLetterWithDetail, yearsOfWork, type LetterStep, type TextBlock } from './letter'
 
 const JOB = { title: 'Backend Engineer', company: 'Acme Payments', description: 'Build billing pipelines in TypeScript. Own the nightly export.' }
 const RESUME = `Sam Lee
@@ -161,6 +161,12 @@ describe('writeLetter', () => {
     }
     await expect(writeLetter({ job: JOB, resumeText: RESUME }, send)).resolves.toBe(fixed)
     expect(steps).toEqual(['write', 'check', 'check', 'fix'])
+  })
+
+  // Told only to open differently from past letters, the model opened on a saying about the field (#558).
+  test('recent lines ask for a different opening that still introduces the applicant (#558)', () => {
+    const write = writeBlocks({ job: JOB, resumeText: RESUME, recent: ["I'm a software engineer at Initech."] })[2].text
+    expect(write).toContain(`still opens by introducing them:\n"""\nI'm a software engineer at Initech.\n"""`)
   })
 
   test('a style note alone never sends the letter to the fix (#558)', async () => {
@@ -452,7 +458,10 @@ describe('answers to the questions under a letter (#454)', () => {
 })
 
 // Rules past this go in the lint, not the prompt: each one added more thinking and wait (docs/quality/log.md, 2026-12-14, #558).
-test('the write prompt stays under 1,000 words', () => {
+test.each(OPENINGS.map((o, i) => [o.how, i] as const))('the write prompt shows one opening and stays under 1,000 words: %s', (how, i) => {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(i / OPENINGS.length)
   const prompt = writeBlocks({ job: JOB, resumeText: RESUME, recent: ['I ran the desk.', 'Could we talk?'] }).slice(-1)[0].text
+  random.mockRestore()
+  expect(OPENINGS.filter((o) => prompt.includes(o.how) && prompt.includes(o.example)).map((o) => o.how)).toEqual([how])
   expect(prompt.split(/\s+/).filter(Boolean).length).toBeLessThan(1000)
 })
