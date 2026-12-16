@@ -41,6 +41,7 @@ describe('billing', () => {
     expect(checkout?.params.customer).toBe(data?.stripe_customer_id)
     expect(checkout?.params['line_items[0][price]']).toBe('price_mock_pro')
     expect(checkout?.params.success_url).toBe('http://localhost:3000/upgraded')
+    expect(checkout?.params.cancel_url).toBe('http://localhost:3000/dashboard?upgrade=1')
   })
 
   it('reuses the Stripe customer on a second checkout', async () => {
@@ -79,7 +80,7 @@ describe('billing', () => {
     const { data } = await admin.from('users').select('stripe_customer_id').eq('id', user.id).single()
     expect(data?.stripe_customer_id).toMatch(/^cus_mock_/)
     const customer = (await mockStripe.calls()).find((c) => c.path === '/v1/customers')
-    // A fresh key: Stripe would replay the old customer for the original key.
+    // Stripe answers a repeated idempotency key with the old, deleted customer: https://docs.stripe.com/api/idempotent_requests
     expect(customer?.idempotencyKey).not.toBe(`customer-${user.id}`)
     expect(customer?.idempotencyKey?.startsWith(`customer-${user.id}-`)).toBe(true)
   })
@@ -141,7 +142,6 @@ describe('billing', () => {
       const checkout = (await mockStripe.calls()).find((c) => c.path === '/v1/checkout/sessions')
       expect(checkout?.params['subscription_data[trial_end]']).toBe(String(trialEnd))
       expect(checkout?.params['metadata[gift_trial_subscription]']).toBe('sub_gift')
-      // Nothing is charged today, so the success page names the first payment instead.
       expect(checkout?.params.success_url).toBe(`http://localhost:3000/upgraded?first=${trialEnd}`)
     })
 
@@ -199,7 +199,7 @@ describe('billing', () => {
       if (!COUPON) return expect(data?.first_month_offer_at).toBeNull()
       const wait = Date.parse(data!.first_month_offer_at as string) - Date.now()
       expect(wait).toBeGreaterThan(23 * 3_600_000)
-      expect(wait).toBeLessThanOrEqual(24 * 3_600_000 + 60_000) // a minute of clock skew between Docker and the host
+      expect(wait).toBeLessThanOrEqual(24 * 3_600_000 + 60_000) // Docker's clock can run up to a minute off the host's (#213)
     })
 
     it('charges full price on the day the weekly limit refuses a generation', async () => {
@@ -304,7 +304,7 @@ describe('billing: redeeming a gift trial', () => {
   const redeem = (u: TestUser, code: string) => callFunction('billing', { token: u.token, body: { action: 'redeem', code } })
   const redeemedBy = async (code: string) =>
     (await admin.from('trial_codes').select('redeemed_by').eq('code', code).single()).data?.redeemed_by ?? null
-  // Creates only: listing a customer's subscriptions hits the same path.
+  // Listing subscriptions hits the same path, so only a call with a price is a create (#112).
   const subscriptionCalls = async () => (await mockStripe.calls()).filter((c) => c.path === '/v1/subscriptions' && c.params['items[0][price]'])
 
   beforeEach(async () => {
@@ -335,7 +335,7 @@ describe('billing: redeeming a gift trial', () => {
       'items[0][price]': 'price_mock_pro',
       trial_period_days: '7',
       'trial_settings[end_behavior][missing_payment_method]': 'cancel',
-      // Ends with no charge even if the customer kept a card from before.
+      // Without this, a customer with a card saved from before is charged when the trial ends (#112).
       cancel_at_period_end: 'true',
       'metadata[gift_trial]': 'true',
     })

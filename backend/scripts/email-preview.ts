@@ -1,5 +1,5 @@
 // Sends one of the developer's emails through the real Resend, so it can be checked in an
-// inbox before it ships (#578). The other previews have a dead unsubscribe link and no
+// inbox before it ships (#578). All but pro-thanks have a dead unsubscribe link and no
 // List-Unsubscribe headers: those need a real user and EMAIL_TOKEN_SECRET.
 import { sendEmail } from '../supabase/functions/_shared/resend.ts'
 import { setupEmail } from '../supabase/functions/_shared/setup-email.ts'

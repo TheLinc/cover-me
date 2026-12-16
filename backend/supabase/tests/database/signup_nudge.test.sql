@@ -1,8 +1,3 @@
--- The next-day reminder (migrations 024, 027 and 041). Who gets it is covered end
--- to end in tests/integration/nudge.test.ts; this checks that it stays
--- server-side (the candidate list holds email addresses) and that it skips an
--- account whose extension was removed, and that its cron job calls the function.
--- Run: pnpm db:test   (from backend/)
 begin;
 select plan(6);
 
@@ -28,7 +23,8 @@ select ok(not exists (select 1 from public.nudge_candidates() where user_id = 'a
 select is((select schedule from cron.job where jobname = 'signup-reminder' and active), '0 15 * * *',
   'the reminder runs at 15:00 UTC every day');
 
--- pg_net sends only after a commit, so the rollback below means no call is made.
+-- pg_net sends only after a commit, so the rollback below means no call is made (#610).
+delete from vault.secrets where name in ('nudge_url', 'nudge_secret');
 select vault.create_secret('http://functions.test/nudge', 'nudge_url');
 select vault.create_secret('made-up-secret', 'nudge_secret');
 do $$ begin execute (select command from cron.job where jobname = 'signup-reminder'); end $$;

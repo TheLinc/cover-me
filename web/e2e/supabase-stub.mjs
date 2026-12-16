@@ -9,7 +9,7 @@ const users = new Map()
 function userFor(email) {
   const known = [...users.values()].find((u) => u.email === email)
   if (known) return known
-  const user = { id: randomUUID(), email, sent: 0 }
+  const user = { id: randomUUID(), email, sent: 0, madeSomething: false }
   users.set(user.id, user)
   return user
 }
@@ -30,7 +30,7 @@ const routes = {
   },
   'GET /auth/v1/user': (user) => authUser(user),
   'GET /rest/v1/users': (user) => ({ tier: 'hosted_free', stripe_customer_id: null, install_email_sent_at: user.sent ? new Date().toISOString() : null }),
-  'GET /rest/v1/rate_limits': () => [],
+  'GET /rest/v1/rate_limits': (user) => user.madeSomething ? [{ date: '2026-12-16' }] : [],
   'POST /rest/v1/rpc/my_generation_allowance': () => allowance(10),
   'POST /rest/v1/rpc/my_answer_allowance': () => allowance(5),
   'GET /functions/v1/applications': () => ({ applications: [], total: 0 }),
@@ -50,6 +50,10 @@ createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return res.writeHead(204, { ...headers, 'access-control-allow-headers': req.headers['access-control-request-headers'] ?? '*' }).end()
   const reply = (status, json) => res.writeHead(status, headers).end(JSON.stringify(json))
 
+  if (url.pathname === '/made-something') {
+    userFor(url.searchParams.get('email')).madeSomething = true
+    return reply(200, {})
+  }
   if (url.pathname === '/sent') return reply(200, userFor(url.searchParams.get('email')).sent)
   if (url.pathname === '/auth/v1/authorize') {
     const back = new URL(url.searchParams.get('redirect_to'))

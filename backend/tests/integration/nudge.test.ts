@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { admin, API_URL, callFunction, createUser, deleteUser, mockClaude, mockResend, setUsage, type SentEmail, type TestUser, unsubscribeToken } from './helpers'
 
-// The next-day reminder to accounts that signed up but never generated (#113).
-// The signup-reminder cron job calls it with NUDGE_SECRET; it sends through Resend (the mock).
-
 const runNudge = (secret = process.env.NUDGE_SECRET!) =>
   callFunction('nudge', { method: 'POST', headers: { Authorization: `Bearer ${secret}` } })
 

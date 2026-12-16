@@ -1,8 +1,3 @@
-// The install link and the next-day reminder (#610), as HTML in the same card as
-// Supabase Auth's emails (supabase/email-templates/) plus a plain-text copy for
-// clients that show only text. Every value put into the HTML is ours: fixed copy,
-// the mailing address, and URLs whose parts are encoded.
-
 type Version = 'install' | 'resume' | 'no_resume'
 type Links = { site: string; unsubscribe: string; address: string }
 

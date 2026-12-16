@@ -576,7 +576,7 @@ Turn on the website's button only once users have an extension build with Google
 | `STRIPE_PRO_QUARTERLY_PRICE_ID` | Stripe price ID for Pro, $35 every 3 months (checkout) |
 | `SITE_URL` | Your web dashboard URL (Stripe return pages, unsubscribe links, the Settings link in the Pro thank-you email) |
 | `EMAIL_TOKEN_SECRET` | Signs unsubscribe links. Never change it: links already sent would stop working |
-| `NUDGE_SECRET` | The `signup-reminder` cron job calls `nudge` with it. Keep the same value in Supabase Vault as `nudge_secret` (see below) |
+| `NUDGE_SECRET` | The `signup-reminder` cron job calls `nudge` with it. Keep the same value in Supabase Vault as `nudge_secret` (see above) |
 | `NUDGE_ENABLED` | `true` to let `nudge` send the next-day reminder; anything else sends nothing |
 | `MAILING_ADDRESS` | The postal address at the foot of the install link and reminder emails. Without it neither is sent (`install-link` answers 503) |
 | `PRO_THANKS_SECRET` | Shared with the web app's `PRO_THANKS_SECRET`; the Stripe webhook calls `pro-thanks` with it. Any long random string, e.g. `openssl rand -hex 32` |

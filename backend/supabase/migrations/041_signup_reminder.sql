@@ -1,9 +1,9 @@
 -- The next-day reminder runs from the database at 15:00 UTC, mid-morning in
 -- North America, because GitHub started the old workflow hours late (#610).
 -- The job's command holds no secret: nudge_url (the nudge function's address)
--- and nudge_secret (its NUDGE_SECRET) are in Supabase Vault. Without them the
--- run fails and cron.job_run_details says so.
--- Covered by supabase/tests/database/signup_nudge.test.sql.
+-- and nudge_secret (its NUDGE_SECRET) are in Supabase Vault. Without nudge_url
+-- the run fails in cron.job_run_details. A missing or wrong nudge_secret shows
+-- only as a 401 in net._http_response.
 create extension if not exists pg_net with schema extensions;
 
 select cron.schedule(

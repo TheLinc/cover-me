@@ -142,7 +142,7 @@ export default function DashboardClient({
                 )}
               </div>
             ) : (
-              <div id="upgrade" className={cn(TILE, "scroll-mt-24 items-start gap-2.5 border-brand-tint bg-brand-tint", hideUpgradeOnPhone && "[@media(pointer:coarse)]:hidden")}>
+              <div id="upgrade" className={cn(TILE, "scroll-mt-24 items-start gap-2.5 border-brand-tint bg-brand-tint", hideUpgradeOnPhone && !giftTrialEnd && "[@media(pointer:coarse)]:hidden")}>
                 {giftTrialEnd ? (
                   <>
                     <span className="text-[12.5px] font-medium text-brand-ink">Pro trial<DaysLeft iso={giftTrialEnd} /></span>

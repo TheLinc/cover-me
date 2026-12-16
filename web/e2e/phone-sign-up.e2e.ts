@@ -52,6 +52,16 @@ test('signing up with email on a phone sends the install link and says to go to 
     await expect(again).toBeDisabled()
     await expect(next).toContainText('cover-me.dev/install')
   })
+  await test.step('Someone who chose Pro still sees Go Pro', async () => {
+    await page.goto('/dashboard?upgrade=1')
+    await expect(page.getByText('Go Pro')).toBeVisible()
+  })
+  await test.step('Once they make something, the card goes and Go Pro is back', async () => {
+    await page.request.post(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/made-something?email=${encodeURIComponent(email)}`)
+    await page.goto('/dashboard')
+    await expect(page.getByText('Go Pro')).toBeVisible()
+    await expect(next).toHaveCount(0)
+  })
   await test.step('The phone homepage now offers the dashboard in place of Sign up free', async () => {
     await page.goto('/')
     const header = page.getByRole('banner')

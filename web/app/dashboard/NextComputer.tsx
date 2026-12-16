@@ -26,7 +26,7 @@ export function NextComputer({ email, emailed: alreadyEmailed }: { email: string
   }
 
   return (
-    <section aria-labelledby="next-computer" className="flex flex-col items-start gap-3 rounded-[20px] border border-brand-tint bg-brand-tint px-6 py-5 [@media(pointer:fine)]:hidden">
+    <section aria-labelledby="next-computer" className="hidden flex-col items-start gap-3 rounded-[20px] border border-brand-tint bg-brand-tint px-6 py-5 [@media(pointer:coarse)]:flex">
       <h2 id="next-computer" className="flex items-center gap-2 text-[20px] font-semibold tracking-[-0.02em] text-ink">
         <DesktopIcon size={20} aria-hidden className="shrink-0 text-brand-strong" />
         Next: your computer

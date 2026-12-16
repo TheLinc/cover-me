@@ -500,7 +500,6 @@ verify_jwt = false
 [functions.letters]
 verify_jwt = false
 
-# The phone dashboard's "Send it again", and its first send (#610).
 [functions.install-link]
 verify_jwt = false
 

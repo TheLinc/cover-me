@@ -10,10 +10,6 @@ const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.cover-me.dev').replac
 const MAX_SENDS = 4
 const NEW_ACCOUNT_MS = 24 * 60 * 60_000
 
-// Emails the install link to the caller's own address (#610):
-//   POST { again: false }  the phone dashboard, on load: a new account's first send, once
-//   POST { again: true }   the button
-// Replies { emailed, left }: whether the link has ever been sent, and how many sends remain.
 Deno.serve(async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
@@ -44,7 +40,7 @@ Deno.serve(async (req) => {
     return json({ error: "Email isn't working right now." }, 503)
   }
 
-  // Claimed first, as in nudge (#113). Matching the count read above lets only one of two overlapping calls send.
+  // Claimed first, as in nudge (#113).
   const { data: claimed, error: claimError } = await supabase.from('users')
     .update({ install_email_count: count + 1, install_email_sent_at: new Date().toISOString() })
     .eq('id', user.id).eq('install_email_count', count).select('id')

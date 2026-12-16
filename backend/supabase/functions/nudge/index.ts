@@ -9,17 +9,14 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.cover-me.dev').replace(/\/+$/, '')
 
-// The next-day reminder (#113). The signup-reminder cron job (migration 041)
-// POSTs here with NUDGE_SECRET. Who gets it is nudge_candidates() (migration
-// 041), which goes through can_email(..., 'onboarding'). Unsubscribing is
-// email-preferences' job; this only links to it.
-// Sends nothing until the NUDGE_ENABLED secret is "true" and MAILING_ADDRESS is set.
 Deno.serve(async (req) => {
   if (!(await secretMatches(req.headers.get('Authorization')?.replace(/^Bearer /, ''), Deno.env.get('NUDGE_SECRET')))) return json({ error: 'Invalid token' }, 401)
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
   const sent = { resume: 0, no_resume: 0 }
-  if (Deno.env.get('NUDGE_ENABLED') !== 'true' || !mailingAddress()) return json({ enabled: false, sent, failed: 0 })
+  const address = mailingAddress()
+  if (!address) console.error('[nudge] MAILING_ADDRESS is not set')
+  if (Deno.env.get('NUDGE_ENABLED') !== 'true' || !address) return json({ enabled: false, sent, failed: 0 })
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY)
   const { data: candidates, error } = await supabase.rpc('nudge_candidates')
