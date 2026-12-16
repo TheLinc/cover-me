@@ -7,22 +7,22 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Eyebrow } from '@/components/site/Eyebrow'
 
-// Screen recordings of the real extension on a live posting (source and
-// re-shoot scripts: chrome-store/video/how-it-works, local only). The posters
-// are stills from each video, served by this site, so nothing loads from
-// YouTube until someone presses play (see /privacy, Third-Party Services).
+// The posters are served by this site so nothing loads from YouTube until someone
+// presses play, which is what /privacy says under Third-Party Services (#575).
 const VIDEOS = [
-  { id: 'TCv3RpmLH20', title: 'Keep your own Word design', length: '0:47', poster: '/videos/word-design.webp',
-    blurb: 'Upload a Word file, tailor it, and download it in your own fonts and layout.' },
-  { id: 'aJ33y-BBKFQ', title: 'Edit it before you send', length: '0:56', poster: '/videos/editor.webp',
-    blurb: 'A PDF upload gets the Cover Me layout. Change any line in the editor, then download.' },
-  { id: 'Uk7064mIa3o', title: 'Add a skill you really have', length: '0:27', poster: '/videos/missing-skill.webp',
-    blurb: 'Add what’s missing in one line and regenerate. Your edits stay.' },
+  { id: 'b3Fxv7J0R6c', title: 'Keep your own Word design', length: '1:33', poster: '/videos/word-design.webp',
+    blurb: 'Upload a Word resume, tailor it to the posting, and download it with your own fonts and layout.' },
+  { id: 'LIkByK_JIZE', title: 'Do several jobs at once', length: '1:11', poster: '/videos/several-jobs.webp',
+    blurb: 'Start two resumes and two cover letters in four tabs, then open each one when it’s ready.' },
+  { id: '2F0KBwkafEQ', title: 'Letters and written questions', length: '1:12', poster: '/videos/cover-letter.webp',
+    blurb: 'Paste a cover letter into the form, then answer a written question with a right-click.' },
+  { id: 'VZQPj7U_Bu0', title: 'Edit it before you send', length: '1:15', poster: '/videos/editor.webp',
+    blurb: 'In the Cover Me layout, change any line, move or remove a section, and see the PDF update beside it.' },
+  { id: 'Ja3t7HUxXss', title: 'Add a skill you really have', length: '1:08', poster: '/videos/missing-skill.webp',
+    blurb: 'Write what’s missing in one line. Cover Me works it into the right bullets.' },
 ]
 
-// youtube-nocookie: YouTube's privacy-enhanced mode. rel=0 keeps end-of-video
-// suggestions to this channel.
-const embed = (id: string) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`
+const embed = (id: string) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`
 
 export function RealRecordings() {
   const [open, setOpen] = useState<string | null>(null)
@@ -38,9 +38,9 @@ export function RealRecordings() {
           The real extension on a live posting, with a made-up candidate. Waiting is sped up.
         </p>
       </div>
-      <div className="mt-10 grid gap-6 md:grid-cols-3">
+      <div className="mt-10 grid gap-x-6 gap-y-10 md:grid-cols-6">
         {VIDEOS.map((v) => (
-          <button key={v.id} type="button" onClick={() => setOpen(v.id)} className="group flex flex-col gap-3 text-left">
+          <button key={v.id} type="button" onClick={() => setOpen(v.id)} className="group flex flex-col gap-3 text-left md:col-span-2 md:[&:nth-child(-n+2)]:col-span-3">
             <span className="relative block overflow-hidden rounded-[18px] bg-panel shadow-[0_20px_50px_-24px_rgba(30,27,75,0.35)]">
               <Image src={v.poster} alt="" width={960} height={540} className="aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
               <span className="absolute inset-0 flex items-center justify-center bg-[rgba(20,17,43,0.12)] transition-colors group-hover:bg-[rgba(20,17,43,0.2)]">

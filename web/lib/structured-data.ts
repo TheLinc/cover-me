@@ -13,6 +13,12 @@ export const AUTHOR = {
   sameAs: ['https://www.linkedin.com/in/lincolnlaylor/', 'https://github.com/TheLinc'],
 }
 
+export const SOCIAL = {
+  youtube: 'https://www.youtube.com/@cover-me-dev',
+  tiktok: 'https://www.tiktok.com/@cover.me.resume',
+  instagram: 'https://www.instagram.com/cover.me.resume/',
+}
+
 export const ORG_ID = `${BASE}/#organization`
 
 export const CHROME_EXTENSION_PAGE_UPDATED = '2026-12-07'
@@ -27,6 +33,7 @@ export const jsonLdOrg = {
   url: BASE,
   logo: `${BASE}/logo.png`,
   sameAs: [
+    ...Object.values(SOCIAL),
     'https://github.com/TheLinc/cover-me',
     'https://github.com/TheLinc',
     'https://www.linkedin.com/in/lincolnlaylor/',
