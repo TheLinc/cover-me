@@ -166,7 +166,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
           {deleteError && <p role="alert" className="text-[13px] text-destructive">{deleteError}</p>}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy === 'delete'}>Cancel</AlertDialogCancel>
-            {/* Not AlertDialogAction: it closes the dialog before the delete finishes (#100). */}
+            {/* Not AlertDialogAction: it closes the dialog before the delete finishes (#27). */}
             <Button variant="destructive" onClick={remove} disabled={busy !== null}>
               {busy === 'delete' ? <><Spinner className="size-3.5" />Deleting</> : 'Delete'}
             </Button>
@@ -201,7 +201,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
       <header className="flex items-start gap-3">
         {app.logo && failedLogo !== app.logo ? (
           // A server-rendered image can fail before hydration attaches onError (#427).
-          <img ref={(img) => { if (img?.complete && !img.naturalWidth) setFailedLogo(app.logo) }} src={app.logo} alt="" referrerPolicy="no-referrer" onError={() => setFailedLogo(app.logo)} className="size-10 shrink-0 rounded-[12px] border border-line bg-white object-contain p-1" />
+          <img ref={(img) => { img?.decode().catch(() => setFailedLogo(app.logo)) }} src={app.logo} alt="" referrerPolicy="no-referrer" onError={() => setFailedLogo(app.logo)} className="size-10 shrink-0 rounded-[12px] border border-line bg-white object-contain p-1" />
         ) : (
           <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-tint text-[15px] font-semibold text-brand-ink">
             {monogram}

@@ -2,8 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { callFunction, createUser, deleteUser, JOB, mockClaude, type TestUser, uploadResume } from './helpers'
 
-// The employer's logo the extension reads with a posting (#346) is kept with the
-// job, so saved jobs show it on the dashboard and in the extension (#427).
 const LOGO = 'https://images.example.com/acme/logo.png'
 
 describe("the employer's logo on a saved job", () => {
@@ -35,6 +33,15 @@ describe("the employer's logo on a saved job", () => {
     await generate(u, LOGO)
     await generate(u, `${LOGO}?e=2`)
     expect((await summaries(u)).map((a) => a.logo)).toEqual([`${LOGO}?e=2`])
+  })
+
+  it("syncing an older letter from another browser keeps the newer logo (#427)", async () => {
+    const u = await user('hosted_pro')
+    await uploadResume(u)
+    await generate(u, `${LOGO}?fresh`)
+    const old = { id: randomUUID(), job: { ...JOB, logo: `${LOGO}?expired` }, letter: 'Dear Acme Team', createdAt: new Date(Date.now() - 30 * 86_400_000).toISOString() }
+    expect((await callFunction('applications', { token: u.token, body: { letters: [old], tailored: [] } })).status).toBe(200)
+    expect((await summaries(u)).map((a) => a.logo)).toEqual([`${LOGO}?fresh`])
   })
 
   it.each([

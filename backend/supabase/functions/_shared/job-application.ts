@@ -48,8 +48,9 @@ export async function findOrCreateJobApplication(
     found = data
   }
   if (found?.id) {
-    // Signed-in LinkedIn logo addresses expire within weeks, so a newer read's replaces the old (#427).
-    if (logo && logo !== found.logo) await supabase.from('job_applications').update({ logo }).eq('id', found.id)
+    // Signed-in LinkedIn logo addresses expire within weeks, so a new read's address replaces the
+    // old one. An upload carries an older read (createdAt), which only fills a missing logo (#427).
+    if (logo && logo !== found.logo && (!createdAt || !found.logo)) await supabase.from('job_applications').update({ logo }).eq('id', found.id)
     return found.id
   }
 
