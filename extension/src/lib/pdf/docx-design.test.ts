@@ -204,6 +204,19 @@ describe('tailorDesign', () => {
     expect(await paragraphs(bytes!)).toContain('Software Engineer')
   })
 
+  test('two role lines with the title above the first bullet are both left (#606)', async () => {
+    const bullets = ['Built the billing service in Go', 'Cut page load time from 3s to 1s', 'Mentored two junior engineers', 'Ran the on-call rotation']
+    const resume = (headline: string): TailoredResume => ({ ...parsed([]), headline, experience: [
+      { title: 'Software Engineer', company: 'Acme', location: '', dates: '2024', bullets: ['Wrote the release checklist'] },
+      { title: 'Software Engineer', company: 'Initech', location: '', dates: '2020', bullets },
+    ] })
+    const boxed = `<w:p><w:r><w:pict><v:textbox><w:txbxContent>${p('Wrote the release checklist')}</w:txbxContent></v:textbox></w:pict></w:r></w:p>`
+    const file = await docx(p('Ada Example | Software Engineer', 'Title') + p('Software Engineer') + boxed + p('Software Engineer') + bullets.map((b) => p(b)).join(''))
+    const { check, bytes } = await tailorDesign(file, resume('Software Engineer'), resume('Backend Engineer'))
+    expect(check.headline).toBe(false)
+    expect((await paragraphs(bytes!)).filter((t) => t === 'Software Engineer')).toHaveLength(2)
+  })
+
   test('a title changed only in case is written too, as "What changed" lists it (#606)', async () => {
     const file = await docx(p('Ada Example', 'Title') + p('Growth marketer', 'Subtitle') + PLAIN)
     const bullets = [['Built the billing service in Go', 'Cut page load time from 3s to 1s', 'Mentored two junior engineers']]

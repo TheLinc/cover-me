@@ -204,13 +204,12 @@ function findSummary(paras: Para[], used: Set<number>, firstBullet: number): num
   return undefined
 }
 
-// One line that a role's title also matches may be that role's line, so it's left (#606).
+// A line that a role's title also matches may be that role's line, so it's left (#606).
 function findHeadline(paras: Para[], firstBullet: number, headline: string | undefined, roleTitles: (string | undefined)[]): number | undefined {
   const want = norm(headline ?? '')
   if (!want) return undefined
   const hits = paras.slice(0, firstBullet).flatMap((p, i) => (!p.inTextBox && norm(p.text) === want ? [i] : []))
-  const roleToo = roleTitles.some((t) => norm(t ?? '') === want)
-  return hits.length > (roleToo ? 1 : 0) ? hits[0] : undefined
+  return hits.length > roleTitles.filter((t) => norm(t ?? '') === want).length ? hits[0] : undefined
 }
 
 function findSkills(paras: Para[], used: Set<number>, skills: string | undefined): { state: DesignCheck['skills']; at?: number; label: string } {
