@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { groupLocalHistory, historyDate, jobKey, jobMadeLine, type JobGroup } from '../../lib/history'
 import { getHistory, getTailoredHistory } from '../../lib/storage'
+import { CompanyLogo } from './PostingCard'
 
 export function useLocalJobs(): JobGroup[] {
   const [groups, setGroups] = useState<JobGroup[]>([])
@@ -16,8 +17,8 @@ export function useLocalJobs(): JobGroup[] {
   return groups
 }
 
-const initial = (g: JobGroup) => (g.company !== 'Unknown Company' && g.company ? g.company : g.title).trim().charAt(0).toUpperCase()
-export const JobTile = ({ group }: { group: JobGroup }) => <span className="recent-logo" aria-hidden="true">{initial(group)}</span>
+const name = (g: JobGroup) => (g.company !== 'Unknown Company' && g.company ? g.company : g.title)
+export const JobTile = ({ group }: { group: JobGroup }) => <CompanyLogo logo={group.logo} name={name(group)} className="recent-logo" />
 
 export default function RecentJobs({ groups, onOpen }: { groups: JobGroup[]; onOpen: (job?: string) => void }) {
   if (!groups.length) return null
