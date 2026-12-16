@@ -2,6 +2,26 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-16: letter baselines refreshed on the current prompt (#585)
+
+Both letter baselines now hold the numbers of the prompt on master at 05bb3c52: the #599 write prompt with Opus write and fix steps, and the #607 openings. Letters side only. Quick set: run 49806636686, Sonnet judge, 13 letters. Full set: run 49807292556, Opus judge, 42 cases run twice. The old quick baseline's scores are from 2026-12-01 and its times from 2026-12-07. The old full one is from 2026-12-03. All three predate the lean prompt (#586).
+
+| | Quick, old | Quick, now | Full, old | Full, now |
+|---|---|---|---|---|
+| Median wait | 57.8 s | 32.7 s | not recorded | 33.4 s |
+| 90th percentile wait | 69.7 s | 36.8 s | not recorded | 39.8 s |
+| Median output tokens | 7,602 | 3,397 | not recorded | 3,491 |
+| Manager win vs plain Claude | 31% | 19% | 42% | 47% |
+| Applicant win vs plain Claude | 8% | 23% | 29% | 57% |
+| Send / edit / rewrite | 0 / 17 / 9 | 2 / 20 / 4 | 18 / 136 / 14 | 55 / 112 / 1 |
+| Stretched / misleading / false claims | 6 / 1 / 0 | 3 / 0 / 0 | 19 / 2 / 0 | 51 / 3 / 0 |
+| Failed samples | not recorded | 0 of 13 | 9 of 84 | 6 of 85 |
+
+- Against the old quick baseline, letters take 43% less time and 55% fewer output tokens.
+- On the full set the applicant judge would send 55 letters as they are, against 18, and asks for one rewrite, against 14.
+- Stretched claims (L8, overclaiming) went from 19 to 51 on the full set. No baseline check gates them, so the rise shows only in the stored counts and this entry. The last full run of the same prompt before it merged (49793560447, on the #607 branch) had 40 stretched, 0 misleading and 2 failing samples, so two full runs of this prompt gave 40 and 51. Part of the rise from 19 is run-to-run spread, and the rest is not settled by one run.
+- The 6 failed samples: 3 misleading claims (tech-frontend-to-full-stack, line-cook-to-sous-chef, pharmacy-tech-retail-to-hospital) and 3 that named a missing qualification ("due diligence" in paralegal-litigation-to-corporate, "AP Calculus" twice in teacher-out-of-state). Each case passed another sample, so under #605 the run passes. teacher-out-of-state needed a third sample.
+
 ## 2026-12-15: the job is named through its reason, not "I'd like to do that work as" (L2, #558)
 
 The owner read a letter from the change below and saw "I'd like to do that kind of work as a Software Engineer at ...", the bare wish they had already turned down on 2026-12-15 (entry further down). It gives no reason for this job, which L2 asks for.
