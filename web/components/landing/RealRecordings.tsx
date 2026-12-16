@@ -10,15 +10,15 @@ import { Eyebrow } from '@/components/site/Eyebrow'
 // The posters are served by this site so nothing loads from YouTube until someone
 // presses play, which is what /privacy says under Third-Party Services (#575).
 const VIDEOS = [
-  { id: 'b3Fxv7J0R6c', title: 'Keep your own Word design', length: '1:33', poster: '/videos/word-design.webp',
+  { id: 'jDhQBYSeUUI', title: 'Keep your own Word design', length: '1:06', poster: '/videos/word-design.webp',
     blurb: 'Upload a Word resume, tailor it to the posting, and download it with your own fonts and layout.' },
-  { id: 'LIkByK_JIZE', title: 'Do several jobs at once', length: '1:11', poster: '/videos/several-jobs.webp',
+  { id: 'MItJZ1EA6ZU', title: 'Do several jobs at once', length: '0:51', poster: '/videos/several-jobs.webp',
     blurb: 'Start two resumes and two cover letters in four tabs, then open each one when it’s ready.' },
-  { id: '2F0KBwkafEQ', title: 'Letters and written questions', length: '1:12', poster: '/videos/cover-letter.webp',
+  { id: '4aflQ9h_9Qo', title: 'Letters and written questions', length: '0:50', poster: '/videos/cover-letter.webp',
     blurb: 'Get a cover letter for the job, paste it into the form, then answer a written question with a right-click.' },
-  { id: '4JmQd4hl34I', title: 'Edit it before you send', length: '1:15', poster: '/videos/editor.webp',
+  { id: 'nXOF-v97SNw', title: 'Edit it before you send', length: '0:51', poster: '/videos/editor.webp',
     blurb: 'In the Cover Me layout, change any line, move or remove a section, and see the PDF update beside it.' },
-  { id: 'Ja3t7HUxXss', title: 'Add a skill you really have', length: '1:08', poster: '/videos/missing-skill.webp',
+  { id: '-lSmJUmcg8U', title: 'Add a skill you really have', length: '0:47', poster: '/videos/missing-skill.webp',
     blurb: 'Write what’s missing in one line. Cover Me works it into the right bullets.' },
 ]
 

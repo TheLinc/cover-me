@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
 
 const VIDEOS = [
-  ['Keep your own Word design', 'b3Fxv7J0R6c'],
-  ['Do several jobs at once', 'LIkByK_JIZE'],
-  ['Letters and written questions', '2F0KBwkafEQ'],
-  ['Edit it before you send', '4JmQd4hl34I'],
-  ['Add a skill you really have', 'Ja3t7HUxXss'],
+  ['Keep your own Word design', 'jDhQBYSeUUI'],
+  ['Do several jobs at once', 'MItJZ1EA6ZU'],
+  ['Letters and written questions', '4aflQ9h_9Qo'],
+  ['Edit it before you send', 'nXOF-v97SNw'],
+  ['Add a skill you really have', '-lSmJUmcg8U'],
 ] as const
 
 test('a visitor can play each how-to recording and find our social accounts', async ({ page }) => {
