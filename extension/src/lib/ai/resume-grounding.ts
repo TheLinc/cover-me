@@ -350,7 +350,13 @@ export async function groundSkills(skills: unknown, candidate: string, ask?: Ask
   }
   const rejected = new Set(claims.filter((_, i) => !approved[i]).map((c) => c.skill))
   claims.filter((c) => rejected.has(c.skill)).forEach((c) => dropped.push(`${c.skill} (evidence "${c.evidence}" doesn't show it)`))
-  const keptItems = items.filter((i) => !i.claim || !rejected.has(i.skill))
+  // A rejected rewording of a skill the resume lists ("travel management" for "travel planning") gives the resume's wording back (#558).
+  const own = new Map(ownSkillItems(originalSkills ?? '').map((s) => [flat(s), s]))
+  const keptItems = items.flatMap((i) => {
+    if (!i.claim || !rejected.has(i.skill)) return [i]
+    const was = own.get(flat(i.claim.evidence))
+    return was && !items.some((o) => flat(o.skill) === flat(was)) ? [{ skill: was, category: i.category }] : []
+  })
   const groups = skillGroups(originalSkills)
   if (keepAll && originalSkills) keptItems.push(...missingOwnSkills(keptItems, originalSkills, groups.length > 0))
   const listed = withoutRepeats(keptItems, originalSkills ?? '', jobDescription)
@@ -359,12 +365,14 @@ export async function groundSkills(skills: unknown, candidate: string, ask?: Ask
   return { skills: kept.length ? kept.join(', ') : undefined, dropped }
 }
 
+const ownSkillItems = (own: string) => own.split(/[\n|•·;]+/).flatMap((line) => splitSkills(line.replace(/^\s*[^:,(]{2,48}:\s*/, '')))
+
 const skillName = (s: string) => tokens(s.replace(/\([^()]*\)/g, ' ')).map((w) => w.replace(/(?<=..)s$/, '')).join(' ')
 
 // "VFDs" beside "VFDs (PowerFlex)", "Redux" beside "Redux Toolkit": one stays, in the earlier one's place (R10, #558).
 // Two items the resume lists itself both stay, and so does one whose parentheses say something the other doesn't.
 function withoutRepeats<T extends { skill: string }>(items: T[], own: string, jobDescription: string): T[] {
-  const ownNames = own.split(/[\n|•·;]+/).flatMap((line) => splitSkills(line.replace(/^\s*[^:,(]{2,48}:\s*/, '')))
+  const ownNames = ownSkillItems(own)
   const isOwn = (s: string) => ownNames.some((o) => o.toLowerCase() === s.toLowerCase())
   const says = (s: string, part: string) => ` ${tokens(s).map((w) => w.replace(/(?<=..)s$/, '')).join(' ')} `.includes(` ${skillName(part)} `)
   const details = (s: string) => [...s.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1].split(','))

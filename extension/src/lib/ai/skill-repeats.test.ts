@@ -34,3 +34,11 @@ describe('a skill is listed once (R10)', () => {
     expect(await tailored('Frontend: React, Redux Toolkit\nTools: Git, Jest', ['Redux Toolkit', 'React', 'Git', 'Jest', 'Redux'], 'Redux')).toBe('Frontend: Redux Toolkit, React\nTools: Git, Jest')
   })
 })
+
+test('a rejected rewording gives back the skill it replaced (#558)', async () => {
+  const own = 'Concur, travel planning'
+  const claims = [{ skill: 'travel management', evidence: 'travel planning' }, { skill: 'budget oversight', evidence: 'Booked travel' }, { skill: 'Concur' }]
+  const reject = async () => '{"verdicts": [{"i": 0, "ok": false}, {"i": 1, "ok": false}]}'
+  const { skills } = await groundSkills(claims, `${own}\nBooked travel`, reject, own, '', false)
+  expect(skills).toBe('travel planning, Concur')
+})
