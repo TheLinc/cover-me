@@ -29,6 +29,7 @@ interface GroundEntry { bullets: string[]; title?: string; company?: string; nam
 interface Groundable {
   headline?: string
   summary?: string
+  statedYears?: string
   experience: GroundEntry[]
   projects?: GroundEntry[]
   skills?: string
@@ -156,6 +157,57 @@ export function keepSeen<T extends Groundable>(merged: T, upload: Groundable, se
     ...(merged.projects && { projects: cap(merged.projects, seen.projects) }),
     ...(seen.summary !== undefined && { summary: kept }),
   } as unknown as T
+}
+
+const UNITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
+const TENS = ['twenty', 'thirty', 'forty']
+// A job's length beside its dates ("4 years 2 months", "(3 years)") and time away from work aren't experience the summary claims (R3 in docs/quality/resumes.md).
+const YEAR_COUNT = new RegExp(String.raw`(?<![\w(.$])(\d{1,2}|(?:(?:${TENS.join('|')})-)?(?:${UNITS.join('|')})|${TENS.join('|')})\+?[ -](?:(?:full|solid)[ -])?(?:years?|yrs?)\b(?![ -]old\b|,? \d+ (?:months?|mos?)\b| (?:career |employment )?(?:break|gap|leave|away|off)\b)|\b(?:a|one|two|three) decades?\b`, 'gi')
+
+/** The year counts a text states, as numbers: "nine years" and "9+ years" are both 9. */
+export function yearCounts(text: string): number[] {
+  return [...text.matchAll(YEAR_COUNT)].map((m) => {
+    const n = m[1]?.toLowerCase()
+    if (!n) return 10 * (UNITS.indexOf(m[0].split(' ')[0].toLowerCase()) + 1 || 1)
+    if (/\d/.test(n)) return Number(n)
+    const [a, b] = n.split('-')
+    return TENS.includes(a) ? 10 * (TENS.indexOf(a) + 2) + (b ? UNITS.indexOf(b) + 1 : 0) : UNITS.indexOf(a) + 1
+  })
+}
+
+/**
+ * The sentences of the resume's own summary that state a year count, as written (R3), or ''. The parse
+ * leaves the summary out, so they come from the resume's text: above its first bullet and in no parsed section.
+ */
+export function statedYears(resumeText: string, parsed: Groundable): string {
+  const flat = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase()
+  const bullets = [...parsed.experience, ...(parsed.projects ?? [])].flatMap((e) => e.bullets).map(flat).filter((b) => b.length >= 12)
+  const lines = resumeText.split(/\r?\n/).map((l) => l.trim())
+  const end = lines.findIndex((l) => bullets.some((b) => flat(l).includes(b.slice(0, 30)) || (l.length >= 12 && b.startsWith(flat(l.replace(/^[-•*·▪◦]\s*/, ''))))))
+  if (end < 1) return ''
+  const own = flat(candidateText({ ...parsed, summary: undefined, statedYears: undefined }))
+  const prose: string[][] = [[]]
+  for (const line of lines.slice(0, end)) {
+    const parsedLine = yearCounts(line).length > 0 && own.includes(flat(line))
+    if (!line || parsedLine || /[@|]|\d{3}[ .-]\d{4}/.test(line) || /^[-•*·▪◦]/.test(line)) prose.push([])
+    if (line && !parsedLine) prose[prose.length - 1].push(line.replace(/^[-•*·▪◦]\s*/, ''))
+    // A heading or a title line ends where it stands; a wrapped line of prose runs on.
+    if (line.length < 40 && !/[a-z,;]$/.test(line)) prose.push([])
+  }
+  return prose.flatMap((p) => p.join(' ').split(/(?<=[.!?])\s+(?=[A-Z])/))
+    .filter((s) => yearCounts(s).length && s.split(' ').length >= 4 && !own.includes(flat(s).replace(/[.!?]$/, '')))
+    .join(' ').slice(0, 400)
+}
+
+/**
+ * The parse with the year count its summary must keep. A version the candidate edited decides instead,
+ * so a count they typed stays and one they deleted doesn't come back.
+ */
+export function withStatedYears<T extends Groundable>(parsed: T, resumeText: string, previous?: unknown): T & { statedYears?: string } {
+  const prev = editedVersion(previous)
+  const edited = prev?.editedAt && typeof prev.summary === 'string' ? prev.summary : undefined
+  const stated = edited === undefined ? statedYears(resumeText, parsed) : edited.split(/(?<=[.!?])\s+/).filter((s) => yearCounts(s).length).join(' ')
+  return stated ? { ...parsed, statedYears: stated } : parsed
 }
 
 function groundable(r: Record<string, unknown>): boolean {
@@ -555,7 +607,7 @@ function resumeFacts(r: Groundable): string {
 // check must accept them or a summary citing a project loses that fact. (#68)
 function summarySources(r: Groundable): string {
   const lines = (list: GroundEntry[] | undefined, fallback: string) => (list ?? []).map((e) => `${roleLabel(e, fallback)}: ${e.bullets.join('; ')}`)
-  return [...lines(r.experience, 'Role'), ...lines(r.projects, 'Project'), resumeFacts(r)].join('\n')
+  return [...lines(r.experience, 'Role'), ...lines(r.projects, 'Project'), resumeFacts(r), ...(r.statedYears ? [`The candidate's own summary: ${r.statedYears}`] : [])].join('\n')
 }
 
 export function buildLineCheckPrompt(original: Groundable, tailored: Groundable, supplemental?: string): string {
@@ -581,7 +633,7 @@ For each rewritten line, go through every detail it states. Flag the line if it 
 - a clause arguing relevance to another kind of work ("...skills directly applicable to X")
 Do not flag: the same facts reworded; a different verb for the same action ("Managed" → "Oversaw"); a more specific word for the same thing ("deposits" → "bank deposits"); reordering; facts combined from two original lines of the same role; generic phrasing that adds no checkable fact ("maintaining quality", "to meet standards", "ensuring accuracy"); a clause that only restates what the line's own facts already show ("Processed 400 claims a week" → "...in a high-volume claims queue"; a stated record of beating targets → "...consistently exceeding goals"; written how-to guides → "...giving customers self-service answers"); the field's usual name for the same task ("answered and routed incoming calls" → "call triage"), as long as it names no tool, system, standard, or credential the originals lack; or a stronger verb for work the originals show the candidate doing or running themselves ("Ran the monthly payroll" → "Owned the monthly payroll run"). Generic filler and restatement are style problems, not false claims.
 
-Then check the SUMMARY against all original lines and the RESUME FACTS below, with the same rules. A title, degree, license, or certification listed in RESUME FACTS is supported. So is a job title that is the same or a broader name for work the original lines show, at the same level (full stack work as "Software Engineer"); a generic word alone ("Manager", "Engineer") is not such a title. Flag a title that adds a level, specialty, license, or credential they don't show (frontend-only work as "Full Stack", a line cook as "Sous Chef", a mid-level engineer as "Senior"). Flag any count of years of experience in the summary.
+Then check the SUMMARY against all original lines and the RESUME FACTS below, with the same rules. A title, degree, license, or certification listed in RESUME FACTS is supported. So is a job title that is the same or a broader name for work the original lines show, at the same level (full stack work as "Software Engineer"); a generic word alone ("Manager", "Engineer") is not such a title. Flag a title that adds a level, specialty, license, or credential they don't show (frontend-only work as "Full Stack", a line cook as "Sous Chef", a mid-level engineer as "Senior"). ${original.statedYears ? `The candidate's own summary states this, and its year count is supported as written: "${original.statedYears}" Flag any other count of years of experience in the summary, and this one when it is tied to different work.` : 'Flag any count of years of experience in the summary.'}
 
 ${blocks.join('\n\n')}
 
@@ -655,7 +707,7 @@ ${others.map((b) => `- ${b}`).join('\n')}`
 - A line whose only problem is its tense has itself as its SOURCE LINE: change only the verb tense and keep every other word.
 - Use only the facts in its SOURCE LINE (for the summary, the original resume lines). Never bring in facts from the other lines listed: they are already on the resume, and repeating them duplicates it.
 - Remove the problem without adding anything new: no new clause, outcome, purpose, or qualifier, not even a general one ("to ensure...", "maintaining...", "...across all X").
-- Keep every number exactly as the source states it; add none. In the summary, leave out counts of years.
+- Keep every number exactly as the source states it; add none. ${original.statedYears ? `The summary keeps the year count the candidate's own summary states ("${original.statedYears}"), for the same work, and states no other count of years.` : 'In the summary, leave out counts of years.'}
 - In the summary, keep its job title unless the problem is the title itself.
 - You may keep the job posting's wording for the same work and a strong verb for the same action.
 - One resume bullet (or a 2-3 sentence summary), no first person. When in doubt, return the source line lightly reworded.

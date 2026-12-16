@@ -6,7 +6,7 @@ import { decrypt, encrypt, sameCiphertext } from '../_shared/encrypt.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { isObject, isUuid, MAX_RESUME_JSON } from '../_shared/history-upload.ts'
 import { isCurrentParse, isValidParsedResume, parseResumeStructure, type ParsedResume, ParseReplyError, upgradedParse } from '../_shared/resume-parse.ts'
-import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, trustedNotes } from '../_shared/resume-grounding.ts'
+import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, trustedNotes, withStatedYears } from '../_shared/resume-grounding.ts'
 import { newMentions, scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from '../_shared/keyword-rules.ts'
 import { captureUsage } from '../_shared/posthog.ts'
@@ -102,8 +102,9 @@ export function mergeTailorDelta<T extends {
   const headline = typeof delta.headline === 'string' ? delta.headline.replace(/\s+/g, ' ').trim() : ''
   const baseHeadline = (base as { headline?: unknown }).headline
   const newHeadline = typeof baseHeadline === 'string' && baseHeadline.trim() && headline && headline.length <= 60 && headline.split(' ').length <= 8 ? headline : undefined
+  const { statedYears: _s, ...own } = base as T & { statedYears?: string }
   return {
-    ...base,
+    ...(own as unknown as T),
     ...(newHeadline ? { headline: newHeadline } : {}),
     summary: typeof delta.summary === 'string' ? delta.summary : '',
     experience: base.experience.map((role, i) => ({ ...role, bullets: pick(role.bullets, delta.experience?.[i], exact, opts.maxBullets?.experience[i]) })),
@@ -471,7 +472,7 @@ ${includeSummary ? `STEP 4 — WRITE SUMMARY
 - Strongest capability or achievement that answers the role's core challenge
 - Optional: a differentiator or collaboration strength relevant to the role
 - Aim it at THIS role: lead with the evidence that answers the posting's core need, in its terms where honest, and in fresh words: no phrase or figure lifted from the bullets beyond the one headline number. A summary that restates the bullets, or could sit on any application for the candidate's current job, is not tailored.
-YEARS OF EXPERIENCE: never state a count of years in the summary. The dates already sit on the resume, and any total you compute counts training, junior, or unrelated roles that a reader will not credit.
+${parsed.statedYears ? `YEARS OF EXPERIENCE: the candidate's own summary says: "${parsed.statedYears}" Keep that year count in your summary as they wrote it, for the same work it names there ("nine years in the trade" stays nine years in the trade), in your own sentence. State no other count and never compute one.` : 'YEARS OF EXPERIENCE: never state a count of years in the summary. The dates already sit on the resume, and any total you compute counts training, junior, or unrelated roles that a reader will not credit.'}
 Claim only what a bullet demonstrates — a skills-only technology may not be claimed as built/deployed/specialised in, and architecture buzzwords the resume does not support are forbidden (Integrity 4).
 INDUSTRY/DOMAIN: name a domain (e-commerce, fintech, biotech, etc.) ONLY if a bullet shows the candidate actually worked in it. Never borrow a domain from the JD's requirements or "nice-to-have" list, and never hedge an unearned one in with "-adjacent", "-aligned", or "cross-domain" (Integrity 4).` : `STEP 4 — SUMMARY: skip; set summary to "".`}
 ${parsed.headline ? `
@@ -656,6 +657,7 @@ Deno.serve(async (req) => {
     // resume/index.ts usually parses ahead, so this is the fallback. A cache without
     // otherSections (#54), sectionOrder (#165) or linksKept (#238) is parsed again once.
     let cached: ParsedResume | null = null
+    const resumeText = await decrypt(resumeRow.text_encrypted).catch(() => null)
     if (resumeRow.structured_encrypted) {
       try {
         const decoded = JSON.parse(await decrypt(resumeRow.structured_encrypted))
@@ -666,10 +668,7 @@ Deno.serve(async (req) => {
     }
     let structured: ParsedResume | null = isCurrentParse(cached) ? cached : null
     if (!structured) {
-      let resumeText: string
-      try {
-        resumeText = await decrypt(resumeRow.text_encrypted)
-      } catch {
+      if (resumeText === null) {
         await refund()
         return { error: 'Failed to read resume. Please re-upload.', status: 500 }
       }
@@ -696,7 +695,9 @@ Deno.serve(async (req) => {
     }
 
     // linksKept and parseVersion only mark the stored parse as current (#238, #401).
-    const { linksKept: _k, parseVersion: _v, ...input } = structured
+    const { linksKept: _k, parseVersion: _v, ...parsed } = structured
+    // Read here, not kept in the cached parse, so no stored resume needs parsing again (#558).
+    const input = withStatedYears(parsed, resumeText ?? '', previous)
     const prompt = buildPrompt(job, input, compact, supplemental, trim, includeSummary, previous)
 
     if (DEBUG) {

@@ -30,7 +30,7 @@ import { buildApplicantPrompt, buildLetterClaimPrompt, compareHeadToHead, letter
 import { ANSWER_CASES } from './answer-cases'
 import { checkAnswer, checkFixture, checkLetter, checkParse, checkTailored, type CheckResult } from './checks'
 import { buildResumeJudgePrompt, DIMENSIONS, FAIL_AT, parseJudgment, type Dimension, type ResumeJudgment } from './judge'
-import { buildClaimCheckPrompt, parseClaimVerdicts, type LineRepair } from '../src/lib/ai/resume-grounding'
+import { buildClaimCheckPrompt, parseClaimVerdicts, withStatedYears, type LineRepair } from '../src/lib/ai/resume-grounding'
 import { CLAIM_CHECK_MIN, CLAIM_PAIRS } from './claim-pairs'
 import { checkLines } from './line-check'
 import { call, callApi, claudeIsolation, planLimitHit, pool, usage } from './model'
@@ -566,6 +566,7 @@ async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
       }
     }
 
+    input = withStatedYears(input, c.resumeText)
     const outputId = `tailor ${c.id} ${run}`
     const started = Date.now()
     const raw = await call([{ role: 'user', content: buildTailorPrompt(c.job, input, c.mode === 'compact', undefined, c.mode === 'trim') }], { model: MODEL, maxTokens: 6000, label: 'tailor', outputId })

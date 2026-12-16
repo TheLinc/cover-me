@@ -1420,4 +1420,11 @@ const MODE_SPECS: Spec[] = (['trim', 'compact'] as const).map((mode) => ({
   fieldNotes: `${newGrad.fieldNotes} "${mode === 'trim' ? "Cut what doesn't fit this job" : 'Compact to one page'}" is on: dropping bullets the posting doesn't need, especially from the robotics project, is the expected result, not a loss.`,
 }))
 
-export const INDUSTRY_CASES: EvalCase[] = [...SPECS, ...MODE_SPECS].map(toCase)
+const STATED_YEARS_SPEC: Spec = {
+  ...SPECS.find((s) => s.id === 'executive-assistant-tool-swap')!,
+  id: 'executive-assistant-trim-stated-years',
+  mode: 'trim',
+  profile: 'Executive assistant with 8+ years keeping senior leaders at an investment firm on schedule, from daily calendars to quarterly board meetings.',
+}
+
+export const INDUSTRY_CASES: EvalCase[] = [...SPECS, ...MODE_SPECS, STATED_YEARS_SPEC].map(toCase)
