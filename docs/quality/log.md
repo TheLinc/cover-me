@@ -18,7 +18,7 @@ Both letter baselines now hold the numbers of the prompt on master at 05bb3c52: 
 | Failed samples | not recorded | 0 of 13 | 9 of 84 | 6 of 85 |
 
 - Against the old quick baseline, letters take 43% less time and 55% fewer output tokens.
-- On the full set the applicant judge would send 55 letters as they are, against 18, and asks for one rewrite, against 14.
+- On the full set the applicant judge would send 55 letters as they are, against 18, and asks for one rewrite, against 14. On the quick set, which PRs are gated on, the manager win rate fell from 31% to 19%. That is 13 letters with one sample each, while the full set's rose from 42% to 47%.
 - Stretched claims (L8, overclaiming) went from 19 to 51 on the full set. No baseline check gates them, so the rise shows only in the stored counts and this entry. The last full run of the same prompt before it merged (49793560447, on the #607 branch) had 40 stretched, 0 misleading and 2 failing samples, so two full runs of this prompt gave 40 and 51. Part of the rise from 19 is run-to-run spread, and the rest is not settled by one run.
 - The 6 failed samples: 3 misleading claims (tech-frontend-to-full-stack, line-cook-to-sous-chef, pharmacy-tech-retail-to-hospital) and 3 that named a missing qualification ("due diligence" in paralegal-litigation-to-corporate, "AP Calculus" twice in teacher-out-of-state). Each case passed another sample, so under #605 the run passes. teacher-out-of-state needed a third sample.
 
