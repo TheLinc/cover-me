@@ -43,12 +43,10 @@ export function RealRecordings() {
           <button key={v.id} type="button" onClick={() => setOpen(v.id)} className="group flex flex-col gap-3 text-left md:col-span-2 md:[&:nth-child(-n+2)]:col-span-3">
             <span className="relative block overflow-hidden rounded-[18px] bg-panel shadow-[0_20px_50px_-24px_rgba(30,27,75,0.35)]">
               <Image src={v.poster} alt="" width={960} height={540} className="aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
-              <span className="absolute inset-0 flex items-center justify-center bg-[rgba(20,17,43,0.12)] transition-colors group-hover:bg-[rgba(20,17,43,0.2)]">
-                <span className="flex size-14 items-center justify-center rounded-full bg-white/95 text-brand-strong shadow-lg transition-transform group-hover:scale-105">
-                  <PlayIcon size={22} weight="fill" />
-                </span>
+              <span className="absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-white/95 px-4 py-2.5 font-mono text-[13px] text-brand-strong shadow-lg transition-transform group-hover:scale-105">
+                <PlayIcon size={16} weight="fill" />
+                {v.length}
               </span>
-              <span className="absolute bottom-3 right-3 rounded-full bg-[rgba(20,17,43,0.82)] px-2.5 py-1 font-mono text-[11px] text-white">{v.length}</span>
             </span>
             <span className="flex flex-col gap-1">
               <span className="text-[17px] font-medium tracking-[-0.01em] text-ink group-hover:text-brand-strong">{v.title}</span>
@@ -59,10 +57,10 @@ export function RealRecordings() {
       </div>
 
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
-        <DialogContent className="max-w-[min(1100px,94vw)] gap-4 p-4 sm:p-5">
+        <DialogContent className="max-w-[min(1100px,94vw)] gap-4 p-4 pt-12 sm:p-5 sm:pt-12 lg:pt-5">
           <DialogTitle className="sr-only">{current?.title ?? 'Cover Me video'}</DialogTitle>
           <DialogDescription className="sr-only">{current?.blurb}</DialogDescription>
-          <Tabs value={open ?? undefined} onValueChange={setOpen}>
+          <Tabs value={open ?? undefined} onValueChange={setOpen} className="max-lg:hidden">
             <TabsList className="h-auto flex-wrap justify-start gap-1 pr-10">
               {VIDEOS.map((v) => (
                 <TabsTrigger key={v.id} value={v.id} className="text-[13px]">{v.title}</TabsTrigger>
