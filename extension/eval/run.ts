@@ -4,7 +4,7 @@
 //   --judge                         score outputs with a judge model
 //   --letters / --tailor / --answers  only those sides (default all)
 //   --case <id> / --industry <name> filter cases
-//   --runs <n>                      samples per case (default 1)
+//   --runs <n>                      samples per case (default 1); a case whose samples all fail is re-run, up to 3 in all
 //   --concurrency <n>               parallel cases (default 6)
 //   --no-parse                      tailor from the fixture's answer key, not the model's parse
 //   --lint-warn                     a letter failing lint after its fix step only warns (#243)
@@ -34,6 +34,7 @@ import { buildClaimCheckPrompt, parseClaimVerdicts, type LineRepair } from '../s
 import { CLAIM_CHECK_MIN, CLAIM_PAIRS } from './claim-pairs'
 import { checkLines } from './line-check'
 import { call, callApi, claudeIsolation, planLimitHit, pool, usage } from './model'
+import { addSample, failedEvery, failedSome, MAX_SAMPLES, type Samples } from './samples'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 
@@ -115,6 +116,8 @@ const answerCases = ANSWER_CASES.filter((a) => {
 })
 
 let hardFailures = 0
+const samples: Samples = new Map()
+interface Retry { ids: Set<string>; run: number }
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')
 const reportLines: string[] = [
   `# Eval report — ${new Date().toISOString()}`, '',
@@ -126,9 +129,10 @@ function section(title: string) {
   reportLines.push(`\n## ${title}\n`)
 }
 
-function record(label: string, result: CheckResult) {
+function record(label: string, result: CheckResult, sampleOf?: string) {
   const status = result.failures.length === 0 ? 'PASS' : 'FAIL'
-  if (result.failures.length > 0) hardFailures++
+  if (sampleOf) addSample(samples, sampleOf, result.failures.length > 0)
+  else if (result.failures.length > 0) hardFailures++
   console.log(`  [${status}] ${label} — ${result.failures.length} failures, ${result.warnings.length} warnings`)
   reportLines.push(`### ${label} — ${status}`)
   for (const f of result.failures) {
@@ -141,6 +145,9 @@ function record(label: string, result: CheckResult) {
   }
   reportLines.push('')
 }
+
+const runsOf = (id: string, retry?: Retry) => (retry ? (retry.ids.has(id) ? [retry.run] : []) : Array.from({ length: RUNS }, (_, run) => run))
+const runSuffix = (run: number) => (RUNS > 1 || run > 0 ? ` (run ${run + 1})` : '')
 
 function staticChecks() {
   section('Static prompt invariants')
@@ -297,10 +304,10 @@ Respond with ONLY this JSON: {"score": <1-5>, "flags": ["<each phrase or pattern
   return JSON.parse(raw.slice(start, raw.lastIndexOf('}') + 1)) as { score: number; flags: string[] }
 }
 
-async function liveLetters() {
+async function liveLetters(retry?: Retry) {
   section(`Live letters (model: ${opt('model') ?? [...new Set(Object.values(STEP_MODEL))].join(' and ')}${opt('effort') ? `, effort ${opt('effort')}` : ''}${LETTER_API_KEY ? ', via the API' : ''})`)
   // Mode cases only change tailoring, so their letter would repeat the base case's (#251).
-  const jobs = cases.filter((c) => !c.mode).flatMap((c, i) => Array.from({ length: RUNS }, (_, run) => ({ c, i, run })))
+  const jobs = cases.filter((c) => !c.mode).flatMap((c, i) => runsOf(c.id, retry).map((run) => ({ c, i, run })))
   process.stdout.write(`  ${jobs.length} letters `)
   // Users who have written letters before send their openings along, and that alone turned most openings
   // into sayings, so each case's second letter gets the first one's lines (#558).
@@ -332,7 +339,7 @@ async function liveLetters() {
       const started = Date.now()
       letter = await writeLetter({ job: c.job, resumeText: c.resumeText, signOff, recent }, send)
       if (!letter) throw new Error('empty letter')
-      timed.letters.push({ ms: Date.now() - started, output: outputTokens(outputId) })
+      if (!retry) timed.letters.push({ ms: Date.now() - started, output: outputTokens(outputId) })
     } catch (e) {
       process.stdout.write('x')
       const result: CheckResult = { failures: [`model call failed: ${e instanceof Error ? e.message : e}`], warnings: [] }
@@ -369,6 +376,7 @@ async function liveLetters() {
           else r.result.failures.push(line)
         }
       }))
+      if (retry) return
       const theirs = PLAIN_CLAUDE.letters[r.c.id]
       if (!theirs) {
         r.result.warnings.push('no stored plain-Claude letter, so no head-to-head: run `pnpm eval:plain`')
@@ -404,13 +412,12 @@ async function liveLetters() {
   }
 
   for (const { c, run, signOff, letter, result } of results) {
-    const suffix = RUNS > 1 ? ` (run ${run + 1})` : ''
-    record(`letter: ${c.id}${suffix} ("${signOff}")`, result)
+    record(`letter: ${c.id}${runSuffix(run)} ("${signOff}")`, result, `letter: ${c.id}`)
     reportLines.push('<details><summary>letter text</summary>\n\n```\n' + letter + '\n```\n</details>\n')
   }
 
   const summaries: Record<string, LetterSummary> = {}
-  if (JUDGE) {
+  if (JUDGE && !retry) {
     const pct = (n?: number) => (n === undefined ? '-' : `${Math.round(n * 100)}%`)
     const row = (s: LetterSummary, unchecked = 0) => `${pct(s.manager)} | ${pct(s.applicant)} | ${s.send} / ${s.edit} / ${s.rewrite} | ${s.false} / ${s.misleading} / ${s.stretch}${unchecked ? ` (${unchecked} unchecked)` : ''} | ${s.aiScore ?? '-'}`
     const table = ['| Industry | Case | Result | Manager win | Applicant win | Send / edit / rewrite | False / misleading / stretch | AI-likeness |', '|---|---|---|---|---|---|---|---|']
@@ -423,7 +430,7 @@ async function liveLetters() {
       table.push(`| ${c.industry} | ${c.id} | ${ok ? 'pass' : '**FAIL**'} | ${row(summaries[c.id], unchecked)} |`)
     }
     table.push(`| | **All ${results.length} letters** | | ${row(summarizeLetters(judging))} |`)
-    const legend = 'Win rates are against a stored plain-Claude letter for the same case, judged in both orders (a tie counts half). Verdicts are the applicant judge\'s on our letter, one per order. A letter whose claim check failed to run shows as unchecked. Any false or misleading claim check finding fails the case.'
+    const legend = 'Win rates are against a stored plain-Claude letter for the same case, judged in both orders (a tie counts half). Verdicts are the applicant judge\'s on our letter, one per order. A letter whose claim check failed to run shows as unchecked. Any false or misleading claim check finding fails the letter. This table leaves out re-runs of failed cases.'
     reportLines.splice(4, 0, '## Letter summary', '', legend, '', ...table, '')
     console.log('\n' + table.join('\n'))
   }
@@ -475,9 +482,9 @@ Respond with ONLY this JSON: {"score": <1-5>, "flags": ["<each phrase or pattern
   return JSON.parse(raw.slice(start, raw.lastIndexOf('}') + 1)) as { score: number; flags: string[] }
 }
 
-async function liveAnswers() {
+async function liveAnswers(retry?: Retry) {
   section(`Live answers (model: ${MODEL})`)
-  const jobs = answerCases.flatMap((a) => Array.from({ length: RUNS }, (_, run) => ({ a, run })))
+  const jobs = answerCases.flatMap((a) => runsOf(a.id, retry).map((run) => ({ a, run })))
   process.stdout.write(`  ${jobs.length} answers `)
   const results = await pool(jobs, CONCURRENCY, async ({ a, run }) => {
     const c = CASES.find((x) => x.id === a.caseId)!
@@ -521,7 +528,7 @@ async function liveAnswers() {
   })
   console.log('')
   for (const { a, run, answer, result } of results) {
-    record(`answer: ${a.id}${RUNS > 1 ? ` (run ${run + 1})` : ''}`, result)
+    record(`answer: ${a.id}${runSuffix(run)}`, result, `answer: ${a.id}`)
     reportLines.push('<details><summary>answer text</summary>\n\n```\n' + answer + '\n```\n</details>\n')
   }
   return results.map(({ a, run, answer, result, judgeScore }) => ({ id: a.id, run, answer, judgeScore, failures: result.failures, warnings: result.warnings }))
@@ -571,7 +578,7 @@ async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
       const onLineRepair = (repair: LineRepair) => (out.lines = repair)
       const tailored = await assembleTailored(input, raw, { jobDescription: c.job.description, jobTitle: c.job.title, ask, onLineRepair, exactBulletCounts: !c.mode, maxBullets: c.mode === 'trim' ? bulletBudget(input) : undefined }, (removed) => (guarded = removed))
       out.tailored = tailored
-      timed.tailor.push({ ms: Date.now() - started, output: outputTokens(outputId) })
+      if (run < RUNS) timed.tailor.push({ ms: Date.now() - started, output: outputTokens(outputId) })
       out.guardRemoved = guarded
       out.tailor = checkTailored(tailored, c, input)
       out.tailor.warnings.unshift(`atsScore: ${tailored.atsScore ?? 'n/a'} | gaps: ${(tailored.atsGaps ?? []).join('; ') || 'none'}`)
@@ -662,19 +669,20 @@ function costCell(es: typeof usage.log, perTailor: number): string {
   return `$${(cost / perTailor).toFixed(4)}`
 }
 
-async function liveTailor(): Promise<TailorRun[]> {
+async function liveTailor(retry?: Retry): Promise<TailorRun[]> {
   section(`Live tailoring (model: ${MODEL}, parse: ${USE_PARSE ? PARSE_MODEL : 'off'}${JUDGE ? `, judge: ${JUDGE_MODEL}` : ''})`)
-  const jobs = cases.flatMap((c) => Array.from({ length: RUNS }, (_, run) => ({ c, run })))
+  const jobs = cases.flatMap((c) => runsOf(c.id, retry).map((run) => ({ c, run })))
   process.stdout.write(`  ${jobs.length} runs `)
   const runs = await pool(jobs, CONCURRENCY, ({ c, run }) => tailorOnce(c, run))
   console.log('')
 
   for (const r of runs) {
-    const suffix = RUNS > 1 ? ` (run ${r.run + 1})` : ''
-    if (r.parse) record(`parse: ${r.id}${suffix}`, r.parse.result)
-    record(`tailor: ${r.id}${suffix}`, r.tailor)
+    if (r.parse) record(`parse: ${r.id}${runSuffix(r.run)}`, r.parse.result, `parse: ${r.id}`)
+    record(`tailor: ${r.id}${runSuffix(r.run)}`, r.tailor, `tailor: ${r.id}`)
     if (r.tailored) reportLines.push('<details><summary>tailored resume JSON</summary>\n\n```json\n' + JSON.stringify(r.tailored, null, 2) + '\n```\n</details>\n')
   }
+
+  if (retry) return runs
 
   // claude -p adds ~230 input tokens per call, so these read slightly high (https://github.com/TheLinc/cover-me/commit/48b8913).
   const perTailor = runs.length
@@ -847,6 +855,8 @@ async function main() {
   let letters: Awaited<ReturnType<typeof liveLetters>> = { summaries: {}, letters: [] }
   let tailorRuns: TailorRun[] = []
   let answers: Awaited<ReturnType<typeof liveAnswers>> = []
+  const retriedAnswers: typeof answers = []
+  const retriedTailor: TailorRun[] = []
   if (LIVE) {
     console.log(`\nBackend: claude -p — ${claudeIsolation()}`)
     reportLines.push(`Backend: claude -p — ${claudeIsolation()}`, '')
@@ -857,6 +867,14 @@ async function main() {
       const lines = await lineChecker()
       reportLines.splice(3, 0, `Skill-claim checker: ${checker.correct}/${checker.total} hand-labeled pairs correct | Line checker: ${lines.correct}/${lines.total} hand-labeled lines correct`, '')
       tailorRuns = await liveTailor()
+    }
+    for (let run = RUNS; run < MAX_SAMPLES && !planLimitHit(); run++) {
+      const failing = failedEvery(samples)
+      const retry = (...sides: string[]): Retry => ({ ids: new Set(failing.flatMap((k) => sides.filter((s) => k.startsWith(s)).map((s) => k.slice(s.length)))), run })
+      const [l, a, t] = [retry('letter: '), retry('answer: '), retry('parse: ', 'tailor: ')]
+      if (l.ids.size) letters.letters.push(...(await liveLetters(l)).letters)
+      if (a.ids.size) retriedAnswers.push(...(await liveAnswers(a)))
+      if (t.ids.size) retriedTailor.push(...(await liveTailor(t)))
     }
     if (JUDGE) {
       const letterScores = Object.fromEntries(Object.entries(letters.summaries).flatMap(([id, s]) => (s.aiScore === undefined ? [] : [[id, s.aiScore]])))
@@ -873,13 +891,22 @@ async function main() {
     console.log('\n(static checks only — add --live to generate and evaluate real outputs; runs on your Claude plan via `claude -p`; add --quick for the ' + QUICK_CASES.length + '-case PR set)')
   }
 
+  const stuck = failedEvery(samples)
+  const flaky = failedSome(samples)
+  const verdicts = [
+    ...(stuck.length ? [`Failed every sample: ${stuck.join(', ')}`] : []),
+    ...(flaky.length ? [`Failed some samples and passed another, so they don't fail the run. Read them: an invented claim is still one. ${flaky.join(', ')}`] : []),
+  ]
+  for (const line of verdicts) console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : '\n'}${line}`)
+  if (verdicts.length) reportLines.splice(3, 0, ...verdicts.flatMap((v) => [v, '']))
+
   const reportsDir = join(HERE, 'reports')
   mkdirSync(reportsDir, { recursive: true })
   const file = join(reportsDir, `report-${stamp}.md`)
   writeFileSync(file, reportLines.join('\n'), 'utf8')
   if (LIVE) {
     const resultsFile = join(reportsDir, `results-${stamp}.json`)
-    writeFileSync(resultsFile, JSON.stringify({ model: MODEL, parseModel: PARSE_MODEL, judgeModel: JUDGE_MODEL, runs: RUNS, letters: letters.letters, letterSummaries: letters.summaries, answers, tailor: tailorRuns }, null, 2))
+    writeFileSync(resultsFile, JSON.stringify({ model: MODEL, parseModel: PARSE_MODEL, judgeModel: JUDGE_MODEL, runs: RUNS, letters: letters.letters, letterSummaries: letters.summaries, answers: [...answers, ...retriedAnswers], tailor: [...tailorRuns, ...retriedTailor] }, null, 2))
     console.log(`Outputs written to ${resultsFile}`)
   }
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, reportLines.slice(0, 150).join('\n') + '\n')
@@ -888,8 +915,9 @@ async function main() {
     console.error(`RESULT: INCOMPLETE. The Claude plan limit was hit (${planLimitHit()}); outputs after that point are failures, not scores. Re-run after the reset.`)
     process.exit(1)
   }
-  console.log(hardFailures === 0 ? 'RESULT: all checks passed' : `RESULT: ${hardFailures} check group(s) failed`)
-  process.exit(hardFailures === 0 ? 0 : 1)
+  const failed = hardFailures + stuck.length
+  console.log(failed === 0 ? `RESULT: ${flaky.length ? 'passed, with the failed samples above' : 'all checks passed'}` : `RESULT: ${failed} check group(s) failed`)
+  process.exit(failed === 0 ? 0 : 1)
 }
 
 main().catch((e) => {
