@@ -121,7 +121,7 @@ try {
   const before = await score()
   await shot('1-question')
 
-  await step('No changes nothing')
+  await step('Answering No changes nothing')
   await popup.getByRole('button', { name: 'No', exact: true }).click()
   await anyQuestion.waitFor({ state: 'detached' })
   const declined = await stored()
