@@ -427,10 +427,10 @@ async function liveLetters() {
 // Not limited to --quick's cases, so every letters run checks a why-line, an
 // "I'm getting it" and a "Mention it" answer (#454).
 async function liveRevisions() {
-  section(`Letter updates with answers (model: ${MODEL})`)
+  section(`Letter updates with answers (model: ${opt('model') ?? [...new Set(Object.values(STEP_MODEL))].join(' and ')})`)
   const jobs = REVISION_CASES.filter((r) => !ONLY_CASE || r.caseId === ONLY_CASE)
   const send = async (blocks: TextBlock[], step: LetterStep) =>
-    call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, label: `letter ${step}` })
+    call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: opt('model') ?? STEP_MODEL[step], maxTokens: 16000, effort: EFFORT[step] ?? STEP_EFFORT[step], label: `letter ${step}` })
   const results = await pool(jobs, CONCURRENCY, async (r) => {
     const c = CASES.find((x) => x.id === r.caseId)!
     const result: CheckResult = { failures: [], warnings: [] }

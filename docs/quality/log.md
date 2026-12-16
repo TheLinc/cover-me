@@ -2,6 +2,19 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-16: questions under a letter, and the update step (#454)
+
+Users dislike a letter that confesses its gaps (persuasion probe, #453), so the questions under a finished letter ask about the posting's missing requirements, and the letter is updated from the answers.
+
+What changed:
+
+- An answer goes into About you under a label, and the letter prompt gets rules for those labels only when one is there (L9). "Has" counts as held. "Getting" is named once as in progress, a skill in the same sentence as the closest thing they have done. "New to" is named at most once, as something to take on, never as an apology. "Leave out" is never named. With no answers the write, check and fix prompts are the same as before.
+- A new update step rewrites the letter from the answers, keeps it about as long, and keeps every fact in words no stronger than the applicant's (L8). The letter lint guards its output.
+- One question asks for a result the resume doesn't give, so the update can show a requirement with an example (L4).
+- A "Why this job" answer becomes the letter's only reason for wanting the job (L5).
+
+Five update cases in `eval/revisions.ts`. The eval's update section ran every step on Sonnet until today, while the app writes and updates on Opus; it now uses the app's models and efforts. On Sonnet, in the two CI runs on 2026-12-15 (runs 49682053168 and 49697263910), "New to Redux" failed both times: the letter named Redux twice ("I've used Zustand … not Redux, and I want to take Redux on here"), copied from the prompt's own example. "Why this job" failed once by adding two reasons of the letter's own, and passed once. The other three passed both times. The example now names the skill once ("I manage state with Zustand, and I want to take on Redux here"). On Opus, one local run of tech-missing-stack passed the letter and its three update cases. The two nurse cases (ACLS in progress, why-line) passed on Sonnet in the second run and were not rerun on Opus.
+
 ## 2026-12-15: letters built on one idea, written by Opus (#558)
 
 The owner read the lean prompt's HR letter beside Teal's and disliked ours: it opened on two percentages with no reason they mattered. The full set showed why that kept happening.
