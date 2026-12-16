@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Image from 'next/image'
 import { PlayIcon } from '@phosphor-icons/react/dist/ssr'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -15,8 +15,8 @@ const VIDEOS = [
   { id: 'LIkByK_JIZE', title: 'Do several jobs at once', length: '1:11', poster: '/videos/several-jobs.webp',
     blurb: 'Start two resumes and two cover letters in four tabs, then open each one when it’s ready.' },
   { id: '2F0KBwkafEQ', title: 'Letters and written questions', length: '1:12', poster: '/videos/cover-letter.webp',
-    blurb: 'Paste a cover letter into the form, then answer a written question with a right-click.' },
-  { id: 'VZQPj7U_Bu0', title: 'Edit it before you send', length: '1:15', poster: '/videos/editor.webp',
+    blurb: 'Get a cover letter for the job, paste it into the form, then answer a written question with a right-click.' },
+  { id: '4JmQd4hl34I', title: 'Edit it before you send', length: '1:15', poster: '/videos/editor.webp',
     blurb: 'In the Cover Me layout, change any line, move or remove a section, and see the PDF update beside it.' },
   { id: 'Ja3t7HUxXss', title: 'Add a skill you really have', length: '1:08', poster: '/videos/missing-skill.webp',
     blurb: 'Write what’s missing in one line. Cover Me works it into the right bullets.' },
@@ -26,6 +26,7 @@ const embed = (id: string) => `https://www.youtube-nocookie.com/embed/${id}?auto
 
 export function RealRecordings() {
   const [open, setOpen] = useState<string | null>(null)
+  const card = useRef<HTMLButtonElement>(null)
   const current = VIDEOS.find((v) => v.id === open)
   return (
     <section id="recordings" className="container py-24 max-md:py-16">
@@ -40,11 +41,12 @@ export function RealRecordings() {
       </div>
       <div className="mt-10 grid gap-x-6 gap-y-10 md:grid-cols-6">
         {VIDEOS.map((v) => (
-          <button key={v.id} type="button" onClick={() => setOpen(v.id)} className="group flex flex-col gap-3 text-left md:col-span-2 md:[&:nth-child(-n+2)]:col-span-3">
+          <button key={v.id} type="button" onClick={(e) => { card.current = e.currentTarget; setOpen(v.id) }} className="group flex flex-col gap-3 text-left md:col-span-2 md:[&:nth-child(-n+2)]:col-span-3">
             <span className="relative block overflow-hidden rounded-[18px] bg-panel shadow-[0_20px_50px_-24px_rgba(30,27,75,0.35)]">
               <Image src={v.poster} alt="" width={960} height={540} className="aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
               <span className="absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-white/95 px-4 py-2.5 font-mono text-[13px] text-brand-strong shadow-lg transition-transform group-hover:scale-105">
                 <PlayIcon size={16} weight="fill" />
+                <span className="sr-only">Play video,</span>
                 {v.length}
               </span>
             </span>
@@ -57,7 +59,7 @@ export function RealRecordings() {
       </div>
 
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
-        <DialogContent className="max-w-[min(1100px,94vw)] gap-4 p-4 pt-12 sm:p-5 sm:pt-12 lg:pt-5">
+        <DialogContent onCloseAutoFocus={(e) => { e.preventDefault(); card.current?.focus() }} className="max-w-[min(1100px,94vw)] gap-4 p-4 pt-12 sm:p-5 sm:pt-12 lg:pt-5">
           <DialogTitle className="sr-only">{current?.title ?? 'Cover Me video'}</DialogTitle>
           <DialogDescription className="sr-only">{current?.blurb}</DialogDescription>
           <Tabs value={open ?? undefined} onValueChange={setOpen} className="max-lg:hidden">
