@@ -2,8 +2,9 @@ import { describe, expect, test } from 'vitest'
 import { groundSkills } from './resume-grounding'
 
 const tailored = async (own: string, skills: string[], posting = '', keepAll = true, resume = '') => {
-  const claims = skills.map((skill) => ({ skill, evidence: skill }))
-  return (await groundSkills(claims, `${own}\n${resume}\n${skills.join('\n')}`, undefined, own, posting, keepAll)).skills
+  // "new wording < resume words it stands for"
+  const claims = skills.map((s) => s.split(' < ')).map(([skill, evidence = skill]) => ({ skill, evidence }))
+  return (await groundSkills(claims, `${own}\n${resume}`, undefined, own, posting, keepAll)).skills
 }
 
 describe('a skill is listed once (R10)', () => {
@@ -13,12 +14,12 @@ describe('a skill is listed once (R10)', () => {
   })
 
   test('one skill spelled two ways keeps the posting\'s spelling', async () => {
-    expect(await tailored('root-cause analysis, welding', ['root cause analysis', 'welding'], 'Root cause analysis')).toBe('root cause analysis, welding')
-    expect(await tailored('schematics, welding', ['electrical schematics', 'welding'], 'Electrical schematics')).toBe('electrical schematics, welding')
+    expect(await tailored('root-cause analysis, welding', ['root cause analysis < root-cause analysis', 'welding'], 'Root cause analysis')).toBe('root cause analysis, welding')
+    expect(await tailored('schematics, welding', ['electrical schematics < schematics', 'welding'], 'Electrical schematics')).toBe('electrical schematics, welding')
   })
 
   test('a longer wording the posting doesn\'t use gives way to the resume\'s own', async () => {
-    expect(await tailored('Excel, SQL', ['Excel modeling', 'Excel', 'SQL'], 'Excel')).toBe('Excel, SQL')
+    expect(await tailored('Excel, SQL', ['Excel modeling < Excel', 'Excel', 'SQL'], 'Excel')).toBe('Excel, SQL')
   })
 
   test('keeps two items the resume lists itself, and details only one of them holds', async () => {
@@ -28,8 +29,17 @@ describe('a skill is listed once (R10)', () => {
 
   test('a skill the output also lists as half of a pair, or in the posting\'s spelling', async () => {
     const posting = 'Electrical schematics and ladder diagrams; preventative maintenance'
-    expect(await tailored('schematics, preventive maintenance', ['Electrical schematics and ladder diagrams', 'preventative maintenance'], posting, true, 'read electrical schematics and ladder diagrams')).toBe('Electrical schematics and ladder diagrams, preventative maintenance')
+    expect(await tailored('schematics, preventive maintenance', ['Electrical schematics and ladder diagrams < schematics and ladder diagrams', 'preventative maintenance < preventive maintenance'], posting, true, 'read schematics and ladder diagrams')).toBe('Electrical schematics and ladder diagrams, preventative maintenance')
     expect(await tailored('Word, Word and Excel', ['Word', 'Word and Excel'])).toBe('Word, Word and Excel')
+  })
+
+  test('different skills that share words all stay', async () => {
+    expect(await tailored('Series 7, Excel', ['Series 7', 'Series 66', 'Excel'], '', true, 'Passed Series 66')).toBe('Series 7, Series 66, Excel')
+    expect(await tailored('Class A CDL', ['Class A CDL', 'Class B CDL'], '', true, 'Class B CDL')).toBe('Class A CDL, Class B CDL')
+    expect(await tailored('Phonics', ['Phonics', 'Grade 3', 'Grade 4'], '', true, 'Grade 3 and Grade 4')).toBe('Phonics, Grade 3, Grade 4')
+    expect(await tailored('Azure, C#', ['Azure DevOps', 'C#'], 'Azure, Azure DevOps', true, 'Shipped through Azure DevOps')).toBe('Azure DevOps, C#, Azure')
+    expect(await tailored('Critical care', ['Pediatric critical care', 'Critical care'], 'Pediatric critical care', true, 'Pediatric critical care nurse')).toBe('Pediatric critical care, Critical care')
+    expect(await tailored('Research', ['Research and development', 'Research'], 'Research and development', true, 'Research and development')).toBe('Research and development, Research')
   })
 
   test('a label in the middle of a product name stays', async () => {

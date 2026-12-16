@@ -161,8 +161,8 @@ export function keepSeen<T extends Groundable>(merged: T, upload: Groundable, se
 
 const UNITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
 const TENS = ['twenty', 'thirty', 'forty']
-// Skips a job's length beside its dates ("4 years 2 months", "(3 years)") and time away from work (#558).
-const YEAR_COUNT = new RegExp(String.raw`(?<![\w(.$])(\d{1,2}|(?:(?:${TENS.join('|')})-)?(?:${UNITS.join('|')})|${TENS.join('|')})\+?[ -](?:(?:full|solid)[ -])?(?:years?|yrs?)\b(?![ -]old\b|,? \d+ (?:months?|mos?)\b| (?:career |employment )?(?:break|gap|leave|away|off)\b)|\b(?:a|one|two|three) decades?\b`, 'gi')
+// Skips a job's length ("4 years 2 months") and time away from work (#558).
+const YEAR_COUNT = new RegExp(String.raw`(?<![\w.$])(\d{1,2}(?:\.\d)?|(?:(?:${TENS.join('|')})-)?(?:${UNITS.join('|')})|${TENS.join('|')})(?: \(\d{1,2}\+?\))?(?: ?\+)?[ -](?:(?:full|solid|combined|total|cumulative|progressive|professional|consecutive|continuous)[ -])?(?:years?|yrs?)\b(?![ -]old\b|,? \d+ (?:months?|mos?)\b| (?:career |employment )?(?:break|gap|leave|away|off)\b)|\b(?:a|one|two|three) decades?\b`, 'gi')
 
 export function yearCounts(text: string): number[] {
   return [...text.matchAll(YEAR_COUNT)].map((m) => {
@@ -174,30 +174,41 @@ export function yearCounts(text: string): number[] {
   })
 }
 
-// The parse leaves the summary out, so the count comes from the resume's text: above its first bullet, in no parsed section (#558).
+const SUMMARY_HEADING = /^(?:(?:professional|career|executive|personal|summary of) )?(?:summary|profile|about(?: me)?|objective|statement|overview|qualifications)(?: summary| statement)?\s*(?::|$)/i
+const OTHER_HEADING = /^(?:(?:technical|core|key|professional|relevant|other|clinical) )?(?:skills|competencies|education|certifications?|licen[cs]es?|projects|awards|languages|training)(?: (?:and|&) [a-z]+)?\s*(?::|$)/i
+const WORK_HEADING = /^(?:(?:work|professional|relevant|clinical|teaching|career|related) )?(?:experience|employment|history)(?: history| experience)?\s*(?::|$)/i
+const DATE_RANGE = /\b(?:19|20)\d\d\s*(?:[-–—]|to)\s*(?:present|current|now|(?:[a-z]+\.? |\d\d?\/)?(?:19|20)\d\d)/i
+
+// The parse leaves the summary out, so the count comes from the resume's text: above its first job, in no parsed section (#558).
 export function statedYears(resumeText: string, parsed: Groundable): string {
   const flat = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase()
   const bullets = [...parsed.experience, ...(parsed.projects ?? [])].flatMap((e) => e.bullets).map(flat).filter((b) => b.length >= 12)
-  const lines = resumeText.split(/\r?\n/).map((l) => l.trim())
+  const lines = resumeText.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim())
+  const roles = parsed.experience.map((e) => e as { title?: string; company?: string }).filter((e) => e.title && e.company)
+  const jobHeader = (l: string) => roles.some((e) => flat(l).includes(flat(e.title!)) && flat(l).includes(flat(e.company!)))
   const end = lines.findIndex((l) => bullets.some((b) => flat(l).includes(b.slice(0, 30)) || (l.length >= 12 && b.startsWith(flat(l.replace(/^[-•*·▪◦]\s*/, ''))))))
   if (end < 1) return ''
   const own = flat(candidateText({ ...parsed, summary: undefined, statedYears: undefined }))
   const prose: string[][] = [[]]
+  let inSummary = true
   for (const line of lines.slice(0, end)) {
-    const parsedLine = yearCounts(line).length > 0 && own.includes(flat(line))
+    if (SUMMARY_HEADING.test(line)) inSummary = true
+    else if (OTHER_HEADING.test(line)) inSummary = false
+    if (WORK_HEADING.test(line) || (inSummary && DATE_RANGE.test(line))) break
+    const parsedLine = !inSummary || jobHeader(line) || (yearCounts(line).length > 0 && own.includes(flat(line)))
     if (!line || parsedLine || /[@|]|\d{3}[ .-]\d{4}/.test(line) || /^[-•*·▪◦]/.test(line)) prose.push([])
     if (line && !parsedLine) prose[prose.length - 1].push(line.replace(/^[-•*·▪◦]\s*/, ''))
-    if (line.length < 40 && !/[a-z,;]$/.test(line)) prose.push([])
+    if (line.length < 40 && !/[a-z,;]$|\d ?\+?$/.test(line)) prose.push([])
   }
   return prose.flatMap((p) => p.join(' ').split(/(?<=[.!?])\s+(?=[A-Z])/))
-    .filter((s) => yearCounts(s).length && s.split(' ').length >= 4 && !own.includes(flat(s).replace(/[.!?]$/, '')))
+    .filter((s) => yearCounts(s).length && s.split(' ').length >= 3 && !own.includes(flat(s).replace(/[.!?]$/, '')))
     .join(' ').slice(0, 400)
 }
 
 // A version the candidate edited decides, so a count they typed stays and one they deleted doesn't come back (#558).
 export function withStatedYears<T extends Groundable>(parsed: T, resumeText: string, previous?: unknown): T & { statedYears?: string } {
   const prev = editedVersion(previous)
-  const edited = prev?.editedAt && typeof prev.summary === 'string' ? prev.summary : undefined
+  const edited = typeof prev?.summary === 'string' && prev.summary.trim() ? prev.summary : undefined
   const stated = edited === undefined ? statedYears(resumeText, parsed) : edited.split(/(?<=[.!?])\s+/).filter((s) => yearCounts(s).length).join(' ')
   return stated ? { ...parsed, statedYears: stated } : parsed
 }
@@ -368,25 +379,29 @@ export async function groundSkills(skills: unknown, candidate: string, ask?: Ask
 
 const ownSkillItems = (own: string) => own.split(/[\n|•·;]+/).flatMap((line) => splitSkills(line.replace(/^\s*[^:,(]{2,48}:\s*/, '')))
 
-const skillName = (s: string) => tokens(s.replace(/\([^()]*\)/g, ' ')).map((w) => w.replace(/(?<=..)s$/, '').replace(/ative$/, 'ive')).join(' ')
+const skillWords = (s: string) => (s.toLowerCase().match(/[a-z0-9+#]+/g) ?? []).map((w) => w.replace(/(?<=..)s$/, '').replace(/ative$/, 'ive')).join(' ')
+const skillName = (s: string) => skillWords(s.replace(/\([^()]*\)/g, ' '))
 
 // "VFDs" beside "VFDs (PowerFlex)", "Redux" beside "Redux Toolkit": one stays, in the earlier one's place (R10, #558).
 // Two items the resume lists itself both stay, and so does one whose parentheses say something the other doesn't.
-function withoutRepeats<T extends { skill: string }>(items: T[], own: string, jobDescription: string): T[] {
+// One it lists gives way to a longer item only when that is a rewording of it: "Azure DevOps" named in a bullet is another skill than "Azure".
+function withoutRepeats<T extends { skill: string; claim?: SkillClaim }>(items: T[], own: string, jobDescription: string): T[] {
   const ownNames = ownSkillItems(own)
   const isOwn = (s: string) => ownNames.some((o) => o.toLowerCase() === s.toLowerCase())
-  const says = (s: string, part: string) => ` ${tokens(s).map((w) => w.replace(/(?<=..)s$/, '')).join(' ')} `.includes(` ${skillName(part)} `)
+  const says = (s: string, part: string) => ` ${skillWords(s)} `.includes(` ${skillName(part)} `)
   const details = (s: string) => [...s.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1].split(','))
   // "schematics" beside "electrical schematics and ladder diagrams" (#558)
   const joined = items.filter((i) => / and /i.test(i.skill)).map((i) => ({ item: i, parts: i.skill.split(/ and /i).map(skillName) }))
-  const inJoined = (i: T) => skillName(i.skill) && joined.some((j) => j.item !== i && j.parts.some((p) => p === skillName(i.skill) || p.endsWith(` ${skillName(i.skill)}`)) && details(i.skill).every((d) => says(j.item.skill, d)) && !(isOwn(i.skill) && isOwn(j.item.skill)))
+  const inJoined = (i: T) => skillName(i.skill) && joined.some((j) => j.item !== i && j.parts.some((p) => p === skillName(i.skill) || p.endsWith(` ${skillName(i.skill)}`)) && details(i.skill).every((d) => says(j.item.skill, d)) && (!isOwn(i.skill) || (!!j.item.claim && !isOwn(j.item.skill))))
   const out: T[] = []
   for (const item of items) {
     if (inJoined(item)) continue
     const at = out.findIndex((o) => {
       const [a, b] = [skillName(o.skill), skillName(item.skill)]
-      const [short, long] = a.length <= b.length ? [a, b] : [b, a]
-      return short && (long === short || long.startsWith(`${short} `) || long.endsWith(` ${short}`)) && !(isOwn(o.skill) && isOwn(item.skill) && o.skill.toLowerCase() !== item.skill.toLowerCase())
+      if (!a || !b) return false
+      if (a === b) return !(isOwn(o.skill) && isOwn(item.skill)) || o.skill.toLowerCase() === item.skill.toLowerCase()
+      const [short, long, s, l] = a.length < b.length ? [a, b, o, item] : [b, a, item, o]
+      return (long.startsWith(`${short} `) || long.endsWith(` ${short}`)) && (!isOwn(s.skill) || (!!l.claim && !isOwn(l.skill)))
     })
     if (at < 0) {
       out.push(item)
@@ -848,8 +863,9 @@ const MAX_TERM_USES = 3
 // The applicant's own uses stay; one summary mention and the first bullet to gain the term go last (#558).
 export function repeatedTerms(out: Groundable, original: Groundable, terms: string[]): Map<LineId, string> {
   const flags = new Map<LineId, string>()
-  const own = candidateText(original)
-  const all = candidateText(out)
+  const printed = (r: Groundable) => candidateText({ ...r, deletedSections: undefined, statedYears: r.summary ? undefined : r.statedYears })
+  const own = printed(original)
+  const all = printed(out)
   const bullets = (['experience', 'projects'] as const).flatMap((key) => (out[key] ?? []).flatMap((entry, i) => {
     const sources = originalsFor(entry.bullets, original[key]?.[i]?.bullets ?? [])
     return entry.bullets.map((text, k) => ({ id: `${key[0]}${i}b${k}`, text, source: sources[k] ?? '' }))
@@ -867,9 +883,11 @@ export function repeatedTerms(out: Groundable, original: Groundable, terms: stri
     const inSummary = termUses(out.summary ?? '', term)
     const gained = bullets.map((b) => ({ ...b, uses: termUses(b.text, term), gain: termUses(b.text, term) - termUses(b.source, term) })).filter((b) => b.gain > 0)
     const shown = bullets.some((b) => termUses(b.source, term) > 0 && termUses(b.text, term) > 0)
-    cut('summary', inSummary, inSummary - 1)
+    const added = inSummary - termUses(original.summary ?? '', term)
+    const extra = Math.min(added, inSummary - 1)
+    cut('summary', inSummary, extra)
     for (const b of gained.slice(shown ? 0 : 1).reverse()) cut(b.id, b.uses, b.gain)
-    cut('summary', inSummary, Math.min(inSummary, 1))
+    cut('summary', inSummary, added - Math.max(extra, 0))
     if (!shown && gained[0]) cut(gained[0].id, gained[0].uses, gained[0].gain)
     for (const [id, d] of drop) {
       const left = d.uses - d.cut
@@ -903,7 +921,11 @@ export async function checkAndRewriteLines<T extends Groundable>(
   } catch {
     flags = null
   }
-  if (!flags) return { resume: tailored, repair: { flagged: [], rewritten: 0, reverted: 0, checkFailed: true } }
+  if (!flags) {
+    const resume = { ...tailored }
+    dropRepeats(resume, original, terms)
+    return { resume, repair: { flagged: [], rewritten: 0, reverted: 0, checkFailed: true } }
+  }
   // Drop ids that don't point at a real line (an empty summary is none), and
   // lines word for word the same as one of their entry's originals (or the
   // original summary): they claim nothing new. On Regenerate the originals
@@ -1017,7 +1039,7 @@ function dropRepeats(r: Groundable, original: Groundable, terms: string[]): void
   for (const term of terms) {
     const sentences = (r.summary ?? '').split(/(?<=[.!?])\s+/)
     for (let i = sentences.length - 1; i > 0 && repeatedTerms(r, original, [term]).has('summary'); i--) {
-      if (!termUses(sentences[i], term) || yearCounts(sentences[i]).length) continue
+      if (!termUses(sentences[i], term) || yearCounts(sentences[i]).length || original.summary?.includes(sentences[i])) continue
       sentences.splice(i, 1)
       r.summary = sentences.join(' ')
     }

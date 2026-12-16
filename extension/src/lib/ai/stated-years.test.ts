@@ -31,13 +31,32 @@ describe('the year count a resume states (R3)', () => {
     expect(statedYears(resume('Electrician who documents every repair.'), parsed)).toBe('')
   })
 
+  test('ignores job headers and other sections above the first bullet', () => {
+    const job = { experience: [{ title: 'Registered Nurse', company: 'Mercy Hospital', bullets: ['Triage 20 patients a shift in the emergency department.'] }] }
+    const text = (...top: string[]) => `Ana Ruiz\n${top.join('\n')}\n- Triage 20 patients a shift in the emergency department.`
+    expect(statedYears(text('Registered Nurse, Mercy Hospital, 4 years'), job)).toBe('')
+    expect(statedYears(text('Registered Nurse', 'Mercy Hospital', 'Jan 2019 - Jan 2024 · 5 yrs'), job)).toBe('')
+    expect(statedYears(text('Technical Skills: Python 5 years, SQL 3 years', 'Work Experience'), job)).toBe('')
+    expect(statedYears(text('EDUCATION', 'Bachelor of Architecture, 5-year program, Ohio State', 'EXPERIENCE'), job)).toBe('')
+    expect(statedYears(text('EXPERIENCE', 'Promoted to charge nurse after two years on the unit.'), job)).toBe('')
+    expect(statedYears(text('SKILLS', 'Triage, 3 years of telemetry work', 'PROFESSIONAL SUMMARY', 'Nurse with 12 years at Mercy Hospital.', 'EXPERIENCE'), job)).toBe('Nurse with 12 years at Mercy Hospital.')
+  })
+
+  test('reads the other ways people write it', () => {
+    for (const s of ['Nurse with ten (10) years of ICU experience.', 'Nurse (12 years) moving to the ICU.', 'Nurse with 20 + years in care.', 'Nurse with 12 combined years in care.', 'Nurse with 2.5 years in care.', '12 years nursing.']) expect(statedYears(resume(s), parsed)).toBe(s)
+    expect(statedYears(resume('Nurse with 12\u00a0years in care.'), parsed)).toBe('Nurse with 12 years in care.')
+    expect(statedYears(resume('Registered nurse with more than 12\nyears of ICU experience.'), parsed)).toBe('Registered nurse with more than 12 years of ICU experience.')
+    expect(yearCounts('ten (10) years; 2.5 years')).toEqual([10, 2.5])
+  })
+
   test('a version the candidate edited decides', () => {
     const text = resume('Electrician with nine years in the trade.')
     expect(withStatedYears(parsed, text).statedYears).toBe('Electrician with nine years in the trade.')
     const edited = { ...parsed, editedAt: '2026-12-16', summary: 'Electrician. Ten years in the trade.' }
     expect(withStatedYears(parsed, text, edited).statedYears).toBe('Ten years in the trade.')
     expect(withStatedYears(parsed, text, { ...edited, summary: 'Electrician.' }).statedYears).toBeUndefined()
-    expect(withStatedYears(parsed, text, { ...edited, editedAt: undefined, hasEdits: true }).statedYears).toContain('nine years')
+    expect(withStatedYears(parsed, text, { ...edited, editedAt: undefined, hasEdits: true, summary: 'Electrician.' }).statedYears).toBeUndefined()
+    expect(withStatedYears(parsed, text, { ...edited, summary: '' }).statedYears).toContain('nine years')
   })
 
   test('the accuracy check and its rewrite keep a stated count and still reject any other', () => {

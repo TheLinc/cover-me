@@ -65,6 +65,25 @@ describe('a posting term used more than 3 times (R9)', () => {
     expect(groundTailored(resume, own, candidateText(own), posting, 'Data Analyst').resume.summary).toBe('Data Analyst building dashboards. Automates reports.')
   })
 
+  test('a sentence the applicant wrote stays when the model added the extra use elsewhere', async () => {
+    const summary = 'Analyst who writes Python. Teaches Python to every new hire.'
+    const mine = { ...own, summary }
+    const bullets = [own.experience[0].bullets[0], 'Surveyed 200 students and analyzed answers in Python', own.experience[0].bullets[2]]
+    const tailored = { ...out(summary, bullets) }
+    expect(Object.keys(flags(tailored, mine, ['Python']))).toEqual(['e0b1'])
+    const replies = ['{"flags": [], "summary": null}', '{}']
+    const { resume } = await checkAndRewriteLines(tailored, mine, '', async () => replies.shift()!, undefined, ['Python'])
+    expect(resume.summary).toBe(summary)
+    expect(resume.experience[0].bullets).toEqual(own.experience[0].bullets)
+  })
+
+  test('holds the cap when the accuracy check is down', async () => {
+    const bullets = [own.experience[0].bullets[0], 'Surveyed 200 students and analyzed answers in Python', own.experience[0].bullets[2]]
+    const { resume, repair } = await checkAndRewriteLines(out('Analyst who writes Python. Automates reports in Python.', bullets), own, '', async () => { throw new Error('529') }, undefined, ['Python'])
+    expect(repair.checkFailed).toBe(true)
+    expect(flags(resume as ReturnType<typeof out>, own, ['Python'])).toEqual({})
+  })
+
   test('a rewrite that fails falls back to the applicant\'s own bullet and a shorter summary', async () => {
     const bullets = [own.experience[0].bullets[0], 'Surveyed 200 students and analyzed answers in Python', own.experience[0].bullets[2]]
     const { resume } = await run(out('Analyst who writes Python. Automates reports in Python. Presents findings.', bullets), [])
