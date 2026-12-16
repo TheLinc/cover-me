@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { InstagramLogoIcon, TiktokLogoIcon, YoutubeLogoIcon } from '@phosphor-icons/react/dist/ssr'
+import { InstagramLogoIcon, LinkedinLogoIcon, TiktokLogoIcon, YoutubeLogoIcon } from '@phosphor-icons/react/dist/ssr'
 import { SOCIAL } from '@/lib/structured-data'
 import { storeUrl } from '@/lib/utils'
 
@@ -55,6 +55,7 @@ const SOCIAL_LINKS = [
   { label: 'Cover Me on YouTube', href: SOCIAL.youtube, Icon: YoutubeLogoIcon },
   { label: 'Cover Me on TikTok', href: SOCIAL.tiktok, Icon: TiktokLogoIcon },
   { label: 'Cover Me on Instagram', href: SOCIAL.instagram, Icon: InstagramLogoIcon },
+  { label: 'Cover Me on LinkedIn', href: SOCIAL.linkedin, Icon: LinkedinLogoIcon },
 ]
 
 const LINK = 'text-[14px] text-[#D8D5E6] transition-colors hover:text-white'

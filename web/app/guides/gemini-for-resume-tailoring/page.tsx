@@ -89,7 +89,7 @@ const faqJsonLd = {
       name: 'Is there an AI resume tool that doesn’t add skills you don’t have?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "In this December 15, 2026 test, Cover Me's six tailored resumes had no misleading lines in 12 blind comparisons by a Claude judge. The judge preferred them to free Gemini's every time, though it scored Gemini's writing higher, 3.9 against 3.4. Cover Me is a Chrome extension built by the author of this test. It checks each tailored resume against your original and removes any skill the original doesn't support. In an earlier test of eight tools, it was the only one tested on all three resumes with no false or misleading claim.",
+        text: "In this December 15, 2026 test, Cover Me's six tailored resumes had no misleading lines in 12 blind comparisons by a Claude judge. The judge preferred them to free Gemini's every time, though it scored Gemini's writing higher, 3.9 against 3.4. Cover Me, which publishes this test, is a Chrome extension. It checks each tailored resume against your original and removes any skill the original doesn't support. In an earlier test of eight tools, it was the only one tested on all three resumes with no false or misleading claim.",
       },
     },
     {
@@ -164,7 +164,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, a Chrome extension that tailors resumes. It runs on Claude today, and I&rsquo;d switch it to Gemini if Gemini did the job better. My stake is that Cover Me competes with free chatbots and is one of the tools judged here. A Claude judge could also favor Claude&rsquo;s own writing, so Gemini judged too, and every request and reply is <a href="#how-i-tested">linked below</a>. Gemini got the same six resumes and the same request as ChatGPT and Claude in my <Link href={EARLIER}>earlier test</Link>. With six made-up applicants, treat the results as examples, not percentages.
+          We make Cover Me, a Chrome extension that tailors resumes. It runs on Claude today, and I&rsquo;d switch it to Gemini if Gemini did the job better. My stake is that Cover Me competes with free chatbots and is one of the tools judged here. A Claude judge could also favor Claude&rsquo;s own writing, so Gemini judged too, and every request and reply is <a href="#how-i-tested">linked below</a>. Gemini got the same six resumes and the same request as ChatGPT and Claude in my <Link href={EARLIER}>earlier test</Link>. With six made-up applicants, treat the results as examples, not percentages.
         </p>
       }
       sections={[
@@ -348,7 +348,7 @@ export default function Page() {
                 ))}
               </ul>
               <p>
-                The limits: two plain runs and one stricter run per resume, and AI judges, not hiring managers. The Claude judge is from the company behind one of the tools, which is why Gemini judged its own resumes too. It agreed with the Claude judge in all 12 pairs. A judge&rsquo;s count depends on what it&rsquo;s compared with. Next to Gemini&rsquo;s cautious resumes, the Claude judge found 1.5 to 1.8 misleading lines in Claude&rsquo;s. Next to Gemini&rsquo;s plain ones, it found 0.6. So compare numbers within one table, not across tables. Cover Me is my product. It has no misleading lines in its column, and the Claude judge scored Gemini&rsquo;s writing above it, 3.9 against 3.4.
+                The limits: two plain runs and one stricter run per resume, and AI judges, not hiring managers. The Claude judge is from the company behind one of the tools, which is why Gemini judged its own resumes too. It agreed with the Claude judge in all 12 pairs. A judge&rsquo;s count depends on what it&rsquo;s compared with. Next to Gemini&rsquo;s cautious resumes, the Claude judge found 1.5 to 1.8 misleading lines in Claude&rsquo;s. Next to Gemini&rsquo;s plain ones, it found 0.6. So compare numbers within one table, not across tables. Cover Me is our product. It has no misleading lines in its column, and the Claude judge scored Gemini&rsquo;s writing above it, 3.9 against 3.4.
               </p>
             </>
           ),
@@ -368,7 +368,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                Cover Me, the extension I build, didn&rsquo;t add any in this test. The Claude judge found no misleading lines in its six resumes across 12 comparisons and preferred them to Gemini&rsquo;s every time. It checks each tailored resume against your original and removes any skill your original doesn&rsquo;t support. The judge did score Gemini&rsquo;s writing higher, 3.9 against 3.4.
+                Cover Me, our extension, didn&rsquo;t add any in this test. The Claude judge found no misleading lines in its six resumes across 12 comparisons and preferred them to Gemini&rsquo;s every time. It checks each tailored resume against your original and removes any skill your original doesn&rsquo;t support. The judge did score Gemini&rsquo;s writing higher, 3.9 against 3.4.
               </p>
               <p>
                 It also works from the job posting you have open, so there&rsquo;s no pasting: one click tailors your resume and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link>, and another writes the cover letter. For more tools tested the same way, see the <Link href="/guides/best-ai-for-resume-tailoring">test of eight AI resume tools</Link>. For Gemini&rsquo;s cover letters for three of the same applicants, see <Link href="/guides/ai-cover-letter-sounds-robotic">why your AI cover letter sounds robotic</Link>.

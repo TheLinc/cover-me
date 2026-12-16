@@ -42,10 +42,11 @@ test('a visitor can play each how-to recording and find our social accounts', as
       await expect(player).toBeHidden()
     })
   }
-  await test.step('The footer links our YouTube, TikTok and Instagram', async () => {
+  await test.step('The footer links our YouTube, TikTok, Instagram and LinkedIn', async () => {
     const footer = page.getByRole('contentinfo')
     await expect(footer.getByRole('link', { name: 'Cover Me on YouTube' })).toHaveAttribute('href', 'https://www.youtube.com/@cover-me-dev')
     await expect(footer.getByRole('link', { name: 'Cover Me on TikTok' })).toHaveAttribute('href', 'https://www.tiktok.com/@cover.me.resume')
     await expect(footer.getByRole('link', { name: 'Cover Me on Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/cover.me.resume/')
+    await expect(footer.getByRole('link', { name: 'Cover Me on LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/company/cover-me-dev/')
   })
 })

@@ -225,7 +225,7 @@ export function GuideArticle({
           <Link href="/about" className="font-semibold text-ink underline decoration-line underline-offset-[3px] hover:decoration-current">
             Lincoln Laylor
           </Link>
-          , a software developer in Canada who builds Cover Me.
+          {' '}for Cover Me.
         </p>
 
         <div className="mt-16 rounded-[16px] border border-line bg-surface px-8 py-10 text-center max-sm:px-5">
