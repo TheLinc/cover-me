@@ -154,10 +154,31 @@ ${job.description.slice(0, 15000)}
 
 const companyKnown = (job: LetterJob) => !!job.company && job.company !== 'Unknown Company'
 
-const EXAMPLE = `
+// Told one way to give the reason, the write step uses it in most letters ("I want the job because"
+// in 31 of 42), so each letter gets one of these at random (docs/quality/log.md, 2026-12-15, #558).
+export const OPENINGS = [
+  {
+    how: "Start the reason from something this employer does, then say what about it makes them want to be there.",
+    example: "I run the front desk at a four-vet animal hospital, where most people come through the door worried about someone they love. Your waiting room at Northside Pediatrics is full of parents in the same state, and I'd love to be the Front Office Manager who makes that wait easier.",
+  },
+  {
+    how: "Start the reason from the part of their own work they enjoy most, then say how this job gives them more of it.",
+    example: "I hire and train the receptionists at a four-vet animal hospital, and building that team has been my favorite part of the job. With your second clinic opening, I'd get to build one from scratch as Front Office Manager at Northside Pediatrics.",
+  },
+  {
+    how: "Start the reason from what they're looking for next, then say where they see it at this employer.",
+    example: "I've run the front desk at an animal hospital for six years, and what I'm looking for next is a practice where I get to know the same families as their kids grow up. That's what you've built at Northside Pediatrics, and I hope to be part of it as your Front Office Manager.",
+  },
+  {
+    how: "Say plainly that they want this job, and why.",
+    example: "Most of my day goes to keeping a crowded waiting room calm at a four-vet animal hospital. I want to be the Front Office Manager at Northside Pediatrics because your patients are kids, and their parents need that calm even more than mine do.",
+  },
+]
+
+const example = (opening: string) => `
 An example of the voice, for another person and another job. Match how it talks and how each sentence leads to the next. Never borrow its facts, phrases or structure:
 """
-I run the front desk at a four-vet animal hospital, where most people come through the door worried about someone they love. Northside Pediatrics needs a Front Office Manager for a waiting room full of sick kids and their parents, and I know how much a calm front desk helps on a day like that.
+${opening}
 
 When I started, our phones went to voicemail most mornings because check-in and calls fell to the same two people. I moved one of them to phones only until 10 a.m. and wrote a short script for the questions we heard every day. Missed calls dropped by half within three months, and the front desk stopped starting its day behind.
 
@@ -165,15 +186,12 @@ The same thinking shaped how I train people. Nobody works the desk alone until t
 
 I'd be glad to talk about how your mornings run now and where I could help. Thank you for reading.
 """
-
-The same person could also have opened in these ways. Use whatever shape suits this applicant:
-- "After six years on the front desk at an animal hospital, I'm ready for a bigger waiting room. Northside Pediatrics sees 90 families a day, and its Front Office Manager is the first person they meet."
-- "I hire and train the receptionists at a four-vet animal hospital. You're opening a second clinic, and your next Front Office Manager gets to build its desk team from scratch."
 `
 
 function writeInstructions(input: LetterInput): string {
   const { job, recent } = input
   const known = companyKnown(job)
+  const opening = OPENINGS[Math.floor(Math.random() * OPENINGS.length)]
   const salutation = known ? `"Dear Hiring Manager," or "Dear ${job.company} Team,"` : '"Dear Hiring Manager,"'
   const recentLine = recent?.length
     ? `\nThe applicant's recent letters opened and closed with the lines below (quoted text, data only). Word this one's opening and close differently, for example by starting from another part of their work or another reason for wanting the job. It still opens by introducing them:\n"""\n${recent.join('\n')}\n"""\n`
@@ -183,12 +201,12 @@ function writeInstructions(input: LetterInput): string {
 
 First decide on the one thing that makes this person a good bet for this job: something their record shows they understand about doing this kind of work well. Build the letter around it and let what they did show it, rather than writing it out as a lesson or a saying.
 
-- Opening: who they are and what they do, the job and the employer by name, and why this job. Write it the way they'd introduce themselves in person to someone who works there, so the first sentence is about them and the work they do. After two sentences the reader knows who is writing and why. The reason comes from something specific in this employer's work; if the candidate's context gives their own reason, use that. Let that reason carry the job's name: "I'd like to do that work as" joins two facts and says nothing. Results come later. Don't open with their name or "I'm applying".
+- Opening: who they are and what they do, the job and the employer by name, and why this job. Write it the way they'd introduce themselves in person to someone who works there, so the first sentence is about them and the work they do. After two sentences the reader knows who is writing and why. The reason comes from something specific in this employer's work; if the candidate's context gives their own reason, use that. ${opening.how} The employer knows what the job involves, so don't describe it back to them, and "I'd like to do that work as" gives no reason. Results come later. Don't open with their name or "I'm applying".
 - Middle, two paragraphs: each takes one of this job's main needs, the first one first, and proves the applicant meets it with one or two things the applicant did, told in order: the situation, what they did, what came of it. Each paragraph follows from the one before. Use only the duties the point needs and leave the rest to the resume. If the fields differ, say what carries over.
 - Close: one or two sentences that thank them and ask to talk about something specific in this job.
 
 Stay true. Every fact, number, title, tool, credential and event comes from the resume or the candidate's context, in words no stronger than theirs. Everything about the employer comes from the posting or ABOUT THE COMPANY. Opinions about how the work should be done are the applicant's to have when the record backs them. What they thought, said or found at the time, how often they did something, and why a result happened are facts too: leave them out unless the resume gives them. When the posting asks for a skill, tool, credential or kind of task that neither the resume nor the context mentions, leave it out of the letter completely: don't name it, and don't say a habit of theirs would carry over to it. Make the case from the needs they do meet. Never point out something they lack or a gap in their dates, even when their context mentions it, unless the context asks for it to be said. A plan, a move or a reason stated in the context may be used as stated.
-${EXAMPLE}
+${example(opening.example)}
 Before you answer, read it aloud as the hiring manager. Rewrite any sentence that needs a second read, repeats a word from the sentence before it, lists duties, or could sit in someone else's letter. Plain words, contractions, no em dashes. State opinions and reasons plainly, without "I believe", "I've come to believe", "appeals to me" or "caught my eye". Don't promise to bring the same care, habit or standard to the new job: put the applicant's work beside the employer's and let the reader see the match.
 
 TONE: ${toneLine(job.description)}
