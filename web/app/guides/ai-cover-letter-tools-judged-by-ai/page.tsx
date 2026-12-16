@@ -43,7 +43,7 @@ const faqJsonLd = {
       name: 'Which AI writes the best cover letters?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "In a December 2026 study of eight tools, three AI judges (GPT, Claude and Gemini) compared Cover Me's letters with those of ChatGPT, Claude, Gemini, Enhancv, JobWizard, Jobright and Teal for the same four jobs, without knowing which tool wrote which. They picked Cover Me's letter in 72 of 78 comparisons in the second round, and in 56 of 78 in the first. Cover Me's maker ran the study and improved Cover Me between the rounds. The other tools didn't get a second try. The test is small, and every letter is published.",
+        text: "Cover Me did, in a December 2026 test run by its maker. With the names hidden, three AI judges (GPT, Claude and Gemini) picked its letter in 72 of 78 comparisons with ChatGPT, Claude, Gemini, Enhancv, JobWizard, Jobright and Teal. Cover Me had been improved after a first round, where it was 56 of 78, and the other tools didn't get a second try. It's a small test, and every letter is published.",
       },
     },
     {
@@ -51,7 +51,7 @@ const faqJsonLd = {
       name: 'Is Cover Me better than ChatGPT for cover letters?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "The AI judges in this study thought so. In the second round they picked Cover Me's letter over ChatGPT's in 11 of 12 comparisons, with no clear pick in the other. In the first round it was 8 of 12. A checker also found 4 stretched statements in ChatGPT's four letters and none in Cover Me's second set, though its maker counts one. It's a small test of four jobs, run by Cover Me's maker, and you can read the letters side by side.",
+        text: "Three AI judges thought so in this December 2026 test by Cover Me's maker. They picked its letter over ChatGPT's in 11 of 12 comparisons, with no clear pick in the other. Before Cover Me was improved, it was 8 of 12. The test covers four jobs, and you can read the letters side by side.",
       },
     },
     {
@@ -193,19 +193,19 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          In December 2026, eight AI tools wrote cover letters for the same four jobs. Three AIs then compared the letters without knowing which tool wrote which. In the second round, they picked Cover Me&rsquo;s letter in 72 of 78 comparisons with the other seven tools. We make Cover Me, and we rewrote how it writes after the first round, when they picked it in 56 of 78. The other tools didn&rsquo;t get a second try. You can read all 34 letters and every judge&rsquo;s answers here.
+          Cover Me did, in our December 2026 test. With the names hidden, three AI judges picked its letter over another tool&rsquo;s in 72 of 78 comparisons. We make Cover Me, and we improved it after a first round, where it was 56 of 78.
         </>
       }
       tldr={[
         'Round 2: Claude and GPT, the AI behind ChatGPT, picked Cover Me’s letter in all 26 comparisons each. Gemini picked it in 20 of 26.',
         'Round 1: Claude and GPT picked it in 25 of 26. Gemini picked the other tool’s in 16 of 26.',
-        'Round 2 favors Cover Me, because we improved it after reading everyone’s letters.',
-        'Made-up claims: an AI checker found nothing made up or stretched in Enhancv’s four letters, or in Cover Me’s from round 2, though I’d count one stretch in ours. Teal told one employer the applicant was working toward an accounting license, which isn’t on the resume.',
+        'Round 2 favors Cover Me, because we improved it after reading everyone’s letters. The other tools didn’t get a second try.',
+        'Made-up claims: Teal told an employer the applicant was working toward an accounting license that isn’t on the resume. An AI checker found nothing made up or stretched in Enhancv’s letters, or in Cover Me’s from round 2, though I’d count one stretch in ours.',
         'An AI acting as an employer’s screening tool passed every letter, whichever tool wrote it.',
       ]}
       intro={
         <p>
-          We make Cover Me, so we have a reason to want it to look good. I ran this test to find out where its letters fall short. We&rsquo;re always adapting them to follow best practices, sound more human and make a stronger case for the person applying. That&rsquo;s why there are two rounds, and why you can read every letter in full, including the ones a judge liked better than ours. This is a small test, with four jobs and one letter per job in each round. It shows you what each tool writes, but it&rsquo;s too small to crown a winner.
+          I ran this test to find out where Cover Me&rsquo;s letters fall short, so we could make them sound more human and make a stronger case for the person applying. It&rsquo;s small, with four jobs and one letter per job in each round, so treat the result as a good sign and not as proof. You can read all 34 letters below, including the ones a judge liked better than ours.
         </p>
       }
       sections={[
@@ -214,7 +214,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                I asked three AIs to read Cover Me&rsquo;s letter next to each other tool&rsquo;s letter for the same job, with the tool names removed. That made 26 comparisons for each judge. Every comparison ran twice with the letters swapped, and a pick counted only when the judge chose the same letter both times.
+                Cover Me&rsquo;s, in both rounds overall, though Gemini preferred the other tools in round 1. Claude, GPT and Gemini each read Cover Me&rsquo;s letter next to another tool&rsquo;s for the same job, with the names removed. That made 26 comparisons for each judge. Every comparison ran twice with the letters swapped, and a pick counted only when the judge chose the same letter both times.
               </p>
 
               <h3>Round 1</h3>

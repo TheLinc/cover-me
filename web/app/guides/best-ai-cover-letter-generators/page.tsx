@@ -41,7 +41,7 @@ const faqJsonLd = {
       name: 'What is the best AI cover letter generator?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "It depends on how you apply. To write from the job page you have open, Cover Me did best in a December 2026 study by its maker: three AI judges picked its letter over another tool's in 72 of 78 comparisons with ChatGPT, Claude, Gemini, Enhancv, JobWizard, Jobright and Teal. That was after its maker improved it between rounds. It was 56 of 78 before, and the other tools didn't get a second try. With no account, Enhancv's free generator added nothing that wasn't on the resume. Among chatbots, the author prefers Claude.",
+        text: "To write from the job page you have open, Cover Me. In a December 2026 study by its maker, three AI judges picked its letter in 72 of 78 comparisons with seven other tools. It had been improved after a first round, where it was 56 of 78, and the others didn't get a second try. With no account, use Enhancv, which added nothing that wasn't on the resume. Among chatbots, the author prefers Claude.",
       },
     },
     {
@@ -315,7 +315,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          The best AI cover letter generator depends on how you apply. If you write from the job page you have open, I&rsquo;d use Cover Me, our Chrome extension. In my December 2026 study, three AI judges picked its letter over another tool&rsquo;s in 72 of 78 comparisons, after we improved it between two rounds. With no account, use Enhancv. In a chatbot, use Claude. Two tests are below, with what each tool wrote and which ones are really free.
+          To write from the job page you have open, use Cover Me, our Chrome extension. In our December 2026 study, AI judges picked its letter in 72 of 78 comparisons, after we improved it between rounds. With no account, use Enhancv. In a chatbot, use Claude.
         </>
       }
       tldr={[
@@ -327,8 +327,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          We make Cover Me, so read this with that in mind. The December study compared eight tools on four jobs, and the November test gave eight tools one nurse&rsquo;s resume. Every letter quoted below is from November, copied from the tool&rsquo;s own output. The accuracy check was done by a separate AI that didn&rsquo;t know which tool wrote which letter. I don&rsquo;t score the writing. Where I call one letter more persuasive than another, that&rsquo;s my opinion, so read the openings side by side and judge for yourself. Five tools ran on November 26, 2026, for the{' '}
-          <Link href="/guides/best-ai-for-resume-tailoring">resume tailoring test</Link>, and three more on November 28.
+          We make Cover Me, so read this with that in mind. There are two tests here. In December, eight tools wrote letters for four jobs. In November, eight tools got one nurse&rsquo;s resume, and every letter quoted below is from that test. Where I call one letter more persuasive than another, that&rsquo;s my opinion, so compare the openings yourself.
         </p>
       }
       sections={[
@@ -337,7 +336,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                In December 2026, I had eight tools write letters for the same four jobs: an HR generalist, an executive assistant, a content marketing manager and a senior accountant. Three AI judges then read Cover Me&rsquo;s letter next to each other tool&rsquo;s, with the names removed.
+                Cover Me did best in our December 2026 study. Eight tools wrote letters for the same four jobs: an HR generalist, an executive assistant, a content marketing manager and a senior accountant. Three AI judges then read Cover Me&rsquo;s letter next to each other tool&rsquo;s, with the names removed.
               </p>
               <StudyTable />
               <p>
@@ -487,7 +486,7 @@ export default function Page() {
               <TestInput title="The job posting" text={POSTING} />
               <TestInput title="The resume" text={RESUME} />
               <ul>
-                <li>November 26: ChatGPT on a free account, Claude with the AI its free plan uses, Cover Me on a Pro account (every Cover Me plan uses the same AI), Teal on a free account, and Jobscan on its Premium free trial.</li>
+                <li>November 26, for the <Link href="/guides/best-ai-for-resume-tailoring">resume tailoring test</Link>: ChatGPT on a free account, Claude with the AI its free plan uses, Cover Me on a Pro account (every Cover Me plan uses the same AI), Teal on a free account, and Jobscan on its Premium free trial.</li>
                 <li>November 28, signed out in a fresh browser: Gemini, Grammarly&rsquo;s generator page and AIApply&rsquo;s generator page. My copy of AIApply&rsquo;s first letter failed and its second run stopped partway, so the one quoted is its third.</li>
               </ul>
               <p>
