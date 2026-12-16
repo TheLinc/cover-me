@@ -11,6 +11,9 @@ describe('what an error report may say (#184)', () => {
   it.each([
     ['a quote that holds quotes', `Unexpected token 'J', ..."{"name": John Whitfield", "a"... is not valid JSON`, ['John', 'Whitfield', 'name']],
     ['a quote that never closes', 'Bad input: "Managed a ward of 40', ['Managed', 'ward']],
+    ['text in a broken pattern', 'Invalid regular expression: /^(?:Managed a ward of 40/: Unterminated group', ['Managed', 'ward']],
+    ['text the engine prints unquoted', "Cannot use 'in' operator to search for 'x' in Managed a ward", ['Managed', 'ward']],
+    ['a value that is not an entry', 'Iterator value Managed a ward is not an entry object', ['Managed', 'ward']],
     ['curly quotes', 'Bad input “Managed a ward”', ['Managed']],
     ['single quotes', "Bad input 'Managed a ward'", ['Managed']],
     ['an address with no https://', 'Bad host jobs.lever.co/acme/nurse', ['lever', 'acme', 'nurse']],

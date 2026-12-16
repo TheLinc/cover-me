@@ -89,7 +89,12 @@ serveHosted('generate', async (req) => {
       const deadline = (step: LetterStep) => step === 'write' ? gone : AbortSignal.any([gone, AbortSignal.timeout(Math.max(1, 130_000 - (Date.now() - started)))])
       letter = await writeLetter({ job, resumeText, supplemental, recent }, (blocks, step) => {
         emit({ type: 'step', step })
-        return callClaude(blocks, step, deadline(step), step === 'write' ? (text) => emit({ type: 'thinking', text }) : undefined)
+        const sent = callClaude(blocks, step, deadline(step), step === 'write' ? (text) => emit({ type: 'thinking', text }) : undefined)
+        // The letter still goes out when its check or fix fails, so nothing else reports it (#184).
+        return step === 'write' ? sent : sent.catch((err) => {
+          reportError(`Letter ${step}`, err)
+          throw err
+        })
       })
     } catch (err) {
       reportError('Claude', err)

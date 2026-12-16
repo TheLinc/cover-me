@@ -23,7 +23,7 @@ const HOSTNAME = /^[a-z0-9.-]{1,253}$/i
 
 // The dashboard's support form (#133). POST { type, message, site? } with the
 // user's token sends one email to the support inbox, replying to the account.
-// Logs carry status codes only: never the message, the email or the site.
+// Never log or report the message, the email or the site (#133).
 serveHosted('support', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors

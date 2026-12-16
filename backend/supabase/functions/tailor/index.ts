@@ -637,7 +637,11 @@ serveHosted('tailor', async (req) => {
   // A hang-up is the user's Cancel (#482). It isn't refunded, or dropping the connection is a free run (#10).
   const hangUp = new AbortController()
   const gone = hangUp.signal
-  const ask = (prompt: string) => askChecker(prompt, gone)
+  // The resume still goes out when a check fails, so nothing else reports it (#184).
+  const ask = (prompt: string) => askChecker(prompt, gone).catch((err) => {
+    reportError('Resume check', err)
+    throw err
+  })
 
   const refund = async () => {
     if (!charged || gone.aborted) return

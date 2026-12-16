@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { callFunction, createUser, deleteUser, JOB, mockClaude, mockSentry, RESUME_TEXT, type TestUser, uploadResume } from './helpers'
-import { MOCK_TURNSTILE_TOKEN } from '../mock-anthropic'
+import { MOCK_LETTER, MOCK_TAILOR_DELTA, MOCK_TURNSTILE_TOKEN } from '../mock-anthropic'
 
 const NDJSON = { Accept: 'application/x-ndjson' }
 const QUOTES_THE_REQUEST = JSON.stringify({
@@ -39,6 +39,9 @@ describe.skipIf(!process.env.SENTRY_DSN)('errors in Hosted requests reach Sentry
 
     const [{ auth, raw, event }] = await arrived(1)
     expect(auth).toContain('sentry_key=mockkey')
+    // The privacy policy lists what a server report holds: a new field needs it changed first (#184).
+    expect(Object.keys(event).sort()).toEqual(['environment', 'event_id', 'exception', 'fingerprint', 'level', 'platform', 'sdk', 'tags', 'timestamp', 'user'])
+    expect(Object.keys(event.tags).sort()).toEqual(['function', 'region'])
     expect(event.environment).toBe('production')
     expect(event.tags.function).toBe('tailor')
     expect(event.tags.region).toBeTruthy()
@@ -67,6 +70,19 @@ describe.skipIf(!process.env.SENTRY_DSN)('errors in Hosted requests reach Sentry
     expect(event.tags.function).toBe('generate')
     expect(event.user).toEqual({ id: user!.id })
     expect(event.exception.values[0]).toMatchObject({ type: 'overloaded_error' })
+  })
+
+  it.each([
+    ['generate', MOCK_LETTER, 'Letter check'],
+    ['tailor', JSON.stringify(MOCK_TAILOR_DELTA), 'Resume check'],
+  ])('a check that fails in %s is reported, and the user still gets the result', async (name, written, where) => {
+    await mockClaude.replyNext(`data: ${JSON.stringify({ type: 'content_block_delta', delta: { type: 'text_delta', text: written } })}\n\n`)
+    await mockClaude.failNext(529, '{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}')
+    const res = await callFunction(name, { token: user!.token, body: { job: JOB } })
+    expect(await res.json()).not.toHaveProperty('error')
+    const [{ event }] = await arrived(1)
+    expect(event.tags.function).toBe(name)
+    expect(event.exception.values[0].value).toContain(where)
   })
 
   it('a request that answers 500 is reported', async () => {

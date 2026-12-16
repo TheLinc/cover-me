@@ -1,6 +1,8 @@
 // An error message can quote the resume or the posting, and a parser quotes text that holds
-// quotes of its own, so everything from the first quote to the last goes (#184).
+// quotes of its own, so everything from the first quote to the last goes. The engine prints a few
+// values with no quotes at all (#184).
 const PRIVATE = [
+  /(?<=Invalid regular expression: |operator to search for |Iterator value )[\s\S]*/g,
   /["`“”«»](?:[\s\S]*["`“”«»]|[\s\S]*)/g,
   /(?<!\w)['‘](?:[\s\S]*['’](?!\w)|[\s\S]*)/g,
   /\b[a-z][\w+.-]{0,20}:\/\/\S+/gi,
