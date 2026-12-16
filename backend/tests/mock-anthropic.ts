@@ -256,11 +256,11 @@ export function startMockAnthropic(port: number): Promise<Server> {
       // An own-key letter streams every step (#454).
       const reply = (text: string) => {
         res.writeHead(200, { 'content-type': body.stream ? 'text/event-stream' : 'application/json' })
-        return res.end(body.stream ? sseBody(text) : messageJson(text, body.model))
+        return res.end(body.stream ? sseBody(text, body.thinking?.display === 'summarized') : messageJson(text, body.model))
       }
       if (prompt.includes('Check the cover letter below against the resume')) return reply(JSON.stringify({ unsupported: [], missing: [] }))
       if (prompt.includes("Find the posting's main requirement")) return reply(JSON.stringify(MOCK_DETAIL))
-      if (body.stream && /Write the cover letter this applicant|Revise it:/.test(prompt)) return reply(MOCK_LETTER)
+      if (body.stream && prompt.includes('Revise it:')) return reply(MOCK_LETTER)
       // Puts each answer in its own paragraph after the opening, so a test can see it arrive (#454).
       if (prompt.includes('The applicant has just answered questions')) {
         const answers = /answered questions[^\n]*\n"""\n([\s\S]*?)\n"""/.exec(prompt)?.[1].split('\n') ?? []

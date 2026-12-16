@@ -178,7 +178,10 @@ describe('generate', () => {
     const [first, ...rest] = await mockClaude.requests()
     expect(first.model).toBe('claude-sonnet-5-5')
     expect(rest.length).toBeGreaterThan(0)
-    expect(rest.map((r) => r.output_config)).toEqual(rest.map(() => ({ effort: 'medium' })))
+    // The detail question is a short lookup beside the check, so it thinks least (#454).
+    const isDetail = (r: (typeof rest)[number]) => JSON.stringify(r.messages).includes("Find the posting's main requirement")
+    expect(rest.map((r) => r.output_config)).toEqual(rest.map((r) => ({ effort: isDetail(r) ? 'low' : 'medium' })))
+    expect(rest.filter(isDetail)).toHaveLength(1)
     // With thinking off, letters cited posting requirements the resume lacks in
     // 26 of 32 eval cases and read more like AI (#519). Thinking counts toward
     // max_tokens, so the limit must leave room for it (#1).
