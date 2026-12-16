@@ -460,7 +460,7 @@ function AuthForm() {
           return;
         }
         if (error) throw error;
-        window.location.href = next ?? "/dashboard";
+        window.location.href = afterOAuth(plan, next);
       } else {
         const { data, error } = await supabase.auth.signUp({
             email,

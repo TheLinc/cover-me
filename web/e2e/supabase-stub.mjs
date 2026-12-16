@@ -9,7 +9,7 @@ const users = new Map()
 function userFor(email) {
   const known = [...users.values()].find((u) => u.email === email)
   if (known) return known
-  const user = { id: randomUUID(), email, sent: 0, madeSomething: false }
+  const user = { id: randomUUID(), email, sent: 0, confirmed: false, madeSomething: false }
   users.set(user.id, user)
   return user
 }
@@ -23,9 +23,10 @@ const allowance = (limit) => ({ kind: 'starter', limit, used: 0, remaining: limi
 
 const routes = {
   'POST /auth/v1/signup': (_, body) => authUser(userFor(body.email)),
-  'POST /auth/v1/verify': (_, body) => session(userFor(body.email)),
+  'POST /auth/v1/verify': (_, body) => session(Object.assign(userFor(body.email), { confirmed: true })),
   'POST /auth/v1/token': (_, body) => {
-    const user = users.get(body.auth_code ?? body.refresh_token)
+    if (body.password && !userFor(body.email).confirmed) return undefined
+    const user = body.password ? userFor(body.email) : users.get(body.auth_code ?? body.refresh_token)
     return user && session(user)
   },
   'GET /auth/v1/user': (user) => authUser(user),

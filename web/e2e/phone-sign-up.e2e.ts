@@ -52,8 +52,13 @@ test('signing up with email on a phone sends the install link and says to go to 
     await expect(again).toBeDisabled()
     await expect(next).toContainText('cover-me.dev/install')
   })
-  await test.step('Someone who chose Pro still sees Go Pro', async () => {
-    await page.goto('/dashboard?upgrade=1')
+  await test.step('Someone who chose Pro still sees Go Pro after signing in with a password', async () => {
+    await page.context().clearCookies()
+    await page.goto('/auth?plan=pro')
+    await page.getByLabel('Email', { exact: true }).fill(email)
+    await page.getByLabel('Password', { exact: true }).fill('made-up-password')
+    await page.locator('form').getByRole('button', { name: 'Sign in' }).click()
+    await page.waitForURL(/\/dashboard/)
     await expect(page.getByText('Go Pro')).toBeVisible()
   })
   await test.step('Once they make something, the card goes and Go Pro is back', async () => {

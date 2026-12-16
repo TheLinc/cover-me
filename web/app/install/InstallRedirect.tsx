@@ -22,10 +22,11 @@ export function InstallRedirect() {
     const counted = capture('install_link_opened', { device: phone ? 'phone' : 'computer', email })
     if (phone) return
     // An ad blocker can stop PostHog from loading, so the count gets a second at most (#610).
-    const go = () => window.location.replace(store)
+    let left = false
+    const go = () => { if (!left) window.location.replace(store) }
     const timer = setTimeout(go, COUNT_WAIT_MS)
     counted.then(go, go)
-    return () => clearTimeout(timer)
+    return () => { left = true; clearTimeout(timer) }
   }, [email, store])
 
   return (

@@ -199,7 +199,7 @@ describe('billing', () => {
       if (!COUPON) return expect(data?.first_month_offer_at).toBeNull()
       const wait = Date.parse(data!.first_month_offer_at as string) - Date.now()
       expect(wait).toBeGreaterThan(23 * 3_600_000)
-      expect(wait).toBeLessThanOrEqual(24 * 3_600_000 + 60_000) // Docker's clock can run up to a minute off the host's (#213)
+      expect(wait).toBeLessThanOrEqual(24 * 3_600_000 + 60_000) // Docker's clock can run up to a minute off the host's (#219)
     })
 
     it('charges full price on the day the weekly limit refuses a generation', async () => {
@@ -304,7 +304,6 @@ describe('billing: redeeming a gift trial', () => {
   const redeem = (u: TestUser, code: string) => callFunction('billing', { token: u.token, body: { action: 'redeem', code } })
   const redeemedBy = async (code: string) =>
     (await admin.from('trial_codes').select('redeemed_by').eq('code', code).single()).data?.redeemed_by ?? null
-  // Listing subscriptions hits the same path, so only a call with a price is a create (#112).
   const subscriptionCalls = async () => (await mockStripe.calls()).filter((c) => c.path === '/v1/subscriptions' && c.params['items[0][price]'])
 
   beforeEach(async () => {
@@ -335,7 +334,7 @@ describe('billing: redeeming a gift trial', () => {
       'items[0][price]': 'price_mock_pro',
       trial_period_days: '7',
       'trial_settings[end_behavior][missing_payment_method]': 'cancel',
-      // Without this, a customer with a card saved from before is charged when the trial ends (#112).
+      // Without this, a customer with a card saved from before is charged when the trial ends (#115).
       cancel_at_period_end: 'true',
       'metadata[gift_trial]': 'true',
     })
