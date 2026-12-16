@@ -157,7 +157,7 @@ const companyKnown = (job: LetterJob) => !!job.company && job.company !== 'Unkno
 const EXAMPLE = `
 An example of the voice, for another person and another job. Match how it talks and how each sentence leads to the next. Never borrow its facts, phrases or structure:
 """
-I run the front desk at a four-vet animal hospital, and I'd like to be the Front Office Manager at Northside Pediatrics. Your waiting room is full of sick kids and worried parents, and looking after people while they wait is the part of my job I like best.
+I run the front desk at a four-vet animal hospital, where most people come through the door worried about someone they love. Northside Pediatrics needs a Front Office Manager for a waiting room full of sick kids and their parents, and I know how much a calm front desk helps on a day like that.
 
 When I started, our phones went to voicemail most mornings because check-in and calls fell to the same two people. I moved one of them to phones only until 10 a.m. and wrote a short script for the questions we heard every day. Missed calls dropped by half within three months, and the front desk stopped starting its day behind.
 
@@ -165,6 +165,10 @@ The same thinking shaped how I train people. Nobody works the desk alone until t
 
 I'd be glad to talk about how your mornings run now and where I could help. Thank you for reading.
 """
+
+The same person could also have opened in these ways. Use whatever shape suits this applicant:
+- "After six years on the front desk at an animal hospital, I'm ready for a bigger waiting room. Northside Pediatrics sees 90 families a day, and its Front Office Manager is the first person they meet."
+- "I hire and train the receptionists at a four-vet animal hospital. You're opening a second clinic, and your next Front Office Manager gets to build its desk team from scratch."
 `
 
 function writeInstructions(input: LetterInput): string {
@@ -179,7 +183,7 @@ function writeInstructions(input: LetterInput): string {
 
 First decide on the one thing that makes this person a good bet for this job: something their record shows they understand about doing this kind of work well. Build the letter around it and let what they did show it, rather than writing it out as a lesson or a saying.
 
-- Opening: who they are and what they do, the job and the employer by name, and why this job. Write it the way they'd introduce themselves in person to someone who works there, so the first sentence is about them and the work they do. After two sentences the reader knows who is writing and why. The reason comes from something specific in this employer's work; if the candidate's context gives their own reason, use that. Results come later. Don't open with their name or "I'm applying".
+- Opening: who they are and what they do, the job and the employer by name, and why this job. Write it the way they'd introduce themselves in person to someone who works there, so the first sentence is about them and the work they do. After two sentences the reader knows who is writing and why. The reason comes from something specific in this employer's work; if the candidate's context gives their own reason, use that. Let that reason carry the job's name: "I'd like to do that work as" joins two facts and says nothing. Results come later. Don't open with their name or "I'm applying".
 - Middle, two paragraphs: each takes one of this job's main needs, the first one first, and proves the applicant meets it with one or two things the applicant did, told in order: the situation, what they did, what came of it. Each paragraph follows from the one before. Use only the duties the point needs and leave the rest to the resume. If the fields differ, say what carries over.
 - Close: one or two sentences that thank them and ask to talk about something specific in this job.
 

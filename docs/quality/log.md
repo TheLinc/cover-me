@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-15: the job is named through its reason, not "I'd like to do that work as" (L2, #558)
+
+The owner read a letter from the change below and saw "I'd like to do that kind of work as a Software Engineer at ...", the bare wish they had already turned down on 2026-12-15 (entry further down). It gives no reason for this job, which L2 asks for.
+
+- **Cause.** The new example letter opened "I run ..., and I'd like to be the ...". The model copied that frame: "I'd like to" or "I want to" was in 77 of 84 openings (57 in #599), and when the two jobs are alike it became "do that work as". Counted by hand-written pattern, 17 of 84 openings had it, against 8 in #599. The lint saw it, but since #599 style notes only report.
+- **Change.** The example names the job through what the employer needs, and two more short openings with other shapes follow it, so there is no single frame to copy. The opening bullet says the reason carries the job's name. No new ban and no style fix: banning this line alone moved the model to its next favourite last time.
+- **Local check, write step only,** 42 cases, half with earlier openings sent: no "do that work as" in 42. The most common frame, "I want the job because", is in 19%.
+- **Expected, before the full run.** "Do that work as" in no more than 2 of 84, every opening still introduces the applicant, and truth and wait no worse than the run below.
+
 ## 2026-12-15: letters open by introducing the applicant (L2, #558)
 
 The owner generated two live letters on their own resume after #599 went out. One opened "An LLM answer is only useful once something checks it before anyone acts on it, and I've built a couple of those checks", which read as odd to them. The other also opened on a saying, and read better.
