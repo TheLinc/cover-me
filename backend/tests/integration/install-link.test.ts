@@ -39,6 +39,14 @@ describe('install-link', () => {
     expect(email.body.headers!['List-Unsubscribe']).toContain(token)
   })
 
+  it('promises no free generations, since the account may be on Pro or a gift trial', async () => {
+    await admin.from('users').update({ tier: 'hosted_pro' }).eq('id', user.id)
+    await post(user, false)
+    const [email] = await sentTo(user.email)
+    expect(email.body.text).toContain('Tailoring takes about 30 seconds.')
+    for (const body of [email.body.text, email.body.html!]) expect(body).not.toContain('free')
+  })
+
   it('sends once by itself, however often the dashboard asks', async () => {
     const replies = await Promise.all([post(user, false), post(user, false), post(user, false)])
     expect(replies.map((r) => r.status)).toEqual([200, 200, 200])

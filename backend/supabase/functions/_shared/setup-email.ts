@@ -32,14 +32,14 @@ const COPY: Record<Version, { subject: string; heading: string; opening: string;
   },
 }
 
-const TIMING = 'Tailoring takes about 30 seconds, and you get 10 free to start.'
-
 // The law wants a postal address in every one of these (#610), so with none set nothing is sent.
 export const mailingAddress = () => Deno.env.get('MAILING_ADDRESS')?.trim() ?? ''
 
 export function setupEmail(version: Version, { site, unsubscribe, address }: Links) {
   const { subject, heading, opening, medium, already, steps } = COPY[version]
   const install = medium && `${site}/install?utm_source=email&utm_medium=${medium}`
+  // The install link goes to every plan, the reminder only to free accounts (#610).
+  const timing = `Tailoring takes about 30 seconds${version === 'install' ? '' : ', and you get 10 free to start'}.`
   const textSteps = [...(install ? [`On your computer, open this link and add Cover Me to Chrome: ${install}${already ? `\n   ${already}` : ''}`] : []), ...steps]
   const htmlSteps = [
     ...(install ? [`On your computer, <a href="${esc(install)}" style="color:#818cf8;text-decoration:underline;">open this link</a> or go to cover-me.dev/install, and add Cover Me to Chrome.${already ? ` ${esc(already)}` : ''}`] : []),
@@ -50,7 +50,7 @@ export function setupEmail(version: Version, { site, unsubscribe, address }: Lin
 
 ${textSteps.map((step, i) => `${i + 1}. ${step}`).join('\n')}
 
-${TIMING}
+${timing}
 
 If something didn't work, reply to this email. I read every one.
 
@@ -100,7 +100,7 @@ ${htmlSteps.map((step, i) => `                    <p style="margin:${i ? '10px' 
                   </td>
                 </tr>
               </table>
-              <p style="margin:20px 0 0;color:#94a3b8;font-size:15px;line-height:1.75;">${esc(TIMING)}</p>
+              <p style="margin:20px 0 0;color:#94a3b8;font-size:15px;line-height:1.75;">${esc(timing)}</p>
               <p style="margin:20px 0 0;color:#94a3b8;font-size:15px;line-height:1.75;">If something didn&rsquo;t work, reply to this email. I read every one.</p>
               <p style="margin:20px 0 0;color:#e2e8f0;font-size:15px;line-height:1.75;">Lincoln</p>
             </td>
