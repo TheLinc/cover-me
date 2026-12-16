@@ -4,7 +4,7 @@ export const MOCK_LETTER = `Dear Acme Team,
 
 At Initech I rebuilt the billing export pipeline in TypeScript and cut nightly run time from four hours to forty minutes. Acme's posting describes a reporting stack that has outgrown its batch jobs, and that is work I have done before.
 
-Over three years I owned the data services behind Initech's customer dashboard. I moved the heaviest queries onto Postgres materialized views, added load tests before each release, and paired with support so the slow pages they reported got fixed first. When the on-call rotation shrank to two people, I wrote the runbooks that let new engineers take a shift in their second week.
+Over three years I owned the data services behind Initech's customer dashboard. I leveraged Postgres for the heaviest queries, moved them onto materialized views, added load tests before each release, and paired with support so the slow pages they reported got fixed first. When the on-call rotation shrank to two people, I wrote the runbooks that let new engineers take a shift in their second week.
 
 The posting mentions a move from cron scripts to an event queue. I ran a similar migration at Initech, including the month both systems ran side by side. Acme's team of six engineers matches the group I work in now.
 
@@ -106,6 +106,7 @@ type StripeCall = { path: string; params: Record<string, string>; idempotencyKey
 const stripeCalls: StripeCall[] = []
 type MockSubscription = string | { id?: string; status: string; trial_end?: number; metadata?: Record<string, string> }
 type StripeFailure = { status: number; code: string } | null
+type MockCheckoutSession = { status: string; metadata?: Record<string, string> }
 type SentEmail = { authorization: string | undefined; body: Record<string, unknown> }
 const sentEmails: SentEmail[] = []
 const posthogEvents: Record<string, unknown>[] = []
@@ -119,6 +120,7 @@ const stripeState = {
   subscriptionError: null as StripeFailure,
   deleteCustomerError: null as StripeFailure,
   discountError: null as StripeFailure,
+  sessions: {} as Record<string, MockCheckoutSession>,
 }
 
 function readBody(req: IncomingMessage): Promise<string> {
@@ -185,6 +187,7 @@ export function startMockAnthropic(port: number): Promise<Server> {
       stripeState.subscriptionError = null
       stripeState.deleteCustomerError = null
       stripeState.discountError = null
+      stripeState.sessions = {}
       failures.length = 0
       delayNext = 0
       delaySkip = 0
@@ -310,6 +313,17 @@ export function startMockAnthropic(port: number): Promise<Server> {
       }
       res.writeHead(200, { 'content-type': 'application/json' })
       return res.end(JSON.stringify({ data: stripeState.subscriptions.map((s) => (typeof s === 'string' ? { status: s } : s)) }))
+    }
+    if (req.method === 'GET' && url.startsWith('/v1/checkout/sessions/')) {
+      stripeCalls.push({ path: url, params: {}, idempotencyKey: null })
+      const id = decodeURIComponent(url.slice('/v1/checkout/sessions/'.length))
+      const session = stripeState.sessions[id]
+      if (!session) {
+        res.writeHead(404, { 'content-type': 'application/json' })
+        return res.end(JSON.stringify({ error: { type: 'invalid_request_error', code: 'resource_missing', param: 'session' } }))
+      }
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ id, object: 'checkout.session', metadata: {}, ...session }))
     }
     if (req.method === 'GET' && url.startsWith('/v1/coupons/')) {
       stripeCalls.push({ path: url, params: {}, idempotencyKey: null })

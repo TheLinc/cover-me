@@ -24,6 +24,15 @@ describe('groupLocalHistory', () => {
     expect(g.coverLetters[0].source).toEqual(source)
   })
 
+  test("a job shows the employer's logo its newest entry was read with (#427)", () => {
+    const logo = (url: string) => ({ ...job('https://jobs.example/1'), logo: url })
+    const [g] = groupLocalHistory(
+      [{ id: 'l1', job: logo('https://img.example/new.png'), letter: 'x', createdAt: '2026-10-03T00:00:00Z' }],
+      [{ id: 't1', job: logo('https://img.example/old.png'), resume, createdAt: '2026-10-01T00:00:00Z' }, { id: 't2', job: job('https://jobs.example/1'), resume, createdAt: '2026-10-05T00:00:00Z' }],
+    )
+    expect(g.logo).toBe('https://img.example/new.png')
+  })
+
   test('with no URL, company and title decide the group', () => {
     const groups = groupLocalHistory(
       [{ id: 'l1', job: job(''), letter: 'x', createdAt: '2026-10-01T00:00:00Z' }],
@@ -186,6 +195,11 @@ describe('groupsFromApplications', () => {
     })
     const groups = groupsFromApplications([app('b', '2026-10-05T00:00:00+00:00'), app('a', '2026-10-01T00:00:00+00:00', '2026-10-10T00:00:00+00:00')])
     expect(groups.map((g) => g.id)).toEqual(['a', 'b'])
+  })
+
+  test("carries the employer's logo the account saved (#427)", () => {
+    const [g] = groupsFromApplications([{ id: 'app1', title: 'A', company: 'Acme', url: '', logo: 'https://img.example/a.png', createdAt: '2026-10-01T00:00:00Z', coverLetters: [], tailoredResumes: [] }])
+    expect(g.logo).toBe('https://img.example/a.png')
   })
 
   test('an application with nothing in it keeps its own date', () => {

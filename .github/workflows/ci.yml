@@ -76,8 +76,7 @@ jobs:
 
   web-e2e:
     runs-on: ubuntu-latest
-    # The Chromium install's apt packages once took 9.5 minutes on a slow mirror (#533).
-    timeout-minutes: 25
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web
@@ -94,7 +93,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install chromium
       # The tests mock every Supabase request, so any URL and key will do (#533).
       - run: pnpm test:e2e
         env:
@@ -137,7 +136,7 @@ jobs:
         run: deno lint
       - if: steps.changes.outputs.backend == 'true'
         working-directory: backend/supabase/functions
-        run: deno check */index.ts
+        run: deno check --frozen */index.ts
       # The Supabase ports sit inside Linux's ephemeral range, so an outgoing
       # connection (an image pull) can hold 54324 when mailpit tries to bind it.
       - if: steps.changes.outputs.backend == 'true'

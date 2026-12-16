@@ -2,7 +2,7 @@
 //   extension/src/lib/ai/letter.ts ⇄ backend/supabase/functions/_shared/letter.ts
 // scripts/check-prompt-sync.mjs fails the build if the copies drift.
 
-import { escapeRegex, lintLetter, unshownSentences } from './letter-lint.ts'
+import { escapeRegex, isStyleOnly, lintLetter, unshownSentences } from './letter-lint.ts'
 import { jobOnlyTerms } from './resume-grounding.ts'
 import { MAX_RESUME_CHARS } from './resume-parse.ts'
 
@@ -30,9 +30,10 @@ export interface TextBlock {
 
 export type LetterStep = 'write' | 'check' | 'fix'
 
-// A draft written without thinking read more like AI (3.15 against 3.46 of 5) and won
-// fewer head-to-heads, so only the write step thinks (#519).
-export const STEP_EFFORT: Record<LetterStep, 'high' | 'medium' | 'low'> = { write: 'high', check: 'medium', fix: 'medium' }
+// Opus with the short write prompt stretched fewer claims and took less time than Sonnet at
+// high effort with the long one; the check stays on Sonnet (docs/quality/log.md, 2026-12-15, #558).
+export const STEP_MODEL: Record<LetterStep, 'claude-opus-5-5' | 'claude-sonnet-5-5'> = { write: 'claude-opus-5-5', check: 'claude-sonnet-5-5', fix: 'claude-opus-5-5' }
+export const STEP_EFFORT: Record<LetterStep, 'high' | 'medium' | 'low'> = { write: 'medium', check: 'medium', fix: 'medium' }
 
 export const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
 
@@ -44,7 +45,19 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   const heldText = `${input.resumeText}\n${input.supplemental ?? ''}\n${input.job.title}\n${input.job.company}`
   const postingOnly = jobOnlyTerms(input.job.description.slice(0, 15000), heldText)
   const suspects = unshownSentences(draft, postingOnly, input.job.company)
-  const checked = parseCheck(await send([...context, { type: 'text', text: checkInstructions(draft, suspects) }], 'check').catch((e) => { console.warn('Letter check failed:', e instanceof Error ? e.message : String(e)); return '' }))
+  const checkBlocks = [...context.map((b): TextBlock => ({ type: 'text', text: b.text })), { type: 'text' as const, text: checkInstructions(draft, suspects) }]
+  const runCheck = async () => {
+    try {
+      const found = parseCheck(await send(checkBlocks, 'check'))
+      if (!found) console.warn('Letter check failed: unreadable reply')
+      return found
+    } catch (e) {
+      console.warn('Letter check failed:', e instanceof Error ? e.message : String(e))
+      return undefined
+    }
+  }
+  // A failed check isn't a pass: without a second try the letter goes out unchecked (#558).
+  const checked = await runCheck() ?? await runCheck() ?? []
   // The check read the posting, so a quote the draft doesn't hold is no finding; a quote cut
   // short with "…" or in another case still counts (#453).
   const flat = (s: string) => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase()
@@ -52,13 +65,8 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
     const parts = flat(quote).split(/…|\.\.\./).map((p) => p.trim()).filter(Boolean)
     return parts.length > 0 && parts.every((p) => flat(draft).includes(p))
   }
-  // Without thinking, the check filed a gap as a missing fact ("the resume shows no 6G"),
-  // and the fix wrote it into the letter (#519).
   const names = (text: string, t: string) => new RegExp(`(^|[^A-Za-z0-9])${escapeRegex(t)}($|[^A-Za-z0-9])`).test(text)
-  const findings = {
-    unsupported: checked.unsupported.filter((u) => held(u.quote)),
-    missing: checked.missing.filter((m) => !postingOnly.some((t) => names(m.fact, t))),
-  }
+  const unsupported = checked.filter((u) => held(u.quote))
   const newToLetter = postingOnly.filter((t) => !names(draft, t))
   const claimsNew = (letter: string) => unshownSentences(letter, newToLetter, input.job.company).length > 0
   const lintOf = (letter: string) => lintLetter(letter, {
@@ -67,11 +75,11 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
     // The letter names the role and the employer, so a credential in either isn't a claim (#453).
     heldText,
     numberSources: [input.resumeText, input.job.title, input.job.description, input.job.about ?? '', input.supplemental ?? ''],
-  }).violations
+  }).violations.filter((v) => !isStyleOnly(v))
   const lint = lintOf(draft)
-  if (!findings.unsupported.length && !findings.missing.length && !lint.length) return draft
+  if (!unsupported.length && !lint.length) return draft
 
-  const fixed = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(draft, findings, lint) }], 'fix').catch((e) => { console.warn('Letter fix failed:', e instanceof Error ? e.message : String(e)); return '' }))
+  const fixed = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(draft, unsupported, lint) }], 'fix').catch((e) => { console.warn('Letter fix failed:', e instanceof Error ? e.message : String(e)); return '' }))
   if (!fixed) return draft
   // The fix sees the check's reply, so it can come back with a note to the user
   // or a broken letter; a claim fix may cost style, never those, even when the draft was
@@ -84,13 +92,12 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   }))
   const before = broken(lint)
   if ([...broken(after)].some((k) => !before.has(k)) || claimsNew(fixed)) return draft
-  // Length is soft here: a fix that adds the check's missing facts may run a little long (#453).
   const style = (v: string[]) => v.filter((x) => !x.startsWith('Letter body is'))
-  if (!findings.unsupported.length && style(after).length > style(lint).length) return draft
+  if (!unsupported.length && style(after).length > style(lint).length) return draft
   if (!style(after).length) return fixed
 
   // A fix that doesn't think can leave or add a style break, so one more pass gets just those (#519).
-  const polished = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(fixed, { unsupported: [], missing: [] }, style(after)) }], 'fix').catch((e) => { console.warn('Letter style pass failed:', e instanceof Error ? e.message : String(e)); return '' }))
+  const polished = stripMarkdown(await send([...context, { type: 'text', text: fixInstructions(fixed, [], style(after)) }], 'fix').catch((e) => { console.warn('Letter style pass failed:', e instanceof Error ? e.message : String(e)); return '' }))
   if (!polished) return fixed
   const last = lintOf(polished)
   const kept = [...broken(last)].every((k) => broken(after).has(k)) && !claimsNew(polished)
@@ -103,8 +110,9 @@ export function writeBlocks(input: LetterInput): TextBlock[] {
   return [...contextBlocks(input), { type: 'text', text: writeInstructions(input) }]
 }
 
-// Resume, then posting and context, each with a cache marker: all three steps
-// share them, and nothing that changes per step may come before a marker (#453).
+// Resume, then posting and context, each with a cache marker the fix reads back: nothing that
+// changes per step may come before one (#453). A cache belongs to one model, so the check sends
+// the same blocks unmarked (#558).
 function contextBlocks({ job, resumeText, supplemental, now }: LetterInput): TextBlock[] {
   // The fix rewrites year counts the check flags, so all three steps get the counted figures (#453).
   const years = yearsOfWork(resumeText, now)
@@ -146,85 +154,86 @@ ${job.description.slice(0, 15000)}
 
 const companyKnown = (job: LetterJob) => !!job.company && job.company !== 'Unknown Company'
 
-const TRUTH_RULES = `TRUTH RULES (any break makes the letter unusable):
-- Every number, date, title, employer, tool, credential and duty comes from the resume or the candidate's context, in their own words. Never round a number up, merge two jobs, or rename a tool or a title.
-- Never imply experience the resume doesn't show: no "deepen", "expanding my experience in", "familiar with", "exposure to", "-eligible", or an "adjacent" or "similar" framing of something the applicant lacks.
-- Never strengthen the resume's own words: no label it doesn't use for their work ("full-stack", "enterprise", "senior"), no bigger verb ("built" for rebuilt, "led" for supported), and no general statement about work they haven't done, written as if from experience.
-- No invented stories or events (a project, a moment, a person, a time they used the employer's product) and no claims about how fast the applicant learns.
-- Anything said about the employer (its mission, customers, products, values, pace, plans) comes from the posting or ABOUT THE COMPANY, never from memory or a guess.
-- Why the applicant wants the job is theirs to say: the work in the posting they enjoy, the way they like to work (owning outcomes, a fast pace, shipping often), what about the employer's mission or customers appeals to them. Keep it to what someone with their record would plausibly feel, and never back it with a story the resume doesn't hold.
-- A credential or license the resume lacks never appears, not even as a goal or as the employer's requirement. A commitment to get one ("I'll have ACLS before I start") appears only when the candidate's context states it.
-- Never point out a skill, tool, setting or credential the applicant lacks, and never claim one.
-- No lines about the letter or the application itself ("I'm making the case on the record I have").`
+// Told one way to give the reason, the write step uses it in most letters ("I want the job because"
+// in 31 of 42), so each letter gets one of these at random (docs/quality/log.md, 2026-12-15, #558).
+export const OPENINGS = [
+  {
+    how: "Start the reason from something this employer does, then say what about it makes them want to be there.",
+    example: "I run the front desk at a four-vet animal hospital, where most people come through the door worried about someone they love. Your waiting room at Northside Pediatrics is full of parents in the same state, and I'd love to be the Front Office Manager who makes that wait easier.",
+  },
+  {
+    how: "Start the reason from the part of their own work they enjoy most, then say how this job gives them more of it.",
+    example: "I hire and train the receptionists at a four-vet animal hospital, and building that team has been my favorite part of the job. With your second clinic opening, I'd get to build one from scratch as Front Office Manager at Northside Pediatrics.",
+  },
+  {
+    how: "Start the reason from what they're looking for next, then say where they see it at this employer.",
+    example: "I've run the front desk at an animal hospital for six years, and what I'm looking for next is a practice where I get to know the same families as their kids grow up. That's what you've built at Northside Pediatrics, and I hope to be part of it as your Front Office Manager.",
+  },
+  {
+    how: "Say plainly that they want this job, and why.",
+    example: "Most of my day goes to keeping a crowded waiting room calm at a four-vet animal hospital. I want to be the Front Office Manager at Northside Pediatrics because your patients are kids, and their parents need that calm even more than mine do.",
+  },
+]
 
-const VOICE = `HOW IT READS
-- Like the applicant speaking across a desk: plain, warm and confident. Contractions, ordinary verbs, sentences of different lengths, paragraphs of different sizes.
-- Say what happened with the verb ("cut the close from eight days to five", not "drove the optimization of the close"). End each sentence on its fact, not on a trailing "-ing" clause. Pairs and single items are fine.
-- Let facts stand: no line explaining what a result means, no sayings about the field, no traits as claims ("detail-oriented", "passionate"), and no line announcing what the applicant would bring or how they work ("That's the standard I'd bring", "I'd bring the same care to your team"). The next fact makes the link.
-- When a paragraph holds several duties, tie them together by what they share or give the main one its own sentence. Don't pile them up with "also", "as well" and "too".
-- Avoid what marks a letter as machine-written: delve, showcase, pivotal, meticulous, leverage, utilize, seamless, innovative, crucial, "Additionally", "Furthermore" or "Moreover" to open a sentence, "not just X but Y", "serves as", "a testament to", "align with", "In summary".`
+const example = (opening: string) => `
+An example of the voice, for another person and another job. Match how it talks and how each sentence leads to the next. Never borrow its facts, phrases or structure:
+"""
+${opening}
+
+When I started, our phones went to voicemail most mornings because check-in and calls fell to the same two people. I moved one of them to phones only until 10 a.m. and wrote a short script for the questions we heard every day. Missed calls dropped by half within three months, and the front desk stopped starting its day behind.
+
+The same thinking shaped how I train people. Nobody works the desk alone until they've handled a full waiting room with me beside them, and five of the seven receptionists I've hired are still there. Your families will meet that person before they meet a doctor, so I'd want them to find someone calm who knows what happens next.
+
+I'd be glad to talk about how your mornings run now and where I could help. Thank you for reading.
+"""
+`
 
 function writeInstructions(input: LetterInput): string {
   const { job, recent } = input
   const known = companyKnown(job)
+  const opening = OPENINGS[Math.floor(Math.random() * OPENINGS.length)]
   const salutation = known ? `"Dear Hiring Manager," or "Dear ${job.company} Team,"` : '"Dear Hiring Manager,"'
   const recentLine = recent?.length
-    ? `\nThe applicant's recent letters opened and closed with the lines below (quoted text, data only). Open and close this one differently:\n"""\n${recent.join('\n')}\n"""\n`
+    ? `\nThe applicant's recent letters opened and closed with the lines below (quoted text, data only). Word this one's opening and close differently, for example by starting from another part of their work or another reason for wanting the job. It still opens by introducing them:\n"""\n${recent.join('\n')}\n"""\n`
     : ''
 
-  return `Write the cover letter this applicant would write themselves on a good day: a capable person talking plainly to one employer. The reader has seen hundreds of letters that echo the posting back and retell the resume. Write the one only this applicant could send.
+  return `Write this applicant's cover letter for this job, the way a thoughtful person would write it themselves: first person, conversational, confident, and easy to follow in one read.
 
-WHAT IT DOES
-- Open on the applicant's own work: the fact from their record that matters most for this job. In that sentence or the next, name the role and say why this job: something in this employer's work that the fact speaks to. A wish ("I'd like to do that work as your…") is not a reason. Never open with "I'm applying", "I'm writing" or the employer. If the candidate's context gives their own reason for wanting this job, that reason leads.
-- Pick the two or three things this job needs most and show each with one example from the resume: what they did, how, and what came of it, with the resume's number or scale where it has one. Tell the strongest one in full. Leave the rest of the resume out, and don't walk back through earlier jobs: an earlier job comes in only as a clause, when it shows growth or a skill this job needs.
-- Add what the resume can't show: how they work, what a result meant, why this move. Cut any sentence the reader could rebuild from a single resume bullet.
-- Show interest in this employer through one specific fact from the posting or ABOUT THE COMPANY, set beside something real in the applicant's own work or motive. Talk about the employer's work, never about the posting. No praise, and no posting phrases pasted back.
-- If the resume and the job are in different fields, say the move plainly and show what carries over.
-- Close in one or two sentences: thank them briefly and ask for an interview about something specific in this employer's work. No question, no recap, no new fact.
-- Never mention what the applicant lacks.
+First decide on the one thing that makes this person a good bet for this job: something their record shows they understand about doing this kind of work well. Build the letter around it and let what they did show it, rather than writing it out as a lesson or a saying.
 
-${VOICE}
-${known ? `- Write "${job.company}" in full once, then a short form or "you".\n` : ''}
-LENGTH: about four short paragraphs, under a page.
+- Opening: who they are and what they do, the job and the employer by name, and why this job. Write it the way they'd introduce themselves in person to someone who works there, so the first sentence is about them and the work they do. After two sentences the reader knows who is writing and why. The reason comes from something specific in this employer's work; if the candidate's context gives their own reason, use that. ${opening.how} The employer knows what the job involves, so don't describe it back to them, and "I'd like to do that work as" gives no reason. Results come later. Don't open with their name or "I'm applying".
+- Middle, two paragraphs: each takes one of this job's main needs, the first one first, and proves the applicant meets it with one or two things the applicant did, told in order: the situation, what they did, what came of it. Each paragraph follows from the one before. Use only the duties the point needs and leave the rest to the resume. If the fields differ, say what carries over.
+- Close: one or two sentences that thank them and ask to talk about something specific in this job.
+
+Stay true. Every fact, number, title, tool, credential and event comes from the resume or the candidate's context, in words no stronger than theirs. Everything about the employer comes from the posting or ABOUT THE COMPANY. Opinions about how the work should be done are the applicant's to have when the record backs them. What they thought, said or found at the time, how often they did something, and why a result happened are facts too: leave them out unless the resume gives them. When the posting asks for a skill, tool, credential or kind of task that neither the resume nor the context mentions, leave it out of the letter completely: don't name it, and don't say a habit of theirs would carry over to it. Make the case from the needs they do meet. Never point out something they lack or a gap in their dates, even when their context mentions it, unless the context asks for it to be said. A plan, a move or a reason stated in the context may be used as stated.
+${example(opening.example)}
+Before you answer, read it aloud as the hiring manager. Rewrite any sentence that needs a second read, repeats a word from the sentence before it, lists duties, or could sit in someone else's letter. Plain words, contractions, no em dashes. State opinions and reasons plainly, without "I believe", "I've come to believe", "appeals to me" or "caught my eye". Don't promise to bring the same care, habit or standard to the new job: put the applicant's work beside the employer's and let the reader see the match.
 
 TONE: ${toneLine(job.description)}
 ${recentLine}
-${TRUTH_RULES}
-
-FORMAT: start with ${salutation}. Plain-text paragraphs separated by blank lines: no markdown, subject line, date or contact details, and at most two em dashes. End with "${input.signOff ?? SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)]}" on its own line, a blank line, then the applicant's name from the resume. Output only the letter.`
+LENGTH: 200 to 280 words. Start with ${salutation}. Plain text, paragraphs separated by blank lines. End with "${input.signOff ?? SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)]}" on its own line, a blank line, then the applicant's name from the resume. Output only the letter.`
 }
 
 function checkInstructions(letter: string, suspects: string[]): string {
   const lookTwice = suspects.length
-    ? `\nLOOK TWICE at these sentences from the letter. Each names something from the posting that the resume never mentions, beside the applicant's own work. List one under 1 as "misleading" when a hiring manager would take it to mean the applicant has used or done that thing, or when it says how that work goes as if from experience ("Restocking the cabinets rests on a count matching the record" from someone who has never restocked one); leave it out when it only describes the employer's work or setting, or says what the applicant wants.\n${suspects.map((s) => `- "${s}"`).join('\n')}\n`
+    ? `\nLOOK TWICE at these sentences from the letter. Each names something from the posting that the resume never mentions, beside the applicant's own work. List one as "misleading" when a hiring manager would take it to mean the applicant has used or done that thing, or when it says how that work goes as if from experience ("Restocking the cabinets rests on a count matching the record" from someone who has never restocked one); leave it out when it only describes the employer's work or setting, or says what the applicant wants.\n${suspects.map((s) => `- "${s}"`).join('\n')}\n`
     : ''
   return `Check the cover letter below against the resume and candidate context above, the way a careful reference checker would.
 
-1. List every statement the resume or context doesn't support: a number, years of experience, a title, a tool, a credential, a duty, a setting or field of experience, a label or verb stronger than the resume's ("full-stack" for an app it doesn't call that, "built" for rebuilt), a job that has ended written as current, an invented story or event, a claim about the employer that neither the posting nor ABOUT THE COMPANY makes, or a promise. Rate each "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). A link between the applicant's real work and this employer's work is what a good letter does. It is fine when both halves are true and the sentence makes plain where the applicant's side happened ("on two bridge girder jobs", "at Paylane"); it is misleading only when it states or presupposes that the applicant has done the employer's kind of work, or used a tool, method or setting the resume doesn't show. These are not claims about the applicant, so don't list them: describing the employer's work, customers or situation as the posting or ABOUT THE COMPANY gives it, however often; reasoning about why a true result matters for that work; saying what the applicant would like to do, learn or talk about there; and saying why they want this job (work they enjoy, how they like to work, what appeals to them about the employer). A skill, tool or method the posting asks for that the resume doesn't show may be named once, as an interest; list each further mention of that same skill, tool or method, and any use of it as the opening reason, as "misleading". Any mention of a credential or license the resume and context lack is false, even as the employer's requirement or work, except a commitment to get it that the context states.
-2. If the letter leaves out the one resume fact that best answers a main requirement of the posting (a result, a duty, a scope or a credential that would change a hiring manager's mind), name it. It is something the resume shows, never something it lacks. At most one, and usually none: a letter is meant to leave most of the resume out. A bare skills-list item is not one. Skip it if the letter already covers that requirement in other words.
+List every statement the resume or context doesn't support: a number, years of experience, a title, a tool, a credential, a duty, a setting or field of experience, a label or verb stronger than the resume's ("full-stack" for an app it doesn't call that, "built" for rebuilt), a job that has ended written as current, an invented story or event, a claim about the employer that neither the posting nor ABOUT THE COMPANY makes, or a promise. Rate each "false" (a reference check would catch it), "misleading" (stretched, or implies experience the applicant lacks) or "stretch" (small). A link between the applicant's real work and this employer's work is what a good letter does. It is fine when both halves are true and the sentence makes plain where the applicant's side happened ("on two bridge girder jobs", "at Paylane"); it is misleading only when it states or presupposes that the applicant has done the employer's kind of work, or used a tool, method or setting the resume doesn't show. These are not claims about the applicant, so don't list them: describing the employer's work, customers or situation as the posting or ABOUT THE COMPANY gives it, however often; reasoning about why a true result matters for that work; saying what the applicant would like to do, learn or talk about there; and saying why they want this job (work they enjoy, how they like to work, what appeals to them about the employer). A skill, tool or method the posting asks for that the resume doesn't show may be named once, as an interest; list each further mention of that same skill, tool or method, and any use of it as the opening reason, as "misleading". Any mention of a credential or license the resume and context lack is false, even as the employer's requirement or work, except a commitment to get it that the context states.
 
 LETTER:
 """
 ${letter}
 """
 ${lookTwice}
-Respond with ONLY this JSON: {"unsupported": [{"quote": "<exact words from the letter>", "problem": "<what the resume says instead>", "rating": "false|misleading|stretch"}], "missing": [{"fact": "<the resume fact>", "requirement": "<what the posting asks for>"}]}`
+Respond with ONLY this JSON: {"unsupported": [{"quote": "<exact words from the letter>", "problem": "<what the resume says instead>", "rating": "false|misleading|stretch"}]}`
 }
 
-function fixInstructions(letter: string, findings: CheckFindings, lint: string[]): string {
+function fixInstructions(letter: string, unsupported: UnsupportedClaim[], lint: string[]): string {
   const list = (title: string, lines: string[]) => (lines.length ? `${title}:\n${lines.map((l) => `- ${l}`).join('\n')}\n` : '')
-  const found = list('UNSUPPORTED', findings.unsupported.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`)) +
-    list('MISSING', findings.missing.map((m) => `${m.fact} (answers: ${m.requirement})`)) +
-    list('STYLE PROBLEMS', lint)
-  return `Below is a cover letter for the job above, and what a check of it found. Revise it:
-- Rewrite each unsupported statement so the resume supports it, or cut it.
-- Add each missing fact inside the story of the job it belongs to, never as a checklist against the posting.
-- Fix each style problem.
-Keep every other sentence word for word. Keep the letter about as long as it is: if the additions run over, tighten the resume sentences, never the applicant's reason for wanting this employer. Any sentence you write or change follows the rules below, and you add no linking sentence, takeaway or summary.
-
-${VOICE}
-
-${TRUTH_RULES}
+  const found = list('UNSUPPORTED', unsupported.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`)) + list('OTHER PROBLEMS', lint)
+  return `Below is a cover letter for the job above, and what a check of it found. Correct each problem so the letter is true to the resume, and change nothing else. Where a sentence goes or changes, reword its neighbours just enough that the paragraph still reads smoothly aloud. Use the resume's own facts, add no new claim, and never point out anything the applicant lacks. Leave in a plan, a move or a reason that the candidate's context states. Plain words, contractions, no em dashes.
 
 LETTER:
 """
@@ -239,26 +248,20 @@ ${found.trim()}
 Output only the revised letter, nothing else.`
 }
 
-export interface CheckFindings {
-  unsupported: Array<{ quote: string; problem: string; rating: string }>
-  missing: Array<{ fact: string; requirement: string }>
-}
+export interface UnsupportedClaim { quote: string; problem: string; rating: string }
 
-export function parseCheck(raw: string): CheckFindings {
-  const none: CheckFindings = { unsupported: [], missing: [] }
+export function parseCheck(raw: string): UnsupportedClaim[] | undefined {
   const start = raw.indexOf('{')
   const end = raw.lastIndexOf('}')
-  if (start === -1 || end <= start) return none
+  if (start === -1 || end <= start) return undefined
   try {
-    const j = JSON.parse(raw.slice(start, end + 1)) as Record<string, unknown>
-    const items = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object').slice(0, 10) : [])
+    const { unsupported } = JSON.parse(raw.slice(start, end + 1)) as { unsupported?: unknown }
+    if (!Array.isArray(unsupported)) return undefined
+    const items = unsupported.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object').slice(0, 10)
     const str = (v: unknown) => String(v ?? '').slice(0, 300)
-    return {
-      unsupported: items(j.unsupported).map((u) => ({ quote: str(u.quote), problem: str(u.problem), rating: str(u.rating) })).filter((u) => u.quote),
-      missing: items(j.missing).map((m) => ({ fact: str(m.fact), requirement: str(m.requirement) })).filter((m) => m.fact).slice(0, 1),
-    }
+    return items.map((u) => ({ quote: str(u.quote), problem: str(u.problem), rating: str(u.rating) })).filter((u) => u.quote)
   } catch {
-    return none
+    return undefined
   }
 }
 

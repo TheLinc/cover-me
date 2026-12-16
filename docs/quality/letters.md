@@ -22,7 +22,7 @@ These are product choices, not research findings. Research can't settle them, so
 - **2026-12-11.** The letter never undercuts the applicant. The applicant pays for it, so it serves them first and the reader second. No apology and no list of what they lack (L9 is the closest research).
 - **2026-12-11.** Soft claims are allowed: wanting to learn a skill, what draws the applicant to the employer, how they like to work. Hard claims stay strict: every skill, credential, year count, title and result must be on the resume. The claim check never marks a soft claim as invented.
 - **2026-12-11.** A missing licence or legal minimum is never named in the letter. The gap chips under the letter tell the user (PR #456).
-- **2026-12-11.** A career change gives the user's own reason for the move (#454). Cover Me never invents one.
+- **2026-12-16.** A career change uses the user's own reason for the move when they give one (#454). When they don't, the letter may guess what they want next, the way it guesses what draws them to the employer (#607). It never guesses an event or a fact behind the move. This replaces the 2026-12-11 decision that Cover Me never invents a reason.
 - **2026-12-14.** Cover Me sets its own voice and copies no competitor. The voice comes from the rules here: plain, clear writing with no stock phrases (L6), about four short paragraphs (L7), warm and confident without overclaiming (L8), and nothing that reads as AI-written (ai-tells.md). Competitor letters are studied for what to learn and what to avoid, never used as a model. The bar is to beat them. This replaces the 2026-12-11 decision to copy Job Wizard's voice.
 - **#453.** A letter has no gap lines by default. The "Mention it: I'm new to it" answer from #454 is the only way one gets in (L9).
 
@@ -231,7 +231,7 @@ For the prompt: default to no gap lines and lead with what transfers. Only when 
 
 ## L10. A career change states the move and what carries over
 
-Rule: when the resume and the job are in different fields, say so briefly and confidently. Give the reason, which must come from the user, and the two or three skills that transfer. Don't stay silent and don't apologize.
+Rule: when the resume and the job are in different fields, say so briefly and confidently. Give the reason, the user's own if they gave one, and the two or three skills that transfer. Don't stay silent and don't apologize.
 
 Consensus: strong.
 

@@ -2,7 +2,7 @@ import type { AIProvider, JobData } from '../../types'
 import { debugGroup } from '../debug'
 import { LETTER_PROGRESS } from '../progress-steps'
 import { callClaude } from './claude'
-import { STEP_EFFORT, writeLetter, type LetterStep, type TextBlock } from './letter'
+import { STEP_EFFORT, STEP_MODEL, writeLetter, type LetterStep, type TextBlock } from './letter'
 import { callOpenAI } from './openai'
 import { derivePlanningProgress } from './tailor-progress'
 
@@ -28,7 +28,7 @@ export async function generateCoverLetter(
           if (line) onProgress(line)
         }
       : undefined
-    return provider === 'claude' ? callClaude([{ role: 'user', content: blocks }], apiKey, signal, STEP_EFFORT[step], onThinking) : callOpenAI(prompt, apiKey, undefined, signal)
+    return provider === 'claude' ? callClaude([{ role: 'user', content: blocks }], apiKey, signal, STEP_EFFORT[step], onThinking, STEP_MODEL[step]) : callOpenAI(prompt, apiKey, undefined, signal)
   }
   const letter = await writeLetter({ job, resumeText, supplemental, recent }, send)
   if (!letter) throw new Error('Empty response from AI. Please try again.')

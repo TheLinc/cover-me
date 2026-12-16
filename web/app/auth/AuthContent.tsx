@@ -23,7 +23,7 @@ import {
 } from "@phosphor-icons/react";
 import { Spinner } from "@/components/ui/spinner";
 import { Card } from "@/components/ui/card";
-import { ProgressStep } from "@/components/landing/ExtensionPopup";
+import { ProgressStep } from "@/components/landing/ExtensionPanel";
 import { LetterDoc, ResumeDoc } from "@/components/landing/visuals";
 import { SendToComputer } from "@/components/site/SendToComputer";
 import { ConfirmCode } from "./ConfirmCode";
