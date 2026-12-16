@@ -2,7 +2,7 @@ import type { AIProvider, JobData } from '../../types'
 import { debugGroup } from '../debug'
 import { LETTER_PROGRESS } from '../progress-steps'
 import { callClaude } from './claude'
-import { reviseLetter, STEP_EFFORT, writeLetterWithDetail, type Detail, type LetterStep, type TextBlock } from './letter'
+import { reviseLetter, STEP_EFFORT, STEP_MODEL, writeLetterWithDetail, type Detail, type LetterStep, type TextBlock } from './letter'
 import { callOpenAI } from './openai'
 import { derivePlanningProgress } from './tailor-progress'
 
@@ -19,7 +19,7 @@ function sender(provider: AIProvider, apiKey: string, signal?: AbortSignal, onPr
           if (line) onProgress(line)
         }
       : undefined
-    return provider === 'claude' ? callClaude([{ role: 'user', content: blocks }], apiKey, signal, STEP_EFFORT[step], onThinking) : callOpenAI(prompt, apiKey, undefined, signal)
+    return provider === 'claude' ? callClaude([{ role: 'user', content: blocks }], apiKey, signal, STEP_EFFORT[step], onThinking, STEP_MODEL[step]) : callOpenAI(prompt, apiKey, undefined, signal)
   }
 }
 

@@ -25,7 +25,7 @@ describe('generate', () => {
     expect(await quotaUsedToday(user.id)).toBe(1)
 
     const [first] = await mockClaude.requests()
-    expect(first.model).toMatch(/sonnet/)
+    expect(first.model).toMatch(/opus/)
     const [resume, posting] = first.messages[0].content as unknown as Array<{ text: string }>
     expect(resume.text).toContain('Built billing export pipeline')
     expect(posting.text).toContain(JOB.description)
@@ -33,7 +33,7 @@ describe('generate', () => {
 
   // Write, check, then fix (the mock letter fails the lint), each sending the
   // resume and posting as the same two cached blocks first (#453).
-  it('writes, checks and fixes the letter, sharing the cached resume and posting', async () => {
+  it('writes, checks and fixes the letter, with the resume and posting cached for the fix (#558)', async () => {
     user = await createUser()
     await uploadResume(user)
     const recent = ['At Initech I rebuilt the billing export pipeline in TypeScript.']
@@ -45,15 +45,14 @@ describe('generate', () => {
     const requests = await mockClaude.requests()
     expect(requests).toHaveLength(5)
     const blocks = requests.map((r) => r.messages[0].content as unknown as Array<{ text: string; cache_control?: unknown }>)
-    for (const b of blocks) {
-      expect(b.map((x) => !!x.cache_control)).toEqual([true, true, false])
-      expect(b.slice(0, 2)).toEqual(blocks[0].slice(0, 2))
-    }
-    expect(blocks[0][2].text).toContain(recent[0])
     const prompts = blocks.map((b) => b[2].text)
-    expect(prompts.filter((t) => t.includes('Check the cover letter below'))).toHaveLength(1)
+    const isCheck = (t: string) => t.includes('Check the cover letter below')
+    expect(blocks.map((b) => b.map((x) => !!x.cache_control))).toEqual(prompts.map((t) => (isCheck(t) ? [false, false, false] : [true, true, false])))
+    for (const b of blocks) expect(b.slice(0, 2).map((x) => x.text)).toEqual(blocks[0].slice(0, 2).map((x) => x.text))
+    expect(blocks[0][2].text).toContain(recent[0])
+    expect(prompts.filter(isCheck)).toHaveLength(1)
     expect(prompts.filter((t) => t.includes("Find the posting's main requirement"))).toHaveLength(1)
-    expect(prompts.filter((t) => t.includes('STYLE PROBLEMS'))).toHaveLength(2)
+    expect(prompts.filter((t) => t.includes('OTHER PROBLEMS'))).toHaveLength(2)
     expect(await quotaUsedToday(user.id)).toBe(1)
   })
 
@@ -170,16 +169,17 @@ describe('generate', () => {
     expect(board.applications).toHaveLength(1)
   })
 
-  it('asks Sonnet 5.5 for the letter with adaptive thinking at high effort and server-side fallback', async () => {
+  it('asks Opus 5.5 for the letter and Sonnet 5.5 for the check, with adaptive thinking and server-side fallback (#558)', async () => {
     user = await createUser()
     await uploadResume(user)
     await (await callFunction('generate', { token: user.token, body: { job: JOB } })).json()
 
     const [first, ...rest] = await mockClaude.requests()
-    expect(first.model).toBe('claude-sonnet-5-5')
-    expect(rest.length).toBeGreaterThan(0)
-    // The detail question is a short lookup beside the check, so it thinks least (#454).
-    const isDetail = (r: (typeof rest)[number]) => JSON.stringify(r.messages).includes("Find the posting's main requirement")
+    expect(first.model).toBe('claude-opus-5-5')
+    // The detail question reads the write step's cache on Opus, and is a short lookup, so it thinks least (#454).
+    const asks = (r: (typeof rest)[number], text: string) => JSON.stringify(r.messages).includes(text)
+    const isDetail = (r: (typeof rest)[number]) => asks(r, "Find the posting's main requirement")
+    expect(rest.map((r) => r.model)).toEqual(rest.map((r) => (asks(r, 'Check the cover letter below') ? 'claude-sonnet-5-5' : 'claude-opus-5-5')))
     expect(rest.map((r) => r.output_config)).toEqual(rest.map((r) => ({ effort: isDetail(r) ? 'low' : 'medium' })))
     expect(rest.filter(isDetail)).toHaveLength(1)
     // With thinking off, letters cited posting requirements the resume lacks in
@@ -187,7 +187,7 @@ describe('generate', () => {
     // max_tokens, so the limit must leave room for it (#1).
     expect(first.thinking).toEqual({ type: 'adaptive', display: 'summarized' })
     expect(first.stream).toBe(true)
-    expect(first.output_config).toEqual({ effort: 'high' })
+    expect(first.output_config).toEqual({ effort: 'medium' })
     expect(first.max_tokens).toBeGreaterThanOrEqual(8000)
     expect(first.fallbacks).toBe('default')
     expect(first.betaHeader).toBe('server-side-fallback-2026-07-01')

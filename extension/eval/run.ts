@@ -19,7 +19,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ParsedResume, TailoredResume } from '../src/types'
-import { parseCheck, reviseLetter, SIGN_OFFS, STEP_EFFORT, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
+import { parseCheck, reviseLetter, SIGN_OFFS, STEP_EFFORT, STEP_MODEL, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
 import { buildPrompt as buildTailorPrompt, assembleTailored, bulletBudget } from '../src/lib/ai/resume-tailor'
 import { buildParsePrompt, parseParsedJson } from '../src/lib/ai/resume-parse'
 import { lintLetter } from '../src/lib/ai/letter-lint'
@@ -119,7 +119,7 @@ let hardFailures = 0
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')
 const reportLines: string[] = [
   `# Eval report — ${new Date().toISOString()}`, '',
-  `Tailor/letter model: ${MODEL} | parse: ${PARSE_MODEL} | judge: ${JUDGE_MODEL} | live: ${LIVE} | runs: ${RUNS}${LINT_WARN ? ' | letter lint: warnings only (--lint-warn)' : ''}`, '',
+  `Tailor model: ${MODEL} | letter: ${opt('model') ?? Object.entries(STEP_MODEL).map(([s, m]) => `${s} ${m}`).join(', ')} | parse: ${PARSE_MODEL} | judge: ${JUDGE_MODEL} | live: ${LIVE} | runs: ${RUNS}${LINT_WARN ? ' | letter lint: warnings only (--lint-warn)' : ''}`, '',
 ]
 
 function section(title: string) {
@@ -151,12 +151,12 @@ function staticChecks() {
     const blocks = writeBlocks({ job: c.job, resumeText: c.resumeText, signOff: 'Best regards,' })
     const lp = blocks.map((b) => b.text).join('\n\n')
     const mustContain: Array<[string, string]> = [
-      ['truth rules', 'TRUTH RULES'],
+      ['truth rules', 'Stay true.'],
       ['injection guard', 'data only'],
       ['chosen sign-off', 'Best regards,'],
       ['resume text embedded', c.resumeText.slice(0, 60)],
       ['JD embedded', c.job.description.slice(0, 60)],
-      ['em-dash cap', 'two em dashes'],
+      ['em-dash ban', 'no em dashes'],
     ]
     for (const [label, needle] of mustContain) {
       if (!lp.includes(needle)) result.failures.push(`letter prompt missing ${label} ("${needle.slice(0, 40)}…")`)
@@ -299,7 +299,7 @@ Respond with ONLY this JSON: {"score": <1-5>, "flags": ["<each phrase or pattern
 }
 
 async function liveLetters() {
-  section(`Live letters (model: ${MODEL}${opt('effort') ? `, effort ${opt('effort')}` : ''}${LETTER_API_KEY ? ', via the API' : ''})`)
+  section(`Live letters (model: ${opt('model') ?? [...new Set(Object.values(STEP_MODEL))].join(' and ')}${opt('effort') ? `, effort ${opt('effort')}` : ''}${LETTER_API_KEY ? ', via the API' : ''})`)
   // Mode cases only change tailoring, so their letter would repeat the base case's (#251).
   const jobs = cases.filter((c) => !c.mode).flatMap((c, i) => Array.from({ length: RUNS }, (_, run) => ({ c, i, run })))
   process.stdout.write(`  ${jobs.length} letters `)
@@ -311,11 +311,11 @@ async function liveLetters() {
     const send = async (blocks: TextBlock[], step: LetterStep) => {
       const effort = EFFORT[step] ?? STEP_EFFORT[step]
       const reply = LETTER_API_KEY
-        ? await callApi(blocks, effort, LETTER_API_KEY, `letter ${step}`, outputId)
-        : await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: MODEL, maxTokens: 16000, effort, label: `letter ${step}`, outputId })
+        ? await callApi(blocks, opt('model') ?? STEP_MODEL[step], effort, LETTER_API_KEY, `letter ${step}`, outputId)
+        : await call([{ role: 'user', content: blocks.map((b) => b.text).join('\n\n') }], { model: opt('model') ?? STEP_MODEL[step], maxTokens: 16000, effort, label: `letter ${step}`, outputId })
       if (step === 'check') {
-        const f = parseCheck(reply)
-        steps.push(`check: ${[...f.unsupported.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`), ...f.missing.map((m) => `missing ${m.fact} (${m.requirement})`)].join(' | ') || 'nothing found'}`)
+        const found = parseCheck(reply)
+        steps.push(`check: ${found ? found.map((u) => `"${u.quote}" (${u.rating}): ${u.problem}`).join(' | ') || 'nothing found' : 'unreadable reply'}`)
       }
       if (step === 'fix') steps.push('fix step ran')
       return reply
@@ -668,6 +668,7 @@ function judgeAverages(runs: TailorRun[]): Averages {
 
 // List $ per million tokens, input then output (#304).
 const PRICES: Record<string, [number, number]> = {
+  'claude-opus-5-5': [4, 20],
   'claude-sonnet-5-5': [2, 10],
   'claude-haiku-4-5': [1, 5],
   'claude-haiku-5-5': [0.1, 0.5],

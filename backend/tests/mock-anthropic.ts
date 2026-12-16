@@ -4,7 +4,7 @@ export const MOCK_LETTER = `Dear Acme Team,
 
 At Initech I rebuilt the billing export pipeline in TypeScript and cut nightly run time from four hours to forty minutes. Acme's posting describes a reporting stack that has outgrown its batch jobs, and that is work I have done before.
 
-Over three years I owned the data services behind Initech's customer dashboard. I moved the heaviest queries onto Postgres materialized views, added load tests before each release, and paired with support so the slow pages they reported got fixed first. When the on-call rotation shrank to two people, I wrote the runbooks that let new engineers take a shift in their second week.
+Over three years I owned the data services behind Initech's customer dashboard. I leveraged Postgres for the heaviest queries, moved them onto materialized views, added load tests before each release, and paired with support so the slow pages they reported got fixed first. When the on-call rotation shrank to two people, I wrote the runbooks that let new engineers take a shift in their second week.
 
 The posting mentions a move from cron scripts to an event queue. I ran a similar migration at Initech, including the month both systems ran side by side. Acme's team of six engineers matches the group I work in now.
 
@@ -260,7 +260,7 @@ export function startMockAnthropic(port: number): Promise<Server> {
       }
       if (prompt.includes('Check the cover letter below against the resume')) return reply(JSON.stringify({ unsupported: [], missing: [] }))
       if (prompt.includes("Find the posting's main requirement")) return reply(JSON.stringify(MOCK_DETAIL))
-      if (body.stream && prompt.includes('Revise it:')) return reply(MOCK_LETTER)
+      if (body.stream && prompt.includes('what a check of it found')) return reply(MOCK_LETTER)
       // Puts each answer in its own paragraph after the opening, so a test can see it arrive (#454).
       if (prompt.includes('The applicant has just answered questions')) {
         const answers = /answered questions[^\n]*\n"""\n([\s\S]*?)\n"""/.exec(prompt)?.[1].split('\n') ?? []
