@@ -1,5 +1,3 @@
-const MAX_MESSAGE = 300
-
 // An error message can quote the resume or the posting, and a parser quotes text that holds
 // quotes of its own, so everything from the first quote to the last goes (#184).
 const PRIVATE = [
@@ -14,7 +12,7 @@ const PRIVATE = [
 ]
 
 export function scrub(message: string): string {
-  return PRIVATE.reduce((text, re) => text.replace(re, '[removed]'), message).slice(0, MAX_MESSAGE)
+  return PRIVATE.reduce((text, re) => text.replace(re, '[removed]'), message).slice(0, 300)
 }
 
 export function describeError(err: unknown): { type: string; message: string } {

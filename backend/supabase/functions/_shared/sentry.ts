@@ -29,7 +29,6 @@ export function reportAs(userId: string) {
   if (request) request.userId = userId
 }
 
-// Logs the error, and inside serveHosted sends it to Sentry too (#184).
 export function reportError(where: string, err?: unknown) {
   const request = current.getStore()
   const { type, message } = describeError(err)
