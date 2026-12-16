@@ -310,14 +310,14 @@ async function liveLetters(retry?: Retry) {
   const jobs = cases.filter((c) => !c.mode).flatMap((c, i) => runsOf(c.id, retry).map((run) => ({ c, i, run })))
   process.stdout.write(`  ${jobs.length} letters `)
   // Users who have written letters before send their openings along, and that alone turned most openings
-  // into sayings, so each case's second letter gets the first one's lines (#558).
+  // into sayings, so each case's second letter gets the first one's lines, and a retry gets none (#558).
   const firsts = new Map(cases.map((c) => {
     let done!: (letter: string) => void
     const letter = new Promise<string>((r) => { done = r })
     return [c.id, { letter, done }]
   }))
   const results = await pool(jobs, CONCURRENCY, async ({ c, i, run }) => {
-    const recent = run > 0 ? recentLines([await firsts.get(c.id)!.letter]) : undefined
+    const recent = run > 0 && !retry ? recentLines([await firsts.get(c.id)!.letter]) : undefined
     const signOff = SIGN_OFFS[(i + run) % SIGN_OFFS.length]
     // The same pipeline as BYOK and Hosted, one claude -p call per step (#453).
     const steps: string[] = []
