@@ -1,5 +1,6 @@
 import { fullResume } from './letter-lint.ts'
 import { candidateText, escapeRe, jobOnlyTerms, mentions } from './resume-grounding.ts'
+import { withoutStaleTies } from './tool-ties.ts'
 
 // ponytail: US states, Canadian provinces and regions only; a city ("Spokane")
 // still passes, ranked after named requirements. Add a place list if users report one.
@@ -90,7 +91,7 @@ export function letterGaps(resumeText: string, job: { title: string; company: st
   const shouted = new Set(description.match(/\b[A-Z]{2,}(?:[ \t]+[A-Z]{2,}){2,}\b/g)
     ?.map((run) => run.split(/[ \t]+/)).filter((run) => run.some((w) => COMMON.has(w.toLowerCase()))).flat())
   const heading = (t: string) => /^[A-Z]{6,}$/.test(t) && new RegExp(`^[ \\t]*${t}[ \\t]*:?[ \\t]*$`, 'm').test(description)
-  const candidate = candidateText(resumeText, supplemental)
+  const candidate = candidateText(resumeText, withoutStaleTies(supplemental, resumeText))
   const found = jobOnlyTerms(description, candidate).filter((t) =>
     description.includes(t) && !shouted.has(t) && !COMMON.has(t.toLowerCase()) && !heading(t) && !NOISE.some((re) => re.test(t)))
   const company = new Set(words(job.company))

@@ -167,6 +167,7 @@ for (const [name, extPath, bePath] of [
   ['letter-gaps', 'extension/src/lib/ai/letter-gaps.ts', 'backend/supabase/functions/_shared/letter-gaps.ts'],
   ['letter pipeline', 'extension/src/lib/ai/letter.ts', 'backend/supabase/functions/_shared/letter.ts'],
   ['resume-grounding', 'extension/src/lib/ai/resume-grounding.ts', 'backend/supabase/functions/_shared/resume-grounding.ts'],
+  ['tool ties', 'extension/src/lib/ai/tool-ties.ts', 'backend/supabase/functions/_shared/tool-ties.ts'],
   ['ats-score', 'extension/src/lib/ai/ats-score.ts', 'backend/supabase/functions/_shared/ats-score.ts'],
   ['keyword rules', 'extension/src/lib/ai/keyword-rules.ts', 'backend/supabase/functions/_shared/keyword-rules.ts'],
   ['answer prompt', 'extension/src/lib/ai/answer.ts', 'backend/supabase/functions/_shared/answer.ts'],

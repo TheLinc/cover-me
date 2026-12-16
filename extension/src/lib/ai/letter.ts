@@ -4,6 +4,7 @@
 
 import { escapeRegex, isStyleOnly, lintLetter, unshownSentences } from './letter-lint.ts'
 import { jobOnlyTerms } from './resume-grounding.ts'
+import { confirmedTies, letterTieProblems, letterTieRule, withoutStaleTies } from './tool-ties.ts'
 import { MAX_RESUME_CHARS } from './resume-parse.ts'
 
 export interface LetterJob {
@@ -37,7 +38,9 @@ export const STEP_EFFORT: Record<LetterStep, 'high' | 'medium' | 'low'> = { writ
 
 export const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
 
-export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[], step: LetterStep) => Promise<string>): Promise<string> {
+export async function writeLetter(request: LetterInput, send: (blocks: TextBlock[], step: LetterStep) => Promise<string>): Promise<string> {
+  const input = { ...request, supplemental: withoutStaleTies(request.supplemental, request.resumeText) }
+  const ties = confirmedTies(input.supplemental)
   const context = contextBlocks(input)
   const draft = stripMarkdown(await send(writeBlocks(input), 'write'))
   if (!draft) return ''
@@ -69,13 +72,13 @@ export async function writeLetter(input: LetterInput, send: (blocks: TextBlock[]
   const unsupported = checked.filter((u) => held(u.quote))
   const newToLetter = postingOnly.filter((t) => !names(draft, t))
   const claimsNew = (letter: string) => unshownSentences(letter, newToLetter, input.job.company).length > 0
-  const lintOf = (letter: string) => lintLetter(letter, {
+  const lintOf = (letter: string) => [...letterTieProblems(letter, ties, input.resumeText), ...lintLetter(letter, {
     companyName: input.job.company,
     resumeText: input.resumeText,
     // The letter names the role and the employer, so a credential in either isn't a claim (#453).
     heldText,
     numberSources: [input.resumeText, input.job.title, input.job.description, input.job.about ?? '', input.supplemental ?? ''],
-  }).violations.filter((v) => !isStyleOnly(v))
+  }).violations.filter((v) => !isStyleOnly(v))]
   const lint = lintOf(draft)
   if (!unsupported.length && !lint.length) return draft
 
@@ -126,7 +129,7 @@ function contextBlocks({ job, resumeText, supplemental, now }: LetterInput): Tex
 SUPPLEMENTAL CANDIDATE CONTEXT (written by the candidate, true, and part of their record like the resume: real experience, a referral, a reason for wanting this job, a plan they have made):
 """
 ${supplemental.trim()}
-"""`
+"""${letterTieRule(supplemental)}`
     : ''
   const about = job.about?.trim()
     ? `

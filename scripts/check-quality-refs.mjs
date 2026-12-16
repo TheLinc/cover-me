@@ -2,8 +2,8 @@ import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 
 const WRITING = [
-  /^extension\/src\/lib\/ai\/(letter|letter-lint|letter-gaps|resume-tailor|resume-parse|resume-grounding|answer|keyword-rules|ats-score)\.ts$/,
-  /^backend\/supabase\/functions\/(tailor\/index|_shared\/(letter|letter-lint|letter-gaps|resume-parse|resume-grounding|answer|keyword-rules|ats-score))\.ts$/,
+  /^extension\/src\/lib\/ai\/(letter|letter-lint|letter-gaps|resume-tailor|resume-parse|resume-grounding|answer|keyword-rules|ats-score|tool-ties)\.ts$/,
+  /^backend\/supabase\/functions\/(tailor\/index|_shared\/(letter|letter-lint|letter-gaps|resume-parse|resume-grounding|answer|keyword-rules|ats-score|tool-ties))\.ts$/,
   /^extension\/eval\/(?!.*\.test\.ts$).+\.ts$/,
   /^extension\/eval\/baseline(-full)?\.json$/,
   /^benchmark\/(judges|score)\.ts$/,
