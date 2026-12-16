@@ -227,6 +227,8 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Conflicts:** none found. No source discusses inferring adjacent skills.
 
+**In the app (#455):** a tie to a named tool is suggested by the model, confirmed by the user, and written "PostgreSQL (via Supabase)". The model never adds one by itself.
+
 **For the prompt:** keep #558 standard rule 3 as an owner rule. Note in the standard that it rests on R8 and R18, not on a source that addresses it directly.
 
 ## R12. Specific, plain language; no stock phrases

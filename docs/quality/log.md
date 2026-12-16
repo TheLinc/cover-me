@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-16: skills a tool on the resume shows (#455)
+
+Serves R11 and A5. A posting asking for PostgreSQL counted it as missing from a resume that names Supabase, which is a PostgreSQL database. Now a separate model call suggests such ties, the user answers Yes or No, and a Yes is written with its source, "PostgreSQL (via Supabase)".
+
+- **Expected before any result:** no wrong tie offered, the claim check still at or above 90%, and prompts unchanged for anyone who hasn't confirmed a tie.
+- **Tie suggestions, live on Sonnet 5.5, two runs of 35 labelled pairs in five fields:** 35 of 35 both times. It offered no wrong tie and missed none. Vercel to AWS, Epic to Cerner, BLS to ACLS and Shopify to Ruby were all left out. The pairs are in `extension/eval/claim-pairs.ts`, and one wrong offer fails the eval.
+- **A check on two resumes with a confirmed tie, one run each.** Both next resumes wrote the pair in the skills list. The developer's letter said "It runs on Supabase's PostgreSQL database". The sales letter kept to "Salesforce CPQ" and never named Salesforce alone.
+- **Not measured:** the dev set. The change only acts after a user's Yes, and no dev-set case has one.
+- **Decision:** kept.
+
 ## 2026-12-16: free-tools letter test, round 2 (#556)
 
 Cover Me's writer changed in #599 and #607 after the first round (entry of 2026-12-15 below), so it wrote the same four letters again. The other tools' letters are the first round's. Both rounds are in the guide.

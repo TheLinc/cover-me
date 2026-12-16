@@ -574,7 +574,7 @@ async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
     try {
       let guarded: string[] = []
       const stepOf = (prompt: string) =>
-        prompt.startsWith('SKILL CLAIM CHECK') ? 'skill check' : prompt.startsWith('RESUME ACCURACY CHECK') ? 'line check' : 'line rewrite'
+        prompt.startsWith('SKILL CLAIM CHECK') ? 'skill check' : prompt.startsWith('RESUME ACCURACY CHECK') ? 'line check' : prompt.startsWith('TOOL TIES') ? 'tool ties' : 'line rewrite'
       const ask = (prompt: string) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 2000, label: stepOf(prompt), outputId })
       const onLineRepair = (repair: LineRepair) => (out.lines = repair)
       const tailored = await assembleTailored(input, raw, { jobDescription: c.job.description, jobTitle: c.job.title, ask, onLineRepair, exactBulletCounts: !c.mode, maxBullets: c.mode === 'trim' ? bulletBudget(input) : undefined }, (removed) => (guarded = removed))
