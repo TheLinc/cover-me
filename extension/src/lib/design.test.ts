@@ -76,9 +76,11 @@ describe('the layout of a tailor', () => {
       expect(done.changes?.headline).toBeUndefined()
     })
 
-    test("stays when the file's parse has no title to keep", async () => {
+    test("isn't listed when the file's parse has no title, and stays in the result with nothing to go back to", async () => {
       await store({ top: ['Ada Example | Backend developer'] })
-      expect(await finishDesign(retitled(), await designForTailor())).toMatchObject({ headline: 'Engineer', changes: { headline: 'Engineer' } })
+      const done = await finishDesign(retitled(), await designForTailor())
+      expect(done.headline).toBe('Engineer')
+      expect(done.changes?.headline).toBeUndefined()
     })
   })
 

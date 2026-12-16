@@ -93,7 +93,9 @@ export async function tailorDesign(
 
   const skills = findSkills(paras, used, parsed.skills)
   const summaryAt = findSummary(paras, skills.at === undefined ? used : new Set([...used, skills.at]), firstBullet)
-  const headlineAt = findHeadline(paras, firstBullet, parsed)
+  const above = [...parsed.experience.map((r, i) => [r.title, roles[i]] as const), ...(parsed.projects ?? []).map((r, i) => [r.name, projects[i]] as const)]
+    .filter(([, slots]) => !slots.length || slots.includes(firstBullet))
+  const headlineAt = findHeadline(paras, firstBullet, parsed.headline, above.map(([title]) => title))
 
   const check: DesignCheck = {
     matched: total - unmatched.length,
@@ -129,7 +131,7 @@ export async function tailorDesign(
   roles.forEach((slots, i) => fill(slots, tailored.experience[i].bullets))
   projects.forEach((slots, i) => fill(slots, tailored.projects![i].bullets))
   if (summaryAt !== undefined && tailored.summary?.trim()) setText(summaryAt, tailored.summary.trim())
-  if (headlineAt !== undefined && tailored.headline?.trim() && norm(tailored.headline) !== norm(parsed.headline ?? '')) setText(headlineAt, tailored.headline.trim())
+  if (headlineAt !== undefined && tailored.headline?.trim() && tailored.headline.trim() !== parsed.headline?.trim()) setText(headlineAt, tailored.headline.trim())
   if (skills.at !== undefined && tailored.skills?.trim()) {
     const p = paras[skills.at]
     let k = 0
@@ -202,12 +204,12 @@ function findSummary(paras: Para[], used: Set<number>, firstBullet: number): num
   return undefined
 }
 
-// One line that the first role's title also matches may be that role's line, so it's left (#606).
-function findHeadline(paras: Para[], firstBullet: number, parsed: Source): number | undefined {
-  const want = norm(parsed.headline ?? '')
+// One line that a role's title also matches may be that role's line, so it's left (#606).
+function findHeadline(paras: Para[], firstBullet: number, headline: string | undefined, roleTitles: (string | undefined)[]): number | undefined {
+  const want = norm(headline ?? '')
   if (!want) return undefined
   const hits = paras.slice(0, firstBullet).flatMap((p, i) => (!p.inTextBox && norm(p.text) === want ? [i] : []))
-  const roleToo = [parsed.experience[0]?.title, parsed.projects?.[0]?.name].some((t) => norm(t ?? '') === want)
+  const roleToo = roleTitles.some((t) => norm(t ?? '') === want)
   return hits.length > (roleToo ? 1 : 0) ? hits[0] : undefined
 }
 
@@ -242,7 +244,6 @@ export function norm(s: string): string {
     .toLowerCase()
 }
 
-// These go with a paragraph when it's removed (#131).
 const ANCHORS = new Set(['w:drawing', 'w:pict', 'w:object', 'mc:AlternateContent', 'w:commentRangeStart'])
 
 const TAG = /<(\/?)([A-Za-z][\w.-]*(?::[\w.-]+)?)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g
