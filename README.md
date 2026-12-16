@@ -330,7 +330,7 @@ cover-me/
         │   ├── resume/       # GET / POST / DELETE encrypted resume
         │   ├── letters/      # GET / POST / DELETE cover letter history (Pro)
         │   ├── applications/ # GET / DELETE job applications w/ nested letters + tailored resumes (Pro)
-        │   ├── billing/      # Stripe Checkout, billing portal, and gift trial redemption for the extension and dashboard
+        │   ├── billing/      # Stripe Checkout, billing portal, ending a plan, and gift trial redemption for the extension and dashboard
         │   ├── scrape/       # Reads the job from page HTML; no account, rate-limited per IP (HMAC, never the IP)
         │   └── _shared/      # CORS helpers, AES-GCM encrypt/decrypt, scrapers/ (copy of the extension's)
         └── migrations/      # Postgres schema + RLS policies
@@ -485,6 +485,9 @@ supabase functions deploy extension-removed
    - `customer.subscription.updated`
    - `customer.subscription.deleted`
 5. Copy the **webhook signing secret** (starts with `whsec_...`)
+6. In **Settings > Billing > Customer portal**, turn on **Pause subscriptions** with durations of 1, 2 and 3 months. Customers can only pause subscriptions in [flexible billing mode](https://docs.stripe.com/billing/subscriptions/billing-mode), the default on Stripe API version `2025-09-30.clover` and later
+7. In **Settings > Billing > Subscriptions and emails**, turn on **Send emails about upcoming renewals**
+8. In **Settings > Billing > Customer portal > Cancellations**, edit the survey and add the custom reason **I got a new job**, worded exactly like that. The webhook saves it as a hire
 
 For local testing, use the [Stripe CLI](https://stripe.com/docs/stripe-cli). Pass your test-mode secret key so the listener uses your account, whichever one the CLI last signed in to:
 

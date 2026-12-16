@@ -20,23 +20,37 @@ export interface PlanState {
   renews: Charge | null
   /** A paid plan set to cancel: its last day (#312). */
   endsAt: string | null
+  pausesAt: { date: string; until: string | null } | null
+  paused: { until: string | null; paymentFailed: boolean } | null
 }
 
-export const NO_PLAN: PlanState = { giftTrialEnd: null, firstPayment: null, renews: null, endsAt: null }
+export const NO_PLAN: PlanState = { giftTrialEnd: null, firstPayment: null, renews: null, endsAt: null, pausesAt: null, paused: null }
+
+// stripe-node 17's types predate pause schedules, though the API returns them (https://docs.stripe.com/billing/subscriptions/pause/schedules).
+type PauseSchedule = { pause: { pause_at: number; status: { type: string } } | null; resume: { resume_at: number; status: { type: string } } | null }
+
+function pauseOf({ schedule }: Stripe.Subscription): PauseSchedule | undefined {
+  return (schedule as { pause_schedules?: PauseSchedule[] } | null)?.pause_schedules?.[0]
+}
 
 // A paid plan wins over a gift trial: the gift trial is about to be cancelled (#112).
 export function planState(subs: Stripe.Subscription[]): PlanState {
   const iso = (secs: number) => new Date(secs * 1000).toISOString()
+  const resumesAt = (p?: PauseSchedule) => (p?.resume?.status.type === 'scheduled' ? iso(p.resume.resume_at) : null)
   const paid = subs.find((s) => PAID_STATUSES.has(s.status) && !isGiftTrial(s))
   if (paid) {
     const { cancel_at: cancelAt, current_period_end: periodEnd } = paid
     if (paid.cancel_at_period_end || (cancelAt && cancelAt <= periodEnd)) return { ...NO_PLAN, endsAt: iso(cancelAt ?? periodEnd) }
+    const pause = pauseOf(paid)
+    if (pause?.pause?.status.type === 'scheduled') return { ...NO_PLAN, pausesAt: { date: iso(pause.pause.pause_at), until: resumesAt(pause) } }
     const price = priceLabel(paid.items.data[0].price)
     if (paid.status === 'trialing' && paid.trial_end) return { ...NO_PLAN, firstPayment: { date: iso(paid.trial_end), price } }
     return { ...NO_PLAN, renews: { date: iso(paid.current_period_end), price } }
   }
   const gift = subs.find((s) => isGiftTrial(s) && s.trial_end)
-  return { ...NO_PLAN, giftTrialEnd: gift ? iso(gift.trial_end!) : null }
+  if (gift) return { ...NO_PLAN, giftTrialEnd: iso(gift.trial_end!) }
+  const paused = subs.find((s) => s.status === 'paused')
+  return { ...NO_PLAN, paused: paused ? { until: resumesAt(pauseOf(paused)), paymentFailed: !!paused.pending_update } : null }
 }
 
 // Calendar days in the reader's own time zone, not 24-hour blocks (#112).
@@ -64,6 +78,8 @@ export interface TierDeps {
   linkCustomer(userId: string, customerId: string): Promise<{ error: string | null }>
   /** Ends a gift trial, a no-op once it's already over (#112). */
   cancelGiftTrial(subscriptionId: string): Promise<{ error: string | null }>
+  /** Saves a hire if the custom reason they picked on Stripe's cancel page says so (#543). */
+  saveHire(customerId: string, reasonId: string, at: Date): Promise<{ error: string | null }>
   /** Emails the new subscriber once (#578); the function it calls makes repeats a no-op. */
   thank(checkoutSessionId: string): Promise<void>
 }
@@ -75,6 +91,7 @@ export interface TierDeps {
 export async function handleStripeEvent(event: Stripe.Event, deps: TierDeps): Promise<boolean> {
   let customerId: string | undefined
   let checkoutSessionId: string | undefined
+  let cancelled: { reasonId: string; at: Date } | undefined
 
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object as Stripe.Checkout.Session
@@ -93,7 +110,11 @@ export async function handleStripeEvent(event: Stripe.Event, deps: TierDeps): Pr
       if (error) return false
     }
   } else if (event.type.startsWith('customer.subscription.')) {
-    customerId = (event.data.object as Stripe.Subscription).customer as string
+    const sub = event.data.object as Stripe.Subscription
+    customerId = sub.customer as string
+    // stripe-node 17's types predate custom cancel reasons (https://docs.stripe.com/changelog/endive/2026-09-30/feedback-options-api).
+    const reasonId = (sub.cancellation_details as { feedback_option?: string | null } | null)?.feedback_option
+    if (reasonId && sub.canceled_at) cancelled = { reasonId, at: new Date(sub.canceled_at * 1000) }
   } else {
     return true
   }
@@ -103,6 +124,7 @@ export async function handleStripeEvent(event: Stripe.Event, deps: TierDeps): Pr
   const tier = tierFromStatuses(await deps.listStatuses(customerId))
   const { error } = await deps.setTier(customerId, tier, readAt)
   if (error) return false
+  if (cancelled && (await deps.saveHire(customerId, cancelled.reasonId, cancelled.at)).error) return false
   // A failed thank-you must not fail the event: Stripe would retry the tier update for it (#578).
   if (checkoutSessionId) {
     await deps.thank(checkoutSessionId).catch((err) => console.error('[stripe-webhook] pro-thanks failed for event', event.id, err instanceof Error ? err.message : err))

@@ -94,11 +94,7 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install chromium
-      # The tests mock every Supabase request, so any URL and key will do (#533).
       - run: pnpm test:e2e
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: e2e
 
   backend:
     runs-on: ubuntu-latest

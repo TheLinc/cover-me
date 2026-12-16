@@ -220,6 +220,11 @@ img, svg, video { display: block; }
 @keyframes packet  { 0% { transform: translateX(0); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
 @keyframes shake   { 20% { translate: -7px 0; rotate: -0.6deg; } 45% { translate: 6px 0; rotate: 0.5deg; } 70% { translate: -3px 0; } 100% { translate: 0 0; } }
 
+.hired-scrap { transform: translate(var(--x), var(--y)) rotate(var(--r)); animation: hired-scrap 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.45s backwards; }
+.hired-stamp { transform: translateX(-50%) rotate(-9deg); animation: hired-stamp 0.3s cubic-bezier(0.3, 0, 0.2, 1) 0.3s backwards; }
+@keyframes hired-scrap { from { transform: translate(0, 70px) rotate(0) scale(0.3); opacity: 0; } }
+@keyframes hired-stamp { from { transform: translateX(-50%) rotate(6deg) scale(2.4); opacity: 0; } }
+
 /* Hero (Hero.tsx). These rules are the finished frame; the keyframes below
  * play once from each element's --d (seconds after load) and end on it. */
 @property --hero-n { syntax: '<integer>'; inherits: false; initial-value: 0; }

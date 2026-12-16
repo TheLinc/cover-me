@@ -449,7 +449,7 @@ export default function PrivacyPage() {
                 <strong className="text-foreground">Billing information (when you click Upgrade, and Pro subscribers).</strong>{' '}
                 When you click Upgrade, we send Stripe your email address and Cover Me account ID to
                 start checkout, and Stripe processes your payment. In our database we store only your Stripe
-                Customer ID, your subscription status, and when we sent the thank-you email for your first upgrade. Full payment details
+                Customer ID, your subscription status, when we sent the thank-you email for your first upgrade, and the date you said you got a job, here or when cancelling on Stripe&apos;s page, if you did. Full payment details
                 (card numbers, CVV, etc.) are never transmitted to or stored by our servers.
               </Li>
             </Ul>
@@ -784,7 +784,7 @@ export default function PrivacyPage() {
                   name: 'Stripe',
                   url: 'https://stripe.com/privacy',
                   when: 'When you click Upgrade, and for Pro subscribers',
-                  receives: 'Your email address and Cover Me account ID when you start checkout, then the payment information you enter on Stripe\'s page (card details, billing address). Stripe processes all payments. Its notifications to our website include the checkout details it holds (such as your email, name and billing country or postal code); we keep only a customer ID and subscription status. We never see or store your raw card details.',
+                  receives: 'Your email address and Cover Me account ID when you start checkout, then the payment information you enter on Stripe\'s page (card details, billing address), and the reason you give if you cancel there. Stripe processes all payments. Its notifications to our website include the checkout details it holds (such as your email, name and billing country or postal code) and any cancellation reason; we keep only a customer ID, your subscription status and, if your reason is that you got a job, the date. We never see or store your raw card details.',
                 },
                 {
                   name: 'Resend',
@@ -796,7 +796,7 @@ export default function PrivacyPage() {
                   name: 'Vercel',
                   url: 'https://vercel.com/legal/privacy-policy',
                   when: 'Anyone who visits cover-me.dev',
-                  receives: 'Standard web server access logs (IP address, browser, requested URL) for every page of cover-me.dev. Vercel also runs the website\'s server code: for anyone signed in to the dashboard it reads your email, profile picture link, sign-up date, plan and generation count from our backend to build the page; for Pro users it passes your saved applications (job details, cover letters and tailored resumes) from our backend to your browser; and it receives Stripe\'s billing notifications (your customer ID, subscription status and the checkout details Stripe holds). It stores none of these.',
+                  receives: 'Standard web server access logs (IP address, browser, requested URL) for every page of cover-me.dev. Vercel also runs the website\'s server code: for anyone signed in to the dashboard it reads your email, profile picture link, sign-up date, plan and generation count from our backend to build the page; for Pro users it passes your saved applications (job details, cover letters and tailored resumes) from our backend to your browser; and it receives Stripe\'s billing notifications (your customer ID, subscription status, the checkout details Stripe holds and any cancellation reason). It stores none of these.',
                 },
                 {
                   name: 'ChatFeatured',
