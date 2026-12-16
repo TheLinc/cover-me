@@ -6,9 +6,8 @@ declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 
 const current = new AsyncLocalStorage<{ fn: string; userId?: string; reported?: boolean }>()
 
-// Deno.serve for functions only Hosted accounts reach. The privacy policy says own-key requests
-// never go to Sentry, so scrape and site-request don't use it, nor does ats-check, which the
-// policy's Sentry entry doesn't cover (#184).
+// The privacy policy says own-key requests never go to Sentry, so scrape and site-request keep
+// Deno.serve. So does ats-check, which the policy's Sentry entry doesn't cover (#184).
 export function serveHosted(fn: string, handler: (req: Request) => Promise<Response>) {
   Deno.serve((req) => current.run({ fn }, async () => {
     try {
