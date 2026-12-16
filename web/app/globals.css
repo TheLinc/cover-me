@@ -283,7 +283,7 @@ img, svg, video { display: block; }
   .scene-cursor { animation: scene-cursor 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d) both; }
 }
 @keyframes scene-fly-x { from { transform: translateX(35px); } to { transform: translateX(139px); } }
-/* The two halves of the arc in FLIGHT: these curves are exact for a quadratic, so the envelope stays on its trail. */
+/* The two halves of the arc in FLIGHT: these curves are exact for a quadratic, so the envelope stays on its trail (#610). */
 @keyframes scene-fly-y {
   from  { transform: translateY(88px); animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1); }
   57.4% { transform: translateY(26px); animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333); }

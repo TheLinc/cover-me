@@ -16,13 +16,13 @@ const JOBS: (TailorExample & { label: string })[] = [
     company: 'Larkfield Health',
     role: 'Communications Manager',
     place: 'Chicago, IL',
-    posting: [["You'll lead ", { k: 'multi-channel communications' }, ', keep ', { k: 'budget oversight' }, ' of our media spend and publish ', { k: 'editorial content' }, ' people read. You bring hands-on ', { k: 'Media relations', text: 'media relations' }]],
+    posting: [["You'll lead ", { k: 'multi-channel communications' }, ', keep ', { k: 'budget oversight' }, ' of our media spend and publish ', { k: 'editorial content' }, ' people read. You bring hands-on ', { k: 'Canva' }]],
     bullets: [
       { before: SOCIAL, after: ['Led ', 'multi-channel communications', ' in email and social that grew leads 38%'] },
       { before: BUDGET, after: ['Held ', 'budget oversight', ' for $1.2M in paid media across four channels'] },
       { before: BLOG, after: ['Published ', 'editorial content', ' that grew organic traffic 64%'] },
     ],
-    gaps: ['Media relations'],
+    gaps: ['Canva'],
     score: 83,
   },
   {

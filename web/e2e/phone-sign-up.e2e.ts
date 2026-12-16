@@ -110,10 +110,12 @@ test('the link in the email opens the right thing on each device', async ({ page
   })
   await test.step('The example jobs fit a phone and a tablet on its side, with no Add to Chrome', async () => {
     const demo = page.getByRole('region', { name: 'Pick a job' })
-    for (const size of [{ width: 375, height: 553 }, { width: 1180, height: 820 }]) {
+    for (const size of [{ width: 320, height: 640 }, { width: 375, height: 553 }, { width: 1180, height: 820 }]) {
       await page.setViewportSize(size)
-      await demo.getByRole('button', { name: 'Programs' }).click()
-      await expect(demo.getByText('boards.greenhouse.io/cedarrow')).toBeInViewport()
+      await demo.getByRole('button', { name: 'Communications' }).click()
+      await expect(demo.getByText('boards.greenhouse.io/larkfieldhealth')).toBeInViewport()
+      const chip = (await demo.getByText('Cover letter ready').boundingBox())!
+      expect(chip.x + chip.width, 'the last label stays inside the card').toBeLessThan(size.width - 16)
       const [heading, resume] = await Promise.all([demo.getByRole('heading', { name: 'Pick a job' }), demo.getByText('Alex Rivera', { exact: true })].map((l) => l.boundingBox()))
       expect(heading!.width).toBeGreaterThan(250)
       expect(heading!.y + heading!.height, 'the heading is above the resume').toBeLessThan(resume!.y)
