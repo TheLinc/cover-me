@@ -1,14 +1,8 @@
-import { existsSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-
-if (existsSync('.env.localdb')) process.loadEnvFile('.env.localdb')
-
-const USER = { id: '00000000-0000-0000-0000-000000000000', aud: 'authenticated', email: 'pat@example.com' }
+import { addSessionCookie, USER } from './fixtures/session'
 
 async function visitWithCookie(page: Page, context: BrowserContext, baseURL: string, reply: { status: number; json: object }) {
-  const ref = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split('.')[0]
-  const session = { access_token: 'token', refresh_token: 'token', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: USER }
-  await context.addCookies([{ name: `sb-${ref}-auth-token`, value: `base64-${Buffer.from(JSON.stringify(session)).toString('base64url')}`, url: baseURL }])
+  await addSessionCookie(context, baseURL)
   let asked = 0
   await page.route('**/auth/v1/user', (route) => {
     asked++

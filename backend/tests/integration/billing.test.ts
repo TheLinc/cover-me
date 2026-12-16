@@ -68,6 +68,64 @@ describe('billing', () => {
     expect(checkouts).toHaveLength(0)
   })
 
+  it('refuses checkout while a plan is paused, which would bill twice once it restarts (#543)', async () => {
+    user = await createUser()
+    await admin.from('users').update({ stripe_customer_id: 'cus_existing' }).eq('id', user.id)
+    await mockStripe.setState({ subscriptions: ['paused'] })
+
+    const res = await callFunction('billing', { token: user.token, body: { action: 'checkout' } })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe('Your Pro plan is paused. Restart it from Manage billing on your dashboard.')
+    expect((await mockStripe.calls()).filter((c) => c.path === '/v1/checkout/sessions')).toEqual([])
+  })
+
+  describe('got-job (#543)', () => {
+    const JAN_16 = Date.UTC(2027, 0, 16) / 1000
+    const gotJob = async (subscriptions: Parameters<typeof mockStripe.setState>[0]['subscriptions']) => {
+      user = await createUser()
+      await admin.from('users').update({ tier: 'hosted_pro', stripe_customer_id: 'cus_existing' }).eq('id', user.id)
+      await mockStripe.setState({ subscriptions })
+      return callFunction('billing', { token: user.token, body: { action: 'got-job' } })
+    }
+    const writes = async () => (await mockStripe.calls()).filter((c) => c.path !== '/v1/subscriptions').map(({ path, params }) => ({ path, params }))
+
+    it('stops the next renewal and says when Pro ends, with no refund', async () => {
+      const res = await gotJob(['canceled', { id: 'sub_1', status: 'active', period_end: JAN_16 }])
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ endsAt: '2027-01-16T00:00:00.000Z' })
+      expect(await writes()).toEqual([{ path: '/v1/subscriptions/sub_1', params: { cancel_at_period_end: 'true' } }])
+    })
+
+    it('drops a pause that has not started, so the plan ends instead of pausing', async () => {
+      const res = await gotJob([{ id: 'sub_1', status: 'active', period_end: JAN_16, schedule: 'sub_sched_1' }])
+      expect(await res.json()).toEqual({ endsAt: '2027-01-16T00:00:00.000Z' })
+      expect(await writes()).toEqual([
+        { path: '/v1/subscription_schedules/sub_sched_1/release', params: {} },
+        { path: '/v1/subscriptions/sub_1', params: { cancel_at_period_end: 'true' } },
+      ])
+    })
+
+    it('ends a paused plan now, so it never restarts', async () => {
+      const res = await gotJob([{ id: 'sub_1', status: 'paused', schedule: 'sub_sched_1' }])
+      expect(await res.json()).toEqual({ endsAt: null })
+      expect(await writes()).toEqual([{ path: '/v1/subscriptions/sub_1', params: { method: 'DELETE' } }])
+    })
+
+    it('leaves a gift week alone, which ends by itself', async () => {
+      const res = await gotJob([{ id: 'sub_gift', status: 'trialing', metadata: { gift_trial: 'true' } }])
+      expect(res.status).toBe(409)
+      expect(await writes()).toEqual([])
+    })
+
+    it('says so when there is no plan to end', async () => {
+      user = await createUser()
+      const res = await callFunction('billing', { token: user.token, body: { action: 'got-job' } })
+      expect(res.status).toBe(409)
+      expect((await res.json()).error).toBe("You don't have a plan to end.")
+      expect(await mockStripe.calls()).toEqual([])
+    })
+  })
+
   it('replaces a Stripe customer that no longer exists', async () => {
     user = await createUser()
     await admin.from('users').update({ stripe_customer_id: 'cus_gone' }).eq('id', user.id)
@@ -79,7 +137,7 @@ describe('billing', () => {
     const { data } = await admin.from('users').select('stripe_customer_id').eq('id', user.id).single()
     expect(data?.stripe_customer_id).toMatch(/^cus_mock_/)
     const customer = (await mockStripe.calls()).find((c) => c.path === '/v1/customers')
-    // A fresh key: Stripe would replay the old customer for the original key.
+    // Stripe replays the deleted customer for the original key for 24 hours (#1).
     expect(customer?.idempotencyKey).not.toBe(`customer-${user.id}`)
     expect(customer?.idempotencyKey?.startsWith(`customer-${user.id}-`)).toBe(true)
   })
@@ -141,7 +199,6 @@ describe('billing', () => {
       const checkout = (await mockStripe.calls()).find((c) => c.path === '/v1/checkout/sessions')
       expect(checkout?.params['subscription_data[trial_end]']).toBe(String(trialEnd))
       expect(checkout?.params['metadata[gift_trial_subscription]']).toBe('sub_gift')
-      // Nothing is charged today, so the success page names the first payment instead.
       expect(checkout?.params.success_url).toBe(`http://localhost:3000/upgraded?first=${trialEnd}`)
     })
 
@@ -199,7 +256,7 @@ describe('billing', () => {
       if (!COUPON) return expect(data?.first_month_offer_at).toBeNull()
       const wait = Date.parse(data!.first_month_offer_at as string) - Date.now()
       expect(wait).toBeGreaterThan(23 * 3_600_000)
-      expect(wait).toBeLessThanOrEqual(24 * 3_600_000 + 60_000) // a minute of clock skew between Docker and the host
+      expect(wait).toBeLessThanOrEqual(24 * 3_600_000 + 60_000) // Docker's clock can run a minute off the host's (#213).
     })
 
     it('charges full price on the day the weekly limit refuses a generation', async () => {
@@ -304,7 +361,7 @@ describe('billing: redeeming a gift trial', () => {
   const redeem = (u: TestUser, code: string) => callFunction('billing', { token: u.token, body: { action: 'redeem', code } })
   const redeemedBy = async (code: string) =>
     (await admin.from('trial_codes').select('redeemed_by').eq('code', code).single()).data?.redeemed_by ?? null
-  // Creates only: listing a customer's subscriptions hits the same path.
+  // Listing a customer's subscriptions hits the same path (#112).
   const subscriptionCalls = async () => (await mockStripe.calls()).filter((c) => c.path === '/v1/subscriptions' && c.params['items[0][price]'])
 
   beforeEach(async () => {
@@ -335,7 +392,7 @@ describe('billing: redeeming a gift trial', () => {
       'items[0][price]': 'price_mock_pro',
       trial_period_days: '7',
       'trial_settings[end_behavior][missing_payment_method]': 'cancel',
-      // Ends with no charge even if the customer kept a card from before.
+      // Stripe would otherwise charge a card kept from an old subscription (#112).
       cancel_at_period_end: 'true',
       'metadata[gift_trial]': 'true',
     })

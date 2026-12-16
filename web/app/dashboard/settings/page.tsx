@@ -37,7 +37,7 @@ function Section({ title, icon: SectionIcon, children }: { title: string; icon: 
   )
 }
 
-type Next = { status: ReactNode; tone: BadgeProps['variant']; sub: string; event: string; date: string; then: string }
+type Next = { status: ReactNode; tone: BadgeProps['variant']; sub: string; event: string; date: string | null; then: ReactNode }
 
 function nextFor(plan: PlanState): Next | null {
   if (plan.giftTrialEnd) {
@@ -46,6 +46,14 @@ function nextFor(plan: PlanState): Next | null {
   }
   if (plan.firstPayment) return { status: 'Trial', tone: 'tint', sub: plan.firstPayment.price, event: 'First payment', date: plan.firstPayment.date, then: 'Nothing is charged before then.' }
   if (plan.renews) return { status: 'Active', tone: 'active', sub: plan.renews.price, event: 'Renews', date: plan.renews.date, then: 'Cancel any time before then.' }
+  if (plan.pausesAt) {
+    const { date, until } = plan.pausesAt
+    return { status: 'Active', tone: 'active', sub: "You won't be charged while it's paused.", event: 'Pauses', date, then: until ? <>Pro starts again <LocalDate iso={until} options={DAY} />.</> : 'Start it again from Manage billing.' }
+  }
+  if (plan.paused) {
+    const { until } = plan.paused
+    return { status: 'Paused', tone: 'free', sub: "You're on the free plan, and you aren't charged while Pro is paused.", event: until ? 'Starts again' : 'Not started again yet', date: until, then: until ? 'You can start sooner from Manage billing.' : 'Start it again from Manage billing.' }
+  }
   if (plan.endsAt) return { status: 'Ending', tone: 'free', sub: "You won't be charged again.", event: 'Ends', date: plan.endsAt, then: "Then you're back on the free plan." }
   return null
 }
@@ -69,7 +77,7 @@ function ProPlan({ plan }: { plan: PlanState }) {
       <div className={cn('flex w-full flex-wrap items-center justify-between gap-4', next && 'mt-1.5 border-t border-line pt-3.5')}>
         {next && (
           <p className="text-[14px] leading-snug text-ink-2">
-            <strong className="block text-[15px] font-semibold text-ink">{next.event} <LocalDate iso={next.date} options={DAY} /></strong>
+            <strong className="block text-[15px] font-semibold text-ink">{next.event}{next.date && <> <LocalDate iso={next.date} options={DAY} /></>}</strong>
             {next.then}
           </p>
         )}
@@ -85,7 +93,7 @@ export default async function SettingsPage() {
   if (!user) redirect('/auth?next=/dashboard/settings')
   const { data: userData } = await supabase.from('users').select('tier, created_at, product_updates, stripe_customer_id').eq('id', user.id).single()
   const email = user.email ?? ''
-  const plan = await readPlan(userData?.tier === 'hosted_pro' ? userData.stripe_customer_id : null)
+  const plan = await readPlan(userData?.stripe_customer_id ?? null)
 
   return (
     <div className="min-h-screen bg-background">
@@ -101,7 +109,7 @@ export default async function SettingsPage() {
             </p>
           </Section>
           <Section title="Plan" icon={CreditCardIcon}>
-            {userData?.tier === 'hosted_pro' ? (
+            {userData?.tier === 'hosted_pro' || plan.paused ? (
               <ProPlan plan={plan} />
             ) : (
               <>

@@ -485,6 +485,8 @@ supabase functions deploy extension-removed
    - `customer.subscription.updated`
    - `customer.subscription.deleted`
 5. Copy the **webhook signing secret** (starts with `whsec_...`)
+6. In **Settings > Billing > Customer portal**, turn on **Pause subscriptions** with durations of 1, 2 and 3 months
+7. In **Settings > Billing > Subscriptions and emails**, turn on **Send emails about upcoming renewals**
 
 For local testing, use the [Stripe CLI](https://stripe.com/docs/stripe-cli). Pass your test-mode secret key so the listener uses your account, whichever one the CLI last signed in to:
 

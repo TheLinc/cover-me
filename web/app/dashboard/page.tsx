@@ -20,10 +20,10 @@ export default async function DashboardPage() {
     .eq('id', user.id)
     .single()
 
-  const [{ data: allowance }, { data: answers }, trial] = await Promise.all([
+  const [{ data: allowance }, { data: answers }, plan] = await Promise.all([
     supabase.rpc('my_generation_allowance'),
     supabase.rpc('my_answer_allowance'),
-    readPlan(userData?.tier === 'hosted_pro' ? userData.stripe_customer_id : null),
+    readPlan(userData?.stripe_customer_id ?? null),
   ])
 
   // Recent applications, every account's (#101), streamed in so the rest of
@@ -46,7 +46,7 @@ export default async function DashboardPage() {
       avatar={avatarUrl(user.user_metadata)}
       greeting={greetingFor(new Date())}
       tier={userData?.tier ?? 'hosted_free'}
-      trial={trial}
+      plan={plan}
       allowance={(allowance as Allowance | null) ?? null}
       answers={(answers as Allowance | null) ?? null}
       history={history}

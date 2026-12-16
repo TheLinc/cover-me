@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { fakeProAccount, type FakeAccount } from './fixtures/account'
+import { addSessionCookie } from './fixtures/session'
 
 const RENEWS = '2027-01-16T15:00:00Z'
 const RESUMES = '2027-03-16T15:00:00Z'
@@ -7,7 +8,7 @@ const RESUMES = '2027-03-16T15:00:00Z'
 let account: FakeAccount
 test.beforeEach(async ({ context, baseURL }) => {
   account = await fakeProAccount(RENEWS)
-  await account.signIn(context, baseURL!)
+  await addSessionCookie(context, baseURL!)
 })
 test.afterEach(() => account.close())
 
@@ -93,5 +94,32 @@ test('a Pro subscriber who got the job ends their plan and is asked for a review
     await dialog.getByRole('button', { name: 'Close' }).click()
     await expect(plan.getByText('Pro ends January 16.')).toBeVisible()
     await expect(plan.getByRole('button', { name: 'I got the job' })).toHaveCount(0)
+  })
+})
+
+test('someone hired while Pro is paused ends the plan, so it never starts again', async ({ page, baseURL }) => {
+  const plan = page.getByRole('region', { name: 'Plan and usage' })
+  const dialog = page.getByRole('alertdialog')
+
+  await test.step('A paused subscriber clicks "I got the job"', async () => {
+    account.schedulePause(RENEWS, RESUMES)
+    account.startPause()
+    await account.stripeEvent(baseURL!)
+    await page.goto('/dashboard')
+    await plan.getByRole('button', { name: 'I got the job' }).click()
+  })
+
+  await test.step('It says the plan ends now, then congratulates them', async () => {
+    await expect(dialog.getByText("Your plan is paused, so it ends now and won't start again.")).toBeVisible()
+    await dialog.getByRole('button', { name: 'End my plan' }).click()
+    await expect(dialog.getByRole('heading', { name: 'Congratulations on the new job!' })).toBeVisible()
+    await expect(dialog.getByText("Your plan has ended, and you won't be charged again.")).toBeVisible()
+  })
+
+  await test.step('The dashboard is on the plain free plan', async () => {
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(plan.getByText(/paused/)).toHaveCount(0)
+    await expect(plan.getByText('4 of 5 left')).toBeVisible()
+    await expect(plan.getByRole('button', { name: /Upgrade/ })).toBeVisible()
   })
 })

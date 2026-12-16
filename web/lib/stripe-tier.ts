@@ -20,23 +20,40 @@ export interface PlanState {
   renews: Charge | null
   /** A paid plan set to cancel: its last day (#312). */
   endsAt: string | null
+  /** An active paid plan with a pause coming up (#543). */
+  pausesAt: { date: string; until: string | null } | null
+  /** A paused plan, on the free plan for now. No date if none is set or the payment to restart it failed (#543). */
+  paused: { until: string | null } | null
 }
 
-export const NO_PLAN: PlanState = { giftTrialEnd: null, firstPayment: null, renews: null, endsAt: null }
+export const NO_PLAN: PlanState = { giftTrialEnd: null, firstPayment: null, renews: null, endsAt: null, pausesAt: null, paused: null }
+
+// stripe-node 17's types predate pause schedules, though the API returns them (https://docs.stripe.com/billing/subscriptions/pause/schedules).
+type PauseSchedule = { pause: { pause_at: number; status: { type: string } } | null; resume: { resume_at: number; status: { type: string } } | null }
+
+function pauseOf({ schedule }: Stripe.Subscription): PauseSchedule | undefined {
+  if (!schedule || typeof schedule === 'string') return undefined
+  return (schedule as Stripe.SubscriptionSchedule & { pause_schedules?: PauseSchedule[] }).pause_schedules?.[0]
+}
 
 // A paid plan wins over a gift trial: the gift trial is about to be cancelled (#112).
 export function planState(subs: Stripe.Subscription[]): PlanState {
   const iso = (secs: number) => new Date(secs * 1000).toISOString()
+  const resumesAt = (p?: PauseSchedule) => (p?.resume?.status.type === 'scheduled' ? iso(p.resume.resume_at) : null)
   const paid = subs.find((s) => PAID_STATUSES.has(s.status) && !isGiftTrial(s))
   if (paid) {
     const { cancel_at: cancelAt, current_period_end: periodEnd } = paid
     if (paid.cancel_at_period_end || (cancelAt && cancelAt <= periodEnd)) return { ...NO_PLAN, endsAt: iso(cancelAt ?? periodEnd) }
+    const pause = pauseOf(paid)
+    if (pause?.pause?.status.type === 'scheduled') return { ...NO_PLAN, pausesAt: { date: iso(pause.pause.pause_at), until: resumesAt(pause) } }
     const price = priceLabel(paid.items.data[0].price)
     if (paid.status === 'trialing' && paid.trial_end) return { ...NO_PLAN, firstPayment: { date: iso(paid.trial_end), price } }
     return { ...NO_PLAN, renews: { date: iso(paid.current_period_end), price } }
   }
   const gift = subs.find((s) => isGiftTrial(s) && s.trial_end)
-  return { ...NO_PLAN, giftTrialEnd: gift ? iso(gift.trial_end!) : null }
+  if (gift) return { ...NO_PLAN, giftTrialEnd: iso(gift.trial_end!) }
+  const paused = subs.find((s) => s.status === 'paused')
+  return { ...NO_PLAN, paused: paused ? { until: resumesAt(pauseOf(paused)) } : null }
 }
 
 // Calendar days in the reader's own time zone, not 24-hour blocks (#112).

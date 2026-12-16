@@ -200,7 +200,7 @@ export interface StripeCall {
 export const mockStripe = {
   calls: async (): Promise<StripeCall[]> => (await fetch(`${MOCK_URL}/__mock/stripe`)).json(),
   setState: (state: {
-    subscriptions?: Array<string | { id?: string; status: string; trial_end?: number; metadata?: Record<string, string> }>
+    subscriptions?: Array<string | { id?: string; status: string; trial_end?: number; metadata?: Record<string, string>; schedule?: string | null; period_end?: number }>
     missingCustomer?: boolean
     customerError?: { status: number; code: string }
     subscriptionError?: { status: number; code: string }

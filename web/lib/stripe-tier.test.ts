@@ -39,7 +39,7 @@ describe('tierFromStatuses', () => {
 describe('planState', () => {
   const NOV_12 = Date.UTC(2026, 10, 12) / 1000
   const DEC_21 = Date.UTC(2026, 11, 21) / 1000
-  const NONE = { giftTrialEnd: null, firstPayment: null, renews: null, endsAt: null }
+  const NONE = { giftTrialEnd: null, firstPayment: null, renews: null, endsAt: null, pausesAt: null, paused: null }
   const sub = (o: { gift?: boolean; active?: boolean; cancel?: boolean; amount?: number; every?: number; interval?: 'month' | 'year' }) =>
     ({
       status: o.active ? 'active' : 'trialing',
@@ -94,6 +94,45 @@ describe('planState', () => {
 
   it('ignores subscriptions that no longer keep the user on Pro', () => {
     expect(planState([{ ...sub({ active: true }), status: 'past_due' } as Stripe.Subscription])).toEqual(NONE)
+  })
+
+  // The shape Stripe returned for a portal-style pause in the sandbox on 2026-12-16 (#543).
+  const pausing = (status: 'active' | 'paused', resume: { resume_at: number; status: { type: string } } | null) =>
+    ({
+      ...sub({ active: true }),
+      status,
+      schedule: {
+        pause_schedules: [{ pause: { pause_at: DEC_21, status: { type: status === 'paused' ? 'succeeded' : 'scheduled' } }, resume }],
+      },
+    }) as unknown as Stripe.Subscription
+  const FEB_21 = { resume_at: Date.UTC(2027, 1, 21) / 1000, status: { type: 'scheduled' } }
+
+  it('reports until when a paused plan is paused', () => {
+    expect(planState([pausing('paused', FEB_21)])).toEqual({ ...NONE, paused: { until: '2027-02-21T00:00:00.000Z' } })
+  })
+
+  it('gives a paused plan no date when it has none, or when the payment to restart it did not go through', () => {
+    expect(planState([pausing('paused', null)])).toEqual({ ...NONE, paused: { until: null } })
+    expect(planState([pausing('paused', { ...FEB_21, status: { type: 'requires_action' } })])).toEqual({ ...NONE, paused: { until: null } })
+    expect(planState([{ ...sub({ active: true }), status: 'paused', schedule: null } as Stripe.Subscription])).toEqual({ ...NONE, paused: { until: null } })
+  })
+
+  it('reports a coming pause instead of a renewal that will not happen', () => {
+    expect(planState([pausing('active', FEB_21)])).toEqual({
+      ...NONE,
+      pausesAt: { date: '2026-12-21T00:00:00.000Z', until: '2027-02-21T00:00:00.000Z' },
+    })
+  })
+
+  it('reports the renewal again once the pause is over', () => {
+    const over = pausing('active', { ...FEB_21, status: { type: 'succeeded' } })
+    const schedule = over.schedule as unknown as { pause_schedules: [{ pause: { status: { type: string } } }] }
+    schedule.pause_schedules[0].pause.status.type = 'succeeded'
+    expect(planState([over])).toEqual({ ...NONE, renews: { date: '2026-12-21T00:00:00.000Z', price: '$15 a month' } })
+  })
+
+  it('shows the active plan when an older one is paused', () => {
+    expect(planState([pausing('paused', FEB_21), sub({ active: true })]).renews?.price).toBe('$15 a month')
   })
 
   it('is empty with no subscription', () => {
