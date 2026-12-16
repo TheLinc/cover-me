@@ -10,6 +10,7 @@ export type FakeAccount = Awaited<ReturnType<typeof fakeProAccount>>
 
 export async function fakeProAccount(renewsAt: string) {
   let tier = 'hosted_pro'
+  let cancelFails = false
   let schedule: { id: string } & Record<string, unknown> | null = null
   const sub = { id: 'sub_e2e', object: 'subscription', customer: CUSTOMER, status: 'active', metadata: {}, trial_end: null,
     pending_update: null as object | null, current_period_end: seconds(renewsAt), cancel_at_period_end: false, cancel_at: null as number | null,
@@ -28,6 +29,11 @@ export async function fakeProAccount(renewsAt: string) {
     if (path === '/functions/v1/applications') return { applications: [], hasMore: false }
     if (path === '/functions/v1/billing') {
       if (JSON.parse(body).action !== 'got-job') return { offer: null }
+      if (cancelFails) {
+        cancelFails = false
+        schedule = null
+        return { error: "Your pause was removed, but your plan hasn't ended and will still renew. Please try again." }
+      }
       if (sub.status === 'paused') {
         sub.status = 'canceled'
         return { endsAt: null }
@@ -55,6 +61,9 @@ export async function fakeProAccount(renewsAt: string) {
         pause: { pause_at: seconds(pausesAt), status: { type: 'scheduled' } },
         resume: { resume_at: seconds(resumesAt), status: { type: 'scheduled' } },
       }] }
+    },
+    failNextCancel() {
+      cancelFails = true
     },
     startPause() {
       sub.status = 'paused'

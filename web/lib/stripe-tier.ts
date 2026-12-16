@@ -20,9 +20,8 @@ export interface PlanState {
   renews: Charge | null
   /** A paid plan set to cancel: its last day (#312). */
   endsAt: string | null
-  /** An active paid plan with a pause coming up (#543). */
   pausesAt: { date: string; until: string | null } | null
-  /** A paused plan, on the free plan for now. Stripe keeps retrying a failed payment to restart it (#543). */
+  /** Stripe keeps retrying a failed payment to restart the plan (#543). */
   paused: { until: string | null; paymentFailed: boolean } | null
 }
 

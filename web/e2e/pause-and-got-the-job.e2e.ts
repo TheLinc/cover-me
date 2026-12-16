@@ -126,8 +126,35 @@ test('someone hired while Pro is paused ends the plan, so it never starts again'
 
   await test.step('The dashboard is on the plain free plan', async () => {
     await dialog.getByRole('button', { name: 'Close' }).click()
-    await expect(plan.getByText(/paused/)).toHaveCount(0)
-    await expect(plan.getByText('4 of 5 left')).toBeVisible()
     await expect(plan.getByRole('button', { name: /Upgrade/ })).toBeVisible()
+    await expect(plan.getByText('4 of 5 left')).toBeVisible()
+    await expect(plan.getByText(/paused/)).toHaveCount(0)
+  })
+})
+
+test('when ending the plan fails halfway, the dashboard stops promising the pause', async ({ page }) => {
+  const plan = page.getByRole('region', { name: 'Plan and usage' })
+  const dialog = page.getByRole('alertdialog')
+
+  await test.step('A subscriber with a coming pause clicks "I got the job", and it fails', async () => {
+    account.schedulePause(RENEWS, RESUMES)
+    account.failNextCancel()
+    await page.goto('/dashboard')
+    await expect(plan.getByText('Pro pauses January 16 until March 16.')).toBeVisible()
+    await plan.getByRole('button', { name: 'I got the job' }).click()
+    await dialog.getByRole('button', { name: 'End my plan' }).click()
+    await expect(dialog.getByRole('alert')).toHaveText("Your pause was removed, but your plan hasn't ended and will still renew. Please try again.")
+  })
+
+  await test.step('They close it, and the dashboard no longer says Pro pauses', async () => {
+    await dialog.getByRole('button', { name: 'Not yet' }).click()
+    await expect(plan.getByRole('button', { name: 'I got the job' })).toBeVisible()
+    await expect(plan.getByText(/Pro pauses/)).toHaveCount(0)
+  })
+
+  await test.step('A second try ends the plan', async () => {
+    await plan.getByRole('button', { name: 'I got the job' }).click()
+    await dialog.getByRole('button', { name: 'End my plan' }).click()
+    await expect(dialog.getByText("Pro ends January 16, and you won't be charged again.")).toBeVisible()
   })
 })

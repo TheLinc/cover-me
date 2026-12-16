@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { LocalDate } from './LocalDate'
 
-
 export function GotTheJob({ proUntil }: { proUntil: string | null }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -34,7 +33,7 @@ export function GotTheJob({ proUntil }: { proUntil: string | null }) {
     if (busy) return
     setOpen(next)
     setError('')
-    if (!next && ended) router.refresh()
+    if (!next && (ended || error)) router.refresh()
   }
 
   return (

@@ -266,7 +266,7 @@ describe('billing', () => {
       if (!COUPON) return expect(data?.first_month_offer_at).toBeNull()
       const wait = Date.parse(data!.first_month_offer_at as string) - Date.now()
       expect(wait).toBeGreaterThan(23 * 3_600_000)
-      expect(wait).toBeLessThanOrEqual(24 * 3_600_000 + 60_000) // Docker's clock can run a minute off the host's (#213).
+      expect(wait).toBeLessThanOrEqual(24 * 3_600_000 + 60_000) // Docker's clock can run a minute off the host's (https://github.com/TheLinc/cover-me/commit/92046c76).
     })
 
     it('charges full price on the day the weekly limit refuses a generation', async () => {
@@ -468,6 +468,16 @@ describe('billing: redeeming a gift trial', () => {
     const res = await redeem(u, code)
     expect(res.status).toBe(409)
     expect(await subscriptionCalls()).toEqual([])
+    expect(await redeemedBy(code)).toBeNull()
+  })
+
+  it('refuses an account whose plan is paused, leaving the code unused (#543)', async () => {
+    const u = await newUser()
+    await admin.from('users').update({ stripe_customer_id: 'cus_existing' }).eq('id', u.id)
+    await mockStripe.setState({ subscriptions: ['paused'] })
+    const code = await newCode()
+
+    expect((await redeem(u, code)).status).toBe(409)
     expect(await redeemedBy(code)).toBeNull()
   })
 
