@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { HiredPapers } from './HiredPapers'
 import { LocalDate } from './LocalDate'
+import { ManageBilling } from './settings/ManageBilling'
 
 export function GotTheJob({ proUntil }: { proUntil: string | null }) {
   const router = useRouter()
@@ -40,7 +41,7 @@ export function GotTheJob({ proUntil }: { proUntil: string | null }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm"><ConfettiIcon size={15} aria-hidden />I got the job</Button>
+        <Button variant="ghost" size="sm" className="px-2 text-ink-2"><ConfettiIcon size={15} aria-hidden />I got the job</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <HiredPapers hired={!!ended} />
@@ -66,20 +67,23 @@ export function GotTheJob({ proUntil }: { proUntil: string | null }) {
         ) : (
           <>
             <AlertDialogHeader className="text-center">
-              <AlertDialogTitle>Got the job? End your Pro plan</AlertDialogTitle>
+              <AlertDialogTitle>Did you get the job?</AlertDialogTitle>
               <AlertDialogDescription>
                 {proUntil
-                  ? <>You keep Pro until <strong className="font-semibold text-ink"><LocalDate iso={proUntil} /></strong>. After that you&apos;re on the free plan, and you won&apos;t be charged again.</>
-                  : <>Your plan is paused, so it ends now and won&apos;t start again. You stay on the free plan.</>}
+                  ? <>If so, we&apos;ll stop your Pro plan from renewing. You keep Pro until <strong className="font-semibold text-ink"><LocalDate iso={proUntil} /></strong>, and you won&apos;t be charged again.</>
+                  : <>If so, we&apos;ll end your Pro plan. It&apos;s paused, so it ends now and won&apos;t start again. You stay on the free plan.</>}
               </AlertDialogDescription>
             </AlertDialogHeader>
             {error && <p role="alert" className="text-center text-[13px] text-destructive">{error}</p>}
             <AlertDialogFooter className="sm:[&>*]:flex-1">
               <AlertDialogCancel disabled={busy}>Not yet</AlertDialogCancel>
               <Button onClick={endPlan} disabled={busy}>
-                {busy ? <><Spinner className="size-3.5" />Ending</> : 'End my plan'}
+                {busy ? <><Spinner className="size-3.5" />Ending</> : 'Yes, I got the job'}
               </Button>
             </AlertDialogFooter>
+            <div className="flex flex-wrap items-baseline justify-center gap-x-1.5 border-t border-line pt-4 text-center text-[13px] text-subtle">
+              {proUntil ? 'Just want to cancel or pause?' : 'Want to start Pro again?'} <ManageBilling inline />
+            </div>
           </>
         )}
       </AlertDialogContent>

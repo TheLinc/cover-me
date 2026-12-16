@@ -110,6 +110,8 @@ Deno.serve(async (req) => {
     if (action === 'got-job') {
       const open = customerId ? (await listSubscriptions(customerId)).filter((s) => OPEN_STATUSES.has(s.status) && !isGiftTrial(s)) : []
       if (!open.length) return json({ error: "You don't have a plan to end." }, 409)
+      const { error } = await supabase.from('users').update({ got_job_at: new Date().toISOString() }).eq('id', user.id)
+      if (error) console.error('[billing] got-job save:', error.code)
       let endsAt: string | null = null
       for (const sub of open) {
         // Stripe refuses cancel_at_period_end while a pause is scheduled or running, and a paused

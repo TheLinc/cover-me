@@ -84,7 +84,7 @@ test('a Pro subscriber who got the job ends their plan and is asked for a review
 
   await test.step('It says what happens to the plan before doing it', async () => {
     await expect(dialog.getByText('You keep Pro until January 16')).toBeVisible()
-    await dialog.getByRole('button', { name: 'End my plan' }).click()
+    await dialog.getByRole('button', { name: 'Yes, I got the job' }).click()
   })
 
   await test.step('It congratulates them and says when Pro ends', async () => {
@@ -102,6 +102,32 @@ test('a Pro subscriber who got the job ends their plan and is asked for a review
     await dialog.getByRole('button', { name: 'Close' }).click()
     await expect(plan.getByText('Pro ends January 16.')).toBeVisible()
     await expect(plan.getByRole('button', { name: 'I got the job' })).toHaveCount(0)
+    await expect(plan.getByRole('button', { name: 'Manage billing' })).toBeVisible()
+  })
+})
+
+test('a Pro subscriber who only wants to cancel goes to Stripe, not through "I got the job"', async ({ page }) => {
+  const plan = page.getByRole('region', { name: 'Plan and usage' })
+  const dialog = page.getByRole('alertdialog')
+
+  await test.step('Manage billing on the Plan tile opens Stripe', async () => {
+    await page.goto('/dashboard')
+    await plan.getByRole('button', { name: 'Manage billing' }).click({ timeout: 15_000 })
+    await page.waitForURL('**/stripe-portal')
+  })
+
+  await test.step('If they open "I got the job" by mistake, it points them to Manage billing', async () => {
+    await page.goto('/dashboard')
+    await plan.getByRole('button', { name: 'I got the job' }).click()
+    await expect(dialog.getByText('Just want to cancel or pause?')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Manage billing' }).click()
+    await page.waitForURL('**/stripe-portal')
+  })
+
+  await test.step('Their plan is untouched', async () => {
+    await page.goto('/dashboard')
+    await expect(plan.getByText(/Pro ends/)).toHaveCount(0)
+    await expect(plan.getByRole('button', { name: 'I got the job' })).toBeVisible()
   })
 })
 
@@ -118,8 +144,8 @@ test('someone hired while Pro is paused ends the plan, so it never starts again'
   })
 
   await test.step('It says the plan ends now, then congratulates them', async () => {
-    await expect(dialog.getByText("Your plan is paused, so it ends now and won't start again.")).toBeVisible()
-    await dialog.getByRole('button', { name: 'End my plan' }).click()
+    await expect(dialog.getByText("It's paused, so it ends now and won't start again.")).toBeVisible()
+    await dialog.getByRole('button', { name: 'Yes, I got the job' }).click()
     await expect(dialog.getByRole('heading', { name: 'Congratulations on the new job!' })).toBeVisible()
     await expect(dialog.getByText("Your plan has ended, and you won't be charged again.")).toBeVisible()
   })
@@ -142,7 +168,7 @@ test('when ending the plan fails halfway, the dashboard stops promising the paus
     await page.goto('/dashboard')
     await expect(plan.getByText('Pro pauses January 16 until March 16.')).toBeVisible()
     await plan.getByRole('button', { name: 'I got the job' }).click()
-    await dialog.getByRole('button', { name: 'End my plan' }).click()
+    await dialog.getByRole('button', { name: 'Yes, I got the job' }).click()
     await expect(dialog.getByRole('alert')).toHaveText("Your pause was removed, but your plan hasn't ended and will still renew. Please try again.")
   })
 
@@ -154,7 +180,7 @@ test('when ending the plan fails halfway, the dashboard stops promising the paus
 
   await test.step('A second try ends the plan', async () => {
     await plan.getByRole('button', { name: 'I got the job' }).click()
-    await dialog.getByRole('button', { name: 'End my plan' }).click()
+    await dialog.getByRole('button', { name: 'Yes, I got the job' }).click()
     await expect(dialog.getByText("Pro ends January 16, and you won't be charged again.")).toBeVisible()
   })
 })

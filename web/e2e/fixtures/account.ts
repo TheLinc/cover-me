@@ -28,7 +28,9 @@ export async function fakeProAccount(renewsAt: string) {
     }
     if (path === '/functions/v1/applications') return { applications: [], hasMore: false }
     if (path === '/functions/v1/billing') {
-      if (JSON.parse(body).action !== 'got-job') return { offer: null }
+      const { action } = JSON.parse(body)
+      if (action === 'portal') return { url: `${FAKE_URL}/stripe-portal` }
+      if (action !== 'got-job') return { offer: null }
       if (cancelFails) {
         cancelFails = false
         schedule = null

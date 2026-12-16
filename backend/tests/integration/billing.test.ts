@@ -89,6 +89,7 @@ describe('billing', () => {
       await mockStripe.setState({ subscriptions })
       return callFunction('billing', { token: user.token, body: { action: 'got-job' } })
     }
+    const savedAt = async () => (await admin.from('users').select('got_job_at').eq('id', user!.id).single()).data?.got_job_at
     const writes = async () => (await mockStripe.calls()).filter((c) => c.path !== '/v1/subscriptions').map(({ path, params }) => ({ path, params }))
 
     it('stops the next renewal and says when Pro ends, with no refund', async () => {
@@ -96,6 +97,13 @@ describe('billing', () => {
       expect(res.status).toBe(200)
       expect(await res.json()).toEqual({ endsAt: '2027-01-16T00:00:00.000Z' })
       expect(await writes()).toEqual([{ path: '/v1/subscriptions/sub_1', params: { cancel_at_period_end: 'true' } }])
+    })
+
+    it('saves when they got the job, even if Stripe then fails', async () => {
+      await mockStripe.setState({ cancelError: { status: 500, code: 'api_error' } })
+      const res = await gotJob([{ id: 'sub_1', status: 'active', period_end: JAN_16 }])
+      expect(res.status).toBe(502)
+      expect(Date.now() - Date.parse(await savedAt())).toBeLessThan(60_000)
     })
 
     it('drops a pause that has not started, so the plan ends instead of pausing', async () => {
@@ -121,12 +129,14 @@ describe('billing', () => {
       const res = await gotJob([{ id: 'sub_1', status: 'paused', schedule: 'sub_sched_1' }])
       expect(await res.json()).toEqual({ endsAt: null })
       expect(await writes()).toEqual([{ path: '/v1/subscriptions/sub_1', params: { method: 'DELETE' } }])
+      expect(await savedAt()).toBeTruthy()
     })
 
     it('leaves a gift week alone, which ends by itself', async () => {
       const res = await gotJob([{ id: 'sub_gift', status: 'trialing', metadata: { gift_trial: 'true' } }])
       expect(res.status).toBe(409)
       expect(await writes()).toEqual([])
+      expect(await savedAt()).toBeNull()
     })
 
     it('says so when there is no plan to end', async () => {

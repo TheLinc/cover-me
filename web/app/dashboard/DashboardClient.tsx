@@ -141,7 +141,7 @@ export default function DashboardClient({
                   </p>
                 )}
                 {endsAt && <p className="text-[13.5px] text-ink-2">Pro ends <LocalDate iso={endsAt} />.</p>}
-                {proUntil && <div className="mt-1"><GotTheJob proUntil={proUntil} /></div>}
+                <div className="mt-1 flex flex-wrap gap-2"><ManageBilling />{proUntil && <GotTheJob proUntil={proUntil} />}</div>
               </div>
             ) : paused ? (
               <div className={cn(TILE, "items-start gap-2.5")}>

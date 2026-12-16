@@ -449,7 +449,7 @@ export default function PrivacyPage() {
                 <strong className="text-foreground">Billing information (when you click Upgrade, and Pro subscribers).</strong>{' '}
                 When you click Upgrade, we send Stripe your email address and Cover Me account ID to
                 start checkout, and Stripe processes your payment. In our database we store only your Stripe
-                Customer ID, your subscription status, and when we sent the thank-you email for your first upgrade. Full payment details
+                Customer ID, your subscription status, when we sent the thank-you email for your first upgrade, and when you told us you got the job, if you did. Full payment details
                 (card numbers, CVV, etc.) are never transmitted to or stored by our servers.
               </Li>
             </Ul>
