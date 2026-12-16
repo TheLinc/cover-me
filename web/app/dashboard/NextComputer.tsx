@@ -33,7 +33,7 @@ export function NextComputer({ email, emailed: alreadyEmailed }: { email: string
       </h2>
       <p role="status" className="text-[15px] leading-[1.55] text-ink [overflow-wrap:anywhere]">
         {state === 'checking' ? 'Sending your install link…' : emailed ? (
-          <>We emailed the install link to <strong className="font-semibold">{email}</strong>. Open it on your computer to add Cover Me to Chrome.{state === 'resent' && ' We just sent it again. Check your spam folder if you don’t see it.'}</>
+          <>We emailed the install link to <strong className="font-semibold">{email}</strong>. Open it on your computer to add Cover Me to Chrome.{state === 'resent' && ' We just sent it. Check your spam folder if you don’t see it.'}</>
         ) : (
           <>Cover Me runs in Chrome on a computer. We can email the install link to <strong className="font-semibold">{email}</strong>.</>
         )}
