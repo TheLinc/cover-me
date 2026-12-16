@@ -13,6 +13,7 @@ import type { AnswerRevision } from './ai/answer'
 // Asks the backend for the resume fields older extensions can't print (a
 // headline, project links and tech, section entries, grouped skills); without
 // it they come folded into the old ones (backend/.../_shared/resume-fields.ts) (#190).
+// From 3, a tailor also looks for tool ties to ask about (#455).
 const RESUME_FIELDS = { 'X-Resume-Fields': '3' }
 
 export class EmailConfirmationRequiredError extends Error {}

@@ -50,8 +50,10 @@ export function letterTieRule(context: string | undefined): string {
 // "PostgreSQL or MySQL databases" asks for PostgreSQL; "PostgreSQL administration" asks for more than it (#455).
 const GENERIC = /(?:\s+(?:databases?|experience|development|skills?|knowledge))+$/i
 // "Salesforce, HubSpot and Marketo" needs all three, so no one of them covers it (#455).
-const EITHER = /\s*(?:[/,()]|\bor\b)\s*/i
-const options = (term: string) => [term, ...(/\band\b|&/i.test(term) || !/[/(]|\bor\b/i.test(term) ? [] : term.split(EITHER))].map((o) => o.replace(GENERIC, '').trim())
+// A slash between short names is part of one ("PL/SQL") (#455).
+const EITHER = /\s*(?:[,()]|\bor\b|(?<=\w{3}\s*)\/(?=\s*\w{3}))\s*/i
+const bareName = (text: string) => text.replace(GENERIC, '').trim()
+const options = (term: string) => (/\band\b|&/i.test(term) || !/[/(]|\bor\b/i.test(term) ? [term] : term.split(EITHER)).map(bareName)
 const asksFor = (term: string, skill: string) => options(term).some((o) => same(o, skill))
 
 export function coverTies(m: KeywordMatch, ties: ToolTie[]): KeywordMatch {
@@ -67,7 +69,7 @@ export function coverTies(m: KeywordMatch, ties: ToolTie[]): KeywordMatch {
 }
 
 // Using a tool shows no length of time, credential or depth, so a gap that asks for one stays (R11, #455).
-const MORE_THAN_USE = /(?:\b|\d)(?:yrs?|years?|months?)\b|\b(?:certif|licen[cs]|credential|degree|diploma|advanced|expert|senior)/i
+const MORE_THAN_USE = /(?:\b|\d)(?:yrs?|years?|months?)\b|\b(?:certif|licen[cs]|credential|degree|diploma|advanced|expert|senior|admin|tuning|optimi[sz]|architect|replication)/i
 export const clearsRequirement = (gap: string, ties: ToolTie[]) =>
   !MORE_THAN_USE.test(gap) && ties.some((t) => asksFor(gap.split(':')[0], t.skill))
 
@@ -110,8 +112,8 @@ function parseTies(raw: string, missing: string[], resumeText: string, jobDescri
     const { i, skill, via } = (t ?? {}) as Record<string, unknown>
     const term = typeof i === 'number' ? missing[i] : undefined
     if (!term || typeof skill !== 'string' || typeof via !== 'string') continue
-    const tie = { skill: skill.trim(), via: via.trim() }
-    if (!tie.skill || !tie.via || mentions(tie.skill, tie.via) || /[()\n]/.test(tie.skill + tie.via) || !asksFor(term, tie.skill)) continue
+    const tie = { skill: bareName(skill), via: via.trim() }
+    if (!tie.skill || !tie.via || mentions(tie.skill, tie.via) || /[()\n]/.test(tie.skill + tie.via) || !clearsRequirement(term, [tie])) continue
     if (!mentions(jobDescription, tie.skill) || namesSkill(resumeText, tie) || !onResume(resumeText, tie.via)) continue
     if (!out.some((o) => same(o.skill, tie.skill))) out.push(tie)
   }
@@ -138,10 +140,11 @@ const unsupportedVia = (text: string, resumeText: string): string[] =>
 
 export function letterTieProblems(letter: string, ties: ToolTie[], resumeText: string, job: { title: string; company: string }): string[] {
   const names = [job.title, titleWithoutLevel(job.title), job.company].filter(Boolean)
-  const paragraphs = names.reduce((text, name) => text.replace(new RegExp(escapeRe(name), 'gi'), ' '), letter).split(/\n\s*\n/)
+  const unnamed = (text: string) => names.reduce((t, name) => t.replace(new RegExp(escapeRe(name), 'gi'), ' '), text)
+  const paragraphs = letter.split(/\n\s*\n/)
   return [
     ...unsupportedVia(letter, resumeText).map((via) => `Credits a skill to "${via}", which isn't on the resume — take out the skill and "(via ${via})".`),
-    ...ties.filter((t) => paragraphs.some((p) => namesTerm(p, t.skill) && !mentions(p, t.via)))
+    ...ties.filter((t) => paragraphs.some((p) => namesTerm(unnamed(p), t.skill) && !mentions(p, t.via)))
       .map((t) => `Names ${t.skill} without ${t.via}, where the applicant used it — name the two together, or leave ${t.skill} out.`),
   ]
 }

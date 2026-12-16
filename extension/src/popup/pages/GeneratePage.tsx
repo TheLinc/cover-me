@@ -430,6 +430,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
       if (area !== 'local') return
       // Another tab's panel changed it. The focused one is where the user is typing (#455).
       if (changes.candidateContext && !document.hasFocus()) setInitialContext((changes.candidateContext.newValue as string | undefined) ?? '')
+      if (changes.declinedTies) setDeclinedTies((changes.declinedTies.newValue as ToolTie[] | undefined) ?? [])
       // The design check finishes in the worker while the popup stays open. (#131)
       if (changes.resume) {
         setResumeData((changes.resume.newValue as ResumeData | undefined) ?? null)

@@ -27,6 +27,20 @@ describe('suggestTies', () => {
       .toEqual([{ skill: 'PostgreSQL', via: 'Supabase' }])
   })
 
+  test('never offers the whole of an item that lists several', async () => {
+    expect(await suggestTies(['PostgreSQL or MySQL'], RESUME, 'PostgreSQL or MySQL', reply({ i: 0, skill: 'PostgreSQL or MySQL', via: 'Supabase' }))).toEqual([])
+  })
+
+  test('reads an item returned as the posting worded it', async () => {
+    expect(await suggestTies(['PostgreSQL databases'], RESUME, 'PostgreSQL databases', reply({ i: 0, skill: 'PostgreSQL databases', via: 'Supabase' })))
+      .toEqual([{ skill: 'PostgreSQL', via: 'Supabase' }])
+  })
+
+  test('a slash inside a name is not a choice', () => {
+    expect(clearsRequirement('PL/SQL', [{ skill: 'SQL', via: 'dbt' }])).toBe(false)
+    expect(clearsRequirement('PL/SQL', [{ skill: 'PL/SQL', via: 'Oracle Forms' }])).toBe(true)
+  })
+
   test('offers a product whose name sits inside its edition on the resume', async () => {
     expect(await suggestTies(['Salesforce'], 'Set up quoting in Salesforce CPQ', 'Salesforce admin', reply({ i: 0, skill: 'Salesforce', via: 'Salesforce CPQ' })))
       .toEqual([{ skill: 'Salesforce', via: 'Salesforce CPQ' }])
@@ -99,6 +113,7 @@ describe('clearsRequirement', () => {
     'PostgreSQL: 5+ years', 'PostgreSQL: requires five years, candidate has none', 'PostgreSQL: requires 12 months',
     'Salesforce: Administrator certification required, none on resume', 'Salesforce: advanced user required',
     'Salesforce, HubSpot and Marketo', 'PostgreSQL & Redis', 'PostgreSQL administration',
+    'PostgreSQL or MySQL tuning', 'PostgreSQL (query tuning, replication)',
   ])('leaves "%s" missing', (gap) => {
     expect(clearsRequirement(gap, ties)).toBe(false)
   })

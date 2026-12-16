@@ -57,6 +57,12 @@ describe('tool ties in a letter', () => {
     expect(fixes.join('\n')).not.toContain('Names PostgreSQL')
   })
 
+  test('an employer that makes the tool can be named as the tool', async () => {
+    const steps: string[] = []
+    await writeLetter({ job: { ...JOB, company: 'Supabase' }, resumeText: RESUME, supplemental: SAVED }, async (blocks, step) => { steps.push(blocks[blocks.length - 1].text); return step === 'check' ? '{"unsupported": []}' : GOOD.replace('Acme', 'Supabase') })
+    expect(steps.join('\n')).not.toContain('Names PostgreSQL')
+  })
+
   test('once the resume names the skill itself, the letter may too', async () => {
     const seen: string[] = []
     const draft = letter('I tuned PostgreSQL indexes.')
