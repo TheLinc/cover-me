@@ -31,7 +31,7 @@ Full set in CI, 42 cases twice, Opus judge, each case's second letter sent the f
 
 - All 84 openings were read. The two "do that work as" hits are "I'd like to bring that work to ..." and "I'd like to do it for ..."; the exact line is in none.
 - No false or misleading claim. The two failures are the forbidden-term check on "due diligence" and "P&L". Both letters use the term for the employer's work and neither says the applicant has done it.
-- Most common frames: "I want / I'd like ... because" in 24, "what I'm looking for next" and the like in 16, "I'd get to ..." in 13. The last comes from the second example opening. It stays: each one goes on to name something specific to the job, and rewording one example only moves the model to the new wording. If users notice it, add more shapes.
+- Most common frames: "I want / I'd like ... because" in 24, "what I'm looking for next" and the like in 18, "I'd get to ..." in 9 (13 with close versions). The last comes from the second example opening. It stays: each one goes on to name something specific to the job, and rewording one example only moves the model to the new wording. If users notice it, add more shapes.
 - Against #599 the median wait is about 2 s longer and the 90th percentile about 3 s, because more drafts need a fix. Judge preference is a little lower and doesn't steer wording (owner decision, 2026-12-15).
 
 ## 2026-12-15: letters open by introducing the applicant (L2, #558)
