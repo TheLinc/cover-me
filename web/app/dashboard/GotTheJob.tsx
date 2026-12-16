@@ -14,7 +14,6 @@ import { Spinner } from '@/components/ui/spinner'
 import { LocalDate } from './LocalDate'
 
 
-// proUntil is the last day already paid for, or null while the plan is paused (#543).
 export function GotTheJob({ proUntil }: { proUntil: string | null }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)

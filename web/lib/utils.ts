@@ -23,7 +23,6 @@ export function storeUrl(campaign: string): string {
   return `${CHROME_STORE_URL}?${new URLSearchParams({ utm_source: 'cover-me.dev', utm_medium: 'site', utm_campaign: campaign })}`
 }
 
-// The listing's reviews tab, tagged apart from installs (#543).
 export function reviewUrl(campaign: string): string {
   return `${CHROME_STORE_URL}/reviews?${new URLSearchParams({ utm_source: 'cover-me.dev', utm_medium: 'rating-ask', utm_campaign: campaign })}`
 }

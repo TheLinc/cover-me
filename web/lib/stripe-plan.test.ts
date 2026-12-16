@@ -5,7 +5,7 @@ import { NO_PLAN } from './stripe-tier'
 describe('readPlan', () => {
   afterEach(() => vi.unstubAllEnvs())
 
-  it('falls back to the plain Pro plan when Stripe cannot be read', async () => {
+  it('falls back to no plan details when Stripe cannot be read', async () => {
     vi.stubEnv('STRIPE_SECRET_KEY', '')
     expect(await readPlan('cus_1')).toEqual(NO_PLAN)
   })

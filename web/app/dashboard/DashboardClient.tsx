@@ -29,7 +29,6 @@ interface Props {
   // greetingFor(), picked on the server so it can't differ after hydration. (#133)
   greeting: string;
   tier: string;
-  // A gift trial keeps the upgrade buttons; a plan bought during one shows its first payment. (#112)
   plan: PlanState;
   allowance: Allowance | null;
   // Answers to application questions, counted apart (#232).
@@ -151,7 +150,9 @@ export default function DashboardClient({
                   Pro is paused{paused.until && <> until <LocalDate iso={paused.until} /></>}
                 </p>
                 <p className="text-[13.5px] text-ink-2">
-                  {paused.until ? "You're on the free plan until then. After that Pro starts again and your card is charged." : "You're on the free plan for now. To start Pro again, open Manage billing."}
+                  {paused.until ? "You're on the free plan until then. After that Pro starts again and your card is charged."
+                    : paused.paymentFailed ? "The payment to start Pro again didn't go through. Pay it or change your card in Manage billing."
+                    : "You're on the free plan for now. To start Pro again, open Manage billing."}
                 </p>
                 <div className="mt-1 flex flex-wrap gap-2"><ManageBilling /><GotTheJob proUntil={null} /></div>
               </div>

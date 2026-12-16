@@ -108,13 +108,17 @@ describe('planState', () => {
   const FEB_21 = { resume_at: Date.UTC(2027, 1, 21) / 1000, status: { type: 'scheduled' } }
 
   it('reports until when a paused plan is paused', () => {
-    expect(planState([pausing('paused', FEB_21)])).toEqual({ ...NONE, paused: { until: '2027-02-21T00:00:00.000Z' } })
+    expect(planState([pausing('paused', FEB_21)])).toEqual({ ...NONE, paused: { until: '2027-02-21T00:00:00.000Z', paymentFailed: false } })
   })
 
-  it('gives a paused plan no date when it has none, or when the payment to restart it did not go through', () => {
-    expect(planState([pausing('paused', null)])).toEqual({ ...NONE, paused: { until: null } })
-    expect(planState([pausing('paused', { ...FEB_21, status: { type: 'requires_action' } })])).toEqual({ ...NONE, paused: { until: null } })
-    expect(planState([{ ...sub({ active: true }), status: 'paused', schedule: null } as Stripe.Subscription])).toEqual({ ...NONE, paused: { until: null } })
+  it('gives a paused plan no date when it has none', () => {
+    expect(planState([pausing('paused', null)])).toEqual({ ...NONE, paused: { until: null, paymentFailed: false } })
+  })
+
+  // In the sandbox a declined restart dropped the schedule and left a pending update that Stripe keeps retrying (#543).
+  it('reports when the payment to restart a paused plan did not go through', () => {
+    const declined = { ...sub({ active: true }), status: 'paused', schedule: null, pending_update: { billing_cycle_anchor: DEC_21, expires_at: DEC_21 } }
+    expect(planState([declined as unknown as Stripe.Subscription])).toEqual({ ...NONE, paused: { until: null, paymentFailed: true } })
   })
 
   it('reports a coming pause instead of a renewal that will not happen', () => {

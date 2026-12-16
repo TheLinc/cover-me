@@ -1,7 +1,7 @@
 import Stripe from 'stripe'
 import { NO_PLAN, planState, type PlanState } from './stripe-tier'
 
-// A slow or failed Stripe read shows the plain Pro plan instead (#112, #312).
+// A slow or failed Stripe read shows the plain Pro or free plan instead (#112, #312, #543).
 export async function readPlan(customer: string | null): Promise<PlanState> {
   if (!customer) return NO_PLAN
   try {

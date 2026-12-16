@@ -14,7 +14,6 @@ async function callBilling(body: Record<string, string>): Promise<BillingReply> 
     headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
-  // A gateway error (502/504) can come back as an HTML page (https://github.com/TheLinc/cover-me/commit/2b25fdfe).
   const data = (await res.json().catch(() => null)) as BillingReply | null
   return data ?? { error: 'Could not reach billing. Please try again.' }
 }

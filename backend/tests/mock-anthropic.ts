@@ -118,6 +118,7 @@ const stripeState = {
   missingCustomer: false,
   customerError: null as StripeFailure,
   subscriptionError: null as StripeFailure,
+  cancelError: null as StripeFailure,
   deleteCustomerError: null as StripeFailure,
   discountError: null as StripeFailure,
   sessions: {} as Record<string, MockCheckoutSession>,
@@ -185,6 +186,7 @@ export function startMockAnthropic(port: number): Promise<Server> {
       stripeState.missingCustomer = false
       stripeState.customerError = null
       stripeState.subscriptionError = null
+      stripeState.cancelError = null
       stripeState.deleteCustomerError = null
       stripeState.discountError = null
       stripeState.sessions = {}
@@ -347,6 +349,11 @@ export function startMockAnthropic(port: number): Promise<Server> {
       const sub = stripeState.subscriptions.find((s) => typeof s !== 'string' && (schedule ? s.schedule === schedule : s.id === subId))
       // Stripe refuses both (sandbox, 2026-12-16, #543).
       const refused = typeof sub !== 'object' || (subId && req.method === 'POST' && (sub.schedule || sub.status === 'paused'))
+      if (subId && stripeState.cancelError) {
+        res.writeHead(stripeState.cancelError.status, { 'content-type': 'application/json' })
+        stripeState.cancelError = null
+        return res.end(JSON.stringify({ error: { type: 'api_error' } }))
+      }
       if (!refused && schedule) sub.schedule = null
       res.writeHead(refused ? 400 : 200, { 'content-type': 'application/json' })
       return res.end(JSON.stringify(refused

@@ -49,8 +49,11 @@ function nextFor(plan: PlanState): Next | null {
     return { status: 'Active', tone: 'active', sub: "You won't be charged while it's paused.", event: 'Pauses', date, then: until ? <>Pro starts again <LocalDate iso={until} />.</> : 'Start it again from Manage billing.' }
   }
   if (plan.paused) {
-    const { until } = plan.paused
-    return { status: 'Paused', tone: 'free', sub: "You're on the free plan, and you aren't charged while Pro is paused.", event: until ? 'Starts again' : 'Not started again yet', date: until, then: until ? 'You can start sooner from Manage billing.' : 'Start it again from Manage billing.' }
+    const { until, paymentFailed } = plan.paused
+    const paused = { status: 'Paused', tone: 'free', sub: "You're on the free plan for now.", date: until } as const
+    if (until) return { ...paused, event: 'Starts again', then: 'Your card is charged then. You can start sooner from Manage billing.' }
+    if (paymentFailed) return { ...paused, event: "Payment didn't go through", then: 'Pay it or change your card in Manage billing.' }
+    return { ...paused, event: 'No restart date', then: 'Start it again from Manage billing.' }
   }
   if (plan.endsAt) return { status: 'Ending', tone: 'free', sub: "You won't be charged again.", event: 'Ends', date: plan.endsAt, then: "Then you're back on the free plan." }
   return null

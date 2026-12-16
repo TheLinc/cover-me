@@ -55,7 +55,15 @@ test('a Pro subscriber pauses for two months and comes back to Pro', async ({ pa
     await expect(settings.getByText('Starts again March 16')).toBeVisible()
   })
 
-  await test.step('When the pause ends, the dashboard is back on Pro', async () => {
+  await test.step('If the card is declined when the pause ends, the dashboard and Settings say so', async () => {
+    account.declineRestart()
+    await page.goto('/dashboard')
+    await expect(plan.getByText("The payment to start Pro again didn't go through.")).toBeVisible()
+    await page.goto('/dashboard/settings')
+    await expect(page.getByRole('region', { name: 'Plan' }).getByText("Payment didn't go through")).toBeVisible()
+  })
+
+  await test.step('When the payment goes through, the dashboard is back on Pro', async () => {
     account.endPause('2027-04-16T15:00:00Z')
     expect((await account.stripeEvent(baseURL!)).status).toBe(200)
     await page.goto('/dashboard')

@@ -22,8 +22,8 @@ export interface PlanState {
   endsAt: string | null
   /** An active paid plan with a pause coming up (#543). */
   pausesAt: { date: string; until: string | null } | null
-  /** A paused plan, on the free plan for now. No date if none is set or the payment to restart it failed (#543). */
-  paused: { until: string | null } | null
+  /** A paused plan, on the free plan for now. Stripe keeps retrying a failed payment to restart it (#543). */
+  paused: { until: string | null; paymentFailed: boolean } | null
 }
 
 export const NO_PLAN: PlanState = { giftTrialEnd: null, firstPayment: null, renews: null, endsAt: null, pausesAt: null, paused: null }
@@ -52,7 +52,7 @@ export function planState(subs: Stripe.Subscription[]): PlanState {
   const gift = subs.find((s) => isGiftTrial(s) && s.trial_end)
   if (gift) return { ...NO_PLAN, giftTrialEnd: iso(gift.trial_end!) }
   const paused = subs.find((s) => s.status === 'paused')
-  return { ...NO_PLAN, paused: paused ? { until: resumesAt(pauseOf(paused)) } : null }
+  return { ...NO_PLAN, paused: paused ? { until: resumesAt(pauseOf(paused)), paymentFailed: !!paused.pending_update } : null }
 }
 
 // Calendar days in the reader's own time zone, not 24-hour blocks (#112).

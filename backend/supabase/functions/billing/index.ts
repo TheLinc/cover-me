@@ -56,18 +56,6 @@ async function claimCode(supabase: SupabaseClient, code: unknown, userId: string
 const listSubscriptions = async (customer: string) =>
   (await stripe('subscriptions', { customer, status: 'all', limit: '20' }, { method: 'GET' })).data as Subscription[]
 
-// Returns the last day of Pro, or null when it ended now. Stripe refuses cancel_at_period_end while a
-// pause is scheduled or running, and a paused plan has no paid time left to keep (#543).
-async function endPlan(sub: Subscription): Promise<string | null> {
-  if (sub.status === 'paused') {
-    await stripe(`subscriptions/${sub.id}`, {}, { method: 'DELETE' })
-    return null
-  }
-  if (sub.schedule) await stripe(`subscription_schedules/${sub.schedule}/release`, {})
-  const ending = await stripe(`subscriptions/${sub.id}`, { cancel_at_period_end: 'true' })
-  return new Date(ending.cancel_at * 1000).toISOString()
-}
-
 // The extension and the dashboard send the user's Supabase token, so upgrading
 // never needs a website sign-in (#1).
 Deno.serve(async (req) => {
@@ -109,6 +97,7 @@ Deno.serve(async (req) => {
   const price = action === 'redeem' ? 'monthly' : plan
   let claimed = false
   let trialStarted = false
+  let pauseRemoved = false
   let note: string | null = null
 
   try {
@@ -122,7 +111,20 @@ Deno.serve(async (req) => {
       const open = customerId ? (await listSubscriptions(customerId)).filter((s) => OPEN_STATUSES.has(s.status) && !isGiftTrial(s)) : []
       if (!open.length) return json({ error: "You don't have a plan to end." }, 409)
       let endsAt: string | null = null
-      for (const sub of open) endsAt = (await endPlan(sub)) ?? endsAt
+      for (const sub of open) {
+        // Stripe refuses cancel_at_period_end while a pause is scheduled or running, and a paused
+        // plan has no paid time left to keep (#543).
+        if (sub.status === 'paused') {
+          await stripe(`subscriptions/${sub.id}`, {}, { method: 'DELETE' })
+          continue
+        }
+        if (sub.schedule) {
+          await stripe(`subscription_schedules/${sub.schedule}/release`, {})
+          pauseRemoved = true
+        }
+        const ending = await stripe(`subscriptions/${sub.id}`, { cancel_at_period_end: 'true' })
+        endsAt = new Date(ending.cancel_at * 1000).toISOString()
+      }
       return json({ endsAt })
     }
 
@@ -257,7 +259,9 @@ Deno.serve(async (req) => {
     return json({ url: session.url })
   } catch (err) {
     console.error('[billing]', err instanceof Error ? err.message : 'unknown error')
-    return json({ error: 'Could not reach billing. Please try again.' }, 502)
+    return json({ error: pauseRemoved
+      ? "Your pause was removed, but your plan hasn't ended and will still renew. Please try again."
+      : 'Could not reach billing. Please try again.' }, 502)
   } finally {
     // ponytail: a timeout after Stripe did create the trial also releases the
     // code (one stray free week at worst); keep the claim on unclear errors if

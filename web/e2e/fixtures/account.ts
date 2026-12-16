@@ -12,7 +12,7 @@ export async function fakeProAccount(renewsAt: string) {
   let tier = 'hosted_pro'
   let schedule: { id: string } & Record<string, unknown> | null = null
   const sub = { id: 'sub_e2e', object: 'subscription', customer: CUSTOMER, status: 'active', metadata: {}, trial_end: null,
-    current_period_end: seconds(renewsAt), cancel_at_period_end: false, cancel_at: null as number | null,
+    pending_update: null as object | null, current_period_end: seconds(renewsAt), cancel_at_period_end: false, cancel_at: null as number | null,
     items: { data: [{ price: { unit_amount: 1500, recurring: { interval: 'month', interval_count: 1 } } }] } }
 
   const allowance = (limit: number) => ({ kind: tier === 'hosted_pro' ? 'daily' : 'weekly', limit, used: 1, remaining: limit - 1, allowed: true, resets_at: null, pro_daily: limit })
@@ -59,8 +59,12 @@ export async function fakeProAccount(renewsAt: string) {
     startPause() {
       sub.status = 'paused'
     },
+    declineRestart() {
+      sub.pending_update = {}
+      schedule = null
+    },
     endPause(next: string) {
-      Object.assign(sub, { status: 'active', current_period_end: seconds(next) })
+      Object.assign(sub, { status: 'active', pending_update: null, current_period_end: seconds(next) })
       schedule = null
     },
     stripeEvent(baseURL: string) {

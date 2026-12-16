@@ -105,6 +105,16 @@ describe('billing', () => {
       ])
     })
 
+    it('warns that the plan still renews when the pause is gone but the cancel failed, and a second try ends it', async () => {
+      await mockStripe.setState({ cancelError: { status: 500, code: 'api_error' } })
+      const res = await gotJob([{ id: 'sub_1', status: 'active', period_end: JAN_16, schedule: 'sub_sched_1' }])
+      expect(res.status).toBe(502)
+      expect((await res.json()).error).toBe("Your pause was removed, but your plan hasn't ended and will still renew. Please try again.")
+
+      const again = await callFunction('billing', { token: user!.token, body: { action: 'got-job' } })
+      expect(await again.json()).toEqual({ endsAt: '2027-01-16T00:00:00.000Z' })
+    })
+
     it('ends a paused plan now, so it never restarts', async () => {
       const res = await gotJob([{ id: 'sub_1', status: 'paused', schedule: 'sub_sched_1' }])
       expect(await res.json()).toEqual({ endsAt: null })
@@ -361,7 +371,6 @@ describe('billing: redeeming a gift trial', () => {
   const redeem = (u: TestUser, code: string) => callFunction('billing', { token: u.token, body: { action: 'redeem', code } })
   const redeemedBy = async (code: string) =>
     (await admin.from('trial_codes').select('redeemed_by').eq('code', code).single()).data?.redeemed_by ?? null
-  // Listing a customer's subscriptions hits the same path (#112).
   const subscriptionCalls = async () => (await mockStripe.calls()).filter((c) => c.path === '/v1/subscriptions' && c.params['items[0][price]'])
 
   beforeEach(async () => {
@@ -392,7 +401,6 @@ describe('billing: redeeming a gift trial', () => {
       'items[0][price]': 'price_mock_pro',
       trial_period_days: '7',
       'trial_settings[end_behavior][missing_payment_method]': 'cancel',
-      // Stripe would otherwise charge a card kept from an old subscription (#112).
       cancel_at_period_end: 'true',
       'metadata[gift_trial]': 'true',
     })
