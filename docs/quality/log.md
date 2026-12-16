@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-15: letters open by introducing the applicant (L2, #558)
+
+The owner generated two live letters on their own resume after #599 went out. One opened "An LLM answer is only useful once something checks it before anyone acts on it, and I've built a couple of those checks", which read as odd to them. The other also opened on a saying, and read better.
+
+- **Cause.** The app sends the first and last lines of up to five recent letters with "open and close this one differently". The eval never sent any. Eight cases run with them, write step only, opened on a saying or on the employer in 7 of 8. Without them, 78 of 84 first sentences gave a number of years and 44 said what the work "has taught me", which is how the prompt's own example letter opened.
+- **Change.** The opening introduces the applicant, the way they'd do it in person, then names the job and the reason. The one idea is shown by what they did and not written out as a lesson. The example letter opens the same way. The recent lines ask for different wording that still introduces the applicant.
+- **Expected, before the full run.** Openings start with the applicant in both kinds of letter, with truth, win rates and wait no worse than #599. Same eight cases on the developer's machine: 16 of 16 open with the applicant.
+- **Eval.** Each case's second letter now gets the first one's opening and closing lines, so half the full set covers returning users. The quick set writes one letter a case and doesn't cover it.
+
 ## 2026-12-15: letters built on one idea, written by Opus (#558)
 
 The owner read the lean prompt's HR letter beside Teal's and disliked ours: it opened on two percentages with no reason they mattered. The full set showed why that kept happening.

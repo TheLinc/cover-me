@@ -19,7 +19,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ParsedResume, TailoredResume } from '../src/types'
-import { parseCheck, SIGN_OFFS, STEP_EFFORT, STEP_MODEL, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
+import { parseCheck, recentLines, SIGN_OFFS, STEP_EFFORT, STEP_MODEL, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
 import { buildPrompt as buildTailorPrompt, assembleTailored, bulletBudget } from '../src/lib/ai/resume-tailor'
 import { buildParsePrompt, parseParsedJson } from '../src/lib/ai/resume-parse'
 import { lintLetter } from '../src/lib/ai/letter-lint'
@@ -302,7 +302,15 @@ async function liveLetters() {
   // Mode cases only change tailoring, so their letter would repeat the base case's (#251).
   const jobs = cases.filter((c) => !c.mode).flatMap((c, i) => Array.from({ length: RUNS }, (_, run) => ({ c, i, run })))
   process.stdout.write(`  ${jobs.length} letters `)
+  // Users who have written letters before send their openings along, and that alone turned most openings
+  // into sayings, so each case's second letter gets the first one's lines (#558).
+  const firsts = new Map(cases.map((c) => {
+    let done!: (letter: string) => void
+    const letter = new Promise<string>((r) => { done = r })
+    return [c.id, { letter, done }]
+  }))
   const results = await pool(jobs, CONCURRENCY, async ({ c, i, run }) => {
+    const recent = run > 0 ? recentLines([await firsts.get(c.id)!.letter]) : undefined
     const signOff = SIGN_OFFS[(i + run) % SIGN_OFFS.length]
     // The same pipeline as BYOK and Hosted, one claude -p call per step (#453).
     const steps: string[] = []
@@ -319,16 +327,18 @@ async function liveLetters() {
       if (step === 'fix') steps.push('fix step ran')
       return reply
     }
-    let letter: string
+    let letter = ''
     try {
       const started = Date.now()
-      letter = await writeLetter({ job: c.job, resumeText: c.resumeText, signOff }, send)
+      letter = await writeLetter({ job: c.job, resumeText: c.resumeText, signOff, recent }, send)
       if (!letter) throw new Error('empty letter')
       timed.letters.push({ ms: Date.now() - started, output: outputTokens(outputId) })
     } catch (e) {
       process.stdout.write('x')
       const result: CheckResult = { failures: [`model call failed: ${e instanceof Error ? e.message : e}`], warnings: [] }
       return { c, run, signOff, letter: '', result }
+    } finally {
+      if (run === 0) firsts.get(c.id)!.done(letter)
     }
 
     const result = checkLetter(letter, c, LINT_WARN)

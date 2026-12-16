@@ -163,6 +163,12 @@ describe('writeLetter', () => {
     expect(steps).toEqual(['write', 'check', 'check', 'fix'])
   })
 
+  // Told only to open differently from past letters, the model opened on a saying about the field (#558).
+  test('recent lines ask for a different opening that still introduces the applicant (#558)', () => {
+    const write = writeBlocks({ job: JOB, resumeText: RESUME, recent: ["I'm a software engineer at Initech."] })[2].text
+    expect(write).toContain(`still opens by introducing them:\n"""\nI'm a software engineer at Initech.\n"""`)
+  })
+
   test('a style note alone never sends the letter to the fix (#558)', async () => {
     const stock = CLEAN.replace('Owning the nightly export at Acme would put that pipeline work at the center of the job.', 'What draws me to Acme is owning the nightly export.')
     expect(lintLetter(stock, { companyName: JOB.company }).violations.filter(isStyleOnly)).not.toEqual([])
