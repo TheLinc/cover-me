@@ -92,7 +92,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, so weigh this comparison with that in mind. The trade-offs below are real, and for some people ChatGPT is enough.
+          We make Cover Me, so weigh this comparison with that in mind. The trade-offs below are real, and for some people ChatGPT is enough.
         </p>
       }
       sections={[

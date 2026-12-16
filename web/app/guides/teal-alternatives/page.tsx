@@ -108,7 +108,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, so weigh its place in this list with that in mind. Every limit and price below comes from each tool&rsquo;s own pricing or help page, checked on {CHECKED}, except Jobright&rsquo;s, which it shows only after sign-in and which come from the <Link href="/guides/jobright-review">Jobright review</Link> (December 7). Free plans change often, so check one before you rely on it.
+          We make Cover Me, so weigh its place in this list with that in mind. Every limit and price below comes from each tool&rsquo;s own pricing or help page, checked on {CHECKED}, except Jobright&rsquo;s, which it shows only after sign-in and which come from the <Link href="/guides/jobright-review">Jobright review</Link> (December 7). Free plans change often, so check one before you rely on it.
         </p>
       }
       sections={[

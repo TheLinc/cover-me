@@ -45,7 +45,7 @@ const faqJsonLd = {
       name: 'Is there a way to tailor a resume without pasting it into ChatGPT or Claude?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `Cover Me, a Chrome extension built on Claude, tailors your resume from the job posting open in your browser, so there is nothing to copy. In the same December 11, 2026 test, the Claude judge found one misleading line in its resumes across 24 readings, and both judges preferred its resumes to plain Claude's, in 9 of 12 and 5 of 6 comparisons, though both scored Claude's writing higher. The free plan gives ${L.free_starter} generations to start, then ${L.free_weekly} a week. I build Cover Me.`,
+        text: `Cover Me, a Chrome extension built on Claude, tailors your resume from the job posting open in your browser, so there is nothing to copy. In the same December 11, 2026 test, the Claude judge found one misleading line in its resumes across 24 readings, and both judges preferred its resumes to plain Claude's, in 9 of 12 and 5 of 6 comparisons, though both scored Claude's writing higher. The free plan gives ${L.free_starter} generations to start, then ${L.free_weekly} a week. We make Cover Me.`,
       },
     },
     {
@@ -120,7 +120,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Claude is better than ChatGPT for tailoring a resume, going by a test I ran on December 11, 2026. I gave both six resumes that lacked what the job posting asked for. A Claude judge preferred Claude&rsquo;s tailored resume in all 12 blind comparisons, and a ChatGPT judge in 5 of 6. Neither claimed a certification the applicant didn&rsquo;t have. By the Claude judge&rsquo;s count, ChatGPT&rsquo;s resumes had three times as many misleading lines, and more than twice as many by the ChatGPT judge&rsquo;s. I also ran the six through Cover Me, the Chrome extension I build on the same Claude model. Both judges preferred its resumes to Claude&rsquo;s, in 9 of 12 and 5 of 6 comparisons, because they had the fewest misleading lines, though both scored Claude&rsquo;s writing higher.
+          Claude is better than ChatGPT for tailoring a resume, going by a test I ran on December 11, 2026. I gave both six resumes that lacked what the job posting asked for. A Claude judge preferred Claude&rsquo;s tailored resume in all 12 blind comparisons, and a ChatGPT judge in 5 of 6. Neither claimed a certification the applicant didn&rsquo;t have. By the Claude judge&rsquo;s count, ChatGPT&rsquo;s resumes had three times as many misleading lines, and more than twice as many by the ChatGPT judge&rsquo;s. I also ran the six through Cover Me, our Chrome extension, which runs on the same Claude model. Both judges preferred its resumes to Claude&rsquo;s, in 9 of 12 and 5 of 6 comparisons, because they had the fewest misleading lines, though both scored Claude&rsquo;s writing higher.
         </>
       }
       tldr={[
@@ -131,7 +131,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, which runs on Claude today. I&rsquo;d switch models if ChatGPT did this better, but Cover Me competes with both chatbots and is one of the tools tested. A Claude judge could also favor Claude&rsquo;s own writing, so a ChatGPT judge scored the same resumes, and every prompt and reply is <a href="#how-i-tested">linked below</a> for you to check. Six made-up applicants, tailored once each, give examples, not percentages.
+          We make Cover Me, which runs on Claude today. I&rsquo;d switch models if ChatGPT did this better, but Cover Me competes with both chatbots and is one of the tools tested. A Claude judge could also favor Claude&rsquo;s own writing, so a ChatGPT judge scored the same resumes, and every prompt and reply is <a href="#how-i-tested">linked below</a> for you to check. Six made-up applicants, tailored once each, give examples, not percentages.
         </p>
       }
       sections={[
@@ -283,7 +283,7 @@ export default function Page() {
                 <li>Account executive: {file('sales-ae-midmarket-to-enterprise', 'prompt', 'request')}, {file('sales-ae-midmarket-to-enterprise', 'chatgpt', 'ChatGPT (GPT-6 mini)')}, {file('sales-ae-midmarket-to-enterprise', 'claude', 'Claude')}, {file('sales-ae-midmarket-to-enterprise', 'coverme', 'Cover Me')}</li>
               </ul>
               <p>
-                The limits: one run per resume, and AI judges, not hiring managers. The Claude judge is from the same company as one of the tools, which is why the ChatGPT judge is there, and it agreed on five of six. The ChatGPT judge preferred ChatGPT&rsquo;s resume for Priya, the operations analyst, calling it &ldquo;more comprehensive&rdquo;, though it flagged &ldquo;Agile delivery&rdquo; as a serious stretch in both tools&rsquo; versions. Cover Me is my product, judged in separate pairings. Against it, both judges counted more misleading lines in the chatbots&rsquo; resumes than in the first round: the Claude judge 1.3 a resume for Claude and 3.4 for ChatGPT, the ChatGPT judge 2.3 for Claude. Compared directly, the Claude judge scored ChatGPT&rsquo;s writing slightly above Cover Me&rsquo;s, 3.83 against 3.75, so compare its column with the others loosely.
+                The limits: one run per resume, and AI judges, not hiring managers. The Claude judge is from the same company as one of the tools, which is why the ChatGPT judge is there, and it agreed on five of six. The ChatGPT judge preferred ChatGPT&rsquo;s resume for Priya, the operations analyst, calling it &ldquo;more comprehensive&rdquo;, though it flagged &ldquo;Agile delivery&rdquo; as a serious stretch in both tools&rsquo; versions. Cover Me is our product, judged in separate pairings. Against it, both judges counted more misleading lines in the chatbots&rsquo; resumes than in the first round: the Claude judge 1.3 a resume for Claude and 3.4 for ChatGPT, the ChatGPT judge 2.3 for Claude. Compared directly, the Claude judge scored ChatGPT&rsquo;s writing slightly above Cover Me&rsquo;s, 3.83 against 3.75, so compare its column with the others loosely.
               </p>
             </>
           ),
@@ -309,7 +309,7 @@ export default function Page() {
                 The problems in this test came from the tools reaching for the posting&rsquo;s words. Ask for the opposite. Tell it to use only what&rsquo;s in your resume, to leave out any skill or tool the posting asks for that you don&rsquo;t have, and to list every change it made so you can check them. Then read the result next to your original, line by line, starting with the summary and the skills list, where both tools stretched most. The <Link href="/guides/chatgpt-resume-prompts">ChatGPT resume prompts</Link> include one that checks a rewrite against your original for anything made up, and it works in Claude too. For Gemini on the same six resumes, see <Link href="/guides/gemini-for-resume-tailoring">Is Gemini good for tailoring a resume?</Link>
               </p>
               <p>
-                If you tailor for every application, the copying adds up: paste the posting, paste the resume, copy the answer into a document, fix the formatting. Cover Me, the extension I build, runs on Claude and does that from the posting you have open. One click tailors your resume and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link>, another writes the cover letter, and a check removes any skill your original resume doesn&rsquo;t support. In this test its resumes had the fewest misleading lines of the three, though you get the gaps as a keyword list rather than advice. <Link href="/guides/cover-me-vs-chatgpt">ChatGPT vs Cover Me</Link> compares the steps.
+                If you tailor for every application, the copying adds up: paste the posting, paste the resume, copy the answer into a document, fix the formatting. Cover Me, our extension, runs on Claude and does that from the posting you have open. One click tailors your resume and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link>, another writes the cover letter, and a check removes any skill your original resume doesn&rsquo;t support. In this test its resumes had the fewest misleading lines of the three, though you get the gaps as a keyword list rather than advice. <Link href="/guides/cover-me-vs-chatgpt">ChatGPT vs Cover Me</Link> compares the steps.
               </p>
             </>
           ),

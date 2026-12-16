@@ -339,7 +339,7 @@ export default function TermsPage() {
             <P>Questions about these Terms should be directed to:</P>
             <div className="bg-surface border border-border rounded-[10px] px-5 py-4">
               <p className="text-[15px] font-bold text-foreground mb-1">Lincoln Laylor</p>
-              <p className="text-[14px] text-muted-foreground mb-1">Developer, Cover Me</p>
+              <p className="text-[14px] text-muted-foreground mb-1">Cover Me</p>
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
                 className="text-brand-light hover:text-foreground transition-colors text-[14px]"

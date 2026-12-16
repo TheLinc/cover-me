@@ -165,6 +165,65 @@ describe('tailorDesign', () => {
     expect((await paragraphs(bytes!)).slice(-1)[0]).toBe('Skills: Postgres, Go')
   })
 
+  test('the title line under the name takes the tailored title (#606)', async () => {
+    const file = await docx(p('Ada Example', 'Title') + p('Growth and performance marketer', 'Subtitle') + PLAIN)
+    const bullets = [['Built the billing service in Go', 'Cut page load time from 3s to 1s', 'Mentored two junior engineers']]
+    const { check, bytes } = await tailorDesign(file, parsed(bullets, { headline: 'Growth and performance marketer' }), parsed(bullets, { headline: 'Growth Marketing Manager' }))
+    expect(check.headline).toBe(true)
+    expect((await paragraphs(bytes!)).slice(0, 2)).toEqual(['Ada Example', 'Growth Marketing Manager'])
+    expect(await bodyOf(bytes!)).toContain('<w:pStyle w:val="Subtitle"/>')
+  })
+
+  test("a title that shares the name's line isn't matched, and the line stays (#606)", async () => {
+    const file = await docx(p('Ada Example | Growth and performance marketer', 'Title') + PLAIN)
+    const bullets = [['Built the billing service in Go', 'Cut page load time from 3s to 1s', 'Mentored two junior engineers']]
+    const { check, bytes } = await tailorDesign(file, parsed(bullets, { headline: 'Growth and performance marketer' }), parsed(bullets, { headline: 'Growth Marketing Manager' }))
+    expect(check.headline).toBe(false)
+    expect((await paragraphs(bytes!))[0]).toBe('Ada Example | Growth and performance marketer')
+  })
+
+  test("a title shared with a role is found under the name, and a role's own line isn't taken for it (#606)", async () => {
+    const roles = (first: string) => ({ ...parsed([['Built the billing service in Go'], ['Cut page load time from 3s to 1s']], { headline: 'Software Engineer' }), experience: [
+      { title: first, company: 'Acme', location: '', dates: '2023', bullets: ['Built the billing service in Go'] },
+      { title: 'Software Engineer', company: 'Initech', location: '', dates: '2020', bullets: ['Cut page load time from 3s to 1s'] },
+    ] })
+    const body = (top: string, first: string) => docx(p('Ada Example', 'Title') + top + p(first) + p('Built the billing service in Go') + p('Software Engineer') + p('Cut page load time from 3s to 1s'))
+    expect((await tailorDesign(await body(p('Software Engineer', 'Subtitle'), 'Senior Software Engineer'), roles('Senior Software Engineer'))).check.headline).toBe(true)
+    expect((await tailorDesign(await body('', 'Software Engineer'), roles('Software Engineer'))).check.headline).toBe(false)
+  })
+
+  test("a later role's line above the first bullet isn't taken for the title (#606)", async () => {
+    const bullets = ['Built the billing service in Go', 'Cut page load time from 3s to 1s', 'Mentored two junior engineers']
+    const resume = (headline: string): TailoredResume => ({ ...parsed([]), headline, experience: [
+      { title: 'Founder', company: 'Self-employed', location: '', dates: '2024', bullets: [] },
+      { title: 'Software Engineer', company: 'Acme', location: '', dates: '2020', bullets },
+    ] })
+    const file = await docx(p('Ada Example | Software Engineer', 'Title') + p('Founder') + p('Software Engineer') + bullets.map((b) => p(b)).join(''))
+    const { check, bytes } = await tailorDesign(file, resume('Software Engineer'), resume('Backend Engineer'))
+    expect(check.headline).toBe(false)
+    expect(await paragraphs(bytes!)).toContain('Software Engineer')
+  })
+
+  test('two role lines with the title above the first bullet are both left (#606)', async () => {
+    const bullets = ['Built the billing service in Go', 'Cut page load time from 3s to 1s', 'Mentored two junior engineers', 'Ran the on-call rotation']
+    const resume = (headline: string): TailoredResume => ({ ...parsed([]), headline, experience: [
+      { title: 'Software Engineer', company: 'Acme', location: '', dates: '2024', bullets: ['Wrote the release checklist'] },
+      { title: 'Software Engineer', company: 'Initech', location: '', dates: '2020', bullets },
+    ] })
+    const boxed = `<w:p><w:r><w:pict><v:textbox><w:txbxContent>${p('Wrote the release checklist')}</w:txbxContent></v:textbox></w:pict></w:r></w:p>`
+    const file = await docx(p('Ada Example | Software Engineer', 'Title') + p('Software Engineer') + boxed + p('Software Engineer') + bullets.map((b) => p(b)).join(''))
+    const { check, bytes } = await tailorDesign(file, resume('Software Engineer'), resume('Backend Engineer'))
+    expect(check.headline).toBe(false)
+    expect((await paragraphs(bytes!)).filter((t) => t === 'Software Engineer')).toHaveLength(2)
+  })
+
+  test('a title changed only in case is written too, as "What changed" lists it (#606)', async () => {
+    const file = await docx(p('Ada Example', 'Title') + p('Growth marketer', 'Subtitle') + PLAIN)
+    const bullets = [['Built the billing service in Go', 'Cut page load time from 3s to 1s', 'Mentored two junior engineers']]
+    const { bytes } = await tailorDesign(file, parsed(bullets, { headline: 'Growth marketer' }), parsed(bullets, { headline: 'Growth Marketer' }))
+    expect((await paragraphs(bytes!))[1]).toBe('Growth Marketer')
+  })
+
   test('a summary heading over several lines is left alone', async () => {
     const file = await docx(heading('Summary') + p(SUMMARY, 'Normal') + p('Shipped payment systems for marketplaces, logistics firms and two banks.', 'Normal') + PLAIN)
     const bullets = [['Built the billing service in Go', 'Cut page load time from 3s to 1s', 'Mentored two junior engineers']]

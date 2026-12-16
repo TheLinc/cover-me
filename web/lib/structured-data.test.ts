@@ -29,6 +29,27 @@ describe('descriptions', () => {
   })
 })
 
+describe('who makes Cover Me', () => {
+  const llms = readFileSync(join(__dirname, '../public/llms.txt'), 'utf8')
+
+  it.each([
+    ['Organization', JSON.stringify(jsonLdOrg)],
+    ['SoftwareApplication', JSON.stringify(jsonLdApp('1.0.0'))],
+    ['llms.txt', llms],
+  ])('the %s names the company, not a person', (_, text) => {
+    expect(text).not.toMatch(/laylor|"Person"/i)
+  })
+
+  it.each(GUIDES.map((g) => g.slug))('the %s guide does not say its author builds Cover Me', (slug) => {
+    const source = readFileSync(join(__dirname, `../app/guides/${slug}/page.tsx`), 'utf8')
+    expect(source).not.toMatch(/\bI (build|built|make|made) (Cover Me|<Link)|extension I (build|built|make|made)|my (product|extension)|site(&apos;|')s\s+author/i)
+  })
+
+  it('guides keep their named author', () => {
+    expect(guideArticleJsonLd(GUIDES[0]).author['@type']).toBe('Person')
+  })
+})
+
 describe('llms.txt', () => {
   it('holds only link lists under its H2 headings, as llmstxt.org defines them', () => {
     const llms = readFileSync(join(__dirname, '../public/llms.txt'), 'utf8')

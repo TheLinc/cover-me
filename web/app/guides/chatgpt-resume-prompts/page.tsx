@@ -223,7 +223,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                I build <Link href="/">Cover Me (cover-me.dev)</Link>, a Chrome extension that runs these steps from the posting page. You upload your resume once. On a posting, &ldquo;Tailor Resume to Job&rdquo; reads the page, finds the must-have and nice-to-have keywords, and rewrites your summary, bullets and skills in the posting&rsquo;s words. Your job titles, employers and dates stay as they are.
+                We make <Link href="/">Cover Me (cover-me.dev)</Link>, a Chrome extension that runs these steps from the posting page. You upload your resume once. On a posting, &ldquo;Tailor Resume to Job&rdquo; reads the page, finds the must-have and nice-to-have keywords, and rewrites your summary, bullets and skills in the posting&rsquo;s words. Your job titles, employers and dates stay as they are.
               </p>
               <p>
                 Part of prompt 4 is built in: a skill the AI adds that your resume or candidate context doesn&rsquo;t already name has to be backed by a line from them, code checks that the line is there, and a separate model call that sees only the skill and that line confirms it shows the skill. Then you see an <Link href="/guides/what-is-an-ats-score">ATS match score</Link> with the keywords still missing, and you download a PDF or Word file. A Word upload keeps its own design (beta).
