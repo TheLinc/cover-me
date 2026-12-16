@@ -44,6 +44,15 @@ describe("the employer's logo on a saved job", () => {
     expect((await summaries(u)).map((a) => a.logo)).toEqual([`${LOGO}?fresh`])
   })
 
+  it('syncing a letter fills in the logo of a job saved without one (#427)', async () => {
+    const u = await user('hosted_pro')
+    await uploadResume(u)
+    await generate(u, undefined)
+    const synced = { id: randomUUID(), job: { ...JOB, logo: LOGO }, letter: 'Dear Acme Team', createdAt: new Date(Date.now() - 86_400_000).toISOString() }
+    expect((await callFunction('applications', { token: u.token, body: { letters: [synced], tailored: [] } })).status).toBe(200)
+    expect((await summaries(u)).map((a) => a.logo)).toEqual([LOGO])
+  })
+
   it.each([
     ['an http address', 'http://images.example.com/logo.png'],
     ['a script', 'javascript:alert(1)'],

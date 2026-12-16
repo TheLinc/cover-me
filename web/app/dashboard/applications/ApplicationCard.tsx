@@ -27,11 +27,11 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
 }) {
   const router = useRouter()
   const [app, setApp] = useState(initial)
-  // The stage the user set here wins over a search that started before it (#27).
+  // The stage the user set here wins over a search that started before it (#99).
   const staged = useRef<StageState | null>(null)
   const left = useRef(false)
   // Held until the drawer closes, so a filter that drops the card doesn't pull
-  // the drawer away (#27).
+  // the drawer away (#99).
   const pendingStage = useRef<StageState | null>(null)
   const [deleted, setDeleted] = useState(false)
   const [detailsOpen, setDetailsOpenState] = useState(false)
