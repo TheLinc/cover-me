@@ -159,17 +159,18 @@ type ForTailor = Awaited<ReturnType<typeof designForTailor>>
 // printing project links in the header. The file keeps the new parse only
 // when it fits; History entries made from it then place their text with it.
 // When it doesn't fit, this tailor falls back, and the resume page shows the
-// new check, so later tailors use the Cover Me layout. Nothing changes when
-// another file was uploaded while the parse ran.
-export async function designWithParse(hash: string, parsed: ParsedResume): Promise<ForTailor> {
-  const file = (await getResume())?.design?.hash === hash ? await getDesignFile(hash) : null
-  const check = file && (await tailorDesign(fromBase64(file.data), parsed).catch(() => null))?.check
-  if (file && check) {
-    await setDesign(hash, { check })
-    if (!designUsable(check)) return { design: { layout: 'yours', fellBack: true }, summary: true }
-    await saveDesignFile(hash, { ...file, parsed })
-  }
-  return designForTailor()
+// new check, so later tailors use the Cover Me layout. Null means nothing
+// changed, as when another resume was uploaded while the parse ran: the run
+// keeps the design it started with (#262).
+export async function designWithParse(hash: string, parsed: ParsedResume): Promise<ForTailor | null> {
+  const stored = (await getResume())?.design?.hash === hash ? await getDesignFile(hash) : null
+  const file = stored && fromBase64(stored.data)
+  const check = file && (await tailorDesign(file, parsed).catch(() => null))?.check
+  if (!stored || !file || !check) return null
+  await setDesign(hash, { check })
+  if (!designUsable(check)) return { design: { layout: 'yours', fellBack: true }, summary: true }
+  await saveDesignFile(hash, { ...stored, parsed })
+  return { design: { layout: 'yours', fellBack: false, sourceHash: hash }, file, parsed, summary: check.summary }
 }
 
 export async function parseForTailor(d: ForTailor, resume: Pick<ResumeData, 'text' | 'parsed'>, read: () => Promise<ParsedResume>): Promise<{ parsed: ParsedResume; design: ForTailor }> {
@@ -178,7 +179,7 @@ export async function parseForTailor(d: ForTailor, resume: Pick<ResumeData, 'tex
     parsed = upgradedParse(parsed, await read())
     await saveParsedResume(parsed, resume.text)
   }
-  const design = d.parsed && d.parsed !== parsed && d.design.sourceHash ? await designWithParse(d.design.sourceHash, parsed) : d
+  const design = d.parsed && d.parsed !== parsed && d.design.sourceHash ? (await designWithParse(d.design.sourceHash, parsed)) ?? d : d
   return { parsed, design }
 }
 
