@@ -33,7 +33,8 @@ export type LetterStep = 'write' | 'check' | 'fix'
 // Opus with the short write prompt stretched fewer claims and took less time than Sonnet at
 // high effort with the long one; the check stays on Sonnet (docs/quality/log.md, 2026-12-15, #558).
 export const STEP_MODEL: Record<LetterStep, 'claude-opus-5-5' | 'claude-sonnet-5-5'> = { write: 'claude-opus-5-5', check: 'claude-sonnet-5-5', fix: 'claude-opus-5-5' }
-export const STEP_EFFORT: Record<LetterStep, 'high' | 'medium' | 'low'> = { write: 'medium', check: 'medium', fix: 'medium' }
+// Opus always thinks, so effort sets the fix step's wait: at medium it took 7 to 15 s on every letter in production (#557).
+export const STEP_EFFORT: Record<LetterStep, 'high' | 'medium' | 'low'> = { write: 'medium', check: 'medium', fix: 'low' }
 
 export const SIGN_OFFS = ['Sincerely,', 'Best regards,', 'Kind regards,']
 

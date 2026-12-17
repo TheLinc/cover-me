@@ -117,7 +117,8 @@ describe('generate', () => {
     expect(first.model).toBe('claude-opus-5-5')
     expect(rest[0].model).toBe('claude-sonnet-5-5')
     expect(rest.slice(1).map((r) => r.model)).toEqual(rest.slice(1).map(() => 'claude-opus-5-5'))
-    expect(rest.map((r) => r.output_config)).toEqual(rest.map(() => ({ effort: 'medium' })))
+    // The mock letter fails the lint, so the check is followed by two fix passes (#557).
+    expect(rest.map((r) => r.output_config)).toEqual([{ effort: 'medium' }, { effort: 'low' }, { effort: 'low' }])
     // With thinking off, letters cited posting requirements the resume lacks in
     // 26 of 32 eval cases and read more like AI (#519). Thinking counts toward
     // max_tokens, so the limit must leave room for it (#1).
