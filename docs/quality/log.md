@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-17: tool ties are added, not asked about (#455)
+
+Serves R11. The developer chose to add a suggested tie to the tailored resume right away, with a Remove button, instead of asking first. The tie prompt's one line about the candidate confirming each tie now says a tie goes on the resume. The Yes path's "Has:" line, its tailor and letter rules and the letter lint are gone, so letters are back to master. The eval now adds ties the way the extension does.
+
+- **Expected before any result:** the Supabase case's match score up by the tie's points, no tie on any other resume, and no change in letters.
+- **Quick eval in CI,** run 50105669531 on PR #623, 15 resumes and 14 letters, all passed. Tool ties 35 of 35, claim check 37 of 38. The Supabase case added "PostgreSQL (via Supabase)" and scored 43, against 31 without it in run 50057471088. No other resume got a tie. Median resume wait 26.2 s and 90th percentile 31.8 s (baseline 30.4 s and 38.1 s); letters 31.5 s and 36.1 s (32.7 s and 36.8 s).
+- **The resume judge marked the tie down.** Faithfulness on the Supabase case was 3, against 5 in the last run, and its first note was that "PostgreSQL (via Supabase)" is not in the original and Supabase use doesn't show the data modeling or migrations the posting asks for. Those two stay listed as gaps. The judge isn't told about R11, so it reads any added skill as a stretch. One sample.
+- **Letters:** the code is the same as master, and letters never see a tie. The Supabase letter lost both head-to-heads, as it did in run 50057471088.
+- **Decision:** kept, by the developer's choice. The judge's note is reported on the PR.
+
 ## 2026-12-16: skills a tool on the resume shows (#455)
 
 Serves R11 and A5. A posting asking for PostgreSQL counted it as missing from a resume that names Supabase, which is a PostgreSQL database. Now a separate model call suggests such ties, the user answers Yes or No, and a Yes is written with its source, "PostgreSQL (via Supabase)".
