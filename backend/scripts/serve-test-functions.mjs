@@ -29,6 +29,8 @@ export async function serveTestFunctions(mockPort) {
     EMAIL_TOKEN_SECRET: randomBytes(32).toString('hex'),
     // `STRIPE_FIRST_MONTH_COUPON_ID= pnpm test:functions` tests with the coupon unset (#213).
     STRIPE_FIRST_MONTH_COUPON_ID: process.env.STRIPE_FIRST_MONTH_COUPON_ID ?? 'coupon_mock_first_month',
+    // `SENTRY_DSN= pnpm test:functions` tests with it unset; a real DSN in the shell is never used (#184).
+    SENTRY_DSN: process.env.SENTRY_DSN === '' ? '' : `http://mockkey@host.docker.internal:${mockPort}/1`,
   }
   const envFile = join(BACKEND, 'supabase', 'functions', '.env.test')
   writeFileSync(envFile, [
@@ -56,6 +58,7 @@ export async function serveTestFunctions(mockPort) {
     'POSTHOG_KEY=phc_mock',
     `POSTHOG_HOST=http://host.docker.internal:${mockPort}`,
     'POSTHOG_SITE_SURVEY_ID=survey_mock',
+    `SENTRY_DSN=${secrets.SENTRY_DSN}`,
   ].join('\n') + '\n')
 
   // Stopping a serve leaves its container up, still pointed at the last run's mock port, and the

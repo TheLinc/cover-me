@@ -2,6 +2,7 @@
 // nothing here hardcodes them (#10).
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { openFirstMonthOffer, showFirstMonthOffer } from './offer.ts'
+import { reportError } from './sentry.ts'
 
 export interface Allowance {
   kind: 'starter' | 'weekly' | 'daily'
@@ -34,7 +35,7 @@ export async function consumeGeneration(supabase: SupabaseClient, userId: string
   Promise<{ ok: true } | { ok: false; status: 429 | 500; body: Record<string, unknown> }> {
   const { data, error } = await supabase.rpc('consume_generation', { p_user_id: userId })
   if (error) {
-    console.error('Allowance RPC error:', error.message)
+    reportError('Allowance', error)
     return { ok: false, status: 500, body: { error: 'Could not check your allowance. Please try again.' } }
   }
   const allowance = data as Allowance
@@ -54,7 +55,7 @@ export async function consumeAnswer(supabase: SupabaseClient, userId: string):
   Promise<{ ok: true } | { ok: false; status: 429 | 500; body: Record<string, unknown>; allowance?: Allowance }> {
   const { data, error } = await supabase.rpc('consume_answer', { p_user_id: userId })
   if (error) {
-    console.error('Answer allowance RPC error:', error.message)
+    reportError('Answer allowance', error)
     return { ok: false, status: 500, body: { error: 'Could not check your allowance. Please try again.' } }
   }
   const allowance = data as Allowance

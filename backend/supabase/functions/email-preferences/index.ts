@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { corsHeaders, handleCors, json } from '../_shared/cors.ts'
 import { verifyUnsubscribeToken } from '../_shared/email-consent.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
@@ -19,7 +20,7 @@ const SIGNUP_WINDOW_MS = 10 * 60_000
 //   The user's token (dashboard toggle, the signup box on a Google signup):
 //     PATCH { product_updates: boolean, source: 'signup' | 'dashboard' }
 // The dashboard reads the current value from its own users row.
-Deno.serve(async (req) => {
+serveHosted('email-preferences', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
@@ -35,10 +36,11 @@ Deno.serve(async (req) => {
     try {
       userId = await verifyUnsubscribeToken(unsubscribeToken)
     } catch (err) {
-      console.error('[email-preferences]', err instanceof Error ? err.message : 'unknown error')
+      reportError('Unsubscribe token', err)
       return json({ error: "Unsubscribing isn't working right now. Please try again later." }, 503)
     }
     if (!userId) return json({ error: 'This unsubscribe link is invalid.' }, 400)
+    reportAs(userId)
     const now = new Date().toISOString()
     const { error } = await supabase.from('users').update({
       product_updates: false,
@@ -54,6 +56,7 @@ Deno.serve(async (req) => {
   if (!token) return json({ error: 'Unauthorized' }, 401)
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) return json({ error: 'Invalid token' }, 401)
+  reportAs(user.id)
 
   if (req.method !== 'PATCH') return json({ error: 'Method not allowed' }, 405)
 
