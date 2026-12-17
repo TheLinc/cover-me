@@ -83,17 +83,22 @@ function tryCurrentLayout(): JobData | null {
 // "Canada · Reposted 1 week ago · Over 100 people clicked apply", then the
 // Remote and Full-time chips, follow the title a few levels up (#541).
 function headerNear(titleP: HTMLElement, descEl: HTMLElement): string[] {
+  // Across shadow trees the order is random in Chrome (see findCompanyNearDescription), so only a same-tree "after" stops the walk (#541).
+  const follows = (el: Element, ref: Element) => {
+    const pos = ref.compareDocumentPosition(el)
+    return !(pos & Node.DOCUMENT_POSITION_DISCONNECTED) && !!(pos & Node.DOCUMENT_POSITION_FOLLOWING)
+  }
   const texts: string[] = []
   for (let el: HTMLElement | null = titleP, depth = 0; el && depth < 4; el = el.parentElement, depth++) {
     for (let sib = el.nextElementSibling, k = 0; sib && k < 4; sib = sib.nextElementSibling, k++) {
-      if (sib.contains(descEl)) return texts
+      if (sib.contains(descEl) || follows(sib, descEl)) return texts
       texts.push((sib as HTMLElement).innerText ?? '')
     }
   }
   return texts
 }
 
-// Length-checked before any regex: the server runs this on text anyone can send (#541).
+// Each part's length is checked before these run: the server runs them on text anyone can send (#541).
 const AGO = /^(reposted )?(\d{1,3} (?:minute|hour|day|week|month|year)s? ago|just now)$/i
 const APPLICANTS = /^(?:over )?[\d,]{1,7} (?:people clicked apply|applicants)$|^be among the first [\d,]{1,7} applicants$/i
 const WORKPLACES = new Map<string, JobData['workplace']>([['remote', 'remote'], ['hybrid', 'hybrid'], ['on-site', 'onsite']])

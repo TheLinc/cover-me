@@ -41,7 +41,7 @@ export function jsonLdFacts(title: string): Facts {
   }
 }
 
-const date = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v.slice(0, 40) : undefined)
+const date = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) && !Number.isNaN(Date.parse(v)) ? v.slice(0, 40) : undefined)
 
 const amount = (v: unknown) => {
   const n = typeof v === 'string' ? Number(v.replace(/[,\s]/g, '')) : v

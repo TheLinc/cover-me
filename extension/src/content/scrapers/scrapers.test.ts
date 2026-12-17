@@ -703,6 +703,21 @@ describe('what the posting states about pay, age, applicants and work type (#541
     expect([job.posted, job.applicants, job.workplace]).toEqual([undefined, undefined, undefined])
   })
 
+  test('a signed-in LinkedIn header never reads the job cards listed after the description', () => {
+    const job = scrape('https://www.linkedin.com/jobs/view/4000000009/', `<html><body><main><section>
+      <div data-display-contents="true"><p>Frontend Developer</p></div>
+      <div><p>Canada</p></div><div><button>Apply</button></div><div><button>Save</button></div><div><h2>About the job</h2></div>
+      <div><p><span data-testid="expandable-text-box">${'Build the billing screens with the design team. '.repeat(5)}</span></p></div>
+      </section><div><h2>More jobs</h2><ul><li><p>Designer</p><p>Remote</p><p>2 days ago</p><p>Over 100 applicants</p></li></ul></div></main></body></html>`)
+    expect(job.title).toBe('Frontend Developer')
+    expect([job.posted, job.applicants, job.workplace]).toEqual([undefined, undefined, undefined])
+  })
+
+  test('a posted date that isn\'t a calendar date is left out', () => {
+    const job = read('indeed', (h) => h.replace('"datePosted":"2026-02-27T01:45:47.316Z"', '"datePosted":"1"'))
+    expect(job.postedAt).toBeUndefined()
+  })
+
   test('JSON-LD for another job, left on the page, adds nothing to this one', () => {
     const job = read('indeed', (h) => h.replace('"title":"Welder"', '"title":"Product Designer"'))
     expect(job.title).toBe('Welder')

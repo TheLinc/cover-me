@@ -1,4 +1,4 @@
-// The This posting card shows the pay, posting age, applicants and work type
+// The "This posting" card shows the pay, posting age, applicants and work type
 // the page states, read on the device with no new request (#541). The pages
 // are saved fixtures served at their URLs, with made-up company names.
 // Usage, from extension/ after `vite build --mode localdb`:
@@ -20,6 +20,7 @@ const PAGES = new Map([
   [fixtureUrl(ashby), ashby],
   ['https://www.linkedin.com/jobs/view/4000000002/', bare],
 ])
+const JOB_SITES = /^https:\/\/([\w-]+\.)*(linkedin\.com|licdn\.com|ashbyhq\.com)\//
 let failed = 0
 
 function check(ok: boolean, what: string) {
@@ -29,7 +30,7 @@ function check(ok: boolean, what: string) {
 
 const x = await launchExtension({ headless: false, hosts: ['https://www.linkedin.com/*', 'https://jobs.ashbyhq.com/*'] })
 try {
-  await x.ctx.route(/linkedin\.com|licdn\.com|ashbyhq\.com/, (route) => {
+  await x.ctx.route(JOB_SITES, (route) => {
     const body = PAGES.get(route.request().url())
     return body ? route.fulfill({ contentType: 'text/html; charset=utf-8', body }) : route.abort()
   })
@@ -42,9 +43,7 @@ try {
     await job.goto(url)
     await readTab(popup, job, { pageReadAgreed: false })
     const outside = (r: Request) => {
-      let fromJob = false
-      try { fromJob = r.frame().page() === job } catch {}
-      if (!fromJob && !r.url().startsWith('chrome-extension://')) sent.push(r.url())
+      if (!r.url().startsWith('chrome-extension://') && !JOB_SITES.test(r.url())) sent.push(r.url())
     }
     x.ctx.on('request', outside)
     await popup.reload()

@@ -39,23 +39,28 @@ function age(postedAt: string, now: Date): string | undefined {
   return `Posted ${found ? new Intl.RelativeTimeFormat('en').format(-Math.floor(days / found[1]), found[0]) : 'today'}`
 }
 
+// A date with no time is the reader's own calendar day, open until it ends (#541).
 function closing(validThrough: string, now: Date): string | undefined {
-  const at = new Date(validThrough)
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(validThrough)
+  const at = day ? new Date(+day[1], +day[2] - 1, +day[3]) : new Date(validThrough)
   if (Number.isNaN(at.getTime())) return undefined
-  const day = at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
-  return at < now ? `Closing date passed: ${day}` : `Closes ${day}`
+  const ends = day ? new Date(+day[1], +day[2] - 1, +day[3] + 1) : at
+  const shown = at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return ends <= now ? `Closing date passed: ${shown}` : `Closes ${shown}`
 }
 
 const WORKPLACE = { remote: 'Remote', hybrid: 'Hybrid', onsite: 'On-site' }
 
-const YEARS = /\b(minimum of |at least )?(\d{1,2}) ?(\+|(?:-|–| to ) ?(\d{1,2}))? ?\+? ?years?\b['’]?( old| of age)?((?: of)?(?: [\w/&-]+){0,2} experience)?/gi
+const YEARS = /\b(minimum of |at least )?(\d{1,2}) ?(\+|(?:-|–| to ) ?(\d{1,2}))? ?\+? ?years?\b['’]?([ -]old| or older| of age|(?: of)?(?: [\w/&-]+){0,2} experience| of)?/gi
 // The employer's own history ("we have over 20 years of experience") is not what it asks for (#541).
 const OUR_YEARS = /\b(?:we|we've|we’ve|our \w+)(?: \w+)? (?:over |more than |nearly |almost )?$/i
 
 function experience(description: string): string | undefined {
   for (const match of description.matchAll(YEARS)) {
-    const [, floor, n, plus, upTo, age, asked] = match
-    if (age || !(floor || asked) || OUR_YEARS.test(description.slice(Math.max(0, match.index - 30), match.index))) continue
+    const [, floor, n, plus, upTo, rest = ''] = match
+    // Without "experience", only a plain "at least 4 years" counts: 16 and up is an age (#541).
+    if (!rest.endsWith('experience') && (!floor || rest || Number(n) >= 16)) continue
+    if (OUR_YEARS.test(description.slice(Math.max(0, match.index - 30), match.index))) continue
     if (upTo) return `Asks for ${n} to ${upTo} years`
     if (floor || plus) return `Asks for ${n}+ years`
     return `Asks for ${n} ${n === '1' ? 'year' : 'years'}`

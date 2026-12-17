@@ -61,6 +61,16 @@ describe('postingFacts (#541)', () => {
     expect(asked('We have over 20 years of experience serving clients.')).toBeUndefined()
     expect(asked("We've brought 30 years of experience to retail.")).toBeUndefined()
     expect(asked('Founded 30 years ago with deep experience in retail.')).toBeUndefined()
+    expect(asked('Applicants must be at least 18 years or older.')).toBeUndefined()
+    expect(asked('Be at least 18 years-old')).toBeUndefined()
+    expect(asked('Must be at least 18 years.')).toBeUndefined()
+    expect(asked('at least 2 years of college coursework')).toBeUndefined()
+  })
+
+  it('keeps a closing date given as a day open until that day ends, wherever the reader is', () => {
+    const lateOnTheDay = new Date(2026, 11, 31, 17, 0)
+    expect(postingFacts(job({ validThrough: '2026-12-31' }), lateOnTheDay)).toContain('Closes Dec 31, 2026')
+    expect(postingFacts(job({ validThrough: '2026-12-30' }), lateOnTheDay)).toContain('Closing date passed: Dec 30, 2026')
   })
 
   it('says "up to" for a top of range alone, and shows no currency sign the page didn\'t give', () => {
