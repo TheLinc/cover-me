@@ -56,6 +56,11 @@ ${install ? `
 Open this link and add Cover Me to Chrome:
 ${install}
 ${already ? `${already}\n` : ''}` : ''}
+Example: one resume line, tailored to an Office Manager job at Harbor & Pine
+Before: Handled scheduling, supplies and calls with vendors.
+After: Managed office scheduling, supply ordering and vendor relationships.
+Same work, in the job posting's words. Cover Me never invents experience.
+
 ${stepsTitle}:
 ${steps.map((step, i) => `${i + 1}. ${step}`).join('\n')}
 
@@ -70,7 +75,7 @@ Don't want emails like this? Unsubscribe: ${unsubscribe}
 
   const button = install
     ? `
-              <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%"><tr><td align="center" style="border-radius:999px;background-color:${INDIGO};">
+              <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%"><tr><td align="center" bgcolor="${INDIGO}" style="border-radius:999px;background-color:${INDIGO};mso-padding-alt:15px 24px;">
                 <a href="${esc(install)}" style="display:block;padding:15px 24px;color:#FFFFFF;font-size:16px;font-weight:600;line-height:20px;text-decoration:none;border-radius:999px;"><img src="${esc(site)}/email/chrome-white.png" width="20" height="20" alt="" style="display:inline-block;vertical-align:-4px;margin-right:8px;border:0;" />Add Cover Me to Chrome</a>
               </td></tr></table>
               <p style="margin:12px 0 0;text-align:center;color:${MUTED};font-size:14px;line-height:1.5;">Or type <strong style="color:${INK};">cover-me.dev/install</strong> into Chrome.</p>${already ? `
@@ -101,7 +106,7 @@ Don't want emails like this? Unsubscribe: ${unsubscribe}
           <tr>
             <td style="padding:0 4px 18px;">
               <table cellpadding="0" cellspacing="0" border="0" role="presentation"><tr>
-                <td style="vertical-align:middle;"><img src="https://cover-me.dev/logo.png" width="28" height="28" alt="" style="display:block;border-radius:7px;" /></td>
+                <td style="vertical-align:middle;"><img src="${esc(site)}/logo.png" width="28" height="28" alt="" style="display:block;border-radius:7px;" /></td>
                 <td style="padding-left:9px;vertical-align:middle;color:${INK};font-size:16px;font-weight:700;letter-spacing:-0.2px;">Cover Me</td>
               </tr></table>
             </td>

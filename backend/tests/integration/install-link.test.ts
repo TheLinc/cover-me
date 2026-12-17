@@ -35,6 +35,9 @@ describe('install-link', () => {
       expect(body).not.toContain('Settings')
     }
     expect(email.body.text).toContain('http://localhost:3000/install?utm_source=email&utm_medium=install')
+    expect(email.body).toMatchObject({ from: 'Cover Me <support@cover-me.dev>', reply_to: 'support@cover-me.dev' })
+    expect(email.body.html).toContain('href="http://localhost:3000/install?utm_source=email&amp;utm_medium=install"')
+    expect(email.body.html).toContain('src="http://localhost:3000/email/chrome-white.png"')
     expect(email.body.headers!['List-Unsubscribe']).toContain(token)
   })
 
