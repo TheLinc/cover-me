@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 const GROW_MS = 800
-// A smaller rise reads as tailoring doing nothing, so it counts as none (#228).
+// The rating card waits for a clear gain (#266). The ring shows any gain, so it doesn't vanish when a removed skill takes the gain under 5 (#455).
 const MIN_GAIN = 5
 export const scoreRose = (score?: number, before?: number) =>
   typeof score === 'number' && typeof before === 'number' && score - before >= MIN_GAIN
@@ -14,7 +14,7 @@ export default function ScoreRing({ score, from, grow = true, onGrow, size = 104
   size?: number
   label?: boolean
 }) {
-  const rose = scoreRose(score, from)
+  const rose = typeof from === 'number' && score > from
   const start = typeof from !== 'number' ? score : rose ? from : 0
   // Fixed at mount: the page clears `grow` once the fill starts. (#228)
   const [animate] = useState(() => grow && start < score && !matchMedia('(prefers-reduced-motion: reduce)').matches)
