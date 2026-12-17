@@ -555,3 +555,10 @@ export function checkFixture(c: EvalCase): CheckResult {
   if (!c.fieldNotes) result.failures.push('fieldNotes missing')
   return result
 }
+
+export function letterCeiling(t: { p50Seconds: number; p90Seconds: number }): string[] {
+  return [
+    ...(t.p50Seconds > 30 ? [`letters: median wait ${t.p50Seconds} s, over the 30 s ceiling`] : []),
+    ...(t.p90Seconds > 60 ? [`letters: 90th percentile wait ${t.p90Seconds} s, over the 60 s ceiling`] : []),
+  ]
+}
