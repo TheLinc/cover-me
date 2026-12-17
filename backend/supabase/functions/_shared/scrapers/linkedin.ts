@@ -98,21 +98,17 @@ const AGO = /^(reposted )?(\d{1,3} (?:minute|hour|day|week|month|year)s? ago|jus
 const APPLICANTS = /^(?:over )?[\d,]{1,7} (?:people clicked apply|applicants)$|^be among the first [\d,]{1,7} applicants$/i
 const WORKPLACES = new Map<string, JobData['workplace']>([['remote', 'remote'], ['hybrid', 'hybrid'], ['on-site', 'onsite']])
 
-function headerFacts(texts: string[]): Pick<JobData, 'postedAgo' | 'reposted' | 'applicants' | 'workplace'> {
-  const facts: Pick<JobData, 'postedAgo' | 'reposted' | 'applicants' | 'workplace'> = {}
+function headerFacts(texts: string[]) {
+  const facts: Pick<JobData, 'posted' | 'applicants' | 'workplace'> = {}
   for (const part of texts.flatMap((t) => t.split(/[\n·]/))) {
     if (part.length > 200) continue
     const t = part.replace(/\s+/g, ' ').trim()
     if (!t || t.length > 60) continue
     const ago = t.match(AGO)
-    if (ago && !facts.postedAgo) {
-      facts.postedAgo = ago[2]
-      if (ago[1]) facts.reposted = true
-    } else if (APPLICANTS.test(t)) {
-      facts.applicants ??= t
-    } else {
-      facts.workplace ??= WORKPLACES.get(t.toLowerCase())
-    }
+    const workplace = WORKPLACES.get(t.toLowerCase())
+    if (ago) facts.posted ??= `${ago[1] ? 'Reposted' : 'Posted'} ${ago[2]}`
+    else if (APPLICANTS.test(t)) facts.applicants ??= t
+    else if (workplace) facts.workplace ??= workplace
   }
   return facts
 }

@@ -32,11 +32,11 @@ function pay({ min, max, currency = 'USD', unit }: NonNullable<JobData['salary']
 const DAY = 86_400_000
 const AGES: [Intl.RelativeTimeFormatUnit, number][] = [['year', 365], ['month', 30], ['week', 7], ['day', 1]]
 
-function age(posted: string, now: Date): string | undefined {
-  const days = Math.floor((now.getTime() - Date.parse(posted)) / DAY)
+function age(postedAt: string, now: Date): string | undefined {
+  const days = Math.floor((now.getTime() - Date.parse(postedAt)) / DAY)
   if (Number.isNaN(days)) return undefined
-  const [unit, size] = AGES.find(([, size]) => days >= size) ?? []
-  return unit && size ? new Intl.RelativeTimeFormat('en').format(-Math.floor(days / size), unit) : 'today'
+  const found = AGES.find(([, size]) => days >= size)
+  return `Posted ${found ? new Intl.RelativeTimeFormat('en').format(-Math.floor(days / found[1]), found[0]) : 'today'}`
 }
 
 function closing(validThrough: string, now: Date): string | undefined {
@@ -61,10 +61,9 @@ function experience(description: string): string | undefined {
 }
 
 export function postingFacts(job: JobData, now: Date): string[] {
-  const posted = job.postedAgo ?? (job.postedAt && age(job.postedAt, now))
   const lines = [
     experience(job.description),
-    posted && `${job.reposted ? 'Reposted' : 'Posted'} ${posted}`,
+    job.posted ?? (job.postedAt && age(job.postedAt, now)),
     job.validThrough && closing(job.validThrough, now),
     job.applicants?.replace(/^be among the first (\d[\d,]*) applicants$/i, 'Fewer than $1 applicants'),
     job.workplace && WORKPLACE[job.workplace],

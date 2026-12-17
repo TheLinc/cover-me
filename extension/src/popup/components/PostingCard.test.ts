@@ -22,8 +22,8 @@ describe('postingFacts (#541)', () => {
   })
 
   it('says how long ago it was posted or reposted, in the page\'s words when it has them', () => {
-    expect(postingFacts(job({ postedAgo: '1 week ago', reposted: true, postedAt: '2026-09-26' }), now)).toContain('Reposted 1 week ago')
-    expect(postingFacts(job({ postedAgo: '3 days ago' }), now)).toContain('Posted 3 days ago')
+    expect(postingFacts(job({ posted: 'Reposted 1 week ago', postedAt: '2026-09-26' }), now)).toContain('Reposted 1 week ago')
+    expect(postingFacts(job({ posted: 'Posted 3 days ago' }), now)).toContain('Posted 3 days ago')
   })
 
   it('works out the age from the posted date', () => {
@@ -58,8 +58,8 @@ describe('postingFacts (#541)', () => {
   })
 
   it('says pay is not listed only beside other lines, and never when the description names an amount', () => {
-    expect(postingFacts(job({ postedAgo: '2 days ago' }), now)).toEqual(['Pay not listed', 'Posted 2 days ago'])
-    expect(postingFacts(job({ postedAgo: '2 days ago', description: 'Pay: $25 to $30 an hour.' }), now)).toEqual(['Posted 2 days ago'])
+    expect(postingFacts(job({ posted: 'Posted 2 days ago' }), now)).toEqual(['Pay not listed', 'Posted 2 days ago'])
+    expect(postingFacts(job({ posted: 'Posted 2 days ago', description: 'Pay: $25 to $30 an hour.' }), now)).toEqual(['Posted 2 days ago'])
     expect(postingFacts(job(), now)).toEqual([])
   })
 })

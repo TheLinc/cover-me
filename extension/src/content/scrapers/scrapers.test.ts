@@ -679,18 +679,16 @@ describe('what the posting states about pay, age, applicants and work type (#541
   test('a signed-out LinkedIn posting reads its age and applicants from the header, and its dates from JSON-LD', () => {
     const job = read('linkedin')
     expect(job).toMatchObject({
-      postedAgo: '1 week ago',
+      posted: 'Posted 1 week ago',
       applicants: 'Be among the first 25 applicants',
       postedAt: '2026-09-26T15:37:17.000Z',
       validThrough: '2026-11-11T17:36:10.000Z',
     })
-    expect(job.reposted).toBeUndefined()
   })
 
   test('a signed-in LinkedIn posting reads "Reposted 1 week ago", the applicants and Remote from its header', () => {
     expect(read('linkedin-applied')).toMatchObject({
-      postedAgo: '1 week ago',
-      reposted: true,
+      posted: 'Reposted 1 week ago',
       applicants: 'Over 100 people clicked apply',
       workplace: 'remote',
     })
@@ -702,7 +700,14 @@ describe('what the posting states about pay, age, applicants and work type (#541
       .replace('Over 100 people clicked apply', '')
       .replace('>Remote<', '>Full-time<'))
     expect(job.title).toBe('Frontend Developer')
-    expect([job.postedAgo, job.reposted, job.applicants, job.workplace]).toEqual([undefined, undefined, undefined, undefined])
+    expect([job.posted, job.applicants, job.workplace]).toEqual([undefined, undefined, undefined])
+  })
+
+  test('a signed-out LinkedIn posting keeps the remote work type its JSON-LD states', () => {
+    const job = read('linkedin', (h) => h
+      .replace('"@type":"JobPosting"', '"@type":"JobPosting","jobLocationType":"TELECOMMUTE"')
+      .replace('Be among the first 25 applicants', 'Actively recruiting'))
+    expect(job.workplace).toBe('remote')
   })
 
   test('a "Remote" in the posting text is not read as the work type', () => {

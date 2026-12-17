@@ -3,50 +3,42 @@ import { fromTabTitle } from './tabtitle.ts'
 
 // Most boards embed a JobPosting, and it names the company exactly where the DOM often doesn't (#2).
 export function jobFromJsonLd(): JobData | null {
-  for (const script of document.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')) {
-    let data: unknown
-    try {
-      data = JSON.parse(script.textContent ?? '')
-    } catch {
-      continue
-    }
-    for (const node of flatten(data)) {
-      const types = [node['@type']].flat()
-      if (!types.includes('JobPosting')) continue
-      const title = htmlToText(String(node.title ?? node.name ?? ''))
-      const org = node.hiringOrganization as { name?: unknown } | string | undefined
-      const company = htmlToText(String((typeof org === 'object' ? org?.name : org) ?? ''))
-      const description = htmlToText(String(node.description ?? ''))
-      // fromTabTitle scans the page, so only the posting returned pays for it (#208)
-      if (title && description.length > 100) {
-        return { title, company: company || fromTabTitle().company, description, url: window.location.href }
-      }
+  for (const node of jobPostings()) {
+    const title = htmlToText(String(node.title ?? node.name ?? ''))
+    const org = node.hiringOrganization as { name?: unknown } | string | undefined
+    const company = htmlToText(String((typeof org === 'object' ? org?.name : org) ?? ''))
+    const description = htmlToText(String(node.description ?? ''))
+    // fromTabTitle scans the page, so only the posting returned pays for it (#208)
+    if (title && description.length > 100) {
+      return { title, company: company || fromTabTitle().company, description, url: window.location.href }
     }
   }
   return null
+}
+
+function jobPostings(): Record<string, unknown>[] {
+  return Array.from(document.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')).flatMap((script) => {
+    try {
+      return flatten(JSON.parse(script.textContent ?? '')).filter((node) => [node['@type']].flat().includes('JobPosting'))
+    } catch {
+      return []
+    }
+  })
 }
 
 type Facts = Pick<JobData, 'postedAt' | 'validThrough' | 'salary' | 'workplace'>
 
 // From the JobPosting node for this title, or the only one, whichever board read the posting (#541).
 export function jsonLdFacts(title: string): Facts {
-  const nodes: Record<string, unknown>[] = []
-  for (const script of document.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')) {
-    try {
-      nodes.push(...flatten(JSON.parse(script.textContent ?? '')).filter((n) => [n['@type']].flat().includes('JobPosting')))
-    } catch {
-      continue
-    }
-  }
+  const nodes = jobPostings()
   const node = nodes.length === 1 ? nodes[0] : nodes.find((n) => htmlToText(String(n.title ?? n.name ?? '')) === title)
   if (!node) return {}
-  const facts: Facts = {
+  return {
     postedAt: date(node.datePosted),
     validThrough: date(node.validThrough),
     salary: salary(node.baseSalary, node.salaryCurrency),
     workplace: [node.jobLocationType].flat().includes('TELECOMMUTE') ? 'remote' : undefined,
   }
-  return Object.fromEntries(Object.entries(facts).filter(([, v]) => v !== undefined))
 }
 
 const date = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v.slice(0, 40) : undefined)
@@ -60,7 +52,7 @@ function salary(base: unknown, salaryCurrency: unknown): Salary | undefined {
   if (!base || typeof base !== 'object') return undefined
   const b = base as Record<string, unknown>
   const v = (b.value && typeof b.value === 'object' ? b.value : b) as Record<string, unknown>
-  const min = amount(v.minValue) ?? amount(v.value) ?? amount(b.value)
+  const min = amount(v.minValue) ?? amount(v.value)
   const max = amount(v.maxValue)
   if (min === undefined && max === undefined) return undefined
   const currency = [b.currency, v.currency, salaryCurrency].find((c): c is string => typeof c === 'string' && /^[A-Z]{3}$/.test(c))
