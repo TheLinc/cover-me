@@ -557,6 +557,13 @@ serveHosted('tailor', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
+  const steps: Record<string, number> = {}
+  let lapAt = Date.now()
+  const lap = (step: string) => {
+    steps[step] = Date.now() - lapAt
+    lapAt = Date.now()
+  }
+
   const token = req.headers.get('Authorization')?.replace('Bearer ', '')
   if (!token) return json({ error: 'Unauthorized' }, 401)
 
@@ -641,10 +648,14 @@ serveHosted('tailor', async (req) => {
   const hangUp = new AbortController()
   const gone = hangUp.signal
   // The resume still goes out when a check fails, so nothing else reports it (#184).
-  const ask = (prompt: string) => askChecker(prompt, gone).catch((err) => {
-    reportError('Resume check', err)
-    throw err
-  })
+  let asks = 0
+  const ask = (prompt: string) => {
+    asks++
+    return askChecker(prompt, gone).catch((err) => {
+      reportError('Resume check', err)
+      throw err
+    })
+  }
 
   const refund = async () => {
     if (!charged || gone.aborted) return
@@ -683,8 +694,10 @@ serveHosted('tailor', async (req) => {
         await refund()
         return { error: 'Failed to read resume. Please re-upload.', status: 500 }
       }
+      lap('setup')
       try {
         structured = upgradedParse(cached, await parseResumeStructure(resumeText, ANTHROPIC_API_KEY, gone))
+        lap('parse')
       } catch (err) {
         reportError('Resume parse', err)
         // A cache from before #165 or #238 still tailors.
@@ -755,6 +768,7 @@ serveHosted('tailor', async (req) => {
 
     upstream = claudeRes.body
     structuredResume = input
+    lap('request')
     return null
   }
 
@@ -797,6 +811,7 @@ serveHosted('tailor', async (req) => {
         }
       }
     }
+    lap('tailor')
     return raw
   }
 
@@ -810,14 +825,17 @@ serveHosted('tailor', async (req) => {
     const candidate = candidateText(structuredResume, notes)
     delta.skills = recaseSkills((await groundSkills(delta.skills, candidate, ask, base.skills, job.description, !compact && !trim)).skills, base.skills, `${candidate}
 ${job.description}`)
+    lap('skills')
     const merged = keepSeen(mergeTailorDelta(base, delta, { exactBulletCounts: !compact && !trim, maxBullets: trim && !compact ? seenBudget(bulletBudget(structuredResume), base, structuredResume) : undefined }), structuredResume, base)
     const { resume: lined, repair } = await checkAndRewriteLines(merged, base, job.description, ask, supplemental, coveredKeywords(delta.keywordMatch), summaryJobTerms(job.description, candidate, job.title), coveredKeywords({ tier1Covered: delta.keywordMatch?.tier1Covered }))
+    lap('lines')
     // Counts only: repair.flagged holds resume text (#58).
     if (repair.flagged.length || repair.checkFailed) {
       const { rewritten, reverted, summary, checkFailed } = repair
       console.log('[CoverMe] line check:', JSON.stringify({ flagged: repair.flagged.length, rewritten, reverted, summary, checkFailed }))
     }
     const grounded = groundTailored(lined, base, candidate, job.description, await checkedTitle(job.title, base, lined, repair, ask, supplemental)).resume
+    lap('title')
     const resume: Record<string, unknown> = { ...grounded }
 
     let atsScore: number | undefined
@@ -879,6 +897,8 @@ ${job.description}`)
       }
     }
 
+    lap('save')
+    console.log('[CoverMe] tailor step ms:', JSON.stringify({ ...steps, checkCalls: asks, compact, trim, revision: !!previous }))
     return { resume, savedId }
   }
 
