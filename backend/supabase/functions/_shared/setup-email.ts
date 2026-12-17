@@ -11,7 +11,13 @@ const FROM_THE_ICON: Step[] = [
 ]
 
 const SCENE_ALT = 'A phone sending the Cover Me link to a laptop, where Cover Me is added to Chrome'
-const RESUME_ALT = "Alex Rivera's resume, tailored for a Marketing Manager job at Harbor & Pine, with the job's words highlighted"
+const EXAMPLE = "Alex Rivera's resume, tailored for a Marketing Manager job at Harbor & Pine"
+const EXAMPLE_LINES = [
+  'Owned campaign strategy for email and social, growing qualified leads 38%',
+  'Owned a $1.2M paid media budget across four channels',
+  'Grew organic traffic 64% with an SEO content program',
+]
+const RESUME_ALT = `${EXAMPLE}: ${EXAMPLE_LINES.join('. ')}.`
 
 const COPY: Record<Version, { subject: string; heading: string; opening: string; medium?: string; already?: string; hero: 'scene' | 'resume'; stepsTitle: string; steps: Step[] }> = {
   install: {
@@ -26,7 +32,7 @@ const COPY: Record<Version, { subject: string; heading: string; opening: string;
   no_resume: {
     subject: 'Finish setting up Cover Me on your computer',
     heading: 'Finish setting up on your computer',
-    opening: "You made a Cover Me account but haven't tailored a resume yet. Adding it to Chrome takes about two minutes.",
+    opening: "You made a Cover Me account but haven't tailored a resume yet. Adding Cover Me to Chrome takes about two minutes.",
     medium: 'reminder',
     already: 'Already added it? Skip to the steps below.',
     hero: 'scene',
@@ -63,16 +69,15 @@ export function setupEmail(version: Version, { site, unsubscribe }: Links) {
   const words = "Your own experience, in each job's words. Cover Me never invents experience."
   const img = (file: string, alt: string, width: number, height: number, radius: string) =>
     `<img src="${esc(site)}/email/${file}" width="${width}" height="${height}" alt="${esc(alt)}" style="display:block;width:100%;max-width:${width}px;height:auto;margin:0 auto;border:0;border-radius:${radius};" />`
-  const resume = img('tailored-resume.png', RESUME_ALT, 360, 358, '12px')
+  const resume = `<table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation"><tr><td align="center">${img('tailored-resume.png', RESUME_ALT, 360, 358, '12px')}</td></tr></table>`
 
   const text = `${opening}
 ${install ? `
 Open this link and add Cover Me to Chrome:
 ${install}
 ${already ? `${already}\n` : ''}` : ''}
-Example: a resume tailored for a Marketing Manager job at Harbor & Pine
-Before: Handled social media and email marketing that grew leads 38%.
-After: Owned campaign strategy for email and social, growing qualified leads 38%.
+Example: ${EXAMPLE}
+${EXAMPLE_LINES.map((line) => `- ${line}`).join('\n')}
 ${words}
 
 ${stepsTitle}:
@@ -123,6 +128,7 @@ Don't want emails like this? Unsubscribe: ${unsubscribe}
   <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="background-color:${PAPER};">
     <tr>
       <td align="center" class="cm-outer" style="padding:32px 16px;">
+        <!--[if mso]><table width="520" align="center" cellpadding="0" cellspacing="0" border="0" role="presentation"><tr><td><![endif]-->
         <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="max-width:520px;">
           <tr>
             <td style="padding:0 4px 18px;">
@@ -144,7 +150,7 @@ ${hero === 'scene' ? `                <tr><td style="padding:0;">${img('computer
               <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%">
 ${steps.map(({ label, detail }, i) => `                <tr>
                   <td width="40" valign="top" style="padding:0 0 16px;"><div style="width:28px;height:28px;border-radius:14px;background-color:${TINT};color:${INDIGO_TEXT};font-size:14px;font-weight:700;line-height:28px;text-align:center;">${i + 1}</div></td>
-                  <td valign="top" style="padding:3px 0 16px;"><strong style="display:block;color:${INK};font-size:16px;line-height:1.35;">${esc(label)}</strong><span style="display:block;margin-top:2px;color:${MUTED};font-size:14px;line-height:1.5;">${esc(detail)}</span></td>
+                  <td valign="top" style="padding:3px 0 16px;"><strong style="color:${INK};font-size:16px;line-height:1.35;">${esc(label)}</strong><br /><span style="display:block;margin-top:2px;color:${MUTED};font-size:14px;line-height:1.5;">${esc(detail)}</span></td>
                 </tr>`).join('\n')}
               </table>
               <p style="margin:6px 0 0;color:${MUTED};font-size:15px;line-height:1.6;">${esc(help)}</p>
@@ -164,6 +170,7 @@ ${steps.map(({ label, detail }, i) => `                <tr>
             </td>
           </tr>
         </table>
+        <!--[if mso]></td></tr></table><![endif]-->
       </td>
     </tr>
   </table>

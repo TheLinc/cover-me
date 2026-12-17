@@ -38,6 +38,9 @@ describe('install-link', () => {
     expect(email.body).toMatchObject({ from: 'Cover Me <support@cover-me.dev>', reply_to: 'support@cover-me.dev' })
     expect(email.body.html).toContain('href="http://localhost:3000/install?utm_source=email&amp;utm_medium=install"')
     expect(email.body.html).toContain('src="http://localhost:3000/email/chrome-white.png"')
+    expect(email.body.html).toMatch(/<img src="http:\/\/localhost:3000\/email\/computer-scene.png"[^>]+alt="A phone sending/)
+    expect(email.body.html).toMatch(/<img src="http:\/\/localhost:3000\/email\/tailored-resume.png"[^>]+alt="Alex Rivera&#39;s resume[^"]+growing qualified leads 38%/)
+    expect(email.body.text).toContain('- Owned campaign strategy for email and social, growing qualified leads 38%')
     expect(email.body.headers!['List-Unsubscribe']).toContain(token)
   })
 
