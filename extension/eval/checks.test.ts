@@ -60,6 +60,44 @@ describe('a resume skill the output splits into its parts (#400)', () => {
   })
 })
 
+describe('a skills list that repeats an item', () => {
+  const c = CASES.find((x) => x.id === 'maintenance-electrician-to-auto-plant')!
+  const repeats = (skills: string, k = c) => checkTailored({ ...k.parsed, skills } as TailoredResume, k).failures.filter((f) => f.startsWith('skills repeat'))
+
+  test('fails "VFDs" beside "VFDs (PowerFlex)"', () => {
+    expect(repeats(`${c.parsed.skills}, VFDs`)).toEqual(['skills repeat "VFDs" inside "VFDs (PowerFlex)"'])
+  })
+
+  test('passes the resume list as written', () => {
+    expect(repeats(c.parsed.skills!)).toEqual([])
+  })
+
+  test('passes two items the resume listed apart', () => {
+    const k = CASES.find((x) => x.id === 'mechanical-engineer-medical-device')!
+    expect(k.parsed.skills).toContain('SolidWorks, SolidWorks Simulation')
+    expect(repeats(k.parsed.skills!, k)).toEqual([])
+  })
+})
+
+describe('the years a resume summary states', () => {
+  const c = CASES.find((x) => x.id === 'maintenance-electrician-to-auto-plant')!
+  const dropped = (summary: string, k = c) => checkTailored({ ...k.parsed, summary } as TailoredResume, k).failures.filter((f) => f.startsWith('summary dropped'))
+
+  test('fails a summary without them', () => {
+    expect(dropped('Licensed 309A electrician who keeps automated lines running with PLC and VFD troubleshooting.')).toHaveLength(1)
+  })
+
+  test('passes them as a word or a number', () => {
+    expect(dropped('Licensed 309A electrician with nine years in the trade.')).toEqual([])
+    expect(dropped('Licensed 309A electrician with 9+ years in the trade.')).toEqual([])
+  })
+
+  test('ignores a career break', () => {
+    const k = CASES.find((x) => x.id === 'office-manager-career-gap')!
+    expect(dropped('Office manager and bookkeeper returning to work.', k)).toEqual([])
+  })
+})
+
 // One "want to learn X" line for a missing tool passes; claiming it, implying
 // it, or naming a missing credential at all fails (#453).
 describe('a missing requirement in the letter (#453)', () => {
