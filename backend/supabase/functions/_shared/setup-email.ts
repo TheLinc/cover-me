@@ -1,70 +1,82 @@
 type Version = 'install' | 'resume' | 'no_resume'
 type Links = { site: string; unsubscribe: string }
+type Step = { label: string; detail: string }
 
-const OPEN_POSTING = 'Open a job posting on LinkedIn, Indeed, Greenhouse, Lever or Workday'
-const FROM_THE_ICON = [
-  'Click the Cover Me icon. Chrome keeps it under the puzzle piece at the top right.',
-  'Sign in, and add your resume in the Resume tab.',
-  `${OPEN_POSTING} and press Tailor.`,
+const SITES = 'On LinkedIn, Indeed, Greenhouse, Lever or Workday.'
+const TIMING = 'Tailoring takes about 30 seconds.'
+const FROM_THE_ICON: Step[] = [
+  { label: 'Click the Cover Me icon', detail: 'Chrome keeps it under the puzzle piece at the top right.' },
+  { label: 'Sign in and add your resume', detail: 'Use the Resume tab.' },
+  { label: 'Open a job posting and press Tailor', detail: `${SITES} ${TIMING}` },
 ]
 
-const COPY: Record<Version, { subject: string; heading: string; opening: string; medium?: string; already?: string; stepsTitle: string; steps: string[] }> = {
+const SCENE_ALT = 'A phone sending the Cover Me link to a laptop, where Cover Me is added to Chrome'
+const RESUME_ALT = "Alex Rivera's resume, tailored for a Marketing Manager job at Harbor & Pine, with the job's words highlighted"
+
+const COPY: Record<Version, { subject: string; heading: string; opening: string; medium?: string; already?: string; hero: 'scene' | 'resume'; stepsTitle: string; steps: Step[] }> = {
   install: {
     subject: 'Your link to install Cover Me',
     heading: 'Open this on your computer',
-    opening: "Cover Me works in Chrome on a computer. When you're there, add it to Chrome. It takes about two minutes.",
+    opening: 'Cover Me works in Chrome on a computer. Adding it takes about two minutes.',
     medium: 'install',
+    hero: 'scene',
     stepsTitle: 'Then, on your computer',
     steps: FROM_THE_ICON,
   },
   no_resume: {
     subject: 'Finish setting up Cover Me on your computer',
     heading: 'Finish setting up on your computer',
-    opening: "You made a Cover Me account but haven't tailored a resume yet. On your computer, add Cover Me to Chrome. It takes about two minutes.",
+    opening: "You made a Cover Me account but haven't tailored a resume yet. Adding it to Chrome takes about two minutes.",
     medium: 'reminder',
     already: 'Already added it? Skip to the steps below.',
+    hero: 'scene',
     stepsTitle: 'Then, on your computer',
     steps: FROM_THE_ICON,
   },
   resume: {
     subject: 'Your resume is in. Try it on one job',
     heading: 'Try it on one job',
-    opening: "You added your resume to Cover Me but haven't tailored it to a job yet. Here's what one job does to a single line.",
+    opening: "You added your resume to Cover Me but haven't tailored it to a job yet.",
+    hero: 'resume',
     stepsTitle: 'On your computer',
-    steps: [`${OPEN_POSTING}.`, 'Click the Cover Me icon.', 'Press Tailor.'],
+    steps: [
+      { label: 'Open a job posting', detail: SITES },
+      { label: 'Click the Cover Me icon', detail: 'Chrome keeps it under the puzzle piece at the top right.' },
+      { label: 'Press Tailor', detail: TIMING },
+    ],
   },
 }
 
 const INK = '#1E1B4B'
 const BODY = '#2A2A2A'
 const MUTED = '#5A534D'
-const QUIET = '#6B635D'
 const INDIGO = '#4F46E5'
 const INDIGO_TEXT = '#4338CA'
+const TINT = '#EEEEFF'
 const PAPER = '#F5F3F2'
-const MARK = `background-color:#EEEEFF;color:${INDIGO_TEXT};border-radius:3px;padding:0 1px;`
 
 export function setupEmail(version: Version, { site, unsubscribe }: Links) {
-  const { subject, heading, opening, medium, already, stepsTitle, steps } = COPY[version]
+  const { subject, heading, opening, medium, already, hero, stepsTitle, steps } = COPY[version]
   const install = medium && `${site}/install?utm_source=email&utm_medium=${medium}`
-  const timing = 'Tailoring takes about 30 seconds.'
   const help = "Stuck? Reply to this email and we'll help."
   const about = 'Cover Me tailors your resume and cover letter to each job.'
+  const words = "Your own experience, in each job's words. Cover Me never invents experience."
+  const img = (file: string, alt: string, width: number, height: number, radius: string) =>
+    `<img src="${esc(site)}/email/${file}" width="${width}" height="${height}" alt="${esc(alt)}" style="display:block;width:100%;max-width:${width}px;height:auto;margin:0 auto;border:0;border-radius:${radius};" />`
+  const resume = img('tailored-resume.png', RESUME_ALT, 360, 358, '12px')
 
   const text = `${opening}
 ${install ? `
 Open this link and add Cover Me to Chrome:
 ${install}
 ${already ? `${already}\n` : ''}` : ''}
-Example: one resume line, tailored to a Marketing Manager job at Harbor & Pine
+Example: a resume tailored for a Marketing Manager job at Harbor & Pine
 Before: Handled social media and email marketing that grew leads 38%.
 After: Owned campaign strategy for email and social, growing qualified leads 38%.
-Same work, in the job posting's words. Cover Me never invents experience.
+${words}
 
 ${stepsTitle}:
-${steps.map((step, i) => `${i + 1}. ${step}`).join('\n')}
-
-${timing}
+${steps.map(({ label, detail }, i) => `${i + 1}. ${label}. ${detail}`).join('\n')}
 
 ${help}
 
@@ -75,12 +87,21 @@ Don't want emails like this? Unsubscribe: ${unsubscribe}
 
   const button = install
     ? `
-              <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%"><tr><td align="center" bgcolor="${INDIGO}" style="border-radius:999px;background-color:${INDIGO};mso-padding-alt:15px 24px;">
+              <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%" style="margin-top:22px;"><tr><td align="center" bgcolor="${INDIGO}" style="border-radius:999px;background-color:${INDIGO};mso-padding-alt:15px 24px;">
                 <a href="${esc(install)}" style="display:block;padding:15px 24px;color:#FFFFFF;font-size:16px;font-weight:600;line-height:20px;text-decoration:none;border-radius:999px;"><img src="${esc(site)}/email/chrome-white.png" width="20" height="20" alt="" style="display:inline-block;vertical-align:-4px;margin-right:8px;border:0;" />Add Cover Me to Chrome</a>
               </td></tr></table>
               <p style="margin:12px 0 0;text-align:center;color:${MUTED};font-size:14px;line-height:1.5;">Or type <strong style="color:${INK};">cover-me.dev/install</strong> into Chrome.</p>${already ? `
               <p style="margin:4px 0 0;text-align:center;color:${MUTED};font-size:14px;line-height:1.5;">${esc(already)}</p>` : ''}`
     : ''
+
+  const result = hero === 'scene'
+    ? `
+              <p style="margin:32px 0 12px;color:${INDIGO_TEXT};font-size:12px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">What you get</p>
+              ${resume}
+              <p style="margin:10px 0 0;color:${MUTED};font-size:14px;line-height:1.5;">${esc(words)}</p>`
+    : `
+              <div style="margin-top:24px;">${resume}</div>
+              <p style="margin:10px 0 0;color:${MUTED};font-size:14px;line-height:1.5;">${esc(words)}</p>`
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -93,7 +114,7 @@ Don't want emails like this? Unsubscribe: ${unsubscribe}
   <style>
     @media (max-width: 480px) {
       .cm-outer { padding: 20px 8px !important; }
-      .cm-card { padding: 26px 18px !important; }
+      .cm-card { padding: 24px 18px 28px !important; }
     }
   </style>
 </head>
@@ -112,22 +133,24 @@ Don't want emails like this? Unsubscribe: ${unsubscribe}
             </td>
           </tr>
           <tr>
-            <td class="cm-card" style="background-color:#FFFFFF;border:1px solid #E2DFDB;border-radius:16px;padding:32px 28px;">
-              <h1 style="margin:0 0 12px;color:${INK};font-size:26px;font-weight:700;letter-spacing:-0.5px;line-height:1.2;">${esc(heading)}</h1>
-              <p style="margin:0 0 24px;color:${BODY};font-size:16px;line-height:1.6;">${esc(opening)}</p>${button}
-              <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%" style="margin-top:${install ? 30 : 4}px;background-color:${PAPER};border-radius:12px;"><tr><td style="padding:18px 18px 20px;">
-                <p style="margin:0 0 12px;color:${QUIET};font-size:13px;line-height:1.45;">Example: one resume line, tailored to a Marketing Manager job at Harbor&nbsp;&amp;&nbsp;Pine</p>
-                <p style="margin:0 0 4px;color:${QUIET};font-size:12px;font-weight:600;letter-spacing:0.4px;text-transform:uppercase;">Before</p>
-                <p style="margin:0 0 14px;color:${MUTED};font-size:15px;line-height:1.55;text-decoration:line-through;text-decoration-color:#B7B2C9;">Handled social media and email marketing that grew leads 38%.</p>
-                <p style="margin:0 0 4px;color:${INDIGO_TEXT};font-size:12px;font-weight:600;letter-spacing:0.4px;text-transform:uppercase;">After</p>
-                <p style="margin:0;color:${INK};font-size:15px;line-height:1.55;">Owned <span style="${MARK}">campaign strategy</span> for email and social, growing qualified leads 38%.</p>
-                <p style="margin:12px 0 0;color:${QUIET};font-size:13px;line-height:1.45;">Same work, in the job posting&rsquo;s words. Cover Me never invents experience.</p>
-              </td></tr></table>
-              <p style="margin:28px 0 10px;color:${INK};font-size:15px;font-weight:600;">${esc(stepsTitle)}</p>
+            <td style="background-color:#FFFFFF;border:1px solid #E2DFDB;border-radius:16px;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+${hero === 'scene' ? `                <tr><td style="padding:0;">${img('computer-scene.png', SCENE_ALT, 520, 280, '15px 15px 0 0')}</td></tr>
+` : ''}                <tr>
+                  <td class="cm-card" style="padding:28px 28px 32px;">
+              <h1 style="margin:0 0 10px;color:${INK};font-size:26px;font-weight:700;letter-spacing:-0.5px;line-height:1.2;">${esc(heading)}</h1>
+              <p style="margin:0;color:${BODY};font-size:16px;line-height:1.55;">${esc(opening)}</p>${button}${result}
+              <p style="margin:32px 0 14px;color:${INDIGO_TEXT};font-size:12px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">${esc(stepsTitle)}</p>
               <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%">
-${steps.map((step, i) => `                <tr><td width="28" valign="top" style="color:${INDIGO};font-size:15px;font-weight:700;line-height:1.6;">${i + 1}</td><td style="color:${BODY};font-size:15px;line-height:1.6;padding-bottom:6px;">${esc(step)}</td></tr>`).join('\n')}
+${steps.map(({ label, detail }, i) => `                <tr>
+                  <td width="40" valign="top" style="padding:0 0 16px;"><div style="width:28px;height:28px;border-radius:14px;background-color:${TINT};color:${INDIGO_TEXT};font-size:14px;font-weight:700;line-height:28px;text-align:center;">${i + 1}</div></td>
+                  <td valign="top" style="padding:3px 0 16px;"><strong style="display:block;color:${INK};font-size:16px;line-height:1.35;">${esc(label)}</strong><span style="display:block;margin-top:2px;color:${MUTED};font-size:14px;line-height:1.5;">${esc(detail)}</span></td>
+                </tr>`).join('\n')}
               </table>
-              <p style="margin:18px 0 0;color:${MUTED};font-size:15px;line-height:1.6;">${esc(timing)} ${esc(help)}</p>
+              <p style="margin:6px 0 0;color:${MUTED};font-size:15px;line-height:1.6;">${esc(help)}</p>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
           <tr>

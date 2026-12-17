@@ -73,7 +73,7 @@ describe('nudge', () => {
     for (const body of [email.body.text, email.body.html!]) expect(body).not.toContain('Lincoln')
     expect(email.body.html).toContain('>Try it on one job</h1>')
     expect(email.body.html).toContain('You added your resume to Cover Me but haven&#39;t tailored it to a job yet.')
-    expect(email.body.html).toMatch(/>3<\/td><td[^>]*>Press Tailor\.<\/td>/)
+    expect(email.body.html).toMatch(/>3<\/div><\/td>\s*<td[^>]*><strong[^>]*>Press Tailor<\/strong>/)
     expect(email.body.html).not.toContain('Settings')
     expect(await nudgeSentAt(user.id)).not.toBeNull()
 
