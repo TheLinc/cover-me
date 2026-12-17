@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { createHmac, randomUUID } from 'node:crypto'
 import { MOCK_PORT } from '../global-setup'
+import { supabase } from '../../scripts/lib.mjs'
 
 // Set by scripts/test-functions.mjs from `supabase status` (https://github.com/TheLinc/cover-me/commit/f2256d0).
 function env(name: string): string {
@@ -16,6 +17,21 @@ const SERVICE_KEY = env('SUPABASE_SERVICE_KEY')
 const MOCK_URL = `http://127.0.0.1:${MOCK_PORT}`
 
 export const admin = createClient(API_URL, SERVICE_KEY, { auth: { persistSession: false } })
+
+function sql(query: string) {
+  const res = supabase(['db', 'query', '--local', query])
+  if (res.status !== 0) throw new Error(`${query}: ${res.stderr}`)
+}
+
+// Safe because test files run one at a time (vitest.config.ts) (#624).
+export async function whileReadFails<T>(table: string, fn: () => Promise<T>): Promise<T> {
+  sql(`revoke select on public.${table} from service_role`)
+  try {
+    return await fn()
+  } finally {
+    sql(`grant select on public.${table} to service_role`)
+  }
+}
 
 export interface TestUser {
   id: string

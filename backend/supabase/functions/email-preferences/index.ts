@@ -66,7 +66,11 @@ serveHosted('email-preferences', async (req) => {
 
   // Only accepted just after signup, so a replayed request can't forge consent (#114).
   if (source === 'signup') {
-    const { data: row } = await supabase.from('users').select('created_at').eq('id', user.id).single()
+    const { data: row, error: rowError } = await supabase.from('users').select('created_at').eq('id', user.id).single()
+    if (rowError) {
+      reportError('Sign-up date read', rowError)
+      return json({ error: 'Could not save your choice. Please try again.' }, 500)
+    }
     if (!row || Date.now() - Date.parse(row.created_at as string) > SIGNUP_WINDOW_MS) {
       return json({ error: 'Choose this in your Settings on cover-me.dev.' }, 400)
     }

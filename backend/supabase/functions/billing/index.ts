@@ -50,7 +50,8 @@ async function claimCode(supabase: SupabaseClient, code: unknown, userId: string
   if (error) throw new Error(`claim failed: ${error.message}`)
   if (data) return { note: data.note as string | null }
 
-  const { data: found } = await supabase.from('trial_codes').select('redeemed_at').eq('code', code).maybeSingle()
+  const { data: found, error: findError } = await supabase.from('trial_codes').select('redeemed_at').eq('code', code).maybeSingle()
+  if (findError) throw new Error(`code read failed: ${findError.message}`)
   return !found ? CODE_ERRORS.unknown : found.redeemed_at ? CODE_ERRORS.used : CODE_ERRORS.expired
 }
 
@@ -90,11 +91,15 @@ serveHosted('billing', async (req) => {
     }
   }
 
-  const { data: row } = await supabase
+  const { data: row, error: rowError } = await supabase
     .from('users')
     .select('tier, stripe_customer_id')
     .eq('id', user.id)
     .single()
+  if (rowError) {
+    reportError('Account read', rowError)
+    return json({ error: 'Could not reach billing. Please try again.' }, 500)
+  }
   let customerId = (row?.stripe_customer_id as string | null) ?? null
   const price = action === 'redeem' ? 'monthly' : plan
   let claimed = false

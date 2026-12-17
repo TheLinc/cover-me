@@ -69,3 +69,15 @@ describe('Edge Function lockfile', () => {
     expect(JSON.parse(readFileSync(join(SUPABASE_DIR, 'functions', 'deno.json'), 'utf8')).lock).toBeUndefined()
   })
 })
+
+// A read whose error goes unread looks the same as one that found no rows (#624).
+describe('Edge Function reads', () => {
+  it('read the error with every data', () => {
+    const unchecked = readdirSync(join(SUPABASE_DIR, 'functions'), { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.ts'))
+      .flatMap((f) => [...readFileSync(join(SUPABASE_DIR, 'functions', f), 'utf8').matchAll(/const\s*(\{\s*data\b(?:[^{}]|\{[^{}]*\})*\})\s*=\s*await\b/g)]
+        .filter(([, names]) => !/\berror\b/.test(names))
+        .map(([line]) => `${f}: ${line.replace(/\s+/g, ' ')}`))
+    expect(unchecked).toEqual([])
+  })
+})

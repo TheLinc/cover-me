@@ -103,10 +103,18 @@ serveHosted('support', async (req) => {
 })
 
 // "Trial" for a gift trial redeemed in the last week: no Stripe call needed (#133).
-async function planLabel(supabase: SupabaseClient, userId: string): Promise<'Free' | 'Pro' | 'Trial'> {
-  const { data: row } = await supabase.from('users').select('tier').eq('id', userId).single()
-  if (row?.tier !== 'hosted_pro') return 'Free'
-  const { data: trial } = await supabase.from('trial_codes').select('code')
+async function planLabel(supabase: SupabaseClient, userId: string): Promise<'Free' | 'Pro' | 'Trial' | 'Unknown'> {
+  const { data: row, error: rowError } = await supabase.from('users').select('tier').eq('id', userId).single()
+  if (rowError) {
+    reportError('Plan read', rowError)
+    return 'Unknown'
+  }
+  if (row.tier !== 'hosted_pro') return 'Free'
+  const { data: trial, error: trialError } = await supabase.from('trial_codes').select('code')
     .eq('redeemed_by', userId).gte('redeemed_at', new Date(Date.now() - TRIAL_MS).toISOString()).maybeSingle()
+  if (trialError) {
+    reportError('Trial read', trialError)
+    return 'Unknown'
+  }
   return trial ? 'Trial' : 'Pro'
 }
