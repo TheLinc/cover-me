@@ -5,11 +5,11 @@ import { letterChanged } from '../../lib/edit-share'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { letterSteps, tailorSteps } from '../../lib/progress-steps'
-import { changeSavedResume, openResumeEditor, postingTitleInSummary, undoTie } from '../../lib/resume-edit'
+import { addTie, changeSavedResume, openResumeEditor, postingTitleInSummary, undoTie } from '../../lib/resume-edit'
 import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
 import { usingLine } from '../../lib/resume-file'
-import { declineTie, getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
+import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext, setTieDeclined } from '../../lib/storage'
 import { madeForPosting } from '../../lib/history'
 import { tabAccess, type TabAccess } from '../../lib/tab-access'
 import { leftPage, pageKey, runKey } from '../../lib/tab-state'
@@ -653,9 +653,9 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
     await updateResume((r) => ({ ...r, ...look }))
   }
 
-  async function removeTie(tie: NonNullable<TailoredResume['toolTies']>[number]) {
-    await declineTie(tie)
-    await updateResume((r) => undoTie(r, tie))
+  async function changeTie(tie: NonNullable<TailoredResume['toolTies']>[number], keep: boolean) {
+    await setTieDeclined(tie, !keep)
+    await updateResume((r) => (keep ? addTie(r, tie) : undoTie(r, tie)))
   }
 
   async function updateResume(change: (r: TailoredResume) => TailoredResume) {
@@ -1386,7 +1386,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                         )}
                       </div>
                       <GapChips gaps={tailoredResume.atsGaps ?? []} requirements={tailoredResume.atsRequirements} rows={2} />
-                      <TiesAdded resume={tailoredResume} onRemove={(tie) => void removeTie(tie)} />
+                      <TiesAdded resume={tailoredResume} onRemove={(tie) => void changeTie(tie, false)} onAddBack={(tie) => void changeTie(tie, true)} />
                     </div>
                   )}
                   {reviewAt === 'resume' && reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}

@@ -94,7 +94,10 @@ const stored = () => popup.evaluate(async () => {
   const newest = (r.tailoredHistory as { resume: { skills?: string; experience: { bullets: string[] }[]; atsGaps?: string[] } }[])[0].resume
   return { skills: newest.skills, bullet: newest.experience[0].bullets[0], gaps: newest.atsGaps, aboutYou: (r.candidateContext as string | undefined) ?? '' }
 })
-const shot = (name: string) => popup.locator('.ats-result').screenshot({ path: join(out, `${name}.png`) })
+const shot = async (name: string) => {
+  await popup.waitForTimeout(1500)
+  await popup.locator('.ats-result').screenshot({ path: join(out, `${name}.png`) })
+}
 
 try {
   await popup.setViewportSize({ width: 420, height: 800 })
@@ -113,7 +116,8 @@ try {
 
   await tailor(developer)
   await step('The resume shows Supabase and the posting asks for PostgreSQL, so it adds PostgreSQL beside Supabase')
-  await notice.getByText('Added "PostgreSQL (via Supabase)" to your skills, since your Supabase work counts as PostgreSQL.').waitFor({ timeout: 5000 })
+  await notice.getByText(/^Your Supabase work counts as PostgreSQL\./).waitFor({ timeout: 5000 })
+  check((await notice.locator('mark').textContent())?.endsWith('PostgreSQL (via Supabase)') === true, 'the skills line on the resume shows it highlighted')
   check(await gap('PostgreSQL').count() === 0, 'PostgreSQL is not a gap')
   check(await gap('AWS').isVisible(), 'AWS is still a gap')
   const added = await stored()
@@ -141,8 +145,8 @@ try {
   await savedBullet('edited once')
   await popup.bringToFront()
   await step('Remove takes it back out, returns the gap and lowers the match')
-  await notice.getByRole('button', { name: 'Remove' }).click()
-  await notice.waitFor({ state: 'detached' })
+  await notice.getByRole('button', { name: 'Remove PostgreSQL (via Supabase)' }).click()
+  await notice.getByText(/^Left off because you removed it\./).waitFor()
   check(await gap('PostgreSQL').isVisible(), 'PostgreSQL is a gap again')
   check(await score() < raised, `the score went from ${raised} back to ${await score()}`)
   const removed = await stored()
@@ -157,12 +161,24 @@ try {
   await popup.waitForTimeout(record ? 3000 : 1000)
   await shot('2-removed')
 
+  await step('Add back puts it on again and raises the match')
+  await notice.getByRole('button', { name: 'Add back PostgreSQL (via Supabase)' }).click()
+  await notice.locator('mark').waitFor()
+  check(await gap('PostgreSQL').count() === 0 && await score() === raised, `the score is back to ${await score()}`)
+  check((await stored()).skills === added.skills, 'the saved resume lists it again')
+  await popup.waitForTimeout(record ? 2000 : 0)
+  await notice.getByRole('button', { name: 'Remove PostgreSQL (via Supabase)' }).click()
+  await notice.getByText(/^Left off because you removed it\./).waitFor()
+
   await tailor(developer)
-  await step('The next tailored resume does not add it again')
-  check(await notice.count() === 0, 'a removed skill is not added again')
+  await step('The next tailored resume leaves it off, with Add back')
+  check(await notice.getByText(/^Left off because you removed it\./).isVisible(), 'a removed skill is left off the next resume')
   check((await stored()).skills === 'TypeScript, Supabase, Vercel', 'the next resume leaves it out')
   check(await gap('PostgreSQL').isVisible(), 'PostgreSQL stays a gap')
   await shot('3-not-again')
+  await notice.getByRole('button', { name: 'Add back PostgreSQL (via Supabase)' }).click()
+  await notice.locator('mark').waitFor()
+  check(await popup.evaluate(async () => ((await chrome.storage.local.get('declinedTies')).declinedTies as unknown[]).length) === 0, 'Add back forgets the earlier Remove')
 
   prompts.length = 0
   await tailor(nurse)

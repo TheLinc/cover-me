@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { TailoredResume } from '../types'
 import { addTies, changeSavedResume, undoTie } from './resume-edit'
-import { declineTie, getDeclinedTies } from './storage'
+import { getDeclinedTies, setTieDeclined } from './storage'
 
 let data: Record<string, unknown>
 beforeEach(() => {
@@ -15,10 +15,13 @@ afterEach(() => vi.unstubAllGlobals())
 
 const tie = { skill: 'PostgreSQL', via: 'Supabase', points: 9 }
 
-test('a removed tie is kept apart from "About you"', async () => {
-  await declineTie(tie)
-  expect(await getDeclinedTies()).toEqual([{ skill: 'PostgreSQL', via: 'Supabase' }])
+test('a removed tie is kept apart from "About you", once, and Add back forgets it', async () => {
+  await setTieDeclined(tie, true)
+  await setTieDeclined({ skill: 'postgresql', via: 'supabase' }, true)
+  expect(await getDeclinedTies()).toEqual([{ skill: 'postgresql', via: 'supabase' }])
   expect(data.candidateContext).toBeUndefined()
+  await setTieDeclined(tie, false)
+  expect(await getDeclinedTies()).toEqual([])
 })
 
 test('Remove goes on the version the editor tab saved, not the one the panel still shows', async () => {

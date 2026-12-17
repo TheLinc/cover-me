@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const GROW_MS = 800
 // A smaller rise reads as tailoring doing nothing, so it counts as none (#228).
@@ -19,25 +19,29 @@ export default function ScoreRing({ score, from, grow = true, onGrow, size = 104
   // Fixed at mount: the page clears `grow` once the fill starts. (#228)
   const [animate] = useState(() => grow && start < score && !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [shown, setShown] = useState(animate ? start : score)
+  const last = useRef(animate ? start : score)
 
+  // A later change, like removing an added skill (#455), moves from the last score, not from the start.
   useEffect(() => {
-    if (!animate) {
+    const from = last.current
+    last.current = score
+    if (from === score || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setShown(score)
       return
     }
-    onGrow?.()
+    if (animate && from === start) onGrow?.()
     let frame = 0
     const t0 = performance.now()
     const step = (now: number) => {
       const t = Math.min(1, (now - t0) / GROW_MS)
       const eased = 1 - (1 - t) ** 3
-      setShown(Math.round(start + (score - start) * eased))
+      setShown(Math.round(from + (score - from) * eased))
       if (t < 1) frame = requestAnimationFrame(step)
     }
     frame = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame)
     // onGrow is left out: a new callback each render mustn't restart the fill. (#228)
-  }, [animate, start, score])
+  }, [score])
 
   const r = 54
   const c = 2 * Math.PI * r

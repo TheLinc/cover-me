@@ -227,7 +227,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Conflicts:** none found. No source discusses inferring adjacent skills.
 
-**In the app (#455):** a tie to a named tool is suggested by the model, checked in code (the tool is on the resume word for word, the skill is in the posting), and added to the resume as "PostgreSQL (via Supabase)". A note under the match score names it with a Remove button, and a removed tie is never added again. The developer chose adding over asking on 2026-12-17, so users get the match without an extra step.
+**In the app (#455):** a tie to a named tool is suggested by the model, checked in code (the tool is on the resume word for word, the skill is in the posting), and added to the resume as "PostgreSQL (via Supabase)". A note under the match score shows the resume line with the added text highlighted and a Remove button. A removed tie is left off later resumes, and Add back puts it on again. The developer chose adding over asking on 2026-12-17, so users get the match without an extra step.
 
 **For the prompt:** keep #558 standard rule 3 as an owner rule. Note in the standard that it rests on R8 and R18, not on a source that addresses it directly.
 

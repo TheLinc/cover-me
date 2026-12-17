@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { addTies, chosenOrder, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, undoTie, withSections } from './resume-edit'
+import { addTie, addTies, chosenOrder, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, undoTie, withSections } from './resume-edit'
 import { getTailoredHistory } from './storage'
 import type { TailoredResume } from '../types'
 
@@ -352,13 +352,20 @@ describe('a missing skill a tool on the resume shows (#455)', () => {
 
   test('Remove puts the resume, gap and score back', () => {
     const { toolTies: _t, ...before } = offered
-    expect(undoTie(added, added.toolTies![0])).toEqual({ ...before, atsGaps: ['Kafka', 'PostgreSQL'], changes: { ...offered.changes, skills: { added: [], removed: [], reordered: false } }, toolTies: undefined })
+    expect(undoTie(added, added.toolTies![0])).toEqual({ ...before, atsGaps: ['Kafka', 'PostgreSQL'], changes: { ...offered.changes, skills: { added: [], removed: [], reordered: false } }, toolTies: [{ ...postgres, removed: true }] })
   })
 
-  test('a tie removed before is not added again', () => {
+  test('Add back after Remove puts it on again', () => {
+    const removed = undoTie(added, added.toolTies![0])
+    expect(addTie(removed, removed.toolTies![0])).toEqual(added)
+  })
+
+  test('a tie removed on another resume is left off, and can be added back here', () => {
     const next = addTies(offered, [{ skill: 'postgresql', via: 'supabase' }])
     expect(next.skills).toBe(offered.skills)
-    expect(next.toolTies).toBeUndefined()
+    expect(next.toolTies).toEqual([{ ...postgres, removed: true }])
+    expect(addTie(next, next.toolTies![0]).skills).toBe(added.skills)
+    expect(addTies({ ...offered, atsGaps: ['Kafka'] }, [postgres]).toolTies).toBeUndefined()
   })
 
   test('the score stops at 100, and Remove takes off only what was added', () => {
@@ -377,6 +384,10 @@ describe('a missing skill a tool on the resume shows (#455)', () => {
     const edited = editedResume(added, { ...added, skills: 'TypeScript, PostgreSQL (via Supabase)' })
     expect(edited.atsGaps).toEqual(['Kafka'])
     expect(undoTie(edited, edited.toolTies![0])).toMatchObject({ skills: 'TypeScript', atsGaps: ['Kafka', 'PostgreSQL'], atsGapsBeforeEdits: ['Kafka', 'PostgreSQL'] })
+    const retyped = editedResume(added, { ...added, skills: 'TypeScript, PostgreSQL' })
+    expect(undoTie(retyped, retyped.toolTies![0])).toMatchObject({ atsGaps: ['Kafka'], atsScore: 81 })
+    const back = addTie(undoTie(edited, edited.toolTies![0]), edited.toolTies![0])
+    expect(back).toMatchObject({ skills: 'TypeScript, PostgreSQL (via Supabase)', atsGaps: ['Kafka'], atsGapsBeforeEdits: ['Kafka'] })
   })
 
   test('with no skills section the skill goes beside the tool in a bullet, and no skill is listed as added', () => {

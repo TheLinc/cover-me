@@ -75,8 +75,8 @@ export interface TailoredResume {
   atsScoreBefore?: number
   atsGaps?: string[]
   atsRequirements?: string[]
-  // Added by the extension, with the points and gaps it took, so removing one puts them back (#455).
-  toolTies?: Array<{ skill: string; via: string; points: number; gaps?: string[] }>
+  // Added by the extension, with the points and gaps it took, so removing one puts them back. A removed one stays, to add back (#455).
+  toolTies?: Array<{ skill: string; via: string; points: number; gaps?: string[]; removed?: boolean }>
   // What tailoring changed (#461): bullets against the version it started from,
   // keywords against the upload, like the score gain. Missing on older resumes.
   changes?: ResumeChanges
