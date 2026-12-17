@@ -26,7 +26,7 @@ describe('/privacy', () => {
     expect(page).not.toMatch(/the only change they make to a page is the answer or link/)
     expect(page).not.toMatch(/does not otherwise modify the page or add anything to it/)
     expect(page).not.toMatch(/We do not modify, inject into, or interact with web pages in any way beyond reading job posting data, and typing/)
-    expect(page.match(/On a Lever apply page, the reader fetches the posting from Lever and adds a hidden copy of its structured data to the page/g)?.length).toBe(2)
+    expect(page.match(/On a Lever apply page, the reader fetches the posting from Lever and adds a hidden copy of it to the page/g)?.length).toBe(2)
   }, 20_000)
 
   it('names the right-click answer wherever it says when a page copy is sent, since asking for an answer sends one too', async () => {

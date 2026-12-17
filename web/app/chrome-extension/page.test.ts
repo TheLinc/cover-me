@@ -15,6 +15,12 @@ async function render() {
 }
 
 describe('/chrome-extension', () => {
+  it('names the hidden copy of a Lever posting among the changes Cover Me makes to a page (#602)', async () => {
+    const { html } = await render()
+    expect(html).not.toMatch(/The only changes Cover Me makes to a page are/)
+    expect(html).toMatch(/on a Lever application page, which leaves out the job description: Cover Me gets the posting from Lever and adds a hidden copy to the page/)
+  }, 20_000)
+
   it('has its own title and description, not the homepage\'s', async () => {
     const { metadata } = await import('./page')
     expect(metadata.title).toBe('Resume Tailor Chrome Extension')

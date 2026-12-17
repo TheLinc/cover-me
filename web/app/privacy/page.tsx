@@ -575,15 +575,15 @@ export default function PrivacyPage() {
               strings removed, which our server reads with
               the latest version of the reader. They do not access cookies or localStorage or persist
               anything. On a Lever apply page, the reader fetches the posting from Lever and adds a hidden copy
-              of its structured data to the page, because the apply page leaves out the job description. This
-              happens on the read when you open Cover Me too, and the request goes only to the Lever site you are
-              on, with nothing from Cover Me in it. The only other change they make to a page is the answer or
+              of it to the page, because the apply page leaves out the job description. This happens on every
+              read, including when you open Cover Me, and the request goes only to the Lever site the page comes
+              from, with nothing from Cover Me in it. The only other change they make to a page is the answer or
               link you ask for: typed into the box you right-clicked, with a small status box beside an answer.
               <br /><br />
               <strong className="text-foreground">Access is strictly user-initiated:</strong>{' '}
               Injection is gated by <code className="text-brand-light font-mono text-[12px]">activeTab</code>{' '}
               and triggered only when you open Cover Me on a page or that page changes while it&apos;s open
-              (a read that stays on your device), when you click Generate or Tailor Resume, or when you
+              (a read that sends nothing to Cover Me), when you click Generate or Tailor Resume, or when you
               choose a Cover Me item from the right-click menu. No scripts are injected in
               the background. Earlier versions loaded a small listener into every page that did nothing
               until you clicked Generate or Tailor Resume; Chrome shows those versions as able to read
@@ -600,7 +600,7 @@ export default function PrivacyPage() {
               the panel when you click its icon, and when you click Done in its resume editor. The
               panel shows the same screens the popup did, for the tab you&apos;re on. While it&apos;s
               open, it reads the posting on the tab you&apos;re viewing, on your device, to show it, and
-              sends nothing until you click Generate or Tailor Resume.
+              sends nothing to Cover Me until you click Generate or Tailor Resume.
             </PermissionCard>
 
             <PermissionCard name="contextMenus">
@@ -664,7 +664,7 @@ export default function PrivacyPage() {
               your device. From version 1.3.0, nothing runs on these domains at any other time, except when
               you choose a Cover Me item from the right-click menu on a box in an embedded application form,
               which types the answer or link into that box and shows a small status box beside an answer. On a Lever apply page, the reader fetches the posting from Lever and adds a hidden copy
-              of its structured data to the page, because the apply page leaves out the job description. The reader
+              of it to the page, because the apply page leaves out the job description. The reader
               makes no other change to the page, and does not monitor navigation or transmit data independently.
               <br /><br />
               <strong className="text-foreground">What we do NOT do:</strong>
