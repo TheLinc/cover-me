@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement as h } from 'react'
@@ -61,6 +62,15 @@ describe('newestFirst', () => {
     const guides = [guide('a', '2026-01-01'), guide('b', '2026-02-01')]
     newestFirst(guides)
     expect(guides.map((g) => g.slug)).toEqual(['a', 'b'])
+  })
+})
+
+describe('guide text files', () => {
+  it('check out with LF line endings on every machine, since the pages split them on a bare newline', () => {
+    const files = execFileSync('git', ['ls-files', 'public/guides/*.txt'], { encoding: 'utf8' }).trim().split('\n')
+    expect(files.length).toBeGreaterThan(50)
+    const attrs = execFileSync('git', ['check-attr', 'eol', '--', ...files], { encoding: 'utf8' }).trim().split('\n')
+    expect(attrs.filter((line) => !line.endsWith(': eol: lf'))).toEqual([])
   })
 })
 
