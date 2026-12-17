@@ -17,7 +17,7 @@ export function jobFromJsonLd(): JobData | null {
       const org = node.hiringOrganization as { name?: unknown } | string | undefined
       const company = htmlToText(String((typeof org === 'object' ? org?.name : org) ?? ''))
       const description = htmlToText(String(node.description ?? ''))
-      // The tab title is read once, for the posting returned, not per node (#208)
+      // fromTabTitle scans the page, so only the posting returned pays for it (#208)
       if (title && description.length > 100) {
         return { title, company: company || fromTabTitle().company, description, url: window.location.href }
       }
@@ -106,13 +106,13 @@ function flatten(data: unknown): Record<string, unknown>[] {
 
 // JSON-LD descriptions are HTML: breaks are kept so the model sees the posting's structure (#2).
 export function htmlToText(html: string): string {
-  // LinkedIn encodes the HTML itself: &lt;strong&gt;… (#2)
+  // LinkedIn escapes the HTML in its JSON-LD (&lt;strong&gt;), so it's decoded before tags are stripped (#2)
   if (!html.includes('<') && html.includes('&lt;')) html = decodeEntities(html)
   const text = html
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<li[^<>]*>/gi, '\n- ')
     .replace(/<\/(p|div|ul|ol|h[1-6]|tr|section)>/gi, '\n')
-    .replace(/<[^<>]*>/g, '') // [^<>], not [^>]: a run of "<" with no ">" backtracked quadratically (#21)
+    .replace(/<[^<>]*>/g, '') // [^>] backtracked quadratically on a run of "<" with no ">" (#21)
   // A "<" left over can pair up after stripping ("<<b>div>"), so what's left is escaped and
   // decodeEntities never parses a tag (#21).
   return decodeEntities(text.replace(/</g, '&lt;'))
