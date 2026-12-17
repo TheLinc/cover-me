@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { jsPDF } from 'jspdf'
 import { beforeAll, describe, expect, test } from 'vitest'
 import { checkResumeText } from './hints'
 import { checkResume, readPosting } from './keywords'
@@ -54,6 +55,25 @@ describe('reading an uploaded resume', () => {
   test('contact details in the Word header are reported missing, as the guide found', async () => {
     const { text } = await readResumeFile(file(join(FILES, 'header-contact.docx')))
     expect(checkResumeText(text, '')).toMatchObject({ email: false, phone: false })
+  })
+
+  test('runs drawn touching are one word, and a visible gap keeps its space (#343)', async () => {
+    const doc = new jsPDF()
+    doc.setFont('helvetica', 'bold')
+    const n = doc.getTextWidth('N')
+    doc.text('N', 10, 10)
+    doc.setFont('helvetica', 'normal')
+    doc.text('orthern', 10 + n, 10)
+    doc.text('Arizona', 10 + doc.getTextWidth('Northern '), 10)
+    doc.text('e', 10, 20)
+    const e = doc.getTextWidth('e')
+    doc.setFont('helvetica', 'bold')
+    const ffi = doc.getTextWidth('ffi')
+    doc.text('ffi', 10 + e, 20)
+    doc.setFont('helvetica', 'normal')
+    doc.text('ciency', 10 + e + ffi, 20)
+    const { text } = await readResumeFile(new File([doc.output('arraybuffer')], 'resume.pdf', { type: 'application/pdf' }))
+    expect(text).toBe('Northern Arizona\nefficiency')
   })
 
   test('a picture PDF gives no text, so the upload asks for a paste', async () => {
