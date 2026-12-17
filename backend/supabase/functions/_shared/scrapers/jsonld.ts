@@ -1,4 +1,4 @@
-import type { JobData } from './types.ts'
+import type { JobData, Salary } from './types.ts'
 import { fromTabTitle } from './tabtitle.ts'
 
 // schema.org JobPosting from the page's JSON-LD (microdata further down). Most boards (Lever, Ashby,
@@ -26,6 +26,48 @@ export function jobFromJsonLd(): JobData | null {
     }
   }
   return null
+}
+
+type Facts = Pick<JobData, 'postedAt' | 'validThrough' | 'salary' | 'workplace'>
+
+// From the JobPosting node for this title, or the only one, whichever board read the posting (#541).
+export function jsonLdFacts(title: string): Facts {
+  const nodes: Record<string, unknown>[] = []
+  for (const script of document.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')) {
+    try {
+      nodes.push(...flatten(JSON.parse(script.textContent ?? '')).filter((n) => [n['@type']].flat().includes('JobPosting')))
+    } catch {
+      continue
+    }
+  }
+  const node = nodes.length === 1 ? nodes[0] : nodes.find((n) => htmlToText(String(n.title ?? n.name ?? '')) === title)
+  if (!node) return {}
+  const facts: Facts = {
+    postedAt: date(node.datePosted),
+    validThrough: date(node.validThrough),
+    salary: salary(node.baseSalary, node.salaryCurrency),
+    workplace: [node.jobLocationType].flat().includes('TELECOMMUTE') ? 'remote' : undefined,
+  }
+  return Object.fromEntries(Object.entries(facts).filter(([, v]) => v !== undefined))
+}
+
+const date = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v.slice(0, 40) : undefined)
+
+const amount = (v: unknown) => {
+  const n = typeof v === 'string' ? Number(v.replace(/[,\s]/g, '')) : v
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : undefined
+}
+
+function salary(base: unknown, salaryCurrency: unknown): Salary | undefined {
+  if (!base || typeof base !== 'object') return undefined
+  const b = base as Record<string, unknown>
+  const v = (b.value && typeof b.value === 'object' ? b.value : b) as Record<string, unknown>
+  const min = amount(v.minValue) ?? amount(v.value) ?? amount(b.value)
+  const max = amount(v.maxValue)
+  if (min === undefined && max === undefined) return undefined
+  const currency = [b.currency, v.currency, salaryCurrency].find((c): c is string => typeof c === 'string' && /^[A-Z]{3}$/.test(c))
+  const unit = [v.unitText, b.unitText].find((u): u is string => typeof u === 'string')?.toUpperCase().slice(0, 10)
+  return { min, max: max !== min ? max : undefined, currency, unit }
 }
 
 // schema.org JobPosting as microdata (itemprop attributes), which some boards

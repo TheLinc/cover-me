@@ -7,4 +7,14 @@ export interface JobData {
   url: string
   // The employer's own profile from the page, for the letter's reason to want the job (#453).
   about?: string
+  // What the page states for the posting card, read with no model call (#541).
+  postedAt?: string
+  postedAgo?: string
+  reposted?: boolean
+  validThrough?: string
+  salary?: Salary
+  workplace?: 'remote' | 'hybrid' | 'onsite'
+  applicants?: string
 }
+
+export interface Salary { min?: number; max?: number; currency?: string; unit?: string }

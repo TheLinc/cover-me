@@ -658,3 +658,56 @@ describe.runIf(import.meta.env.MODE === 'smoke')('scrapers on live postings', as
     expect(job.description.length, url).toBeGreaterThan(500)
   })
 })
+
+describe('what the posting states about pay, age, applicants and work type (#541)', () => {
+  const read = (board: string, edit = (h: string) => h) => {
+    const html = edit(readFileSync(join(__dirname, 'fixtures', `${board}.html`), 'utf8'))
+    return scrape(fixtureUrl(html), html)
+  }
+
+  test('an Ashby posting reads its pay range', () => {
+    expect(read('ashby')).toMatchObject({
+      salary: { min: 230000, max: 385000, currency: 'USD', unit: 'YEAR' },
+      postedAt: '2026-05-15',
+    })
+  })
+
+  test('an Indeed posting reads both its posted and closing dates, not only its age', () => {
+    expect(read('indeed')).toMatchObject({ postedAt: '2026-02-27T01:45:47.316Z', validThrough: '2027-02-05T20:56:34.993Z' })
+  })
+
+  test('a signed-out LinkedIn posting reads its age and applicants from the header, and its dates from JSON-LD', () => {
+    const job = read('linkedin')
+    expect(job).toMatchObject({
+      postedAgo: '1 week ago',
+      applicants: 'Be among the first 25 applicants',
+      postedAt: '2026-09-26T15:37:17.000Z',
+      validThrough: '2026-11-11T17:36:10.000Z',
+    })
+    expect(job.reposted).toBeUndefined()
+  })
+
+  test('a signed-in LinkedIn posting reads "Reposted 1 week ago", the applicants and Remote from its header', () => {
+    expect(read('linkedin-applied')).toMatchObject({
+      postedAgo: '1 week ago',
+      reposted: true,
+      applicants: 'Over 100 people clicked apply',
+      workplace: 'remote',
+    })
+  })
+
+  test('a signed-in LinkedIn header with none of these adds nothing', () => {
+    const job = read('linkedin-applied', (h) => h
+      .replace('Reposted 1 week ago', '')
+      .replace('Over 100 people clicked apply', '')
+      .replace('>Remote<', '>Full-time<'))
+    expect(job.title).toBe('Frontend Developer')
+    expect([job.postedAgo, job.reposted, job.applicants, job.workplace]).toEqual([undefined, undefined, undefined, undefined])
+  })
+
+  test('a "Remote" in the posting text is not read as the work type', () => {
+    const job = read('linkedin-applied', (h) => h.replace('>Remote<', '>Full-time<').replace('<strong>About Northwind<br><br></strong>', '<strong>About Northwind<br><br></strong>Remote<br><br>'))
+    expect(job.description).toContain('Remote\n')
+    expect(job.workplace).toBeUndefined()
+  })
+})
