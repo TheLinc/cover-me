@@ -28,10 +28,10 @@ function jobPostings(): Record<string, unknown>[] {
 
 type Facts = Pick<JobData, 'postedAt' | 'validThrough' | 'salary' | 'workplace'>
 
-// From the JobPosting node for this title, or the only one, whichever board read the posting (#541).
+// Matched by title: a page that swaps jobs in place can keep another job's JSON-LD (#541).
 export function jsonLdFacts(title: string): Facts {
-  const nodes = jobPostings()
-  const node = nodes.length === 1 ? nodes[0] : nodes.find((n) => htmlToText(String(n.title ?? n.name ?? '')) === title)
+  const same = (t: string) => t.replace(/\s+/g, ' ').trim().toLowerCase()
+  const node = jobPostings().find((n) => same(htmlToText(String(n.title ?? n.name ?? ''))) === same(title))
   if (!node) return {}
   return {
     postedAt: date(node.datePosted),
@@ -115,8 +115,7 @@ export function htmlToText(html: string): string {
     .trim()
 }
 
-// Called only on text whose tags are already stripped, and a DOMParser document is inert:
-// nothing in it runs or loads (#3).
+// Its input never holds a raw "<", and a DOMParser document is inert: nothing in it runs or loads (#3).
 function decodeEntities(s: string): string {
   return new DOMParser().parseFromString(`<!doctype html><html><body>${s}</body></html>`, 'text/html').body?.textContent ?? ''
 }

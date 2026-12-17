@@ -703,6 +703,12 @@ describe('what the posting states about pay, age, applicants and work type (#541
     expect([job.posted, job.applicants, job.workplace]).toEqual([undefined, undefined, undefined])
   })
 
+  test('JSON-LD for another job, left on the page, adds nothing to this one', () => {
+    const job = read('indeed', (h) => h.replace('"title":"Welder"', '"title":"Product Designer"'))
+    expect(job.title).toBe('Welder')
+    expect([job.postedAt, job.validThrough]).toEqual([undefined, undefined])
+  })
+
   test('a signed-out LinkedIn posting keeps the remote work type its JSON-LD states', () => {
     const job = read('linkedin', (h) => h
       .replace('"@type":"JobPosting"', '"@type":"JobPosting","jobLocationType":"TELECOMMUTE"')

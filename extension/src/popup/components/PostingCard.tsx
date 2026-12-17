@@ -22,9 +22,9 @@ export function CompanyLogo({ logo, name, className }: { logo?: string; name: st
 
 const PER: Record<string, string> = { HOUR: 'an hour', DAY: 'a day', WEEK: 'a week', MONTH: 'a month', YEAR: 'a year' }
 
-function pay({ min, max, currency = 'USD', unit }: NonNullable<JobData['salary']>): string {
-  const money = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency, maximumFractionDigits: n % 1 ? 2 : 0 })
-  const range = [min, max].filter((n) => n !== undefined).map(money).join(' to ')
+function pay({ min, max, currency, unit }: NonNullable<JobData['salary']>): string {
+  const money = (n: number) => n.toLocaleString('en-US', { ...(currency ? { style: 'currency', currency } : {}), maximumFractionDigits: n % 1 ? 2 : 0 })
+  const range = min === undefined ? `Up to ${money(max ?? 0)}` : [min, max].filter((n) => n !== undefined).map(money).join(' to ')
   const per = unit && PER[unit]
   return per ? `${range} ${per}` : range
 }
@@ -48,11 +48,14 @@ function closing(validThrough: string, now: Date): string | undefined {
 
 const WORKPLACE = { remote: 'Remote', hybrid: 'Hybrid', onsite: 'On-site' }
 
-const YEARS = /\b(minimum of |at least )?(\d{1,2}) ?(\+|(?:-|–| to ) ?(\d{1,2}))? ?\+? ?years?\b([^.\n]{0,60})/gi
+const YEARS = /\b(minimum of |at least )?(\d{1,2}) ?(\+|(?:-|–| to ) ?(\d{1,2}))? ?\+? ?years?\b['’]?( old| of age)?((?: of)?(?: [\w/&-]+){0,2} experience)?/gi
+// The employer's own history ("we have over 20 years of experience") is not what it asks for (#541).
+const OUR_YEARS = /\b(?:we|we've|we’ve|our \w+)(?: \w+)? (?:over |more than |nearly |almost )?$/i
 
 function experience(description: string): string | undefined {
-  for (const [, floor, n, plus, upTo, after] of description.matchAll(YEARS)) {
-    if (!floor && !/experience/i.test(after)) continue
+  for (const match of description.matchAll(YEARS)) {
+    const [, floor, n, plus, upTo, age, asked] = match
+    if (age || !(floor || asked) || OUR_YEARS.test(description.slice(Math.max(0, match.index - 30), match.index))) continue
     if (upTo) return `Asks for ${n} to ${upTo} years`
     if (floor || plus) return `Asks for ${n}+ years`
     return `Asks for ${n} ${n === '1' ? 'year' : 'years'}`

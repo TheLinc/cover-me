@@ -54,7 +54,18 @@ describe('postingFacts (#541)', () => {
     expect(asked('A minimum of 4 years in a similar role.')).toBe('Asks for 4+ years')
     expect(asked('At least 2 years managing a team; 8 years of experience preferred.')).toBe('Asks for 2+ years')
     expect(asked('1 year of retail experience')).toBe('Asks for 1 year')
+    expect(asked('5 years experience with Salesforce')).toBe('Asks for 5 years')
     expect(asked('Founded 25 years ago, we have grown to 40 people.')).toBeUndefined()
+    expect(asked('Must be at least 18 years old.')).toBeUndefined()
+    expect(asked('Applicants must be a minimum of 21 years of age.')).toBeUndefined()
+    expect(asked('We have over 20 years of experience serving clients.')).toBeUndefined()
+    expect(asked("We've brought 30 years of experience to retail.")).toBeUndefined()
+    expect(asked('Founded 30 years ago with deep experience in retail.')).toBeUndefined()
+  })
+
+  it('says "up to" for a top of range alone, and shows no currency sign the page didn\'t give', () => {
+    expect(postingFacts(job({ salary: { max: 85000, currency: 'USD', unit: 'YEAR' } }), now)).toEqual(['Up to $85,000 a year'])
+    expect(postingFacts(job({ salary: { min: 40000, max: 50000, unit: 'YEAR' } }), now)).toEqual(['40,000 to 50,000 a year'])
   })
 
   it('says pay is not listed only beside other lines, and never when the description names an amount', () => {
