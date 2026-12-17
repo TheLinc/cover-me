@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { admin, callFunction, createUser, deleteUser, JOB, mockClaude, mockSentry, mockStripe, type TestUser, uploadResume, whileReadFails } from './helpers'
+import { admin, callFunction, createUser, deleteUser, JOB, mockClaude, mockSentry, mockStripe, RESUME_TEXT, type TestUser, uploadResume, whileReadFails } from './helpers'
 
 const A = 'a'.repeat(64)
 const B = 'b'.repeat(64)
@@ -49,7 +50,10 @@ describe('a failed database read', () => {
 
   it.each([
     ['saving a Word file', 'resumes', (u: TestUser) => uploadFile(u, A)],
-    ['saving new resume text', 'resumes', (u: TestUser) => callFunction('resume', { token: u.token, body: { text: 'Other text', filename: 'other.pdf' } })],
+    ['re-reading the resume file', 'resumes', (u: TestUser) => callFunction('resume', {
+      token: u.token,
+      body: { text: 'Other text', reread: true, baseTextHash: createHash('sha256').update(RESUME_TEXT).digest('hex') },
+    })],
     ['saving the section order', 'resumes', (u: TestUser) => callFunction('resume', { method: 'PATCH', token: u.token, body: { sectionOrder: [] } })],
     ['opening a Word file', 'resume_files', (u: TestUser) => callFunction('applications', { token: u.token, query: { file: A } })],
     ['opening an application', 'resume_files', async (u: TestUser) => {
