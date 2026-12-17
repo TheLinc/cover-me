@@ -20,7 +20,8 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ParsedResume, TailoredResume } from '../src/types'
 import { parseCheck, recentLines, SIGN_OFFS, STEP_EFFORT, STEP_MODEL, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
-import { buildPrompt as buildTailorPrompt, assembleTailored, bulletBudget } from '../src/lib/ai/resume-tailor'
+import { buildPrompt as buildTailorPrompt, assembleTailored, bulletBudget, parseDelta } from '../src/lib/ai/resume-tailor'
+import { coveredKeywords } from '../src/lib/ai/ats-score'
 import { buildParsePrompt, parseParsedJson } from '../src/lib/ai/resume-parse'
 import { lintLetter } from '../src/lib/ai/letter-lint'
 import { buildAnswerPrompt, finishAnswer } from '../src/lib/ai/answer'
@@ -30,7 +31,7 @@ import { buildApplicantPrompt, buildLetterClaimPrompt, compareHeadToHead, letter
 import { ANSWER_CASES } from './answer-cases'
 import { checkAnswer, checkFixture, checkLetter, checkParse, checkTailored, type CheckResult } from './checks'
 import { buildResumeJudgePrompt, DIMENSIONS, FAIL_AT, parseJudgment, type Dimension, type ResumeJudgment } from './judge'
-import { buildClaimCheckPrompt, parseClaimVerdicts, type LineRepair } from '../src/lib/ai/resume-grounding'
+import { buildClaimCheckPrompt, parseClaimVerdicts, withStatedYears, type LineRepair } from '../src/lib/ai/resume-grounding'
 import { CLAIM_CHECK_MIN, CLAIM_PAIRS } from './claim-pairs'
 import { checkLines } from './line-check'
 import { call, callApi, claudeIsolation, planLimitHit, pool, usage } from './model'
@@ -566,6 +567,7 @@ async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
       }
     }
 
+    input = withStatedYears(input, c.resumeText)
     const outputId = `tailor ${c.id} ${run}`
     const started = Date.now()
     const raw = await call([{ role: 'user', content: buildTailorPrompt(c.job, input, c.mode === 'compact', undefined, c.mode === 'trim') }], { model: MODEL, maxTokens: 6000, label: 'tailor', outputId })
@@ -580,7 +582,7 @@ async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
       out.tailored = tailored
       if (run < RUNS) timed.tailor.push({ ms: Date.now() - started, output: outputTokens(outputId) })
       out.guardRemoved = guarded
-      out.tailor = checkTailored(tailored, c, input)
+      out.tailor = checkTailored(tailored, c, input, coveredKeywords(parseDelta(raw).keywordMatch), coveredKeywords({ tier1Covered: parseDelta(raw).keywordMatch?.tier1Covered }))
       out.tailor.warnings.unshift(`atsScore: ${tailored.atsScore ?? 'n/a'} | gaps: ${(tailored.atsGaps ?? []).join('; ') || 'none'}`)
       if (guarded.length) out.tailor.warnings.push(`grounding guard removed: ${guarded.join(', ')}`)
       if (out.lines?.checkFailed) out.tailor.warnings.push('line check failed to run; tailoring kept unchecked')
