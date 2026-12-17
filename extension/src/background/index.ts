@@ -4,6 +4,7 @@ import { letterGaps } from '../lib/ai/letter-gaps'
 import { recentLines } from '../lib/ai/letter'
 import { ownedBy } from '../lib/history'
 import { parseResumeStructure } from '../lib/ai/resume-parse'
+import { withStatedYears } from '../lib/ai/resume-grounding'
 import { tailorResume } from '../lib/ai/resume-tailor'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/config'
 import { decryptApiKey } from '../lib/crypto'
@@ -452,7 +453,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       bulletsPerRole: parsed.experience?.map((e) => ({ role: e.title, bullets: e.bullets?.length })),
     })
 
-    const tailored = addTies(await finishDesign(await tailorResume(job, parsed, settings.provider, apiKey, compact, merged, trim, includeSummary, lastResult && previous, onProgress, signal), design), await getDeclinedTies())
+    const tailored = addTies(await finishDesign(await tailorResume(job, withStatedYears(parsed, resumeData.text, lastResult && previous), settings.provider, apiKey, compact, merged, trim, includeSummary, lastResult && previous, onProgress, signal), design), await getDeclinedTies())
     signal.throwIfAborted()
     await applySavedLook(tailored)
     if (note) tailored.hasEdits = true

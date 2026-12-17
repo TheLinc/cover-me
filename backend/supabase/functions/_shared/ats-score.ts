@@ -103,6 +103,11 @@ function hasKeyword(stems: Set<string>, keyword: string): boolean {
   })
 }
 
+export function coveredKeywords(m: KeywordMatch | undefined): string[] {
+  const named = [...strArr(m?.tier1Covered), ...strArr(m?.tier2Covered)]
+  return [...new Set(named.flatMap((k) => k.split(/\s+or\s+|[(),]/i)).map((k) => k.trim()).filter(Boolean))]
+}
+
 export function scoreText(m: KeywordMatch, text: string, jobDescription?: string): { score: number; gaps: string[]; requirements: string[] } {
   const stems = new Set(words(text).map(stem))
   const split = (keywords: string[]) => ({

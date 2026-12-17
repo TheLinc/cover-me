@@ -288,9 +288,11 @@ export function startMockAnthropic(port: number): Promise<Server> {
         res.writeHead(200, { 'content-type': 'text/event-stream' })
         // The letter's write step streams too, for its progress (#519).
         const letterWrite = prompt.endsWith('Output only the letter.')
-        const delta = letterWrite ? undefined : nextDelta ?? MOCK_TAILOR_DELTA
-        if (!letterWrite) nextDelta = null
-        const sse = sseBody(letterWrite ? MOCK_LETTER : JSON.stringify(delta), body.thinking?.display === 'summarized')
+        // An own-key parse streams too (#262).
+        const parse = prompt.startsWith('You are a resume parser')
+        const delta = letterWrite || parse ? undefined : nextDelta ?? MOCK_TAILOR_DELTA
+        if (!letterWrite && !parse) nextDelta = null
+        const sse = sseBody(letterWrite ? MOCK_LETTER : JSON.stringify(parse ? MOCK_PARSED_RESUME : delta), body.thinking?.display === 'summarized')
         if (streamPause) {
           const ms = streamPause
           streamPause = 0

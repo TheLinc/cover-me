@@ -6,8 +6,8 @@ import { decrypt, encrypt, sameCiphertext } from '../_shared/encrypt.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { isObject, isUuid, MAX_RESUME_JSON } from '../_shared/history-upload.ts'
 import { isCurrentParse, isValidParsedResume, parseResumeStructure, type ParsedResume, ParseReplyError, upgradedParse } from '../_shared/resume-parse.ts'
-import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, trustedNotes } from '../_shared/resume-grounding.ts'
-import { newMentions, scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
+import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, summaryJobTerms, trustedNotes, withStatedYears } from '../_shared/resume-grounding.ts'
+import { coveredKeywords, newMentions, scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from '../_shared/keyword-rules.ts'
 import { captureUsage } from '../_shared/posthog.ts'
 import { offerTies } from '../_shared/tool-ties.ts'
@@ -104,8 +104,9 @@ export function mergeTailorDelta<T extends {
   const headline = typeof delta.headline === 'string' ? delta.headline.replace(/\s+/g, ' ').trim() : ''
   const baseHeadline = (base as { headline?: unknown }).headline
   const newHeadline = typeof baseHeadline === 'string' && baseHeadline.trim() && headline && headline.length <= 60 && headline.split(' ').length <= 8 ? headline : undefined
+  const { statedYears: _s, ...own } = base as T & { statedYears?: string }
   return {
-    ...base,
+    ...(own as unknown as T),
     ...(newHeadline ? { headline: newHeadline } : {}),
     summary: typeof delta.summary === 'string' ? delta.summary : '',
     experience: base.experience.map((role, i) => ({ ...role, bullets: pick(role.bullets, delta.experience?.[i], exact, opts.maxBullets?.experience[i]) })),
@@ -399,7 +400,7 @@ REVISION MODE — revise, do not rebuild:
 
   const step8 = parsed.skills ? `
 STEP 8 — OPTIMIZE SKILLS
-Reorder the skills so the most relevant to this job appear first, using the JD's exact phrasing where it differs from the resume. Write every added or reworded skill in the capitalization style of the resume's own skills list (sentence case, Title Case, or lowercase), keeping acronyms and product names as written.
+Reorder the skills so the most relevant to this job appear first, using the JD's exact phrasing where it differs from the resume. Write every added or reworded skill in the capitalization style of the resume's own skills list (sentence case, Title Case, or lowercase), keeping acronyms and product names as written. List each skill once: never a term beside a longer item that already says it ("Redux" beside "Redux Toolkit", "VFDs" beside "VFDs (PowerFlex)"), and never one skill spelled two ways.
 
 ADD a skill only when it is in the JD AND either named in the supplemental context as something the candidate has used or holds (add it as worded there) or justified by the resume in one of two ways:
   - Direct superset/subset of an existing skill — JavaScript on resume + JD says TypeScript → {"skill": "TypeScript", "evidence": "JavaScript"}.
@@ -459,8 +460,8 @@ Identify the industry from the JD vocabulary; it sets which keywords and metrics
 
 STEP 2 — EXTRACT & TIER KEYWORDS
 ${KEYWORD_TIERS}
-Place only the keywords the candidate GENUINELY HAS (Integrity 3): each Tier 1 keyword in the summary, the skills, AND at least one bullet; each Tier 2 keyword in skills and in the most relevant bullet. Soft-skill clichés never appear in skills. When a bullet already demonstrates a behavioral requirement, protect that bullet (Integrity 6).
-${parsed.skills ? '' : '\nNote: this resume has no skills section — embed keywords naturally within experience bullets only.\n'}
+Place only the keywords the candidate GENUINELY HAS (Integrity 3), where a reader skimming the page will see them, not over and over. Every keyword goes in the skills, in the JD's exact words, and in the one bullet that best shows it in use, within that bullet's first few words; prefer the most recent role that shows it, and that bullet leads its role (STEP 7). Only the 2–3 Tier 1 keywords most central to this job also go in the summary, each one at most once there and inside a fact, never a list. The two most central go there even when the resume already uses them 3 or more times; any other keyword the resume already uses 3 or more times stays out of the summary, since the reader meets it anyway. Never swap in a vague phrase to avoid naming a keyword ("typed foundations" for TypeScript). No JD term appears more than 3 times in the whole resume unless the candidate's own lines already use it more, and a term inside a longer name counts ("React" in "React Testing Library"): never add a bullet or phrase just to repeat a term, and other bullets describe related work in the candidate's own words. Soft-skill clichés never appear in skills. When a bullet already demonstrates a behavioral requirement, protect that bullet (Integrity 6).
+${parsed.skills ? '' : '\nNote: this resume has no skills section — put each keyword in the one bullet that best shows it, and the 2–3 core Tier 1 keywords in the summary too.\n'}
 
 SYNONYM PAIRS — when the resume and JD name the same thing differently and both fit one phrase, keep both: "localization (i18n)"; "PostgreSQL (SQL)"; "REST API integrations".
 
@@ -473,7 +474,7 @@ ${includeSummary ? `STEP 4 — WRITE SUMMARY
 - Strongest capability or achievement that answers the role's core challenge
 - Optional: a differentiator or collaboration strength relevant to the role
 - Aim it at THIS role: lead with the evidence that answers the posting's core need, in its terms where honest, and in fresh words: no phrase or figure lifted from the bullets beyond the one headline number. A summary that restates the bullets, or could sit on any application for the candidate's current job, is not tailored.
-YEARS OF EXPERIENCE: never state a count of years in the summary. The dates already sit on the resume, and any total you compute counts training, junior, or unrelated roles that a reader will not credit.
+${parsed.statedYears ? `YEARS OF EXPERIENCE: the candidate's own summary says: "${parsed.statedYears}" Keep that year count in your summary as they wrote it, for the same work it names there ("nine years in the trade" stays nine years in the trade), in your own sentence. State no other count and never compute one.` : 'YEARS OF EXPERIENCE: never state a count of years in the summary. The dates already sit on the resume, and any total you compute counts training, junior, or unrelated roles that a reader will not credit.'}
 Claim only what a bullet demonstrates — a skills-only technology may not be claimed as built/deployed/specialised in, and architecture buzzwords the resume does not support are forbidden (Integrity 4).
 INDUSTRY/DOMAIN: name a domain (e-commerce, fintech, biotech, etc.) ONLY if a bullet shows the candidate actually worked in it. Never borrow a domain from the JD's requirements or "nice-to-have" list, and never hedge an unearned one in with "-adjacent", "-aligned", or "cross-domain" (Integrity 4).` : `STEP 4 — SUMMARY: skip; set summary to "".`}
 ${parsed.headline ? `
@@ -665,6 +666,10 @@ serveHosted('tailor', async (req) => {
     // resume/index.ts usually parses ahead, so this is the fallback. A cache without
     // otherSections (#54), sectionOrder (#165) or linksKept (#238) is parsed again once.
     let cached: ParsedResume | null = null
+    const resumeText = await decrypt(resumeRow.text_encrypted).catch((err) => {
+      reportError('Resume decrypt', err)
+      return null
+    })
     if (resumeRow.structured_encrypted) {
       try {
         const decoded = JSON.parse(await decrypt(resumeRow.structured_encrypted))
@@ -675,11 +680,7 @@ serveHosted('tailor', async (req) => {
     }
     let structured: ParsedResume | null = isCurrentParse(cached) ? cached : null
     if (!structured) {
-      let resumeText: string
-      try {
-        resumeText = await decrypt(resumeRow.text_encrypted)
-      } catch (err) {
-        reportError('Resume decrypt', err)
+      if (resumeText === null) {
         await refund()
         return { error: 'Failed to read resume. Please re-upload.', status: 500 }
       }
@@ -707,7 +708,9 @@ serveHosted('tailor', async (req) => {
     }
 
     // linksKept and parseVersion only mark the stored parse as current (#238, #401).
-    const { linksKept: _k, parseVersion: _v, ...input } = structured
+    const { linksKept: _k, parseVersion: _v, ...parsed } = structured
+    // Read here, not kept in the cached parse, so no stored resume needs parsing again (#558).
+    const input = withStatedYears(parsed, resumeText ?? '', previous)
     const prompt = buildPrompt(job, input, compact, supplemental, trim, includeSummary, previous)
 
     if (DEBUG) {
@@ -813,7 +816,7 @@ ${job.description}`)
     const merged = keepSeen(mergeTailorDelta(base, delta, { exactBulletCounts: !compact && !trim, maxBullets: trim && !compact ? seenBudget(bulletBudget(structuredResume), base, structuredResume) : undefined }), structuredResume, base)
     const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? delta.keywordMatch : undefined
     const offered = km && wantsToolTies(req) ? offerTies(km, job.description, candidate, before, ask) : undefined
-    const { resume: lined, repair } = await checkAndRewriteLines(merged, base, job.description, ask, supplemental)
+    const { resume: lined, repair } = await checkAndRewriteLines(merged, base, job.description, ask, supplemental, coveredKeywords(delta.keywordMatch), summaryJobTerms(job.description, candidate, job.title), coveredKeywords({ tier1Covered: delta.keywordMatch?.tier1Covered }))
     // Counts only: repair.flagged holds resume text (#58).
     if (repair.flagged.length || repair.checkFailed) {
       const { rewritten, reverted, summary, checkFailed } = repair

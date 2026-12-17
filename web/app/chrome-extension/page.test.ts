@@ -15,6 +15,12 @@ async function render() {
 }
 
 describe('/chrome-extension', () => {
+  it('names the hidden copy of a Lever posting among the changes Cover Me makes to a page (#602)', async () => {
+    const { html } = await render()
+    expect(html).not.toMatch(/The only changes Cover Me makes to a page are/)
+    expect(html).toMatch(/on a Lever application page, which leaves out the job description: Cover Me gets the posting from Lever and adds a hidden copy to the page/)
+  }, 20_000)
+
   it('has its own title and description, not the homepage\'s', async () => {
     const { metadata } = await import('./page')
     expect(metadata.title).toBe('Resume Tailor Chrome Extension')
@@ -43,7 +49,7 @@ describe('/chrome-extension', () => {
 
   it('shows when it was updated and the latest extension version', async () => {
     const { html } = await render()
-    expect(html).toContain('<time dateTime="2026-12-16">Updated December 16, 2026</time>')
+    expect(html).toContain('<time dateTime="2026-12-17">Updated December 17, 2026</time>')
     expect(html).toContain('Extension version 1.11.0')
   }, 20_000)
 
@@ -100,7 +106,7 @@ describe('/chrome-extension', () => {
 
   it('is in the sitemap with its own date', async () => {
     const { default: sitemap } = await import('../sitemap')
-    expect(sitemap().find((e) => e.url === 'https://www.cover-me.dev/chrome-extension')?.lastModified).toBe('2026-12-16')
+    expect(sitemap().find((e) => e.url === 'https://www.cover-me.dev/chrome-extension')?.lastModified).toBe('2026-12-17')
   })
 
   it('is linked from the site footer', async () => {

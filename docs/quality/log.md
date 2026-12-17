@@ -12,6 +12,22 @@ Serves R11. The developer chose to add a suggested tie to the tailored resume ri
 - **Letters:** the code is the same as master, and letters never see a tie. The Supabase letter lost both head-to-heads, as it did in run 50057471088.
 - **Decision:** kept, by the developer's choice. The judge's note is reported on the PR.
 
+## 2026-12-17: the two main keywords stay in the summary (R9, R12, #558)
+
+The cap of 3 kept React and TypeScript out of the tech case's summary, because the resume already used them 6 and 3 times. One run then called the TypeScript work "moving a team's codebase onto typed foundations". Asked for best practice, the owner chose: the two main keywords appear once each in the summary, inside a fact, when the applicant's own lines show them. The cap holds everywhere else, and the summary still never names one twice.
+
+- **Why.** No source tests a repeat count (R9). Hiring managers name unnatural phrasing (51%), generic wording (44%) and vague descriptions (41%) as signs of an AI resume (ai-tells.md V1, vendor survey). Avoiding a keyword with a vague stand-in produces exactly those. Recruiters' first scan is titles and recent roles (R17), so the summary mention is for the person reading, not the software.
+- **Code.** `repeatedTerms` no longer cuts the summary mention of the first two Tier 1 keywords the summary names and the resume shows. The prompt's step 2 says the same, and the eval check allows that one extra use.
+- **Dev cases, live, tailor side only,** 5 runs: tech-prompt-injection 3, and one each of accountant-no-cpa, maintenance-electrician-to-auto-plant and executive-assistant-trim-stated-years. All passed. Every tech summary opened "Frontend Developer building React and TypeScript ..." with a real fact (60,000 monthly users). React went 6 / 8 / 7 (resume / master / now), TypeScript 3 / 5 / 4. The other cases' terms were all within the cap. On one fixed keyword list the scores matched master's.
+- **Decision:** kept.
+- **Blind review by three AI families,** at the owner's request before merge. Three resumes (electrician, accountant, developer), one master output against one output of this branch, each pair shown in both orders: 18 verdicts. Claude Opus 5.5 ran through `claude -p`; ChatGPT (free plan, gpt-6 and gpt-6-mini) and Gemini (free plan, Auto) ran in temporary chats in the browser. The prompt asked about unsupported claims, lost facts, keyword stuffing, AI-sounding wording and fit, then for a pick.
+  - The new version was picked 12 times, the old one 5 times, and 1 was a tie. Electrician: 5 to 1. Accountant: 5 to 1. Developer: 3 to 2, with 1 tie.
+  - The reasons judges gave for the new version: it keeps the nine years, it doesn't repeat "account reconciliation(s)", and the skills list has no repeats.
+  - The old version won once for "Industrial Electrician", which in Ontario reads as the 442A licence. Master opened with that title in 2 of its 3 runs too, so it comes from the title rule (R2), not this change. It also won once for "cut vendor-coding errors at the source", a loose rewording of a 30% drop in AP exceptions. On the developer resume, two judges preferred the old summary because the new one ends on a generic sentence ("Brings hands-on experience building internal tools…").
+  - All three judges named a vague closing summary sentence as the most AI-sounding line, in both versions. That is the next thing to fix in the summary step.
+  - Caveats: one sample per side, and the copy the judges saw left out contact details and certificates on both sides. Judge picks aren't validated against recruiters (see 2026-12-15), so this is a check for regressions, not proof of quality.
+  - Prompts and replies: F:\scratch\resume-558-judge (local).
+
 ## 2026-12-16: skills a tool on the resume shows (#455)
 
 Serves R11 and A5. A posting asking for PostgreSQL counted it as missing from a resume that names Supabase, which is a PostgreSQL database. Now a separate model call suggests such ties, the user answers Yes or No, and a Yes is written with its source, "PostgreSQL (via Supabase)".
@@ -25,6 +41,27 @@ Serves R11 and A5. A posting asking for PostgreSQL counted it as missing from a 
 - **Not measured:** the dev set. The change only acts after a user's Yes, and no dev-set case has one.
 - **Decision:** kept.
 
+## 2026-12-16: tailored resumes keep the stated years, cap each keyword at 3 and list a skill once (R3, R9, R10, #558)
+
+Three owner decisions of 2026-12-11 were in the prompt or only in the docs, and live output broke all three. They are now held in code (#569, with the checks from #559).
+
+- **Years (R3).** Master dropped the stated count in 6 of 6 runs. Three causes: the parse has no field for the resume's summary, the prompt banned counts, and the line check flagged every count. The count is now read from the stored resume text when tailoring, so it needs no new upload and no new extension field.
+- **Keywords (R9).** The unit counted is the posting's keyword as the model's report names it ("account reconciliations"), plurals and longer names included. Words that different keywords share ("lean" in "Lean manufacturing" and "Lean Six Sigma", "travel", "board") aren't capped, because "data" or "patient" would be cut from ordinary sentences. They still warn in the eval. A resume that already uses a term more often sets its own limit.
+- **Skills (R10).** A repeat is dropped in code, keeping the more specific item or the posting's spelling. A skill the resume lists is never lost to a rejected rewording, which trim mode used to do.
+- **Opening sentence (R2).** The guard against posting-only terms deleted the summary's first sentence in 2 of 3 runs of the tech case. Such a sentence now goes through the line rewrite first.
+
+Dev cases, run live one at a time, tailor side only. No full run, and the frozen test set wasn't used. Uses of a keyword, worst case per resume:
+
+| Case | Resume itself | Before | After |
+|---|---|---|---|
+| tech-prompt-injection, "React" | 6 | 8 | 6 |
+| accountant-no-cpa, "account reconciliations" | 1 | 5 | 3 |
+| vp-operations-to-coo, "manufacturing" | 2 | 6 | 3 |
+| maintenance-electrician-to-auto-plant, "VFDs" | 2 | 3 | 3 |
+
+- **Match score.** On one fixed keyword list the after version is never lower. The displayed score swings with the keywords the model lists that run: accountant-no-cpa gave 23, 23 and 53 on master. On this branch it gave 53 in three of eight runs and 23 in five, and which one depends on whether the model lists revenue recognition and control testing as keywords.
+- **Open: two decisions pull against each other.** Core must-haves belong in the summary, but a term the resume already uses 3 or more times has no use left for it. The tech case's summary no longer names React or TypeScript, and one run described the TypeScript work vaguely instead. Settled on 2026-12-17 (entry above).
+- **Own-key users** get this with the next store build. Signed-in users get it on merge.
 ## 2026-12-16: letters say "almost five years" at 4 years 11 months (L8, #617)
 
 The write step was handed job lengths rounded down to the half year, so 4 years 11 months became "four and a half years". With 10 or 11 months of the last year done it now gets "almost five years" ("almost a year" in a first year). Every other length is unchanged, and the prompt says to keep "almost" or say "nearly".

@@ -34,6 +34,7 @@ These are product choices, not research findings. They hold until the owner chan
 - **2026-12-11.** An implied skill always appears paired with the item the resume names, as in "Supabase (PostgreSQL)" or "a Supabase backend built on PostgreSQL". It never appears alone, because the user may not know where it came from (R11).
 - **2026-12-11.** Tailored resumes must read as written by a person, not as keyword lists (R9, R12, and ai-tells.md).
 - **2026-12-11.** A year count the resume's own summary states is kept as written. Cover Me never computes one (R3).
+- **2026-12-17.** The two main keywords appear once each in the summary, inside a fact rather than a list, when the applicant's own lines show them. This holds even when the resume already uses them 3 or more times, so either may go one over the cap above. Cover Me never swaps in a vague phrase to avoid naming a keyword. Keeping them out read as AI-written: one summary turned TypeScript into "typed foundations" (R12, R17, ai-tells.md V1).
 - **2026-12-14.** The summary opens with the posting's title, and the title line under the name uses it, whenever the candidate's own work supports it at the same level (R2). The owner keeps this because job seekers report it working and it reads as aimed at the job. The research is split on it (R2), so it rests on this decision, not on a source. Job titles in the experience section are never changed (R18).
 
 ---

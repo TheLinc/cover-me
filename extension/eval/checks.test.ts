@@ -27,6 +27,10 @@ describe('the skills list in default mode (#400)', () => {
     expect(skillFailures(checkTailored(out(all.replace('Oracle ERP', 'Oracle ERP (ERP)')), c))).toEqual([])
   })
 
+  test('passes one in the posting\'s plural', () => {
+    expect(skillFailures(checkTailored(out(all.replace('Oracle ERP', 'Oracle ERPs')), c))).toEqual([])
+  })
+
   test('fails one that drops a skill', () => {
     expect(skillFailures(checkTailored(out(all.replace('Kaizen', '').replace(/, $/, '')), c))).toEqual(['default mode dropped a resume skill: "Kaizen"'])
   })
@@ -57,6 +61,57 @@ describe('a resume skill the output splits into its parts (#400)', () => {
 
   test('passes, as each part is still there', () => {
     expect(dropped(own.replace('Microsoft 365 (Outlook, Excel, PowerPoint)', 'Microsoft 365, Outlook, Excel, PowerPoint'))).toEqual([])
+  })
+})
+
+describe('a skills list that repeats an item', () => {
+  const c = CASES.find((x) => x.id === 'maintenance-electrician-to-auto-plant')!
+  const repeats = (skills: string, k = c) => checkTailored({ ...k.parsed, skills } as TailoredResume, k).warnings.filter((f) => f.startsWith('skills repeat'))
+
+  test('fails "VFDs" beside "VFDs (PowerFlex)"', () => {
+    expect(repeats(`${c.parsed.skills}, VFDs`)).toEqual(['skills repeat "VFDs" inside "VFDs (PowerFlex)"'])
+  })
+
+  test('passes the resume list as written', () => {
+    expect(repeats(c.parsed.skills!)).toEqual([])
+  })
+
+  test('passes a category label that sits inside a product name', () => {
+    expect(repeats(`${c.parsed.skills}, React Testing Library, Testing`)).toEqual([])
+  })
+
+  test('fails a word at the end of a longer item', () => {
+    expect(repeats(`${c.parsed.skills}, DMM`)).toEqual(['skills repeat "DMM" inside "Fluke DMM"'])
+  })
+
+  test('fails half of a pair and the same word spelled another way', () => {
+    const k = CASES.find((x) => x.id === 'maintenance-electrician-to-auto-plant')!
+    expect(repeats('electrical schematics and ladder diagrams, schematics, preventative maintenance, preventive maintenance', k)).toEqual(['skills repeat "schematics" inside "electrical schematics and ladder diagrams"', 'skills repeat "preventive maintenance" inside "preventative maintenance"'])
+  })
+
+  test('passes two items the resume listed apart', () => {
+    const k = CASES.find((x) => x.id === 'mechanical-engineer-medical-device')!
+    expect(k.parsed.skills).toContain('SolidWorks, SolidWorks Simulation')
+    expect(repeats(k.parsed.skills!, k)).toEqual([])
+  })
+})
+
+describe('the years a resume summary states', () => {
+  const c = CASES.find((x) => x.id === 'maintenance-electrician-to-auto-plant')!
+  const dropped = (summary: string, k = c) => checkTailored({ ...k.parsed, summary } as TailoredResume, k).failures.filter((f) => f.startsWith('summary dropped'))
+
+  test('fails a summary without them', () => {
+    expect(dropped('Licensed 309A electrician who keeps automated lines running with PLC and VFD troubleshooting.')).toHaveLength(1)
+  })
+
+  test('passes them as a word or a number', () => {
+    expect(dropped('Licensed 309A electrician with nine years in the trade.')).toEqual([])
+    expect(dropped('Licensed 309A electrician with 9+ years in the trade.')).toEqual([])
+  })
+
+  test('ignores a career break', () => {
+    const k = CASES.find((x) => x.id === 'office-manager-career-gap')!
+    expect(dropped('Office manager and bookkeeper returning to work.', k)).toEqual([])
   })
 })
 
@@ -169,5 +224,33 @@ describe('tool ties added to a tailored resume (#455)', () => {
 
   test('fails a tie the case does not expect', () => {
     expect(ties(checkTailored(out(nurse, [{ skill: 'Cerner', via: 'Epic', points: 5 }]), nurse))).toEqual(['added a tool tie this case does not expect: "Cerner (via Epic)"'])
+  })
+})
+
+describe('a posting term used more than 3 times (#558)', () => {
+  const c = CASES.find((x) => x.id === 'tech-mid-to-senior-title')!
+  const count = (r: { failures: string[] }) => r.failures.filter((f) => f.includes('times (max'))
+  const withSummary = (summary: string) => ({ ...c.parsed, summary }) as TailoredResume
+  const base = JSON.stringify(c.parsed).match(/(?<![A-Za-z])TypeScript(?![A-Za-z])/gi)?.length ?? 0
+
+  test('fails a summary that pushes a term past 3 and past the resume', () => {
+    const extra = Array(Math.max(4, base + 1) - base).fill('TypeScript').join(', ')
+    expect(count(checkTailored(withSummary(extra), c))).toEqual([`"typescript" appears ${Math.max(4, base + 1)} times (max ${Math.max(3, base)})`])
+  })
+
+  test('a main keyword the resume shows may add one summary mention', () => {
+    const extra = Array(Math.max(4, base + 1) - base).fill('TypeScript').join(', ')
+    expect(count(checkTailored(withSummary(extra), c, c.parsed, c.mustKeepSkills, ['TypeScript']))).toEqual(base ? [] : [`"typescript" appears 4 times (max 3)`])
+  })
+
+  test('a must-keep word the report doesn\'t name as a keyword only warns', () => {
+    const result = checkTailored(withSummary(Array(9).fill('TypeScript').join(', ')), c, c.parsed, ['React'])
+    expect(count(result)).toEqual([])
+    expect(result.warnings.join()).toContain('"typescript" appears')
+  })
+
+  test('passes a term the resume itself uses this often', () => {
+    expect(base).toBeGreaterThan(0)
+    expect(count(checkTailored(withSummary('Frontend engineer.'), c))).toEqual([])
   })
 })

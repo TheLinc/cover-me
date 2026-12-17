@@ -21,6 +21,15 @@ describe('/privacy', () => {
     expect(page).toMatch(/We receive a page's address and content only when you click Generate or Tailor Resume on it, or ask for an answer on it\./)
   }, 20_000)
 
+  it('says that on a Lever apply page the reader fetches the posting from Lever and adds a hidden copy of it (#602)', async () => {
+    const page = await text()
+    expect(page).not.toMatch(/read (that )?stays on your device/)
+    expect(page).not.toMatch(/the only change they make to a page is the answer or link/)
+    expect(page).not.toMatch(/does not otherwise modify the page or add anything to it/)
+    expect(page).not.toMatch(/We do not modify, inject into, or interact with web pages in any way beyond reading job posting data, and typing/)
+    expect(page.match(/On a Lever apply page, the reader fetches the posting from Lever and adds a hidden copy of it to the page/g)?.length).toBe(2)
+  }, 20_000)
+
   it('names the right-click answer wherever it says when a page copy is sent, since asking for an answer sends one too', async () => {
     const sendSentences = (await text()).split(/(?<=\.) /).filter((s) => /(sends a copy|address and content) only when you click Generate|copy of the page you click Generate/.test(s))
     expect(sendSentences.length).toBeGreaterThanOrEqual(3)
