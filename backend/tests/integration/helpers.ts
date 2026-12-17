@@ -175,8 +175,8 @@ export const REFUSAL_BODY = JSON.stringify({
 
 export const mockClaude = {
   reset: () => fetch(`${MOCK_URL}/__mock/reset`, { method: 'POST' }),
-  failNext: (status = 500) =>
-    fetch(`${MOCK_URL}/__mock/fail-next`, { method: 'POST', body: JSON.stringify({ status }) }),
+  failNext: (status = 500, body?: string) =>
+    fetch(`${MOCK_URL}/__mock/fail-next`, { method: 'POST', body: JSON.stringify({ status, body }) }),
   refuseNext: () => mockClaude.replyNext(REFUSAL_BODY),
   // fail-next with a 200 sends any reply body, JSON or SSE (#358).
   replyNext: (body: string) =>
@@ -239,6 +239,23 @@ async function waitForEvents(match: (e: PosthogEvent) => boolean, done: Done = (
 export const mockPosthog = {
   eventsFor: (event: string, userId: string, done?: Done) => waitForEvents((e) => e.event === event && e.distinct_id === userId, done),
   eventsNamed: (event: string, done?: Done) => waitForEvents((e) => e.event === event, done),
+}
+
+export interface SentryReport {
+  auth?: string
+  raw: string
+  event: {
+    environment: string
+    tags: Record<string, string>
+    user?: Record<string, string>
+    exception: { values: Array<{ type: string; value: string; stacktrace?: { frames: Array<{ filename: string; lineno: number }> } }> }
+  }
+}
+
+export const mockSentry = {
+  reports: async (): Promise<SentryReport[]> =>
+    ((await (await fetch(`${MOCK_URL}/__mock/sentry`)).json()) as Array<{ auth?: string; body: string }>)
+      .map(({ auth, body }) => ({ auth, raw: body, event: JSON.parse(body.split('\n')[2]) })),
 }
 
 export const JOB = {

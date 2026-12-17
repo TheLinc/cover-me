@@ -25,6 +25,23 @@ describe('Edge Function declarations', () => {
   })
 })
 
+// The privacy policy says which requests may reach Sentry, so a new function has to pick (#184).
+describe('Edge Function error reports', () => {
+  const NOT_HOSTED = ['ats-check', 'scrape', 'site-request']
+  const dir = join(SUPABASE_DIR, 'functions')
+  const names = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('_')).map((d) => d.name)
+  const source = (name: string) => readFileSync(join(dir, name, 'index.ts'), 'utf8')
+
+  it.each(names.filter((n) => !NOT_HOSTED.includes(n)))('%s reports its errors under its own name', (name) => {
+    expect(source(name)).toContain(`serveHosted('${name}', `)
+    expect(source(name), 'use reportError: console.error never reaches Sentry').not.toMatch(/console\.error|Deno\.serve/)
+  })
+
+  it.each(NOT_HOSTED)('%s never reports to Sentry', (name) => {
+    expect(source(name)).not.toContain('sentry.ts')
+  })
+})
+
 // A range like `@2` stopped every function from starting when a release was
 // mid-publish (#590).
 describe('Edge Function npm imports', () => {

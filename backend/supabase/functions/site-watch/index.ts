@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { secretMatches } from '../_shared/secret.ts'
 import { json } from '../_shared/cors.ts'
 import { SEND_GAP_MS, sendEmail } from '../_shared/resend.ts'
+import { reportError, serveHosted } from '../_shared/sentry.ts'
 
 const SERVICE_KEY = Deno.env.get('SERVICE_KEY')!
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, SERVICE_KEY)
@@ -11,8 +12,8 @@ const HOST = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]{2,}$
 // ships, the developer runs `pnpm notify-site <host>`, which POSTs { host }
 // here with the service key in X-Service-Key: the gateway may rewrite an
 // Authorization header that carries an API key. Each account in site_watch
-// for that host gets one email, and its row goes. Logs carry counts only, never who or which site.
-Deno.serve(async (req) => {
+// for that host gets one email, and its row goes. Never log or report who or which site.
+serveHosted('site-watch', async (req) => {
   if (!(await secretMatches(req.headers.get('X-Service-Key'), SERVICE_KEY))) return json({ error: 'Invalid token' }, 401)
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
   const host = (await req.json().catch(() => null) as { host?: unknown } | null)?.host
@@ -20,7 +21,7 @@ Deno.serve(async (req) => {
 
   const { data: rows, error } = await supabase.from('site_watch').select('user_id, created_at').eq('host', host)
   if (error) {
-    console.error('[site-watch] read:', error.code)
+    reportError('Watchers read', error)
     return json({ error: 'Could not read watchers' }, 500)
   }
 
@@ -32,7 +33,7 @@ Deno.serve(async (req) => {
     // each. Only a send Resend refused puts the row back for the next run.
     const { data: claimed, error: claimError } = await supabase.from('site_watch').delete().eq('host', host).eq('user_id', row.user_id).select('user_id')
     if (claimError) {
-      console.error('[site-watch] claim:', claimError.code)
+      reportError('Claim', claimError)
       failed++
       continue
     }
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
     failed++
     if (outcome === 'refused') {
       const { error: restoreError } = await supabase.from('site_watch').insert({ host, ...row })
-      if (restoreError) console.error('[site-watch] restore:', restoreError.code)
+      if (restoreError) reportError('Claim restore', restoreError)
     }
   }
 

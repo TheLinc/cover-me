@@ -4,6 +4,7 @@ import { sendEmail } from '../_shared/resend.ts'
 import { secretMatches } from '../_shared/secret.ts'
 import { stripe, StripeError } from '../_shared/stripe.ts'
 import { type Limits, proThanksEmail } from './email.ts'
+import { reportError, serveHosted } from '../_shared/sentry.ts'
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SERVICE_KEY')!)
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.cover-me.dev').replace(/\/+$/, '')
@@ -11,7 +12,7 @@ const SESSION_ID = /^cs_[A-Za-z0-9_]{1,250}$/
 
 // Called by the web app's Stripe webhook with PRO_THANKS_SECRET (#578), so strangers can't
 // spend the account's Stripe rate limit. Logs carry no user or session.
-Deno.serve(async (req) => {
+serveHosted('pro-thanks', async (req) => {
   if (!(await secretMatches(req.headers.get('Authorization')?.replace(/^Bearer /, ''), Deno.env.get('PRO_THANKS_SECRET')))) return json({ error: 'Invalid token' }, 401)
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
   const sessionId = (await req.json().catch(() => null) as { session_id?: unknown } | null)?.session_id
@@ -22,7 +23,7 @@ Deno.serve(async (req) => {
     session = await stripe(`checkout/sessions/${sessionId}`, {}, { method: 'GET' })
   } catch (err) {
     if (err instanceof StripeError && err.status === 404) return json({ sent: false })
-    console.error('[pro-thanks] stripe:', err instanceof StripeError ? err.status : 'no answer')
+    reportError('Checkout session read', err)
     return json({ error: 'Could not read the session' }, 502)
   }
   const userId = session.metadata?.supabase_user_id
@@ -33,7 +34,7 @@ Deno.serve(async (req) => {
     supabase.rpc('generation_limits'),
   ])
   if ((userError && userError.status !== 404) || limitsError) {
-    console.error('[pro-thanks] read:', userError?.status ?? limitsError?.code)
+    reportError('Account read', userError ?? limitsError)
     return json({ error: 'Could not read the account' }, 500)
   }
   const to = user?.email
@@ -43,7 +44,7 @@ Deno.serve(async (req) => {
   const { data: claimed, error: claimError } = await supabase.from('users').update({ pro_thanks_sent_at: new Date().toISOString() })
     .eq('id', userId).is('pro_thanks_sent_at', null).select('id')
   if (claimError) {
-    console.error('[pro-thanks] claim:', claimError.code)
+    reportError('Claim', claimError)
     return json({ error: 'Could not claim' }, 500)
   }
   if (!claimed?.length) return json({ sent: false })
@@ -52,7 +53,7 @@ Deno.serve(async (req) => {
   if (outcome === 'sent') return json({ sent: true })
   if (outcome === 'refused') {
     const { error } = await supabase.from('users').update({ pro_thanks_sent_at: null }).eq('id', userId)
-    if (error) console.error('[pro-thanks] release:', error.code)
+    if (error) reportError('Claim release', error)
   }
   return json({ sent: false }, 502)
 })

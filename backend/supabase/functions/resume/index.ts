@@ -6,6 +6,7 @@ import { hasSectionOrder, isCurrentParse, isValidParsedResume, parseResumeStruct
 import { readBody } from '../_shared/read-body.ts'
 import { captureUsage } from '../_shared/posthog.ts'
 import { withOlderFields } from '../_shared/resume-fields.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 const SUPABASE_URL        = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
@@ -24,7 +25,7 @@ const PARSES_PER_DAY    = 10
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 
-Deno.serve(async (req) => {
+serveHosted('resume', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
@@ -35,6 +36,7 @@ Deno.serve(async (req) => {
 
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) return json({ error: 'Invalid token' }, 401)
+  reportAs(user.id)
 
   const userId = user.id
 
@@ -42,7 +44,7 @@ Deno.serve(async (req) => {
   // so the account has the extension again: the follow-up email may go (#126).
   const { error: clearError } = await supabase.from('users').update({ extension_removed_at: null })
     .eq('id', userId).not('extension_removed_at', 'is', null)
-  if (clearError) console.error('resume: clearing extension_removed_at failed')
+  if (clearError) reportError('Clearing extension_removed_at', clearError)
 
   // GET — fetch resume text. design_hash, for Pro: the Word file that goes
   // with this text, so the extension can restore it on another computer (#174).
@@ -51,9 +53,10 @@ Deno.serve(async (req) => {
       .from('resumes')
       .select('text_encrypted, filename, updated_at, design_hash, reader_version, uploaded_at')
       .eq('user_id', userId)
-      .single()
+      .maybeSingle()
 
-    if (error || !data) return json({ error: 'No resume found' }, 404)
+    if (error) reportError('Resume read', error)
+    if (!data) return json({ error: 'No resume found' }, 404)
 
     let text: string
     try {
@@ -76,7 +79,8 @@ Deno.serve(async (req) => {
   // it would be kept with the wrong parse and restored as the wrong design.
   // Older extensions don't send it (#131).
   if (req.method === 'POST' && new URL(req.url).searchParams.has('file')) {
-    const { data: account } = await supabase.from('users').select('tier').eq('id', userId).single()
+    const { data: account, error: accountError } = await supabase.from('users').select('tier').eq('id', userId).single()
+    if (accountError) reportError('Plan read', accountError)
     if (account?.tier !== 'hosted_pro') return json({ error: 'Keeping your Word file requires a Pro subscription.' }, 403)
     const raw = await readBody(req, MAX_DOCX_BODY)
     if (raw === null) return json({ error: 'Word file too large (max 2 MB)' }, 413)
@@ -291,15 +295,16 @@ async function parseNow(supabase: SupabaseClient, userId: string, text: string, 
       p_per_minute: PARSES_PER_MINUTE,
       p_per_day: PARSES_PER_DAY,
     })
-    if (error || !allowed) return null
+    if (error) throw error
+    if (!allowed) return null
     const structured = upgradedParse(cached, await parseResumeStructure(text, ANTHROPIC_API_KEY))
     const structured_encrypted = await encrypt(JSON.stringify(structured))
     const { error: saveError } = await supabase.from('resumes').update({ structured_encrypted })
       .eq('user_id', userId).like('text_encrypted', sameCiphertext(textEncrypted))
-    if (saveError) console.error('Resume parse: saving it failed')
+    if (saveError) reportError('Parsed resume save', saveError)
     return structured
-  } catch {
-    console.error('Resume parse failed')
+  } catch (err) {
+    reportError('Resume parse', err)
     return null
   }
 }
