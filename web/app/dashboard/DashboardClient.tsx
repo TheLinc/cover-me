@@ -36,7 +36,7 @@ interface Props {
   // Answers to application questions, counted apart (#232).
   answers: Allowance | null;
   history: ReactNode;
-  installEmail: { sent: boolean } | null;
+  installEmail: { sent: boolean; account: string } | null;
   hideUpgradeOnPhone: boolean;
 }
 
@@ -97,7 +97,7 @@ export default function DashboardClient({
 
           <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-ink">{greeting}</h1>
 
-          {installEmail && <NextComputer email={email} emailed={installEmail.sent} />}
+          {installEmail && <NextComputer email={email} emailed={installEmail.sent} account={installEmail.account} />}
 
           <DashboardNotice />
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { Ambient } from '@/components/landing/Ambient'
 import { Button } from '@/components/ui/button'
@@ -9,7 +10,8 @@ import { SendScene } from '@/components/site/ComputerScene'
 import { emailInstallLink, HIDE_NEXT_COMPUTER, type InstallLinkReply } from '@/lib/install-link'
 import { cn } from '@/lib/utils'
 
-export function NextComputer({ email, emailed: alreadyEmailed }: { email: string; emailed: boolean }) {
+export function NextComputer({ email, emailed: alreadyEmailed, account }: { email: string; emailed: boolean; account: string }) {
+  const router = useRouter()
   const [state, setState] = useState<'checking' | 'ready' | 'sending' | 'resent'>(alreadyEmailed ? 'ready' : 'checking')
   const [{ emailed, left, error }, setReply] = useState<InstallLinkReply>({ emailed: alreadyEmailed })
   const [hide, setHide] = useState<'no' | 'folding' | 'gone'>('no')
@@ -30,16 +32,21 @@ export function NextComputer({ email, emailed: alreadyEmailed }: { email: string
   }
 
   function fold() {
-    document.cookie = `${HIDE_NEXT_COMPUTER}=1; path=/; max-age=31536000; samesite=lax`
-    setHide(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'gone' : 'folding')
+    document.cookie = `${HIDE_NEXT_COMPUTER}=${account}; path=/; max-age=31536000; samesite=lax`
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setHide('gone')
+    setHide('folding')
+    setTimeout(() => setHide('gone'), 450)
   }
+
+  useEffect(() => {
+    if (hide === 'gone') router.refresh()
+  }, [hide, router])
 
   if (hide === 'gone') return null
   return (
     // The negative margin takes back the dashboard's gap-8 as the card folds, so nothing jumps when it unmounts (#610).
     <div
-      className={cn('hidden grid-rows-[1fr] transition-[grid-template-rows,margin] delay-100 duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] max-sm:-mx-2 [@media(pointer:coarse)]:grid', hide === 'folding' && 'pointer-events-none -mb-8 grid-rows-[0fr]')}
-      onTransitionEnd={(e) => { if (e.target === e.currentTarget && e.propertyName === 'grid-template-rows') setHide('gone') }}
+      className={cn('hidden grid-rows-[1fr] transition-[grid-template-rows,margin-bottom] delay-100 duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] max-sm:-mx-2 [@media(pointer:coarse)]:grid', hide === 'folding' && 'pointer-events-none -mb-8 grid-rows-[0fr]')}
     >
       <div className="min-h-0 overflow-hidden">
         <div className={cn('relative isolate origin-top overflow-hidden rounded-[28px] bg-night pb-6 transition-[opacity,transform] duration-200 ease-out', hide === 'folding' && 'scale-[0.97] opacity-0')}>

@@ -32,7 +32,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     searchParams,
   ])
   const madeNothing = generated?.length === 0
-  const hidden = (await cookies()).get(HIDE_NEXT_COMPUTER)?.value === '1'
+  const hidden = (await cookies()).get(HIDE_NEXT_COMPUTER)?.value === user.id
 
   // Recent applications, every account's (#101), streamed in so the rest of
   // the page doesn't wait on them. The session's token is forwarded to the
@@ -53,8 +53,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       email={user.email ?? ''}
       avatar={avatarUrl(user.user_metadata)}
       greeting={greetingFor(new Date(), madeNothing)}
-      installEmail={madeNothing && installEmail && !hidden ? { sent: !!installEmail.install_email_sent_at } : null}
-      hideUpgradeOnPhone={madeNothing && !!installEmail && !hidden && !upgrade}
+      installEmail={madeNothing && installEmail && !hidden ? { sent: !!installEmail.install_email_sent_at, account: user.id } : null}
+      hideUpgradeOnPhone={madeNothing && !!installEmail && !upgrade}
       tier={userData?.tier ?? 'hosted_free'}
       plan={plan}
       hasBilling={!!userData?.stripe_customer_id}
