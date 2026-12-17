@@ -9,7 +9,7 @@ const uploadFile = (user: TestUser, hash: string) =>
 const storedHashes = async (user: TestUser) =>
   ((await admin.from('resume_files').select('hash').eq('user_id', user.id)).data ?? []).map((r) => r.hash).sort()
 const reported = (fn: string, where: string) => vi.waitFor(async () => {
-  const reports = (await mockSentry.reports()).filter((r) => r.event.tags.function === fn)
+  const reports = (await mockSentry.reports()).filter((r) => r.event.tags.edge_function === fn)
   expect(reports.map((r) => r.event.exception.values[0].value)).toContainEqual(expect.stringContaining(where))
 }, { timeout: 5_000, interval: 100 })
 
