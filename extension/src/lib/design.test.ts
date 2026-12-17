@@ -185,6 +185,7 @@ describe('the parse an own-key tailor starts from', () => {
       return current()
     })
     expect(parsed).toMatchObject({ linksKept: true })
+    expect(design.design.sourceHash).toBe(hash)
     expect(design).toBe(d)
   })
 
