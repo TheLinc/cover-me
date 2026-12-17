@@ -65,6 +65,14 @@ test('signing up with email on a phone sends the install link and says to go to 
     await expect(again).toBeDisabled()
     await expect(next).toContainText('cover-me.dev/install')
   })
+  await test.step('Hide folds the card away for good on this phone, sends nothing, and brings back Go Pro', async () => {
+    await next.getByRole('button', { name: 'Hide' }).click()
+    await expect(next).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByText('Go Pro')).toBeVisible()
+    await expect(next).toHaveCount(0)
+    expect(await emailsSent(page, email)).toBe(4)
+  })
   await test.step('Someone who chose Pro still sees Go Pro after signing in with a password', async () => {
     await page.context().clearCookies()
     await page.goto('/auth?plan=pro')

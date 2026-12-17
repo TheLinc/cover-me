@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase'
 
+export const HIDE_NEXT_COMPUTER = 'cm-hide-next-computer'
+
 export type InstallLinkReply = { emailed?: boolean; left?: number; error?: string }
 
 const FAILED = "Couldn't send the email. Please try again."

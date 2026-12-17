@@ -13,7 +13,6 @@ import {
   GoogleChromeLogoIcon,
   StarIcon,
 } from "@phosphor-icons/react";
-import { Ambient } from '@/components/landing/Ambient'
 import { Spinner } from "@/components/ui/spinner";
 import { SiteNav } from '@/components/site/SiteNav'
 import { APP_LINKS } from '@/components/site/app-links'
@@ -98,12 +97,7 @@ export default function DashboardClient({
 
           <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-ink">{greeting}</h1>
 
-          {installEmail && (
-            <div className="relative isolate hidden overflow-hidden rounded-[28px] bg-night pb-6 max-sm:-mx-2 [@media(pointer:coarse)]:block">
-              <Ambient glows={[{ right: -160, bottom: -240, size: 640, tone: 'night' }, { left: -260, top: -300, size: 680, tone: 'night' }]} />
-              <NextComputer email={email} emailed={installEmail.sent} />
-            </div>
-          )}
+          {installEmail && <NextComputer email={email} emailed={installEmail.sent} />}
 
           <DashboardNotice />
 
