@@ -20,7 +20,8 @@ import { APP_LINKS } from '@/components/site/app-links'
 import { AccountMenu } from '@/components/site/AccountMenu'
 import { DashboardNotice } from './DashboardNotice'
 import { NextComputer } from './NextComputer'
-import { JobDemo } from '@/components/site/JobDemo'
+import { GotTheJob } from './GotTheJob'
+import { ManageBilling } from './settings/ManageBilling'
 
 const TILE = "flex flex-col rounded-[20px] border border-line bg-surface px-6 py-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]";
 
@@ -30,13 +31,12 @@ interface Props {
   // greetingFor(), picked on the server so it can't differ after hydration. (#133)
   greeting: string;
   tier: string;
-  // A gift trial keeps the upgrade buttons; a plan bought during one shows its first payment. (#112)
-  trial: PlanState;
+  plan: PlanState;
+  hasBilling: boolean;
   allowance: Allowance | null;
   // Answers to application questions, counted apart (#232).
   answers: Allowance | null;
   history: ReactNode;
-  madeNothing: boolean;
   installEmail: { sent: boolean } | null;
   hideUpgradeOnPhone: boolean;
 }
@@ -46,11 +46,11 @@ export default function DashboardClient({
   avatar,
   greeting,
   tier,
-  trial: { giftTrialEnd, firstPayment },
+  plan,
+  hasBilling,
   allowance,
   answers,
   history,
-  madeNothing,
   installEmail,
   hideUpgradeOnPhone,
 }: Props) {
@@ -58,6 +58,7 @@ export default function DashboardClient({
   const [upgradeError, setUpgradeError]     = useState('');
   const [offer, setOffer]                   = useState<FirstMonthOffer | null>(null);
   const isPro = tier === "hosted_pro";
+  const { giftTrialEnd, firstPayment, endsAt, pausesAt, paused } = plan;
 
   // The first-month offer (#213), if one is open. Loads after the page, and
   // any failure just leaves it out.
@@ -97,11 +98,10 @@ export default function DashboardClient({
 
           <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-ink">{greeting}</h1>
 
-          {madeNothing && (
-            <div className="relative isolate overflow-hidden rounded-[28px] bg-night max-sm:-mx-2">
+          {installEmail && (
+            <div className="relative isolate hidden overflow-hidden rounded-[28px] bg-night pb-6 max-sm:-mx-2 [@media(pointer:coarse)]:block">
               <Ambient glows={[{ right: -160, bottom: -240, size: 640, tone: 'night' }, { left: -260, top: -300, size: 680, tone: 'night' }]} />
-              {installEmail && <NextComputer email={email} emailed={installEmail.sent} />}
-              <JobDemo store="dashboard-demo" />
+              <NextComputer email={email} emailed={installEmail.sent} />
             </div>
           )}
 
@@ -147,9 +147,29 @@ export default function DashboardClient({
                 <p className="text-[13.5px] text-ink-2">{proDaily} generations and {answersDaily} answers to application questions a day. Your letters and resumes saved here, on every device.</p>
                 {firstPayment && (
                   <p className="text-[13.5px] text-ink-2">
-                    <strong className="font-semibold text-ink">First payment <LocalDate iso={firstPayment.date} options={{ month: "long", day: "numeric" }} />:</strong> {firstPayment.price}.
+                    <strong className="font-semibold text-ink">First payment <LocalDate iso={firstPayment.date} />:</strong> {firstPayment.price}.
                   </p>
                 )}
+                {pausesAt && (
+                  <p className="text-[13.5px] text-ink-2">
+                    Pro pauses <LocalDate iso={pausesAt.date} />{pausesAt.until && <> until <LocalDate iso={pausesAt.until} /></>}.
+                  </p>
+                )}
+                {endsAt && <p className="text-[13.5px] text-ink-2">Pro ends <LocalDate iso={endsAt} />.</p>}
+                {hasBilling && <div className="mt-1 flex flex-wrap gap-1.5"><ManageBilling /><GotTheJob plan={plan} /></div>}
+              </div>
+            ) : paused ? (
+              <div className={cn(TILE, "items-start gap-2.5")}>
+                <span className="text-[12.5px] text-subtle">Plan</span>
+                <p className="text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink">
+                  Pro is paused{paused.until && <> until <LocalDate iso={paused.until} /></>}
+                </p>
+                <p className="text-[13.5px] text-ink-2">
+                  {paused.until ? "You're on the free plan until then. After that Pro starts again and your card is charged."
+                    : paused.paymentFailed ? "The payment to start Pro again didn't go through. Pay it or change your card in Manage billing."
+                    : "You're on the free plan for now. To start Pro again, open Manage billing."}
+                </p>
+                <div className="mt-1 flex flex-wrap gap-1.5"><ManageBilling /><GotTheJob plan={plan} /></div>
               </div>
             ) : (
               <div id="upgrade" className={cn(TILE, "scroll-mt-24 items-start gap-2.5 border-brand-tint bg-brand-tint", hideUpgradeOnPhone && !giftTrialEnd && "[@media(pointer:coarse)]:hidden")}>
@@ -157,7 +177,7 @@ export default function DashboardClient({
                   <>
                     <span className="text-[12.5px] font-medium text-brand-ink">Pro trial<DaysLeft iso={giftTrialEnd} /></span>
                     <p className="text-[13.5px] text-ink">
-                      Ends <LocalDate iso={giftTrialEnd} options={{ month: "long", day: "numeric" }} />, then you&apos;re back on the free plan.
+                      Ends <LocalDate iso={giftTrialEnd} />, then you&apos;re back on the free plan.
                     </p>
                   </>
                 ) : (
@@ -165,7 +185,7 @@ export default function DashboardClient({
                     <span className="text-[12.5px] font-medium text-brand-ink">Go Pro</span>
                     {offer && (
                       <p className="text-[13.5px] text-ink">
-                        <strong className="font-semibold">{offer.name ?? "Your first month is discounted"}</strong> on the monthly plan, taken off at checkout. Ends <LocalDate iso={offer.endsAt} options={{ month: "long", day: "numeric" }} />.
+                        <strong className="font-semibold">{offer.name ?? "Your first month is discounted"}</strong> on the monthly plan, taken off at checkout. Ends <LocalDate iso={offer.endsAt} />.
                       </p>
                     )}
                     <ul className="flex flex-col gap-1 text-[13.5px] text-ink">

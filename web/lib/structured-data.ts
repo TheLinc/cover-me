@@ -17,6 +17,7 @@ export const SOCIAL = {
   youtube: 'https://www.youtube.com/@cover-me-dev',
   tiktok: 'https://www.tiktok.com/@cover.me.resume',
   instagram: 'https://www.instagram.com/cover.me.resume/',
+  linkedin: 'https://www.linkedin.com/company/cover-me-dev/',
 }
 
 export const ORG_ID = `${BASE}/#organization`
@@ -35,8 +36,6 @@ export const jsonLdOrg = {
   sameAs: [
     ...Object.values(SOCIAL),
     'https://github.com/TheLinc/cover-me',
-    'https://github.com/TheLinc',
-    'https://www.linkedin.com/in/lincolnlaylor/',
     CHROME_STORE_URL,
     'https://alternativeto.net/software/cover-me/about/',
     'https://toolradar.com/tools/cover-me',
@@ -47,7 +46,6 @@ export const jsonLdOrg = {
     'https://peerlist.io/plainstackops/project/cover-me',
     'https://saasearch.io/product/cover-me',
   ],
-  founder: AUTHOR,
   contactPoint: {
     '@type': 'ContactPoint',
     email: 'support@cover-me.dev',
@@ -80,7 +78,7 @@ export const jsonLdApp = (version: string | null) => ({
   installUrl: CHROME_STORE_URL,
   downloadUrl: CHROME_STORE_URL,
   screenshot: `${BASE}/opengraph-image`,
-  author: AUTHOR,
+  author: { '@id': ORG_ID },
   publisher: { '@id': ORG_ID },
   aggregateRating: {
     '@type': 'AggregateRating',

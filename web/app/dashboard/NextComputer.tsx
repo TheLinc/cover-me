@@ -27,7 +27,7 @@ export function NextComputer({ email, emailed: alreadyEmailed }: { email: string
   }
 
   return (
-    <section aria-labelledby="next-computer" className="hidden flex-col gap-4 px-5 pb-2 pt-5 sm:px-8 [@media(pointer:coarse)]:flex">
+    <section aria-labelledby="next-computer" className="flex flex-col gap-4 px-5 pb-2 pt-5 sm:px-8">
       <div className="mx-auto w-full max-w-[400px]">
         <SendScene sent={!!emailed && !error && state !== 'sending'} />
       </div>

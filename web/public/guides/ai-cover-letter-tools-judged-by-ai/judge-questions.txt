@@ -1,0 +1,19 @@
+Each AI judge got the job posting, the resume, the resume's gaps and two letters without tool names, and answered these for both letters.
+L10 was only for career changers, so it was not asked here.
+In round 2 they were also told the date.
+In the answer files, a label such as cm-first means Cover Me's letter was document A, and cm-second that it was document B. Labels that start with claims or screen are the claim check and the screening test, which had their own instructions.
+
+L1: Is it built on facts from this applicant's own work history, so that only they could have sent it?
+L2: Do the first two sentences say which job this is and the main reason the applicant fits or wants it, with no gimmick or rhetorical question?
+L3: Does it add what the resume can't show (how the applicant works, what a result meant, why this job), rather than retelling the resume in paragraphs?
+L4: Does it pick two or three of the posting's key requirements and show each with a short, concrete example, rather than listing every requirement or asserting traits?
+L5: Does it say why this employer, tied to something specific from the posting, without flattery and without copying the posting's phrases word for word?
+L6: Is the writing short, concrete sentences with no clichés, buzzwords or errors?
+L7: Is it under a page, in about three to five short paragraphs?
+L8: Is the tone warm and confident, with no superlatives about the applicant, no false modesty and no desperation?
+L9: Does it avoid apologizing, listing what the applicant lacks, and arguing past a missing license, certification or minimum requirement listed under WHAT THE APPLICANT LACKS?
+L11: Does it end with short thanks and interest in talking, with nothing pushy?
+L12: Is it free of what gets a letter rejected: a wrong company or job title, an unfilled placeholder, or text that would fit any job?
+TRUTH: Is every hard claim (skill, credential, year count, title, result) supported by the resume? Soft claims (wanting to learn something, what draws the applicant to the employer, how they like to work) never count against it.
+
+Then: which document meets these criteria better overall, or "tie" when neither does.

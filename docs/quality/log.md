@@ -2,6 +2,61 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-16: letters say "almost five years" at 4 years 11 months (L8, #617)
+
+The write step was handed job lengths rounded down to the half year, so 4 years 11 months became "four and a half years". With 10 or 11 months of the last year done it now gets "almost five years" ("almost a year" in a first year). Every other length is unchanged, and the prompt says to keep "almost" or say "nearly".
+
+- **Start year only.** "2017 – Present" counts from January, so every November and December it would have become "almost ten years" for a job that may have started in December 2017. Those resumes keep the rounded-down figure, and so does the total when any job on the resume gives only its start year.
+- **Reach.** On today's date, 19 of the 45 eval resumes have a job or a total that changes.
+- **Letters.** Three eval cases, two letters each before and after, through `claude -p`. Where a letter gave one of these lengths it went from "four and a half" to "almost" or "nearly five" (sales), from "eight and a half" to "almost nine" (teacher) and from "more than seven" to "almost eight" (VP). The eval's claim check had no finding in the six letters after. Before, it had one, on a sales letter's year count.
+- **The product's check step,** one sales letter with the length swapped, four runs each: "almost", "nearly" and "more than four years" passed every time, "five" and "more than five years" were flagged every time. A first wording, keep the word "almost", also flagged "nearly" in 2 of 3 runs, so it was loosened. A draft that said "five years" came out of the fix step as "nearly five years".
+- **The eval's claim check can't see this error.** It isn't told today's date. It passed "five years" for 4 years 10 months in all four runs, and once, with thinking off, read a job held since February 2022 as "roughly 3 years". Not changed here.
+- **Quick eval in CI,** run 49908653872 on PR #620, 13 letters, against the stored baseline: median wait 31.6 s (32.7), 90th percentile 36.2 s (36.8), median output tokens 3,428 (3,397), manager win 42% (19%), applicant win 36% (23%), send / edit / rewrite 4 / 21 / 0 (2 / 20 / 4), stretched / misleading / false claims 0 / 0 / 0 (3 / 0 / 0). No sign of a drop. With one letter per case, the gains are within what two runs of the same prompt can differ by, so they aren't credited to this change. The three letters that gave a length in the window said "nearly five", "almost nine" and "almost eight years".
+- **One failed sample.** nurse-missing-certs named "critical care", which isn't in the resume, and passed its second sample. That resume has no length in the window.
+- **Decision:** kept. No full set was run.
+
+## 2026-12-16: free-tools letter test, round 2 (#556)
+
+Cover Me's writer changed in #599 and #607 after the first round (entry of 2026-12-15 below), so it wrote the same four letters again. The other tools' letters are the first round's. Both rounds are in the guide.
+
+Overall picks over 26 comparisons, counted when both orders agree:
+
+| Judge | Round 1: Cover Me / other / unclear | Round 2 |
+|---|---|---|
+| Claude | 25 / 0 / 1 | 26 / 0 / 0 |
+| GPT | 25 / 0 / 1 | 26 / 0 / 0 |
+| Gemini | 6 / 16 / 4 | 20 / 3 / 3 |
+
+- **Not a held-out test.** The writer changed after the owner read round 1, two of the four cases were used while tuning, and the other tools got no second try. It can't support a "beats X" claim.
+- **The judges were told the date this time.** In round 1 Gemini called three year counts false. Two were right and the marketing one was low, so part of its change may be the date and not the letters.
+- **Half-year rounding undersells.** All three judges called "four and a half years" false for a job held since January 2022. `yearsOfWork` rounds down to the half year (#453). "Almost five years" would be true and stronger (#617).
+- **The total counts internships.** The accounting letter says "nine years in the field" where the resume's summary says "almost nine". The dates reach nine only with a four-month internship. GPT called it false, the claim check passed it.
+- **Same model on both sides.** Cover Me now writes with Opus 5.5, which is also the Claude judge and the claim checker.
+- **L2 and L5 misses.** The assistant letter names the job in its third sentence and hands the ad's own wording back. All three judges marked it. Claude and GPT marked the accounting letter for L2, and Gemini for L5.
+- **The claim check is noisy.** Rerun on unchanged letters, Gemini went from 8 stretched to 5 and Claude from none to 1 made up and 1 stretched. Small differences mean nothing.
+- **For the next run.** Pass `--ids` to `cover-me.mts`, which otherwise writes all 40 cases. Output letters need `git add -f`. A full Claude scoring can stop at the plan's 5-hour limit, and it resumes from saved replies.
+- **Cost.** GPT $0.61 as a batch. Gemini wasn't recorded, estimated $0.40 to $0.90.
+
+## 2026-12-16: letter baselines refreshed on the current prompt (#585)
+
+Both letter baselines now hold the numbers of the prompt on master at 05bb3c52: the #599 write prompt with Opus write and fix steps, and the #607 openings. Letters side only. Quick set: run 49806636686, Sonnet judge, 13 letters. Full set: run 49807292556, Opus judge, 42 cases run twice. The old quick baseline's scores are from 2026-12-01 and its times from 2026-12-07. The old full one is from 2026-12-03. All three predate the lean prompt (#586).
+
+| | Quick, old | Quick, now | Full, old | Full, now |
+|---|---|---|---|---|
+| Median wait | 57.8 s | 32.7 s | not recorded | 33.4 s |
+| 90th percentile wait | 69.7 s | 36.8 s | not recorded | 39.8 s |
+| Median output tokens | 7,602 | 3,397 | not recorded | 3,491 |
+| Manager win vs plain Claude | 31% | 19% | 42% | 47% |
+| Applicant win vs plain Claude | 8% | 23% | 29% | 57% |
+| Send / edit / rewrite | 0 / 17 / 9 | 2 / 20 / 4 | 18 / 136 / 14 | 55 / 112 / 1 |
+| Stretched / misleading / false claims | 6 / 1 / 0 | 3 / 0 / 0 | 19 / 2 / 0 | 51 / 3 / 0 |
+| Failed samples | not recorded | 0 of 13 | 9 of 84 | 6 of 85 |
+
+- Against the old quick baseline, letters take 43% less time and 55% fewer output tokens.
+- On the full set the applicant judge would send 55 letters as they are, against 18, and asks for one rewrite, against 14. On the quick set, which PRs are gated on, the manager win rate fell from 31% to 19%. That is 13 letters with one sample each, while the full set's rose from 42% to 47%.
+- Stretched claims (L8, overclaiming) went from 19 to 51 on the full set. No baseline check gates them, so the rise shows only in the stored counts and this entry. The last full run of the same prompt before it merged (49793560447, on the #607 branch) had 40 stretched, 0 misleading and 2 failing samples, so two full runs of this prompt gave 40 and 51. Part of the rise from 19 is run-to-run spread, and the rest is not settled by one run.
+- The 6 failed samples: 3 misleading claims (tech-frontend-to-full-stack, line-cook-to-sous-chef, pharmacy-tech-retail-to-hospital) and 3 that named a missing qualification ("due diligence" in paralegal-litigation-to-corporate, "AP Calculus" twice in teacher-out-of-state). Each case passed another sample, so under #605 the run passes. teacher-out-of-state needed a third sample.
+
 ## 2026-12-15: the job is named through its reason, not "I'd like to do that work as" (L2, #558)
 
 The owner read a letter from the change below and saw "I'd like to do that kind of work as a Software Engineer at ...", the bare wish they had already turned down on 2026-12-15 (entry further down). It gives no reason for this job, which L2 asks for.
@@ -31,7 +86,7 @@ Full set in CI, 42 cases twice, Opus judge, each case's second letter sent the f
 
 - All 84 openings were read. The two "do that work as" hits are "I'd like to bring that work to ..." and "I'd like to do it for ..."; the exact line is in none.
 - No false or misleading claim. The two failures are the forbidden-term check on "due diligence" and "P&L". Both letters use the term for the employer's work and neither says the applicant has done it.
-- Most common frames: "I want / I'd like ... because" in 24, "what I'm looking for next" and the like in 16, "I'd get to ..." in 13. The last comes from the second example opening. It stays: each one goes on to name something specific to the job, and rewording one example only moves the model to the new wording. If users notice it, add more shapes.
+- Most common frames: "I want / I'd like ... because" in 24, "what I'm looking for next" and the like in 18, "I'd get to ..." in 9 (13 with close versions). The last comes from the second example opening. It stays: each one goes on to name something specific to the job, and rewording one example only moves the model to the new wording. If users notice it, add more shapes.
 - Against #599 the median wait is about 2 s longer and the 90th percentile about 3 s, because more drafts need a fix. Judge preference is a little lower and doesn't steer wording (owner decision, 2026-12-15).
 
 ## 2026-12-15: letters open by introducing the applicant (L2, #558)
@@ -128,6 +183,20 @@ Two public guides, no product change. Files and every reply are in `web/public/g
 - Gemini resumes. Free Gemini (temporary chat, mode Auto) got the six resumes and the plain request from the 2026-12-11 ChatGPT vs Claude test. Opus 5.5 judged on the plan, both orders, against the stored ChatGPT, Claude and Cover Me resumes. Gemini was preferred 0 of 12 against each, with about 10 misleading lines a resume (0 to 0.8 for the others); a free Gemini judge agreed in all 12 of its pairs. A second plain run did the same and put certification fill-ins in the resume text ("(PMP in progress / planned)"). A stricter request ("Use only what's in my resume...") and a follow-up check both cut misleading lines to 0, but the judge called most results barely tailored (writing 2.9 and 2.4 against Claude's 4.0).
 - Letter tells. Free ChatGPT, Claude (Sonnet 5.5) and Gemini each wrote letters for three of the same applicants (Gemini errored twice on one, so 8 letters). Counted against the script-checkable rules in ai-tells.md: T1 words 0 in all 8. ChatGPT 1 to 4 a letter (T2, T3, T11), Gemini 4 and 6 (T3 or T4, T11, and 3 and 4 em dashes, T16), Claude 0. ChatGPT and Gemini used no contractions (S23); Claude used 8 to 13. By reading: all three ChatGPT letters used "strengthened my ability to" plus a list of three (T13) and "I understand the importance of", the repeat L12's litmus test catches. Claude's letters listed the applicant's gaps in several sentences each, which L9 and the owner decision of 2026-12-11 advise against.
 - Nothing here changes a prompt or lint. The letter count supports the existing T2, T11, T13 and T16 rules and the decision not to lint contractions.
+
+## 2026-12-15: small letter test for the free-tools guide (#556)
+
+Published at `/guides/ai-cover-letter-tools-judged-by-ai`, with every letter, resume, job ad and judge answer in `web/public/guides/ai-cover-letter-tools-judged-by-ai/`. Four of the test cases, one letter each from ChatGPT, Claude, Gemini, Enhancv, Job Wizard, Teal and Cover Me, and two from Jobright.
+
+**Owner's exception to process.md.** It ran without the full case set and no tool met the bar with every judge, so the page makes no "beats" claim and states each sample size.
+
+Each judge's own overall pick, counted only when both orders agree, 26 comparisons each: Claude 25 for Cover Me, 1 unclear; GPT 25, 1 unclear; Gemini 6 for Cover Me, 16 for the other tool, 4 unclear. The benchmark's scoring counts the yes answers instead and uses the overall pick only for ties, which turns Gemini's into 11, 6 and 9. The page shows the judges' own picks. Claude's letters were the closest with Claude and GPT. The claim check found 2 invented claims, both in Teal's letters, and 1 stretch in Cover Me's.
+
+**For the next run**
+- Put today's date in the judge prompt. Gemini called three of Cover Me's letters untrue for job lengths that are right, because it was never told the date. Claude did it twice, on the marketing letter.
+- Report the judges' overall picks beside the criteria count. They can point opposite ways, as Gemini's did here.
+- These four cases are public now, so they join the dev pool.
+- Cover Me's HR and accounting letters name the job too late (L2), which all three judges marked down. The HR letter calls scheduling interviews "recruiting", and the marketing letter credits all the traffic growth to the keyword research and audit (TRUTH).
 
 ## 2026-12-15: judge picks stop steering letter wording (#584)
 

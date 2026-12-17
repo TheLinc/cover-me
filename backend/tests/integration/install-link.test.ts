@@ -18,7 +18,7 @@ describe('install-link', () => {
     expect((await callFunction('install-link', { method: 'POST', body: { again: false } })).status).toBe(401)
   })
 
-  it('emails the steps, the mailing address and a working unsubscribe link to the account', async () => {
+  it('emails the steps and a working unsubscribe link to the account', async () => {
     const res = await post(user, false)
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ emailed: true, left: 3 })
@@ -31,7 +31,6 @@ describe('install-link', () => {
       const steps = ['open this link', 'add Cover Me to Chrome', 'Click the Cover Me icon', 'Sign in', 'Resume tab', 'Open a job posting', 'press Tailor'].map((s) => body.indexOf(s))
       expect(steps, body).not.toContain(-1)
       expect(steps).toEqual([...steps].sort((a, b) => a - b))
-      expect(body).toContain('PO Box 000, Testville')
       expect(body).toContain(`http://localhost:3000/unsubscribe?token=${token}`)
       expect(body).not.toContain('Settings')
     }

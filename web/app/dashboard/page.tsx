@@ -21,10 +21,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     .single()
 
   // A failed read leaves the dashboard as it is for everyone else, never a card about an email that may not exist (#610).
-  const [{ data: allowance }, { data: answers }, trial, { data: generated }, { data: installEmail }, { upgrade }] = await Promise.all([
+  const [{ data: allowance }, { data: answers }, plan, { data: generated }, { data: installEmail }, { upgrade }] = await Promise.all([
     supabase.rpc('my_generation_allowance'),
     supabase.rpc('my_answer_allowance'),
-    readPlan(userData?.tier === 'hosted_pro' ? userData.stripe_customer_id : null),
+    readPlan(userData?.stripe_customer_id ?? null),
     supabase.from('rate_limits').select('date').limit(1),
     supabase.from('users').select('install_email_sent_at').eq('id', user.id).single(),
     searchParams,
@@ -50,11 +50,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       email={user.email ?? ''}
       avatar={avatarUrl(user.user_metadata)}
       greeting={greetingFor(new Date(), madeNothing)}
-      madeNothing={madeNothing}
       installEmail={madeNothing && installEmail ? { sent: !!installEmail.install_email_sent_at } : null}
       hideUpgradeOnPhone={madeNothing && !upgrade}
       tier={userData?.tier ?? 'hosted_free'}
-      trial={trial}
+      plan={plan}
+      hasBilling={!!userData?.stripe_customer_id}
       allowance={(allowance as Allowance | null) ?? null}
       answers={(answers as Allowance | null) ?? null}
       history={history}

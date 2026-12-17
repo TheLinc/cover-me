@@ -129,7 +129,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, a Chrome extension that tailors resumes to job postings, so weigh what I say about it with that in mind. The person, companies and posting below are made up. You can read the{' '}
+          We make Cover Me, a Chrome extension that tailors resumes to job postings, so weigh what I say about it with that in mind. The person, companies and posting below are made up. You can read the{' '}
           <a href={`${FILES}/sample-master-resume.txt`}>sample master resume</a> and the <a href={`${FILES}/sample-posting.txt`}>sample posting</a>.
         </p>
       }

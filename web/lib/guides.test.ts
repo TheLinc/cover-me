@@ -168,7 +168,7 @@ describe('internal links', () => {
     expect(broken).toEqual([])
   })
 
-  it.each(['aiapply-review', 'free-jobscan-alternatives', 'use-your-own-api-key-for-cover-letters', 'jobright-review', 'how-to-answer-job-application-questions', 'careerflow-review', 'teal-alternatives', 'simplify-copilot-alternatives', 'chatgpt-vs-claude-for-resume-tailoring', 'best-chrome-extensions-for-job-applications', 'best-ai-for-resume-tailoring', 'best-ai-cover-letter-generators', 'best-free-ats-resume-checkers', 'gemini-for-resume-tailoring', 'ai-cover-letter-sounds-robotic'])(
+  it.each(['aiapply-review', 'free-jobscan-alternatives', 'use-your-own-api-key-for-cover-letters', 'jobright-review', 'how-to-answer-job-application-questions', 'careerflow-review', 'teal-alternatives', 'simplify-copilot-alternatives', 'chatgpt-vs-claude-for-resume-tailoring', 'best-chrome-extensions-for-job-applications', 'best-ai-for-resume-tailoring', 'best-ai-cover-letter-generators', 'ai-cover-letter-tools-judged-by-ai', 'best-free-ats-resume-checkers', 'gemini-for-resume-tailoring', 'ai-cover-letter-sounds-robotic'])(
     '%s is linked from at least two other pages, besides the /guides index',
     (slug) => {
       const own = join('app', 'guides', slug, 'page.tsx')
@@ -317,25 +317,32 @@ describe('the AI cover letter generators guide', () => {
     return renderToStaticMarkup(h(Page))
   }
 
-  it('has a page title naming AI cover letter generators and the test date, under 60 characters', async () => {
+  it('has a page title naming the best AI cover letter generators and the year, under 60 characters', async () => {
     const { metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { metadata: Metadata }
     const t = metadata.title as { absolute: string }
-    expect(t.absolute).toMatch(/AI Cover Letter Generators/)
-    expect(t.absolute).toContain('November 2026')
+    expect(t.absolute).toMatch(/Best AI Cover Letter Generators/)
+    expect(t.absolute).toContain('2026')
     expect(t.absolute.length).toBeLessThan(60)
   }, 20_000)
 
-  it('gives every tool in the table a free limit, an account answer and a linked outside source', async () => {
-    const html = await render()
-    const table = html.match(/<table.*?<\/table>/)![0]
-    const rows = table.split('<tbody>')[1].split('</tr>').filter((r) => r.includes('<td'))
-    expect(rows.length).toBeGreaterThanOrEqual(8)
+  it('links every tool in the free table to an outside source, and covers 19 tools plus Cover Me', async () => {
+    const table = (await render()).match(/<table.*?<\/table>/g)!.find((t) => t.includes('Free AI cover letters'))!
+    const rows = table.split('</tr>').filter((r) => r.includes('<td'))
+    expect(rows).toHaveLength(20)
     for (const row of rows) {
       expect(row.match(/<td/g)).toHaveLength(4)
       expect(row).toMatch(/<a href="https:\/\/(?!www\.cover-me\.dev)[^"]+"/)
     }
-    expect(html).toMatch(/<figcaption[^>]*>[^<]*November 28, 2026/)
   }, 20_000)
+
+  it('shows the same picks as the study it links to', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Study } = await import('../app/guides/ai-cover-letter-tools-judged-by-ai/page')
+    const picks = (html: string) => html.match(/<table.*?<\/table>/g)!.find((t) => /ompared with/.test(t))!.match(/\d+ of \d+/g)
+    const html = await render()
+    expect(html).toContain('href="/guides/ai-cover-letter-tools-judged-by-ai"')
+    expect(picks(html)).toEqual(picks(renderToStaticMarkup(h(Study))))
+  }, 30_000)
 
   it("quotes each tested tool's opening paragraph", async () => {
     const html = await render()
@@ -344,6 +351,58 @@ describe('the AI cover letter generators guide', () => {
 
   it('links to the ChatGPT cover letter prompts for doing it by hand', async () => {
     expect(await render()).toContain('href="/guides/chatgpt-cover-letter-prompts"')
+  }, 20_000)
+})
+
+describe('the AI cover letter study', () => {
+  const slug = 'ai-cover-letter-tools-judged-by-ai'
+  const render = async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page } = await import(`../app/guides/${slug}/page.tsx`)
+    return renderToStaticMarkup(h(Page))
+  }
+
+  it('shows the picks in the published judge answers, judge by judge and tool by tool', async () => {
+    const html = await render()
+    const tables = html.match(/<table.*?<\/table>/g)!.map((t) => t.split('<tr').slice(2).map((r) => [...r.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((m) => m[1])))
+    const names: Record<string, string> = { claude: 'Claude', gpt: 'GPT', gemini: 'Gemini', chatgpt: 'ChatGPT', enhancv: 'Enhancv', 'job-wizard': 'JobWizard', teal: 'Teal', jobright: 'Jobright' }
+    for (const round of [1, 2]) {
+      const judges = JSON.parse(readFileSync(join(__dirname, '../public/guides', slug, `judge-answers-round-${round}.json`), 'utf8')) as Record<string, Record<string, { reply: string }>>
+      const byTool: Record<string, [number, number]> = {}
+      for (const [judge, answers] of Object.entries(judges)) {
+        const pairs: Record<string, string[]> = {}
+        for (const [key, { reply }] of Object.entries(answers)) {
+          const [kind, , job, tool, order] = key.split('|')
+          if (kind !== 'pair') continue
+          const pick = reply.match(/"overall"\s*:\s*"([AB]|tie)/)![1]
+          ;(pairs[`${job}|${tool}`] ??= []).push(pick === 'tie' ? 'tie' : (pick === 'A') === (order === 'cm-first') ? 'ours' : 'other')
+        }
+        const agreed = (who: string) => Object.values(pairs).filter(([a, b]) => a === who && b === who).length
+        const row = tables[round - 1].find((r) => r[0].startsWith(names[judge]))!
+        expect(row.slice(1).map(Number)).toEqual([agreed('ours'), agreed('other'), 26 - agreed('ours') - agreed('other')])
+        for (const [key, [a, b]] of Object.entries(pairs)) {
+          const t = (byTool[key.split('|')[1]] ??= [0, 0])
+          t[1]++
+          if (a === 'ours' && b === 'ours') t[0]++
+        }
+      }
+      for (const [tool, [won, all]] of Object.entries(byTool)) expect(tables[2].find((r) => r[0] === names[tool])![round]).toBe(`${won} of ${all}`)
+    }
+  }, 20_000)
+
+  it('publishes every file it links, with 34 letters, quotes them word for word and shows the HR letters in full', async () => {
+    const html = await render()
+    const dir = join(__dirname, '../public/guides', slug)
+    const linked = [...html.matchAll(new RegExp(`href="/guides/${slug}/([^"]+)"`, 'g'))].map((m) => m[1])
+    for (const f of readdirSync(dir)) expect(linked).toContain(f)
+    for (const f of linked) expect(existsSync(join(dir, f))).toBe(true)
+    const plain = (s: string) => s.replace(/&#x27;/g, "'").replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim()
+    const letters = readdirSync(dir).filter((f) => f.endsWith('-letters.txt')).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n')
+    expect(letters.match(/^Dear |^===== JobWizard/gm)).toHaveLength(34)
+    const quotes = [...html.matchAll(/<blockquote[^>]*>(.*?)<\/blockquote>/g)].map((m) => plain(m[1]))
+    expect(quotes).toHaveLength(10)
+    for (const q of quotes) expect(plain(letters)).toContain(q)
+    expect(html.match(/<details/g)).toHaveLength(9)
   }, 20_000)
 })
 

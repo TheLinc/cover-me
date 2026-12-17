@@ -988,6 +988,11 @@ function AuthForm() {
                   </label>
                 </div>
               )}
+              {view === "signup" && (
+                <p className="-mt-2 mb-[18px] text-[13px] leading-[1.5] text-muted-foreground">
+                  If you haven&apos;t set up Cover Me by the next day, we&apos;ll email you one reminder.
+                </p>
+              )}
 
               {GOOGLE_SIGNIN && (
                 <div className="flex flex-col gap-3.5 mb-[18px]">

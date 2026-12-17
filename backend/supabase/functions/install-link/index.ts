@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { handleCors, json } from '../_shared/cors.ts'
 import { canEmail, unsubscribeHeaders, unsubscribeUrl } from '../_shared/email-consent.ts'
 import { sendEmail } from '../_shared/resend.ts'
-import { mailingAddress, setupEmail } from '../_shared/setup-email.ts'
+import { setupEmail } from '../_shared/setup-email.ts'
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SERVICE_KEY')!)
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.cover-me.dev').replace(/\/+$/, '')
@@ -34,12 +34,6 @@ Deno.serve(async (req) => {
   if (!(await canEmail(supabase, user.id, 'onboarding'))) {
     return again ? json({ error: "You've unsubscribed from our emails, so we can't send it." }, 409) : status(count)
   }
-  const address = mailingAddress()
-  if (!address) {
-    console.error('[install-link] MAILING_ADDRESS is not set')
-    return json({ error: "Email isn't working right now." }, 503)
-  }
-
   // Claimed first, as in nudge (#113).
   const { data: claimed, error: claimError } = await supabase.from('users')
     .update({ install_email_count: count + 1, install_email_sent_at: new Date().toISOString() })
@@ -52,7 +46,7 @@ Deno.serve(async (req) => {
 
   const outcome = await sendEmail('install-link', async () => ({
     to: [to],
-    ...setupEmail('install', { site: SITE_URL, unsubscribe: await unsubscribeUrl(user.id), address }),
+    ...setupEmail('install', { site: SITE_URL, unsubscribe: await unsubscribeUrl(user.id) }),
     headers: await unsubscribeHeaders(user.id),
   }))
   if (outcome === 'sent') return status(count + 1)

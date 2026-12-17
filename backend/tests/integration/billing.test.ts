@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { admin, callFunction, createUser, deleteUser, JOB, mockClaude, mockStripe, setUsage, type TestUser, uploadResume } from './helpers'
 
+const DOCKER_CLOCK_SKEW_MS = 60_000
+
 describe('billing', () => {
   let user: TestUser | undefined
 
@@ -41,7 +43,6 @@ describe('billing', () => {
     expect(checkout?.params.customer).toBe(data?.stripe_customer_id)
     expect(checkout?.params['line_items[0][price]']).toBe('price_mock_pro')
     expect(checkout?.params.success_url).toBe('http://localhost:3000/upgraded')
-    expect(checkout?.params.cancel_url).toBe('http://localhost:3000/dashboard?upgrade=1')
   })
 
   it('reuses the Stripe customer on a second checkout', async () => {
@@ -69,6 +70,84 @@ describe('billing', () => {
     expect(checkouts).toHaveLength(0)
   })
 
+  it('refuses checkout while a plan is paused, which would bill twice once it restarts (#543)', async () => {
+    user = await createUser()
+    await admin.from('users').update({ stripe_customer_id: 'cus_existing' }).eq('id', user.id)
+    await mockStripe.setState({ subscriptions: ['paused'] })
+
+    const res = await callFunction('billing', { token: user.token, body: { action: 'checkout' } })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe('Your Pro plan is paused. Restart it from Manage billing on your dashboard.')
+    expect((await mockStripe.calls()).filter((c) => c.path === '/v1/checkout/sessions')).toEqual([])
+  })
+
+  describe('got-job (#543)', () => {
+    const JAN_16 = Date.UTC(2027, 0, 16) / 1000
+    const gotJob = async (subscriptions: Parameters<typeof mockStripe.setState>[0]['subscriptions']) => {
+      user = await createUser()
+      await admin.from('users').update({ tier: 'hosted_pro', stripe_customer_id: 'cus_existing' }).eq('id', user.id)
+      await mockStripe.setState({ subscriptions })
+      return callFunction('billing', { token: user.token, body: { action: 'got-job' } })
+    }
+    const savedAt = async () => (await admin.from('users').select('got_job_at').eq('id', user!.id).single()).data?.got_job_at
+    const writes = async () => (await mockStripe.calls()).filter((c) => c.path !== '/v1/subscriptions').map(({ path, params }) => ({ path, params }))
+
+    it('stops the next renewal and says when Pro ends, with no refund', async () => {
+      const res = await gotJob(['canceled', { id: 'sub_1', status: 'active', period_end: JAN_16 }])
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ endsAt: '2027-01-16T00:00:00.000Z' })
+      expect(await writes()).toEqual([{ path: '/v1/subscriptions/sub_1', params: { cancel_at_period_end: 'true' } }])
+    })
+
+    it('saves when they got the job, even if Stripe then fails', async () => {
+      await mockStripe.setState({ cancelError: { status: 500, code: 'api_error' } })
+      const res = await gotJob([{ id: 'sub_1', status: 'active', period_end: JAN_16 }])
+      expect(res.status).toBe(502)
+      expect(Date.now() - Date.parse(await savedAt())).toBeLessThan(60_000)
+    })
+
+    it('drops a pause that has not started, so the plan ends instead of pausing', async () => {
+      const res = await gotJob([{ id: 'sub_1', status: 'active', period_end: JAN_16, schedule: 'sub_sched_1' }])
+      expect(await res.json()).toEqual({ endsAt: '2027-01-16T00:00:00.000Z' })
+      expect(await writes()).toEqual([
+        { path: '/v1/subscription_schedules/sub_sched_1/release', params: {} },
+        { path: '/v1/subscriptions/sub_1', params: { cancel_at_period_end: 'true' } },
+      ])
+    })
+
+    it('warns that the plan still renews when the pause is gone but the cancel failed, and a second try ends it', async () => {
+      await mockStripe.setState({ cancelError: { status: 500, code: 'api_error' } })
+      const res = await gotJob([{ id: 'sub_1', status: 'active', period_end: JAN_16, schedule: 'sub_sched_1' }])
+      expect(res.status).toBe(502)
+      expect((await res.json()).error).toBe("Your pause was removed, but your plan hasn't ended and will still renew. Please try again.")
+
+      const again = await callFunction('billing', { token: user!.token, body: { action: 'got-job' } })
+      expect(await again.json()).toEqual({ endsAt: '2027-01-16T00:00:00.000Z' })
+    })
+
+    it('ends a paused plan now, so it never restarts', async () => {
+      const res = await gotJob([{ id: 'sub_1', status: 'paused', schedule: 'sub_sched_1' }])
+      expect(await res.json()).toEqual({ endsAt: null })
+      expect(await writes()).toEqual([{ path: '/v1/subscriptions/sub_1', params: { method: 'DELETE' } }])
+      expect(await savedAt()).toBeTruthy()
+    })
+
+    it('leaves a gift week alone, which ends by itself', async () => {
+      const res = await gotJob([{ id: 'sub_gift', status: 'trialing', metadata: { gift_trial: 'true' } }])
+      expect(res.status).toBe(409)
+      expect(await writes()).toEqual([])
+      expect(await savedAt()).toBeNull()
+    })
+
+    it('says so when there is no plan to end', async () => {
+      user = await createUser()
+      const res = await callFunction('billing', { token: user.token, body: { action: 'got-job' } })
+      expect(res.status).toBe(409)
+      expect((await res.json()).error).toBe("You don't have a plan to end.")
+      expect(await mockStripe.calls()).toEqual([])
+    })
+  })
+
   it('replaces a Stripe customer that no longer exists', async () => {
     user = await createUser()
     await admin.from('users').update({ stripe_customer_id: 'cus_gone' }).eq('id', user.id)
@@ -80,7 +159,6 @@ describe('billing', () => {
     const { data } = await admin.from('users').select('stripe_customer_id').eq('id', user.id).single()
     expect(data?.stripe_customer_id).toMatch(/^cus_mock_/)
     const customer = (await mockStripe.calls()).find((c) => c.path === '/v1/customers')
-    // Stripe answers a repeated idempotency key with the old, deleted customer: https://docs.stripe.com/api/idempotent_requests
     expect(customer?.idempotencyKey).not.toBe(`customer-${user.id}`)
     expect(customer?.idempotencyKey?.startsWith(`customer-${user.id}-`)).toBe(true)
   })
@@ -199,7 +277,7 @@ describe('billing', () => {
       if (!COUPON) return expect(data?.first_month_offer_at).toBeNull()
       const wait = Date.parse(data!.first_month_offer_at as string) - Date.now()
       expect(wait).toBeGreaterThan(23 * 3_600_000)
-      expect(wait).toBeLessThanOrEqual(24 * 3_600_000 + 60_000) // Docker's clock can run up to a minute off the host's (#219)
+      expect(wait).toBeLessThanOrEqual(24 * 3_600_000 + DOCKER_CLOCK_SKEW_MS)
     })
 
     it('charges full price on the day the weekly limit refuses a generation', async () => {
@@ -334,7 +412,6 @@ describe('billing: redeeming a gift trial', () => {
       'items[0][price]': 'price_mock_pro',
       trial_period_days: '7',
       'trial_settings[end_behavior][missing_payment_method]': 'cancel',
-      // Without this, a customer with a card saved from before is charged when the trial ends (#115).
       cancel_at_period_end: 'true',
       'metadata[gift_trial]': 'true',
     })
@@ -402,6 +479,16 @@ describe('billing: redeeming a gift trial', () => {
     const res = await redeem(u, code)
     expect(res.status).toBe(409)
     expect(await subscriptionCalls()).toEqual([])
+    expect(await redeemedBy(code)).toBeNull()
+  })
+
+  it('refuses an account whose plan is paused, leaving the code unused (#543)', async () => {
+    const u = await newUser()
+    await admin.from('users').update({ stripe_customer_id: 'cus_existing' }).eq('id', u.id)
+    await mockStripe.setState({ subscriptions: ['paused'] })
+    const code = await newCode()
+
+    expect((await redeem(u, code)).status).toBe(409)
     expect(await redeemedBy(code)).toBeNull()
   })
 

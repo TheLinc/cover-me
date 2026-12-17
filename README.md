@@ -258,7 +258,7 @@ RESEND_API_KEY=re_... pnpm email:preview pro-thanks you@example.com
 RESEND_API_KEY=re_... pnpm email:preview nudge-no-resume delivered@resend.dev
 ```
 
-Sends one email through the real Resend, from the real address, built by the same code the function uses. Send it to your own inbox to see how it looks and whether Gmail files it under Primary. `delivered@resend.dev` checks only that Resend accepts it, without touching the domain's reputation. Run it for any change to an email's copy or layout before merging. Set `MAILING_ADDRESS` too for `install-link` and the nudge emails. Their previews have a dead unsubscribe link and no List-Unsubscribe headers.
+Sends one email through the real Resend, from the real address, built by the same code the function uses. Send it to your own inbox to see how it looks and whether Gmail files it under Primary. `delivered@resend.dev` checks only that Resend accepts it, without touching the domain's reputation. Run it for any change to an email's copy or layout before merging. Their previews have a dead unsubscribe link and no List-Unsubscribe headers.
 
 ### Resume quality eval
 
@@ -283,7 +283,7 @@ A case fails the run only when every sample of it fails. A case whose samples al
 
 A resume fails when the parse doesn't match its answer key, when an integrity check fails (invented skills or numbers, changed titles or dates, dropped certifications, wrong bullet counts), or when the judge scores faithfulness, field fit, relevance or readability at 2/5 or lower. `--baseline` also fails a case whose judge scores drop by a full point against `eval/baseline.json`. Refresh that file with `--update-baseline` after an intended change.
 
-Every live run also times each letter (write, check and fix) and each tailored resume (the tailor call and the checks after it), and the report opens with the median and 90th-percentile wait and the median output tokens. Time follows output tokens, so `--baseline` fails a run whose median output tokens grow 30% or more against the baseline's, or whose median wait grows 50% or more (waits also carry `claude -p` start-up and plan load, so they get more room). After an intended slowdown, save the new times with `--update-timing` (times only) or `--update-baseline` (scores and times). These are plan times, where every step thinks; production skips thinking on the steps at low or medium effort, so its letters are faster than these. The `generate` function logs each step's time in production (`letter write: … ms`).
+Every live run also times each letter (write, check and fix) and each tailored resume (the tailor call and the checks after it), and the report opens with the median and 90th-percentile wait and the median output tokens. Time follows output tokens, so `--baseline` fails a run whose median output tokens grow 30% or more against the baseline's, or whose median wait grows 50% or more (waits also carry `claude -p` start-up and plan load, so they get more room). After an intended slowdown, save the new times with `--update-timing` (times only) or `--update-baseline` (scores and times). A PR that commits either baseline file fails `scripts/check-quality-refs.mjs` unless it changes a file under `docs/quality/` or a commit message cites a rule id or has a `Rule: none (<reason>)` line. Log the run's numbers in `docs/quality/log.md`. These are plan times, where every step thinks; production skips thinking on the steps at low or medium effort, so its letters are faster than these. The `generate` function logs each step's time in production (`letter write: … ms`).
 
 GitHub Actions runs the free checks on every PR and on master (`.github/workflows/prompt-checks.yml`). `pnpm install` in `extension/` also turns on a pre-push hook (`.githooks/pre-push`) that runs the quickest of them before a branch leaves your machine. The live eval (`.github/workflows/output-eval.yml`, needs a `CLAUDE_CODE_OAUTH_TOKEN` repository secret) runs the 14-case quick set on PRs that change prompt or eval code, and only the sides the diff touches: letters, tailoring, answers to application questions, or a mix. A manual run (Actions > Output eval > Run workflow) runs every case and picks the side the same way unless you choose one. The weekly run is paused during development.
 
@@ -330,7 +330,7 @@ cover-me/
         │   ├── resume/       # GET / POST / DELETE encrypted resume
         │   ├── letters/      # GET / POST / DELETE cover letter history (Pro)
         │   ├── applications/ # GET / DELETE job applications w/ nested letters + tailored resumes (Pro)
-        │   ├── billing/      # Stripe Checkout, billing portal, and gift trial redemption for the extension and dashboard
+        │   ├── billing/      # Stripe Checkout, billing portal, ending a plan, and gift trial redemption for the extension and dashboard
         │   ├── scrape/       # Reads the job from page HTML; no account, rate-limited per IP (HMAC, never the IP)
         │   └── _shared/      # CORS helpers, AES-GCM encrypt/decrypt, scrapers/ (copy of the extension's)
         └── migrations/      # Postgres schema + RLS policies
@@ -495,6 +495,9 @@ select vault.create_secret('<the NUDGE_SECRET value>', 'nudge_secret');
    - `customer.subscription.updated`
    - `customer.subscription.deleted`
 5. Copy the **webhook signing secret** (starts with `whsec_...`)
+6. In **Settings > Billing > Customer portal**, turn on **Pause subscriptions** with durations of 1, 2 and 3 months. Customers can only pause subscriptions in [flexible billing mode](https://docs.stripe.com/billing/subscriptions/billing-mode), the default on Stripe API version `2025-09-30.clover` and later
+7. In **Settings > Billing > Subscriptions and emails**, turn on **Send emails about upcoming renewals**
+8. In **Settings > Billing > Customer portal > Cancellations**, edit the survey and add the custom reason **I got a new job**, worded exactly like that. The webhook saves it as a hire
 
 For local testing, use the [Stripe CLI](https://stripe.com/docs/stripe-cli). Pass your test-mode secret key so the listener uses your account, whichever one the CLI last signed in to:
 
@@ -578,7 +581,6 @@ Turn on the website's button only once users have an extension build with Google
 | `EMAIL_TOKEN_SECRET` | Signs unsubscribe links. Never change it: links already sent would stop working |
 | `NUDGE_SECRET` | The `signup-reminder` cron job calls `nudge` with it. Keep the same value in Supabase Vault as `nudge_secret` (see above) |
 | `NUDGE_ENABLED` | `true` to let `nudge` send the next-day reminder; anything else sends nothing |
-| `MAILING_ADDRESS` | The postal address at the foot of the install link and reminder emails. Without it neither is sent (`install-link` answers 503) |
 | `PRO_THANKS_SECRET` | Shared with the web app's `PRO_THANKS_SECRET`; the Stripe webhook calls `pro-thanks` with it. Any long random string, e.g. `openssl rand -hex 32` |
 | `RESEND_API_KEY` | Resend API key, for the install link (`install-link`), the next-day reminder (`nudge`), the thank-you to new Pro subscribers (`pro-thanks`), the dashboard's support form (`support` answers 503 without it) and `site-watch`'s emails |
 | `POSTHOG_KEY` | PostHog project token for server-side counts (`tailor_run`, `letter_generated`, `output_used`, `resume_upload`, `scrape_failed`, `answer_generated`, `answer_limit_hit`) and the extension's site requests and bug reports. Optional: without it nothing is sent |

@@ -69,11 +69,10 @@ describe('nudge', () => {
     expect(email.body.text).toContain("You added your resume to Cover Me but haven't tailored it to a job yet.")
     expect(email.body.text).toContain('3. Press Tailor.')
     // "-- " keeps its space so mail clients fold the signature: https://www.rfc-editor.org/rfc/rfc3676#section-4.3
-    expect(email.body.text).toContain("\nLincoln\n\n-- \nCover Me, PO Box 000, Testville\nDon't want emails like this?")
+    expect(email.body.text).toContain("\nLincoln\n\n-- \nCover Me\nDon't want emails like this?")
     expect(email.body.html).toContain('>Try it on one job</h1>')
     expect(email.body.html).toContain('You added your resume to Cover Me but haven&#39;t tailored it to a job yet.')
     expect(email.body.html).toMatch(/3\.<\/strong>&nbsp; Press Tailor\./)
-    expect(email.body.html).toContain('PO Box 000, Testville')
     expect(email.body.html).not.toContain('Settings')
     expect(await nudgeSentAt(user.id)).not.toBeNull()
 
@@ -90,8 +89,7 @@ describe('nudge', () => {
       const steps = ['open this link', 'add Cover Me to Chrome', 'Click the Cover Me icon', 'Sign in', 'Resume tab', 'Open a job posting', 'press Tailor'].map((step) => body.indexOf(step))
       expect(steps, body).not.toContain(-1)
       expect(steps).toEqual([...steps].sort((a, b) => a - b))
-      expect(body).toContain('PO Box 000, Testville')
-      expect(body).not.toMatch(/Settings|yesterday/)
+      expect(body).not.toMatch(/Settings|yesterday|free/)
     }
     expect(email.body.text).toContain('http://localhost:3000/install?utm_source=email&utm_medium=reminder')
     expect(email.body.html).toContain('href="http://localhost:3000/install?utm_source=email&amp;utm_medium=reminder"')

@@ -1,5 +1,5 @@
 type Version = 'install' | 'resume' | 'no_resume'
-type Links = { site: string; unsubscribe: string; address: string }
+type Links = { site: string; unsubscribe: string }
 
 const OPEN_POSTING = 'Open a job posting on LinkedIn, Indeed, Greenhouse, Lever or Workday'
 const FROM_THE_ICON = [
@@ -32,14 +32,10 @@ const COPY: Record<Version, { subject: string; heading: string; opening: string;
   },
 }
 
-// The law wants a postal address in every one of these (#610), so with none set nothing is sent.
-export const mailingAddress = () => Deno.env.get('MAILING_ADDRESS')?.trim() ?? ''
-
-export function setupEmail(version: Version, { site, unsubscribe, address }: Links) {
+export function setupEmail(version: Version, { site, unsubscribe }: Links) {
   const { subject, heading, opening, medium, already, steps } = COPY[version]
   const install = medium && `${site}/install?utm_source=email&utm_medium=${medium}`
-  // The install link goes to every plan, the reminder only to free accounts (#610).
-  const timing = `Tailoring takes about 30 seconds${version === 'install' ? '' : ', and you get 10 free to start'}.`
+  const timing = 'Tailoring takes about 30 seconds.'
   const textSteps = [...(install ? [`On your computer, open this link and add Cover Me to Chrome: ${install}${already ? `\n   ${already}` : ''}`] : []), ...steps]
   const htmlSteps = [
     ...(install ? [`On your computer, <a href="${esc(install)}" style="color:#818cf8;text-decoration:underline;">open this link</a> or go to cover-me.dev/install, and add Cover Me to Chrome.${already ? ` ${esc(already)}` : ''}`] : []),
@@ -57,7 +53,7 @@ If something didn't work, reply to this email. I read every one.
 Lincoln
 
 --\u0020
-Cover Me, ${address}
+Cover Me
 Don't want emails like this? Unsubscribe: ${unsubscribe}
 `
 
@@ -113,8 +109,7 @@ ${htmlSteps.map((step, i) => `                    <p style="margin:${i ? '10px' 
                 &nbsp;&middot;&nbsp;
                 <a href="${esc(site)}/privacy" style="color:#475569;text-decoration:none;">Privacy Policy</a>
                 &nbsp;&middot;&nbsp;
-                <a href="${esc(unsubscribe)}" style="color:#94a3b8;text-decoration:underline;">Unsubscribe</a><br />
-                <span style="color:#94a3b8;">${esc(address)}</span>
+                <a href="${esc(unsubscribe)}" style="color:#94a3b8;text-decoration:underline;">Unsubscribe</a>
               </p>
             </td>
           </tr>

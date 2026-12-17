@@ -50,7 +50,6 @@ export async function serveTestFunctions(mockPort) {
     'SITE_URL=http://localhost:3000',
     `NUDGE_SECRET=${secrets.NUDGE_SECRET}`,
     'NUDGE_ENABLED=true',
-    'MAILING_ADDRESS=PO Box 000, Testville',
     `PRO_THANKS_SECRET=${secrets.PRO_THANKS_SECRET}`,
     'RESEND_API_KEY=re_mock',
     `RESEND_API_BASE=http://host.docker.internal:${mockPort}`,

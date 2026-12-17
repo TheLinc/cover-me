@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Ambient } from '@/components/landing/Ambient'
 import { TypeScene } from '@/components/site/ComputerScene'
-import { JobDemo } from '@/components/site/JobDemo'
 import { buttonVariants } from '@/components/ui/button'
 import { capture } from '@/lib/analytics'
 import { storeUrl } from '@/lib/utils'
@@ -51,8 +50,7 @@ export function InstallRedirect() {
             Cover Me runs in Chrome there, not on a phone. Open the same email and click the link again, or type in <strong className="whitespace-nowrap font-semibold text-on-night">cover-me.dev/install</strong>.
           </p>
         </div>
-        <JobDemo />
-        <div className="flex flex-col items-start gap-4 border-t border-ext-border px-5 py-8 sm:px-8">
+        <div className="mt-8 flex flex-col items-start gap-4 border-t border-ext-border px-5 py-8 sm:px-8">
           <p className="text-[16px] leading-[1.6] text-on-night-2">While you&apos;re on your phone, you can see how well your own resume fits a job.</p>
           <Link href="/ats-checker" className={buttonVariants({ variant: 'outline', size: 'lg' })}>Check my resume against a job</Link>
         </div>

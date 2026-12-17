@@ -3,7 +3,7 @@ import type Stripe from 'stripe'
 import { daysLeftLabel, handleStripeEvent, planState, tierFromStatuses, type Tier, type TierDeps } from './stripe-tier'
 
 function fakeDeps(statuses: string[], opts: { failSetTier?: boolean } = {}) {
-  const calls = { setTier: [] as Array<[string, Tier]>, linkCustomer: [] as Array<[string, string]>, thank: [] as string[] }
+  const calls = { setTier: [] as Array<[string, Tier]>, linkCustomer: [] as Array<[string, string]>, thank: [] as string[], saveHire: [] as Array<[string, string, string]> }
   const deps: TierDeps = {
     listStatuses: async () => statuses,
     setTier: async (customerId, tier) => {
@@ -15,6 +15,10 @@ function fakeDeps(statuses: string[], opts: { failSetTier?: boolean } = {}) {
       return { error: null }
     },
     cancelGiftTrial: async () => ({ error: null }),
+    saveHire: async (customerId, reasonId, at) => {
+      calls.saveHire.push([customerId, reasonId, at.toISOString()])
+      return { error: null }
+    },
     thank: async (sessionId) => {
       calls.thank.push(sessionId)
     },
@@ -39,7 +43,7 @@ describe('tierFromStatuses', () => {
 describe('planState', () => {
   const NOV_12 = Date.UTC(2026, 10, 12) / 1000
   const DEC_21 = Date.UTC(2026, 11, 21) / 1000
-  const NONE = { giftTrialEnd: null, firstPayment: null, renews: null, endsAt: null }
+  const NONE = { giftTrialEnd: null, firstPayment: null, renews: null, endsAt: null, pausesAt: null, paused: null }
   const sub = (o: { gift?: boolean; active?: boolean; cancel?: boolean; amount?: number; every?: number; interval?: 'month' | 'year' }) =>
     ({
       status: o.active ? 'active' : 'trialing',
@@ -96,6 +100,49 @@ describe('planState', () => {
     expect(planState([{ ...sub({ active: true }), status: 'past_due' } as Stripe.Subscription])).toEqual(NONE)
   })
 
+  // The shape Stripe returned for a portal-style pause in the sandbox on 2026-12-16 (#543).
+  const pausing = (status: 'active' | 'paused', resume: { resume_at: number; status: { type: string } } | null) =>
+    ({
+      ...sub({ active: true }),
+      status,
+      schedule: {
+        pause_schedules: [{ pause: { pause_at: DEC_21, status: { type: status === 'paused' ? 'succeeded' : 'scheduled' } }, resume }],
+      },
+    }) as unknown as Stripe.Subscription
+  const FEB_21 = { resume_at: Date.UTC(2027, 1, 21) / 1000, status: { type: 'scheduled' } }
+
+  it('reports until when a paused plan is paused', () => {
+    expect(planState([pausing('paused', FEB_21)])).toEqual({ ...NONE, paused: { until: '2027-02-21T00:00:00.000Z', paymentFailed: false } })
+  })
+
+  it('gives a paused plan no date when it has none', () => {
+    expect(planState([pausing('paused', null)])).toEqual({ ...NONE, paused: { until: null, paymentFailed: false } })
+  })
+
+  // In the sandbox a declined restart dropped the schedule and left a pending update that Stripe keeps retrying (#543).
+  it('reports when the payment to restart a paused plan did not go through', () => {
+    const declined = { ...sub({ active: true }), status: 'paused', schedule: null, pending_update: { billing_cycle_anchor: DEC_21, expires_at: DEC_21 } }
+    expect(planState([declined as unknown as Stripe.Subscription])).toEqual({ ...NONE, paused: { until: null, paymentFailed: true } })
+  })
+
+  it('reports a coming pause instead of a renewal that will not happen', () => {
+    expect(planState([pausing('active', FEB_21)])).toEqual({
+      ...NONE,
+      pausesAt: { date: '2026-12-21T00:00:00.000Z', until: '2027-02-21T00:00:00.000Z' },
+    })
+  })
+
+  it('reports the renewal again once the pause is over', () => {
+    const over = pausing('active', { ...FEB_21, status: { type: 'succeeded' } })
+    const schedule = over.schedule as unknown as { pause_schedules: [{ pause: { status: { type: string } } }] }
+    schedule.pause_schedules[0].pause.status.type = 'succeeded'
+    expect(planState([over])).toEqual({ ...NONE, renews: { date: '2026-12-21T00:00:00.000Z', price: '$15 a month' } })
+  })
+
+  it('shows the active plan when an older one is paused', () => {
+    expect(planState([pausing('paused', FEB_21), sub({ active: true })]).renews?.price).toBe('$15 a month')
+  })
+
   it('is empty with no subscription', () => {
     expect(planState([])).toEqual(NONE)
   })
@@ -127,6 +174,21 @@ describe('handleStripeEvent', () => {
     expect(calls.setTier).toEqual([['cus_1', 'hosted_free']])
   })
 
+  it("passes on a custom reason picked on Stripe's cancel page, with when they cancelled", async () => {
+    const { calls, deps } = fakeDeps(['active'])
+    const canceled_at = Date.UTC(2026, 11, 16) / 1000
+    await handleStripeEvent(event('customer.subscription.updated', { customer: 'cus_1', canceled_at, cancellation_details: { feedback_option: 'fo_1' } }), deps)
+    await handleStripeEvent(event('customer.subscription.updated', { customer: 'cus_1', canceled_at, cancellation_details: { feedback: 'too_expensive', feedback_option: null } }), deps)
+    expect(calls.saveHire).toEqual([['cus_1', 'fo_1', '2026-12-16T00:00:00.000Z']])
+  })
+
+  it('asks Stripe to retry when that reason could not be saved, with the tier already set', async () => {
+    const { calls, deps } = fakeDeps(['active'])
+    const failing = { ...deps, saveHire: async () => ({ error: 'db down' }) }
+    expect(await handleStripeEvent(event('customer.subscription.updated', { customer: 'cus_1', canceled_at: 1, cancellation_details: { feedback_option: 'fo_1' } }), failing)).toBe(false)
+    expect(calls.setTier).toEqual([['cus_1', 'hosted_pro']])
+  })
+
   it('links the customer to the user on checkout, then sets the tier', async () => {
     const { calls, deps } = fakeDeps(['active'])
     await handleStripeEvent(
@@ -145,6 +207,7 @@ describe('handleStripeEvent', () => {
       linkCustomer: async () => ({ error: null }),
       cancelGiftTrial: async (id) => { order.push(`cancel ${id}`); return { error: null } },
       thank: async () => {},
+      saveHire: async () => ({ error: null }),
     }
     await handleStripeEvent(
       event('checkout.session.completed', { customer: 'cus_2', metadata: { supabase_user_id: 'user-1', gift_trial_subscription: 'sub_gift' } }),
@@ -192,6 +255,7 @@ describe('handleStripeEvent', () => {
       linkCustomer: async () => ({ error: null }),
       cancelGiftTrial: async () => ({ error: null }),
       thank: async () => {},
+      saveHire: async () => ({ error: null }),
     }
     await handleStripeEvent(event('customer.subscription.updated', { customer: 'cus_1' }), deps)
     expect(writtenReadAt).toBeInstanceOf(Date)

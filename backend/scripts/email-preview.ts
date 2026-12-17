@@ -7,7 +7,7 @@ import { proThanksEmail } from '../supabase/functions/pro-thanks/email.ts'
 import { PLAN_LIMITS } from '../../web/lib/limits.ts'
 
 const SITE = 'https://www.cover-me.dev'
-const LINKS = { site: SITE, unsubscribe: `${SITE}/unsubscribe?token=preview`, address: Deno.env.get('MAILING_ADDRESS') ?? '(MAILING_ADDRESS is not set)' }
+const LINKS = { site: SITE, unsubscribe: `${SITE}/unsubscribe?token=preview` }
 const EMAILS = {
   'pro-thanks': () => proThanksEmail(PLAN_LIMITS, SITE),
   'install-link': () => setupEmail('install', LINKS),

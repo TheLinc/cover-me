@@ -8,8 +8,8 @@ vi.mock('@/lib/supabase', () => ({ createClient: () => ({ auth: {} }) }))
 const { default: DashboardClient } = await import('./DashboardClient')
 
 const upgradeTile = (tier: string, giftTrialEnd: string | null) => renderToStaticMarkup(h(DashboardClient, {
-  email: 'pat@example.com', avatar: null, greeting: 'Hi there.', tier, trial: { ...NO_PLAN, giftTrialEnd },
-  allowance: null, answers: null, history: null, madeNothing: true, installEmail: { sent: true }, hideUpgradeOnPhone: true,
+  email: 'pat@example.com', avatar: null, greeting: 'Hi there.', tier, plan: { ...NO_PLAN, giftTrialEnd }, hasBilling: false,
+  allowance: null, answers: null, history: null, installEmail: { sent: true }, hideUpgradeOnPhone: true,
 })).match(/<div id="upgrade" class="([^"]*)"/)![1]
 
 it('hides Go Pro on a phone, but never when a gift trial ends', () => {

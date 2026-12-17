@@ -3,7 +3,7 @@ import { secretMatches } from '../_shared/secret.ts'
 import { json } from '../_shared/cors.ts'
 import { unsubscribeHeaders, unsubscribeUrl } from '../_shared/email-consent.ts'
 import { SEND_GAP_MS, sendEmail } from '../_shared/resend.ts'
-import { mailingAddress, setupEmail } from '../_shared/setup-email.ts'
+import { setupEmail } from '../_shared/setup-email.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
@@ -14,9 +14,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
   const sent = { resume: 0, no_resume: 0 }
-  const address = mailingAddress()
-  if (!address) console.error('[nudge] MAILING_ADDRESS is not set')
-  if (Deno.env.get('NUDGE_ENABLED') !== 'true' || !address) return json({ enabled: false, sent, failed: 0 })
+  if (Deno.env.get('NUDGE_ENABLED') !== 'true') return json({ enabled: false, sent, failed: 0 })
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY)
   const { data: candidates, error } = await supabase.rpc('nudge_candidates')
@@ -62,7 +60,7 @@ type Candidate = { user_id: string; email: string; has_resume: boolean }
 function send({ user_id: userId, email }: Candidate, version: 'resume' | 'no_resume') {
   return sendEmail('nudge', async () => ({
     to: [email],
-    ...setupEmail(version, { site: SITE_URL, unsubscribe: await unsubscribeUrl(userId), address: mailingAddress() }),
+    ...setupEmail(version, { site: SITE_URL, unsubscribe: await unsubscribeUrl(userId) }),
     headers: await unsubscribeHeaders(userId),
   }))
 }

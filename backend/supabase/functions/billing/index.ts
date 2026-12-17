@@ -11,11 +11,11 @@ const PRICES = {
 } as const
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.cover-me.dev').replace(/\/+$/, '')
 
-// Subscriptions that still bill (or retry) the card. Checkout on top of one
-// of these would charge the customer twice (#1).
-const OPEN_STATUSES = new Set(['active', 'trialing', 'past_due', 'unpaid'])
+// Subscriptions that still bill (or retry) the card, or will once a pause ends (#543).
+// Checkout on top of one of these would charge the customer twice (#1).
+const OPEN_STATUSES = new Set(['active', 'trialing', 'past_due', 'unpaid', 'paused'])
 
-type Subscription = { id: string; status: string; trial_end: number | null; metadata?: Record<string, string> }
+type Subscription = { id: string; status: string; trial_end: number | null; metadata?: Record<string, string>; schedule?: string | null }
 
 // A free week of Pro from a /redeem link: no card, and Stripe cancels it when
 // the week ends. Upgrading from one is the only checkout an open subscription allows (#112).
@@ -53,6 +53,9 @@ async function claimCode(supabase: SupabaseClient, code: unknown, userId: string
   return !found ? CODE_ERRORS.unknown : found.redeemed_at ? CODE_ERRORS.used : CODE_ERRORS.expired
 }
 
+const listSubscriptions = async (customer: string) =>
+  (await stripe('subscriptions', { customer, status: 'all', limit: '20' }, { method: 'GET' })).data as Subscription[]
+
 // The extension and the dashboard send the user's Supabase token, so upgrading
 // never needs a website sign-in (#1).
 Deno.serve(async (req) => {
@@ -69,7 +72,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
   const { action, plan = 'monthly', code } = await req.json().catch(() => ({})) as { action?: string; plan?: string; code?: unknown }
-  if (action !== 'checkout' && action !== 'portal' && action !== 'redeem' && action !== 'offer') return json({ error: 'Unknown action' }, 400)
+  if (action !== 'checkout' && action !== 'portal' && action !== 'redeem' && action !== 'offer' && action !== 'got-job') return json({ error: 'Unknown action' }, 400)
   if (plan !== 'monthly' && plan !== 'quarterly') return json({ error: 'Unknown plan' }, 400)
 
   // Any failure only hides the offer banner (#213).
@@ -94,6 +97,7 @@ Deno.serve(async (req) => {
   const price = action === 'redeem' ? 'monthly' : plan
   let claimed = false
   let trialStarted = false
+  let pauseRemoved = false
   let note: string | null = null
 
   try {
@@ -101,6 +105,29 @@ Deno.serve(async (req) => {
       if (!customerId) return json({ error: 'No billing account yet.' }, 400)
       const portal = await stripe('billing_portal/sessions', { customer: customerId, return_url: `${SITE_URL}/dashboard` })
       return json({ url: portal.url })
+    }
+
+    if (action === 'got-job') {
+      const open = customerId ? (await listSubscriptions(customerId)).filter((s) => OPEN_STATUSES.has(s.status) && !isGiftTrial(s)) : []
+      if (!open.length) return json({ error: "You don't have a plan to end." }, 409)
+      const { error } = await supabase.from('users').update({ got_job_at: new Date().toISOString() }).eq('id', user.id)
+      if (error) console.error('[billing] got-job save:', error.message)
+      let endsAt: string | null = null
+      for (const sub of open) {
+        // Stripe refuses cancel_at_period_end while a pause is scheduled or running, and a paused
+        // plan has no paid time left to keep (#543).
+        if (sub.status === 'paused') {
+          await stripe(`subscriptions/${sub.id}`, {}, { method: 'DELETE' })
+          continue
+        }
+        if (sub.schedule) {
+          await stripe(`subscription_schedules/${sub.schedule}/release`, {})
+          pauseRemoved = true
+        }
+        const ending = await stripe(`subscriptions/${sub.id}`, { cancel_at_period_end: 'true' })
+        endsAt = new Date(ending.cancel_at * 1000).toISOString()
+      }
+      return json({ endsAt })
     }
 
     const isPro = row?.tier === 'hosted_pro'
@@ -123,10 +150,13 @@ Deno.serve(async (req) => {
     let hadSubscription = false
     if (customerId) {
       try {
-        const subs = (await stripe('subscriptions', { customer: customerId, status: 'all', limit: '20' }, { method: 'GET' })).data as Subscription[]
+        const subs = await listSubscriptions(customerId)
         hadSubscription = subs.length > 0
         const open = subs.filter((s) => OPEN_STATUSES.has(s.status))
         if (action === 'checkout') giftTrial = open.find(isGiftTrial)
+        if (open.some((s) => s.status === 'paused')) {
+          return json({ error: 'Your Pro plan is paused. Restart it from Manage billing on your dashboard.' }, 409)
+        }
         if (open.some((s) => s !== giftTrial)) {
           return json({ error: isPro
             ? 'You are already on Pro.'
@@ -231,7 +261,9 @@ Deno.serve(async (req) => {
     return json({ url: session.url })
   } catch (err) {
     console.error('[billing]', err instanceof Error ? err.message : 'unknown error')
-    return json({ error: 'Could not reach billing. Please try again.' }, 502)
+    return json({ error: pauseRemoved
+      ? "Your pause was removed, but your plan hasn't ended and will still renew. Please try again."
+      : 'Could not reach billing. Please try again.' }, 502)
   } finally {
     // ponytail: a timeout after Stripe did create the trial also releases the
     // code (one stray free week at worst); keep the claim on unclear errors if
