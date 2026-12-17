@@ -446,6 +446,9 @@ export function startMockAnthropic(port: number): Promise<Server> {
     res.writeHead(404).end()
   })
 
+  // Node closes an idle connection after 5 s by default, and the edge runtime
+  // could reuse one as it closed, which dropped a resume parse in CI (#563).
+  server.keepAliveTimeout = 0
   return new Promise((resolve, reject) => {
     server.once('error', reject)
     // 0.0.0.0 so the Edge Runtime container can reach it via host.docker.internal (https://github.com/TheLinc/cover-me/commit/f2256d02).
