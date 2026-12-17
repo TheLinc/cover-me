@@ -1,3 +1,5 @@
+import { reportError } from './sentry.ts'
+
 const RESEND_API_BASE = (Deno.env.get('RESEND_API_BASE') || 'https://api.resend.com').replace(/\/+$/, '')
 // Resend allows 2 requests a second by default (#113).
 export const SEND_GAP_MS = 550
@@ -17,10 +19,10 @@ export async function sendEmail(tag: string, build: () => Promise<Email> | Email
       signal: AbortSignal.timeout(15_000),
     })
     if (res.ok) return 'sent'
-    console.error(`[${tag}] Resend answered ${res.status}`)
+    reportError(`${tag} email: Resend answered ${res.status}`)
     return 'refused'
   } catch (err) {
-    console.error(`[${tag}] send failed:`, err instanceof Error ? err.message : 'unknown error')
+    reportError(`${tag} email`, err)
     return 'unknown'
   }
 }

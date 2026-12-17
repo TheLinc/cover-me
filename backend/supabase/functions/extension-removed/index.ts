@@ -12,6 +12,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { handleCors, json } from '../_shared/cors.ts'
 import { checkIpRateLimit } from '../_shared/ip-rate-limit.ts'
 import { readBody } from '../_shared/read-body.ts'
+import { reportError, serveHosted } from '../_shared/sentry.ts'
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SERVICE_KEY')!)
 
@@ -21,7 +22,7 @@ const PER_DAY = 30
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MAX_BYTES = 1_000
 
-Deno.serve(async (req) => {
+serveHosted('extension-removed', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
@@ -40,7 +41,7 @@ Deno.serve(async (req) => {
 
   const { error } = await supabase.from('users').update({ extension_removed_at: new Date().toISOString() }).eq('id', accountId)
   if (error) {
-    console.error('extension-removed: update failed:', error.message)
+    reportError('Update', error)
     return json({ error: 'Try again shortly' }, 503)
   }
   return json({ ok: true })

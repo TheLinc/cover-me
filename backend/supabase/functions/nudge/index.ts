@@ -4,12 +4,13 @@ import { json } from '../_shared/cors.ts'
 import { unsubscribeHeaders, unsubscribeUrl } from '../_shared/email-consent.ts'
 import { SEND_GAP_MS, sendEmail } from '../_shared/resend.ts'
 import { setupEmail } from '../_shared/setup-email.ts'
+import { reportError, serveHosted } from '../_shared/sentry.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.cover-me.dev').replace(/\/+$/, '')
 
-Deno.serve(async (req) => {
+serveHosted('nudge', async (req) => {
   if (!(await secretMatches(req.headers.get('Authorization')?.replace(/^Bearer /, ''), Deno.env.get('NUDGE_SECRET')))) return json({ error: 'Invalid token' }, 401)
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
@@ -19,7 +20,7 @@ Deno.serve(async (req) => {
   const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY)
   const { data: candidates, error } = await supabase.rpc('nudge_candidates')
   if (error) {
-    console.error('[nudge] candidates:', error.message)
+    reportError('Candidates read', error)
     return json({ error: 'Could not read candidates' }, 500)
   }
 
@@ -32,7 +33,7 @@ Deno.serve(async (req) => {
     const { data: claimed, error: claimError } = await supabase.from('users').update({ nudge_sent_at: new Date().toISOString() })
       .eq('id', c.user_id).is('nudge_sent_at', null).select('id')
     if (claimError) {
-      console.error('[nudge] claim:', claimError.message)
+      reportError('Claim', claimError)
       failed++
       continue
     }
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
     failed++
     if (outcome === 'refused') {
       const { error: releaseError } = await supabase.from('users').update({ nudge_sent_at: null }).eq('id', c.user_id)
-      if (releaseError) console.error('[nudge] release:', releaseError.message)
+      if (releaseError) reportError('Claim release', releaseError)
     }
   }
 

@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.1
 import { handleCors, json } from '../_shared/cors.ts'
 import { stripe, StripeError } from '../_shared/stripe.ts'
 import { FIRST_MONTH_COUPON, openFirstMonthOffer, showFirstMonthOffer } from '../_shared/offer.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
@@ -58,7 +59,7 @@ const listSubscriptions = async (customer: string) =>
 
 // The extension and the dashboard send the user's Supabase token, so upgrading
 // never needs a website sign-in (#1).
-Deno.serve(async (req) => {
+serveHosted('billing', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
@@ -68,6 +69,7 @@ Deno.serve(async (req) => {
   const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY)
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) return json({ error: 'Invalid token' }, 401)
+  reportAs(user.id)
 
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
@@ -83,7 +85,7 @@ Deno.serve(async (req) => {
       const coupon = await stripe(`coupons/${encodeURIComponent(FIRST_MONTH_COUPON!)}`, {}, { method: 'GET' })
       return json({ offer: { endsAt, name: (coupon.name as string | null) ?? null } })
     } catch (err) {
-      console.error('[billing] offer:', err instanceof Error ? err.message : 'unknown error')
+      reportError('Offer coupon read', err)
       return json({ offer: null })
     }
   }
@@ -111,7 +113,7 @@ Deno.serve(async (req) => {
       const open = customerId ? (await listSubscriptions(customerId)).filter((s) => OPEN_STATUSES.has(s.status) && !isGiftTrial(s)) : []
       if (!open.length) return json({ error: "You don't have a plan to end." }, 409)
       const { error } = await supabase.from('users').update({ got_job_at: new Date().toISOString() }).eq('id', user.id)
-      if (error) console.error('[billing] got-job save:', error.message)
+      if (error) reportError('Got-job save', error)
       let endsAt: string | null = null
       for (const sub of open) {
         // Stripe refuses cancel_at_period_end while a pause is scheduled or running, and a paused
@@ -137,7 +139,7 @@ Deno.serve(async (req) => {
     // "undefined" and come back as an opaque 502. Say which one, before any
     // customer is created (#10).
     if (!PRICES[price]) {
-      console.error(`[billing] ${price === 'monthly' ? 'STRIPE_PRO_PRICE_ID' : 'STRIPE_PRO_QUARTERLY_PRICE_ID'} is not set`)
+      reportError(`${price === 'monthly' ? 'STRIPE_PRO_PRICE_ID' : 'STRIPE_PRO_QUARTERLY_PRICE_ID'} is not set`)
       return json({ error: price === 'quarterly'
         ? "Quarterly billing isn't available yet. Choose monthly, or try again later."
         : "Billing isn't available right now. Please try again later." }, 503)
@@ -255,12 +257,12 @@ Deno.serve(async (req) => {
       // A coupon Stripe won't apply (deleted, expired, used up, a typo in the
       // secret) mustn't block the upgrade: check out at full price instead (#213).
       if (!discount || !(err instanceof StripeError) || err.status !== 400) throw err
-      console.error('[billing] coupon rejected:', err.message)
+      reportError('Coupon rejected', err)
       session = await createSession(false)
     }
     return json({ url: session.url })
   } catch (err) {
-    console.error('[billing]', err instanceof Error ? err.message : 'unknown error')
+    reportError(`Stripe ${action}`, err)
     return json({ error: pauseRemoved
       ? "Your pause was removed, but your plan hasn't ended and will still renew. Please try again."
       : 'Could not reach billing. Please try again.' }, 502)
