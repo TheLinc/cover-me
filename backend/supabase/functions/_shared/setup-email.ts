@@ -63,16 +63,22 @@ Don't want emails like this? Unsubscribe: ${unsubscribe}
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(subject)}</title>
+  <style>
+    @media (max-width: 480px) {
+      .cm-outer { padding: 16px 8px !important; }
+      .cm-pad { padding-left: 18px !important; padding-right: 18px !important; }
+    }
+  </style>
 </head>
 <body style="margin:0;padding:0;background-color:#0d1117;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
   <!-- Inbox preview text -->
   <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;opacity:0;">${esc(opening)}${'&zwnj;&nbsp;'.repeat(40)}</div>
   <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="background-color:#0d1117;">
     <tr>
-      <td align="center" style="padding:48px 20px;">
+      <td align="center" class="cm-outer" style="padding:48px 20px;">
         <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="max-width:520px;background-color:#161c2e;border-radius:12px;border:1px solid #2a3452;">
           <tr>
-            <td style="padding:28px 36px;border-bottom:1px solid #2a3452;">
+            <td class="cm-pad" style="padding:28px 36px;border-bottom:1px solid #2a3452;">
               <table cellpadding="0" cellspacing="0" border="0" role="presentation">
                 <tr>
                   <td style="vertical-align:middle;">
@@ -86,7 +92,7 @@ Don't want emails like this? Unsubscribe: ${unsubscribe}
             </td>
           </tr>
           <tr>
-            <td style="padding:36px 36px 28px;">
+            <td class="cm-pad" style="padding:36px 36px 28px;">
               <h1 style="margin:0 0 12px;color:#e2e8f0;font-size:22px;font-weight:700;letter-spacing:-0.5px;line-height:1.3;">${esc(heading)}</h1>
               <p style="margin:0 0 24px;color:#94a3b8;font-size:15px;line-height:1.75;">${esc(opening)}</p>
               <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="background-color:#1e2740;border-radius:8px;border:1px solid #2a3452;">
@@ -102,7 +108,7 @@ ${htmlSteps.map((step, i) => `                    <p style="margin:${i ? '10px' 
             </td>
           </tr>
           <tr>
-            <td style="padding:18px 36px 24px;border-top:1px solid #2a3452;">
+            <td class="cm-pad" style="padding:18px 36px 24px;border-top:1px solid #2a3452;">
               <p style="margin:0;color:#475569;font-size:12px;line-height:1.65;">
                 Cover Me &mdash; a tailored cover letter for every job you apply to.<br />
                 <a href="${esc(site)}" style="color:#6366f1;text-decoration:none;">cover-me.dev</a>

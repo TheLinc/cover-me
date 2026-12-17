@@ -3,7 +3,7 @@ import { storeUrl } from '@/lib/utils'
 
 export function EmptyApplications({ pro }: { pro: boolean }) {
   return (
-    <div className="flex flex-col items-start gap-1.5 rounded-[20px] border border-dashed border-line px-6 py-7">
+    <div className="flex flex-col items-start gap-1.5 rounded-[20px] border border-dashed border-line px-5 py-7 sm:px-6">
       <p className="text-[15px] font-semibold text-ink">No applications yet</p>
       <p className="max-w-[46ch] text-[13.5px] text-ink-2">
         {pro

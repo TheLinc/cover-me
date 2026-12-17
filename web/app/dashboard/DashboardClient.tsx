@@ -22,7 +22,7 @@ import { NextComputer } from './NextComputer'
 import { GotTheJob } from './GotTheJob'
 import { ManageBilling } from './settings/ManageBilling'
 
-const TILE = "flex flex-col rounded-[20px] border border-line bg-surface px-6 py-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]";
+const TILE = "flex flex-col rounded-[20px] border border-line bg-surface px-5 py-5 sm:px-6 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]";
 
 interface Props {
   email: string;
