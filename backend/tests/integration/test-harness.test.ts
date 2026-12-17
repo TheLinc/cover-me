@@ -1,14 +1,12 @@
 import { Agent, request } from 'node:http'
 import type { Socket } from 'node:net'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MOCK_PORT } from '../global-setup'
 import { createUser, deleteUser, mockClaude, RESUME_TEXT, type TestUser, uploadResume, waitForParsedResume } from './helpers'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 describe('test harness', () => {
-  // The edge runtime reuses pooled connections to the mock. One the mock closed
-  // as the runtime reused it dropped a resume parse in CI (#563).
   it('a connection to the mock that sits idle for 7 s is still open for the next request', async () => {
     const agent = new Agent({ keepAlive: true, maxSockets: 1 })
     const get = () => new Promise<Socket>((resolve, reject) => {
@@ -38,7 +36,8 @@ describe('test harness', () => {
       await mockClaude.reset()
       await mockClaude.failNext(500)
       await uploadResume(user, RESUME_TEXT, { wait: false })
-      await expect(waitForParsedResume(user.id, 1_000)).rejects.toThrow(
+      await vi.waitFor(async () => expect((await mockClaude.requests()).at(-1)?.status).toBe(500), { timeout: 10_000 })
+      await expect(waitForParsedResume(user.id, 300)).rejects.toThrow(
         /resumes row has no structured_encrypted.*1 Claude call reached the mock since its last reset, and it last answered 500/,
       )
     })
