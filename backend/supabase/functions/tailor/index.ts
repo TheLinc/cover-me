@@ -562,6 +562,7 @@ serveHosted('tailor', async (req) => {
   let asks = 0
   let lapAsks = 0
   let outputTokens: number | undefined
+  let reparsed = false
   const lap = (step: string) => {
     if (gone.aborted) return
     steps[step] = Date.now() - lapAt
@@ -696,6 +697,7 @@ serveHosted('tailor', async (req) => {
     let structured: ParsedResume | null = isCurrentParse(cached) ? cached : null
     lap('setup')
     if (!structured) {
+      reparsed = true
       if (resumeText === null) {
         await refund()
         return { error: 'Failed to read resume. Please re-upload.', status: 500 }
@@ -911,7 +913,7 @@ ${job.description}`)
   const wantsStream = (req.headers.get('accept') ?? '').includes('application/x-ndjson')
   // Slow runs are the ones users cancel, so a failed or cancelled run logs the steps it reached (#557).
   let finished = false
-  const logSteps = () => console.log('[CoverMe] tailor step ms:', JSON.stringify({ ...steps, ...(finished ? {} : { unfinished: Date.now() - lapAt }), finished, cancelled: gone.aborted, outputTokens, pro: tier === 'hosted_pro', compact, trim, revision: !!previous }))
+  const logSteps = () => console.log('[CoverMe] tailor step ms:', JSON.stringify({ ...steps, ...(finished ? {} : { unfinished: Date.now() - lapAt }), finished, cancelled: gone.aborted, reparsed, outputTokens, pro: tier === 'hosted_pro', compact, trim, revision: !!previous }))
   if (!wantsStream) {
     try {
       const failed = await prepare()
