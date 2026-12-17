@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import ScoreRing, { scoreRose } from './ScoreRing'
+import ScoreRing, { matchLabel, scoreRose } from './ScoreRing'
 
 const ring = (score: number, from?: number) => renderToStaticMarkup(createElement(ScoreRing, { score, from, grow: false }))
 
@@ -45,5 +45,15 @@ describe('scoreRose', () => {
     expect(scoreRose(56, 52)).toBe(false)
     expect(scoreRose(84, undefined)).toBe(false)
     expect(scoreRose(undefined, 52)).toBe(false)
+  })
+})
+
+describe('matchLabel (#455)', () => {
+  it('names the score in words, at 80 and 60', () => {
+    expect(matchLabel(92)).toBe('Strong match')
+    expect(matchLabel(80)).toBe('Strong match')
+    expect(matchLabel(79)).toBe('Good match')
+    expect(matchLabel(60)).toBe('Good match')
+    expect(matchLabel(59)).toBe('Partial match')
   })
 })

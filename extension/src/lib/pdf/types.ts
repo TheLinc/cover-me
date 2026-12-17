@@ -116,6 +116,9 @@ export interface ResumeChanges {
   bullets: BulletChange[]
   summary?: 'rewritten' | 'added'
   headline?: string
+  // The originals, so the result shows the change before and after; results from before #455 have neither.
+  summaryFrom?: string
+  headlineFrom?: string
   skills?: { added: string[]; removed: string[]; reordered: boolean }
   // Posting keywords the tailored resume has and the upload doesn't (#461).
   mentions: string[]

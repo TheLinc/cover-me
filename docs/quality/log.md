@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-17: the result screen explains years gaps in plain words (R3, #455)
+
+Four simulated first-time users (an office worker, a career changer, a recent graduate and a UX researcher) rated the tailored result screen and two rounds of redesigns. The redesign reads the tailor's requirement text ("Requires 5+yr X, candidate ~4yr") to the user as "They ask for 5+ years of X. Your resume shows about 4." This is done in code, so no prompt or eval changed. A proposed line under it, "Many people apply a year short", had no source and was replaced with "Some employers still interview people short on years", backed by two SHRM surveys (R3).
+
+- **Decision:** kept. No scoring or writing change, so no eval run.
+
 ## 2026-12-17: tool ties are added, not asked about (#455)
 
 Serves R11. The developer chose to add a suggested tie to the tailored resume right away, with a Remove button, instead of asking first. The tie prompt's one line about the candidate confirming each tie now says a tie goes on the resume. The Yes path's "Has:" line, its tailor and letter rules and the letter lint are gone, so letters are back to master. The eval now adds ties the way the extension does.

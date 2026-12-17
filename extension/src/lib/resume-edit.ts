@@ -67,6 +67,32 @@ export function editedResume(scored: TailoredResume, draft: TailoredResume, now 
   }
 }
 
+type BulletChange = NonNullable<TailoredResume['changes']>['bullets'][number]
+
+export function restoreBullet(r: TailoredResume, change: BulletChange, now = new Date()): TailoredResume {
+  const { from, to, at } = change
+  if (!from || !to || !r.changes) return r
+  let found = false
+  const swap = <E extends { bullets: string[] }>(e: E, label: string): E => {
+    if (found || label !== at) return e
+    const i = e.bullets.findIndex((b) => b.trim() === to.trim())
+    if (i < 0) return e
+    found = true
+    return { ...e, bullets: e.bullets.map((b, j) => (j === i ? from : b)) }
+  }
+  const experience = r.experience.map((e) => swap(e, [e.title, e.company].filter(Boolean).join(', ')))
+  const projects = r.projects?.map((p) => swap(p, p.name ?? ''))
+  if (!found) return r
+  const c = r.changes
+  const changes = {
+    ...c,
+    reworded: c.reworded - 1,
+    unchanged: c.unchanged + (change.moved ? 0 : 1),
+    bullets: c.bullets.flatMap((b) => (b.at !== at || b.from !== from || b.to !== to ? [b] : b.moved ? [{ at, to: from, moved: true }] : [])),
+  }
+  return editedResume(r, { ...r, experience, ...(projects && { projects }), changes }, now)
+}
+
 type AddedTie = NonNullable<TailoredResume['toolTies']>[number]
 
 const sameTie = (a: ToolTie) => (b: ToolTie) => tieLabel(a).toLowerCase() === tieLabel(b).toLowerCase()

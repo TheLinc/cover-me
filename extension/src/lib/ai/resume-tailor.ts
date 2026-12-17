@@ -294,7 +294,12 @@ export function tailorChanges(base: Changeable, tailored: Changeable) {
   const now = tailored.summary?.trim()
   const summary = !now || now === was ? undefined : was ? 'rewritten' as const : 'added' as const
   const headline = tailored.headline?.trim() && tailored.headline.trim() !== base.headline?.trim() ? tailored.headline.trim() : undefined
-  return { reworded, movedUp, unchanged, trimmed, bullets, summary, headline, skills: skillChanges(base.skills, tailored.skills) }
+  const headlineWas = headline && base.headline?.trim()
+  return {
+    reworded, movedUp, unchanged, trimmed, bullets, summary, headline, skills: skillChanges(base.skills, tailored.skills),
+    ...(summary === 'rewritten' && { summaryFrom: was }),
+    ...(headlineWas && { headlineFrom: headlineWas }),
+  }
 }
 
 // Per line, without its label, split where the resume's own lists split, as the tailor writes them back comma-separated;

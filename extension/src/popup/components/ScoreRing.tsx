@@ -5,6 +5,7 @@ const GROW_MS = 800
 const MIN_GAIN = 5
 export const scoreRose = (score?: number, before?: number) =>
   typeof score === 'number' && typeof before === 'number' && score - before >= MIN_GAIN
+export const matchLabel = (score: number) => (score >= 80 ? 'Strong match' : score >= 60 ? 'Good match' : 'Partial match')
 // Keep the geometry in step with the website's ScoreRing (#19).
 export default function ScoreRing({ score, from, grow = true, onGrow, size = 104, label = true }: {
   score: number

@@ -87,7 +87,7 @@ async function tailor(c: Case) {
 }
 
 const notice = popup.getByRole('region', { name: 'Skills added from your tools' })
-const gap = (name: string) => popup.locator('.chip-gap', { hasText: new RegExp(`^${name}$`) })
+const gap = (name: string) => popup.locator('.chip-pick', { hasText: new RegExp(`^[+✓] ${name}$`) })
 const score = async () => Number(/Job match (\d+)/.exec((await popup.locator('.score-ring').getAttribute('aria-label')) ?? '')?.[1])
 const stored = () => popup.evaluate(async () => {
   const r = await chrome.storage.local.get(['tailoredHistory', 'candidateContext'])
@@ -96,7 +96,7 @@ const stored = () => popup.evaluate(async () => {
 })
 const shot = async (name: string) => {
   await popup.waitForTimeout(1500)
-  await popup.locator('.ats-result').screenshot({ path: join(out, `${name}.png`) })
+  await popup.locator('.changes-card').screenshot({ path: join(out, `${name}.png`) })
 }
 
 try {
@@ -144,15 +144,15 @@ try {
   await bullet.fill('Built OpenShelf on Supabase, edited once')
   await savedBullet('edited once')
   await popup.bringToFront()
-  await step('Remove takes it back out, returns the gap and lowers the match')
-  await notice.getByRole('button', { name: 'Remove PostgreSQL (via Supabase)' }).click()
-  await notice.getByText(/^Left off because you removed it\./).waitFor()
+  await step('Take off takes it back out, returns the gap and lowers the match')
+  await notice.getByRole('button', { name: 'Take off PostgreSQL (via Supabase)' }).click()
+  await notice.getByText(/^Left off: PostgreSQL \(via Supabase\)\./).waitFor()
   check(await gap('PostgreSQL').isVisible(), 'PostgreSQL is a gap again')
   check(await score() < raised, `the score went from ${raised} back to ${await score()}`)
   const removed = await stored()
   check(removed.skills === 'TypeScript, Supabase, Vercel', `the saved resume no longer lists it (${removed.skills})`)
   check(removed.gaps?.includes('PostgreSQL') === true, 'the saved resume counts PostgreSQL as a gap again')
-  check(removed.bullet === 'Built OpenShelf on Supabase, edited once', `Remove keeps an edit made in the editor tab (${removed.bullet})`)
+  check(removed.bullet === 'Built OpenShelf on Supabase, edited once', `Take off keeps an edit made in the editor tab (${removed.bullet})`)
   await bullet.fill('Built OpenShelf on Supabase, edited twice')
   await savedBullet('edited twice')
   const edited = await stored()
@@ -167,18 +167,18 @@ try {
   check(await gap('PostgreSQL').count() === 0 && await score() === raised, `the score is back to ${await score()}`)
   check((await stored()).skills === added.skills, 'the saved resume lists it again')
   await popup.waitForTimeout(record ? 2000 : 0)
-  await notice.getByRole('button', { name: 'Remove PostgreSQL (via Supabase)' }).click()
-  await notice.getByText(/^Left off because you removed it\./).waitFor()
+  await notice.getByRole('button', { name: 'Take off PostgreSQL (via Supabase)' }).click()
+  await notice.getByText(/^Left off: PostgreSQL \(via Supabase\)\./).waitFor()
 
   await tailor(developer)
   await step('The next tailored resume leaves it off, with Add back')
-  check(await notice.getByText(/^Left off because you removed it\./).isVisible(), 'a removed skill is left off the next resume')
+  check(await notice.getByText(/^Left off: PostgreSQL \(via Supabase\)\./).isVisible(), 'a removed skill is left off the next resume')
   check((await stored()).skills === 'TypeScript, Supabase, Vercel', 'the next resume leaves it out')
   check(await gap('PostgreSQL').isVisible(), 'PostgreSQL stays a gap')
   await shot('3-not-again')
   await notice.getByRole('button', { name: 'Add back PostgreSQL (via Supabase)' }).click()
   await notice.locator('mark').waitFor()
-  check(await popup.evaluate(async () => ((await chrome.storage.local.get('declinedTies')).declinedTies as unknown[]).length) === 0, 'Add back forgets the earlier Remove')
+  check(await popup.evaluate(async () => ((await chrome.storage.local.get('declinedTies')).declinedTies as unknown[]).length) === 0, 'Add back forgets the earlier Take off')
 
   prompts.length = 0
   await tailor(nurse)

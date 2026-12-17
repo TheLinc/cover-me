@@ -93,6 +93,12 @@ These are product choices, not research findings. They hold until the owner chan
 
 **For the prompt:** keep a year count the original summary states, word for word, tied to the field it names. Never add or compute one.
 
+**In the app (#455):** when the posting asks for more years than the resume shows, the result says so ("They ask for 5+ years of office management. Your resume shows about 4.") and adds one line: "Some employers still interview people short on years. Your cover letter can make the case." The line says "some" because that is all the sources support:
+- [SHRM, "Matching Applicants & Roles"](https://shrm.org/content/dam/en/shrm/research/Over-and-Underqualified-Hiring-Research-Report.pdf). B, survey and experiment with 1,037 recruiters, December 2022, published November 2023. 84% of recruiters look at years of experience in the first review, and 45% of organizations at least sometimes hire an underqualified candidate. It advises a second look at people "close to the minimum required experience".
+- [SHRM, skills-based hiring survey](https://shrm.org/about/press-room/new-shrm-research-makes-case-skills-based-hiring). B, 1,688 HR professionals, August 2022. 36% say a candidate who scores high on an assessment but lacks the minimum years is very likely to reach the final list.
+
+"Many people apply a year short" was dropped: no source measures it. The "men apply at 60%, women at 100%" figure comes from an unpublished HP internal review, and Salwender and Stahlberg (European Journal of Social Psychology, 2024) found no such gap, so it is never cited.
+
 ## R4. Bullets describe accomplishments, not duties
 
 **Rule.** Each bullet says what the person achieved or how well they did the work, not what the job description assigned. Qualitative results count when there are no numbers.
@@ -228,7 +234,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Conflicts:** none found. No source discusses inferring adjacent skills.
 
-**In the app (#455):** a tie to a named tool is suggested by the model, checked in code (the tool is on the resume word for word, the skill is in the posting), and added to the resume as "PostgreSQL (via Supabase)". A note under the match score shows the resume line with the added text highlighted and a Remove button. A removed tie is left off later resumes, and Add back puts it on again. The developer chose adding over asking on 2026-12-17, so users get the match without an extra step.
+**In the app (#455):** a tie to a named tool is suggested by the model, checked in code (the tool is on the resume word for word, the skill is in the posting), and added to the resume as "PostgreSQL (via Supabase)". The "What changed on your resume" card shows the resume line with the added text highlighted and a Take off link. A removed tie is left off later resumes, and Add back puts it on again. The developer chose adding over asking on 2026-12-17, so users get the match without an extra step.
 
 **For the prompt:** keep #558 standard rule 3 as an owner rule. Note in the standard that it rests on R8 and R18, not on a source that addresses it directly.
 

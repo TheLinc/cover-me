@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { addTie, addTies, chosenOrder, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, undoTie, withSections } from './resume-edit'
+import { addTie, addTies, chosenOrder, restoreBullet, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, undoTie, withSections } from './resume-edit'
 import { getTailoredHistory } from './storage'
 import type { TailoredResume } from '../types'
 
@@ -403,5 +403,33 @@ describe('a missing skill a tool on the resume shows (#455)', () => {
     expect(addTies({ ...rest, experience: [{ ...resume.experience[0], bullets: ["Moved Supabase's auth to SSO"] }] }, []).toolTies).toBeUndefined()
     expect(addTies({ ...offered, atsGaps: ['Kafka'] }, []).toolTies).toBeUndefined()
     expect(addTies(resume, [])).toEqual(resume)
+  })
+})
+
+describe('Use my original on a reworded bullet (#455)', () => {
+  const from = 'Built a live dashboard used by 300 support agents'
+  const to = 'Built a real-time dashboard in TypeScript used by 300 support agents'
+  const resume = (bullet: string): TailoredResume => ({
+    name: 'Pat Lee', email: '', phone: '', website: '', education: [],
+    experience: [{ title: 'Developer', company: 'Northbeam', location: '', dates: '2022', bullets: [bullet, 'Ran the on-call rotation'] }],
+    atsScore: 79, atsGaps: ['RAG'],
+    changes: { reworded: 2, movedUp: 0, unchanged: 1, trimmed: 0, mentions: [], bullets: [{ at: 'Developer, Northbeam', from, to }, { at: 'Developer, Northbeam', from: 'Ran on-call', to: 'Ran the on-call rotation' }] },
+  })
+  const now = new Date('2026-12-17T12:00:00Z')
+
+  test('puts the original wording back and counts it as kept', () => {
+    const back = restoreBullet(resume(to), resume(to).changes!.bullets[0], now)
+    expect(back.experience[0].bullets).toEqual([from, 'Ran the on-call rotation'])
+    expect(back.changes).toMatchObject({ reworded: 1, unchanged: 2, bullets: [{ from: 'Ran on-call', to: 'Ran the on-call rotation' }] })
+  })
+
+  test('marks the score as from before the edit, as an edit in the editor does', () => {
+    const back = restoreBullet(resume(to), resume(to).changes!.bullets[0], now)
+    expect(back).toMatchObject({ atsScore: 79, atsGaps: ['RAG'], editedAt: now.toISOString() })
+  })
+
+  test('leaves a bullet the user has since rewritten alone', () => {
+    const edited = resume('My own words about the dashboard')
+    expect(restoreBullet(edited, edited.changes!.bullets[0], now)).toBe(edited)
   })
 })

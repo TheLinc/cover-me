@@ -68,6 +68,15 @@ describe('tailorChanges (#461)', () => {
     expect(tailorChanges({ experience: exp, summary: 'Bookkeeper.' }, { experience: exp, summary: '' }).summary).toBeUndefined()
   })
 
+  test('keeps the original summary and title line, so the result can show them before and after (#455)', () => {
+    const exp = [role('Ran payroll for 40 staff')]
+    expect(tailorChanges({ experience: exp, summary: 'Bookkeeper.', headline: 'Bookkeeper' }, { experience: exp, summary: 'Payroll specialist.', headline: 'Payroll Specialist' }))
+      .toMatchObject({ summaryFrom: 'Bookkeeper.', headlineFrom: 'Bookkeeper' })
+    const added = tailorChanges({ experience: exp }, { experience: exp, summary: 'Payroll specialist.', headline: 'Payroll Specialist' })
+    expect(added).not.toHaveProperty('summaryFrom')
+    expect(added).not.toHaveProperty('headlineFrom')
+  })
+
   test('names the new title line', () => {
     const exp = [role('Ran payroll for 40 staff')]
     expect(tailorChanges({ experience: exp, headline: 'Bookkeeper' }, { experience: exp, headline: 'Payroll Specialist' }).headline).toBe('Payroll Specialist')
@@ -142,6 +151,7 @@ describe('the tailored resume carries its changes (#461)', () => {
       unchanged: 1,
       trimmed: 0,
       summary: 'rewritten',
+      summaryFrom: 'Bookkeeper.',
       mentions: ['Biweekly payroll'],
     })
   })
