@@ -32,19 +32,23 @@ function pay({ min, max, currency, unit }: NonNullable<JobData['salary']>): stri
 const DAY = 86_400_000
 const AGES: [Intl.RelativeTimeFormatUnit, number][] = [['year', 365], ['month', 30], ['week', 7], ['day', 1]]
 
+// A date with no time is the reader's own calendar day (#541).
+function calendarDay(date: string, after = 0): Date {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
+  return day ? new Date(+day[1], +day[2] - 1, +day[3] + after) : new Date(date)
+}
+
 function age(postedAt: string, now: Date): string | undefined {
-  const days = Math.floor((now.getTime() - Date.parse(postedAt)) / DAY)
+  const days = Math.floor((now.getTime() - calendarDay(postedAt).getTime()) / DAY)
   if (Number.isNaN(days)) return undefined
   const found = AGES.find(([, size]) => days >= size)
   return `Posted ${found ? new Intl.RelativeTimeFormat('en').format(-Math.floor(days / found[1]), found[0]) : 'today'}`
 }
 
-// A date with no time is the reader's own calendar day, open until it ends (#541).
 function closing(validThrough: string, now: Date): string | undefined {
-  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(validThrough)
-  const at = day ? new Date(+day[1], +day[2] - 1, +day[3]) : new Date(validThrough)
+  const at = calendarDay(validThrough)
   if (Number.isNaN(at.getTime())) return undefined
-  const ends = day ? new Date(+day[1], +day[2] - 1, +day[3] + 1) : at
+  const ends = validThrough.length === 10 ? calendarDay(validThrough, 1) : at
   const shown = at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   return ends <= now ? `Closing date passed: ${shown}` : `Closes ${shown}`
 }
@@ -76,9 +80,13 @@ export function postingFacts(job: JobData, now: Date): string[] {
     job.applicants?.replace(/^be among the first (\d[\d,]*) applicants$/i, 'Fewer than $1 applicants'),
     job.workplace && WORKPLACE[job.workplace],
   ].filter((line): line is string => !!line)
-  if (job.salary) return [pay(job.salary), ...lines]
-  return lines.length && !/[$£€]\s?\d/.test(job.description) ? ['Pay not listed', ...lines] : lines
+  const paid = job.salary ? pay(job.salary) : job.pay
+  if (paid) return [paid, ...lines]
+  return lines.length && !MENTIONS_PAY.test(job.description) ? ['Pay not listed', ...lines] : lines
 }
+
+// "Pay not listed" must never contradict pay written in the description in any form (#541).
+const MENTIONS_PAY = /[$£€¥₹]|\b(?:usd|eur|gbp|cad|aud|salary|compensation|wages?|hourly|per (?:hour|year|annum|month)|an hour|a year|annually)\b/i
 
 export function PostingMain({ job }: { job: JobData }) {
   const site = siteOf(job.url)

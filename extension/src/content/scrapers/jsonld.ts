@@ -89,11 +89,16 @@ export function jobFromMicrodata(): JobData | null {
   return { title, company, description, url: window.location.href }
 }
 
-function flatten(data: unknown): Record<string, unknown>[] {
-  if (Array.isArray(data)) return data.flatMap(flatten)
-  if (!data || typeof data !== 'object') return []
-  const obj = data as Record<string, unknown>
-  return [obj, ...flatten(obj['@graph'])]
+// One shared list: copying at each level was quadratic in the nesting, which JSON-LD anyone sends can choose (#541).
+function flatten(data: unknown, into: Record<string, unknown>[] = []): Record<string, unknown>[] {
+  if (Array.isArray(data)) {
+    for (const item of data) flatten(item, into)
+  } else if (data && typeof data === 'object') {
+    const obj = data as Record<string, unknown>
+    into.push(obj)
+    flatten(obj['@graph'], into)
+  }
+  return into
 }
 
 // JSON-LD descriptions are HTML: breaks are kept so the model sees the posting's structure (#2).

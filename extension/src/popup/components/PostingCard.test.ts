@@ -35,9 +35,9 @@ describe('postingFacts (#541)', () => {
   })
 
   it('shows the closing date beside the age, and says when it has passed', () => {
-    expect(postingFacts(job({ ...withPay, postedAt: '2026-02-27T01:45:47.316Z', validThrough: '2027-02-05T20:56:34.993Z' }), now))
+    expect(postingFacts(job({ ...withPay, postedAt: '2026-02-27T01:45:47.316Z', validThrough: '2027-02-05T12:00:00.000Z' }), now))
       .toEqual(['$70,000 to $85,000 a year', 'Posted 9 months ago', 'Closes Feb 5, 2027'])
-    expect(postingFacts(job({ validThrough: '2026-11-11T17:36:10.000Z' }), now)).toContain('Closing date passed: Nov 11, 2026')
+    expect(postingFacts(job({ validThrough: '2026-11-11T12:00:00.000Z' }), now)).toContain('Closing date passed: Nov 11, 2026')
   })
 
   it('shows the applicants and the work type as the page says them', () => {
@@ -67,6 +67,11 @@ describe('postingFacts (#541)', () => {
     expect(asked('at least 2 years of college coursework')).toBeUndefined()
   })
 
+  it('reads a posted date with no time as the reader\'s own calendar day', () => {
+    expect(postingFacts(job({ postedAt: '2026-12-17' }), new Date(2026, 11, 17, 21, 0))).toContain('Posted today')
+    expect(postingFacts(job({ postedAt: '2026-12-16' }), new Date(2026, 11, 17, 0, 30))).toContain('Posted 1 day ago')
+  })
+
   it('keeps a closing date given as a day open until that day ends, wherever the reader is', () => {
     const lateOnTheDay = new Date(2026, 11, 31, 17, 0)
     expect(postingFacts(job({ validThrough: '2026-12-31' }), lateOnTheDay)).toContain('Closes Dec 31, 2026')
@@ -80,7 +85,10 @@ describe('postingFacts (#541)', () => {
 
   it('says pay is not listed only beside other lines, and never when the description names an amount', () => {
     expect(postingFacts(job({ posted: 'Posted 2 days ago' }), now)).toEqual(['Pay not listed', 'Posted 2 days ago'])
-    expect(postingFacts(job({ posted: 'Posted 2 days ago', description: 'Pay: $25 to $30 an hour.' }), now)).toEqual(['Posted 2 days ago'])
+    for (const description of ['Pay: $25 to $30 an hour.', 'Salary: 60 000 EUR', 'USD 120,000 to 150,000', '25.00 per hour', 'Compensation is competitive.']) {
+      expect(postingFacts(job({ posted: 'Posted 2 days ago', description }), now)).toEqual(['Posted 2 days ago'])
+    }
+    expect(postingFacts(job({ posted: 'Posted 2 days ago', pay: '$120K/yr - $150K/yr' }), now)).toEqual(['$120K/yr - $150K/yr', 'Posted 2 days ago'])
     expect(postingFacts(job(), now)).toEqual([])
   })
 })

@@ -101,10 +101,11 @@ function headerNear(titleP: HTMLElement, descEl: HTMLElement): string[] {
 // Each part's length is checked before these run: the server runs them on text anyone can send (#541).
 const AGO = /^(reposted )?(\d{1,3} (?:minute|hour|day|week|month|year)s? ago|just now)$/i
 const APPLICANTS = /^(?:over )?[\d,]{1,7} (?:people clicked apply|applicants)$|^be among the first [\d,]{1,7} applicants$/i
+const PAY = /^[$£€][\d.,]{1,9}K?(?:\/(?:yr|hr|mo))?(?: ?[-–] ?[$£€][\d.,]{1,9}K?(?:\/(?:yr|hr|mo))?)?$/i
 const WORKPLACES = new Map<string, JobData['workplace']>([['remote', 'remote'], ['hybrid', 'hybrid'], ['on-site', 'onsite']])
 
 function headerFacts(texts: string[]) {
-  const facts: Pick<JobData, 'posted' | 'applicants' | 'workplace'> = {}
+  const facts: Pick<JobData, 'posted' | 'applicants' | 'workplace' | 'pay'> = {}
   for (const part of texts.flatMap((t) => t.split(/[\n·]/))) {
     if (part.length > 200) continue
     const t = part.replace(/\s+/g, ' ').trim()
@@ -113,6 +114,7 @@ function headerFacts(texts: string[]) {
     const workplace = WORKPLACES.get(t.toLowerCase())
     if (ago) facts.posted ??= `${ago[1] ? 'Reposted' : 'Posted'} ${ago[2]}`
     else if (APPLICANTS.test(t)) facts.applicants ??= t
+    else if (PAY.test(t)) facts.pay ??= t
     else if (workplace) facts.workplace ??= workplace
   }
   return facts

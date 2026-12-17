@@ -11,6 +11,7 @@ export interface JobData {
   posted?: string
   validThrough?: string
   salary?: Salary
+  pay?: string
   workplace?: 'remote' | 'hybrid' | 'onsite'
   applicants?: string
 }

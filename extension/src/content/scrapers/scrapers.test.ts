@@ -534,6 +534,8 @@ test.each([
   { case: '120 nested <p><span> beside a company link', main: companyLink('c', 'C') + '<p><span>'.repeat(120) + '<i></i>'.repeat(55_000) + '</span></p>'.repeat(120) + deepBox(), company: 'C', work: 1_200_000_000 },
   // Deep-copying each nested template's .content costs levels x subtree, 4 s here,
   // so a tighter limit (#21)
+  // Flattening copied each level's list, so nesting cost depth squared, and quotes-free arrays cost the parse almost nothing (#541)
+  { case: '388 JSON-LD blocks nested 2,000 deep', main: `<script type="application/ld+json">${'[{},'.repeat(2000)}{}${']'.repeat(2000)}</script>`.repeat(388) + `<script type="application/ld+json">{"@type":"JobPosting","title":"Welder","hiringOrganization":{"name":"Acme"},"description":"${'Weld steel frames for the shop. '.repeat(10)}"}</script>`, company: 'Acme', limit: 2000 },
   { case: '60 nested shadow roots', main: deepBox() + '<div><template shadowrootmode="open">'.repeat(60) + '<i></i>'.repeat(40_000) + '</template></div>'.repeat(60), company: 'Unknown Company', limit: 1500 },
 ])('LinkedIn pages built to cost work stay cheap: $case', ({ main, company, limit = 5000, work = Infinity }) => {
   const meter = { work: 0 }
@@ -692,6 +694,10 @@ describe('what the posting states about pay, age, applicants and work type (#541
       applicants: 'Over 100 people clicked apply',
       workplace: 'remote',
     })
+  })
+
+  test('a signed-in LinkedIn header reads a pay chip as the page writes it', () => {
+    expect(read('linkedin-applied', (h) => h.replace('>Full-time<', '>$120K/yr - $150K/yr<')).pay).toBe('$120K/yr - $150K/yr')
   })
 
   test('a signed-in LinkedIn header with none of these adds nothing', () => {
