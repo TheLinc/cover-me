@@ -56,9 +56,9 @@ ${install ? `
 Open this link and add Cover Me to Chrome:
 ${install}
 ${already ? `${already}\n` : ''}` : ''}
-Example: one resume line, tailored to an Office Manager job at Harbor & Pine
-Before: Handled scheduling, supplies and calls with vendors.
-After: Managed office scheduling, supply ordering and vendor relationships.
+Example: one resume line, tailored to a Marketing Manager job at Harbor & Pine
+Before: Handled social media and email marketing that grew leads 38%.
+After: Owned campaign strategy for email and social, growing qualified leads 38%.
 Same work, in the job posting's words. Cover Me never invents experience.
 
 ${stepsTitle}:
@@ -116,11 +116,11 @@ Don't want emails like this? Unsubscribe: ${unsubscribe}
               <h1 style="margin:0 0 12px;color:${INK};font-size:26px;font-weight:700;letter-spacing:-0.5px;line-height:1.2;">${esc(heading)}</h1>
               <p style="margin:0 0 24px;color:${BODY};font-size:16px;line-height:1.6;">${esc(opening)}</p>${button}
               <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%" style="margin-top:${install ? 30 : 4}px;background-color:${PAPER};border-radius:12px;"><tr><td style="padding:18px 18px 20px;">
-                <p style="margin:0 0 12px;color:${QUIET};font-size:13px;line-height:1.45;">Example: one resume line, tailored to an Office Manager job at Harbor&nbsp;&amp;&nbsp;Pine</p>
+                <p style="margin:0 0 12px;color:${QUIET};font-size:13px;line-height:1.45;">Example: one resume line, tailored to a Marketing Manager job at Harbor&nbsp;&amp;&nbsp;Pine</p>
                 <p style="margin:0 0 4px;color:${QUIET};font-size:12px;font-weight:600;letter-spacing:0.4px;text-transform:uppercase;">Before</p>
-                <p style="margin:0 0 14px;color:${MUTED};font-size:15px;line-height:1.55;text-decoration:line-through;text-decoration-color:#B7B2C9;">Handled scheduling, supplies and calls with vendors.</p>
+                <p style="margin:0 0 14px;color:${MUTED};font-size:15px;line-height:1.55;text-decoration:line-through;text-decoration-color:#B7B2C9;">Handled social media and email marketing that grew leads 38%.</p>
                 <p style="margin:0 0 4px;color:${INDIGO_TEXT};font-size:12px;font-weight:600;letter-spacing:0.4px;text-transform:uppercase;">After</p>
-                <p style="margin:0;color:${INK};font-size:15px;line-height:1.55;">Managed <span style="${MARK}">office scheduling</span>, <span style="${MARK}">supply ordering</span> and <span style="${MARK}">vendor relationships</span>.</p>
+                <p style="margin:0;color:${INK};font-size:15px;line-height:1.55;">Owned <span style="${MARK}">campaign strategy</span> for email and social, growing qualified leads 38%.</p>
                 <p style="margin:12px 0 0;color:${QUIET};font-size:13px;line-height:1.45;">Same work, in the job posting&rsquo;s words. Cover Me never invents experience.</p>
               </td></tr></table>
               <p style="margin:28px 0 10px;color:${INK};font-size:15px;font-weight:600;">${esc(stepsTitle)}</p>
