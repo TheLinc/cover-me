@@ -7,7 +7,7 @@ import { ListIcon } from '@phosphor-icons/react/dist/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { cn, storeUrl } from '@/lib/utils'
-import { hasSessionCookie } from '@/lib/session-cookie'
+import { useSignedIn } from '@/lib/use-signed-in'
 import type { NavLink } from './app-links'
 import { BAR, SiteLogo } from './LogoHeader'
 import { PhoneReturnBanner, PhoneSignUp } from './SendToComputer'
@@ -25,15 +25,7 @@ export function SiteNav({ actions, links }: { actions?: ReactNode; links?: NavLi
   // Guides share one SiteNav across pages, so a route change must close the menu (#135).
   const [menuOpen, setMenuOpen] = useState(false)
   useEffect(() => setMenuOpen(false), [pathname])
-  const [signedIn, setSignedIn] = useState(false)
-  const showsAccount = !actions
-  useEffect(() => {
-    if (!showsAccount || !hasSessionCookie(document.cookie)) return
-    // The cookie can outlive a session the server dropped, so ask the server (#112).
-    import('@/lib/supabase')
-      .then(({ createClient }) => createClient().auth.getUser())
-      .then(({ data: { user } }) => setSignedIn(!!user))
-  }, [showsAccount])
+  const signedIn = useSignedIn(!actions)
   const account = signedIn ? { href: '/dashboard', label: 'Dashboard' } : { href: '/auth', label: 'Sign in' }
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -70,10 +62,14 @@ export function SiteNav({ actions, links }: { actions?: ReactNode; links?: NavLi
                     Install free
                   </a>
                 </Button>
-                <PhoneSignUp placement="nav" className={buttonVariants({ size: 'sm', className: '[@media(pointer:fine)]:hidden' })}>
-                  <span className="max-[359px]:hidden">Sign up free</span>
-                  <span className="min-[360px]:hidden">Sign up</span>
-                </PhoneSignUp>
+                {signedIn ? (
+                  <Link href="/dashboard" className={buttonVariants({ size: 'sm', className: 'lg:hidden [@media(pointer:fine)]:hidden' })}>Dashboard</Link>
+                ) : (
+                  <PhoneSignUp placement="nav" className={buttonVariants({ size: 'sm', className: '[@media(pointer:fine)]:hidden' })}>
+                    <span className="max-[359px]:hidden">Sign up free</span>
+                    <span className="min-[360px]:hidden">Sign up</span>
+                  </PhoneSignUp>
+                )}
               </>
             )}
             {!links && (

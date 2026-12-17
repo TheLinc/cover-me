@@ -253,7 +253,7 @@ serveHosted('billing', async (req) => {
       ...(withDiscount && { 'discounts[0][coupon]': FIRST_MONTH_COUPON! }),
       // Nothing is charged today on a carried-over trial: the page names the first payment (#112).
       success_url: carryTrial ? `${SITE_URL}/upgraded?first=${giftTrial!.trial_end}` : `${SITE_URL}/upgraded`,
-      cancel_url: `${SITE_URL}/dashboard`,
+      cancel_url: `${SITE_URL}/dashboard?upgrade=1`,
     })
     let session
     try {

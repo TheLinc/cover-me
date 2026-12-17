@@ -204,6 +204,11 @@ img, svg, video { display: block; }
 @media (max-height: 740px) {
   .auth-corner-bl { translate: -36px 70px; }
 }
+/* On phones the papers lie under these lines, so each sits on its own frosted pill (#610). */
+.auth-foot { width: fit-content; margin-inline: auto; text-align: center; font-size: 13px; color: var(--subtle); }
+@media (max-width: 767px) {
+  .auth-foot { padding: 8px 16px; border: 1px solid var(--line); border-radius: 20px; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(10px); box-shadow: 0 8px 24px -12px rgba(30, 27, 75, 0.35); color: var(--ink-2); }
+}
 .auth-dim { position: absolute; inset: 0; border-radius: 16px; background: #1e1b4b; opacity: 0; }
 
 /* Time-based motion. Without it (reduced motion) everything is in its end state. */
@@ -225,8 +230,6 @@ img, svg, video { display: block; }
 @keyframes hired-scrap { from { transform: translate(0, 70px) rotate(0) scale(0.3); opacity: 0; } }
 @keyframes hired-stamp { from { transform: translateX(-50%) rotate(6deg) scale(2.4); opacity: 0; } }
 
-/* Hero (Hero.tsx). These rules are the finished frame; the keyframes below
- * play once from each element's --d (seconds after load) and end on it. */
 @property --hero-n { syntax: '<integer>'; inherits: false; initial-value: 0; }
 .hero-mark {
   background: linear-gradient(var(--brand-tint), var(--brand-tint)) no-repeat 0 0 / 100% 100%;
@@ -272,6 +275,29 @@ img, svg, video { display: block; }
 @keyframes hero-ring  { from { stroke-dashoffset: var(--score); } }
 @keyframes hero-count { from { --hero-n: 0; } }
 @keyframes hero-pop   { from { opacity: 0; transform: translateY(6px) scale(0.92); } }
+
+.scene-pop { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .scene-fly-x  { animation: scene-fly-x 1s linear 0.5s both; }
+  .scene-fly-y  { animation: scene-fly-y 1s 0.5s both; }
+  .scene-trail  { animation: scene-trail 1s linear 0.5s both; }
+  .scene-bob    { animation: scene-bob 0.7s ease-in-out 6 alternate; }
+  .scene-on     { animation: fadeIn 0.5s ease-out var(--d) both; }
+  .scene-pop    { animation: hero-pop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) var(--d) both; }
+  .scene-type   { animation: scene-type 1s steps(20) var(--d) both; }
+  .scene-cursor { animation: scene-cursor 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d) both; }
+}
+@keyframes scene-fly-x { from { transform: translateX(35px); } to { transform: translateX(139px); } }
+/* The two halves of the arc in FLIGHT: these curves are exact for a quadratic, so the envelope stays on its trail (#610). */
+@keyframes scene-fly-y {
+  from  { transform: translateY(88px); animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1); }
+  57.4% { transform: translateY(26px); animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333); }
+  to    { transform: translateY(60px); }
+}
+@keyframes scene-trail  { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes scene-bob    { from { transform: translateY(84px); } to { transform: translateY(76px); } }
+@keyframes scene-type   { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes scene-cursor { from { opacity: 0; transform: translate(150px, 110px); } to { transform: translate(87px, 84px); } }
 
 @media (prefers-reduced-motion: no-preference) {
   .answers-bar { animation: answers-slide 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate; }

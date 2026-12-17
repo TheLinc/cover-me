@@ -7,6 +7,8 @@ export default defineConfig({
   testDir: 'e2e',
   testMatch: '**/*.e2e.ts',
   forbidOnly: !!process.env.CI,
+  // Two test files run a fake Supabase on the one port the app knows (#610).
+  workers: 1,
   // next dev compiles each route on its first request, and a test pays for every route it opens.
   // On a GitHub runner four routes took over 30s (#533).
   timeout: 120_000,
@@ -28,6 +30,8 @@ export default defineConfig({
       STRIPE_SECRET_KEY: 'sk_test_e2e',
       STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
       NODE_OPTIONS: '--import ./e2e/fixtures/stripe-to-fake.mjs',
+      NEXT_PUBLIC_SITE_URL: `http://localhost:${PORT}`,
+      NEXT_PUBLIC_GOOGLE_SIGNIN: '1',
     },
   },
 })

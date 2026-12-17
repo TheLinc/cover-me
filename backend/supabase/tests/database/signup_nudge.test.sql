@@ -1,10 +1,5 @@
--- The one-day follow-up (migrations 024 and 027). Who gets it is covered end
--- to end in tests/integration/nudge.test.ts; this checks that it stays
--- server-side (the candidate list holds email addresses) and that it skips an
--- account whose extension was removed.
--- Run: pnpm db:test   (from backend/)
 begin;
-select plan(4);
+select plan(6);
 
 select ok(not has_function_privilege('anon', 'public.nudge_candidates()', 'execute'),
   'anyone without an account cannot list who gets the follow-up');
@@ -24,6 +19,19 @@ update public.users set extension_removed_at = now()
   where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 select ok(not exists (select 1 from public.nudge_candidates() where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
   'an account whose extension was removed does not');
+
+select is((select schedule from cron.job where jobname = 'signup-reminder' and active), '0 15 * * *',
+  'the reminder runs at 15:00 UTC every day');
+
+-- pg_net sends only after a commit, so the rollback below means no call is made (#610).
+delete from vault.secrets where name in ('nudge_url', 'nudge_secret');
+select vault.create_secret('http://functions.test/nudge', 'nudge_url');
+select vault.create_secret('made-up-secret', 'nudge_secret');
+do $$ begin execute (select command from cron.job where jobname = 'signup-reminder'); end $$;
+select results_eq(
+  'select method::text, url, headers->>''Authorization'' from net.http_request_queue',
+  $$values ('POST', 'http://functions.test/nudge', 'Bearer made-up-secret')$$,
+  'the reminder calls the nudge function with its secret');
 
 select * from finish();
 rollback;
