@@ -62,17 +62,18 @@ describe('nudge', () => {
     expect(rest).toEqual([])
     expect(email.authorization).toBe('Bearer re_mock')
     expect(email.body).toMatchObject({
-      from: 'Lincoln from Cover Me <lincoln@cover-me.dev>',
-      reply_to: 'lincoln@cover-me.dev',
+      from: 'Cover Me <support@cover-me.dev>',
+      reply_to: 'support@cover-me.dev',
       subject: 'Your resume is in. Try it on one job',
     })
     expect(email.body.text).toContain("You added your resume to Cover Me but haven't tailored it to a job yet.")
     expect(email.body.text).toContain('3. Press Tailor.')
     // "-- " keeps its space so mail clients fold the signature: https://www.rfc-editor.org/rfc/rfc3676#section-4.3
-    expect(email.body.text).toContain("\nLincoln\n\n-- \nCover Me\nDon't want emails like this?")
+    expect(email.body.text).toContain("\n\n-- \nCover Me tailors your resume and cover letter to each job.\nDon't want emails like this?")
+    for (const body of [email.body.text, email.body.html!]) expect(body).not.toContain('Lincoln')
     expect(email.body.html).toContain('>Try it on one job</h1>')
     expect(email.body.html).toContain('You added your resume to Cover Me but haven&#39;t tailored it to a job yet.')
-    expect(email.body.html).toMatch(/3\.<\/strong>&nbsp; Press Tailor\./)
+    expect(email.body.html).toMatch(/>3<\/td><td[^>]*>Press Tailor\.<\/td>/)
     expect(email.body.html).not.toContain('Settings')
     expect(await nudgeSentAt(user.id)).not.toBeNull()
 
@@ -86,7 +87,7 @@ describe('nudge', () => {
     const [email] = await sentTo(user.email)
     expect(email.body.subject).toBe('Finish setting up Cover Me on your computer')
     for (const body of [email.body.text, email.body.html!]) {
-      const steps = ['open this link', 'add Cover Me to Chrome', 'Click the Cover Me icon', 'Sign in', 'Resume tab', 'Open a job posting', 'press Tailor'].map((step) => body.indexOf(step))
+      const steps = ['Cover Me to Chrome', 'Click the Cover Me icon', 'Sign in', 'Resume tab', 'Open a job posting', 'press Tailor'].map((step) => body.indexOf(step))
       expect(steps, body).not.toContain(-1)
       expect(steps).toEqual([...steps].sort((a, b) => a - b))
       expect(body).not.toMatch(/Settings|yesterday|free/)

@@ -28,7 +28,7 @@ describe('install-link', () => {
     expect(email.body.subject).toBe('Your link to install Cover Me')
     const token = encodeURIComponent(unsubscribeToken(user.id))
     for (const body of [email.body.text, email.body.html!]) {
-      const steps = ['open this link', 'add Cover Me to Chrome', 'Click the Cover Me icon', 'Sign in', 'Resume tab', 'Open a job posting', 'press Tailor'].map((s) => body.indexOf(s))
+      const steps = ['Cover Me to Chrome', 'Click the Cover Me icon', 'Sign in', 'Resume tab', 'Open a job posting', 'press Tailor'].map((s) => body.indexOf(s))
       expect(steps, body).not.toContain(-1)
       expect(steps).toEqual([...steps].sort((a, b) => a - b))
       expect(body).toContain(`http://localhost:3000/unsubscribe?token=${token}`)

@@ -8,115 +8,131 @@ const FROM_THE_ICON = [
   `${OPEN_POSTING} and press Tailor.`,
 ]
 
-const COPY: Record<Version, { subject: string; heading: string; opening: string; medium?: string; already?: string; steps: string[] }> = {
+const COPY: Record<Version, { subject: string; heading: string; opening: string; medium?: string; already?: string; stepsTitle: string; steps: string[] }> = {
   install: {
     subject: 'Your link to install Cover Me',
     heading: 'Open this on your computer',
-    opening: 'Cover Me runs in Chrome on a computer, so you need this email there. Setting it up takes four steps.',
+    opening: "Cover Me works in Chrome on a computer. When you're there, add it to Chrome. It takes about two minutes.",
     medium: 'install',
+    stepsTitle: 'Then, on your computer',
     steps: FROM_THE_ICON,
   },
   no_resume: {
     subject: 'Finish setting up Cover Me on your computer',
     heading: 'Finish setting up on your computer',
-    opening: "You made a Cover Me account but haven't tailored a resume yet. It takes four steps, on your computer.",
+    opening: "You made a Cover Me account but haven't tailored a resume yet. On your computer, add Cover Me to Chrome. It takes about two minutes.",
     medium: 'reminder',
-    already: 'Already added it? Start at step 2.',
+    already: 'Already added it? Skip to the steps below.',
+    stepsTitle: 'Then, on your computer',
     steps: FROM_THE_ICON,
   },
   resume: {
     subject: 'Your resume is in. Try it on one job',
     heading: 'Try it on one job',
-    opening: "You added your resume to Cover Me but haven't tailored it to a job yet.",
+    opening: "You added your resume to Cover Me but haven't tailored it to a job yet. Here's what one job does to a single line.",
+    stepsTitle: 'On your computer',
     steps: [`${OPEN_POSTING}.`, 'Click the Cover Me icon.', 'Press Tailor.'],
   },
 }
 
+const INK = '#1E1B4B'
+const BODY = '#2A2A2A'
+const MUTED = '#5A534D'
+const QUIET = '#6B635D'
+const INDIGO = '#4F46E5'
+const INDIGO_TEXT = '#4338CA'
+const PAPER = '#F5F3F2'
+const MARK = `background-color:#EEEEFF;color:${INDIGO_TEXT};border-radius:3px;padding:0 1px;`
+
 export function setupEmail(version: Version, { site, unsubscribe }: Links) {
-  const { subject, heading, opening, medium, already, steps } = COPY[version]
+  const { subject, heading, opening, medium, already, stepsTitle, steps } = COPY[version]
   const install = medium && `${site}/install?utm_source=email&utm_medium=${medium}`
   const timing = 'Tailoring takes about 30 seconds.'
-  const textSteps = [...(install ? [`On your computer, open this link and add Cover Me to Chrome: ${install}${already ? `\n   ${already}` : ''}`] : []), ...steps]
-  const htmlSteps = [
-    ...(install ? [`On your computer, <a href="${esc(install)}" style="color:#818cf8;text-decoration:underline;">open this link</a> or go to cover-me.dev/install, and add Cover Me to Chrome.${already ? ` ${esc(already)}` : ''}`] : []),
-    ...steps.map(esc),
-  ]
+  const help = "Stuck? Reply to this email and we'll help."
+  const about = 'Cover Me tailors your resume and cover letter to each job.'
 
   const text = `${opening}
-
-${textSteps.map((step, i) => `${i + 1}. ${step}`).join('\n')}
+${install ? `
+Open this link and add Cover Me to Chrome:
+${install}
+${already ? `${already}\n` : ''}` : ''}
+${stepsTitle}:
+${steps.map((step, i) => `${i + 1}. ${step}`).join('\n')}
 
 ${timing}
 
-If something didn't work, reply to this email. I read every one.
-
-Lincoln
+${help}
 
 --\u0020
-Cover Me
+${about}
 Don't want emails like this? Unsubscribe: ${unsubscribe}
 `
+
+  const button = install
+    ? `
+              <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%"><tr><td align="center" style="border-radius:999px;background-color:${INDIGO};">
+                <a href="${esc(install)}" style="display:block;padding:15px 24px;color:#FFFFFF;font-size:16px;font-weight:600;line-height:20px;text-decoration:none;border-radius:999px;"><img src="${esc(site)}/email/chrome-white.png" width="20" height="20" alt="" style="display:inline-block;vertical-align:-4px;margin-right:8px;border:0;" />Add Cover Me to Chrome</a>
+              </td></tr></table>
+              <p style="margin:12px 0 0;text-align:center;color:${MUTED};font-size:14px;line-height:1.5;">Or type <strong style="color:${INK};">cover-me.dev/install</strong> into Chrome.</p>${already ? `
+              <p style="margin:4px 0 0;text-align:center;color:${MUTED};font-size:14px;line-height:1.5;">${esc(already)}</p>` : ''}`
+    : ''
 
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta name="supported-color-schemes" content="light" />
   <title>${esc(subject)}</title>
   <style>
     @media (max-width: 480px) {
-      .cm-outer { padding: 16px 8px !important; }
-      .cm-pad { padding-left: 18px !important; padding-right: 18px !important; }
+      .cm-outer { padding: 20px 8px !important; }
+      .cm-card { padding: 26px 18px !important; }
     }
   </style>
 </head>
-<body style="margin:0;padding:0;background-color:#0d1117;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-  <!-- Inbox preview text -->
+<body style="margin:0;padding:0;background-color:${PAPER};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
   <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;opacity:0;">${esc(opening)}${'&zwnj;&nbsp;'.repeat(40)}</div>
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="background-color:#0d1117;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="background-color:${PAPER};">
     <tr>
-      <td align="center" class="cm-outer" style="padding:48px 20px;">
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="max-width:520px;background-color:#161c2e;border-radius:12px;border:1px solid #2a3452;">
+      <td align="center" class="cm-outer" style="padding:32px 16px;">
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="max-width:520px;">
           <tr>
-            <td class="cm-pad" style="padding:28px 36px;border-bottom:1px solid #2a3452;">
-              <table cellpadding="0" cellspacing="0" border="0" role="presentation">
-                <tr>
-                  <td style="vertical-align:middle;">
-                    <img src="https://cover-me.dev/logo.png" width="26" height="26" alt="CM" style="display:block;border-radius:6px;" />
-                  </td>
-                  <td style="padding-left:10px;vertical-align:middle;">
-                    <span style="color:#e2e8f0;font-size:15px;font-weight:700;letter-spacing:-0.3px;">Cover Me</span>
-                  </td>
-                </tr>
-              </table>
+            <td style="padding:0 4px 18px;">
+              <table cellpadding="0" cellspacing="0" border="0" role="presentation"><tr>
+                <td style="vertical-align:middle;"><img src="https://cover-me.dev/logo.png" width="28" height="28" alt="" style="display:block;border-radius:7px;" /></td>
+                <td style="padding-left:9px;vertical-align:middle;color:${INK};font-size:16px;font-weight:700;letter-spacing:-0.2px;">Cover Me</td>
+              </tr></table>
             </td>
           </tr>
           <tr>
-            <td class="cm-pad" style="padding:36px 36px 28px;">
-              <h1 style="margin:0 0 12px;color:#e2e8f0;font-size:22px;font-weight:700;letter-spacing:-0.5px;line-height:1.3;">${esc(heading)}</h1>
-              <p style="margin:0 0 24px;color:#94a3b8;font-size:15px;line-height:1.75;">${esc(opening)}</p>
-              <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="background-color:#1e2740;border-radius:8px;border:1px solid #2a3452;">
-                <tr>
-                  <td style="padding:16px 18px;">
-${htmlSteps.map((step, i) => `                    <p style="margin:${i ? '10px' : '0'} 0 0;color:#e2e8f0;font-size:14px;line-height:1.6;"><strong style="color:#818cf8;">${i + 1}.</strong>&nbsp; ${step}</p>`).join('\n')}
-                  </td>
-                </tr>
+            <td class="cm-card" style="background-color:#FFFFFF;border:1px solid #E2DFDB;border-radius:16px;padding:32px 28px;">
+              <h1 style="margin:0 0 12px;color:${INK};font-size:26px;font-weight:700;letter-spacing:-0.5px;line-height:1.2;">${esc(heading)}</h1>
+              <p style="margin:0 0 24px;color:${BODY};font-size:16px;line-height:1.6;">${esc(opening)}</p>${button}
+              <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%" style="margin-top:${install ? 30 : 4}px;background-color:${PAPER};border-radius:12px;"><tr><td style="padding:18px 18px 20px;">
+                <p style="margin:0 0 12px;color:${QUIET};font-size:13px;line-height:1.45;">Example: one resume line, tailored to an Office Manager job at Harbor&nbsp;&amp;&nbsp;Pine</p>
+                <p style="margin:0 0 4px;color:${QUIET};font-size:12px;font-weight:600;letter-spacing:0.4px;text-transform:uppercase;">Before</p>
+                <p style="margin:0 0 14px;color:${MUTED};font-size:15px;line-height:1.55;text-decoration:line-through;text-decoration-color:#B7B2C9;">Handled scheduling, supplies and calls with vendors.</p>
+                <p style="margin:0 0 4px;color:${INDIGO_TEXT};font-size:12px;font-weight:600;letter-spacing:0.4px;text-transform:uppercase;">After</p>
+                <p style="margin:0;color:${INK};font-size:15px;line-height:1.55;">Managed <span style="${MARK}">office scheduling</span>, <span style="${MARK}">supply ordering</span> and <span style="${MARK}">vendor relationships</span>.</p>
+                <p style="margin:12px 0 0;color:${QUIET};font-size:13px;line-height:1.45;">Same work, in the job posting&rsquo;s words. Cover Me never invents experience.</p>
+              </td></tr></table>
+              <p style="margin:28px 0 10px;color:${INK};font-size:15px;font-weight:600;">${esc(stepsTitle)}</p>
+              <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="100%">
+${steps.map((step, i) => `                <tr><td width="28" valign="top" style="color:${INDIGO};font-size:15px;font-weight:700;line-height:1.6;">${i + 1}</td><td style="color:${BODY};font-size:15px;line-height:1.6;padding-bottom:6px;">${esc(step)}</td></tr>`).join('\n')}
               </table>
-              <p style="margin:20px 0 0;color:#94a3b8;font-size:15px;line-height:1.75;">${esc(timing)}</p>
-              <p style="margin:20px 0 0;color:#94a3b8;font-size:15px;line-height:1.75;">If something didn&rsquo;t work, reply to this email. I read every one.</p>
-              <p style="margin:20px 0 0;color:#e2e8f0;font-size:15px;line-height:1.75;">Lincoln</p>
+              <p style="margin:18px 0 0;color:${MUTED};font-size:15px;line-height:1.6;">${esc(timing)} ${esc(help)}</p>
             </td>
           </tr>
           <tr>
-            <td class="cm-pad" style="padding:18px 36px 24px;border-top:1px solid #2a3452;">
-              <p style="margin:0;color:#475569;font-size:12px;line-height:1.65;">
-                Cover Me &mdash; a tailored cover letter for every job you apply to.<br />
-                <a href="${esc(site)}" style="color:#6366f1;text-decoration:none;">cover-me.dev</a>
-                &nbsp;&middot;&nbsp;
-                <a href="${esc(site)}/privacy" style="color:#475569;text-decoration:none;">Privacy Policy</a>
-                &nbsp;&middot;&nbsp;
-                <a href="${esc(unsubscribe)}" style="color:#94a3b8;text-decoration:underline;">Unsubscribe</a>
-              </p>
+            <td style="padding:20px 8px 0;text-align:center;color:${MUTED};font-size:13px;line-height:1.7;">
+              ${esc(about)}<br />
+              <a href="${esc(site)}" style="color:${INDIGO_TEXT};text-decoration:none;">cover-me.dev</a>
+              &nbsp;&middot;&nbsp;
+              <a href="${esc(site)}/privacy" style="color:${MUTED};text-decoration:underline;">Privacy</a>
+              &nbsp;&middot;&nbsp;
+              <a href="${esc(unsubscribe)}" style="color:${MUTED};text-decoration:underline;">Unsubscribe</a>
             </td>
           </tr>
         </table>
@@ -126,7 +142,7 @@ ${htmlSteps.map((step, i) => `                    <p style="margin:${i ? '10px' 
 </body>
 </html>
 `
-  return { subject, text, html }
+  return { from: 'Cover Me <support@cover-me.dev>', reply_to: 'support@cover-me.dev', subject, text, html }
 }
 
 function esc(s: string): string {
