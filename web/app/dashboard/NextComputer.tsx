@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { WarningCircleIcon, XIcon } from '@phosphor-icons/react'
+import { EnvelopeSimpleIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { Ambient } from '@/components/landing/Ambient'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -66,10 +66,10 @@ export function NextComputer({ email, emailed: alreadyEmailed, account }: { emai
                 <>Cover Me runs in Chrome on a computer. We can email the install link to <strong className="font-semibold text-on-night">{email}</strong>.</>
               )}
             </p>
-            {error && <p role="alert" className="flex gap-2 text-[15px] font-medium leading-snug text-on-night"><WarningCircleIcon size={20} aria-hidden className="shrink-0" />{error}</p>}
+            {error && <p role="alert" className="flex items-start gap-2.5 rounded-[14px] border border-destructive/30 bg-[hsl(17_88%_96%)] px-3.5 py-3 text-[15px] font-medium leading-snug text-destructive"><WarningCircleIcon size={20} weight="fill" aria-hidden className="shrink-0" />{error}</p>}
             {state !== 'checking' && (
               <Button size="lg" variant={emailed ? 'outline' : 'default'} className="w-full" onClick={send} disabled={state === 'sending' || left === 0}>
-                {state === 'sending' ? <><Spinner />Sending</> : emailed ? 'Send it again' : 'Email me the link'}
+                {state === 'sending' ? <><Spinner />Sending</> : <><EnvelopeSimpleIcon size={20} aria-hidden />{emailed ? 'Send it again' : 'Email me the link'}</>}
               </Button>
             )}
             <p className="text-[14px] leading-[1.5] text-on-night-2">Or go to <strong className="font-medium text-on-night">cover-me.dev/install</strong> on your computer.</p>
