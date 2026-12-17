@@ -1,4 +1,4 @@
-// Shared with the website. Edit here, then run `node scripts/sync-pdf.mjs`,
+// Shared with the website's ATS checker (#343). Edit here, then run `node scripts/sync-pdf.mjs`,
 // which copies this folder to web/lib/pdf/ (both builds fail on a stale copy).
 
 export interface PdfTextItem {
