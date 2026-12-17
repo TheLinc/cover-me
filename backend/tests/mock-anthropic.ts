@@ -110,6 +110,7 @@ type MockCheckoutSession = { status: string; metadata?: Record<string, string> }
 type SentEmail = { authorization: string | undefined; body: Record<string, unknown> }
 const sentEmails: SentEmail[] = []
 const posthogEvents: Record<string, unknown>[] = []
+const sentryEnvelopes: { auth: string | undefined; body: string }[] = []
 let emailFailNext: number | null = null
 let emailDropNext = false
 
@@ -180,6 +181,7 @@ export function startMockAnthropic(port: number): Promise<Server> {
       stripeCalls.length = 0
       sentEmails.length = 0
       posthogEvents.length = 0
+      sentryEnvelopes.length = 0
       emailFailNext = null
       emailDropNext = false
       stripeState.subscriptions = []
@@ -399,6 +401,16 @@ export function startMockAnthropic(port: number): Promise<Server> {
       posthogEvents.push(JSON.parse(await readBody(req)))
       res.writeHead(200, { 'content-type': 'application/json' })
       return res.end('{"status":"Ok"}')
+    }
+    if (req.method === 'GET' && url === '/__mock/sentry') {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify(sentryEnvelopes))
+    }
+    if (req.method === 'POST' && url === '/api/1/envelope/') {
+      const auth = req.headers['x-sentry-auth']
+      sentryEnvelopes.push({ auth: typeof auth === 'string' ? auth : undefined, body: await readBody(req) })
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end('{}')
     }
     if (req.method === 'GET' && url === '/__mock/emails') {
       res.writeHead(200, { 'content-type': 'application/json' })

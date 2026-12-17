@@ -376,10 +376,7 @@ export async function parseResumeStructure(resumeText: string, apiKey: string, s
       messages: [{ role: 'user', content: buildParsePrompt(resumeText) }],
     }),
   })
-  if (!res.ok) {
-    console.error('Resume parse Claude error:', await res.text())
-    throw new Error('Resume parse failed')
-  }
+  if (!res.ok) throw new Error(await res.text())
   const data = await res.json() as { content: Array<{ type: string; text: string }> }
   const raw = data.content.find((b) => b.type === 'text')?.text ?? ''
   const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
