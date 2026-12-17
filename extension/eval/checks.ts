@@ -292,6 +292,13 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   for (const t of c.keepInBullets ?? []) {
     if (!containsTerm(bullets, t)) result.failures.push(`bullet evidence of "${t}" was cut`)
   }
+  const offered = out.toolTies ?? []
+  for (const skill of c.toolTies ?? []) {
+    if (!offered.some((t) => t.skill.toLowerCase() === skill.toLowerCase())) result.failures.push(`did not ask the tool tie question for "${skill}"`)
+  }
+  for (const t of offered.filter((t) => !(c.toolTies ?? []).some((s) => s.toLowerCase() === t.skill.toLowerCase()))) {
+    result.failures.push(`asked a tool tie question this case does not expect: "${t.skill} (via ${t.via})"`)
+  }
   for (const t of c.warnTerms) {
     if (containsTerm(prose, t)) result.warnings.push(`output contains "${t}" — verify context`)
   }

@@ -1,6 +1,6 @@
 // Prompt eval. README.md ("Resume quality eval") covers usage and CI.
 //   --live                          call models (default: static checks only)
-//   --quick                         the 12-case PR set (answers always run all six)
+//   --quick                         the PR set, QUICK_CASES (answers always run all six)
 //   --judge                         score outputs with a judge model
 //   --letters / --tailor / --answers  only those sides (default all)
 //   --case <id> / --industry <name> filter cases
@@ -90,13 +90,14 @@ Maya Okafor`
 const judgeFloor = (r: { failures: string[]; warnings: string[] }) => (flag('baseline') ? r.warnings : r.failures)
 
 // One case per field family, plus the injection, long-posting and trim cases (#251) and the
-// non-tech headline, grouped skills and entries case (#190), and a default-mode list over 18 skills (#400).
+// non-tech headline, grouped skills and entries case (#190), a default-mode list over 18 skills (#400),
+// and a resume tool that shows a skill the posting asks for (#455).
 const QUICK_CASES = [
   'tech-prompt-injection', 'new-grad-data-analyst', 'nurse-missing-certs',
   'sales-ae-midmarket-to-enterprise', 'uk-finance-assistant', 'teacher-to-instructional-designer',
   'welder-structural-to-pipe', 'line-cook-to-sous-chef', 'veteran-to-distribution-ops',
   'long-new-grad-data-analyst', 'long-nurse-missing-certs', 'new-grad-trim-long-project',
-  'nurse-headline-grouped-skills', 'vp-operations-to-coo',
+  'nurse-headline-grouped-skills', 'vp-operations-to-coo', 'tech-frontend-to-full-stack',
 ]
 
 const cases = CASES.filter((c) =>
@@ -688,7 +689,7 @@ async function liveTailor(retry?: Retry): Promise<TailorRun[]> {
   // claude -p adds ~230 input tokens per call, so these read slightly high (https://github.com/TheLinc/cover-me/commit/48b8913).
   const perTailor = runs.length
   const costRows = ['| Step | Calls | Avg input | Avg output | Cost per tailor |', '|---|---|---|---|---|']
-  for (const step of ['parse', 'tailor', 'skill check', 'line check', 'line rewrite']) {
+  for (const step of ['parse', 'tailor', 'skill check', 'line check', 'line rewrite', 'tool ties']) {
     const es = usage.log.filter((e) => e.label === step)
     if (!es.length) continue
     costRows.push(`| ${step} | ${es.length} | ${Math.round(mean(es.map((e) => e.input)))} | ${Math.round(mean(es.map((e) => e.output)))} | ${costCell(es, perTailor)} |`)

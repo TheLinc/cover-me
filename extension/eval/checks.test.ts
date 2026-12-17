@@ -146,3 +146,22 @@ ${c.parsed.name}`
     expect(termFailures(line)).toHaveLength(1)
   })
 })
+
+describe('tool tie questions in a tailored resume (#455)', () => {
+  const c = CASES.find((x) => x.id === 'tech-frontend-to-full-stack')!
+  const nurse = CASES.find((x) => x.id === 'nurse-missing-certs')!
+  const asked = (r: { failures: string[] }) => r.failures.filter((f) => f.includes('tool tie'))
+  const out = (base: typeof c, toolTies?: TailoredResume['toolTies']) => ({ ...base.parsed, toolTies }) as TailoredResume
+
+  test('passes when the expected question is asked', () => {
+    expect(asked(checkTailored(out(c, [{ skill: 'PostgreSQL', via: 'Supabase', points: 9 }]), c))).toEqual([])
+  })
+
+  test('fails when it is not asked', () => {
+    expect(asked(checkTailored(out(c), c))).toEqual(['did not ask the tool tie question for "PostgreSQL"'])
+  })
+
+  test('fails a question the case does not expect', () => {
+    expect(asked(checkTailored(out(nurse, [{ skill: 'Cerner', via: 'Epic', points: 5 }]), nurse))).toEqual(['asked a tool tie question this case does not expect: "Cerner (via Epic)"'])
+  })
+})
