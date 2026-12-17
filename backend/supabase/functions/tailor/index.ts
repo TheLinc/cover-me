@@ -559,9 +559,13 @@ serveHosted('tailor', async (req) => {
 
   const steps: Record<string, number> = {}
   let lapAt = Date.now()
+  let asks = 0
+  let lapAsks = 0
   const lap = (step: string) => {
     steps[step] = Date.now() - lapAt
     lapAt = Date.now()
+    if (asks > lapAsks) steps[`${step}Calls`] = asks - lapAsks
+    lapAsks = asks
   }
 
   const token = req.headers.get('Authorization')?.replace('Bearer ', '')
@@ -648,7 +652,6 @@ serveHosted('tailor', async (req) => {
   const hangUp = new AbortController()
   const gone = hangUp.signal
   // The resume still goes out when a check fails, so nothing else reports it (#184).
-  let asks = 0
   const ask = (prompt: string) => {
     asks++
     return askChecker(prompt, gone).catch((err) => {
@@ -689,15 +692,14 @@ serveHosted('tailor', async (req) => {
       }
     }
     let structured: ParsedResume | null = isCurrentParse(cached) ? cached : null
+    lap('setup')
     if (!structured) {
       if (resumeText === null) {
         await refund()
         return { error: 'Failed to read resume. Please re-upload.', status: 500 }
       }
-      lap('setup')
       try {
         structured = upgradedParse(cached, await parseResumeStructure(resumeText, ANTHROPIC_API_KEY, gone))
-        lap('parse')
       } catch (err) {
         reportError('Resume parse', err)
         // A cache from before #165 or #238 still tailors.
@@ -707,6 +709,7 @@ serveHosted('tailor', async (req) => {
         }
         structured = cached
       }
+      lap('parse')
       // Best-effort: a failed write means a re-parse next time (https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016).
       try {
         const structured_encrypted = await encrypt(JSON.stringify(structured))
@@ -898,22 +901,27 @@ ${job.description}`)
     }
 
     lap('save')
-    console.log('[CoverMe] tailor step ms:', JSON.stringify({ ...steps, checkCalls: asks, compact, trim, revision: !!previous }))
     return { resume, savedId }
   }
 
   // Extensions from before streaming expect plain JSON; store updates take days: https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016
   const wantsStream = (req.headers.get('accept') ?? '').includes('application/x-ndjson')
+  // Slow runs are the ones users cancel, so a failed or cancelled run logs the steps it reached (#557).
+  let done = false
+  const logSteps = () => console.log('[CoverMe] tailor step ms:', JSON.stringify({ ...steps, ...(done ? {} : { unfinished: Date.now() - lapAt }), done, cancelled: gone.aborted, compact, trim, revision: !!previous }))
   if (!wantsStream) {
     try {
       const failed = await prepare()
       if (failed) return json({ error: failed.error }, failed.status)
       const { resume, savedId } = await assemble(await readUpstream())
+      done = true
       return json({ resume: withOlderFields(resume, req), savedId })
     } catch (err) {
       reportError('Tailor', err)
       if (!replied) await refund()
       return json({ error: 'AI generation failed. Please try again.' }, 502)
+    } finally {
+      logSteps()
     }
   }
 
@@ -945,6 +953,7 @@ ${job.description}`)
         // The 1.3.1 store build skips the newer 'thinking' event: https://github.com/TheLinc/cover-me/commit/4d723e8424415890ecc6cec495bf0253801dca4f
         const raw = await readUpstream((text) => send({ type: 'delta', text }), (text) => send({ type: 'thinking', text }))
         const { resume, savedId } = await assemble(raw)
+        done = true
         send({ type: 'done', resume: withOlderFields(resume, req), savedId })
       } catch (err) {
         reportError('Tailor', err)
@@ -952,6 +961,7 @@ ${job.description}`)
         send({ type: 'error', error: 'AI generation failed. Please try again.' })
       } finally {
         clearInterval(beat)
+        logSteps()
         ifConnected(() => controller.close())
       }
     },

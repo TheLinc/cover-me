@@ -7,7 +7,7 @@ Newest first. Each entry says what was looked at, what was found, and what chang
 In production since #599 the fix step takes 7.5 to 14.5 s a call on Opus at medium effort and runs on every letter. It logs 826 to 1,607 output tokens for a letter of about 400, and Opus 5.5 always thinks, so most of that is thinking. The idea was to cut that thinking by running the fix at low effort, with the check and the write step unchanged.
 
 - **Expected, before the run.** About 5 to 8 s off each letter, with truth and judge numbers level.
-- **Full set in CI,** letters only, 42 cases twice, Opus judge: this change is run 50152679212, live (#607) is run 49793560447.
+- **Full set in CI,** letters only, two letters per case, Opus judge: this change is run 50152679212 on branch `perf/557-letter-fix-speed` (no PR of its own; the log entry ships with the #557 tailor timing PR), against run 49793560447 from #607. They aren't a clean pair: #617 ("almost five years") merged in between, and the newer run has a 43rd case, `maintenance-electrician-to-auto-plant`, so 86 letters against 84. On the 42 shared cases, send / edit / rewrite is 53 / 115 / 0 and the applicant win about 47%.
 
 | | Live (#607) | Fix at low effort |
 |---|---|---|
@@ -18,8 +18,8 @@ In production since #599 the fix step takes 7.5 to 14.5 s a call on Opus at medi
 | Manager, applicant win vs plain Claude | 46%, 51% | 45%, 48% |
 | AI-likeness (5 = human) | 3.92 | 3.95 |
 
-- The wait fell about 1 s, not 5 to 8. Low effort barely cut the fix's thinking on this route.
-- Three letters had a misleading claim, against none live. In two, the misleading sentence looks like the fix's rewording of a stretch the check had flagged: "outside funding is what keeps all three open" became "writing the foundation proposals that keep our after-school programs running", and an assay line became "three preclinical oncology programs rely on the cell-based data from my bench". The third ("more than seven years ... in JavaScript, TypeScript and Node.js") wasn't among the check's findings.
+- The wait fell about 1 s, not 5 to 8, and even that can't be credited to the change: #617's quick run (49908653872) already had a 31.6 s median. Low effort barely cut the fix's thinking on this route.
+- Three letters had a misleading claim, against none live. In two, the misleading sentence looks like the fix's rewording of a stretch the check had flagged: "outside funding is what keeps all three open" became "writing the foundation proposals that keep our after-school programs running", and an assay line became "three preclinical oncology programs rely on the cell-based data from my bench". The third ("more than seven years ... in JavaScript, TypeScript and Node.js") wasn't among the check's findings. A fourth letter failed a mechanical check on the forbidden term "critical care" (nurse-missing-certs); live had two such failures ("due diligence", "P&L").
 - **Decision:** reverted. The ticket allows no rise in invented claims, and 1 s doesn't reach the 30 s median.
 - The eval's 30 s ceiling check from the same branch was dropped too. The plan-route median is over 30 s on master, so it would fail every letter PR until a change gets under it.
 
