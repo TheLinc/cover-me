@@ -1603,20 +1603,10 @@ img.posting-logo, img.recent-logo, img.result-logo { object-fit: contain; backgr
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 6px;
+  margin-bottom: 10px;
   gap: 8px;
 }
-
-.letter-job-label {
-  font-size: 11px;
-  color: var(--text-2);
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex: 1;
-  min-width: 0;
-}
+.letter-header-row .tailor-result-job { flex: 1; min-width: 0; margin-bottom: 0; }
 
 .letter-edit-btn {
   background: transparent;
@@ -2008,8 +1998,6 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .recent-row:hover { background: var(--surface); border-color: var(--border); }
 .recent-row:focus-visible { outline: 2px solid var(--accent-h); outline-offset: 1px; }
 .recent-logo, .result-logo { flex-shrink: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--success-dim); color: var(--success); font-size: 12px; font-weight: 700; }
-.result-logo.small { width: 20px; height: 20px; border-radius: 6px; font-size: 10px; }
-img.result-logo.small { padding: 2px; }
 .recent-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .recent-job, .recent-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent-job { font-size: 13px; font-weight: 600; color: var(--text); }
