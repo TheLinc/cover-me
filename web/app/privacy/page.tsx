@@ -563,8 +563,8 @@ export default function PrivacyPage() {
               <br /><br />
               <strong className="text-foreground">Exactly how it is used:</strong> When you open Cover Me
               on a page, and again if that page changes while it&apos;s open, the service worker injects the
-              reader into the active tab and its embedded posting frames to show the posting. That read stays on your device: it makes no copy
-              of the page and sends nothing to our server. When you click Generate or Tailor Resume, the
+              reader into the active tab and its embedded posting frames to show the posting. That read makes no copy of the page and sends
+              nothing to our server. When you click Generate or Tailor Resume, the
               service worker injects the reader (a file inside the extension&apos;s own package,{' '}
               <code className="text-brand-light font-mono text-[12px]">content.js</code>) into the
               active tab. If that fails, it injects a smaller self-contained scraper function from
@@ -575,8 +575,8 @@ export default function PrivacyPage() {
               strings removed, which our server reads with
               the latest version of the reader. They do not access cookies or localStorage or persist
               anything. On a Lever apply page, the reader fetches the posting from Lever and adds a hidden copy
-              of it to the page, because the apply page leaves out the job description. This happens on every
-              read, including when you open Cover Me, and the request goes only to the Lever site the page comes
+              of it to the page, because the apply page leaves out the job description. This happens the first
+              time the reader runs on that page, which can be when you open Cover Me, and the request goes only to the Lever site the page comes
               from, with nothing from Cover Me in it. The only other change they make to a page is the answer or
               link you ask for: typed into the box you right-clicked, with a small status box beside an answer.
               <br /><br />
@@ -660,8 +660,8 @@ export default function PrivacyPage() {
               on a page, when that page changes while it&apos;s open, when you click Generate or Tailor
               Resume, and when you choose &quot;write an answer&quot; from the right-click menu, the job-posting
               reader is injected into the embedded posting frame and reads the job title, company name, and
-              description. Until you click Generate or Tailor Resume or ask for an answer, that read stays on
-              your device. From version 1.3.0, nothing runs on these domains at any other time, except when
+              description. Until you click Generate or Tailor Resume or ask for an answer, that read sends
+              nothing to Cover Me. From version 1.3.0, nothing runs on these domains at any other time, except when
               you choose a Cover Me item from the right-click menu on a box in an embedded application form,
               which types the answer or link into that box and shows a small status box beside an answer. On a Lever apply page, the reader fetches the posting from Lever and adds a hidden copy
               of it to the page, because the apply page leaves out the job description. The reader
