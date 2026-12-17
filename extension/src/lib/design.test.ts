@@ -1,6 +1,7 @@
 import JSZip from 'jszip'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { checkUploadedDesign, designForTailor, designWithParse, downloadResumeWord, finishDesign, parseForTailor, sha256Hex, toBase64, uploadDesignIfPro } from './design'
+import { saveResume } from './storage'
 
 const parseMock = vi.hoisted(() => vi.fn())
 vi.mock('./ai/resume-parse', async (importOriginal) => ({ ...(await importOriginal<object>()), parseResumeStructure: parseMock }))
@@ -90,6 +91,20 @@ describe('the layout of a tailor', () => {
     expect(await finishDesign(edited, await designForTailor())).toMatchObject({ headline: 'Platform Engineer' })
   })
 
+  test('a Word resume replaced before its tailor finishes still downloads in its own design', async () => {
+    await store()
+    const d = await designForTailor()
+    await saveResume({ text: 'Someone else', filename: 'other.pdf', updatedAt: '2026-11-02T00:00:00Z' })
+    const done = await finishDesign({ ...resume(['Shipped a Go billing service', 'Mentored two engineers']), summary: '' }, d)
+    expect(done.sourceHash).toBe(hash)
+    saveFileMock.mockClear()
+    await downloadResumeWord(done, 'Engineer')
+    const [blob] = saveFileMock.mock.calls[0] as [Blob]
+    const xml = await (await JSZip.loadAsync(await blob.arrayBuffer())).file('word/document.xml')!.async('string')
+    expect(xml).toContain('Shipped a Go billing service')
+    expect(xml).not.toContain('Ada Example')
+  })
+
   test('a result that can\'t be placed in the file falls back to the Cover Me layout', async () => {
     await store()
     const d = await designForTailor()
@@ -117,7 +132,7 @@ describe('the layout of a tailor', () => {
 describe('a Word file checked against a parse from before the link fix (#238)', () => {
   test('BYOK: takes the current parse, is checked again, and places tailored text with it', async () => {
     await store({ fileParse: beforeLinks() })
-    const d = await designWithParse(hash, current())
+    const d = (await designWithParse(hash, current()))!
     expect(d.design).toEqual({ layout: 'yours', fellBack: false, sourceHash: hash })
     expect(d.parsed).toEqual(current())
     expect(local[`designFile:${hash}`]).toMatchObject({ parsed: current() })
@@ -126,14 +141,14 @@ describe('a Word file checked against a parse from before the link fix (#238)', 
 
   test('BYOK: a file replaced while the parse ran keeps its own parse', async () => {
     await store({ fileParse: beforeLinks() })
-    await designWithParse('d'.repeat(64), current())
+    expect(await designWithParse('d'.repeat(64), current())).toBeNull()
     expect(local[`designFile:${hash}`]).toMatchObject({ parsed: beforeLinks() })
   })
 
   test("BYOK: falls back when the new parse doesn't fit the file, then the Cover Me layout, with the new check on the resume page", async () => {
     await store({ fileParse: beforeLinks() })
     const moved = { ...current(), experience: [{ ...resume().experience[0], bullets: ['Something else entirely'] }] }
-    const d = await designWithParse(hash, moved)
+    const d = (await designWithParse(hash, moved))!
     expect(d.design).toEqual({ layout: 'yours', fellBack: true })
     expect(await finishDesign(resume(), d)).toMatchObject({ designFellBack: true })
     expect((local.resume as { design: { check: unknown } }).design.check).toMatchObject({ matched: 0 })
@@ -173,6 +188,20 @@ describe('the parse an own-key tailor starts from', () => {
     })
     expect(parsed).toMatchObject({ linksKept: true })
     expect(local.resume).toEqual(replaced)
+  })
+
+  test('a Word resume replaced while its parse runs keeps the design the run started with', async () => {
+    await store({ fileParse: beforeLinks(), extra: { resume: { parsed: beforeLinks() } } })
+    const d = await designForTailor()
+    const other = 'e'.repeat(64)
+    const { parsed, design } = await parseForTailor(d, { text: 'Ada', parsed: beforeLinks() }, async () => {
+      local.resume = { text: 'Someone else', filename: 'other.docx', updatedAt: '2026-11-02T00:00:00Z', design: { hash: other, size: 100, status: 'done', check } }
+      local[`designFile:${other}`] = { ...(local[`designFile:${hash}`] as object), parsed: current() }
+      return current()
+    })
+    expect(parsed).toMatchObject({ linksKept: true })
+    expect(design.design.sourceHash).toBe(hash)
+    expect(design).toBe(d)
   })
 
   test("a current Word file's parse is used as it is", async () => {
