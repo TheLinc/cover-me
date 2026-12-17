@@ -1,8 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
-import { spawnSync } from 'node:child_process'
 import { createHmac, randomUUID } from 'node:crypto'
-import { join } from 'node:path'
 import { MOCK_PORT } from '../global-setup'
+import { supabase } from '../../scripts/lib.mjs'
 
 // Set by scripts/test-functions.mjs from `supabase status` (https://github.com/TheLinc/cover-me/commit/f2256d0).
 function env(name: string): string {
@@ -19,10 +18,8 @@ const MOCK_URL = `http://127.0.0.1:${MOCK_PORT}`
 
 export const admin = createClient(API_URL, SERVICE_KEY, { auth: { persistSession: false } })
 
-const BACKEND = join(__dirname, '..', '..')
-
 function sql(query: string) {
-  const res = spawnSync(process.execPath, [join(BACKEND, 'node_modules', 'supabase', 'dist', 'supabase.js'), 'db', 'query', '--local', query], { cwd: BACKEND, encoding: 'utf8' })
+  const res = supabase(['db', 'query', '--local', query])
   if (res.status !== 0) throw new Error(`${query}: ${res.stderr}`)
 }
 
