@@ -38,6 +38,19 @@ describe('history sync', () => {
     expect(apps.applications[0].coverLetters.map((c: { id: string }) => c.id)).toEqual([id])
   })
 
+  it('saves a letter for a job without a link that matches two saved ones by company (#624)', async () => {
+    user = await createUser('hosted_pro')
+    await admin.from('job_applications').insert([
+      { user_id: user.id, company: 'Acme', title: 'Analyst' },
+      { user_id: user.id, company: 'Acme', title: 'Engineer' },
+    ])
+    const save = await callFunction('letters', {
+      token: user.token,
+      body: { id: randomUUID(), job: { company: 'Acme' }, letter: 'Dear Acme Team, ...', createdAt: new Date().toISOString() },
+    })
+    expect(save.status).toBe(200)
+  })
+
   it('updating a saved letter replaces the text the account returns', async () => {
     user = await createUser('hosted_pro')
     const id = randomUUID()

@@ -66,7 +66,8 @@ serveHosted('resume', async (req) => {
     }
     let design_hash: string | undefined
     if (data.design_hash) {
-      const { data: account } = await supabase.from('users').select('tier').eq('id', userId).single()
+      const { data: account, error: accountError } = await supabase.from('users').select('tier').eq('id', userId).single()
+      if (accountError) reportError('Plan read', accountError)
       if (account?.tier === 'hosted_pro') design_hash = data.design_hash
     }
     return json({ text, filename: data.filename, updated_at: data.updated_at, design_hash, reader_version: data.reader_version, uploaded_at: data.uploaded_at })
@@ -95,7 +96,11 @@ serveHosted('resume', async (req) => {
 
     if (textHash !== undefined && (typeof textHash !== 'string' || !SHA256_HEX.test(textHash))) return json({ error: 'Invalid textHash' }, 400)
 
-    const { data: resumeRow } = await supabase.from('resumes').select('text_encrypted, structured_encrypted').eq('user_id', userId).maybeSingle()
+    const { data: resumeRow, error: resumeError } = await supabase.from('resumes').select('text_encrypted, structured_encrypted').eq('user_id', userId).maybeSingle()
+    if (resumeError) {
+      reportError('Resume read', resumeError)
+      return json({ error: 'Failed to save Word file' }, 500)
+    }
     if (textHash !== undefined) {
       let current: string | null = null
       try { current = resumeRow ? await sha256Hex(await decrypt(resumeRow.text_encrypted)) : null } catch { /* unreadable: no match (#174) */ }
@@ -121,7 +126,11 @@ serveHosted('resume', async (req) => {
     }
 
     // Files no tailored resume was made from go, apart from this one (#131).
-    const { data: used } = await supabase.from('tailored_resumes').select('source_hash').eq('user_id', userId).not('source_hash', 'is', null)
+    const { data: used, error: usedError } = await supabase.from('tailored_resumes').select('source_hash').eq('user_id', userId).not('source_hash', 'is', null)
+    if (usedError) {
+      reportError('Used Word files read', usedError)
+      return json({ success: true })
+    }
     const keep = [...new Set([hash, ...(used ?? []).map((r) => r.source_hash as string)])]
     await supabase.from('resume_files').delete().eq('user_id', userId).not('hash', 'in', `(${keep.join(',')})`)
     return json({ success: true })
@@ -164,11 +173,15 @@ serveHosted('resume', async (req) => {
     const safeFilename = filename?.replace(/[^\x20-\x7E]/g, '').slice(0, 255) ?? null
     if (reread && (typeof baseTextHash !== 'string' || !SHA256_HEX.test(baseTextHash))) return json({ error: 'Invalid baseTextHash' }, 400)
 
-    const { data: previous } = await supabase
+    const { data: previous, error: previousError } = await supabase
       .from('resumes')
       .select('text_encrypted, structured_encrypted, reader_version')
       .eq('user_id', userId)
       .maybeSingle()
+    if (previousError) {
+      reportError('Resume read', previousError)
+      return json({ error: 'Failed to save resume' }, 500)
+    }
     let previousText: string | null = null
     if (previous) {
       try { previousText = await decrypt(previous.text_encrypted) } catch { /* unreadable: treat as new (#26) */ }
@@ -239,7 +252,11 @@ serveHosted('resume', async (req) => {
     }
     if (!Array.isArray(body?.sectionOrder)) return json({ error: 'Missing sectionOrder' }, 400)
 
-    const { data: row } = await supabase.from('resumes').select('text_encrypted, structured_encrypted').eq('user_id', userId).maybeSingle()
+    const { data: row, error: rowError } = await supabase.from('resumes').select('text_encrypted, structured_encrypted').eq('user_id', userId).maybeSingle()
+    if (rowError) {
+      reportError('Resume read', rowError)
+      return json({ error: 'Failed to save the order' }, 500)
+    }
     const parsed = await readParse(row?.structured_encrypted ?? null)
     if (!row) return json({ error: 'Upload your resume in Cover Me first.' }, 404)
     // One from before the order was kept (#165) is upgraded by the next tailor.

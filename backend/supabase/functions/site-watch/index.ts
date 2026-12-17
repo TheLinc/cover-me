@@ -38,7 +38,8 @@ serveHosted('site-watch', async (req) => {
       continue
     }
     if (!claimed?.length) continue
-    const { data: { user } } = await supabase.auth.admin.getUserById(row.user_id)
+    const { data: { user }, error: userError } = await supabase.auth.admin.getUserById(row.user_id)
+    if (userError) reportError('Email read', userError)
     const outcome = user?.email ? await send(user.email, host) : 'refused'
     if (outcome === 'sent') {
       sent++
