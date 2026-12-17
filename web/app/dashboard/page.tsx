@@ -51,7 +51,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       avatar={avatarUrl(user.user_metadata)}
       greeting={greetingFor(new Date(), madeNothing)}
       installEmail={madeNothing && installEmail ? { sent: !!installEmail.install_email_sent_at } : null}
-      hideUpgradeOnPhone={madeNothing && !upgrade}
+      hideUpgradeOnPhone={madeNothing && !!installEmail && !upgrade}
       tier={userData?.tier ?? 'hosted_free'}
       plan={plan}
       hasBilling={!!userData?.stripe_customer_id}

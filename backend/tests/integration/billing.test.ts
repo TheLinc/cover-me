@@ -43,6 +43,7 @@ describe('billing', () => {
     expect(checkout?.params.customer).toBe(data?.stripe_customer_id)
     expect(checkout?.params['line_items[0][price]']).toBe('price_mock_pro')
     expect(checkout?.params.success_url).toBe('http://localhost:3000/upgraded')
+    expect(checkout?.params.cancel_url).toBe('http://localhost:3000/dashboard?upgrade=1')
   })
 
   it('reuses the Stripe customer on a second checkout', async () => {
