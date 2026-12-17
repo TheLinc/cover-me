@@ -74,7 +74,9 @@ test.each([
 ])('attributes are capped before parsing: $case', ({ inner, depth }) => {
   const html = nested(depth, inner)
   expect(html.length).toBeLessThan(4_000_000)
-  expect(elapsed(() => expect(() => scrapeHtml(parseHTML, 'https://careers.example.com/jobs/1', html)).toThrow('too large'))).toBeLessThan(200)
+  const parse = vi.fn(parseHTML)
+  expect(() => scrapeHtml(parse, 'https://careers.example.com/jobs/1', html)).toThrow('too large')
+  expect(parse).not.toHaveBeenCalled()
 })
 
 test("attributes count against the request's cap", () => {
@@ -91,7 +93,7 @@ test('the first text after the title is found in one walk', () => {
   const html = `<!doctype html><html><body>${`<div style="${style}">`.repeat(250)}<h1>Payroll Clerk</h1>${'<i></i>'.repeat(50_000)}${'</div>'.repeat(250)}</body></html>`
   const reads = vi.spyOn(parseHTML('').Element.prototype, 'getAttribute')
   expect(() => scrapeHtml(parseHTML, 'https://careers.example.com/jobs/1', html)).toThrow('too large')
-  // One walk reads ~251k attributes; one per ancestor read 12.9M and took 15 s (#412)
+  // One walk reads ~251k attributes; rechecking every ancestor of each element read 12.9M and took 15 s (#412)
   expect(reads.mock.calls.length).toBeLessThan(1_000_000)
   reads.mockRestore()
 })
