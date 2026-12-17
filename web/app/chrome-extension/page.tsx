@@ -56,7 +56,7 @@ const READS = [
   },
   {
     title: 'Job postings other job sites show inside a company’s page',
-    body: 'Many careers pages show their postings from Greenhouse, Lever, Workday, Ashby, BambooHR or Workable. Reading those, and reaching Cover Me’s server and the AI that writes your documents, is why Chrome shows one warning when you install: “Read and change your data on a number of websites.” The only changes Cover Me makes to a page are the text you ask for, typed into the box you chose, and a small Cover Me box beside it that you can close.',
+    body: 'Many careers pages show their postings from Greenhouse, Lever, Workday, Ashby, BambooHR or Workable. Reading those, and reaching Cover Me’s server and the AI that writes your documents, is why Chrome shows one warning when you install: “Read and change your data on a number of websites.” Cover Me types the text you ask for into the box you chose, with a small Cover Me box beside it that you can close. The only other change it makes is on a Lever application page, which leaves out the job description: Cover Me gets the posting from Lever and adds a hidden copy to the page.',
   },
   {
     title: 'Cover Me in your right-click menu',
