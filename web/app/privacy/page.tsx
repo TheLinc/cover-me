@@ -563,8 +563,8 @@ export default function PrivacyPage() {
               <br /><br />
               <strong className="text-foreground">Exactly how it is used:</strong> When you open Cover Me
               on a page, and again if that page changes while it&apos;s open, the service worker injects the
-              reader into the active tab and its embedded posting frames to show the posting. That read makes no copy of the page and sends
-              nothing to our server. When you click Generate or Tailor Resume, the
+              reader into the active tab and its embedded posting frames to show the posting. That read sends no copy of the page, and nothing
+              else, to our server. When you click Generate or Tailor Resume, the
               service worker injects the reader (a file inside the extension&apos;s own package,{' '}
               <code className="text-brand-light font-mono text-[12px]">content.js</code>) into the
               active tab. If that fails, it injects a smaller self-contained scraper function from
@@ -576,7 +576,8 @@ export default function PrivacyPage() {
               the latest version of the reader. They do not access cookies or localStorage or persist
               anything. On a Lever apply page, the reader fetches the posting from Lever and adds a hidden copy
               of it to the page, because the apply page leaves out the job description. This happens the first
-              time the reader runs on that page, which can be when you open Cover Me, and the request goes only to the Lever site the page comes
+              time the reader runs on that page, which can be when you open Cover Me, and again on a later read if Lever sent no posting.
+              The request goes only to the Lever site the page comes
               from, with nothing from Cover Me in it. The only other change they make to a page is the answer or
               link you ask for: typed into the box you right-clicked, with a small status box beside an answer.
               <br /><br />

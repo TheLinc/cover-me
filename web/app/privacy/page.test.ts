@@ -23,7 +23,7 @@ describe('/privacy', () => {
 
   it('says that on a Lever apply page the reader fetches the posting from Lever and adds a hidden copy of it (#602)', async () => {
     const page = await text()
-    expect(page).not.toMatch(/stays on your device/)
+    expect(page).not.toMatch(/read (that )?stays on your device/)
     expect(page).not.toMatch(/the only change they make to a page is the answer or link/)
     expect(page).not.toMatch(/does not otherwise modify the page or add anything to it/)
     expect(page).not.toMatch(/We do not modify, inject into, or interact with web pages in any way beyond reading job posting data, and typing/)

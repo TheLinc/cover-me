@@ -52,7 +52,7 @@ const STEPS = [
 const READS = [
   {
     title: 'The page you’re on, when you click',
-    body: 'Cover Me reads only the page you’re on, and only after you click the Cover Me icon or choose to write an answer from your right-click menu. It reads the posting on your device to show it, and sends nothing to Cover Me until you click Generate or Tailor Resume, or ask for an answer. Then, if you agree to it, a copy of that page goes to Cover Me’s server to read the posting, and the server deletes it once it’s read. The copy can include parts not on screen, like your name if you’re signed in to the site. It doesn’t read your other tabs, your browsing history or your saved sign-ins (“cookies”).',
+    body: 'Cover Me reads only the page you’re on (and, on a Lever application page, the posting it belongs to), and only after you click the Cover Me icon or choose to write an answer from your right-click menu. It reads the posting on your device to show it, and sends nothing to Cover Me until you click Generate or Tailor Resume, or ask for an answer. Then, if you agree to it, a copy of that page goes to Cover Me’s server to read the posting, and the server deletes it once it’s read. The copy can include parts not on screen, like your name if you’re signed in to the site. It doesn’t read your other tabs, your browsing history or your saved sign-ins (“cookies”).',
   },
   {
     title: 'Job postings other job sites show inside a company’s page',
