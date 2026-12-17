@@ -10,6 +10,13 @@ The cap of 3 kept React and TypeScript out of the tech case's summary, because t
 - **Code.** `repeatedTerms` no longer cuts the summary mention of the first two Tier 1 keywords the summary names and the resume shows. The prompt's step 2 says the same, and the eval check allows that one extra use.
 - **Dev cases, live, tailor side only,** 5 runs: tech-prompt-injection 3, and one each of accountant-no-cpa, maintenance-electrician-to-auto-plant and executive-assistant-trim-stated-years. All passed. Every tech summary opened "Frontend Developer building React and TypeScript ..." with a real fact (60,000 monthly users). React went 6 / 8 / 7 (resume / master / now), TypeScript 3 / 5 / 4. The other cases' terms were all within the cap. On one fixed keyword list the scores matched master's.
 - **Decision:** kept.
+- **Blind review by three AI families,** at the owner's request before merge. Three resumes (electrician, accountant, developer), one master output against one output of this branch, each pair shown in both orders: 18 verdicts. Claude Opus 5.5 ran through `claude -p`; ChatGPT (free plan, gpt-6 and gpt-6-mini) and Gemini (free plan, Auto) ran in temporary chats in the browser. The prompt asked about unsupported claims, lost facts, keyword stuffing, AI-sounding wording and fit, then for a pick.
+  - The new version was picked 12 times, the old one 5 times, and 1 was a tie. Electrician: 5 to 1. Accountant: 5 to 1. Developer: 3 to 2, with 1 tie.
+  - The reasons judges gave for the new version: it keeps the nine years, it doesn't repeat "account reconciliation(s)", and the skills list has no repeats.
+  - The old version won once for "Industrial Electrician", which in Ontario reads as the 442A licence. Master opened with that title in 2 of its 3 runs too, so it comes from the title rule (R2), not this change. It also won once for "cut vendor-coding errors at the source", a loose rewording of a 30% drop in AP exceptions. On the developer resume, two judges preferred the old summary because the new one ends on a generic sentence ("Brings hands-on experience building internal tools…").
+  - All three judges named a vague closing summary sentence as the most AI-sounding line, in both versions. That is the next thing to fix in the summary step.
+  - Caveats: one sample per side, and the copy the judges saw left out contact details and certificates on both sides. Judge picks aren't validated against recruiters (see 2026-12-15), so this is a check for regressions, not proof of quality.
+  - Prompts and replies: F:\scratch\resume-558-judge (local).
 
 ## 2026-12-16: tailored resumes keep the stated years, cap each keyword at 3 and list a skill once (R3, R9, R10, #558)
 
