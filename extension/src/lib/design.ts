@@ -189,6 +189,8 @@ export async function finishDesign(resume: TailoredResume, d: Awaited<ReturnType
   if (d.file && d.parsed && d.design.sourceHash) {
     const { bytes, check } = await tailorDesign(d.file, d.parsed, plain).catch(() => ({ bytes: undefined, check: undefined }))
     if (bytes) {
+      // A resume uploaded during the run prunes this file, which the Word download needs (#262).
+      if (!await getDesignFile(d.design.sourceHash)) await saveDesignFile(d.design.sourceHash, { data: toBase64(d.file), parsed: d.parsed })
       // The Word file keeps its title, so the change list drops the new one (#606).
       const lost = !check?.headline && !!plain.changes?.headline
       return { ...plain, ...(lost ? { headline: d.parsed.headline ?? plain.headline, changes: plain.changes && { ...plain.changes, headline: undefined } } : {}), sourceHash: d.design.sourceHash }

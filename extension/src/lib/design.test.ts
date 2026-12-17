@@ -1,6 +1,7 @@
 import JSZip from 'jszip'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { checkUploadedDesign, designForTailor, designWithParse, downloadResumeWord, finishDesign, parseForTailor, sha256Hex, toBase64, uploadDesignIfPro } from './design'
+import { saveResume } from './storage'
 
 const parseMock = vi.hoisted(() => vi.fn())
 vi.mock('./ai/resume-parse', async (importOriginal) => ({ ...(await importOriginal<object>()), parseResumeStructure: parseMock }))
@@ -88,6 +89,20 @@ describe('the layout of a tailor', () => {
     await store({ fileParse: { ...current(), headline: 'Backend developer' }, top: ['Ada Example | Backend developer'] })
     const edited = { ...resume(), headline: 'Platform Engineer', changes: { reworded: 0, movedUp: 0, unchanged: 2, trimmed: 0, bullets: [], mentions: [] } }
     expect(await finishDesign(edited, await designForTailor())).toMatchObject({ headline: 'Platform Engineer' })
+  })
+
+  test('a Word resume replaced before its tailor finishes still downloads in its own design', async () => {
+    await store()
+    const d = await designForTailor()
+    await saveResume({ text: 'Someone else', filename: 'other.pdf', updatedAt: '2026-11-02T00:00:00Z' })
+    const done = await finishDesign({ ...resume(['Shipped a Go billing service', 'Mentored two engineers']), summary: '' }, d)
+    expect(done.sourceHash).toBe(hash)
+    saveFileMock.mockClear()
+    await downloadResumeWord(done, 'Engineer')
+    const [blob] = saveFileMock.mock.calls[0] as [Blob]
+    const xml = await (await JSZip.loadAsync(await blob.arrayBuffer())).file('word/document.xml')!.async('string')
+    expect(xml).toContain('Shipped a Go billing service')
+    expect(xml).not.toContain('Ada Example')
   })
 
   test('a result that can\'t be placed in the file falls back to the Cover Me layout', async () => {
