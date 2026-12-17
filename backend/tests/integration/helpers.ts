@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
+import { spawnSync } from 'node:child_process'
 import { createHmac, randomUUID } from 'node:crypto'
+import { join } from 'node:path'
 import { MOCK_PORT } from '../global-setup'
 
 // Set by scripts/test-functions.mjs from `supabase status` (https://github.com/TheLinc/cover-me/commit/f2256d0).
@@ -16,6 +18,24 @@ const SERVICE_KEY = env('SUPABASE_SERVICE_KEY')
 const MOCK_URL = `http://127.0.0.1:${MOCK_PORT}`
 
 export const admin = createClient(API_URL, SERVICE_KEY, { auth: { persistSession: false } })
+
+const BACKEND = join(__dirname, '..', '..')
+
+function sql(query: string) {
+  const res = spawnSync(process.execPath, [join(BACKEND, 'node_modules', 'supabase', 'dist', 'supabase.js'), 'db', 'query', '--local', query], { cwd: BACKEND, encoding: 'utf8' })
+  if (res.status !== 0) throw new Error(`${query}: ${res.stderr}`)
+}
+
+// The functions' reads of one table fail while fn runs. Safe because test files
+// run one at a time (vitest.config.ts) (#624).
+export async function whileReadFails<T>(table: string, fn: () => Promise<T>): Promise<T> {
+  sql(`revoke select on public.${table} from service_role`)
+  try {
+    return await fn()
+  } finally {
+    sql(`grant select on public.${table} to service_role`)
+  }
+}
 
 export interface TestUser {
   id: string
