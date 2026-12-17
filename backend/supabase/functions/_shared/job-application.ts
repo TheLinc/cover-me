@@ -29,12 +29,13 @@ export async function findOrCreateJobApplication(
 
   let found: { id: string; logo: string | null } | null = null
   if (url) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('job_applications')
       .select('id, logo')
       .eq('user_id', userId)
       .eq('url', url)
       .maybeSingle()
+    if (error) throw new Error(`Failed to find job application: ${error.message}`)
     found = data
   } else if (company || title) {
     let q = supabase
@@ -44,7 +45,8 @@ export async function findOrCreateJobApplication(
       .is('url', null)
     if (company) q = q.eq('company', company)
     if (title)   q = q.eq('title', title)
-    const { data } = await q.maybeSingle()
+    const { data, error } = await q.maybeSingle()
+    if (error) throw new Error(`Failed to find job application: ${error.message}`)
     found = data
   }
   if (found?.id) {

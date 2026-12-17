@@ -131,9 +131,10 @@ serveHosted('applications', async (req) => {
     if (fileHash !== null) {
       if (!isPro) return proOnly()
       if (!/^[0-9a-f]{64}$/.test(fileHash)) return json({ error: 'Invalid file' }, 400)
-      const { data: file } = await supabase.from('resume_files')
+      const { data: file, error: fileError } = await supabase.from('resume_files')
         .select('docx_encrypted, structured_encrypted')
         .eq('user_id', userId).eq('hash', fileHash).maybeSingle()
+      if (fileError) return json({ error: 'Failed to read file' }, 500)
       if (!file?.structured_encrypted) return json({ error: 'Not found' }, 404)
       try {
         return json({ docx: await decrypt(file.docx_encrypted), structured: withOlderFields(JSON.parse(await decrypt(file.structured_encrypted)), req) })
@@ -156,8 +157,9 @@ serveHosted('applications', async (req) => {
         .maybeSingle()
       if (error) return json({ error: 'Failed to fetch application' }, 500)
       if (!row) return json({ error: 'Not found' }, 404)
-      const { data: files } = await supabase.from('resume_files').select('hash')
+      const { data: files, error: filesError } = await supabase.from('resume_files').select('hash')
         .eq('user_id', userId).not('structured_encrypted', 'is', null)
+      if (filesError) return json({ error: 'Failed to fetch application' }, 500)
       return json({ application: await fullApplication(row as unknown as Row, req, new Set((files ?? []).map((f) => f.hash as string))) })
     }
 

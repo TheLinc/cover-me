@@ -50,7 +50,8 @@ async function claimCode(supabase: SupabaseClient, code: unknown, userId: string
   if (error) throw new Error(`claim failed: ${error.message}`)
   if (data) return { note: data.note as string | null }
 
-  const { data: found } = await supabase.from('trial_codes').select('redeemed_at').eq('code', code).maybeSingle()
+  const { data: found, error: findError } = await supabase.from('trial_codes').select('redeemed_at').eq('code', code).maybeSingle()
+  if (findError) throw new Error(`code read failed: ${findError.message}`)
   return !found ? CODE_ERRORS.unknown : found.redeemed_at ? CODE_ERRORS.used : CODE_ERRORS.expired
 }
 

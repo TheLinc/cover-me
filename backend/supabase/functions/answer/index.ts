@@ -103,7 +103,8 @@ serveHosted('answer', async (req) => {
     // A decline (stop_reason "refusal") comes back with no text (#235).
     if (!answer) return { error: FAILED }
     EdgeRuntime.waitUntil(captureUsage(supabase, 'answer_generated', userId, { hasCharLimit: !!maxLength, jobSource, revised: !!revision }))
-    const { data: allowance } = await supabase.rpc('answer_allowance', { p_user_id: userId })
+    const { data: allowance, error: allowanceError } = await supabase.rpc('answer_allowance', { p_user_id: userId })
+    if (allowanceError) reportError('Allowance read', allowanceError)
     return { answer, allowance: allowance ?? undefined }
   })
 })
