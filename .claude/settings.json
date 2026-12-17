@@ -12,5 +12,6 @@
         ]
       }
     ]
-  }
+  },
+  "autoMemoryDirectory": "~/.claude/memory/cover-me"
 }
