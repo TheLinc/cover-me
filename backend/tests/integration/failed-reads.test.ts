@@ -25,7 +25,7 @@ describe('a failed database read', () => {
     user = await createUser('hosted_pro')
     await uploadResume(user)
     expect((await uploadFile(user, A)).status).toBe(200)
-    await callFunction('tailor', { token: user.token, body: { job: JOB, layout: 'yours', sourceHash: A } })
+    expect((await callFunction('tailor', { token: user.token, body: { job: JOB, layout: 'yours', sourceHash: A } })).status).toBe(200)
 
     const res = await whileReadFails('tailored_resumes', () => uploadFile(user!, B))
 
@@ -36,7 +36,7 @@ describe('a failed database read', () => {
 
   it('starts no second Stripe customer or checkout', async () => {
     user = await createUser()
-    await admin.from('users').update({ stripe_customer_id: 'cus_existing' }).eq('id', user.id)
+    expect((await admin.from('users').update({ stripe_customer_id: 'cus_existing' }).eq('id', user.id)).error).toBeNull()
 
     const res = await whileReadFails('users', () => callFunction('billing', { token: user!.token, body: { action: 'checkout' } }))
 
@@ -45,5 +45,21 @@ describe('a failed database read', () => {
     const { data } = await admin.from('users').select('stripe_customer_id').eq('id', user.id).single()
     expect(data?.stripe_customer_id).toBe('cus_existing')
     await reported('billing', 'Account read')
+  })
+
+  it.each([
+    ['saving a Word file', 'resumes', (u: TestUser) => uploadFile(u, A)],
+    ['saving new resume text', 'resumes', (u: TestUser) => callFunction('resume', { token: u.token, body: { text: 'Other text', filename: 'other.pdf' } })],
+    ['saving the section order', 'resumes', (u: TestUser) => callFunction('resume', { method: 'PATCH', token: u.token, body: { sectionOrder: [] } })],
+    ['opening a Word file', 'resume_files', (u: TestUser) => callFunction('applications', { token: u.token, query: { file: A } })],
+    ['opening an application', 'resume_files', async (u: TestUser) => {
+      const { data } = await admin.from('job_applications').insert({ user_id: u.id, company: 'Acme' }).select('id').single()
+      return callFunction('applications', { token: u.token, query: { detail: data!.id } })
+    }],
+    ['choosing emails at sign-up', 'users', (u: TestUser) => callFunction('email-preferences', { method: 'PATCH', token: u.token, body: { product_updates: true, source: 'signup' } })],
+  ])('answers 500 to %s', async (_, table, send) => {
+    user = await createUser('hosted_pro')
+    await uploadResume(user)
+    expect((await whileReadFails(table, () => send(user!))).status).toBe(500)
   })
 })
