@@ -95,6 +95,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install chromium
       - run: pnpm test:e2e
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   backend:
     runs-on: ubuntu-latest
