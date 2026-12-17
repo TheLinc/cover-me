@@ -561,7 +561,9 @@ serveHosted('tailor', async (req) => {
   let lapAt = Date.now()
   let asks = 0
   let lapAsks = 0
+  let outputTokens: number | undefined
   const lap = (step: string) => {
+    if (gone.aborted) return
     steps[step] = Date.now() - lapAt
     lapAt = Date.now()
     if (asks > lapAsks) steps[`${step}Calls`] = asks - lapAsks
@@ -709,7 +711,6 @@ serveHosted('tailor', async (req) => {
         }
         structured = cached
       }
-      lap('parse')
       // Best-effort: a failed write means a re-parse next time (https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016).
       try {
         const structured_encrypted = await encrypt(JSON.stringify(structured))
@@ -720,6 +721,7 @@ serveHosted('tailor', async (req) => {
       } catch (err) {
         reportError('Parsed resume save', err)
       }
+      lap('parse')
     }
 
     // linksKept and parseVersion only mark the stored parse as current (#238, #401).
@@ -798,6 +800,7 @@ serveHosted('tailor', async (req) => {
           continue
         }
         if (ev.type === 'message_stop') replied = true
+        if (ev.type === 'message_delta') outputTokens = (ev.usage as { output_tokens?: number } | undefined)?.output_tokens
         if (ev.type === 'error') {
           const e = ev.error as { message?: string } | undefined
           throw new Error(e?.message ?? 'stream error')
@@ -907,14 +910,14 @@ ${job.description}`)
   // Extensions from before streaming expect plain JSON; store updates take days: https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016
   const wantsStream = (req.headers.get('accept') ?? '').includes('application/x-ndjson')
   // Slow runs are the ones users cancel, so a failed or cancelled run logs the steps it reached (#557).
-  let done = false
-  const logSteps = () => console.log('[CoverMe] tailor step ms:', JSON.stringify({ ...steps, ...(done ? {} : { unfinished: Date.now() - lapAt }), done, cancelled: gone.aborted, compact, trim, revision: !!previous }))
+  let finished = false
+  const logSteps = () => console.log('[CoverMe] tailor step ms:', JSON.stringify({ ...steps, ...(finished ? {} : { unfinished: Date.now() - lapAt }), finished, cancelled: gone.aborted, outputTokens, pro: tier === 'hosted_pro', compact, trim, revision: !!previous }))
   if (!wantsStream) {
     try {
       const failed = await prepare()
       if (failed) return json({ error: failed.error }, failed.status)
       const { resume, savedId } = await assemble(await readUpstream())
-      done = true
+      finished = true
       return json({ resume: withOlderFields(resume, req), savedId })
     } catch (err) {
       reportError('Tailor', err)
@@ -953,7 +956,7 @@ ${job.description}`)
         // The 1.3.1 store build skips the newer 'thinking' event: https://github.com/TheLinc/cover-me/commit/4d723e8424415890ecc6cec495bf0253801dca4f
         const raw = await readUpstream((text) => send({ type: 'delta', text }), (text) => send({ type: 'thinking', text }))
         const { resume, savedId } = await assemble(raw)
-        done = true
+        finished = true
         send({ type: 'done', resume: withOlderFields(resume, req), savedId })
       } catch (err) {
         reportError('Tailor', err)
