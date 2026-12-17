@@ -563,8 +563,8 @@ export default function PrivacyPage() {
               <br /><br />
               <strong className="text-foreground">Exactly how it is used:</strong> When you open Cover Me
               on a page, and again if that page changes while it&apos;s open, the service worker injects the
-              reader into the active tab and its embedded posting frames to show the posting. That read stays on your device: it makes no copy
-              of the page and sends nothing to our server. When you click Generate or Tailor Resume, the
+              reader into the active tab and its embedded posting frames to show the posting. That read sends no copy of the page, and nothing
+              else, to our server. When you click Generate or Tailor Resume, the
               service worker injects the reader (a file inside the extension&apos;s own package,{' '}
               <code className="text-brand-light font-mono text-[12px]">content.js</code>) into the
               active tab. If that fails, it injects a smaller self-contained scraper function from
@@ -574,13 +574,17 @@ export default function PrivacyPage() {
               scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name), form fields, images and link query
               strings removed, which our server reads with
               the latest version of the reader. They do not access cookies or localStorage or persist
-              anything, and the only change they make to a page is the answer or link you ask for: typed into the
-              box you right-clicked, with a small status box beside an answer.
+              anything. On a Lever apply page, the reader fetches the posting from Lever and adds a hidden copy
+              of it to the page, because the apply page leaves out the job description. This happens the first
+              time the reader runs on that page, which can be when you open Cover Me, and again on a later read if Lever sent no posting.
+              The request goes only to the Lever site the page comes
+              from, with nothing from Cover Me in it. The only other change they make to a page is the answer or
+              link you ask for: typed into the box you right-clicked, with a small status box beside an answer.
               <br /><br />
               <strong className="text-foreground">Access is strictly user-initiated:</strong>{' '}
               Injection is gated by <code className="text-brand-light font-mono text-[12px]">activeTab</code>{' '}
               and triggered only when you open Cover Me on a page or that page changes while it&apos;s open
-              (a read that stays on your device), when you click Generate or Tailor Resume, or when you
+              (a read that sends nothing to Cover Me), when you click Generate or Tailor Resume, or when you
               choose a Cover Me item from the right-click menu. No scripts are injected in
               the background. Earlier versions loaded a small listener into every page that did nothing
               until you clicked Generate or Tailor Resume; Chrome shows those versions as able to read
@@ -597,7 +601,7 @@ export default function PrivacyPage() {
               the panel when you click its icon, and when you click Done in its resume editor. The
               panel shows the same screens the popup did, for the tab you&apos;re on. While it&apos;s
               open, it reads the posting on the tab you&apos;re viewing, on your device, to show it, and
-              sends nothing until you click Generate or Tailor Resume.
+              sends nothing to Cover Me until you click Generate or Tailor Resume.
             </PermissionCard>
 
             <PermissionCard name="contextMenus">
@@ -657,17 +661,18 @@ export default function PrivacyPage() {
               on a page, when that page changes while it&apos;s open, when you click Generate or Tailor
               Resume, and when you choose &quot;write an answer&quot; from the right-click menu, the job-posting
               reader is injected into the embedded posting frame and reads the job title, company name, and
-              description. Until you click Generate or Tailor Resume or ask for an answer, that read stays on
-              your device. From version 1.3.0, nothing runs on these domains at any other time, except when
+              description. Until you click Generate or Tailor Resume or ask for an answer, that read sends
+              nothing to Cover Me. From version 1.3.0, nothing runs on these domains at any other time, except when
               you choose a Cover Me item from the right-click menu on a box in an embedded application form,
-              which types the answer or link into that box and shows a small status box beside an answer. The reader does not otherwise modify the page or add anything to it, monitor
-              navigation, or transmit data independently.
+              which types the answer or link into that box and shows a small status box beside an answer. On a Lever apply page, the reader fetches the posting from Lever and adds a hidden copy
+              of it to the page, because the apply page leaves out the job description. The reader
+              makes no other change to the page, and does not monitor navigation or transmit data independently.
               <br /><br />
               <strong className="text-foreground">What we do NOT do:</strong>
               <ul className="mt-2 space-y-1 pl-4 list-disc">
                 <li>We do not read content from any tab other than the one you open Cover Me on or right-click in.</li>
                 <li>We do not monitor the pages you visit. We receive a page&apos;s address and content only when you click Generate or Tailor Resume on it, or ask for an answer on it.</li>
-                <li>We do not modify, inject into, or interact with web pages in any way beyond reading job posting data, and typing an answer or link into the box you right-clicked, on explicit user request.</li>
+                <li>We do not modify, inject into, or interact with web pages in any way beyond reading job posting data (with the hidden copy of a Lever posting described above) and typing an answer or link into the box you right-clicked, on explicit user request.</li>
                 <li>We do not track your browsing history or build any profile of the sites you visit.</li>
               </ul>
             </PermissionCard>
