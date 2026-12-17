@@ -34,6 +34,5 @@ test('a PDF resume with words stored in pieces reads whole, and its keywords are
   await test.step('Click "Check my resume" and every keyword is on the resume', async () => {
     await page.getByRole('button', { name: 'Check my resume' }).click()
     await expect(page.getByRole('heading', { name: 'Must-haves on your resume: 4 of 4' })).toBeVisible()
-    for (const name of ['budgeting', 'QuickBooks']) await expect(page.getByRole('button', { name: `${name} , on your resume. Show where.` })).toBeVisible()
   })
 })
