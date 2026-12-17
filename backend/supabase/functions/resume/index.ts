@@ -121,7 +121,11 @@ serveHosted('resume', async (req) => {
     }
 
     // Files no tailored resume was made from go, apart from this one (#131).
-    const { data: used } = await supabase.from('tailored_resumes').select('source_hash').eq('user_id', userId).not('source_hash', 'is', null)
+    const { data: used, error: usedError } = await supabase.from('tailored_resumes').select('source_hash').eq('user_id', userId).not('source_hash', 'is', null)
+    if (usedError) {
+      reportError('Used Word files read', usedError)
+      return json({ success: true })
+    }
     const keep = [...new Set([hash, ...(used ?? []).map((r) => r.source_hash as string)])]
     await supabase.from('resume_files').delete().eq('user_id', userId).not('hash', 'in', `(${keep.join(',')})`)
     return json({ success: true })
