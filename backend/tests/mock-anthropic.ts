@@ -91,12 +91,12 @@ type MessagesBody = {
   thinking?: { type: string; display?: string }
   fallbacks?: unknown
   betaHeader?: string
+  status?: number
 }
 
 const received: MessagesBody[] = []
 const failures: Array<{ status: number; body: string }> = []
 let delayNext = 0
-let lastStatus: number | null = null
 let delaySkip = 0
 let streamPause = 0
 let dropNextStream = false
@@ -194,7 +194,6 @@ export function startMockAnthropic(port: number): Promise<Server> {
       stripeState.discountError = null
       stripeState.sessions = {}
       failures.length = 0
-      lastStatus = null
       delayNext = 0
       delaySkip = 0
       streamPause = 0
@@ -224,10 +223,6 @@ export function startMockAnthropic(port: number): Promise<Server> {
       streamPause = JSON.parse(await readBody(req)).ms
       return res.writeHead(204).end()
     }
-    if (req.method === 'GET' && url === '/__mock/last-status') {
-      res.writeHead(200, { 'content-type': 'application/json' })
-      return res.end(JSON.stringify(lastStatus))
-    }
     if (req.method === 'GET' && url === '/__mock/requests') {
       res.writeHead(200, { 'content-type': 'application/json' })
       return res.end(JSON.stringify(received))
@@ -236,8 +231,9 @@ export function startMockAnthropic(port: number): Promise<Server> {
     if (req.method === 'POST' && url === '/v1/messages') {
       const body = JSON.parse(await readBody(req)) as MessagesBody
       const beta = req.headers['anthropic-beta']
-      received.push({ ...body, betaHeader: typeof beta === 'string' ? beta : undefined })
-      res.on('finish', () => { lastStatus = res.statusCode })
+      const entry: MessagesBody = { ...body, betaHeader: typeof beta === 'string' ? beta : undefined }
+      received.push(entry)
+      res.on('finish', () => { entry.status = res.statusCode })
       if (delayNext && delaySkip > 0) delaySkip--
       else if (delayNext) {
         const ms = delayNext

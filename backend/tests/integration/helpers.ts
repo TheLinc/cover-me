@@ -139,9 +139,9 @@ export async function waitForParsedResume(userId: string, timeoutMs = 10_000): P
 
 async function parseMiss(userId: string): Promise<string> {
   const { data: row } = await admin.from('resumes').select('user_id').eq('user_id', userId).maybeSingle()
-  const calls = (await mockClaude.requests()).length
-  const last = await mockClaude.lastStatus()
-  return `${row ? 'its resumes row has no structured_encrypted' : 'there is no resumes row'}. ${calls} Claude call${calls === 1 ? '' : 's'} reached the mock since its last reset${last === null ? '' : `, and it last answered ${last}`}. pnpm test:functions prints the edge runtime log after the run.`
+  const calls = await mockClaude.requests()
+  const last = calls.at(-1)?.status
+  return `${row ? 'its resumes row has no structured_encrypted' : 'there is no resumes row'}. ${calls.length} Claude call${calls.length === 1 ? '' : 's'} reached the mock since its last reset${last ? `, and it last answered ${last}` : ''}. pnpm test:functions prints the edge runtime log after the run.`
 }
 
 export async function cacheParsedResume(userId: string, parsed: unknown) {
@@ -188,6 +188,7 @@ export interface ClaudeRequest {
   max_tokens?: number
   fallbacks?: unknown
   betaHeader?: string
+  status?: number
 }
 
 export const REFUSAL_BODY = JSON.stringify({
@@ -210,7 +211,6 @@ export const mockClaude = {
   delayNext: (ms: number, skip = 0) =>
     fetch(`${MOCK_URL}/__mock/delay-next`, { method: 'POST', body: JSON.stringify({ ms, skip }) }),
   requests: async (): Promise<ClaudeRequest[]> => (await fetch(`${MOCK_URL}/__mock/requests`)).json(),
-  lastStatus: async (): Promise<number | null> => (await fetch(`${MOCK_URL}/__mock/last-status`)).json(),
   // The delta the next tailor call streams back, in place of MOCK_TAILOR_DELTA (#190).
   tailorDelta: (delta: unknown) => fetch(`${MOCK_URL}/__mock/tailor-delta`, { method: 'POST', body: JSON.stringify(delta) }),
 }
