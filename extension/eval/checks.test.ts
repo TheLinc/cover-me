@@ -213,6 +213,11 @@ describe('a posting term used more than 3 times (#558)', () => {
     expect(count(checkTailored(withSummary(extra), c))).toEqual([`"typescript" appears ${Math.max(4, base + 1)} times (max ${Math.max(3, base)})`])
   })
 
+  test('a main keyword the resume shows may add one summary mention', () => {
+    const extra = Array(Math.max(4, base + 1) - base).fill('TypeScript').join(', ')
+    expect(count(checkTailored(withSummary(extra), c, c.parsed, c.mustKeepSkills, ['TypeScript']))).toEqual(base ? [] : [`"typescript" appears 4 times (max 3)`])
+  })
+
   test('a must-keep word the report doesn\'t name as a keyword only warns', () => {
     const result = checkTailored(withSummary(Array(9).fill('TypeScript').join(', ')), c, c.parsed, ['React'])
     expect(count(result)).toEqual([])

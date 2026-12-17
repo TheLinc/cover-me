@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-17: the two main keywords stay in the summary (R9, R12, #558)
+
+The cap of 3 kept React and TypeScript out of the tech case's summary, because the resume already used them 6 and 3 times. One run then called the TypeScript work "moving a team's codebase onto typed foundations". Asked for best practice, the owner chose: the two main keywords appear once each in the summary, inside a fact, when the applicant's own lines show them. The cap holds everywhere else, and the summary still never names one twice.
+
+- **Why.** No source tests a repeat count (R9). Hiring managers name unnatural phrasing (51%), generic wording (44%) and vague descriptions (41%) as signs of an AI resume (ai-tells.md V1, vendor survey). Avoiding a keyword with a vague stand-in produces exactly those. Recruiters' first scan is titles and recent roles (R17), so the summary mention is for the person reading, not the software.
+- **Code.** `repeatedTerms` no longer cuts the summary mention of the first two Tier 1 keywords the summary names and the resume shows. The prompt's step 2 says the same, and the eval check allows that one extra use.
+- **Dev cases, live, tailor side only,** 5 runs: tech-prompt-injection 3, and one each of accountant-no-cpa, maintenance-electrician-to-auto-plant and executive-assistant-trim-stated-years. All passed. Every tech summary opened "Frontend Developer building React and TypeScript ..." with a real fact (60,000 monthly users). React went 6 / 8 / 7 (resume / master / now), TypeScript 3 / 5 / 4. The other cases' terms were all within the cap. On one fixed keyword list the scores matched master's.
+- **Decision:** kept.
+
 ## 2026-12-16: tailored resumes keep the stated years, cap each keyword at 3 and list a skill once (R3, R9, R10, #558)
 
 Three owner decisions of 2026-12-11 were in the prompt or only in the docs, and live output broke all three. They are now held in code (#569, with the checks from #559).
@@ -21,7 +30,7 @@ Dev cases, run live one at a time, tailor side only. No full run, and the frozen
 | maintenance-electrician-to-auto-plant, "VFDs" | 2 | 3 | 3 |
 
 - **Match score.** On one fixed keyword list the after version is never lower. The displayed score swings with the keywords the model lists that run: accountant-no-cpa gave 23, 23 and 53 on master. On this branch it gave 53 in three of eight runs and 23 in five, and which one depends on whether the model lists revenue recognition and control testing as keywords.
-- **Open: two decisions pull against each other.** Core must-haves belong in the summary, but a term the resume already uses 3 or more times has no use left for it. The tech case's summary no longer names React or TypeScript, and one run described the TypeScript work vaguely instead.
+- **Open: two decisions pull against each other.** Core must-haves belong in the summary, but a term the resume already uses 3 or more times has no use left for it. The tech case's summary no longer names React or TypeScript, and one run described the TypeScript work vaguely instead. Settled on 2026-12-17 (entry above).
 - **Own-key users** get this with the next store build. Signed-in users get it on merge.
 ## 2026-12-16: letters say "almost five years" at 4 years 11 months (L8, #617)
 

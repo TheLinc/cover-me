@@ -190,7 +190,7 @@ ${c.job.about ?? ''}`),
 // in the full pipeline, the fixture's answer key with --no-parse (https://github.com/TheLinc/cover-me/commit/cb47a02aefb4309f0fc6c8b28701bae612283d9f).
 // `terms` are the posting's keywords the tailor's own report names. mustKeepSkills holds parts of terms too
 // ("lean", "travel", "board"), so one that isn't a keyword itself only warns (R9).
-export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedResume = c.parsed, terms: string[] = c.mustKeepSkills): CheckResult {
+export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedResume = c.parsed, terms: string[] = c.mustKeepSkills, main: string[] = []): CheckResult {
   const result: CheckResult = { failures: [], warnings: [] }
 
   const same = (label: string, a: string | undefined, b: string | undefined) => {
@@ -304,12 +304,15 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   for (const w of RESUME_FILLER) {
     if (containsTerm(prose, w)) result.failures.push(`output contains banned filler word "${w}"`)
   }
-  // The owner's cap on any posting term; a term the resume already repeats more is the applicant's own (#558).
+  // The owner's cap on any posting term; a term the resume already repeats more is the applicant's own,
+  // and the two main keywords may add one summary mention (#558).
   const all = candidateText({ ...out, atsGaps: undefined, atsRequirements: undefined, changes: undefined })
+  const own = candidateText(input)
   const keywords = new Set(terms.map((t) => t.toLowerCase()))
+  const named = main.filter((t) => termUses(out.summary ?? '', t) && termUses(own, t)).slice(0, 2).map((t) => t.toLowerCase())
   for (const t of new Set([...keywords, ...c.mustKeepSkills.map((k) => k.toLowerCase())])) {
     const n = termUses(all, t)
-    const max = Math.max(3, termUses(candidateText(input), t))
+    const max = Math.max(3, termUses(own, t)) + (named.includes(t) ? 1 : 0)
     if (n > max) (keywords.has(t) ? result.failures : result.warnings).push(`"${t}" appears ${n} times (max ${max})`)
   }
 

@@ -861,11 +861,13 @@ const MAX_TERM_USES = 3
 
 // The prompt's cap alone didn't hold: the model adds terms to the summary and to bullets that never had them.
 // The applicant's own uses stay; one summary mention and the first bullet to gain the term go last (#558).
-export function repeatedTerms(out: Groundable, original: Groundable, terms: string[]): Map<LineId, string> {
+// The two main job keywords keep one summary mention when the applicant's lines show them: avoiding them read as AI-written (#558).
+export function repeatedTerms(out: Groundable, original: Groundable, terms: string[], main: string[] = []): Map<LineId, string> {
   const flags = new Map<LineId, string>()
   const printed = (r: Groundable) => candidateText({ ...r, deletedSections: undefined, statedYears: r.summary ? undefined : r.statedYears })
   const own = printed(original)
   const all = printed(out)
+  const named = main.filter((t) => termUses(out.summary ?? '', t) && termUses(own, t)).slice(0, 2).map((t) => t.toLowerCase())
   const bullets = (['experience', 'projects'] as const).flatMap((key) => (out[key] ?? []).flatMap((entry, i) => {
     const sources = originalsFor(entry.bullets, original[key]?.[i]?.bullets ?? [])
     return entry.bullets.map((text, k) => ({ id: `${key[0]}${i}b${k}`, text, source: sources[k] ?? '' }))
@@ -887,7 +889,7 @@ export function repeatedTerms(out: Groundable, original: Groundable, terms: stri
     const extra = Math.min(added, inSummary - 1)
     cut('summary', inSummary, extra)
     for (const b of gained.slice(shown ? 0 : 1).reverse()) cut(b.id, b.uses, b.gain)
-    cut('summary', inSummary, added - Math.max(extra, 0))
+    if (!named.includes(term.toLowerCase())) cut('summary', inSummary, added - Math.max(extra, 0))
     if (!shown && gained[0]) cut(gained[0].id, gained[0].uses, gained[0].gain)
     for (const [id, d] of drop) {
       const left = d.uses - d.cut
@@ -914,6 +916,7 @@ export async function checkAndRewriteLines<T extends Groundable>(
   supplemental?: string,
   terms: string[] = [],
   jobOnly: string[] = [],
+  main: string[] = [],
 ): Promise<{ resume: T; repair: LineRepair }> {
   let flags: Map<LineId, string> | null
   try {
@@ -923,7 +926,7 @@ export async function checkAndRewriteLines<T extends Groundable>(
   }
   if (!flags) {
     const resume = { ...tailored }
-    dropRepeats(resume, original, terms)
+    dropRepeats(resume, original, terms, main)
     return { resume, repair: { flagged: [], rewritten: 0, reverted: 0, checkFailed: true } }
   }
   // Drop ids that don't point at a real line (an empty summary is none), and
@@ -954,7 +957,7 @@ export async function checkAndRewriteLines<T extends Groundable>(
   const tense = mixedTenseLines(tailored)
   const asSource = { experience: tailored.experience.map((e, i) => ({ ...e, bullets: e.bullets.map((b, k) => (claimFlags.has(`e${i}b${k}`) && sources.get(`e${i}b${k}`)) || b) })) }
   for (const [id, reason] of mixedTenseLines(asSource)) if (claimFlags.has(id)) tense.set(id, reason)
-  const repeats = repeatedTerms(tailored, original, terms)
+  const repeats = repeatedTerms(tailored, original, terms, main)
   // groundTailored deletes a summary sentence that names one, often the opening one, so it gets a rewrite first (#558).
   const unbacked = jobOnly.filter((t) => namesTerm(tailored.summary ?? '', t)).map((t): [LineId, string] => ['summary', `names "${t}", which the resume doesn't: say the same without it`])
   for (const [id, reason] of [...tense, ...repeats, ...unbacked]) flags.set(id, flags.has(id) ? `${flags.get(id)}; also ${reason}` : reason)
@@ -1020,7 +1023,7 @@ export async function checkAndRewriteLines<T extends Groundable>(
       summary = own ? 'original' : kept ? 'trimmed' : 'emptied'
     }
   }
-  dropRepeats(resume, original, terms)
+  dropRepeats(resume, original, terms, main)
   return {
     resume,
     repair: { flagged: [...flags].map(([id, reason]) => `${lineAt(tailored, id)} (${reason})`), rewritten, reverted, summary },
@@ -1028,8 +1031,8 @@ export async function checkAndRewriteLines<T extends Groundable>(
 }
 
 // What the rewrite left over the cap. A later summary sentence can go, as the bullets already say it (#558).
-function dropRepeats(r: Groundable, original: Groundable, terms: string[]): void {
-  const left = repeatedTerms(r, original, terms)
+function dropRepeats(r: Groundable, original: Groundable, terms: string[], main: string[]): void {
+  const left = repeatedTerms(r, original, terms, main)
   const revert = (key: 'experience' | 'projects') => (r[key] ?? []).map((entry, i) => {
     const sources = originalsFor(entry.bullets, original[key]?.[i]?.bullets ?? [])
     return { ...entry, bullets: entry.bullets.map((b, k) => (left.has(`${key[0]}${i}b${k}`) && sources[k]) || b) }
@@ -1038,7 +1041,7 @@ function dropRepeats(r: Groundable, original: Groundable, terms: string[]): void
   if (r.projects) r.projects = revert('projects')
   for (const term of terms) {
     const sentences = (r.summary ?? '').split(/(?<=[.!?])\s+/)
-    for (let i = sentences.length - 1; i > 0 && repeatedTerms(r, original, [term]).has('summary'); i--) {
+    for (let i = sentences.length - 1; i > 0 && repeatedTerms(r, original, [term], main).has('summary'); i--) {
       if (!termUses(sentences[i], term) || yearCounts(sentences[i]).length || original.summary?.includes(sentences[i])) continue
       sentences.splice(i, 1)
       r.summary = sentences.join(' ')

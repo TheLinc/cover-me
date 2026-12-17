@@ -39,6 +39,15 @@ describe('a posting term used more than 3 times (R9)', () => {
     expect(Object.keys(flags({ ...same, summary: 'Python analyst.' }, heavy, ['Python']))).toEqual(['summary'])
   })
 
+  test('the two main keywords keep one summary mention, never two', () => {
+    const heavy = { ...own, experience: [{ ...own.experience[0], bullets: own.experience[0].bullets.map((b) => `${b} in Python with SQL and Excel`) }] }
+    const summary = (s: string) => ({ ...heavy, summary: s })
+    const main = ['Python', 'SQL', 'Excel']
+    expect(flags(summary('Python and SQL analyst.'), heavy, main, main)).toEqual({})
+    expect(Object.keys(flags(summary('Python analyst. Writes Python.'), heavy, ['Python'], ['Python']))).toEqual(['summary'])
+    expect(flags(summary('Python, SQL and Excel analyst.'), heavy, main, main)).toEqual({ summary: 'repeats "Excel", which the resume already says often enough: say the same without it' })
+  })
+
   const run = (tailored: ReturnType<typeof out>, rewrites: Array<{ id: string; text: string }>, prompts: string[] = []) => {
     const replies = ['{"flags": [], "summary": null}', JSON.stringify({ rewrites })]
     return checkAndRewriteLines(tailored, own, '', async (p) => (prompts.push(p), replies.shift()!), undefined, ['Python'])

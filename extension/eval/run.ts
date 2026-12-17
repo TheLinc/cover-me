@@ -582,7 +582,7 @@ async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
       out.tailored = tailored
       if (run < RUNS) timed.tailor.push({ ms: Date.now() - started, output: outputTokens(outputId) })
       out.guardRemoved = guarded
-      out.tailor = checkTailored(tailored, c, input, coveredKeywords(parseDelta(raw).keywordMatch))
+      out.tailor = checkTailored(tailored, c, input, coveredKeywords(parseDelta(raw).keywordMatch), coveredKeywords({ tier1Covered: parseDelta(raw).keywordMatch?.tier1Covered }))
       out.tailor.warnings.unshift(`atsScore: ${tailored.atsScore ?? 'n/a'} | gaps: ${(tailored.atsGaps ?? []).join('; ') || 'none'}`)
       if (guarded.length) out.tailor.warnings.push(`grounding guard removed: ${guarded.join(', ')}`)
       if (out.lines?.checkFailed) out.tailor.warnings.push('line check failed to run; tailoring kept unchecked')
