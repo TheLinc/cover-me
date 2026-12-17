@@ -1,7 +1,7 @@
 // Mirrored byte for byte: extension/src/lib/ai/tool-ties.ts ⇄ backend/supabase/functions/_shared/tool-ties.ts (#455)
 
 import { scoreFromMatch, strArr, type KeywordMatch } from './ats-score.ts'
-import { escapeRe, mapSkillLines, mentions, namesTerm, revertBullets, splitSkills, titleWithoutLevel, type AskModel, type Groundable } from './resume-grounding.ts'
+import { escapeRe, mapSkillLines, mentions, namesTerm, splitSkills, type AskModel, type Groundable } from './resume-grounding.ts'
 
 export interface ToolTie { skill: string; via: string }
 export interface OfferedTie extends ToolTie { points: number }
@@ -13,39 +13,6 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 // "Salesforce CPQ" alone doesn't name Salesforce as a skill of its own (#455).
 const namesSkill = (text: string, t: ToolTie) => namesTerm(flat(text).replace(new RegExp(escapeRe(t.via), 'gi'), ' '), t.skill)
 export const tieLabel = (t: ToolTie) => `${t.skill} (via ${t.via})`
-
-export const tieLine = (t: ToolTie) => `Has: ${tieLabel(t)}`
-
-const TIE_LINE = /^Has: (.+?) \(via ([^()]+)\)$/
-const readLine = (line: string): ToolTie | undefined => {
-  const m = TIE_LINE.exec(line.trim())
-  return m ? { skill: m[1], via: m[2] } : undefined
-}
-
-export function confirmedTies(context: string | undefined): ToolTie[] {
-  return (context ?? '').split('\n').flatMap((l) => readLine(l) ?? [])
-}
-
-export function withoutStaleTies(context: string | undefined, resumeText: string): string | undefined {
-  const lines = context?.split('\n')
-  const candidate = [resumeText, ...(lines ?? []).filter((l) => !readLine(l))].join('\n')
-  return lines?.filter((l) => {
-    const tie = readLine(l)
-    return !tie || (onResume(resumeText, tie.via) && !namesSkill(candidate, tie))
-  }).join('\n')
-}
-
-export function tieRule(context: string | undefined): string {
-  return confirmedTies(context).length
-    ? ' A line "Has: X (via Y)" means the candidate has X because they worked in Y, which the resume names. Count X as covered in keywordMatch, list it in skills exactly as "X (via Y)" with that line as its evidence, and never write X anywhere without Y beside it.'
-    : ''
-}
-
-export function letterTieRule(context: string | undefined): string {
-  return confirmedTies(context).length
-    ? '\nA line "Has: X (via Y)" means they have X because they worked in Y, which their resume names. Where the job asks for X, name the two together ("built the app on Supabase\'s PostgreSQL database"), never X on its own or as separate experience.'
-    : ''
-}
 
 // "PostgreSQL or MySQL databases" asks for PostgreSQL; "PostgreSQL administration" asks for more than it (#455).
 const GENERIC = /(?:\s+(?:databases?|experience|development|skills?|knowledge))+$/i
@@ -85,7 +52,7 @@ These are not ties:
 - something only some users of the tool do, or a skill that often goes with it
 - any license, certification, degree, course or training level, in either direction
 - a general category, duty or soft skill
-When you are unsure, or don't know the tool well, leave it out. The candidate is asked to confirm each tie, so a wrong one costs their trust and a missed one costs nothing.
+When you are unsure, or don't know the tool well, leave it out. Each tie goes on the candidate's resume, so a wrong one puts a false claim there and a missed one costs nothing.
 
 Examples:
 - Overleaf on the resume, LaTeX asked for: a tie (its documents are written in LaTeX)
@@ -135,47 +102,6 @@ export async function offerTies(m: KeywordMatch, jobDescription: string, candida
   return ties.map((t) => ({ ...t, points: Math.max(0, scoreFromMatch(coverTies(m, [t]), { jobDescription, candidate }).score - score) }))
 }
 
-const unsupportedVia = (text: string, resumeText: string): string[] =>
-  [...text.matchAll(/\(via ([^()]+)\)/gi)].map((m) => m[1].trim()).filter((via) => !onResume(resumeText, via))
-
-export function letterTieProblems(letter: string, ties: ToolTie[], resumeText: string, job: { title: string; company: string }): string[] {
-  const names = [job.title, titleWithoutLevel(job.title), job.company].filter(Boolean)
-  const unnamed = (text: string) => names.reduce((t, name) => t.replace(new RegExp(escapeRe(name), 'gi'), ' '), text)
-  const paragraphs = letter.split(/\n\s*\n/)
-  return [
-    ...unsupportedVia(letter, resumeText).map((via) => `Credits a skill to "${via}", which isn't on the resume — take out the skill and "(via ${via})".`),
-    ...ties.filter((t) => paragraphs.some((p) => namesTerm(unnamed(p), t.skill) && !mentions(p, t.via)))
-      .map((t) => `Names ${t.skill} without ${t.via}, where the applicant used it — name the two together, or leave ${t.skill} out.`),
-  ]
-}
-
-// The model can still name a confirmed skill alone, or invent a "(via X)", so the source is kept in code (#455).
-// Text the user's edited version already had stays as they wrote it (#171).
-export function sourceTies<T extends Groundable>(resume: T, base: Groundable, ties: ToolTie[], resumeText: string, jobDescription: string): T {
-  const loose = (text: string) => unsupportedVia(text, resumeText).length > 0 || ties.some((t) => namesTerm(text, t.skill) && !mentions(text, t.via))
-  const own = new Set(skillItems(base.skills).map((s) => s.toLowerCase()))
-  const seen = new Set<string>()
-  const source = (item: string) => {
-    if (own.has(item.toLowerCase())) return item
-    if (unsupportedVia(item, resumeText).length) {
-      const bare = item.replace(/\s*\(via [^()]*\)/gi, '').trim()
-      return mentions(resumeText, bare) ? bare : ''
-    }
-    const tie = ties.find((t) => mentions(item, t.skill) && !mentions(item, t.via))
-    return tie ? tieLabel(tie) : item
-  }
-  const once = (item: string) => item && !(/\(via /i.test(item) && seen.has(item.toLowerCase())) && seen.add(item.toLowerCase())
-  const sourced: T = {
-    ...resume,
-    experience: revertBullets(resume.experience, base.experience, loose),
-    ...(resume.projects && { projects: revertBullets(resume.projects, base.projects, loose) }),
-    ...(resume.summary && loose(resume.summary) && { summary: resume.summary.split(/(?<=[.!?])\s+/).filter((s) => !loose(s) || base.summary?.includes(s)).join(' ') }),
-    ...(resume.headline && loose(resume.headline) && { headline: base.headline }),
-    ...(resume.skills && skillItems(resume.skills).some(loose) && { skills: mapSkillLines(resume.skills, (line) => splitSkills(line).map(source).filter(once).join(', ')) }),
-  }
-  return ties.filter((t) => mentions(jobDescription, t.skill)).reduce(placeTie, sourced)
-}
-
 const skillItems = (skills: string | undefined) => splitSkills((skills ?? '').replace(/\n/g, ', '))
 // "Supabase's auth" has no room for "(PostgreSQL)" after the name (#455).
 const toolName = (tie: ToolTie) => new RegExp(`(?<![A-Za-z0-9])${escapeRe(tie.via)}(?![A-Za-z0-9'’-])`, 'i')
@@ -210,4 +136,17 @@ export function placeTie<T extends Groundable>(resume: T, tie: ToolTie): T {
   const experience = resume.experience.map(bullets)
   const projects = resume.projects?.map(bullets).map((p) => (p.tech ? { ...p, tech: name(p.tech) } : p))
   return { ...resume, experience, ...(projects && { projects }) }
+}
+
+export function unplaceTie<T extends Groundable>(resume: T, tie: ToolTie): T {
+  const label = tieLabel(tie).toLowerCase()
+  const skills = resume.skills && mapSkillLines(resume.skills, (line) => {
+    const items = splitSkills(line)
+    return items.some((i) => i.toLowerCase() === label) ? items.filter((i) => i.toLowerCase() !== label).join(', ') : line
+  })
+  const named = new RegExp(`(${escapeRe(tie.via)}) \\(${escapeRe(tie.skill)}\\)`, 'i')
+  const name = (text: string) => text.replace(named, '$1')
+  const bullets = <E extends { bullets: string[] }>(e: E) => ({ ...e, bullets: e.bullets.map(name) })
+  const projects = resume.projects?.map(bullets).map((p) => (p.tech ? { ...p, tech: name(p.tech) } : p))
+  return { ...resume, ...(skills !== undefined && { skills }), experience: resume.experience.map(bullets), ...(projects && { projects }) }
 }

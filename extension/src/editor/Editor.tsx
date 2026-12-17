@@ -217,8 +217,8 @@ export default function Editor() {
   // copy goes with keepalive (saveResumeEditToBackend), so it lands after the page is gone (#118).
   const history = useRef<TailoredHistoryEntry[] | null>(null)
 
-  // The panel's "Count your Supabase work as PostgreSQL?" changes the resume while it's open here,
-  // and saving this copy over it would undo the Yes (#455).
+  // Removing an added tool tie in the panel changes the resume while it's open here,
+  // and saving this copy over it would put the tie back (#455).
   useEffect(() => {
     if (!scored) return
     const listener = (changes: Record<string, chrome.storage.StorageChange>) => {

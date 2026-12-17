@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { chosenOrder, confirmTie, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, tieToAsk, withSections } from './resume-edit'
+import { addTies, chosenOrder, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, undoTie, withSections } from './resume-edit'
 import { getTailoredHistory } from './storage'
 import type { TailoredResume } from '../types'
 
@@ -339,59 +339,58 @@ describe('a missing skill a tool on the resume shows (#455)', () => {
     toolTies: [postgres, salesforce],
     changes: { reworded: 0, movedUp: 0, trimmed: 0, unchanged: 2, bullets: [], mentions: [] },
   }
+  const added = addTies(offered, [])
 
-  test('yes writes the skill with its source, drops the gap and raises the score', () => {
-    const next = confirmTie(offered, postgres)
-    expect(next.skills).toBe('TypeScript, Supabase, PostgreSQL (via Supabase), Figma')
-    expect(next.atsGaps).toEqual(['Kafka'])
-    expect(next.atsScore).toBe(81)
-    expect(tieToAsk(next, [])).toBeUndefined()
-    expect(next.changes?.skills).toEqual({ added: ['PostgreSQL (via Supabase)'], removed: [], reordered: false })
-    expect(next.editedAt).toBeUndefined()
+  test('a suggested tie goes on the resume with its source, drops the gap and raises the score', () => {
+    expect(added.skills).toBe('TypeScript, Supabase, PostgreSQL (via Supabase), Figma')
+    expect(added.atsGaps).toEqual(['Kafka'])
+    expect(added.atsScore).toBe(81)
+    expect(added.changes?.skills).toEqual({ added: ['PostgreSQL (via Supabase)'], removed: [], reordered: false })
+    expect(added.toolTies).toEqual([{ ...postgres, gaps: ['PostgreSQL'] }])
+    expect(added.editedAt).toBeUndefined()
   })
 
-  test('a second yes, from another panel showing the same resume, adds nothing more', () => {
-    const next = confirmTie(offered, postgres)
-    expect(confirmTie(next, postgres)).toEqual(next)
+  test('Remove puts the resume, gap and score back', () => {
+    const { toolTies: _t, ...before } = offered
+    expect(undoTie(added, added.toolTies![0])).toEqual({ ...before, atsGaps: ['Kafka', 'PostgreSQL'], changes: { ...offered.changes, skills: { added: [], removed: [], reordered: false } }, toolTies: undefined })
   })
 
-  test('the score stops at 100', () => {
-    expect(confirmTie({ ...offered, atsScore: 97 }, postgres).atsScore).toBe(100)
+  test('a tie removed before is not added again', () => {
+    const next = addTies(offered, [{ skill: 'postgresql', via: 'supabase' }])
+    expect(next.skills).toBe(offered.skills)
+    expect(next.toolTies).toBeUndefined()
+  })
+
+  test('the score stops at 100, and Remove takes off only what was added', () => {
+    const near = addTies({ ...offered, atsScore: 97 }, [])
+    expect(near.atsScore).toBe(100)
+    expect(undoTie(near, near.toolTies![0]).atsScore).toBe(97)
   })
 
   test('a years requirement stays a gap', () => {
-    const next = confirmTie({ ...offered, atsGaps: ['PostgreSQL', 'PostgreSQL: 5+ years'], atsRequirements: ['PostgreSQL: 5+ years'] }, postgres)
+    const next = addTies({ ...offered, atsGaps: ['PostgreSQL', 'PostgreSQL: 5+ years'], atsRequirements: ['PostgreSQL: 5+ years'] }, [])
     expect(next.atsGaps).toEqual(['PostgreSQL: 5+ years'])
     expect(next.atsRequirements).toEqual(['PostgreSQL: 5+ years'])
   })
 
-  test('the gap stays gone after a later edit in the editor', () => {
-    const next = confirmTie({ ...offered, atsGapsBeforeEdits: ['PostgreSQL', 'Kafka', 'Go'] }, postgres)
-    expect(editedResume(next, { ...next, skills: 'TypeScript' }).atsGaps).toEqual(['Kafka', 'Go'])
+  test('the gap stays gone after a later edit, and Remove after an edit brings it back', () => {
+    const edited = editedResume(added, { ...added, skills: 'TypeScript, PostgreSQL (via Supabase)' })
+    expect(edited.atsGaps).toEqual(['Kafka'])
+    expect(undoTie(edited, edited.toolTies![0])).toMatchObject({ skills: 'TypeScript', atsGaps: ['Kafka', 'PostgreSQL'], atsGapsBeforeEdits: ['Kafka', 'PostgreSQL'] })
   })
 
   test('with no skills section the skill goes beside the tool in a bullet, and no skill is listed as added', () => {
     const { skills: _s, ...rest } = offered
-    const next = confirmTie({ ...rest, experience: [{ ...resume.experience[0], bullets: ['Built the app on Supabase'] }] }, postgres)
+    const next = addTies({ ...rest, experience: [{ ...resume.experience[0], bullets: ['Built the app on Supabase'] }] }, [])
     expect(next.experience[0].bullets).toEqual(['Built the app on Supabase (PostgreSQL)'])
     expect(next.changes?.skills).toBeUndefined()
+    expect(undoTie(next, next.toolTies![0]).experience[0].bullets).toEqual(['Built the app on Supabase'])
   })
 
-  test('asks one at a time, and never about a pair already answered no', () => {
-    const gaps = { ...offered, atsGaps: ['PostgreSQL', 'Salesforce'] }
-    expect(tieToAsk(gaps, [])).toEqual(postgres)
-    expect(tieToAsk(gaps, [{ skill: 'postgresql', via: 'supabase' }])).toEqual(salesforce)
-    expect(tieToAsk(gaps, [postgres, salesforce])).toBeUndefined()
-  })
-
-  test('asks nothing when the resume has nowhere to write the answer', () => {
+  test('adds nothing when the resume has nowhere to write it, or no gap it fills', () => {
     const { skills: _s, ...rest } = offered
-    expect(tieToAsk({ ...rest, experience: [{ ...resume.experience[0], bullets: ["Moved Supabase's auth to SSO"] }] }, [])).toBeUndefined()
-    expect(tieToAsk({ ...rest, projects: [{ name: 'Ledger', tech: 'Supabase', bullets: [] }] }, [])).toEqual(postgres)
-  })
-
-  test('asks nothing once an edit filled the gap, or on a resume with no ties', () => {
-    expect(tieToAsk({ ...offered, atsGaps: ['Kafka'] }, [])).toBeUndefined()
-    expect(tieToAsk(resume, [])).toBeUndefined()
+    expect(addTies({ ...rest, experience: [{ ...resume.experience[0], bullets: ["Moved Supabase's auth to SSO"] }] }, []).toolTies).toBeUndefined()
+    expect(addTies({ ...offered, atsGaps: ['Kafka'] }, []).toolTies).toBeUndefined()
+    expect(addTies(resume, [])).toEqual(resume)
   })
 })

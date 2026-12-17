@@ -53,10 +53,9 @@ function answer(prompt: string): object {
     return { ties: current.ties.flatMap((t) => items.filter((m) => m[2] === (t as { skill: string }).skill).map((m) => ({ i: Number(m[1]), ...t }))) }
   }
   if (!prompt.includes('keywordMatch')) return { flags: [], summary: null }
-  const confirmed = prompt.includes('Has: PostgreSQL (via Supabase)')
   return {
     summary: '', experience: current.parsed.experience.map((e) => ({ bullets: e.bullets })),
-    skills: [...current.skills, ...(confirmed ? ['PostgreSQL'] : [])].map((skill) => ({ skill })),
+    skills: current.skills.map((skill) => ({ skill })),
     keywordMatch: { tier1Covered: current.covered, tier1Missing: current.missing, tier2Covered: [], tier2Missing: [], gatingGaps: [] },
   }
 }
@@ -87,8 +86,7 @@ async function tailor(c: Case) {
   await popup.locator('.ats-result').waitFor()
 }
 
-const question = popup.getByText('Count your Supabase work as PostgreSQL?')
-const anyQuestion = popup.getByRole('region', { name: 'Confirm a skill' })
+const notice = popup.getByRole('region', { name: 'Skills added from your tools' })
 const gap = (name: string) => popup.locator('.chip-gap', { hasText: new RegExp(`^${name}$`) })
 const score = async () => Number(/Job match (\d+)/.exec((await popup.locator('.score-ring').getAttribute('aria-label')) ?? '')?.[1])
 const stored = () => popup.evaluate(async () => {
@@ -114,32 +112,20 @@ try {
   await seedOwnKey(popup, { provider: 'claude', apiKey: 'sk-ant-e2e', resumeText: 'Maya Chen' })
 
   await tailor(developer)
-  await step('The resume shows Supabase and the posting asks for PostgreSQL, so it asks')
-  await question.waitFor({ timeout: 5000 })
-  check(await gap('PostgreSQL').isVisible(), 'PostgreSQL is still a gap before an answer')
-  check((await stored()).skills === 'TypeScript, Supabase, Vercel', 'the skills list is unchanged before an answer')
-  const before = await score()
-  await shot('1-question')
+  await step('The resume shows Supabase and the posting asks for PostgreSQL, so it adds PostgreSQL beside Supabase')
+  await notice.getByText('Added "PostgreSQL (via Supabase)" to your skills, since your Supabase work counts as PostgreSQL.').waitFor({ timeout: 5000 })
+  check(await gap('PostgreSQL').count() === 0, 'PostgreSQL is not a gap')
+  check(await gap('AWS').isVisible(), 'AWS is still a gap')
+  const added = await stored()
+  check(added.skills === 'TypeScript, Supabase, PostgreSQL (via Supabase), Vercel', `the saved resume lists it beside Supabase (${added.skills})`)
+  check(added.gaps?.join() === 'AWS', 'the saved resume has only AWS as a gap')
+  check(added.aboutYou === '', '"About you" is unchanged')
+  const raised = await score()
+  await shot('1-added')
 
-  await step('Answering No changes nothing')
-  await popup.getByRole('button', { name: 'No', exact: true }).click()
-  await anyQuestion.waitFor({ state: 'detached' })
-  const declined = await stored()
-  check(declined.skills === 'TypeScript, Supabase, Vercel' && declined.gaps?.includes('PostgreSQL') === true, 'the skills list and gaps are unchanged after No')
-  check(await score() === before, 'the score is unchanged after No')
-  check(declined.aboutYou === '', '"About you" is unchanged after No')
-  await shot('2-after-no')
-
-  await tailor(developer)
-  await step('It does not ask again about something answered No')
-  check(await anyQuestion.count() === 0, 'the next tailor does not ask again')
-
-  await popup.evaluate(() => chrome.storage.local.remove('declinedTies'))
-  await tailor(developer)
   const editor = await x.ctx.newPage()
   const entryId = await popup.evaluate(async () => {
     const { tailoredHistory } = await chrome.storage.local.get('tailoredHistory') as { tailoredHistory: { id: string }[] }
-    await chrome.storage.local.set({ candidateContext: 'I led the chess club.' })
     return tailoredHistory[0].id
   })
   await editor.goto(x.popupUrl.replace('popup/index.html', `editor/index.html?id=${encodeURIComponent(entryId)}`))
@@ -154,42 +140,37 @@ try {
   await bullet.fill('Built OpenShelf on Supabase, edited once')
   await savedBullet('edited once')
   await popup.bringToFront()
-  await step('Yes adds PostgreSQL with its source, removes the gap and raises the match')
-  await popup.getByRole('button', { name: 'Yes', exact: true }).click()
-  await popup.getByText('Added "PostgreSQL (via Supabase)" to your skills.').waitFor()
-  check(await gap('PostgreSQL').count() === 0, 'PostgreSQL is no longer a gap')
-  check(await gap('AWS').isVisible(), 'AWS is still a gap')
-  check(await score() > before, `the score rose from ${before} to ${await score()}`)
-  const confirmed = await stored()
-  check(confirmed.skills === 'TypeScript, Supabase, PostgreSQL (via Supabase), Vercel', `the saved resume lists it beside Supabase (${confirmed.skills})`)
-  check(confirmed.gaps?.join() === 'AWS', 'the saved resume has only AWS as a gap')
-  check(confirmed.aboutYou === 'I led the chess club.\nHas: PostgreSQL (via Supabase)', '"About you" holds the answer after what was there')
-  check(confirmed.bullet === 'Built OpenShelf on Supabase, edited once', `Yes keeps an edit made in the editor tab (${confirmed.bullet})`)
+  await step('Remove takes it back out, returns the gap and lowers the match')
+  await notice.getByRole('button', { name: 'Remove' }).click()
+  await notice.waitFor({ state: 'detached' })
+  check(await gap('PostgreSQL').isVisible(), 'PostgreSQL is a gap again')
+  check(await score() < raised, `the score went from ${raised} back to ${await score()}`)
+  const removed = await stored()
+  check(removed.skills === 'TypeScript, Supabase, Vercel', `the saved resume no longer lists it (${removed.skills})`)
+  check(removed.gaps?.includes('PostgreSQL') === true, 'the saved resume counts PostgreSQL as a gap again')
+  check(removed.bullet === 'Built OpenShelf on Supabase, edited once', `Remove keeps an edit made in the editor tab (${removed.bullet})`)
   await bullet.fill('Built OpenShelf on Supabase, edited twice')
   await savedBullet('edited twice')
   const edited = await stored()
-  check(edited.skills === confirmed.skills && edited.gaps?.join() === 'AWS', `editing again in the open editor tab keeps the Yes (${edited.skills})`)
+  check(edited.skills === removed.skills && edited.gaps?.includes('PostgreSQL') === true, `editing again in the open editor tab keeps it removed (${edited.skills})`)
   await editor.close()
   await popup.waitForTimeout(record ? 3000 : 1000)
-  await shot('3-after-yes')
+  await shot('2-removed')
 
   await tailor(developer)
-  await step('The next tailored resume already has it, and does not ask')
-  check(await anyQuestion.count() === 0, 'a confirmed skill is not asked about again')
-  const next = await stored()
-  check(next.skills === 'TypeScript, Supabase, Vercel, PostgreSQL (via Supabase)', `the next resume writes it with its source (${next.skills})`)
-  check(next.gaps?.join() === 'AWS', 'the next resume does not count it as a gap')
-  await popup.waitForTimeout(1000)
-  await shot('4-next-resume')
+  await step('The next tailored resume does not add it again')
+  check(await notice.count() === 0, 'a removed skill is not added again')
+  check((await stored()).skills === 'TypeScript, Supabase, Vercel', 'the next resume leaves it out')
+  check(await gap('PostgreSQL').isVisible(), 'PostgreSQL stays a gap')
+  await shot('3-not-again')
 
   prompts.length = 0
   await tailor(nurse)
-  await step('Epic is not Cerner, and BLS is not ACLS, so it asks nothing')
+  await step('Epic is not Cerner, and BLS is not ACLS, so it adds nothing')
   check(prompts.some((p) => p.startsWith('TOOL TIES')), 'the model was asked about the nurse resume')
-  check(await anyQuestion.count() === 0, 'no question for Cerner or ACLS')
+  check(await notice.count() === 0, 'nothing added for Cerner or ACLS')
   check(await gap('Cerner').isVisible() && await gap('ACLS').isVisible(), 'Cerner and ACLS stay gaps')
-  check(!(await stored()).skills?.includes('PostgreSQL'), 'the saved PostgreSQL answer stays out of a resume that never names Supabase')
-  await shot('5-nurse')
+  await shot('4-nurse')
 } catch (err) {
   failed++
   console.log(`FAIL ${err instanceof Error ? err.message : String(err)}`)

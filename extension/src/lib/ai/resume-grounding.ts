@@ -524,14 +524,6 @@ function originalsFor(rewritten: string[], originals: string[]): Array<string | 
   return out
 }
 
-export function revertBullets<T extends { bullets: string[] }>(entries: T[], originals: Array<{ bullets: string[] }> | undefined, bad: (bullet: string) => boolean): T[] {
-  return entries.map((entry, i) => {
-    if (!entry.bullets.some(bad)) return entry
-    const origins = originalsFor(entry.bullets, originals?.[i]?.bullets ?? [])
-    return { ...entry, bullets: entry.bullets.flatMap((b, k) => (bad(b) ? origins[k] || [] : b)) }
-  })
-}
-
 // A model reads each rewritten bullet (and the summary) next to the candidate's
 // original lines and flags what claims more than they support ("Coordinated"
 // becoming "Owned", commercial work described as industrial). Only flagged
@@ -973,7 +965,13 @@ export function groundTailored<T extends Groundable>(
   const headlineFixed = groundHeadline(tailored, original, terms, removed)
   if (terms.length === 0) return { resume: headlineFixed, removed: [...removed] }
 
-  const ungrounded = (bullet: string) => hits(bullet).length > 0
+  const fixEntries = (out: GroundEntry[] | undefined, input: GroundEntry[] | undefined) =>
+    out?.map((entry, i) => {
+      if (!entry.bullets.some((b) => terms.some((t) => namesTerm(b, t)))) return entry
+      const origins = originalsFor(entry.bullets, input?.[i]?.bullets ?? [])
+      const bullets = entry.bullets.flatMap((b, k) => (hits(b).length === 0 ? [b] : origins[k] ? [origins[k]!] : []))
+      return { ...entry, bullets }
+    })
 
   const resume = { ...headlineFixed }
   if (tailored.summary) {
@@ -982,8 +980,8 @@ export function groundTailored<T extends Groundable>(
       .filter((sentence) => hits(sentence, summaryTerms).length === 0)
       .join(' ')
   }
-  resume.experience = revertBullets(tailored.experience ?? [], original.experience, ungrounded)
-  if (tailored.projects) resume.projects = revertBullets(tailored.projects, original.projects, ungrounded)
+  resume.experience = fixEntries(tailored.experience, original.experience) ?? []
+  if (tailored.projects) resume.projects = fixEntries(tailored.projects, original.projects)
   if (tailored.skills) {
     const clean = (list: string) => splitSkills(list)
       .map((item) => {

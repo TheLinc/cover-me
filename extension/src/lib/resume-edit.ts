@@ -1,5 +1,5 @@
 import { mentions, titleWithoutLevel } from './ai/resume-grounding'
-import { canPlace, clearsRequirement, placeTie, tieLabel, type OfferedTie, type ToolTie } from './ai/tool-ties'
+import { canPlace, clearsRequirement, placeTie, tieLabel, unplaceTie, type ToolTie } from './ai/tool-ties'
 import { contactParts } from './pdf/contact'
 import { orderedSections, type PlacedSection, type StandardSection } from './pdf/sections'
 import type { DeletedSection, SectionKey } from './pdf/types'
@@ -67,23 +67,41 @@ export function editedResume(scored: TailoredResume, draft: TailoredResume, now 
   }
 }
 
-export function tieToAsk(r: TailoredResume, declined: ToolTie[]): OfferedTie | undefined {
-  const answeredNo = new Set(declined.map((d) => tieLabel(d).toLowerCase()))
-  return r.toolTies?.find((t) => !answeredNo.has(tieLabel(t).toLowerCase()) && canPlace(r, t) && (r.atsGaps ?? []).some((g) => clearsRequirement(g, [t])))
+type AddedTie = NonNullable<TailoredResume['toolTies']>[number]
+
+// Ties the tailor suggests go on the resume, except ones the user undid before (#455).
+export function addTies(r: TailoredResume, declined: ToolTie[]): TailoredResume {
+  const undone = new Set(declined.map((d) => tieLabel(d).toLowerCase()))
+  const { toolTies, ...rest } = r
+  return (toolTies ?? []).filter((t) => !undone.has(tieLabel(t).toLowerCase())).reduce(addTie, rest)
 }
 
-export function confirmTie(r: TailoredResume, tie: OfferedTie): TailoredResume {
-  const left = (gaps: string[]) => gaps.filter((g) => !clearsRequirement(g, [tie]))
-  if (!r.atsGaps || left(r.atsGaps).length === r.atsGaps.length) return r
+function addTie(r: TailoredResume, tie: AddedTie): TailoredResume {
+  const gaps = (r.atsGaps ?? []).filter((g) => !r.atsRequirements?.includes(g) && clearsRequirement(g, [tie]))
+  if (!gaps.length || !canPlace(r, tie)) return r
   const placed = placeTie(r, tie)
   const skills = r.changes?.skills ?? { added: [], removed: [], reordered: false }
+  const atsScore = r.atsScore === undefined ? undefined : Math.min(100, r.atsScore + tie.points)
   return {
     ...placed,
-    ...(r.atsScore !== undefined && { atsScore: Math.min(100, r.atsScore + tie.points) }),
-    atsGaps: left(r.atsGaps),
-    ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: left(r.atsGapsBeforeEdits) }),
-    ...(r.atsRequirements && { atsRequirements: left(r.atsRequirements) }),
+    ...(atsScore !== undefined && { atsScore }),
+    atsGaps: r.atsGaps!.filter((g) => !gaps.includes(g)),
     ...(r.changes && placed.skills !== r.skills && { changes: { ...r.changes, skills: { ...skills, added: [...skills.added, tieLabel(tie)] } } }),
+    toolTies: [...(r.toolTies ?? []), { skill: tie.skill, via: tie.via, points: (atsScore ?? 0) - (r.atsScore ?? 0), gaps }],
+  }
+}
+
+export function undoTie(r: TailoredResume, tie: AddedTie): TailoredResume {
+  const gaps = tie.gaps ?? []
+  const skills = r.changes?.skills
+  const toolTies = r.toolTies?.filter((t) => tieLabel(t) !== tieLabel(tie))
+  return {
+    ...unplaceTie(r, tie),
+    ...(r.atsScore !== undefined && { atsScore: Math.max(0, r.atsScore - tie.points) }),
+    atsGaps: [...(r.atsGaps ?? []), ...gaps],
+    ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: [...r.atsGapsBeforeEdits, ...gaps] }),
+    ...(r.changes && skills && { changes: { ...r.changes, skills: { ...skills, added: skills.added.filter((s) => s !== tieLabel(tie)) } } }),
+    toolTies: toolTies?.length ? toolTies : undefined,
   }
 }
 
@@ -185,7 +203,7 @@ export function withResumeEdit(list: TailoredHistoryEntry[], id: string, saved: 
   return list.some((e) => e.id === id) ? list.map((e) => (e.id === id ? { ...e, resume: saved } : e)) : null
 }
 
-// Set by a Yes to a tool tie and by nothing the editor saves, so the editor can tell the two apart (#455).
+// Changed by removing an added tool tie and by nothing the editor saves, so the editor can tell the two apart (#455).
 export const scoredGaps = (r: TailoredResume) => (r.atsGapsBeforeEdits ?? r.atsGaps ?? []).join('\n')
 
 export async function saveResumeEdit(id: string, saved: TailoredResume): Promise<void> {

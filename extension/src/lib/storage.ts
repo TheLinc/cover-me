@@ -389,22 +389,12 @@ export async function saveCandidateContext(text: string): Promise<void> {
   await chrome.storage.local.set({ candidateContext: text })
 }
 
-// Added to what's stored, not to what one tab's panel read when it opened (#455).
-export async function addToCandidateContext(line: string): Promise<string> {
-  const saved = (await getCandidateContext()).trimEnd()
-  const next = saved.split('\n').includes(line) ? saved : [saved, line].filter(Boolean).join('\n')
-  await saveCandidateContext(next)
-  return next
-}
-
 // Apart from "About you", where naming the skill at all would count as having it (#455).
 export async function getDeclinedTies(): Promise<ToolTie[]> {
   const { declinedTies } = await chrome.storage.local.get('declinedTies')
   return (declinedTies as ToolTie[]) ?? []
 }
 
-export async function declineTie({ skill, via }: ToolTie): Promise<ToolTie[]> {
-  const declinedTies = [...await getDeclinedTies(), { skill, via }]
-  await chrome.storage.local.set({ declinedTies })
-  return declinedTies
+export async function declineTie({ skill, via }: ToolTie): Promise<void> {
+  await chrome.storage.local.set({ declinedTies: [...await getDeclinedTies(), { skill, via }] })
 }

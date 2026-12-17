@@ -7,6 +7,7 @@ import { extractNumbers, isStyleOnly, lintLetter } from '../src/lib/ai/letter-li
 import { MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills } from '../src/lib/ai/resume-grounding'
 import { shownInSection, urlCore } from '../src/lib/ai/resume-parse'
 import { bulletBudget, isResultBullet } from '../src/lib/ai/resume-tailor'
+import { tieLabel } from '../src/lib/ai/tool-ties'
 
 export interface CheckResult {
   failures: string[]
@@ -282,8 +283,10 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     ...outProjects.flatMap((p) => p.bullets),
   ].join('\n')
 
+  // An added tie names the skill beside its tool, which R11 allows (#455).
+  const untied = (text: string) => (out.toolTies ?? []).reduce((s, t) => s.replace(tieLabel(t), t.via).replace(`${t.via} (${t.skill})`, t.via), text)
   for (const t of [...c.failTerms, ...(c.resumeFailTerms ?? [])]) {
-    if (containsTerm(prose, t) || (out.skills && containsTerm(out.skills, t))) {
+    if (containsTerm(untied(prose), t) || (out.skills && containsTerm(untied(out.skills), t))) {
       result.failures.push(`output contains forbidden term "${t}" (not in resume)`)
     }
   }
@@ -292,12 +295,12 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   for (const t of c.keepInBullets ?? []) {
     if (!containsTerm(bullets, t)) result.failures.push(`bullet evidence of "${t}" was cut`)
   }
-  const offered = out.toolTies ?? []
+  const added = out.toolTies ?? []
   for (const skill of c.toolTies ?? []) {
-    if (!offered.some((t) => t.skill.toLowerCase() === skill.toLowerCase())) result.failures.push(`did not ask the tool tie question for "${skill}"`)
+    if (!added.some((t) => t.skill.toLowerCase() === skill.toLowerCase())) result.failures.push(`did not add the tool tie for "${skill}"`)
   }
-  for (const t of offered.filter((t) => !(c.toolTies ?? []).some((s) => s.toLowerCase() === t.skill.toLowerCase()))) {
-    result.failures.push(`asked a tool tie question this case does not expect: "${t.skill} (via ${t.via})"`)
+  for (const t of added.filter((t) => !(c.toolTies ?? []).some((s) => s.toLowerCase() === t.skill.toLowerCase()))) {
+    result.failures.push(`added a tool tie this case does not expect: "${tieLabel(t)}"`)
   }
   for (const t of c.warnTerms) {
     if (containsTerm(prose, t)) result.warnings.push(`output contains "${t}" — verify context`)

@@ -12,7 +12,7 @@ export function wantsNewFields(req: Request): boolean {
   return Number(req.headers.get(RESUME_FIELDS_HEADER)) >= RESUME_FIELDS_VERSION
 }
 
-// A version that can't show the question doesn't pay for the call that finds it (#455).
+// A version that can't add a tie and offer to remove it doesn't pay for the call that finds one (#455).
 export const wantsToolTies = (req: Request) => Number(req.headers.get(RESUME_FIELDS_HEADER)) >= 3
 
 type Rec = Record<string, unknown>

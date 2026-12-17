@@ -5,7 +5,6 @@
 import { answerViaBackend, ensureValidSession, type AnswerAllowance } from '../lib/auth'
 import { buildAnswerPrompt, finishAnswer, type AnswerRevision } from '../lib/ai/answer'
 import { callClaude } from '../lib/ai/claude'
-import { withoutStaleTies } from '../lib/ai/tool-ties'
 import { callOpenAI } from '../lib/ai/openai'
 import { decryptApiKey } from '../lib/crypto'
 import { answerJobs, recentJobs } from '../lib/history'
@@ -95,7 +94,7 @@ export async function writeAnswer({ job, question, maxLength, jobSource, revisio
     const resume = await getResume()
     if (!resume?.text) return { error: 'No resume uploaded. Open Cover Me from the toolbar to upload yours.' }
     const apiKey = await decryptApiKey(settings.apiKey)
-    const prompt = buildAnswerPrompt(job, resume.text, question, maxLength, withoutStaleTies(supplemental, resume.text), revision)
+    const prompt = buildAnswerPrompt(job, resume.text, question, maxLength, supplemental, revision)
     const text = `${prompt.context}\n\n${prompt.question}`
     const raw = settings.provider === 'claude' ? await callClaude(text, apiKey) : await callOpenAI(text, apiKey)
     const answer = finishAnswer(raw, maxLength)

@@ -165,17 +165,17 @@ describe('tailor', () => {
     })
   })
 
-  it('offers a missing skill a tool on the resume shows, and once confirmed writes it with its source (#455)', async () => {
+  it('suggests a missing skill a tool on the resume shows, for the extension to add (#455)', async () => {
     user = await createUser()
     await uploadResume(user)
     await cacheParsedResume(user.id, { ...MOCK_PARSED_RESUME, skills: 'TypeScript, Supabase', linksKept: true })
     const job = { ...JOB, description: 'Acme is hiring an engineer to work in TypeScript and PostgreSQL on AWS.' }
-    const tailor = async (skills: string[], supplemental?: string, fields = '3') => {
+    const tailor = async (skills: string[], fields = '3') => {
       await mockClaude.tailorDelta({
         ...MOCK_TAILOR_DELTA, summary: '', skills: skills.map((skill) => ({ skill })),
         keywordMatch: { tier1Covered: ['TypeScript'], tier1Missing: ['PostgreSQL'], tier2Covered: [], tier2Missing: ['AWS'], gatingGaps: [] },
       })
-      const res = await callFunction('tailor', { token: user!.token, body: { job, supplemental }, headers: { 'X-Resume-Fields': fields } })
+      const res = await callFunction('tailor', { token: user!.token, body: { job }, headers: { 'X-Resume-Fields': fields } })
       expect(res.status).toBe(200)
       return (await res.json()).resume
     }
@@ -185,14 +185,8 @@ describe('tailor', () => {
     expect(offered.atsGaps).toEqual(['PostgreSQL', 'AWS'])
     expect(offered.skills).toBe('TypeScript, Supabase')
 
-    const confirmed = await tailor(['PostgreSQL', 'TypeScript', 'Supabase'], 'Has: PostgreSQL (via Supabase)')
-    expect(confirmed.skills).toBe('PostgreSQL (via Supabase), TypeScript, Supabase')
-    expect(confirmed.atsGaps).toEqual(['AWS'])
-    expect(confirmed.atsScore).toBe(offered.atsScore + 35)
-    expect(confirmed.toolTies).toBeUndefined()
-
     await mockClaude.reset()
-    expect((await tailor(['TypeScript', 'Supabase'], undefined, '2')).toolTies).toBeUndefined()
+    expect((await tailor(['TypeScript', 'Supabase'], '2')).toolTies).toBeUndefined()
     expect((await mockClaude.requests()).some((r) => r.messages[0].content.startsWith('TOOL TIES'))).toBe(false)
   })
 

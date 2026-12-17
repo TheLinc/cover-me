@@ -4,7 +4,7 @@ import { derivePlanningProgress, deriveTailorProgress } from './tailor-progress'
 import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, trustedNotes, type AskModel, type LineRepair } from './resume-grounding'
 import { SONNET_FIELDS, streamSonnet } from './claude'
 import { newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score'
-import { canPlace, confirmedTies, coverTies, offerTies, sourceTies, tieRule, withoutStaleTies } from './tool-ties'
+import { offerTies } from './tool-ties'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules'
 import { callOpenAI, OPENAI_MODEL } from './openai'
 
@@ -408,7 +408,7 @@ ${supplemental?.trim() ? `
 SUPPLEMENTAL CANDIDATE CONTEXT (verified by the candidate — real experience not captured in the resume above):
 ${supplemental.trim()}
 
-This context counts as part of the resume: wherever the rules below require something to appear in, or be backed by, the resume, a fact stated here qualifies too. A skill, tool, practice, license, or certification it says the candidate has used or holds may go in the skills list and into the bullets of the entry it describes, never another entry; when it names no entry, it goes in the skills list only. Anything it marks as in progress, planned, being learned, or not yet held stays out. Use this context to strengthen existing bullets where the experience is relevant and accurate. Do not add bullet entries beyond the budget set in STEP 5 — weave the context into existing bullets of the entry it describes.${tieRule(supplemental)}
+This context counts as part of the resume: wherever the rules below require something to appear in, or be backed by, the resume, a fact stated here qualifies too. A skill, tool, practice, license, or certification it says the candidate has used or holds may go in the skills list and into the bullets of the entry it describes, never another entry; when it names no entry, it goes in the skills list only. Anything it marks as in progress, planned, being learned, or not yet held stays out. Use this context to strengthen existing bullets where the experience is relevant and accurate. Do not add bullet entries beyond the budget set in STEP 5 — weave the context into existing bullets of the entry it describes.
 ` : ''}${previousSection}
 ---
 
@@ -537,27 +537,24 @@ export async function assembleTailored(
   const delta = parseDelta(raw)
   // An ATS sees only the uploaded resume (#228), not the notes.
   const before = candidateText(parsed)
-  const supplemental = withoutStaleTies(grounding.supplemental, before)
-  const ties = confirmedTies(supplemental)
   // The user's edited version (#171) is trusted like the note and is the base checks run against.
-  const notes = trustedNotes(supplemental, grounding.previous)
+  const notes = trustedNotes(grounding.supplemental, grounding.previous)
   const base = seenVersion(parsed, grounding.previous)
   const candidate = candidateText(parsed, notes)
   const claimed = await groundSkills(delta.skills, candidate, grounding.ask, base.skills, grounding.jobDescription, grounding.exactBulletCounts)
   delta.skills = recaseSkills(claimed.skills, base.skills, `${candidate}
 ${grounding.jobDescription}`)
   let merged = keepSeen(mergeTailorDelta(base, delta, { exactBulletCounts: grounding.exactBulletCounts, maxBullets: grounding.maxBullets && seenBudget(grounding.maxBullets, base, parsed) }) as TailoredResume, parsed, base)
-  const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? coverTies(delta.keywordMatch as KeywordMatch, ties.filter((t) => canPlace(base, t))) : undefined
+  const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? delta.keywordMatch as KeywordMatch : undefined
   const offered = km && grounding.ask ? offerTies(km, grounding.jobDescription, candidate, before, grounding.ask) : undefined
   let title = ''
   if (grounding.ask) {
-    const lines = await checkAndRewriteLines(merged, base, grounding.jobDescription, grounding.ask, supplemental)
+    const lines = await checkAndRewriteLines(merged, base, grounding.jobDescription, grounding.ask, grounding.supplemental)
     merged = lines.resume
-    title = await checkedTitle(grounding.jobTitle ?? '', base, merged, lines.repair, grounding.ask, supplemental)
+    title = await checkedTitle(grounding.jobTitle ?? '', base, merged, lines.repair, grounding.ask, grounding.supplemental)
     grounding.onLineRepair?.(lines.repair)
   }
-  const { resume: grounded, removed } = groundTailored(merged, base, candidate, grounding.jobDescription, title)
-  const resume = sourceTies(grounded, base, ties, `${before}\n${candidateText(base)}`, grounding.jobDescription)
+  const { resume, removed } = groundTailored(merged, base, candidate, grounding.jobDescription, title)
   const all = [...claimed.dropped, ...removed]
   if (all.length) onRemoved?.(all)
   // The PDF prints no gaps or deleted sections (#228).
@@ -591,7 +588,6 @@ export async function tailorResume(
 ): Promise<TailoredResume> {
   // linksKept and parseVersion only mark the stored parse as current (#238, #401).
   const { linksKept: _k, parseVersion: _v, ...parsed } = stored
-  supplemental = withoutStaleTies(supplemental, candidateText(parsed))
   const prompt = buildPrompt(job, parsed, compact, supplemental, trim, includeSummary, previous)
 
   await debugGroup('Tailor — full prompt sent to model (BYOK)', {

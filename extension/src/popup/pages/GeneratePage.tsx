@@ -5,12 +5,11 @@ import { letterChanged } from '../../lib/edit-share'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { letterSteps, tailorSteps } from '../../lib/progress-steps'
-import { changeSavedResume, confirmTie, openResumeEditor, postingTitleInSummary, tieToAsk } from '../../lib/resume-edit'
-import { tieLabel, tieLine, type OfferedTie, type ToolTie } from '../../lib/ai/tool-ties'
+import { changeSavedResume, openResumeEditor, postingTitleInSummary, undoTie } from '../../lib/resume-edit'
 import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
 import { usingLine } from '../../lib/resume-file'
-import { addToCandidateContext, declineTie, getCandidateContext, getDeclinedTies, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
+import { declineTie, getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
 import { madeForPosting } from '../../lib/history'
 import { tabAccess, type TabAccess } from '../../lib/tab-access'
 import { leftPage, pageKey, runKey } from '../../lib/tab-state'
@@ -31,7 +30,7 @@ import ProgressSteps from '../components/ProgressSteps'
 import ReviewAsk from '../components/ReviewAsk'
 import ScrapeFailurePanel, { type ShownFailure } from '../components/ScrapeFailure'
 import ScoreRing, { scoreRose } from '../components/ScoreRing'
-import TieQuestion from '../components/TieQuestion'
+import TiesAdded from '../components/TiesAdded'
 import WhatChanged from '../components/WhatChanged'
 import TemplatePicker, { Reveal, useCachedPro, useTemplatesUnlocked } from '../components/TemplatePicker'
 import UpgradePrompt from '../components/UpgradePrompt'
@@ -274,8 +273,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   const [supplemental, setSupplemental] = useState('')
   const [letterSupplemental, setLetterSupplemental] = useState('')
   const [initialContext, setInitialContext] = useState('')
-  const [declinedTies, setDeclinedTies] = useState<ToolTie[]>([])
-  const [tieAdded, setTieAdded] = useState<{ entryId: string | null; text: string } | null>(null)
   const [compact, setCompact] = useState(false)
   const [trim, setTrim] = useState(false)
   const [includeSummary, setIncludeSummary] = useState(true)
@@ -319,7 +316,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
   useEffect(() => {
     getCandidateContext().then(setInitialContext)
-    getDeclinedTies().then(setDeclinedTies)
     chrome.storage.local.get([pk, 'resume', 'settings', 'session', ck, tk, 'ringFilledFor']).then((r) => {
       setRingFilledFor((r.ringFilledFor as string | undefined) ?? null)
       const storedSettings = r.settings as Settings | undefined
@@ -428,9 +424,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   useEffect(() => {
     function handler(changes: { [key: string]: chrome.storage.StorageChange }, area: string) {
       if (area !== 'local') return
-      // Another tab's panel changed it. The focused one is where the user is typing (#455).
-      if (changes.candidateContext && !document.hasFocus()) setInitialContext((changes.candidateContext.newValue as string | undefined) ?? '')
-      if (changes.declinedTies) setDeclinedTies((changes.declinedTies.newValue as ToolTie[] | undefined) ?? [])
       // The design check finishes in the worker while the popup stays open. (#131)
       if (changes.resume) {
         setResumeData((changes.resume.newValue as ResumeData | undefined) ?? null)
@@ -531,10 +524,10 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
   // Its own storage key, so it survives "Write another" and applies to every later generation
   // (https://github.com/TheLinc/cover-me/commit/46f809a).
-  function editContext(text: string) {
-    setInitialContext(text)
-    void saveCandidateContext(text)
-  }
+  useEffect(() => {
+    if (!loaded.current) return
+    saveCandidateContext(initialContext)
+  }, [initialContext])
 
   const markReported = () => setScrapeFailure((f) => f && { ...f, reported: true })
 
@@ -660,29 +653,17 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
     await updateResume((r) => ({ ...r, ...look }))
   }
 
-  async function answerTie(tie: OfferedTie, yes: boolean) {
-    if (!yes) {
-      setTieAdded(null)
-      setDeclinedTies(await declineTie(tie))
-      return
-    }
-    setInitialContext(await addToCandidateContext(tieLine(tie)))
-    const next = await updateResume((r) => confirmTie(r, tie))
-    const what = next?.skills ? `"${tieLabel(tie)}" to your skills` : `${tie.skill} beside ${tie.via}`
-    setTieAdded({ entryId: tailoredEntryId, text: `Added ${what}. Your next letters and resumes will use it too.` })
+  async function removeTie(tie: NonNullable<TailoredResume['toolTies']>[number]) {
+    await declineTie(tie)
+    await updateResume((r) => undoTie(r, tie))
   }
 
   async function updateResume(change: (r: TailoredResume) => TailoredResume) {
     if (!tailoredResume) return
     const next = await changeSavedResume(tailoredEntryId, tailoredResume, change)
     setTailoredResume(next)
-    if (tailoredEntryId) void syncResume(tailoredEntryId, next)
-    return next
-  }
-
-  async function syncResume(id: string, next: TailoredResume) {
-    const session = pro ? await ensureValidSession() : null
-    if (session) await saveResumeEditToBackend(session.access_token, id, next).catch(() => {})
+    const session = tailoredEntryId && pro ? await ensureValidSession() : null
+    if (session) await saveResumeEditToBackend(session.access_token, tailoredEntryId!, next).catch(() => {})
   }
 
   async function downloadResumeDocx() {
@@ -1135,7 +1116,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                     contextExpanded={contextExpanded}
                     setContextExpanded={setContextExpanded}
                     initialContext={initialContext}
-                    setInitialContext={editContext}
+                    setInitialContext={setInitialContext}
                   />
                   {resumeData && <button type="button" className="upload-link using-line" title="Open the Resume tab" onClick={() => onNavigate('resume')}>{usingLine(resumeData)}</button>}
                   <button className="btn btn-primary" onClick={generate}>
@@ -1204,7 +1185,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                     contextExpanded={contextExpanded}
                     setContextExpanded={setContextExpanded}
                     initialContext={initialContext}
-                    setInitialContext={editContext}
+                    setInitialContext={setInitialContext}
                   />
                   {resumeData && <button type="button" className="upload-link using-line" title="Open the Resume tab" onClick={() => onNavigate('resume')}>{usingLine(resumeData)}</button>}
                   <button className="btn btn-primary manual-submit" onClick={generateManual} disabled={!manualReady}>
@@ -1405,12 +1386,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                         )}
                       </div>
                       <GapChips gaps={tailoredResume.atsGaps ?? []} requirements={tailoredResume.atsRequirements} rows={2} />
-                      <TieQuestion
-                        tie={tieToAsk(tailoredResume, declinedTies)}
-                        inSkills={!!tailoredResume.skills}
-                        added={tieAdded?.entryId === tailoredEntryId ? tieAdded.text : undefined}
-                        onAnswer={(tie, yes) => void answerTie(tie, yes)}
-                      />
+                      <TiesAdded resume={tailoredResume} onRemove={(tie) => void removeTie(tie)} />
                     </div>
                   )}
                   {reviewAt === 'resume' && reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}
