@@ -559,7 +559,7 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
   font-size: 15px;
   font-weight: 700;
 }
-img.posting-logo, img.recent-logo { object-fit: contain; background: #fff; padding: 3px; }
+img.posting-logo, img.recent-logo, img.result-logo { object-fit: contain; background: #fff; padding: 3px; }
 .posting-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .posting-title, .posting-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .posting-title { font-size: 14px; font-weight: 600; color: var(--text); }
@@ -1003,8 +1003,12 @@ img.posting-logo, img.recent-logo { object-fit: contain; background: #fff; paddi
 /* ── ATS Score result ─────────────────────────── */
 
 .tailor-result-job {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 10px;
 }
+.tailor-result-text { min-width: 0; }
 .tailor-result-role { font-size: 13px; font-weight: 600; color: var(--text); }
 .tailor-result-company { font-size: 11px; color: var(--text-2); margin-top: 1px; }
 
@@ -2003,7 +2007,9 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .recent-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.14s, border-color 0.14s; animation: page-in 0.3s var(--ease-out) both; }
 .recent-row:hover { background: var(--surface); border-color: var(--border); }
 .recent-row:focus-visible { outline: 2px solid var(--accent-h); outline-offset: 1px; }
-.recent-logo { flex-shrink: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--success-dim); color: var(--success); font-size: 12px; font-weight: 700; }
+.recent-logo, .result-logo { flex-shrink: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--success-dim); color: var(--success); font-size: 12px; font-weight: 700; }
+.result-logo.small { width: 20px; height: 20px; border-radius: 6px; font-size: 10px; }
+img.result-logo.small { padding: 2px; }
 .recent-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .recent-job, .recent-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent-job { font-size: 13px; font-weight: 600; color: var(--text); }

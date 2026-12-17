@@ -23,7 +23,7 @@ import GapChips from '../components/GapChips'
 import LetterGapNotice, { unaddedGaps } from '../components/LetterGapNotice'
 import { ChevronIcon, EditIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
-import PostingCard, { PostingMain } from '../components/PostingCard'
+import PostingCard, { CompanyLogo, PostingMain } from '../components/PostingCard'
 import NewsStack from '../components/NewsStack'
 import PostingTitleTip from '../components/PostingTitleTip'
 import ProgressSteps from '../components/ProgressSteps'
@@ -1254,6 +1254,9 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
               {state === 'done' && (!bothDone || activeResultTab === 'letter') && (
                 <div className="letter-container">
                   <div className="letter-header-row">
+                    {job && (job.logo || (job.company && job.company !== 'Unknown Company')) && (
+                      <CompanyLogo logo={job.logo} name={job.company} className="result-logo small" />
+                    )}
                     {job && (
                       <span className="letter-job-label">
                         {job.title}{job.company && job.company !== 'Unknown Company' ? ` · ${job.company}` : ''}
@@ -1360,8 +1363,11 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                 <div className="letter-container">
                   {tailoredJob && (
                     <div className="tailor-result-job">
-                      <div className="tailor-result-role">{tailoredJob.title}</div>
-                      <div className="tailor-result-company">{tailoredJob.company}</div>
+                      <CompanyLogo logo={tailoredJob.logo} name={tailoredJob.company} className="result-logo" />
+                      <div className="tailor-result-text">
+                        <div className="tailor-result-role">{tailoredJob.title}</div>
+                        <div className="tailor-result-company">{tailoredJob.company}</div>
+                      </div>
                     </div>
                   )}
                   {(typeof tailoredResume.atsScore === 'number' || (tailoredResume.atsGaps?.length ?? 0) > 0) && (
