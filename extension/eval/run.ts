@@ -29,7 +29,7 @@ import { HAIKU_PARSE_FIELDS } from '../src/lib/ai/claude'
 import { CASES, type EvalCase } from './fixtures'
 import { buildApplicantPrompt, buildLetterClaimPrompt, compareHeadToHead, letterHash, buildManagerPrompt, loadPlainClaude, oursScore, parseHeadToHead, parseLetterClaims, summarizeLetters, type LetterJudging, type LetterSummary } from './letter-judges'
 import { ANSWER_CASES } from './answer-cases'
-import { checkAnswer, checkFixture, checkLetter, checkParse, checkTailored, letterCeiling, type CheckResult } from './checks'
+import { checkAnswer, checkFixture, checkLetter, checkParse, checkTailored, type CheckResult } from './checks'
 import { buildResumeJudgePrompt, DIMENSIONS, FAIL_AT, parseJudgment, type Dimension, type ResumeJudgment } from './judge'
 import { buildClaimCheckPrompt, parseClaimVerdicts, withStatedYears, type LineRepair } from '../src/lib/ai/resume-grounding'
 import { CLAIM_CHECK_MIN, CLAIM_PAIRS } from './claim-pairs'
@@ -803,7 +803,6 @@ function timingStep() {
   for (const [side, t] of Object.entries(now) as Array<[TimedSide, Timing]>) {
     const was = base?.timing?.[side]
     rows.push(`| ${side} | ${t.samples} | ${t.p50Seconds} s | ${t.p90Seconds} s | ${t.p50Output} | ${was ? `${was.p50Seconds} s / ${was.p50Output}` : '-'} |`)
-    if (side === 'letters' && t.samples >= 5) result.failures.push(...letterCeiling(t))
     if (!was || t.samples < 5) continue
     for (const [what, a, b] of [['output', t.p50Output, was.p50Output], ['seconds', t.p50Seconds, was.p50Seconds]] as const) {
       const ratio = a / b

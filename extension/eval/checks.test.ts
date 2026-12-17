@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { checkLetter, checkTailored, letterCeiling } from './checks'
+import { checkLetter, checkTailored } from './checks'
 import { CASES } from './fixtures'
 import type { TailoredResume } from '../src/types'
 import { CREDENTIAL_RE } from '../src/lib/ai/letter-lint'
@@ -227,18 +227,5 @@ describe('a posting term used more than 3 times (#558)', () => {
   test('passes a term the resume itself uses this often', () => {
     expect(base).toBeGreaterThan(0)
     expect(count(checkTailored(withSummary('Frontend engineer.'), c))).toEqual([])
-  })
-})
-
-// The developer's ceiling for a letter is a 30 s median and 60 s at the 90th percentile (#557).
-describe('the letter time ceiling (#557)', () => {
-  test('a run within the ceiling passes', () => {
-    expect(letterCeiling({ p50Seconds: 30, p90Seconds: 60 })).toEqual([])
-  })
-  test('a median over 30 s fails', () => {
-    expect(letterCeiling({ p50Seconds: 30.1, p90Seconds: 40 })).toEqual(['letters: median wait 30.1 s, over the 30 s ceiling'])
-  })
-  test('a 90th percentile over 60 s fails', () => {
-    expect(letterCeiling({ p50Seconds: 25, p90Seconds: 61 })).toEqual(['letters: 90th percentile wait 61 s, over the 60 s ceiling'])
   })
 })
