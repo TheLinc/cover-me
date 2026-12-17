@@ -68,6 +68,12 @@ test('signing up with email on a phone sends the install link and says to go to 
   await test.step('Hide folds the card away for good on this phone and sends nothing', async () => {
     await next.getByRole('button', { name: 'Hide' }).click()
     await expect(next).toHaveCount(0)
+    await page.getByRole('link', { name: 'Applications' }).first().click()
+    await page.waitForURL('**/applications**')
+    await page.goBack()
+    await page.waitForURL('**/dashboard')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(next).toHaveCount(0)
     await page.reload()
     await expect(next).toHaveCount(0)
     await expect(page.getByText('Go Pro')).toBeHidden()

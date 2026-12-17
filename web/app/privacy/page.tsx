@@ -259,7 +259,8 @@ export default function PrivacyPage() {
                 started. It is sent once, never again. The same unsubscribe link stops both, and with
                 your account we keep when we sent each one and how many times we sent the install link.
                 If you hide the install card on your phone&apos;s dashboard, your browser keeps a small
-                cookie so it stays hidden there. It holds no account details and is used for nothing else.
+                cookie with your account ID so it stays hidden there for that account. It is used for
+                nothing else.
                 The first time you complete a Pro checkout, the developer sends you one thank-you email
                 that you can reply to. It is part of your purchase, so it has no unsubscribe link, and
                 it is never sent again, even if you subscribe again later.

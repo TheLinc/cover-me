@@ -32,7 +32,7 @@ export function NextComputer({ email, emailed: alreadyEmailed, account }: { emai
   }
 
   function fold() {
-    document.cookie = `${HIDE_NEXT_COMPUTER}=${account}; path=/; max-age=31536000; samesite=lax`
+    document.cookie = `${HIDE_NEXT_COMPUTER}=${account}; path=/dashboard; max-age=31536000; samesite=lax`
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setHide('gone')
     setHide('folding')
     setTimeout(() => setHide('gone'), 450)
