@@ -564,6 +564,7 @@ img.posting-logo, img.recent-logo { object-fit: contain; background: #fff; paddi
 .posting-title, .posting-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .posting-title { font-size: 14px; font-weight: 600; color: var(--text); }
 .posting-meta { font-size: 12px; color: var(--text-2); }
+.posting-facts { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0 0 0 44px; list-style: none; font-size: 12px; color: var(--text-2); }
 .posting-foot {
   display: flex;
   align-items: center;

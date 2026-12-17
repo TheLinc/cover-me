@@ -31,7 +31,7 @@ const x = await launchExtension({ headless: false, hosts: ['https://www.linkedin
 try {
   await x.ctx.route(/linkedin\.com|licdn\.com|ashbyhq\.com/, (route) => {
     const body = PAGES.get(route.request().url())
-    return body ? route.fulfill({ contentType: 'text/html', body }) : route.abort()
+    return body ? route.fulfill({ contentType: 'text/html; charset=utf-8', body }) : route.abort()
   })
   const popup = await x.ctx.newPage()
   await popup.goto(x.popupUrl)

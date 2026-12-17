@@ -20,6 +20,59 @@ export function CompanyLogo({ logo, name, className }: { logo?: string; name: st
   return <span className={className} aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
 }
 
+const PER: Record<string, string> = { HOUR: 'an hour', DAY: 'a day', WEEK: 'a week', MONTH: 'a month', YEAR: 'a year' }
+
+function pay({ min, max, currency = 'USD', unit }: NonNullable<JobData['salary']>): string {
+  const money = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency, maximumFractionDigits: n % 1 ? 2 : 0 })
+  const range = [min, max].filter((n) => n !== undefined).map(money).join(' to ')
+  const per = unit && PER[unit]
+  return per ? `${range} ${per}` : range
+}
+
+const DAY = 86_400_000
+const AGES: [Intl.RelativeTimeFormatUnit, number][] = [['year', 365], ['month', 30], ['week', 7], ['day', 1]]
+
+function age(posted: string, now: Date): string | undefined {
+  const days = Math.floor((now.getTime() - Date.parse(posted)) / DAY)
+  if (Number.isNaN(days)) return undefined
+  const [unit, size] = AGES.find(([, size]) => days >= size) ?? []
+  return unit && size ? new Intl.RelativeTimeFormat('en').format(-Math.floor(days / size), unit) : 'today'
+}
+
+function closing(validThrough: string, now: Date): string | undefined {
+  const at = new Date(validThrough)
+  if (Number.isNaN(at.getTime())) return undefined
+  const day = at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  return at < now ? `Closing date passed: ${day}` : `Closes ${day}`
+}
+
+const WORKPLACE = { remote: 'Remote', hybrid: 'Hybrid', onsite: 'On-site' }
+
+const YEARS = /\b(minimum of |at least )?(\d{1,2}) ?(\+|(?:-|–| to ) ?(\d{1,2}))? ?\+? ?years?\b([^.\n]{0,60})/gi
+
+function experience(description: string): string | undefined {
+  for (const [, floor, n, plus, upTo, after] of description.matchAll(YEARS)) {
+    if (!floor && !/experience/i.test(after)) continue
+    if (upTo) return `Asks for ${n} to ${upTo} years`
+    if (floor || plus) return `Asks for ${n}+ years`
+    return `Asks for ${n} ${n === '1' ? 'year' : 'years'}`
+  }
+  return undefined
+}
+
+export function postingFacts(job: JobData, now: Date): string[] {
+  const posted = job.postedAgo ?? (job.postedAt && age(job.postedAt, now))
+  const lines = [
+    experience(job.description),
+    posted && `${job.reposted ? 'Reposted' : 'Posted'} ${posted}`,
+    job.validThrough && closing(job.validThrough, now),
+    job.applicants?.replace(/^be among the first (\d[\d,]*) applicants$/i, 'Fewer than $1 applicants'),
+    job.workplace && WORKPLACE[job.workplace],
+  ].filter((line): line is string => !!line)
+  if (job.salary) return [pay(job.salary), ...lines]
+  return lines.length && !/[$£€]\s?\d/.test(job.description) ? ['Pay not listed', ...lines] : lines
+}
+
 export function PostingMain({ job }: { job: JobData }) {
   const site = siteOf(job.url)
   return (
@@ -74,10 +127,12 @@ export default function PostingCard({ posting, onPaste }: { posting: JobData | n
     )
   }
 
+  const facts = postingFacts(posting, new Date())
   return (
     <div className="posting-card">
       <div className="posting-kicker">This posting</div>
       <PostingMain job={posting} />
+      {facts.length > 0 && <ul className="posting-facts">{facts.map((line) => <li key={line}>{line}</li>)}</ul>}
       <div className="posting-foot">
         <span>Read from this tab</span>
         <button type="button" className="text-button" onClick={onPaste}>Wrong job? Paste it</button>

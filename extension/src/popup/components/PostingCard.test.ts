@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+import type { JobData } from '../../types'
+import { postingFacts } from './PostingCard'
+
+const job = (more: Partial<JobData> = {}): JobData => ({
+  title: 'Marketing Manager',
+  company: 'Harbor & Pine',
+  description: 'Plan campaigns and report on results.',
+  url: 'https://jobs.example.com/1',
+  ...more,
+})
+const now = new Date('2026-12-17T12:00:00Z')
+const withPay = { salary: { min: 70000, max: 85000, currency: 'USD', unit: 'YEAR' } }
+
+describe('postingFacts (#541)', () => {
+  it('shows a yearly pay range', () => {
+    expect(postingFacts(job(withPay), now)).toEqual(['$70,000 to $85,000 a year'])
+  })
+
+  it('shows an hourly rate with its cents', () => {
+    expect(postingFacts(job({ salary: { min: 22.5, currency: 'USD', unit: 'HOUR' } }), now)).toEqual(['$22.50 an hour'])
+  })
+
+  it('says how long ago it was posted or reposted, in the page\'s words when it has them', () => {
+    expect(postingFacts(job({ postedAgo: '1 week ago', reposted: true, postedAt: '2026-09-26' }), now)).toContain('Reposted 1 week ago')
+    expect(postingFacts(job({ postedAgo: '3 days ago' }), now)).toContain('Posted 3 days ago')
+  })
+
+  it('works out the age from the posted date', () => {
+    expect(postingFacts(job({ postedAt: '2026-12-14T09:00:00Z' }), now)).toContain('Posted 3 days ago')
+    expect(postingFacts(job({ postedAt: '2026-12-17' }), now)).toContain('Posted today')
+    expect(postingFacts(job({ postedAt: '2026-11-26' }), now)).toContain('Posted 3 weeks ago')
+    expect(postingFacts(job({ postedAt: '2026-02-27T01:45:47.316Z' }), now)).toContain('Posted 9 months ago')
+    expect(postingFacts(job({ postedAt: '2024-11-01' }), now)).toContain('Posted 2 years ago')
+  })
+
+  it('shows the closing date beside the age, and says when it has passed', () => {
+    expect(postingFacts(job({ ...withPay, postedAt: '2026-02-27T01:45:47.316Z', validThrough: '2027-02-05T20:56:34.993Z' }), now))
+      .toEqual(['$70,000 to $85,000 a year', 'Posted 9 months ago', 'Closes Feb 5, 2027'])
+    expect(postingFacts(job({ validThrough: '2026-11-11T17:36:10.000Z' }), now)).toContain('Closing date passed: Nov 11, 2026')
+  })
+
+  it('shows the applicants and the work type as the page says them', () => {
+    expect(postingFacts(job({ ...withPay, applicants: 'Over 100 people clicked apply', workplace: 'remote' }), now))
+      .toEqual(['$70,000 to $85,000 a year', 'Over 100 people clicked apply', 'Remote'])
+    expect(postingFacts(job({ applicants: 'Be among the first 25 applicants', workplace: 'onsite' }), now))
+      .toEqual(['Pay not listed', 'Fewer than 25 applicants', 'On-site'])
+  })
+
+  it('reads the years of experience asked from the description', () => {
+    const asked = (description: string) => postingFacts(job({ ...withPay, description }), now)[1]
+    expect(asked('You have 5+ years of experience in B2B marketing.')).toBe('Asks for 5+ years')
+    expect(asked('Requirements:\n- 3-5 years of marketing experience')).toBe('Asks for 3 to 5 years')
+    expect(asked('A minimum of 4 years in a similar role.')).toBe('Asks for 4+ years')
+    expect(asked('At least 2 years managing a team; 8 years of experience preferred.')).toBe('Asks for 2+ years')
+    expect(asked('1 year of retail experience')).toBe('Asks for 1 year')
+    expect(asked('Founded 25 years ago, we have grown to 40 people.')).toBeUndefined()
+  })
+
+  it('says pay is not listed only beside other lines, and never when the description names an amount', () => {
+    expect(postingFacts(job({ postedAgo: '2 days ago' }), now)).toEqual(['Pay not listed', 'Posted 2 days ago'])
+    expect(postingFacts(job({ postedAgo: '2 days ago', description: 'Pay: $25 to $30 an hour.' }), now)).toEqual(['Posted 2 days ago'])
+    expect(postingFacts(job(), now)).toEqual([])
+  })
+})
