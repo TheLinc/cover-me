@@ -12,7 +12,6 @@ const reported = (fn: string, where: string) => vi.waitFor(async () => {
   expect(reports.map((r) => r.event.exception.values[0].value)).toContainEqual(expect.stringContaining(where))
 }, { timeout: 5_000, interval: 100 })
 
-// A failed read used to look the same as "no rows" (#624).
 describe('a failed database read', () => {
   let user: TestUser | undefined
 

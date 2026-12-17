@@ -46,7 +46,8 @@ export async function findOrCreateJobApplication(
     if (company) q = q.eq('company', company)
     if (title)   q = q.eq('title', title)
     const { data, error } = await q.maybeSingle()
-    if (error) throw new Error(`Failed to find job application: ${error.message}`)
+    // PGRST116: more than one match, which nothing makes unique. A new one is made, as before (#624).
+    if (error && error.code !== 'PGRST116') throw new Error(`Failed to find job application: ${error.message}`)
     found = data
   }
   if (found?.id) {

@@ -23,8 +23,7 @@ function sql(query: string) {
   if (res.status !== 0) throw new Error(`${query}: ${res.stderr}`)
 }
 
-// The functions' reads of one table fail while fn runs. Safe because test files
-// run one at a time (vitest.config.ts) (#624).
+// Safe because test files run one at a time (vitest.config.ts) (#624).
 export async function whileReadFails<T>(table: string, fn: () => Promise<T>): Promise<T> {
   sql(`revoke select on public.${table} from service_role`)
   try {

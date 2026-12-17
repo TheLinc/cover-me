@@ -97,7 +97,10 @@ serveHosted('resume', async (req) => {
     if (textHash !== undefined && (typeof textHash !== 'string' || !SHA256_HEX.test(textHash))) return json({ error: 'Invalid textHash' }, 400)
 
     const { data: resumeRow, error: resumeError } = await supabase.from('resumes').select('text_encrypted, structured_encrypted').eq('user_id', userId).maybeSingle()
-    if (resumeError) return json({ error: 'Failed to save Word file' }, 500)
+    if (resumeError) {
+      reportError('Resume read', resumeError)
+      return json({ error: 'Failed to save Word file' }, 500)
+    }
     if (textHash !== undefined) {
       let current: string | null = null
       try { current = resumeRow ? await sha256Hex(await decrypt(resumeRow.text_encrypted)) : null } catch { /* unreadable: no match (#174) */ }
@@ -175,7 +178,10 @@ serveHosted('resume', async (req) => {
       .select('text_encrypted, structured_encrypted, reader_version')
       .eq('user_id', userId)
       .maybeSingle()
-    if (previousError) return json({ error: 'Failed to save resume' }, 500)
+    if (previousError) {
+      reportError('Resume read', previousError)
+      return json({ error: 'Failed to save resume' }, 500)
+    }
     let previousText: string | null = null
     if (previous) {
       try { previousText = await decrypt(previous.text_encrypted) } catch { /* unreadable: treat as new (#26) */ }
@@ -247,7 +253,10 @@ serveHosted('resume', async (req) => {
     if (!Array.isArray(body?.sectionOrder)) return json({ error: 'Missing sectionOrder' }, 400)
 
     const { data: row, error: rowError } = await supabase.from('resumes').select('text_encrypted, structured_encrypted').eq('user_id', userId).maybeSingle()
-    if (rowError) return json({ error: 'Failed to save the order' }, 500)
+    if (rowError) {
+      reportError('Resume read', rowError)
+      return json({ error: 'Failed to save the order' }, 500)
+    }
     const parsed = await readParse(row?.structured_encrypted ?? null)
     if (!row) return json({ error: 'Upload your resume in Cover Me first.' }, 404)
     // One from before the order was kept (#165) is upgraded by the next tailor.
