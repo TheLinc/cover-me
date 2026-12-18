@@ -77,6 +77,9 @@ export interface TailoredResume {
   atsRequirements?: string[]
   // Added by the extension, with the points and gaps it took, so removing one puts them back. A removed one stays, to add back (#455).
   toolTies?: Array<{ skill: string; via: string; points: number; gaps?: string[]; removed?: boolean }>
+  // The posting's keywords as scored, so a skill the user adds is counted without a model call (#455).
+  atsMatch?: { tier1Covered: string[]; tier1Missing: string[]; tier2Covered: string[]; tier2Missing: string[]; gatingGaps: string[] }
+  addedSkills?: Array<{ skill: string; points: number }>
   // What tailoring changed (#461): bullets against the version it started from,
   // keywords against the upload, like the score gain. Missing on older resumes.
   changes?: ResumeChanges

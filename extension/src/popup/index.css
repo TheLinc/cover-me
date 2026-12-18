@@ -1038,6 +1038,7 @@ img.posting-logo, img.recent-logo, img.result-logo { object-fit: contain; backgr
   padding: 9px 12px; border: none; border-radius: var(--r-sm); background: var(--accent-dim);
   color: var(--accent-h); font: inherit; font-size: 12.5px; font-weight: 500; text-align: left; cursor: pointer;
 }
+.ats-jump > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ats-jump:hover { background: rgba(99, 102, 241, 0.26); color: var(--text); }
 
 .cc-faint { font-size: 11.5px; line-height: 1.5; color: var(--text-3); }

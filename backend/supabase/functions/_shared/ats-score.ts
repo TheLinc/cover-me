@@ -56,6 +56,11 @@ function coveredByAlternative(keyword: string, ctx: ScoreContext): boolean {
   return false
 }
 
+export const matchLists = (m: KeywordMatch) => ({
+  tier1Covered: strArr(m.tier1Covered), tier1Missing: strArr(m.tier1Missing),
+  tier2Covered: strArr(m.tier2Covered), tier2Missing: strArr(m.tier2Missing), gatingGaps: strArr(m.gatingGaps),
+})
+
 export function scoreFromMatch(m: KeywordMatch, ctx: ScoreContext = {}): { score: number; gaps: string[]; requirements: string[] } {
   let t1c = strArr(m.tier1Covered).length
   let t2c = strArr(m.tier2Covered).length

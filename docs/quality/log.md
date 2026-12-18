@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-18: a tapped missing skill goes straight into the skills list (R8, #455)
+
+The developer chose that tapping a missing keyword on the result adds it to the skills list right away, in the posting's exact words, with no rewrite. A duty phrase such as "On-call ownership" is kept as the posting wrote it, since exact terms are what a recruiter's search matches (R8). The match is recounted in the extension from the keyword lists now saved with each resume. A rewrite is still offered for experience the user types in.
+
+- **Decision:** kept. No prompt or scoring rule changed, so no eval run.
+
 ## 2026-12-17: the result screen explains years gaps in plain words (R3, #455)
 
 Four simulated first-time users (an office worker, a career changer, a recent graduate and a UX researcher) rated the tailored result screen and two rounds of redesigns. The redesign reads the tailor's requirement text ("Requires 5+yr X, candidate ~4yr") to the user as "They ask for 5+ years of X. Your resume shows about 4." This is done in code, so no prompt or eval changed. A proposed line under it, "Many people apply a year short", had no source and was replaced with "Some employers still interview people short on years", backed by two SHRM surveys (R3).

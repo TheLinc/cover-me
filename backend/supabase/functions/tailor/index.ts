@@ -7,7 +7,7 @@ import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { isObject, isUuid, MAX_RESUME_JSON } from '../_shared/history-upload.ts'
 import { isCurrentParse, isValidParsedResume, parseResumeStructure, type ParsedResume, ParseReplyError, upgradedParse } from '../_shared/resume-parse.ts'
 import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, summaryJobTerms, trustedNotes, withStatedYears } from '../_shared/resume-grounding.ts'
-import { coveredKeywords, newMentions, scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
+import { coveredKeywords, matchLists, newMentions, scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from '../_shared/keyword-rules.ts'
 import { captureUsage } from '../_shared/posthog.ts'
 import { offerTies } from '../_shared/tool-ties.ts'
@@ -371,7 +371,7 @@ function buildTailorSchema(parsed: ParsedResume): string {
 
 // Otherwise the model edits stale scores, puts deleted sections back (#197) or reads the last change list (#461).
 function stripScores(r: Record<string, unknown>): Record<string, unknown> {
-  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, toolTies: _t, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, ...rest } = r
+  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, toolTies: _t, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, atsMatch: _m, addedSkills: _a, ...rest } = r
   return rest
 }
 
@@ -877,6 +877,7 @@ ${job.description}`)
       resume.atsGaps = atsGaps
       resume.atsScoreBefore = scoreBefore(km, atsScore, before, after, job.description)
       resume.atsRequirements = computed.requirements
+      resume.atsMatch = matchLists(km)
       const toolTies = await offered
       if (offered) lap('tiesWait')
       if (toolTies?.length) resume.toolTies = toolTies

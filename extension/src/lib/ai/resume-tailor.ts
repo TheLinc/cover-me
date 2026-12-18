@@ -3,7 +3,7 @@ import { debugGroup, debugLog } from '../debug'
 import { derivePlanningProgress, deriveTailorProgress } from './tailor-progress'
 import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, summaryJobTerms, trustedNotes, type AskModel, type LineRepair } from './resume-grounding'
 import { SONNET_FIELDS, streamSonnet } from './claude'
-import { coveredKeywords, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score'
+import { coveredKeywords, matchLists, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score'
 import { offerTies } from './tool-ties'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules'
 import { callOpenAI, OPENAI_MODEL } from './openai'
@@ -41,8 +41,8 @@ function buildTailorSchema(parsed: ParsedResume): string {
 }
 
 // Otherwise the model edits stale scores, puts deleted sections back (#197) or reads the last change list (#461).
-function stripScores(r: TailoredResume): Omit<TailoredResume, 'atsScore' | 'atsScoreBefore' | 'atsGaps' | 'atsGapsBeforeEdits' | 'atsRequirements' | 'toolTies' | 'changes' | 'editedAt' | 'hasEdits' | 'sectionOrder' | 'deletedSections'> {
-  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, toolTies: _t, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, ...rest } = r
+function stripScores(r: TailoredResume): Omit<TailoredResume, 'atsScore' | 'atsScoreBefore' | 'atsGaps' | 'atsGapsBeforeEdits' | 'atsRequirements' | 'toolTies' | 'changes' | 'editedAt' | 'hasEdits' | 'sectionOrder' | 'deletedSections' | 'atsMatch' | 'addedSkills'> {
+  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, toolTies: _t, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, atsMatch: _m, addedSkills: _a, ...rest } = r
   return rest
 }
 
@@ -571,6 +571,7 @@ ${grounding.jobDescription}`)
     resume.atsGaps = gaps
     resume.atsScoreBefore = scoreBefore(km, score, before, after, grounding.jobDescription)
     resume.atsRequirements = requirements
+    resume.atsMatch = matchLists(km)
     const toolTies = await offered
     if (toolTies?.length) resume.toolTies = toolTies
   }

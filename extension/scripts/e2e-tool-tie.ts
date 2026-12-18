@@ -128,6 +128,18 @@ try {
   const raised = await score()
   await shot('1-added')
 
+  await step('Tapping a missing skill puts it in the skills list and raises the match, and tapping again takes it off')
+  await gap('AWS').click()
+  await popup.locator('.chip-pick[aria-pressed="true"]', { hasText: 'AWS' }).waitFor()
+  const tapped = await stored()
+  check(tapped.skills === `${added.skills}, AWS`, `the saved resume lists AWS (${tapped.skills})`)
+  check(!tapped.gaps?.includes('AWS'), 'AWS is no longer a gap')
+  check(await score() > raised, `the score went from ${raised} to ${await score()}`)
+  await shot('1b-tapped')
+  await gap('AWS').click()
+  await popup.locator('.chip-pick[aria-pressed="false"]', { hasText: 'AWS' }).waitFor()
+  check((await stored()).skills === added.skills && await score() === raised, `taking it off puts the list and score back (${await score()})`)
+
   const editor = await x.ctx.newPage()
   const entryId = await popup.evaluate(async () => {
     const { tailoredHistory } = await chrome.storage.local.get('tailoredHistory') as { tailoredHistory: { id: string }[] }

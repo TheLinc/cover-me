@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { addTie, addTies, chosenOrder, restoreBullet, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, undoTie, withSections } from './resume-edit'
+import { addSkill, addTie, addTies, chosenOrder, restoreBullet, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, takeOffSkill, undoTie, withSections } from './resume-edit'
 import { getTailoredHistory } from './storage'
 import type { TailoredResume } from '../types'
 
@@ -431,5 +431,46 @@ describe('Use my original on a reworded bullet (#455)', () => {
   test('leaves a bullet the user has since rewritten alone', () => {
     const edited = resume('My own words about the dashboard')
     expect(restoreBullet(edited, edited.changes!.bullets[0], now)).toBe(edited)
+  })
+})
+
+describe('a skill the user says they have, from the posting (#455)', () => {
+  const scored: TailoredResume = { ...resume, atsMatch: { tier1Covered: ['TypeScript', 'Postgres'], tier1Missing: ['Kafka', 'Go'], tier2Covered: [], tier2Missing: ['Terraform'], gatingGaps: [] } }
+
+  test("goes on the end of the skills list in the posting's words, closes the gap and raises the match by what it counts for", () => {
+    const added = addSkill(scored, 'Kafka')
+    expect(added.skills).toBe('TypeScript, Postgres, Kafka')
+    expect(added.atsGaps).toEqual(['Go', 'Terraform'])
+    expect(added.atsScore).toBe(90)
+    expect(added.addedSkills).toEqual([{ skill: 'Kafka', points: 18 }])
+  })
+
+  test('joins the last group of a grouped list', () => {
+    expect(addSkill({ ...scored, skills: 'Languages: TypeScript\nData: Postgres' }, 'Kafka').skills).toBe('Languages: TypeScript\nData: Postgres, Kafka')
+  })
+
+  test('counts the skills added before it, and stops the match at 100', () => {
+    const both = addSkill(addSkill(scored, 'Kafka'), 'Go')
+    expect(both.atsScore).toBe(100)
+    expect(both.addedSkills?.[1]).toEqual({ skill: 'Go', points: 10 })
+  })
+
+  test('comes off again with its gap and points, leaving the rest as it was', () => {
+    const off = takeOffSkill(addSkill(scored, 'Kafka'), 'Kafka')
+    expect(off.skills).toBe('TypeScript, Postgres')
+    expect(off.atsGaps).toContain('Kafka')
+    expect(off.atsScore).toBe(72)
+    expect(off.addedSkills).toEqual([])
+  })
+
+  test('leaves the score alone on a result saved before the match was kept', () => {
+    const added = addSkill(resume, 'Kafka')
+    expect(added.atsScore).toBe(72)
+    expect(added.atsGaps).toEqual(['Go', 'Terraform'])
+  })
+
+  test('needs a skills section to go in', () => {
+    const none = { ...scored, skills: undefined }
+    expect(addSkill(none, 'Kafka')).toBe(none)
   })
 })

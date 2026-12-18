@@ -1,5 +1,6 @@
-import { mentions, titleWithoutLevel } from './ai/resume-grounding'
-import { canPlace, clearsRequirement, placeTie, tieLabel, unplaceTie, type ToolTie } from './ai/tool-ties'
+import { scoreFromMatch, strArr, type KeywordMatch } from './ai/ats-score'
+import { mapSkillLines, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
+import { canPlace, clearsRequirement, coverTies, placeTie, tieLabel, unplaceTie, type ToolTie } from './ai/tool-ties'
 import { contactParts } from './pdf/contact'
 import { orderedSections, type PlacedSection, type StandardSection } from './pdf/sections'
 import type { DeletedSection, SectionKey } from './pdf/types'
@@ -139,6 +140,65 @@ export function undoTie(r: TailoredResume, tie: AddedTie): TailoredResume {
     ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: [...r.atsGapsBeforeEdits, ...gaps] }),
     ...(r.changes && skills && { changes: { ...r.changes, skills: { ...skills, added: skills.added.filter((s) => s !== tieLabel(tie)) } } }),
     toolTies: withTie(r.toolTies, { skill: tie.skill, via: tie.via, points: tie.points, removed: true }),
+  }
+}
+
+const sameText = (a: string) => (b: string) => a.toLowerCase() === b.toLowerCase()
+
+function coverTerms(m: KeywordMatch, terms: string[]): KeywordMatch {
+  const met = (k: string) => terms.some(sameText(k))
+  const tier = (covered: unknown, missing: unknown) => [[...strArr(covered), ...strArr(missing).filter(met)], strArr(missing).filter((k) => !met(k))]
+  const [tier1Covered, tier1Missing] = tier(m.tier1Covered, m.tier1Missing)
+  const [tier2Covered, tier2Missing] = tier(m.tier2Covered, m.tier2Missing)
+  return { ...m, tier1Covered, tier1Missing, tier2Covered, tier2Missing }
+}
+
+function skillPoints(r: TailoredResume, skill: string): number {
+  if (!r.atsMatch) return 0
+  const ties = (r.toolTies ?? []).filter((t) => !t.removed)
+  const m = coverTerms(coverTies(r.atsMatch, ties), (r.addedSkills ?? []).map((s) => s.skill))
+  return scoreFromMatch(coverTerms(m, [skill])).score - scoreFromMatch(m).score
+}
+
+function lastLine(skills: string, skill: string): string {
+  if (!skills.trim()) return skill
+  const lines = skills.split(/\n+/).filter((l) => l.trim())
+  const end = mapSkillLines(lines[lines.length - 1], (items) => [...splitSkills(items), skill].join(', '))
+  return [...lines.slice(0, -1), end].join('\n')
+}
+
+// A posting keyword the user says they have goes in the skills list in the posting's own words, so a search for it finds them (R8, #455).
+export function addSkill(r: TailoredResume, skill: string): TailoredResume {
+  if (r.skills === undefined || r.addedSkills?.some((s) => sameText(skill)(s.skill))) return r
+  const points = skillPoints(r, skill)
+  const atsScore = r.atsScore === undefined ? undefined : Math.min(100, r.atsScore + points)
+  const drop = (gaps: string[]) => gaps.filter((g) => !sameText(skill)(g))
+  const listed = r.changes?.skills ?? { added: [], removed: [], reordered: false }
+  return {
+    ...r,
+    skills: lastLine(r.skills, skill),
+    ...(atsScore !== undefined && { atsScore }),
+    atsGaps: drop(r.atsGaps ?? []),
+    ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: drop(r.atsGapsBeforeEdits) }),
+    ...(r.changes && { changes: { ...r.changes, skills: { ...listed, added: [...listed.added, skill] } } }),
+    addedSkills: [...(r.addedSkills ?? []), { skill, points: (atsScore ?? 0) - (r.atsScore ?? 0) }],
+  }
+}
+
+export function takeOffSkill(r: TailoredResume, skill: string): TailoredResume {
+  const added = r.addedSkills?.find((s) => sameText(skill)(s.skill))
+  if (!added) return r
+  const skills = r.skills && mapSkillLines(r.skills, (line) => splitSkills(line).filter((i) => !sameText(skill)(i)).join(', '))
+  const unlisted = { ...r, ...(r.skills !== undefined && { skills }) }
+  const gaps = remainingGaps([skill], unlisted)
+  const listed = r.changes?.skills
+  return {
+    ...unlisted,
+    ...(r.atsScore !== undefined && gaps.length && { atsScore: Math.max(0, r.atsScore - added.points) }),
+    atsGaps: [...(r.atsGaps ?? []), ...gaps],
+    ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: [...r.atsGapsBeforeEdits, ...gaps] }),
+    ...(r.changes && listed && { changes: { ...r.changes, skills: { ...listed, added: listed.added.filter((s) => !sameText(skill)(s)) } } }),
+    addedSkills: r.addedSkills!.filter((s) => s !== added),
   }
 }
 

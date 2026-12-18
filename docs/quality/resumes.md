@@ -188,6 +188,8 @@ These are product choices, not research findings. They hold until the owner chan
 
 **For the prompt:** keep exact-term matching for named skills and tools, plus acronym pairs. Keep the ban on lifted clauses.
 
+**In the app (#455):** the result lists the posting's missing keywords as chips. A chip the user taps goes on the end of the skills list in the posting's exact words, even a duty phrase such as "On-call ownership", and comes off when tapped again. No model call is made: the match is recounted from the keyword lists saved with the resume. Only the user's tap puts it there, so it stays within R18. Working it into a bullet takes a rewrite through the note box.
+
 ## R9. How often a term appears; no stuffing
 
 **Rule.** Show each matched term where it is backed, usually once in skills and once or twice in bullets. Never repeat a term to raise a count, and never hide keywords.
