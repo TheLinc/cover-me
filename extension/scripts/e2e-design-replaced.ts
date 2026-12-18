@@ -126,7 +126,7 @@ try {
   await popup.getByPlaceholder('Paste the full job description here…').fill(JOB.description)
   await popup.waitForTimeout(pause)
   await popup.getByRole('button', { name: 'Tailor Resume to Job' }).click()
-  await popup.locator('.what-changed').waitFor({ timeout: 60_000 })
+  await popup.locator('.changes-card').waitFor({ timeout: 60_000 })
   check(held, 'the tailor read the old resume while the other one was uploaded')
   check((await storedResume(popup)).filename === 'riley-resume.docx', 'the other resume is the one stored now')
 

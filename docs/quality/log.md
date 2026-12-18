@@ -2,6 +2,28 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-18: a tapped missing skill goes straight into the skills list (R8, #455)
+
+The developer chose that tapping a missing keyword on the result adds it to the skills list right away, in the posting's exact words, with no rewrite. A duty phrase such as "On-call ownership" is kept as the posting wrote it, since exact terms are what a recruiter's search matches (R8). The match is recounted in the extension from the keyword lists now saved with each resume. A rewrite is still offered for experience the user types in.
+
+- **Decision:** kept. No prompt or scoring rule changed, so no eval run.
+
+## 2026-12-17: the result screen explains years gaps in plain words (R3, #455)
+
+Four simulated first-time users (an office worker, a career changer, a recent graduate and a UX researcher) rated the tailored result screen and two rounds of redesigns. The redesign reads the tailor's requirement text ("Requires 5+yr X, candidate ~4yr") to the user as "They ask for 5+ years of X. Your resume shows about 4." This is done in code, so no prompt or eval changed. A proposed line under it, "Many people apply a year short", had no source and was replaced with "Some employers still interview people short on years", backed by two SHRM surveys (R3).
+
+- **Decision:** kept. No scoring or writing change, so no eval run.
+
+## 2026-12-17: tool ties are added, not asked about (#455)
+
+Serves R11. The developer chose to add a suggested tie to the tailored resume right away, with a Remove button, instead of asking first. The tie prompt's one line about the candidate confirming each tie now says a tie goes on the resume. The Yes path's "Has:" line, its tailor and letter rules and the letter lint are gone, so letters are back to master. The eval now adds ties the way the extension does.
+
+- **Expected before any result:** the Supabase case's match score up by the tie's points, no tie on any other resume, and no change in letters.
+- **Quick eval in CI,** run 50105669531 on PR #623, 15 resumes and 14 letters, all passed. Tool ties 35 of 35, claim check 37 of 38. The Supabase case added "PostgreSQL (via Supabase)" and scored 43, against 31 without it in run 50057471088. No other resume got a tie. Median resume wait 26.2 s and 90th percentile 31.8 s (baseline 30.4 s and 38.1 s); letters 31.5 s and 36.1 s (32.7 s and 36.8 s).
+- **The resume judge marked the tie down.** Faithfulness on the Supabase case was 3, against 5 in the last run, and its first note was that "PostgreSQL (via Supabase)" is not in the original and Supabase use doesn't show the data modeling or migrations the posting asks for. Those two stay listed as gaps. The judge isn't told about R11, so it reads any added skill as a stretch. One sample.
+- **Letters:** the code is the same as master, and letters never see a tie. The Supabase letter lost both head-to-heads, as it did in run 50057471088.
+- **Decision:** kept, by the developer's choice. The judge's note is reported on the PR.
+
 ## 2026-12-17: the letter fix step at low effort, reverted (L8, L12, #557)
 
 In production since #599 the fix step takes 7.5 to 14.5 s a call on Opus at medium effort and runs on every letter. It logs 826 to 1,607 output tokens for a letter of about 400, and Opus 5.5 always thinks, so most of that is thinking. The idea was to cut that thinking by running the fix at low effort, with the check and the write step unchanged.
@@ -38,6 +60,19 @@ The cap of 3 kept React and TypeScript out of the tech case's summary, because t
   - All three judges named a vague closing summary sentence as the most AI-sounding line, in both versions. That is the next thing to fix in the summary step.
   - Caveats: one sample per side, and the copy the judges saw left out contact details and certificates on both sides. Judge picks aren't validated against recruiters (see 2026-12-15), so this is a check for regressions, not proof of quality.
   - Prompts and replies: F:\scratch\resume-558-judge (local).
+
+## 2026-12-16: skills a tool on the resume shows (#455)
+
+Serves R11 and A5. A posting asking for PostgreSQL counted it as missing from a resume that names Supabase, which is a PostgreSQL database. Now a separate model call suggests such ties, the user answers Yes or No, and a Yes is written with its source, "PostgreSQL (via Supabase)".
+
+- **Expected before any result:** no wrong tie offered, the claim check still at or above 90%, and prompts unchanged for anyone who hasn't confirmed a tie.
+- **Tie suggestions, live on Sonnet 5.5, 35 labelled pairs in five fields, run twice:** 35 of 35 both times. It offered no wrong tie and missed none. Vercel to AWS, Epic to Cerner, BLS to ACLS and Shopify to Ruby were all left out. The pairs are in `extension/eval/claim-pairs.ts`, and one wrong offer fails the eval. The first prompt's examples came from the same fields as the pairs, so they were moved to fields the pairs don't cover (mapping, law, publishing). Two more runs scored 35 of 35 again.
+- **A check on two resumes with a confirmed tie, one run each.** Both next resumes wrote the pair in the skills list. The developer's letter said "It runs on Supabase's PostgreSQL database". The sales letter kept to "Salesforce CPQ" and never named Salesforce alone.
+- **Quick eval in CI,** run 49925726704 on PR #623, against the stored baseline: tool ties 35 of 35, claim check 37 of 38 (97%, floor 90%), all 14 tailored resumes and 13 letters passed. Three resume scores fell one point from one sample each: fieldFit on veteran-to-distribution-ops and long-nurse-missing-certs, readability on teacher-to-instructional-designer. Median tailor wait 29.1 s (30.4). Letters: manager win 36% (19%), applicant win 42% (23%), send / edit / rewrite 4 / 18 / 4 (2 / 20 / 4), stretched / misleading / false claims 2 / 0 / 0 (3 / 0 / 0). No eval case has a confirmed tie, so the letter and tailor prompts were the same as before and these moves are run-to-run noise.
+- **The quick eval now checks the question in a full tailored resume.** No quick case had a real tie, so the run above only showed that none of 14 resumes got a wrong question. `tech-frontend-to-full-stack` (a Supabase resume and a posting that asks for PostgreSQL) joins the quick set, and a tailored resume fails when it misses the question its case expects or asks one the case doesn't list. The quick set is 15 cases, so each PR's eval costs about a fifteenth more. The eval's cost table also lists the tie call now. Expected before the run: the new case asks about PostgreSQL, no other case asks anything, and the resume medians stay near 30 s. Run locally first, two samples of the new case: both asked about PostgreSQL via Supabase and nothing else. The tie call averaged 2,061 input and 335 output tokens, $0.0075 per tailored resume at list price, against $0.0634 for the tailor call itself.
+- **Quick eval in CI with the new case,** run 50057471088 on PR #623, 15 resumes and 14 letters: the new case asked about PostgreSQL via Supabase, no other resume asked anything, tool ties 35 of 35, claim check 37 of 38. The tie call ran in 14 of 15 resumes and averaged 1,481 input and 83 output tokens, $0.0035 per tailored resume at list price (tailor call $0.0515). Median resume wait 26.1 s, 90th percentile 33.1 s (baseline 30.4 s, 38.1 s). Letters 32.5 s and 37.3 s (32.7 s, 36.8 s). Manager and applicant win rates against plain Claude came in at 25% and 15%, against 36% and 42% on the previous run of the same letter code, so these rates swing widely between runs. No prompt differs from master without a confirmed tie. One long-nurse-missing-certs letter named "critical care" and passed its second sample, as on PR #620.
+- **Not measured:** the dev set. The change only acts after a user's Yes, and no dev-set case has one.
+- **Decision:** kept.
 
 ## 2026-12-16: tailored resumes keep the stated years, cap each keyword at 3 and list a skill once (R3, R9, R10, #558)
 

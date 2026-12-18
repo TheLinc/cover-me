@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextLimit, splitGaps } from './GapChips'
+import { nextLimit, requirementText, splitGaps, usedNote } from './GapChips'
 
 describe('splitGaps', () => {
   it('shows each unmet requirement once, apart from the keywords', () => {
@@ -56,5 +56,30 @@ describe('nextLimit', () => {
     const limit = settle([300, 300, 300, 300, 300])
     expect(new Set(layout([300, 300, 300, 300, 300], limit)).size).toBeLessThanOrEqual(3)
     expect(limit).toBe(2)
+  })
+})
+
+describe('requirementText', () => {
+  it('says a years gap to the user, not about them', () => {
+    expect(requirementText('Requires 5+yr React/TypeScript, candidate ~4yr')).toEqual({ asks: 'They ask for 5+ years of React/TypeScript.', shows: 'Your resume shows about 4.', years: true })
+    expect(requirementText('Requires 4 years, candidate ~2.5 years')).toEqual({ asks: 'They ask for 4 years.', shows: 'Your resume shows about 2.5.', years: true })
+    expect(requirementText('Requires 2yr, candidate ~1yr')).toEqual({ asks: 'They ask for 2 years.', shows: 'Your resume shows about 1.', years: true })
+  })
+
+  it('says what the resume has against a named requirement', () => {
+    expect(requirementText('OSHA 30: candidate has OSHA 10')).toEqual({ asks: 'They ask for OSHA 30.', shows: 'Your resume shows OSHA 10.', years: false })
+    expect(requirementText('Elixir: candidate has none on resume')).toEqual({ asks: 'They ask for Elixir.', shows: "Your resume doesn't show it.", years: false })
+  })
+
+  it('keeps any other wording as the model wrote it', () => {
+    expect(requirementText("Bachelor's degree in nursing required")).toEqual({ asks: "Bachelor's degree in nursing required", years: false })
+  })
+})
+
+describe('usedNote (#455)', () => {
+  it('turns tapped skills into a line of real experience, after what the user typed', () => {
+    expect(usedNote(['zod'], '')).toBe('I have used zod.')
+    expect(usedNote(['zod', 'RAG', 'Elixir'], '2yr GraphQL from freelance ')).toBe('2yr GraphQL from freelance\nI have used zod, RAG and Elixir.')
+    expect(usedNote([], ' AWS cert in progress')).toBe('AWS cert in progress')
   })
 })

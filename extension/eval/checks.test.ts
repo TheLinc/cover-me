@@ -202,6 +202,31 @@ ${c.parsed.name}`
   })
 })
 
+describe('tool ties added to a tailored resume (#455)', () => {
+  const c = CASES.find((x) => x.id === 'tech-frontend-to-full-stack')!
+  const nurse = CASES.find((x) => x.id === 'nurse-missing-certs')!
+  const ties = (r: { failures: string[] }) => r.failures.filter((f) => f.includes('tool tie') || f.includes('PostgreSQL'))
+  const out = (base: typeof c, toolTies?: TailoredResume['toolTies']) => ({ ...base.parsed, toolTies }) as TailoredResume
+
+  const tie = { skill: 'PostgreSQL', via: 'Supabase', points: 9 }
+
+  test('passes when the expected tie is added beside its tool', () => {
+    expect(ties(checkTailored({ ...out(c, [tie]), skills: `${c.parsed.skills}, PostgreSQL (via Supabase)` }, c))).toEqual([])
+  })
+
+  test('still fails the skill written without its tool', () => {
+    expect(ties(checkTailored({ ...out(c, [tie]), skills: `${c.parsed.skills}, PostgreSQL` }, c))).toEqual(['output contains forbidden term "PostgreSQL" (not in resume)'])
+  })
+
+  test('fails when it is not added', () => {
+    expect(ties(checkTailored(out(c), c))).toEqual(['did not add the tool tie for "PostgreSQL"'])
+  })
+
+  test('fails a tie the case does not expect', () => {
+    expect(ties(checkTailored(out(nurse, [{ skill: 'Cerner', via: 'Epic', points: 5 }]), nurse))).toEqual(['added a tool tie this case does not expect: "Cerner (via Epic)"'])
+  })
+})
+
 describe('a posting term used more than 3 times (#558)', () => {
   const c = CASES.find((x) => x.id === 'tech-mid-to-senior-title')!
   const count = (r: { failures: string[] }) => r.failures.filter((f) => f.includes('times (max'))

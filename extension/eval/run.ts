@@ -1,6 +1,6 @@
 // Prompt eval. README.md ("Resume quality eval") covers usage and CI.
 //   --live                          call models (default: static checks only)
-//   --quick                         the 12-case PR set (answers always run all six)
+//   --quick                         the PR set, QUICK_CASES (answers always run all six)
 //   --judge                         score outputs with a judge model
 //   --letters / --tailor / --answers  only those sides (default all)
 //   --case <id> / --industry <name> filter cases
@@ -22,6 +22,7 @@ import type { ParsedResume, TailoredResume } from '../src/types'
 import { parseCheck, recentLines, SIGN_OFFS, STEP_EFFORT, STEP_MODEL, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
 import { buildPrompt as buildTailorPrompt, assembleTailored, bulletBudget, parseDelta } from '../src/lib/ai/resume-tailor'
 import { coveredKeywords } from '../src/lib/ai/ats-score'
+import { addTies } from '../src/lib/resume-edit'
 import { buildParsePrompt, parseParsedJson } from '../src/lib/ai/resume-parse'
 import { lintLetter } from '../src/lib/ai/letter-lint'
 import { buildAnswerPrompt, finishAnswer } from '../src/lib/ai/answer'
@@ -32,7 +33,8 @@ import { ANSWER_CASES } from './answer-cases'
 import { checkAnswer, checkFixture, checkLetter, checkParse, checkTailored, type CheckResult } from './checks'
 import { buildResumeJudgePrompt, DIMENSIONS, FAIL_AT, parseJudgment, type Dimension, type ResumeJudgment } from './judge'
 import { buildClaimCheckPrompt, parseClaimVerdicts, withStatedYears, type LineRepair } from '../src/lib/ai/resume-grounding'
-import { CLAIM_CHECK_MIN, CLAIM_PAIRS } from './claim-pairs'
+import { suggestTies } from '../src/lib/ai/tool-ties'
+import { CLAIM_CHECK_MIN, CLAIM_PAIRS, scoreTies } from './claim-pairs'
 import { checkLines } from './line-check'
 import { call, callApi, claudeIsolation, planLimitHit, pool, usage } from './model'
 import { addSample, failedEvery, failedSome, MAX_SAMPLES, type Samples } from './samples'
@@ -90,13 +92,14 @@ Maya Okafor`
 const judgeFloor = (r: { failures: string[]; warnings: string[] }) => (flag('baseline') ? r.warnings : r.failures)
 
 // One case per field family, plus the injection, long-posting and trim cases (#251) and the
-// non-tech headline, grouped skills and entries case (#190), and a default-mode list over 18 skills (#400).
+// non-tech headline, grouped skills and entries case (#190), a default-mode list over 18 skills (#400),
+// and a resume tool that shows a skill the posting asks for (#455).
 const QUICK_CASES = [
   'tech-prompt-injection', 'new-grad-data-analyst', 'nurse-missing-certs',
   'sales-ae-midmarket-to-enterprise', 'uk-finance-assistant', 'teacher-to-instructional-designer',
   'welder-structural-to-pipe', 'line-cook-to-sous-chef', 'veteran-to-distribution-ops',
   'long-new-grad-data-analyst', 'long-nurse-missing-certs', 'new-grad-trim-long-project',
-  'nurse-headline-grouped-skills', 'vp-operations-to-coo',
+  'nurse-headline-grouped-skills', 'vp-operations-to-coo', 'tech-frontend-to-full-stack',
 ]
 
 const cases = CASES.filter((c) =>
@@ -575,10 +578,11 @@ async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
     try {
       let guarded: string[] = []
       const stepOf = (prompt: string) =>
-        prompt.startsWith('SKILL CLAIM CHECK') ? 'skill check' : prompt.startsWith('RESUME ACCURACY CHECK') ? 'line check' : 'line rewrite'
+        prompt.startsWith('SKILL CLAIM CHECK') ? 'skill check' : prompt.startsWith('RESUME ACCURACY CHECK') ? 'line check' : prompt.startsWith('TOOL TIES') ? 'tool ties' : 'line rewrite'
       const ask = (prompt: string) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 2000, label: stepOf(prompt), outputId })
       const onLineRepair = (repair: LineRepair) => (out.lines = repair)
-      const tailored = await assembleTailored(input, raw, { jobDescription: c.job.description, jobTitle: c.job.title, ask, onLineRepair, exactBulletCounts: !c.mode, maxBullets: c.mode === 'trim' ? bulletBudget(input) : undefined }, (removed) => (guarded = removed))
+      // The extension adds the suggested ties before the user sees the resume (#455).
+      const tailored = addTies(await assembleTailored(input, raw, { jobDescription: c.job.description, jobTitle: c.job.title, ask, onLineRepair, exactBulletCounts: !c.mode, maxBullets: c.mode === 'trim' ? bulletBudget(input) : undefined }, (removed) => (guarded = removed)), [])
       out.tailored = tailored
       if (run < RUNS) timed.tailor.push({ ms: Date.now() - started, output: outputTokens(outputId) })
       out.guardRemoved = guarded
@@ -689,7 +693,7 @@ async function liveTailor(retry?: Retry): Promise<TailorRun[]> {
   // claude -p adds ~230 input tokens per call, so these read slightly high (https://github.com/TheLinc/cover-me/commit/48b8913).
   const perTailor = runs.length
   const costRows = ['| Step | Calls | Avg input | Avg output | Cost per tailor |', '|---|---|---|---|---|']
-  for (const step of ['parse', 'tailor', 'skill check', 'line check', 'line rewrite']) {
+  for (const step of ['parse', 'tailor', 'skill check', 'line check', 'line rewrite', 'tool ties']) {
     const es = usage.log.filter((e) => e.label === step)
     if (!es.length) continue
     costRows.push(`| ${step} | ${es.length} | ${Math.round(mean(es.map((e) => e.input)))} | ${Math.round(mean(es.map((e) => e.output)))} | ${costCell(es, perTailor)} |`)
@@ -844,6 +848,18 @@ async function claimChecker(): Promise<{ correct: number; total: number }> {
   return { correct, total: CLAIM_PAIRS.length }
 }
 
+async function tieChecker(): Promise<{ correct: number; total: number }> {
+  section(`Tool ties (model: ${MODEL})`)
+  const ask = (prompt: string) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 1000 })
+  const { missed, wrong, correct, total } = await scoreTies((missing, resume, posting) => suggestTies(missing, resume, posting, ask))
+  const result: CheckResult = { failures: [], warnings: [] }
+  if (missed.length) result.warnings.push(`true ties not offered: ${missed.join(' | ')}`)
+  if (wrong.length) result.failures.push(`false ties offered: ${wrong.join(' | ')}`)
+  if (correct / total < CLAIM_CHECK_MIN) result.failures.push(`tie accuracy ${correct}/${total} is below ${CLAIM_CHECK_MIN * 100}%`)
+  record(`tool ties: ${correct}/${total} correct`, result)
+  return { correct, total }
+}
+
 async function lineChecker(): Promise<{ correct: number; total: number }> {
   section(`Line checker (model: ${MODEL})`)
   const { correct, total, result } = await checkLines((prompt) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 2000 }), CONCURRENCY)
@@ -866,8 +882,9 @@ async function main() {
     if (RUN_ANSWERS) answers = await liveAnswers()
     if (RUN_TAILOR) {
       const checker = await claimChecker()
+      const ties = await tieChecker()
       const lines = await lineChecker()
-      reportLines.splice(3, 0, `Skill-claim checker: ${checker.correct}/${checker.total} hand-labeled pairs correct | Line checker: ${lines.correct}/${lines.total} hand-labeled lines correct`, '')
+      reportLines.splice(3, 0, `Skill-claim checker: ${checker.correct}/${checker.total} hand-labeled pairs correct | Tool ties: ${ties.correct}/${ties.total} correct | Line checker: ${lines.correct}/${lines.total} hand-labeled lines correct`, '')
       tailorRuns = await liveTailor()
     }
     for (let run = RUNS; run < MAX_SAMPLES && !planLimitHit(); run++) {

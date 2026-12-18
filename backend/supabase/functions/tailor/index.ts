@@ -7,10 +7,11 @@ import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { isObject, isUuid, MAX_RESUME_JSON } from '../_shared/history-upload.ts'
 import { isCurrentParse, isValidParsedResume, parseResumeStructure, type ParsedResume, ParseReplyError, upgradedParse } from '../_shared/resume-parse.ts'
 import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, summaryJobTerms, trustedNotes, withStatedYears } from '../_shared/resume-grounding.ts'
-import { coveredKeywords, newMentions, scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
+import { coveredKeywords, matchLists, newMentions, scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from '../_shared/keyword-rules.ts'
 import { captureUsage } from '../_shared/posthog.ts'
-import { withOlderFields } from '../_shared/resume-fields.ts'
+import { offerTies } from '../_shared/tool-ties.ts'
+import { wantsToolTies, withOlderFields } from '../_shared/resume-fields.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
 import { HEARTBEAT_MS } from '../_shared/heartbeat-json.ts'
@@ -271,7 +272,12 @@ export function tailorChanges(base: Changeable, tailored: Changeable) {
   const now = tailored.summary?.trim()
   const summary = !now || now === was ? undefined : was ? 'rewritten' as const : 'added' as const
   const headline = tailored.headline?.trim() && tailored.headline.trim() !== base.headline?.trim() ? tailored.headline.trim() : undefined
-  return { reworded, movedUp, unchanged, trimmed, bullets, summary, headline, skills: skillChanges(base.skills, tailored.skills) }
+  const headlineWas = headline && base.headline?.trim()
+  return {
+    reworded, movedUp, unchanged, trimmed, bullets, summary, headline, skills: skillChanges(base.skills, tailored.skills),
+    ...(summary === 'rewritten' && { summaryFrom: was }),
+    ...(headlineWas && { headlineFrom: headlineWas }),
+  }
 }
 
 // Per line, without its label, split where the resume's own lists split, as the tailor writes them back comma-separated;
@@ -365,7 +371,7 @@ function buildTailorSchema(parsed: ParsedResume): string {
 
 // Otherwise the model edits stale scores, puts deleted sections back (#197) or reads the last change list (#461).
 function stripScores(r: Record<string, unknown>): Record<string, unknown> {
-  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, ...rest } = r
+  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, toolTies: _t, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, atsMatch: _m, addedSkills: _a, ...rest } = r
   return rest
 }
 
@@ -655,8 +661,8 @@ serveHosted('tailor', async (req) => {
   const hangUp = new AbortController()
   const gone = hangUp.signal
   // The resume still goes out when a check fails, so nothing else reports it (#184).
-  const ask = (prompt: string) => {
-    asks++
+  const ask = (prompt: string, counted = true) => {
+    if (counted) asks++
     return askChecker(prompt, gone).catch((err) => {
       reportError('Resume check', err)
       throw err
@@ -827,6 +833,8 @@ serveHosted('tailor', async (req) => {
     if (DEBUG) console.log('[CoverMe debug] raw model response:\n', raw)
 
     const delta = parseDelta(raw)
+    // An ATS sees only the uploaded resume (#228), not the notes.
+    const before = candidateText(structuredResume)
     // The user's edited version (#171) is trusted like the note and is the base checks run against.
     const notes = trustedNotes(supplemental, previous)
     const base = seenVersion(structuredResume, previous)
@@ -835,6 +843,17 @@ serveHosted('tailor', async (req) => {
 ${job.description}`)
     lap('skills')
     const merged = keepSeen(mergeTailorDelta(base, delta, { exactBulletCounts: !compact && !trim, maxBullets: trim && !compact ? seenBudget(bulletBudget(structuredResume), base, structuredResume) : undefined }), structuredResume, base)
+    const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? delta.keywordMatch : undefined
+    // The tie check runs beside the line check, so it keeps its own time and call count instead of a lap (#557).
+    const tiesAt = Date.now()
+    let tiesCalls = 0
+    const offered = km && wantsToolTies(req)
+      ? offerTies(km, job.description, candidate, before, (p) => { tiesCalls++; return ask(p, false) }).finally(() => {
+          if (gone.aborted) return
+          steps.ties = Date.now() - tiesAt
+          if (tiesCalls) steps.tiesCalls = tiesCalls
+        })
+      : undefined
     const { resume: lined, repair } = await checkAndRewriteLines(merged, base, job.description, ask, supplemental, coveredKeywords(delta.keywordMatch), summaryJobTerms(job.description, candidate, job.title), coveredKeywords({ tier1Covered: delta.keywordMatch?.tier1Covered }))
     lap('lines')
     // Counts only: repair.flagged holds resume text (#58).
@@ -848,10 +867,8 @@ ${job.description}`)
 
     let atsScore: number | undefined
     let atsGaps: string[] | undefined
-    // An ATS sees only the uploaded resume (#228), not the notes; the PDF prints no gaps or deleted sections.
-    const before = candidateText(structuredResume)
+    // The PDF prints no gaps or deleted sections (#228).
     const after = candidateText({ ...resume, atsGaps: undefined, deletedSections: undefined })
-    const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? delta.keywordMatch : undefined
     if (km) {
       const computed = scoreFromMatch(km, { jobDescription: job.description, candidate })
       atsScore = computed.score
@@ -860,6 +877,10 @@ ${job.description}`)
       resume.atsGaps = atsGaps
       resume.atsScoreBefore = scoreBefore(km, atsScore, before, after, job.description)
       resume.atsRequirements = computed.requirements
+      resume.atsMatch = matchLists(km)
+      const toolTies = await offered
+      if (offered) lap('tiesWait')
+      if (toolTies?.length) resume.toolTies = toolTies
     }
     resume.changes = { ...tailorChanges(base, grounded), mentions: km ? newMentions(km, before, after) : [] }
     if (sourceHash) resume.sourceHash = sourceHash

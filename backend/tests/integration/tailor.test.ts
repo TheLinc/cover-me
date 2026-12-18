@@ -165,6 +165,31 @@ describe('tailor', () => {
     })
   })
 
+  it('suggests a missing skill a tool on the resume shows, for the extension to add (#455)', async () => {
+    user = await createUser()
+    await uploadResume(user)
+    await cacheParsedResume(user.id, { ...MOCK_PARSED_RESUME, skills: 'TypeScript, Supabase', linksKept: true })
+    const job = { ...JOB, description: 'Acme is hiring an engineer to work in TypeScript and PostgreSQL on AWS.' }
+    const tailor = async (skills: string[], fields = '3') => {
+      await mockClaude.tailorDelta({
+        ...MOCK_TAILOR_DELTA, summary: '', skills: skills.map((skill) => ({ skill })),
+        keywordMatch: { tier1Covered: ['TypeScript'], tier1Missing: ['PostgreSQL'], tier2Covered: [], tier2Missing: ['AWS'], gatingGaps: [] },
+      })
+      const res = await callFunction('tailor', { token: user!.token, body: { job }, headers: { 'X-Resume-Fields': fields } })
+      expect(res.status).toBe(200)
+      return (await res.json()).resume
+    }
+
+    const offered = await tailor(['TypeScript', 'Supabase'])
+    expect(offered.toolTies).toEqual([{ skill: 'PostgreSQL', via: 'Supabase', points: 35 }])
+    expect(offered.atsGaps).toEqual(['PostgreSQL', 'AWS'])
+    expect(offered.skills).toBe('TypeScript, Supabase')
+
+    await mockClaude.reset()
+    expect((await tailor(['TypeScript', 'Supabase'], '2')).toolTies).toBeUndefined()
+    expect((await mockClaude.requests()).some((r) => r.messages[0].content.startsWith('TOOL TIES'))).toBe(false)
+  })
+
   it('scores an either/or requirement as covered when the resume has the other option', async () => {
     user = await createUser()
     await uploadResume(user)

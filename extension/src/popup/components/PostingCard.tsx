@@ -99,6 +99,19 @@ export function postingFacts(job: JobData, now: Date): { pay?: string; facts: Po
 // "Pay not listed" must never contradict pay written in the description in any form (#541).
 const MENTIONS_PAY = /[$£€¥₹]|\b(?:usd|eur|gbp|cad|aud|salary|compensation|wages?|hourly|per (?:hour|year|annum|month)|an hour|a year|annually)\b/i
 
+export function ResultJob({ job }: { job: JobData }) {
+  const company = job.company === 'Unknown Company' ? '' : job.company
+  return (
+    <div className="tailor-result-job">
+      {(job.logo || company) && <CompanyLogo logo={job.logo} name={company} className="result-logo" />}
+      <div className="tailor-result-text">
+        <div className="tailor-result-role">{job.title}</div>
+        {company && <div className="tailor-result-company">{company}</div>}
+      </div>
+    </div>
+  )
+}
+
 export function PostingMain({ job }: { job: JobData }) {
   const site = siteOf(job.url)
   return (

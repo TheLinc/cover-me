@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { chosenOrder, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, withSections } from './resume-edit'
+import { addSkill, addTie, addTies, chosenOrder, restoreBullet, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, takeOffSkill, undoTie, withSections } from './resume-edit'
 import { getTailoredHistory } from './storage'
 import type { TailoredResume } from '../types'
 
@@ -326,5 +326,151 @@ describe('the editor tab returns to the job tab (#223)', () => {
     await expect(returnToTab(42)).resolves.toBeUndefined()
     chrome.sidePanel.open.mockRejectedValueOnce(new Error('No tab with id: 42'))
     expect(() => openPanelOn(42)).not.toThrow()
+  })
+})
+
+describe('a missing skill a tool on the resume shows (#455)', () => {
+  const postgres = { skill: 'PostgreSQL', via: 'Supabase', points: 9 }
+  const salesforce = { skill: 'Salesforce', via: 'Salesforce CPQ', points: 4 }
+  const offered: TailoredResume = {
+    ...resume,
+    skills: 'TypeScript, Supabase, Figma',
+    atsGaps: ['PostgreSQL', 'Kafka'],
+    toolTies: [postgres, salesforce],
+    changes: { reworded: 0, movedUp: 0, trimmed: 0, unchanged: 2, bullets: [], mentions: [] },
+  }
+  const added = addTies(offered, [])
+
+  test('a suggested tie goes on the resume with its source, drops the gap and raises the score', () => {
+    expect(added.skills).toBe('TypeScript, Supabase, PostgreSQL (via Supabase), Figma')
+    expect(added.atsGaps).toEqual(['Kafka'])
+    expect(added.atsScore).toBe(81)
+    expect(added.changes?.skills).toEqual({ added: ['PostgreSQL (via Supabase)'], removed: [], reordered: false })
+    expect(added.toolTies).toEqual([{ ...postgres, gaps: ['PostgreSQL'] }])
+    expect(added.editedAt).toBeUndefined()
+  })
+
+  test('Remove puts the resume, gap and score back', () => {
+    const { toolTies: _t, ...before } = offered
+    expect(undoTie(added, added.toolTies![0])).toEqual({ ...before, atsGaps: ['Kafka', 'PostgreSQL'], changes: { ...offered.changes, skills: { added: [], removed: [], reordered: false } }, toolTies: [{ ...postgres, removed: true }] })
+  })
+
+  test('Add back after Remove puts it on again', () => {
+    const removed = undoTie(added, added.toolTies![0])
+    expect(addTie(removed, removed.toolTies![0])).toEqual(added)
+  })
+
+  test('a tie removed on another resume is left off, and can be added back here', () => {
+    const next = addTies(offered, [{ skill: 'postgresql', via: 'supabase' }])
+    expect(next.skills).toBe(offered.skills)
+    expect(next.toolTies).toEqual([{ ...postgres, removed: true }])
+    expect(addTie(next, next.toolTies![0]).skills).toBe(added.skills)
+    expect(addTies({ ...offered, atsGaps: ['Kafka'] }, [postgres]).toolTies).toBeUndefined()
+  })
+
+  test('the score stops at 100, and Remove takes off only what was added', () => {
+    const near = addTies({ ...offered, atsScore: 97 }, [])
+    expect(near.atsScore).toBe(100)
+    expect(undoTie(near, near.toolTies![0]).atsScore).toBe(97)
+  })
+
+  test('a years requirement stays a gap', () => {
+    const next = addTies({ ...offered, atsGaps: ['PostgreSQL', 'PostgreSQL: 5+ years'], atsRequirements: ['PostgreSQL: 5+ years'] }, [])
+    expect(next.atsGaps).toEqual(['PostgreSQL: 5+ years'])
+    expect(next.atsRequirements).toEqual(['PostgreSQL: 5+ years'])
+  })
+
+  test('the gap stays gone after a later edit, and Remove after an edit brings it back', () => {
+    const edited = editedResume(added, { ...added, skills: 'TypeScript, PostgreSQL (via Supabase)' })
+    expect(edited.atsGaps).toEqual(['Kafka'])
+    expect(undoTie(edited, edited.toolTies![0])).toMatchObject({ skills: 'TypeScript', atsGaps: ['Kafka', 'PostgreSQL'], atsGapsBeforeEdits: ['Kafka', 'PostgreSQL'] })
+    const retyped = editedResume(added, { ...added, skills: 'TypeScript, PostgreSQL' })
+    expect(undoTie(retyped, retyped.toolTies![0])).toMatchObject({ atsGaps: ['Kafka'], atsScore: 81 })
+    const back = addTie(undoTie(edited, edited.toolTies![0]), edited.toolTies![0])
+    expect(back).toMatchObject({ skills: 'TypeScript, PostgreSQL (via Supabase)', atsGaps: ['Kafka'], atsGapsBeforeEdits: ['Kafka'] })
+  })
+
+  test('with no skills section the skill goes beside the tool in a bullet, and no skill is listed as added', () => {
+    const { skills: _s, ...rest } = offered
+    const next = addTies({ ...rest, experience: [{ ...resume.experience[0], bullets: ['Built the app on Supabase'] }] }, [])
+    expect(next.experience[0].bullets).toEqual(['Built the app on Supabase (PostgreSQL)'])
+    expect(next.changes?.skills).toBeUndefined()
+    expect(undoTie(next, next.toolTies![0]).experience[0].bullets).toEqual(['Built the app on Supabase'])
+  })
+
+  test('adds nothing when the resume has nowhere to write it, or no gap it fills', () => {
+    const { skills: _s, ...rest } = offered
+    expect(addTies({ ...rest, experience: [{ ...resume.experience[0], bullets: ["Moved Supabase's auth to SSO"] }] }, []).toolTies).toBeUndefined()
+    expect(addTies({ ...offered, atsGaps: ['Kafka'] }, []).toolTies).toBeUndefined()
+    expect(addTies(resume, [])).toEqual(resume)
+  })
+})
+
+describe('Use my original on a reworded bullet (#455)', () => {
+  const from = 'Built a live dashboard used by 300 support agents'
+  const to = 'Built a real-time dashboard in TypeScript used by 300 support agents'
+  const resume = (bullet: string): TailoredResume => ({
+    name: 'Pat Lee', email: '', phone: '', website: '', education: [],
+    experience: [{ title: 'Developer', company: 'Northbeam', location: '', dates: '2022', bullets: [bullet, 'Ran the on-call rotation'] }],
+    atsScore: 79, atsGaps: ['RAG'],
+    changes: { reworded: 2, movedUp: 0, unchanged: 1, trimmed: 0, mentions: [], bullets: [{ at: 'Developer, Northbeam', from, to }, { at: 'Developer, Northbeam', from: 'Ran on-call', to: 'Ran the on-call rotation' }] },
+  })
+  const now = new Date('2026-12-17T12:00:00Z')
+
+  test('puts the original wording back and counts it as kept', () => {
+    const back = restoreBullet(resume(to), resume(to).changes!.bullets[0], now)
+    expect(back.experience[0].bullets).toEqual([from, 'Ran the on-call rotation'])
+    expect(back.changes).toMatchObject({ reworded: 1, unchanged: 2, bullets: [{ from: 'Ran on-call', to: 'Ran the on-call rotation' }] })
+  })
+
+  test('marks the score as from before the edit, as an edit in the editor does', () => {
+    const back = restoreBullet(resume(to), resume(to).changes!.bullets[0], now)
+    expect(back).toMatchObject({ atsScore: 79, atsGaps: ['RAG'], editedAt: now.toISOString() })
+  })
+
+  test('leaves a bullet the user has since rewritten alone', () => {
+    const edited = resume('My own words about the dashboard')
+    expect(restoreBullet(edited, edited.changes!.bullets[0], now)).toBe(edited)
+  })
+})
+
+describe('a skill the user says they have, from the posting (#455)', () => {
+  const scored: TailoredResume = { ...resume, atsMatch: { tier1Covered: ['TypeScript', 'Postgres'], tier1Missing: ['Kafka', 'Go'], tier2Covered: [], tier2Missing: ['Terraform'], gatingGaps: [] } }
+
+  test("goes on the end of the skills list in the posting's words, closes the gap and raises the match by what it counts for", () => {
+    const added = addSkill(scored, 'Kafka')
+    expect(added.skills).toBe('TypeScript, Postgres, Kafka')
+    expect(added.atsGaps).toEqual(['Go', 'Terraform'])
+    expect(added.atsScore).toBe(90)
+    expect(added.addedSkills).toEqual([{ skill: 'Kafka', points: 18 }])
+  })
+
+  test('joins the last group of a grouped list', () => {
+    expect(addSkill({ ...scored, skills: 'Languages: TypeScript\nData: Postgres' }, 'Kafka').skills).toBe('Languages: TypeScript\nData: Postgres, Kafka')
+  })
+
+  test('counts the skills added before it, and stops the match at 100', () => {
+    const both = addSkill(addSkill(scored, 'Kafka'), 'Go')
+    expect(both.atsScore).toBe(100)
+    expect(both.addedSkills?.[1]).toEqual({ skill: 'Go', points: 10 })
+  })
+
+  test('comes off again with its gap and points, leaving the rest as it was', () => {
+    const off = takeOffSkill(addSkill(scored, 'Kafka'), 'Kafka')
+    expect(off.skills).toBe('TypeScript, Postgres')
+    expect(off.atsGaps).toContain('Kafka')
+    expect(off.atsScore).toBe(72)
+    expect(off.addedSkills).toEqual([])
+  })
+
+  test('leaves the score alone on a result saved before the match was kept', () => {
+    const added = addSkill(resume, 'Kafka')
+    expect(added.atsScore).toBe(72)
+    expect(added.atsGaps).toEqual(['Go', 'Terraform'])
+  })
+
+  test('needs a skills section to go in', () => {
+    const none = { ...scored, skills: undefined }
+    expect(addSkill(none, 'Kafka')).toBe(none)
   })
 })
