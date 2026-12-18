@@ -1,4 +1,6 @@
-import { mentions, titleWithoutLevel } from './ai/resume-grounding'
+import { scoreFromMatch, strArr, type KeywordMatch } from './ai/ats-score'
+import { mapSkillLines, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
+import { canPlace, clearsRequirement, coverTies, placeTie, tieLabel, unplaceTie, type ToolTie } from './ai/tool-ties'
 import { contactParts } from './pdf/contact'
 import { orderedSections, type PlacedSection, type StandardSection } from './pdf/sections'
 import type { DeletedSection, SectionKey } from './pdf/types'
@@ -63,6 +65,140 @@ export function editedResume(scored: TailoredResume, draft: TailoredResume, now 
     ...(scored.atsScore !== undefined && { atsScore: scored.atsScore }),
     ...(before && { atsGaps: remainingGaps(before, draft), atsGapsBeforeEdits: before }),
     editedAt: now.toISOString(),
+  }
+}
+
+type BulletChange = NonNullable<TailoredResume['changes']>['bullets'][number]
+
+export function restoreBullet(r: TailoredResume, change: BulletChange, now = new Date()): TailoredResume {
+  const { from, to, at } = change
+  if (!from || !to || !r.changes) return r
+  let found = false
+  const swap = <E extends { bullets: string[] }>(e: E, label: string): E => {
+    if (found || label !== at) return e
+    const i = e.bullets.findIndex((b) => b.trim() === to.trim())
+    if (i < 0) return e
+    found = true
+    return { ...e, bullets: e.bullets.map((b, j) => (j === i ? from : b)) }
+  }
+  const experience = r.experience.map((e) => swap(e, [e.title, e.company].filter(Boolean).join(', ')))
+  const projects = r.projects?.map((p) => swap(p, p.name ?? ''))
+  if (!found) return r
+  const c = r.changes
+  const changes = {
+    ...c,
+    reworded: c.reworded - 1,
+    unchanged: c.unchanged + (change.moved ? 0 : 1),
+    bullets: c.bullets.flatMap((b) => (b.at !== at || b.from !== from || b.to !== to ? [b] : b.moved ? [{ at, to: from, moved: true }] : [])),
+  }
+  return editedResume(r, { ...r, experience, ...(projects && { projects }), changes }, now)
+}
+
+type AddedTie = NonNullable<TailoredResume['toolTies']>[number]
+
+const sameTie = (a: ToolTie) => (b: ToolTie) => tieLabel(a).toLowerCase() === tieLabel(b).toLowerCase()
+const withTie = (list: AddedTie[] = [], tie: AddedTie) =>
+  list.some(sameTie(tie)) ? list.map((t) => (sameTie(tie)(t) ? tie : t)) : [...list, tie]
+
+export function tieGaps(r: TailoredResume, tie: ToolTie): string[] {
+  return canPlace(r, tie) ? (r.atsGaps ?? []).filter((g) => !r.atsRequirements?.includes(g) && clearsRequirement(g, [tie])) : []
+}
+
+// Ties the tailor suggests go on the resume. One the user removed before is left off, so it can be added back here (#455).
+export function addTies(r: TailoredResume, declined: ToolTie[]): TailoredResume {
+  const { toolTies, ...rest } = r
+  return (toolTies ?? []).reduce((acc: TailoredResume, tie) => {
+    if (!declined.some(sameTie(tie))) return addTie(acc, tie)
+    return tieGaps(acc, tie).length ? { ...acc, toolTies: withTie(acc.toolTies, { skill: tie.skill, via: tie.via, points: tie.points, removed: true }) } : acc
+  }, rest)
+}
+
+export function addTie(r: TailoredResume, tie: AddedTie): TailoredResume {
+  const gaps = tieGaps(r, tie)
+  if (!gaps.length) return r
+  const placed = placeTie(r, tie)
+  const skills = r.changes?.skills ?? { added: [], removed: [], reordered: false }
+  const atsScore = r.atsScore === undefined ? undefined : Math.min(100, r.atsScore + tie.points)
+  return {
+    ...placed,
+    ...(atsScore !== undefined && { atsScore }),
+    atsGaps: r.atsGaps!.filter((g) => !gaps.includes(g)),
+    ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: r.atsGapsBeforeEdits.filter((g) => !gaps.includes(g)) }),
+    ...(r.changes && placed.skills !== r.skills && { changes: { ...r.changes, skills: { ...skills, added: [...skills.added, tieLabel(tie)] } } }),
+    toolTies: withTie(r.toolTies, { skill: tie.skill, via: tie.via, points: (atsScore ?? 0) - (r.atsScore ?? 0), gaps }),
+  }
+}
+
+export function undoTie(r: TailoredResume, tie: AddedTie): TailoredResume {
+  const unplaced = unplaceTie(r, tie)
+  const gaps = remainingGaps(tie.gaps, unplaced)
+  const skills = r.changes?.skills
+  return {
+    ...unplaced,
+    ...(r.atsScore !== undefined && gaps.length && { atsScore: Math.max(0, r.atsScore - tie.points) }),
+    atsGaps: [...(r.atsGaps ?? []), ...gaps],
+    ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: [...r.atsGapsBeforeEdits, ...gaps] }),
+    ...(r.changes && skills && { changes: { ...r.changes, skills: { ...skills, added: skills.added.filter((s) => s !== tieLabel(tie)) } } }),
+    toolTies: withTie(r.toolTies, { skill: tie.skill, via: tie.via, points: tie.points, removed: true }),
+  }
+}
+
+const sameText = (a: string) => (b: string) => a.toLowerCase() === b.toLowerCase()
+
+function coverTerms(m: KeywordMatch, terms: string[]): KeywordMatch {
+  const met = (k: string) => terms.some(sameText(k))
+  const tier = (covered: unknown, missing: unknown) => [[...strArr(covered), ...strArr(missing).filter(met)], strArr(missing).filter((k) => !met(k))]
+  const [tier1Covered, tier1Missing] = tier(m.tier1Covered, m.tier1Missing)
+  const [tier2Covered, tier2Missing] = tier(m.tier2Covered, m.tier2Missing)
+  return { ...m, tier1Covered, tier1Missing, tier2Covered, tier2Missing }
+}
+
+function skillPoints(r: TailoredResume, skill: string): number {
+  if (!r.atsMatch) return 0
+  const ties = (r.toolTies ?? []).filter((t) => !t.removed)
+  const m = coverTerms(coverTies(r.atsMatch, ties), (r.addedSkills ?? []).map((s) => s.skill))
+  return scoreFromMatch(coverTerms(m, [skill])).score - scoreFromMatch(m).score
+}
+
+function lastLine(skills: string, skill: string): string {
+  if (!skills.trim()) return skill
+  const lines = skills.split(/\n+/).filter((l) => l.trim())
+  const end = mapSkillLines(lines[lines.length - 1], (items) => [...splitSkills(items), skill].join(', '))
+  return [...lines.slice(0, -1), end].join('\n')
+}
+
+// A posting keyword the user says they have goes in the skills list in the posting's own words, so a search for it finds them (R8, #455).
+export function addSkill(r: TailoredResume, skill: string): TailoredResume {
+  if (r.skills === undefined || r.addedSkills?.some((s) => sameText(skill)(s.skill))) return r
+  const points = skillPoints(r, skill)
+  const atsScore = r.atsScore === undefined ? undefined : Math.min(100, r.atsScore + points)
+  const drop = (gaps: string[]) => gaps.filter((g) => !sameText(skill)(g))
+  const listed = r.changes?.skills ?? { added: [], removed: [], reordered: false }
+  return {
+    ...r,
+    skills: lastLine(r.skills, skill),
+    ...(atsScore !== undefined && { atsScore }),
+    atsGaps: drop(r.atsGaps ?? []),
+    ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: drop(r.atsGapsBeforeEdits) }),
+    ...(r.changes && { changes: { ...r.changes, skills: { ...listed, added: [...listed.added, skill] } } }),
+    addedSkills: [...(r.addedSkills ?? []), { skill, points: (atsScore ?? 0) - (r.atsScore ?? 0) }],
+  }
+}
+
+export function takeOffSkill(r: TailoredResume, skill: string): TailoredResume {
+  const added = r.addedSkills?.find((s) => sameText(skill)(s.skill))
+  if (!added) return r
+  const skills = r.skills && mapSkillLines(r.skills, (line) => splitSkills(line).filter((i) => !sameText(skill)(i)).join(', '))
+  const unlisted = { ...r, ...(r.skills !== undefined && { skills }) }
+  const gaps = remainingGaps([skill], unlisted)
+  const listed = r.changes?.skills
+  return {
+    ...unlisted,
+    ...(r.atsScore !== undefined && gaps.length && { atsScore: Math.max(0, r.atsScore - added.points) }),
+    atsGaps: [...(r.atsGaps ?? []), ...gaps],
+    ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: [...r.atsGapsBeforeEdits, ...gaps] }),
+    ...(r.changes && listed && { changes: { ...r.changes, skills: { ...listed, added: listed.added.filter((s) => !sameText(skill)(s)) } } }),
+    addedSkills: r.addedSkills!.filter((s) => s !== added),
   }
 }
 
@@ -164,9 +300,19 @@ export function withResumeEdit(list: TailoredHistoryEntry[], id: string, saved: 
   return list.some((e) => e.id === id) ? list.map((e) => (e.id === id ? { ...e, resume: saved } : e)) : null
 }
 
+// Changed by removing an added tool tie and by nothing the editor saves, so the editor can tell the two apart (#455).
+export const scoredGaps = (r: TailoredResume) => (r.atsGapsBeforeEdits ?? r.atsGaps ?? []).join('\n')
+
 export async function saveResumeEdit(id: string, saved: TailoredResume): Promise<void> {
   const next = withResumeEdit(await getTailoredHistory(), id, saved)
   if (next) await chrome.storage.local.set({ tailoredHistory: next })
+}
+
+// The editor tab may have saved since the panel read its copy, so the change goes on the saved one (#455).
+export async function changeSavedResume(id: string | null, shown: TailoredResume, change: (r: TailoredResume) => TailoredResume): Promise<TailoredResume> {
+  const next = change((await getTailoredHistory()).find((e) => e.id === id)?.resume ?? shown)
+  if (id) await saveResumeEdit(id, next)
+  return next
 }
 
 // The editor tab, a page of its own (vite.config.ts builds it) (#118).

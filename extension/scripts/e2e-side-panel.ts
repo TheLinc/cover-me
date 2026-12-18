@@ -111,7 +111,7 @@ try {
   check(await title.innerText().catch(() => '') === JOBS[1].title, 'switching tabs shows the new tab\'s posting')
   await panel.getByRole('button', { name: 'Generate Cover Letter' }).click()
   await panel.locator('.letter-text').waitFor({ timeout: 60_000 }).catch(() => {})
-  check((await panel.locator('.letter-job-label').innerText().catch(() => '')).includes(JOBS[1].company), 'Generate after the switch writes a letter for the new tab\'s posting')
+  check((await panel.locator('.letter-header-row .tailor-result-job').innerText().catch(() => '')).includes(JOBS[1].company), 'Generate after the switch writes a letter for the new tab\'s posting')
   const boxHeight = async () => Math.round((await panel.locator('.letter-box').boundingBox())?.height ?? 0)
   const viewHeight = await boxHeight()
   await panel.locator('.letter-edit-btn').click()
@@ -166,8 +166,8 @@ try {
   await panel.getByRole('button', { name: 'Generate Cover Letter' }).click({ timeout: 10_000 }).catch(() => {})
   await panel.getByText('starts as soon as').waitFor({ timeout: 10_000 }).catch(() => {})
   await x.clickIcon(JOBS[2].url)
-  await panel.locator('.letter-job-label', { hasText: JOBS[2].company }).waitFor({ timeout: 30_000 }).catch(() => {})
-  check(await panel.locator('.letter-job-label', { hasText: JOBS[2].company }).count() === 1, 'clicking the Cover Me icon on that tab lets it read the page, and the waiting letter starts by itself')
+  await panel.locator('.letter-header-row .tailor-result-job', { hasText: JOBS[2].company }).waitFor({ timeout: 30_000 }).catch(() => {})
+  check(await panel.locator('.letter-header-row .tailor-result-job', { hasText: JOBS[2].company }).count() === 1, 'clicking the Cover Me icon on that tab lets it read the page, and the waiting letter starts by itself')
   const panelOn = (id: number) => panel.evaluate((id) => chrome.sidePanel.getOptions({ tabId: id }).then((o) => !!o.enabled && o.path === `src/popup/index.html?tab=${id}`), id)
   check(await panelOn(c) && !await panelOn(a), 'the icon opens the side panel on that tab only')
 
@@ -200,8 +200,8 @@ try {
   check(/1 ready/.test(await elsewhere.innerText().catch(() => '')) && (await items.first().innerText().catch(() => '')).includes('Ready'), 'a finished run says ready and stays at the top')
   await panel.waitForTimeout(pause)
   await elsewhere.getByRole('button', { name: `Show ${JOBS[0].company} letter` }).click({ timeout: 10_000 }).catch(() => {})
-  await panel.locator('.letter-job-label', { hasText: JOBS[0].company }).waitFor({ timeout: 30_000 }).catch(() => {})
-  check(await panel.locator('.letter-job-label', { hasText: JOBS[0].company }).count() === 1, 'Show goes back to that tab and its letter')
+  await panel.locator('.letter-header-row .tailor-result-job', { hasText: JOBS[0].company }).waitFor({ timeout: 30_000 }).catch(() => {})
+  check(await panel.locator('.letter-header-row .tailor-result-job', { hasText: JOBS[0].company }).count() === 1, 'Show goes back to that tab and its letter')
   await panel.waitForTimeout(pause)
 
   await panel.evaluate(async () => {

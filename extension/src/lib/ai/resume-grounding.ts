@@ -26,7 +26,7 @@
 // resume are not enough on their own (#285).
 
 interface GroundEntry { bullets: string[]; title?: string; company?: string; name?: string; tech?: string; dates?: string }
-interface Groundable {
+export interface Groundable {
   headline?: string
   summary?: string
   statedYears?: string
@@ -54,7 +54,7 @@ const INNER_CAPS = /^[A-Za-z]*[a-z][A-Z]/
 // the requirement only when the output capitalizes it too: lowercase "web" is
 // an everyday word. Acronyms, tokens with digits and inner capitals (HIPAA,
 // 401k, NetSuite) match in any case. (https://github.com/TheLinc/cover-me/commit/cb47a02)
-function namesTerm(text: string, term: string): boolean {
+export function namesTerm(text: string, term: string): boolean {
   if (!plainWord(term)) return mentions(text, term)
   const re = new RegExp(`(?:^|[^A-Za-z0-9])(${escapeRe(term)})(?=$|[^A-Za-z0-9])`, 'gi')
   return [...text.matchAll(re)].some((m) => m[1] !== m[1].toLowerCase())
@@ -85,13 +85,13 @@ export function candidateText(resume: unknown, supplemental?: string): string {
  * The candidate's note, plus the text of the version Regenerate starts from
  * when they edited it (#171): what they typed in the editor is theirs, like
  * the note. An unedited one is earlier model output, so it adds nothing. Its
- * gap lists name what the candidate lacks, and its change list (#461) can name
+ * gap lists, scored keyword lists and tool ties (#455) name what the candidate lacks, and its change list (#461) can name
  * words they since deleted, so neither counts.
  */
 export function trustedNotes(supplemental: string | undefined, previous: unknown): string | undefined {
   const prev = editedVersion(previous)
   if (!prev) return supplemental
-  const { atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, changes: _c, ...rest } = prev
+  const { atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, atsMatch: _m, toolTies: _t, changes: _c, ...rest } = prev
   return [supplemental, candidateText(rest)].filter(Boolean).join('\n')
 }
 
@@ -510,7 +510,7 @@ export function recaseSkills(skills: string | undefined, ownSkills: string | und
 // Each line of a grouped skills list through fn, its label kept. A line with
 // no label ("Bilingual in Spanish and English") goes through whole, so it isn't
 // lost; a line fn empties is dropped (#190).
-function mapSkillLines(skills: string, fn: (items: string) => string | undefined): string {
+export function mapSkillLines(skills: string, fn: (items: string) => string | undefined): string {
   return skills.split(/\n+/).map((line) => {
     const m = /^([^:,\n]{2,48}):\s*(.+)$/.exec(line.trim())
     const items = fn(m ? m[2].trim() : line.trim())

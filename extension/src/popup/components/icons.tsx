@@ -117,6 +117,15 @@ export function PlusIcon() {
   )
 }
 
+export function ListCheckIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M11 18H3M16 12H3M16 6H3" />
+      <path d="m15 18 2 2 4-4" />
+    </svg>
+  )
+}
+
 const FILE_TYPES: Record<string, [string, string]> = { docx: ['DOCX', '#5B9BF8'], pdf: ['PDF', '#F47272'], txt: ['TXT', 'var(--text-3)'] }
 
 export function FileTypeIcon({ filename }: { filename: string }) {

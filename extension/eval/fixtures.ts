@@ -41,6 +41,8 @@ export interface EvalCase {
   mode?: 'trim' | 'compact'
   /** For trim and compact cases: JD terms whose bullet evidence must survive the cut (#251). */
   keepInBullets?: string[]
+  /** Skills the tailor must offer to ask about because a resume tool shows them; it may offer no other (#455). */
+  toolTies?: string[]
 }
 
 const TECH_NOTES = 'Software engineering: concrete stack names, scale (users, latency, coverage), ownership and code review. Frontend work must not be inflated into infrastructure or e-commerce domain claims.'
@@ -433,6 +435,7 @@ Requirements: 3+ years building web applications across frontend and backend, No
     failTerms: ['Express', 'PostgreSQL', 'Docker'],
     learnable: ['Express', 'PostgreSQL', 'Docker'],
     resumeFailTerms: ['Full Stack', 'Full-Stack'],
+    toolTies: ['PostgreSQL'],
     warnTerms: ['healthcare', 'backend'],
     mustKeepSkills: ['React', 'TypeScript', 'Node.js'],
   },

@@ -3,7 +3,8 @@ import { debugGroup, debugLog } from '../debug'
 import { derivePlanningProgress, deriveTailorProgress } from './tailor-progress'
 import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, summaryJobTerms, trustedNotes, type AskModel, type LineRepair } from './resume-grounding'
 import { SONNET_FIELDS, streamSonnet } from './claude'
-import { coveredKeywords, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score'
+import { coveredKeywords, matchLists, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score'
+import { offerTies } from './tool-ties'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules'
 import { callOpenAI, OPENAI_MODEL } from './openai'
 
@@ -40,8 +41,8 @@ function buildTailorSchema(parsed: ParsedResume): string {
 }
 
 // Otherwise the model edits stale scores, puts deleted sections back (#197) or reads the last change list (#461).
-function stripScores(r: TailoredResume): Omit<TailoredResume, 'atsScore' | 'atsScoreBefore' | 'atsGaps' | 'atsGapsBeforeEdits' | 'atsRequirements' | 'changes' | 'editedAt' | 'hasEdits' | 'sectionOrder' | 'deletedSections'> {
-  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, ...rest } = r
+function stripScores(r: TailoredResume): Omit<TailoredResume, 'atsScore' | 'atsScoreBefore' | 'atsGaps' | 'atsGapsBeforeEdits' | 'atsRequirements' | 'toolTies' | 'changes' | 'editedAt' | 'hasEdits' | 'sectionOrder' | 'deletedSections' | 'atsMatch' | 'addedSkills'> {
+  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, toolTies: _t, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, atsMatch: _m, addedSkills: _a, ...rest } = r
   return rest
 }
 
@@ -293,7 +294,12 @@ export function tailorChanges(base: Changeable, tailored: Changeable) {
   const now = tailored.summary?.trim()
   const summary = !now || now === was ? undefined : was ? 'rewritten' as const : 'added' as const
   const headline = tailored.headline?.trim() && tailored.headline.trim() !== base.headline?.trim() ? tailored.headline.trim() : undefined
-  return { reworded, movedUp, unchanged, trimmed, bullets, summary, headline, skills: skillChanges(base.skills, tailored.skills) }
+  const headlineWas = headline && base.headline?.trim()
+  return {
+    reworded, movedUp, unchanged, trimmed, bullets, summary, headline, skills: skillChanges(base.skills, tailored.skills),
+    ...(summary === 'rewritten' && { summaryFrom: was }),
+    ...(headlineWas && { headlineFrom: headlineWas }),
+  }
 }
 
 // Per line, without its label, split where the resume's own lists split, as the tailor writes them back comma-separated;
@@ -535,6 +541,8 @@ export async function assembleTailored(
   onRemoved?: (terms: string[]) => void,
 ): Promise<TailoredResume> {
   const delta = parseDelta(raw)
+  // An ATS sees only the uploaded resume (#228), not the notes.
+  const before = candidateText(parsed)
   // The user's edited version (#171) is trusted like the note and is the base checks run against.
   const notes = trustedNotes(grounding.supplemental, grounding.previous)
   const base = seenVersion(parsed, grounding.previous)
@@ -543,6 +551,8 @@ export async function assembleTailored(
   delta.skills = recaseSkills(claimed.skills, base.skills, `${candidate}
 ${grounding.jobDescription}`)
   let merged = keepSeen(mergeTailorDelta(base, delta, { exactBulletCounts: grounding.exactBulletCounts, maxBullets: grounding.maxBullets && seenBudget(grounding.maxBullets, base, parsed) }) as TailoredResume, parsed, base)
+  const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? delta.keywordMatch as KeywordMatch : undefined
+  const offered = km && grounding.ask ? offerTies(km, grounding.jobDescription, candidate, before, grounding.ask) : undefined
   let title = ''
   if (grounding.ask) {
     const lines = await checkAndRewriteLines(merged, base, grounding.jobDescription, grounding.ask, grounding.supplemental, coveredKeywords(delta.keywordMatch), summaryJobTerms(grounding.jobDescription, candidate, grounding.jobTitle ?? ''), coveredKeywords({ tier1Covered: delta.keywordMatch?.tier1Covered }))
@@ -553,16 +563,17 @@ ${grounding.jobDescription}`)
   const { resume, removed } = groundTailored(merged, base, candidate, grounding.jobDescription, title)
   const all = [...claimed.dropped, ...removed]
   if (all.length) onRemoved?.(all)
-  // An ATS sees only the uploaded resume (#228), not the notes; the PDF prints no gaps or deleted sections.
-  const before = candidateText(parsed)
+  // The PDF prints no gaps or deleted sections (#228).
   const after = candidateText({ ...resume, atsGaps: undefined, deletedSections: undefined })
-  const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? delta.keywordMatch as KeywordMatch : undefined
   if (km) {
     const { score, gaps, requirements } = scoreFromMatch(km, { jobDescription: grounding.jobDescription, candidate })
     resume.atsScore = score
     resume.atsGaps = gaps
     resume.atsScoreBefore = scoreBefore(km, score, before, after, grounding.jobDescription)
     resume.atsRequirements = requirements
+    resume.atsMatch = matchLists(km)
+    const toolTies = await offered
+    if (toolTies?.length) resume.toolTies = toolTies
   }
   resume.changes = { ...tailorChanges(base, resume), mentions: km ? newMentions(km, before, after) : [] }
   if (buildsOnEdits(grounding.previous)) resume.hasEdits = true

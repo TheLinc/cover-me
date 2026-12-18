@@ -20,6 +20,19 @@ export function CompanyLogo({ logo, name, className }: { logo?: string; name: st
   return <span className={className} aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
 }
 
+export function ResultJob({ job }: { job: JobData }) {
+  const company = job.company === 'Unknown Company' ? '' : job.company
+  return (
+    <div className="tailor-result-job">
+      {(job.logo || company) && <CompanyLogo logo={job.logo} name={company} className="result-logo" />}
+      <div className="tailor-result-text">
+        <div className="tailor-result-role">{job.title}</div>
+        {company && <div className="tailor-result-company">{company}</div>}
+      </div>
+    </div>
+  )
+}
+
 export function PostingMain({ job }: { job: JobData }) {
   const site = siteOf(job.url)
   return (

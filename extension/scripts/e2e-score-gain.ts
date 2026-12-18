@@ -52,7 +52,7 @@ try {
   check(await pill.isVisible(), 'a gain pill shows on the ring')
   const gain = (await pill.count()) ? (await pill.textContent())?.trim() : null
   check(gain === '+10', `the pill reads "+10" (got ${JSON.stringify(gain)})`)
-  check(!(await popup.getByText('Up from 68 before tailoring.').isVisible()), 'the card has no "Up from 68 before tailoring." line')
+  check(await popup.getByText('Up from 68 on your original resume.').isVisible(), 'the card says "Up from 68 on your original resume."')
   if (await pill.isVisible()) {
     const ring = await box(popup, '.score-ring')
     const p = await box(popup, '.score-gain')
@@ -61,7 +61,7 @@ try {
     await pill.hover()
     const pb = await box(popup, '.score-gain')
     check(!overlaps(pb, await box(popup, '.ats-detail')), 'the pill clears the text column')
-    check(!overlaps(pb, await box(popup, '.ats-result > .gap-chips')), 'the pill clears the gap chips')
+    check(!overlaps(pb, await box(popup, '.ats-result > .ats-jump')), 'the pill clears the link to the gaps')
   }
   await popup.locator('.ats-result').screenshot({ path: join(out, 'gain.png') })
   check(await popup.locator('.score-ring').getAttribute('aria-label') === 'Job match 78 out of 100, up from 68', 'the ring\'s screen reader label still says "up from 68"')
@@ -83,7 +83,7 @@ try {
 
   console.log('-- A resume that rose by 4')
   await showTailoredResult(popup, resume(72, 68))
-  check(await pill.count() === 0, 'a rise of 4 shows no pill')
+  check((await pill.textContent())?.trim() === '+4', 'a rise of 4 shows a +4 pill (#455)')
   await popup.locator('.ats-result').screenshot({ path: join(out, 'rise-of-4.png') })
 
   console.log('-- A resume with no before score')

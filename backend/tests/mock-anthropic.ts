@@ -273,6 +273,11 @@ export function startMockAnthropic(port: number): Promise<Server> {
         res.writeHead(200, { 'content-type': 'application/json' })
         return res.end(messageJson(JSON.stringify({ flags, summary: null }), body.model))
       }
+      if (prompt.startsWith('TOOL TIES')) {
+        const i = prompt.includes('Supabase') ? /^(\d+)\. PostgreSQL$/m.exec(prompt)?.[1] : undefined
+        res.writeHead(200, { 'content-type': 'application/json' })
+        return res.end(messageJson(JSON.stringify({ ties: i ? [{ i: Number(i), skill: 'PostgreSQL', via: 'Supabase' }] : [] }), body.model))
+      }
       if (prompt.startsWith('RESUME LINE REWRITE')) {
         const rewrites = [...prompt.matchAll(/^\[(e\d+b\d+)\]/gm)].map((m) => ({ id: m[1], text: MOCK_REWRITTEN_BULLET }))
         res.writeHead(200, { 'content-type': 'application/json' })

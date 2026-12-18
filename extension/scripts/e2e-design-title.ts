@@ -86,9 +86,9 @@ async function tailor(page: Page) {
   await page.getByPlaceholder('Paste the full job description here…').fill(JOB.description)
   await page.waitForTimeout(pause)
   await page.getByRole('button', { name: 'Tailor Resume to Job' }).click()
-  await page.locator('.what-changed').waitFor({ timeout: 60_000 })
-  await page.locator('.what-changed').evaluate((el: HTMLDetailsElement) => { el.open = true })
-  await page.locator('.what-changed .wc-head').scrollIntoViewIfNeeded()
+  await page.locator('.changes-card').waitFor({ timeout: 60_000 })
+  await page.locator('.changes-card > summary').click()
+  await page.locator('.changes-card > summary').scrollIntoViewIfNeeded()
   await page.waitForTimeout(pause)
 }
 
@@ -101,8 +101,8 @@ async function downloadWord(page: Page, name: string): Promise<string[]> {
   return wordText(path)
 }
 
-const titleRow = (page: Page) => page.locator('.what-changed .wc-row', { hasText: 'Title under your name' })
-const changeCount = async (page: Page) => Number((await page.locator('.what-changed .wc-pill').textContent())?.match(/\d+/)?.[0] ?? 0)
+const titleRow = (page: Page) => page.locator('.changes-card .cc-row', { hasText: 'line under your name' })
+const changeCount = async (page: Page) => Number((await page.locator('.changes-card .cc-pill').textContent())?.match(/\d+/)?.[0] ?? 0)
 
 const x = await launchExtension({ headless: false, videoDir: video })
 try {
@@ -118,8 +118,8 @@ try {
   console.log('-- A Word design with the title on its own line under the name')
   await useDesign(popup, await wordFile(['Test Person', OLD_TITLE]))
   await tailor(popup)
-  check(await titleRow(popup).isVisible(), '"What changed" lists the new title under your name')
-  check((await titleRow(popup).textContent())?.includes(`"${NEW_TITLE}"`) ?? false, `the row reads "${NEW_TITLE}"`)
+  check(await titleRow(popup).isVisible(), '"What changed" shows the new line under your name')
+  check((await titleRow(popup).textContent())?.includes(NEW_TITLE) ?? false, `the row shows "${NEW_TITLE}"`)
   const withRow = await changeCount(popup)
   await popup.screenshot({ path: join(out, '1-title-listed.png') })
   const own = await downloadWord(popup, 'title-line.docx')
@@ -129,7 +129,7 @@ try {
   console.log("-- A Word design with the title on the name's line")
   await useDesign(popup, await wordFile([`Test Person | ${OLD_TITLE}`]))
   await tailor(popup)
-  check(!(await titleRow(popup).isVisible()), '"What changed" has no "Title under your name" row')
+  check(!(await titleRow(popup).isVisible()), '"What changed" has no row for the line under your name')
   const withoutRow = await changeCount(popup)
   check(withoutRow === withRow - 1, `the change count leaves the title out (${withoutRow}, was ${withRow} with it)`)
   await popup.screenshot({ path: join(out, '2-title-not-listed.png') })

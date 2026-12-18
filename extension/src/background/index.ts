@@ -1,4 +1,4 @@
-import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, tailorViaBackend } from '../lib/auth'
+import { checkedTier, ensureValidSession, generateViaBackend, handleGoogleSignIn, limitErrorCode, RateLimitError, saveLetterToBackend, saveResumeEditToBackend, tailorViaBackend } from '../lib/auth'
 import { generateCoverLetter } from '../lib/ai'
 import { letterGaps } from '../lib/ai/letter-gaps'
 import { recentLines } from '../lib/ai/letter'
@@ -12,7 +12,8 @@ import { checkUploadedDesign, designForTailor, finishDesign, parseForTailor, upl
 import { debugGroup } from '../lib/debug'
 import { resumeSource } from '../lib/resume-file'
 import { applySavedLook, getResumeLook } from '../lib/resume-template'
-import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getHistory, getResume, getSession, getSettings, hasAgreedToPageRead, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
+import { addTies } from '../lib/resume-edit'
+import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getDeclinedTies, getHistory, getResume, getSession, getSettings, hasAgreedToPageRead, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
 import { handleInstalled, uninstallUrl } from './install'
 import { DELETE_PORT, handleDeletePort } from './delete'
 import { savePendingUpdate } from '../lib/update'
@@ -411,7 +412,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       const localId = crypto.randomUUID()
       const tier = checkedTier(session)
       const { resume: tailored, savedId } = await tailorViaBackend(job, session.access_token, compact, merged, trim, includeSummary, lastResult && previous, onProgress, localId, design.design, await getResumeLook(), signal)
-      const resume = await finishDesign(tailored, design)
+      const resume = addTies(await finishDesign(tailored, design), await getDeclinedTies())
       signal.throwIfAborted()
       if (note) resume.hasEdits = true
       // Awaited first: uploadDesignIfPro reads the cached tier (#182)
@@ -421,6 +422,8 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
         ...(savedId === localId ? { account: session.user.id } : {}),
         ...(pro ? { saveTo: session.user.id } : {}),
       }, source)
+      // The account saved the ties the tailor suggested, before the extension added or skipped them (#455).
+      if (pro && tailored.toolTies) await saveResumeEditToBackend(session.access_token, localId, source ? { ...resume, source } : resume).catch(() => {})
       await setTailorJob(tabId, { id, status: 'done', job, resume, startedAt, entryId: localId, note })
       return { success: true, resume, job }
     }
@@ -450,7 +453,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       bulletsPerRole: parsed.experience?.map((e) => ({ role: e.title, bullets: e.bullets?.length })),
     })
 
-    const tailored = await finishDesign(await tailorResume(job, withStatedYears(parsed, resumeData.text, lastResult && previous), settings.provider, apiKey, compact, merged, trim, includeSummary, lastResult && previous, onProgress, signal), design)
+    const tailored = addTies(await finishDesign(await tailorResume(job, withStatedYears(parsed, resumeData.text, lastResult && previous), settings.provider, apiKey, compact, merged, trim, includeSummary, lastResult && previous, onProgress, signal), design), await getDeclinedTies())
     signal.throwIfAborted()
     await applySavedLook(tailored)
     if (note) tailored.hasEdits = true

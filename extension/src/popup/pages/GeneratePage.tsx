@@ -5,11 +5,11 @@ import { letterChanged } from '../../lib/edit-share'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { letterSteps, tailorSteps } from '../../lib/progress-steps'
-import { openResumeEditor, postingTitleInSummary, saveResumeEdit } from '../../lib/resume-edit'
+import { addSkill, addTie, changeSavedResume, openResumeEditor, postingTitleInSummary, restoreBullet, takeOffSkill, undoTie } from '../../lib/resume-edit'
 import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
 import { usingLine } from '../../lib/resume-file'
-import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext } from '../../lib/storage'
+import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext, setTieDeclined } from '../../lib/storage'
 import { madeForPosting } from '../../lib/history'
 import { tabAccess, type TabAccess } from '../../lib/tab-access'
 import { leftPage, pageKey, runKey } from '../../lib/tab-state'
@@ -19,18 +19,17 @@ import RecentJobs, { MadeBefore, useLocalJobs } from '../components/RecentJobs'
 import { runStatus, type OtherTabRun } from '../useTabRuns'
 import { tailorSummary } from '../../lib/tailor-options'
 import DownloadMenu from '../components/DownloadMenu'
-import GapChips from '../components/GapChips'
+import { requirementText, splitGaps, usedNote } from '../components/GapChips'
 import LetterGapNotice, { unaddedGaps } from '../components/LetterGapNotice'
-import { ChevronIcon, EditIcon, RegenerateIcon } from '../components/icons'
+import { ChevronIcon, EditIcon, ListCheckIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
-import PostingCard, { PostingMain } from '../components/PostingCard'
+import PostingCard, { PostingMain, ResultJob } from '../components/PostingCard'
 import NewsStack from '../components/NewsStack'
-import PostingTitleTip from '../components/PostingTitleTip'
 import ProgressSteps from '../components/ProgressSteps'
 import ReviewAsk from '../components/ReviewAsk'
 import ScrapeFailurePanel, { type ShownFailure } from '../components/ScrapeFailure'
-import ScoreRing, { scoreRose } from '../components/ScoreRing'
-import WhatChanged from '../components/WhatChanged'
+import ScoreRing, { matchLabel, scoreRose } from '../components/ScoreRing'
+import ChangesCard from '../components/ChangesCard'
 import TemplatePicker, { Reveal, useCachedPro, useTemplatesUnlocked } from '../components/TemplatePicker'
 import UpgradePrompt from '../components/UpgradePrompt'
 import { GenerateOffer } from '../components/FirstMonthOffer'
@@ -194,17 +193,73 @@ function TailorOptions({ inputMode, manualReady, onTailor, compact, setCompact, 
   )
 }
 
-function AddExperience({ value, onChange, onRegenerate }: { value: string; onChange: (v: string) => void; onRegenerate: () => void }) {
+const SHOWN_GAPS = 12
+
+function MissingSkills({ gaps, added, canAdd, onToggle, value, onChange, onUpdate, ownKey, keepsOff }: {
+  gaps: string[]
+  added: string[]
+  canAdd: boolean
+  onToggle: (skill: string, on: boolean) => void
+  value: string
+  onChange: (v: string) => void
+  onUpdate: (note: string) => void
+  ownKey: boolean
+  keepsOff: boolean
+}) {
+  const [picked, setPicked] = useState<string[]>([])
+  const [all, setAll] = useState(false)
   const [open, setOpen] = useState(() => value.trim() !== '')
   const inputRef = useFocusWhenOpened<HTMLTextAreaElement>(open)
+  // Kept in first-seen order, so a chip doesn't jump when it's added or taken off (#455).
+  const order = useRef<string[]>([])
+  for (const g of [...gaps, ...added]) if (!order.current.includes(g)) order.current.push(g)
+  const chips = order.current.filter((g) => gaps.includes(g) || added.includes(g))
+  const on = (g: string) => (canAdd ? added.includes(g) : picked.includes(g))
+  const tap = (g: string) => (canAdd ? onToggle(g, !added.includes(g)) : setPicked((p) => (p.includes(g) ? p.filter((x) => x !== g) : [...p, g])))
+  const these = picked.length === 1 ? picked[0] : `these ${picked.length}`
+  const cost = ownKey ? 'Runs on your own API key.' : 'Uses 1 of your tailors.'
   return (
-    <div className="regen-expander add-experience">
-      <button className="regen-toggle" aria-expanded={open} aria-controls="tailor-supplemental" onClick={() => setOpen(v => !v)}>
-        <svg className="plus-minus" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-          <path d="M5 12h14" />
-          <path className="plus-minus-v" d="M12 5v14" />
-        </svg>
-        Missing something? Add it
+    <section className={chips.length ? 'result-card missing-skills' : 'missing-skills missing-bare'} id="missing-skills" aria-labelledby={chips.length ? 'missing-head' : undefined}>
+      {chips.length > 0 && <>
+        <div className="card-head">
+          <span className="card-icon card-icon-add" aria-hidden="true"><ListCheckIcon /></span>
+          <span className="card-title">
+            <h3 id="missing-head">Have you used any of these?</h3>
+            <span className="card-sub">The posting asks for them and your resume doesn&apos;t show them.</span>
+          </span>
+        </div>
+        <p className="cc-muted">
+          {canAdd
+            ? "Tap the ones you've really used. Each goes in your Skills section right away, in the posting's words, and your match updates."
+            : "Pick the ones you've really used. Nothing changes until you update your resume."}
+        </p>
+        <ul className="chips">
+          {(all ? chips : chips.slice(0, SHOWN_GAPS)).map((g) => (
+            <li key={g}>
+              <button type="button" className={on(g) ? 'chip chip-pick chip-picked' : 'chip chip-pick'} aria-pressed={on(g)} onClick={() => tap(g)}>
+                <span aria-hidden="true">{on(g) ? '✓' : '+'}</span> {g}
+              </button>
+            </li>
+          ))}
+          {!all && chips.length > SHOWN_GAPS && <li><button type="button" className="chip chip-more" onClick={() => setAll(true)}>+{chips.length - SHOWN_GAPS} more</button></li>}
+        </ul>
+        {canAdd && added.length > 0 && (
+          <p className="cc-faint" aria-live="polite">Added to your Skills section. Tap one again to take it off.</p>
+        )}
+        {!canAdd && <>
+          <button className="btn btn-primary missing-update" disabled={!picked.length} onClick={() => onUpdate(usedNote(picked, value))}>
+            <RegenerateIcon />
+            {picked.length ? `Update my resume with ${these}` : 'Pick a skill to add'}
+          </button>
+          {picked.length > 0 && (
+            <p className="cc-faint" aria-live="polite">
+              Rewrites your resume with {these} added, in about a minute. Other lines may change{keepsOff ? '; skills you took off stay off' : ''}. {cost}
+            </p>
+          )}
+        </>}
+      </>}
+      <button className="cc-link" aria-expanded={open} aria-controls="tailor-supplemental" onClick={() => setOpen(v => !v)}>
+        {chips.length ? 'Something else? Type it' : 'Missing something? Add it'}
       </button>
       <Reveal shown={open}>
         <div className="composer">
@@ -218,16 +273,27 @@ function AddExperience({ value, onChange, onRegenerate }: { value: string; onCha
             onChange={e => onChange(e.target.value)}
           />
           <div className="composer-foot">
-            <span className="composer-hint">Real experience only</span>
-            <button className="btn btn-secondary btn-sm" onClick={onRegenerate}>
+            <span className="composer-hint">Rewrites your resume. {cost}</span>
+            <button className="btn btn-secondary btn-sm" onClick={() => onUpdate(usedNote(canAdd ? [] : picked, value))}>
               <RegenerateIcon />
               Regenerate
             </button>
           </div>
         </div>
       </Reveal>
-    </div>
+    </section>
   )
+}
+
+function scrollToGaps() {
+  const card = document.getElementById('missing-skills')
+  if (!card) return
+  card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  card.querySelector<HTMLButtonElement>('.chip-pick')?.focus({ preventScroll: true })
+  card.classList.remove('card-arrived')
+  void card.offsetWidth
+  card.classList.add('card-arrived')
+  card.addEventListener('animationend', () => card.classList.remove('card-arrived'), { once: true })
 }
 
 // A run that used the note box's text has adopted it, so the box clears to
@@ -648,12 +714,21 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
   async function pickLook(look: ResumeLook) {
     if (!tailoredResume || !tailoredEntryId) return
-    const next = { ...tailoredResume, ...look }
-    setTailoredResume(next)
     void saveResumeLook(look)
-    await saveResumeEdit(tailoredEntryId, next)
-    const session = pro ? await ensureValidSession() : null
-    if (session) await saveResumeEditToBackend(session.access_token, tailoredEntryId, next).catch(() => {})
+    await updateResume((r) => ({ ...r, ...look }))
+  }
+
+  async function changeTie(tie: NonNullable<TailoredResume['toolTies']>[number], keep: boolean) {
+    await setTieDeclined(tie, !keep)
+    await updateResume((r) => (keep ? addTie(r, tie) : undoTie(r, tie)))
+  }
+
+  async function updateResume(change: (r: TailoredResume) => TailoredResume) {
+    if (!tailoredResume) return
+    const next = await changeSavedResume(tailoredEntryId, tailoredResume, change)
+    setTailoredResume(next)
+    const session = tailoredEntryId && pro ? await ensureValidSession() : null
+    if (session) await saveResumeEditToBackend(session.access_token, tailoredEntryId!, next).catch(() => {})
   }
 
   async function downloadResumeDocx() {
@@ -831,7 +906,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
     })
   }
 
-  async function regenerate() {
+  async function regenerate(note = supplemental) {
     if (!tailoredJob) return
     const previous = tailoredResume
     if (!await startScreen(() => {
@@ -852,7 +927,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
         compact,
         trim,
         includeSummary,
-        supplemental: supplemental.trim() || undefined,
+        supplemental: note.trim() || undefined,
         previous: previous ?? undefined,
       }) as TailorResponse
     } catch (err) {
@@ -968,6 +1043,8 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   // A good score is the moment to ask, so the card goes right under it. (#266)
   const reviewUnderScore = !!tailoredResume && (scoreRose(tailoredResume.atsScore, tailoredResume.atsScoreBefore) || (tailoredResume.atsScore ?? 0) >= 80)
   const postingTitle = tailorState === 'done' && tailoredResume && tailoredJob ? postingTitleInSummary(tailoredResume, tailoredJob.title) : undefined
+  const gaps = splitGaps(tailoredResume?.atsGaps ?? [], tailoredResume?.atsRequirements)
+  const firstYears = gaps.requirements.findIndex((r) => requirementText(r).years)
 
   const status = !setupComplete ? ''
     : waiting ? 'Waiting for access…'
@@ -1244,11 +1321,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
               {state === 'done' && (!bothDone || activeResultTab === 'letter') && (
                 <div className="letter-container">
                   <div className="letter-header-row">
-                    {job && (
-                      <span className="letter-job-label">
-                        {job.title}{job.company && job.company !== 'Unknown Company' ? ` · ${job.company}` : ''}
-                      </span>
-                    )}
+                    {job && <ResultJob job={job} />}
                     <button
                       className={`letter-edit-btn${letterEditing ? ' active' : ''}`}
                       onClick={() => { if (!letterEditing) void recordUse('letter', 'edit'); setLetterEditing(v => !v) }}
@@ -1348,47 +1421,74 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
               {tailorState === 'done' && tailoredResume && (!bothDone || activeResultTab === 'resume') && (
                 <div className="letter-container">
-                  {tailoredJob && (
-                    <div className="tailor-result-job">
-                      <div className="tailor-result-role">{tailoredJob.title}</div>
-                      <div className="tailor-result-company">{tailoredJob.company}</div>
-                    </div>
-                  )}
+                  {tailoredJob && <ResultJob job={tailoredJob} />}
                   {(typeof tailoredResume.atsScore === 'number' || (tailoredResume.atsGaps?.length ?? 0) > 0) && (
-                    <div className="ats-result">
-                      {typeof tailoredResume.atsScore === 'number' && <ScoreRing
-                          score={tailoredResume.atsScore}
-                          from={tailoredResume.atsScoreBefore}
-                          grow={!!tailoredEntryId && tailoredEntryId !== ringFilledFor}
-                          onGrow={() => {
-                            setRingFilledFor(tailoredEntryId)
-                            void chrome.storage.local.set({ ringFilledFor: tailoredEntryId })
-                          }}
-                          size={72}
-                          label={false}
-                        />}
-                      <div className="ats-detail">
-                        <div className="chip-caption mono">Job match</div>
-                        <p className="ats-meaning">How closely your resume matches this posting's keywords.</p>
-                        {tailoredResume.editedAt && <p className="ats-edited">Scored before your edits</p>}
-                        {(tailoredResume.atsGaps?.length ?? 0) === 0 && typeof tailoredResume.atsScore === 'number' && tailoredResume.atsScore >= 80 && (
-                          <p className="ats-strong">Strong match: no significant gaps.</p>
-                        )}
-                      </div>
-                      <GapChips gaps={tailoredResume.atsGaps ?? []} requirements={tailoredResume.atsRequirements} rows={2} />
+                    <div className="result-card ats-result">
+                      {typeof tailoredResume.atsScore === 'number' && (
+                        <div className="ats-score">
+                          <ScoreRing
+                            score={tailoredResume.atsScore}
+                            from={tailoredResume.atsScoreBefore}
+                            grow={!!tailoredEntryId && tailoredEntryId !== ringFilledFor}
+                            onGrow={() => {
+                              setRingFilledFor(tailoredEntryId)
+                              void chrome.storage.local.set({ ringFilledFor: tailoredEntryId })
+                            }}
+                            size={72}
+                            label={false}
+                          />
+                          <div className="ats-detail">
+                            <p className="ats-verdict"><span className={`ats-level ats-level-${matchLabel(tailoredResume.atsScore).split(' ')[0].toLowerCase()}`}>{matchLabel(tailoredResume.atsScore)}</span>: {tailoredResume.atsScore} out of 100</p>
+                            {typeof tailoredResume.atsScoreBefore === 'number' && tailoredResume.atsScoreBefore < tailoredResume.atsScore && (
+                              <p className="ats-up">Up from {tailoredResume.atsScoreBefore} on your original resume.</p>
+                            )}
+                            <p className="cc-faint">Based on the skills and terms in the posting.</p>
+                            {tailoredResume.editedAt && <p className="ats-edited">Scored before your edits</p>}
+                          </div>
+                        </div>
+                      )}
+                      {gaps.requirements.map((r, i) => {
+                        const t = requirementText(r)
+                        return (
+                          <div key={r} className="ats-know">
+                            <span className="ats-know-mark" aria-hidden="true">!</span>
+                            <div>
+                              <p><b>{t.asks}</b>{t.shows && ` ${t.shows}`}</p>
+                              {/* Sourced in docs/quality/resumes.md R3 (#455). */}
+                              {i === firstYears && <p className="cc-faint">Some employers still interview people short on years. Your cover letter can make the case.</p>}
+                            </div>
+                          </div>
+                        )
+                      })}
+                      {gaps.keywords.length > 0 && (
+                        <button type="button" className="ats-jump" onClick={scrollToGaps}>
+                          <span>{gaps.keywords.length === 1 ? 'Used the one missing skill?' : `Used any of the ${gaps.keywords.length} missing skills?`}</span>
+                          <span aria-hidden="true">↓</span>
+                        </button>
+                      )}
                     </div>
                   )}
                   {reviewAt === 'resume' && reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}
-                  <WhatChanged changes={tailoredResume.changes} edited={!!tailoredResume.editedAt} />
-                  <AddExperience
+                  <ChangesCard
+                    resume={tailoredResume}
+                    postingTitle={postingTitle}
+                    onRestore={(b) => void updateResume((r) => restoreBullet(r, b))}
+                    onTie={(t, keep) => void changeTie(t, keep)}
+                  />
+                  <MissingSkills
+                    gaps={gaps.keywords}
+                    added={(tailoredResume.addedSkills ?? []).map((a) => a.skill)}
+                    canAdd={tailoredResume.skills !== undefined}
+                    onToggle={(skill, on) => void updateResume((r) => (on ? addSkill(r, skill) : takeOffSkill(r, skill)))}
                     value={supplemental}
                     onChange={setSupplemental}
-                    onRegenerate={regenerate}
+                    onUpdate={(note) => { setSupplemental(note); void regenerate(note) }}
+                    ownKey={appMode === 'byok'}
+                    keepsOff={!!tailoredResume.toolTies?.some((t) => t.removed)}
                   />
                   {tailoredResume.designFellBack && (
                     <p className="hint">Your file&apos;s layout couldn&apos;t be edited safely, so this one uses the Cover Me layout.</p>
                   )}
-                  {postingTitle && <PostingTitleTip {...postingTitle} />}
                   {reviewAt === 'resume' && !reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}
                   {tailoredEntryId && !tailoredResume.sourceHash && (
                     <TemplatePicker value={tailoredResume.template} unlocked={templatesOpen} onChange={(template) => void pickLook({ template })} accent={tailoredResume.accent} onAccent={(accent) => void pickLook({ accent })} />
