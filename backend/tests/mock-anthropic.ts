@@ -91,6 +91,7 @@ type MessagesBody = {
   thinking?: { type: string; display?: string }
   fallbacks?: unknown
   betaHeader?: string
+  status?: number
 }
 
 const received: MessagesBody[] = []
@@ -230,7 +231,9 @@ export function startMockAnthropic(port: number): Promise<Server> {
     if (req.method === 'POST' && url === '/v1/messages') {
       const body = JSON.parse(await readBody(req)) as MessagesBody
       const beta = req.headers['anthropic-beta']
-      received.push({ ...body, betaHeader: typeof beta === 'string' ? beta : undefined })
+      const entry: MessagesBody = { ...body, betaHeader: typeof beta === 'string' ? beta : undefined }
+      received.push(entry)
+      res.on('finish', () => { entry.status = res.statusCode })
       if (delayNext && delaySkip > 0) delaySkip--
       else if (delayNext) {
         const ms = delayNext
@@ -446,6 +449,9 @@ export function startMockAnthropic(port: number): Promise<Server> {
     res.writeHead(404).end()
   })
 
+  // Node closes an idle connection after 5 s by default, and the edge runtime
+  // could reuse one as it closed, which dropped a resume parse in CI (#563).
+  server.keepAliveTimeout = 0
   return new Promise((resolve, reject) => {
     server.once('error', reject)
     // 0.0.0.0 so the Edge Runtime container can reach it via host.docker.internal (https://github.com/TheLinc/cover-me/commit/f2256d02).
