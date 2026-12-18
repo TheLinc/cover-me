@@ -21,7 +21,7 @@ import { tailorSummary } from '../../lib/tailor-options'
 import DownloadMenu from '../components/DownloadMenu'
 import { requirementText, splitGaps, usedNote } from '../components/GapChips'
 import LetterGapNotice, { unaddedGaps } from '../components/LetterGapNotice'
-import { ChevronIcon, EditIcon, RegenerateIcon } from '../components/icons'
+import { ChevronIcon, EditIcon, PlusIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
 import PostingCard, { PostingMain, ResultJob } from '../components/PostingCard'
 import NewsStack from '../components/NewsStack'
@@ -210,10 +210,16 @@ function MissingSkills({ gaps, value, onChange, onUpdate, ownKey, keepsOff }: {
   const toggle = (g: string) => setPicked((p) => (p.includes(g) ? p.filter((x) => x !== g) : [...p, g]))
   const these = picked.length === 1 ? picked[0] : `these ${picked.length}`
   return (
-    <section className={gaps.length ? 'missing-skills' : 'missing-skills missing-bare'} id="missing-skills" aria-labelledby={gaps.length ? 'missing-head' : undefined}>
+    <section className={gaps.length ? 'result-card missing-skills' : 'missing-skills missing-bare'} id="missing-skills" aria-labelledby={gaps.length ? 'missing-head' : undefined}>
       {gaps.length > 0 && <>
-        <h3 id="missing-head">Have you used any of these?</h3>
-        <p className="cc-muted">The posting mentions them and your resume doesn&apos;t. Tap the ones you&apos;ve really used.</p>
+        <div className="card-head">
+          <span className="card-icon card-icon-add" aria-hidden="true"><PlusIcon /></span>
+          <span className="card-title">
+            <h3 id="missing-head">Have you used any of these?</h3>
+            <span className="card-sub">The posting asks for them and your resume doesn&apos;t show them.</span>
+          </span>
+        </div>
+        <p className="cc-muted">Pick the ones you&apos;ve really used. Nothing changes until you update your resume.</p>
         <ul className="chips">
           {(all ? gaps : gaps.slice(0, SHOWN_GAPS)).map((g) => {
             const on = picked.includes(g)
@@ -227,13 +233,16 @@ function MissingSkills({ gaps, value, onChange, onUpdate, ownKey, keepsOff }: {
           })}
           {!all && gaps.length > SHOWN_GAPS && <li><button type="button" className="chip chip-more" onClick={() => setAll(true)}>+{gaps.length - SHOWN_GAPS} more</button></li>}
         </ul>
-        {picked.length > 0 && <>
-          <button className="btn btn-secondary btn-sm missing-update" onClick={() => onUpdate(usedNote(picked, value))}>Add {these} and update</button>
+        <button className="btn btn-primary missing-update" disabled={!picked.length} onClick={() => onUpdate(usedNote(picked, value))}>
+          <RegenerateIcon />
+          {picked.length ? `Update my resume with ${these}` : 'Pick a skill to add'}
+        </button>
+        {picked.length > 0 && (
           <p className="cc-faint" aria-live="polite">
             Rewrites your resume with {these} added, in about a minute. Other lines may change{keepsOff ? '; skills you took off stay off' : ''}.{' '}
             {ownKey ? 'Runs on your own API key.' : 'Uses 1 of your tailors.'}
           </p>
-        </>}
+        )}
       </>}
       <button className="cc-link" aria-expanded={open} aria-controls="tailor-supplemental" onClick={() => setOpen(v => !v)}>
         {gaps.length ? 'Something else? Type it' : 'Missing something? Add it'}
@@ -264,8 +273,13 @@ function MissingSkills({ gaps, value, onChange, onUpdate, ownKey, keepsOff }: {
 
 function scrollToGaps() {
   const card = document.getElementById('missing-skills')
-  card?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  card?.querySelector<HTMLButtonElement>('.chip-pick')?.focus({ preventScroll: true })
+  if (!card) return
+  card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  card.querySelector<HTMLButtonElement>('.chip-pick')?.focus({ preventScroll: true })
+  card.classList.remove('card-arrived')
+  void card.offsetWidth
+  card.classList.add('card-arrived')
+  card.addEventListener('animationend', () => card.classList.remove('card-arrived'), { once: true })
 }
 
 // A run that used the note box's text has adopted it, so the box clears to
@@ -1395,7 +1409,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                 <div className="letter-container">
                   {tailoredJob && <ResultJob job={tailoredJob} />}
                   {(typeof tailoredResume.atsScore === 'number' || (tailoredResume.atsGaps?.length ?? 0) > 0) && (
-                    <div className="ats-result">
+                    <div className="result-card ats-result">
                       {typeof tailoredResume.atsScore === 'number' && (
                         <div className="ats-score">
                           <ScoreRing
@@ -1410,7 +1424,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                             label={false}
                           />
                           <div className="ats-detail">
-                            <p className="ats-verdict">{matchLabel(tailoredResume.atsScore)}: {tailoredResume.atsScore} out of 100</p>
+                            <p className="ats-verdict"><span className={`ats-level ats-level-${matchLabel(tailoredResume.atsScore).split(' ')[0].toLowerCase()}`}>{matchLabel(tailoredResume.atsScore)}</span>: {tailoredResume.atsScore} out of 100</p>
                             {typeof tailoredResume.atsScoreBefore === 'number' && tailoredResume.atsScoreBefore < tailoredResume.atsScore && (
                               <p className="ats-up">Up from {tailoredResume.atsScoreBefore} on your original resume.</p>
                             )}

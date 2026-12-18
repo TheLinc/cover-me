@@ -87,7 +87,8 @@ async function tailor(page: Page) {
   await page.waitForTimeout(pause)
   await page.getByRole('button', { name: 'Tailor Resume to Job' }).click()
   await page.locator('.changes-card').waitFor({ timeout: 60_000 })
-  await page.locator('.changes-card .cc-head').scrollIntoViewIfNeeded()
+  await page.locator('.changes-card > summary').click()
+  await page.locator('.changes-card > summary').scrollIntoViewIfNeeded()
   await page.waitForTimeout(pause)
 }
 

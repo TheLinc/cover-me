@@ -4,7 +4,7 @@ import type { BulletChange, ResumeChanges } from '../../lib/pdf/types'
 import type { PostingTitle } from '../../lib/resume-edit'
 import type { TailoredResume } from '../../types'
 import { andList } from './GapChips'
-import { ChevronIcon } from './icons'
+import { ChevronIcon, EditIcon } from './icons'
 import TiesAdded, { shownTies } from './TiesAdded'
 import { Bullets, Skills, changeTotal } from './WhatChanged'
 
@@ -139,16 +139,26 @@ export default function ChangesCard({ resume, postingTitle, onRestore, onTie }: 
   ].filter(Boolean)
   const total = c ? changeTotal(c) : 0
   const shows = shown.some((t) => !t.removed) || !!intro || reworded.length > 0
+  const kept = shown.filter((t) => !t.removed).length
   return (
-    <section className="changes-card" aria-labelledby="changes-head">
-      <div className="cc-head">
-        <h3 id="changes-head">What changed on your resume</h3>
+    <details className="result-card changes-card">
+      <summary className="card-head">
+        <span className="card-icon" aria-hidden="true"><EditIcon /></span>
+        <span className="card-title">
+          <h3>What changed on your resume</h3>
+          <span className="card-sub">
+            {kept ? `Includes ${kept === 1 ? 'a skill' : `${kept} skills`} added from tools you list. Open to check.` : 'Open to see each change, before and after.'}
+          </span>
+        </span>
         {total > 0 && <span className="cc-pill" aria-label={`${total} changes`}>{total}</span>}
+        <ChevronIcon />
+      </summary>
+      <div className="cc-body">
+        {resume.editedAt && <p className="cc-faint">From before your edits</p>}
+        {shows && <p className="cc-muted"><mark>Highlighted</mark> words are new. Crossed-out lines are your original.</p>}
+        <TiesAdded resume={resume} onRemove={(t) => onTie(t, false)} onAddBack={(t) => onTie(t, true)} />
+        {!!rows?.length && <ul className="cc-rows">{rows}</ul>}
       </div>
-      {resume.editedAt && <p className="cc-faint">From before your edits</p>}
-      {shows && <p className="cc-faint"><mark>Highlighted</mark> words are new. Crossed-out lines are your original.</p>}
-      <TiesAdded resume={resume} onRemove={(t) => onTie(t, false)} onAddBack={(t) => onTie(t, true)} />
-      {!!rows?.length && <ul className="cc-rows">{rows}</ul>}
-    </section>
+    </details>
   )
 }

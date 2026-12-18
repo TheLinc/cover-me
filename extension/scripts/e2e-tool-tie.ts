@@ -84,6 +84,7 @@ async function tailor(c: Case) {
   await popup.reload()
   await generateFromPastedJob(popup, c.job, 'Tailor Resume to Job')
   await popup.locator('.ats-result').waitFor()
+  await popup.locator('.changes-card > summary').click()
 }
 
 const notice = popup.getByRole('region', { name: 'Skills added from your tools' })
