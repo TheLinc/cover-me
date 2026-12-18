@@ -534,6 +534,8 @@ test.each([
   { case: '120 nested <p><span> beside a company link', main: companyLink('c', 'C') + '<p><span>'.repeat(120) + '<i></i>'.repeat(55_000) + '</span></p>'.repeat(120) + deepBox(), company: 'C', work: 1_200_000_000 },
   // Deep-copying each nested template's .content costs levels x subtree, 4 s here,
   // so a tighter limit (#21)
+  // Flattening copied each level's list, so nesting cost depth squared, and quotes-free arrays cost the parse almost nothing (#541)
+  { case: '388 JSON-LD blocks nested 2,000 deep', main: `<script type="application/ld+json">${'[{},'.repeat(2000)}{}${']'.repeat(2000)}</script>`.repeat(388) + `<script type="application/ld+json">{"@type":"JobPosting","title":"Welder","hiringOrganization":{"name":"Acme"},"description":"${'Weld steel frames for the shop. '.repeat(10)}"}</script>`, company: 'Acme', limit: 2000 },
   { case: '60 nested shadow roots', main: deepBox() + '<div><template shadowrootmode="open">'.repeat(60) + '<i></i>'.repeat(40_000) + '</template></div>'.repeat(60), company: 'Unknown Company', limit: 1500 },
 ])('LinkedIn pages built to cost work stay cheap: $case', ({ main, company, limit = 5000, work = Infinity }) => {
   const meter = { work: 0 }
@@ -656,5 +658,88 @@ describe.runIf(import.meta.env.MODE === 'smoke')('scrapers on live postings', as
     expect(job.title, url).not.toBe('')
     expect(job.company, url).not.toBe('Unknown Company')
     expect(job.description.length, url).toBeGreaterThan(500)
+  })
+})
+
+describe('what the posting states about pay, age, applicants and work type (#541)', () => {
+  const read = (board: string, edit = (h: string) => h) => {
+    const html = edit(readFileSync(join(__dirname, 'fixtures', `${board}.html`), 'utf8'))
+    return scrape(fixtureUrl(html), html)
+  }
+
+  test('an Ashby posting reads its pay range', () => {
+    expect(read('ashby')).toMatchObject({
+      salary: { min: 230000, max: 385000, currency: 'USD', unit: 'YEAR' },
+      postedAt: '2026-05-15',
+    })
+  })
+
+  test('an Indeed posting reads both its posted and closing dates, not only its age', () => {
+    expect(read('indeed')).toMatchObject({ postedAt: '2026-02-27T01:45:47.316Z', validThrough: '2027-02-05T20:56:34.993Z' })
+  })
+
+  test('a signed-out LinkedIn posting reads its age and applicants from the header, and its dates from JSON-LD', () => {
+    const job = read('linkedin')
+    expect(job).toMatchObject({
+      posted: 'Posted 1 week ago',
+      applicants: 'Be among the first 25 applicants',
+      postedAt: '2026-09-26T15:37:17.000Z',
+      validThrough: '2026-11-11T17:36:10.000Z',
+    })
+  })
+
+  test('a signed-in LinkedIn posting reads "Reposted 1 week ago", the applicants and Remote from its header', () => {
+    expect(read('linkedin-applied')).toMatchObject({
+      posted: 'Reposted 1 week ago',
+      applicants: 'Over 100 people clicked apply',
+      workplace: 'remote',
+    })
+  })
+
+  test('a signed-in LinkedIn header reads a pay chip as the page writes it', () => {
+    expect(read('linkedin-applied', (h) => h.replace('>Full-time<', '>$120K/yr - $150K/yr<')).pay).toBe('$120K/yr - $150K/yr')
+  })
+
+  test('a signed-in LinkedIn header with none of these adds nothing', () => {
+    const job = read('linkedin-applied', (h) => h
+      .replace('Reposted 1 week ago', '')
+      .replace('Over 100 people clicked apply', '')
+      .replace('>Remote<', '>Full-time<'))
+    expect(job.title).toBe('Frontend Developer')
+    expect([job.posted, job.applicants, job.workplace]).toEqual([undefined, undefined, undefined])
+  })
+
+  test('a signed-in LinkedIn header never reads the job cards listed after the description', () => {
+    const job = scrape('https://www.linkedin.com/jobs/view/4000000009/', `<html><body><main><section>
+      <div data-display-contents="true"><p>Frontend Developer</p></div>
+      <div><p>Canada</p></div><div><button>Apply</button></div><div><button>Save</button></div><div><h2>About the job</h2></div>
+      <div><p><span data-testid="expandable-text-box">${'Build the billing screens with the design team. '.repeat(5)}</span></p></div>
+      </section><div><h2>More jobs</h2><ul><li><p>Designer</p><p>Remote</p><p>2 days ago</p><p>Over 100 applicants</p></li></ul></div></main></body></html>`)
+    expect(job.title).toBe('Frontend Developer')
+    expect([job.posted, job.applicants, job.workplace]).toEqual([undefined, undefined, undefined])
+  })
+
+  test('a posted date that isn\'t a calendar date is left out', () => {
+    const job = read('indeed', (h) => h.replace('"datePosted":"2026-02-27T01:45:47.316Z"', '"datePosted":"1"'))
+    expect(job.postedAt).toBeUndefined()
+  })
+
+  test('JSON-LD for another job, left on the page, adds nothing to this one', () => {
+    const job = read('indeed', (h) => h.replace('"title":"Welder"', '"title":"Product Designer"'))
+    expect(job.title).toBe('Welder')
+    expect([job.postedAt, job.validThrough]).toEqual([undefined, undefined])
+  })
+
+  test('a signed-out LinkedIn posting keeps the remote work type its JSON-LD states', () => {
+    const job = read('linkedin', (h) => h
+      .replace('"@type":"JobPosting"', '"@type":"JobPosting","jobLocationType":"TELECOMMUTE"')
+      .replace('Be among the first 25 applicants', 'Actively recruiting'))
+    expect(job.workplace).toBe('remote')
+  })
+
+  test('a "Remote" in the posting text is not read as the work type', () => {
+    const job = read('linkedin-applied', (h) => h.replace('>Remote<', '>Full-time<').replace('<strong>About Northwind<br><br></strong>', '<strong>About Northwind<br><br></strong>Remote<br><br>'))
+    expect(job.description).toContain('Remote\n')
+    expect(job.workplace).toBeUndefined()
   })
 })
