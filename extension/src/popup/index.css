@@ -564,7 +564,13 @@ img.posting-logo, img.recent-logo { object-fit: contain; background: #fff; paddi
 .posting-title, .posting-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .posting-title { font-size: 14px; font-weight: 600; color: var(--text); }
 .posting-meta { font-size: 12px; color: var(--text-2); }
-.posting-facts { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0 0 0 44px; list-style: none; font-size: 12px; color: var(--text-2); }
+.posting-facts { display: flex; flex-direction: column; gap: 5px; margin-top: -4px; padding-left: 44px; }
+.posting-pay { font-size: 13px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.posting-pay-none { font-weight: 400; color: var(--text-3); }
+.posting-facts ul { display: flex; flex-wrap: wrap; gap: 3px 12px; list-style: none; font-size: 12px; color: var(--text-2); }
+.posting-facts li { display: inline-flex; align-items: center; gap: 4px; }
+.posting-facts li svg { flex-shrink: 0; color: var(--text-3); }
+.posting-facts li.posting-fact-passed, .posting-facts li.posting-fact-passed svg { color: var(--tip-fg); }
 .posting-foot {
   display: flex;
   align-items: center;

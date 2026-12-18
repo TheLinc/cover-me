@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { JobData } from '../../types'
-import { postingFacts } from './PostingCard'
+import { postingFacts as read } from './PostingCard'
 
 const job = (more: Partial<JobData> = {}): JobData => ({
   title: 'Marketing Manager',
@@ -10,6 +10,10 @@ const job = (more: Partial<JobData> = {}): JobData => ({
   ...more,
 })
 const now = new Date('2026-12-17T12:00:00Z')
+const postingFacts = (j: JobData, at: Date) => {
+  const { pay, facts } = read(j, at)
+  return [...(pay ? [pay] : []), ...facts.map((f) => f.text)]
+}
 const withPay = { salary: { min: 70000, max: 85000, currency: 'USD', unit: 'YEAR' } }
 
 describe('postingFacts (#541)', () => {
@@ -42,19 +46,19 @@ describe('postingFacts (#541)', () => {
 
   it('shows the applicants and the work type as the page says them', () => {
     expect(postingFacts(job({ ...withPay, applicants: 'Over 100 people clicked apply', workplace: 'remote' }), now))
-      .toEqual(['$70,000 to $85,000 a year', 'Over 100 people clicked apply', 'Remote'])
+      .toEqual(['$70,000 to $85,000 a year', 'Remote', 'Over 100 clicked apply'])
     expect(postingFacts(job({ applicants: 'Be among the first 25 applicants', workplace: 'onsite' }), now))
-      .toEqual(['Pay not listed', 'Fewer than 25 applicants', 'On-site'])
+      .toEqual(['Pay not listed', 'On-site', 'Fewer than 25 applicants'])
   })
 
   it('reads the years of experience asked from the description', () => {
     const asked = (description: string) => postingFacts(job({ ...withPay, description }), now)[1]
-    expect(asked('You have 5+ years of experience in B2B marketing.')).toBe('Asks for 5+ years')
-    expect(asked('Requirements:\n- 3-5 years of marketing experience')).toBe('Asks for 3 to 5 years')
-    expect(asked('A minimum of 4 years in a similar role.')).toBe('Asks for 4+ years')
-    expect(asked('At least 2 years managing a team; 8 years of experience preferred.')).toBe('Asks for 2+ years')
-    expect(asked('1 year of retail experience')).toBe('Asks for 1 year')
-    expect(asked('5 years experience with Salesforce')).toBe('Asks for 5 years')
+    expect(asked('You have 5+ years of experience in B2B marketing.')).toBe('5+ years asked')
+    expect(asked('Requirements:\n- 3-5 years of marketing experience')).toBe('3 to 5 years asked')
+    expect(asked('A minimum of 4 years in a similar role.')).toBe('4+ years asked')
+    expect(asked('At least 2 years managing a team; 8 years of experience preferred.')).toBe('2+ years asked')
+    expect(asked('1 year of retail experience')).toBe('1 year asked')
+    expect(asked('5 years experience with Salesforce')).toBe('5 years asked')
     expect(asked('Founded 25 years ago, we have grown to 40 people.')).toBeUndefined()
     expect(asked('Must be at least 18 years old.')).toBeUndefined()
     expect(asked('Applicants must be a minimum of 21 years of age.')).toBeUndefined()
@@ -81,6 +85,11 @@ describe('postingFacts (#541)', () => {
   it('says "up to" for a top of range alone, and shows no currency sign the page didn\'t give', () => {
     expect(postingFacts(job({ salary: { max: 85000, currency: 'USD', unit: 'YEAR' } }), now)).toEqual(['Up to $85,000 a year'])
     expect(postingFacts(job({ salary: { min: 40000, max: 50000, unit: 'YEAR' } }), now)).toEqual(['40,000 to 50,000 a year'])
+  })
+
+  it('marks a closing date that has passed, so the card can flag it', () => {
+    expect(read(job({ validThrough: '2026-11-11T12:00:00.000Z' }), now).facts).toEqual([{ icon: 'closes', text: 'Closing date passed: Nov 11, 2026', passed: true }])
+    expect(read(job({ workplace: 'hybrid' }), now).facts).toEqual([{ icon: 'office', text: 'Hybrid' }])
   })
 
   it('says pay is not listed only beside other lines, and never when the description names an amount', () => {

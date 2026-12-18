@@ -51,14 +51,14 @@ try {
     x.ctx.off('request', outside)
     return { card: popup.locator('.posting-card:not(.posting-reading)'), job }
   }
-  const lines = async (card: ReturnType<Page['locator']>) => (await card.locator('.posting-facts li').allInnerTexts()).map((t) => t.trim())
+  const lines = async (card: ReturnType<Page['locator']>) => (await card.locator('.posting-facts :is(.posting-pay, li)').allInnerTexts()).map((t) => t.trim())
 
   console.log('-- A LinkedIn posting shows when it was posted, how many clicked apply and that it is remote')
   const sent: string[] = []
   const li = await cardFor(fixtureUrl(linkedIn), sent)
   const liLines = await lines(li.card)
   check(liLines.includes('Reposted 1 week ago'), `the card says "Reposted 1 week ago" (${JSON.stringify(liLines)})`)
-  check(liLines.includes('Over 100 people clicked apply'), 'the card says "Over 100 people clicked apply"')
+  check(liLines.includes('Over 100 clicked apply'), 'the card says "Over 100 clicked apply"')
   check(liLines.includes('Remote'), 'the card says "Remote"')
 
   console.log('-- Opening the popup sends nothing new')
