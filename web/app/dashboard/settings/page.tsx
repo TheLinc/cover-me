@@ -21,7 +21,7 @@ import { ProductUpdatesSwitch } from './ProductUpdatesSwitch'
 
 export const metadata: Metadata = { title: 'Settings', robots: { index: false } }
 
-const TILE = 'flex flex-col items-start gap-2.5 rounded-[20px] border border-line bg-surface px-6 py-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]'
+const TILE = 'flex flex-col items-start gap-2.5 rounded-[20px] border border-line bg-surface px-5 py-5 sm:px-6 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]'
 
 function Section({ title, icon: SectionIcon, children }: { title: string; icon: Icon; children: ReactNode }) {
   const id = `settings-${title.toLowerCase().replace(/\s+/g, '-')}`
@@ -116,7 +116,7 @@ export default async function SettingsPage() {
             ) : (
               <>
                 <Badge variant="free">Free plan</Badge>
-                <Link href="/dashboard#upgrade" className="text-[13.5px] font-medium text-brand-strong underline-offset-4 hover:underline">
+                <Link href="/dashboard?upgrade=1#upgrade" className="text-[13.5px] font-medium text-brand-strong underline-offset-4 hover:underline">
                   See Pro plans
                 </Link>
               </>

@@ -40,9 +40,11 @@ Site features under the names a visitor would use, with the route and how to rea
 
 ## Install from a phone
 
-- Sign up on a phone: on a touch screen, the hero, nav, dock, pricing, closing, guide, `/for` and `/for/<board>` install buttons, and the ATS checker's, become "Create a free account" ("Sign up free" in the nav and dock) (`PhoneSignUp` in `components/site/SendToComputer.tsx`). It opens `/auth?view=signup&from=phone`, which says Cover Me installs on a computer and that the install link comes by email: the next-day follow-up's no-resume version carries it (`backend/supabase/functions/nudge/email.ts`).
+- Sign up on a phone: on a touch screen, the hero, nav, dock, pricing, closing, guide, `/for` and `/for/<board>` install buttons, and the ATS checker's, become "Create a free account" ("Sign up free" in the nav and dock) (`PhoneSignUp` in `components/site/SendToComputer.tsx`). It opens `/auth?view=signup&from=phone`, which says Cover Me installs on a computer and that the install link comes by email. A signed-in visitor sees "Dashboard" in the nav and dock instead.
 - Send to computer: the phone sign-up form's "Rather not sign up?" link. It opens the share sheet, or an email when there's none, with a link to the homepage tagged `utm_campaign=signup-phone-send`.
-- Dashboard on a phone: no store links. With no applications, it says to sign in on a computer to install.
+- Next: your computer: the card at the top of the dashboard on a touch screen, until the account generates something (`app/dashboard/NextComputer.tsx`). A new account's first visit emails the install link (`backend/supabase/functions/install-link`), and "Send it again" sends it up to three more times. Go Pro is hidden until then, unless the visitor chose Pro (`/dashboard?upgrade=1`).
+- Install link: `/install`, from the install email and the next-day reminder. On a computer it goes to the Chrome Web Store; on a touch screen it says to open it on a computer. PostHog counts each open as `install_link_opened`, with the device and which email.
+- Phone homepage: "Works on your computer, in Chrome" above the hero's button, and "Check my resume against a job" beside it, to `/ats-checker`.
 - Return banner: that link opened on a computer shows "Sent from your phone?" under the header of any marketing page, with an install button.
 
 ## Site header

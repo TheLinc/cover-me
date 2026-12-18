@@ -30,6 +30,6 @@ describe('email:preview', () => {
     expect(preview('nudge-resume', `delivered+${randomUUID()}@resend.dev`).status).toBe(1)
     const unknown = preview('welcome', 'delivered@resend.dev')
     expect(unknown.status).toBe(2)
-    expect(unknown.stderr).toContain('pro-thanks|nudge-resume|nudge-no-resume')
+    expect(unknown.stderr).toContain('pro-thanks|install-link|nudge-resume|nudge-no-resume')
   })
 })

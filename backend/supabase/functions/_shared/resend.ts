@@ -4,9 +4,9 @@ const RESEND_API_BASE = (Deno.env.get('RESEND_API_BASE') || 'https://api.resend.
 // Resend allows 2 requests a second by default (#113).
 export const SEND_GAP_MS = 550
 
-type Email = { to: string[]; subject: string; text: string; html?: string; headers?: Record<string, string> }
+type Email = { from?: string; reply_to?: string; to: string[]; subject: string; text: string; html?: string; headers?: Record<string, string> }
 
-// The developer's own emails, which replies reach (#113, #195). build runs
+// Sent as the developer, so replies reach them, unless build names another sender (#113, #195, #610). build runs
 // inside the try, so its failure ends one send, not the batch. 'unknown': no
 // answer from Resend (the email may have gone out) or build failed.
 export async function sendEmail(tag: string, build: () => Promise<Email> | Email): Promise<'sent' | 'refused' | 'unknown'> {

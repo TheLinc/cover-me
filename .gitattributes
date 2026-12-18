@@ -1,3 +1,4 @@
 web/lib/ats-checker/postings/*.txt text eol=lf
+web/public/guides/**/*.txt text eol=lf
 *.pdf binary
 .githooks/* text eol=lf

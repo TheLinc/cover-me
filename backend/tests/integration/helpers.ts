@@ -132,9 +132,16 @@ export async function waitForParsedResume(userId: string, timeoutMs = 10_000): P
   for (;;) {
     const parsed = await parsedResume(userId)
     if (parsed) return parsed
-    if (Date.now() > until) throw new Error('the background resume parse never landed')
+    if (Date.now() > until) throw new Error(`the background resume parse never landed in ${timeoutMs / 1000} s: ${await parseMiss(userId)}`)
     await new Promise((r) => setTimeout(r, 100))
   }
+}
+
+async function parseMiss(userId: string): Promise<string> {
+  const { data: row } = await admin.from('resumes').select('user_id').eq('user_id', userId).maybeSingle()
+  const calls = await mockClaude.requests()
+  const last = calls.at(-1)?.status
+  return `${row ? 'its resumes row has no structured_encrypted' : 'there is no resumes row'}. ${calls.length} Claude call${calls.length === 1 ? '' : 's'} reached the mock since its last reset${last ? `, and it last answered ${last}` : ''}. pnpm test:functions prints the edge runtime log after the run.`
 }
 
 export async function cacheParsedResume(userId: string, parsed: unknown) {
@@ -181,6 +188,7 @@ export interface ClaudeRequest {
   max_tokens?: number
   fallbacks?: unknown
   betaHeader?: string
+  status?: number
 }
 
 export const REFUSAL_BODY = JSON.stringify({

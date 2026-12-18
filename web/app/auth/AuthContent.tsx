@@ -460,7 +460,7 @@ function AuthForm() {
           return;
         }
         if (error) throw error;
-        window.location.href = next ?? "/dashboard";
+        window.location.href = afterOAuth(plan, next);
       } else {
         const { data, error } = await supabase.auth.signUp({
             email,
@@ -943,7 +943,7 @@ function AuthForm() {
                 </Button>
               </form>
 
-              <p className="text-center text-[13px] text-dim mt-4">
+              <p className="auth-foot mt-4">
                 Remember it?{" "}
                 <button
                   type="button"
@@ -987,6 +987,11 @@ function AuthForm() {
                     Email me about new features (a few times a year)
                   </label>
                 </div>
+              )}
+              {view === "signup" && (
+                <p className="-mt-2 mb-[18px] text-[13px] leading-[1.5] text-muted-foreground">
+                  If you haven&apos;t set up Cover Me by the next day, we&apos;ll email you one reminder.
+                </p>
               )}
 
               {GOOGLE_SIGNIN && (
@@ -1092,7 +1097,7 @@ function AuthForm() {
                 </Button>
               </form>
 
-              <p className="text-center text-[13px] text-dim mt-4">
+              <p className="auth-foot mt-4">
                 {view === "signin" ? (
                   <>
                     No account?{" "}

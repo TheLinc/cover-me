@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/ssr'
 import { PhoneSignUp } from '@/components/site/SendToComputer'
+import { useSignedIn } from '@/lib/use-signed-in'
 import { cn, storeUrl } from '@/lib/utils'
 import { scrollProgress } from './useScrollProgress'
 import { EXAMPLE } from './visuals'
@@ -12,6 +14,7 @@ const STAGES = ['Posting open', 'Posting read', 'Resume tailored', `Scored ${EXA
 
 export function JourneyDock() {
   const [state, setState] = useState({ show: false, p: 0 })
+  const signedIn = useSignedIn()
 
   useEffect(() => {
     let raf = 0
@@ -77,9 +80,13 @@ export function JourneyDock() {
           <span className="max-sm:hidden">Add to Chrome, free</span>
           <span className="sm:hidden">Install</span>
         </a>
-        <PhoneSignUp placement="dock" className={cn(action, '[@media(pointer:fine)]:hidden')}>
-          Sign up free
-        </PhoneSignUp>
+        {signedIn ? (
+          <Link href="/dashboard" className={cn(action, '[@media(pointer:fine)]:hidden')}>Dashboard</Link>
+        ) : (
+          <PhoneSignUp placement="dock" className={cn(action, '[@media(pointer:fine)]:hidden')}>
+            Sign up free
+          </PhoneSignUp>
+        )}
       </div>
     </div>
   )

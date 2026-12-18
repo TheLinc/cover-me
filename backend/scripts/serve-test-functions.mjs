@@ -18,7 +18,7 @@ export async function freePort() {
 
 // A function's own JSON rejecting the anon JWT means it's up. Warming each here keeps
 // cold starts out of the first test that calls it (https://github.com/TheLinc/cover-me/commit/766833f9).
-const FUNCTIONS = ['resume', 'generate', 'tailor', 'letters', 'applications', 'billing', 'email-preferences', 'nudge', 'support']
+const FUNCTIONS = ['resume', 'generate', 'tailor', 'letters', 'applications', 'billing', 'email-preferences', 'nudge', 'support', 'install-link']
 
 export async function serveTestFunctions(mockPort) {
   const status = localStatus()

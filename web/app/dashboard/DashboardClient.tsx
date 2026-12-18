@@ -18,10 +18,11 @@ import { SiteNav } from '@/components/site/SiteNav'
 import { APP_LINKS } from '@/components/site/app-links'
 import { AccountMenu } from '@/components/site/AccountMenu'
 import { DashboardNotice } from './DashboardNotice'
+import { NextComputer } from './NextComputer'
 import { GotTheJob } from './GotTheJob'
 import { ManageBilling } from './settings/ManageBilling'
 
-const TILE = "flex flex-col rounded-[20px] border border-line bg-surface px-6 py-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]";
+const TILE = "flex flex-col rounded-[20px] border border-line bg-surface px-5 py-5 sm:px-6 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]";
 
 interface Props {
   email: string;
@@ -35,6 +36,8 @@ interface Props {
   // Answers to application questions, counted apart (#232).
   answers: Allowance | null;
   history: ReactNode;
+  installEmail: { sent: boolean; account: string } | null;
+  hideUpgradeOnPhone: boolean;
 }
 
 export default function DashboardClient({
@@ -47,6 +50,8 @@ export default function DashboardClient({
   allowance,
   answers,
   history,
+  installEmail,
+  hideUpgradeOnPhone,
 }: Props) {
   const [upgrading, setUpgrading]           = useState<'monthly' | 'quarterly' | null>(null);
   const [upgradeError, setUpgradeError]     = useState('');
@@ -91,6 +96,8 @@ export default function DashboardClient({
         <div className="mx-auto flex max-w-[1040px] flex-col gap-8">
 
           <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-ink">{greeting}</h1>
+
+          {installEmail && <NextComputer email={email} emailed={installEmail.sent} account={installEmail.account} />}
 
           <DashboardNotice />
 
@@ -159,7 +166,7 @@ export default function DashboardClient({
                 <div className="mt-1 flex flex-wrap gap-1.5"><ManageBilling /><GotTheJob plan={plan} /></div>
               </div>
             ) : (
-              <div id="upgrade" className={cn(TILE, "scroll-mt-24 items-start gap-2.5 border-brand-tint bg-brand-tint")}>
+              <div id="upgrade" className={cn(TILE, "scroll-mt-24 items-start gap-2.5 border-brand-tint bg-brand-tint", hideUpgradeOnPhone && !giftTrialEnd && "[@media(pointer:coarse)]:hidden")}>
                 {giftTrialEnd ? (
                   <>
                     <span className="text-[12.5px] font-medium text-brand-ink">Pro trial<DaysLeft iso={giftTrialEnd} /></span>

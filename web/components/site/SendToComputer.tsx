@@ -9,7 +9,7 @@ import { phoneSendUrl, sentFrom } from '@/lib/phone-send'
 import { storeUrl } from '@/lib/utils'
 
 // A Chrome extension can't be installed from a phone, so phones get this in place of the store link (#332).
-// A new account gets the next-day email with the install link; the share sheet rarely brought anyone back (#527).
+// The phone dashboard emails a new account the install link (#610); the share sheet rarely brought anyone back (#527).
 export function PhoneSignUp({ placement, className, children }: { placement: string; className?: string; children: ReactNode }) {
   return (
     <Link href="/auth?view=signup&from=phone" className={className} onClick={() => capture('phone_signup', { placement })}>
