@@ -584,6 +584,7 @@ img.posting-logo, img.recent-logo { object-fit: contain; background: #fff; paddi
 /* Holds the found card's height so the buttons don't move when the read ends (#346). */
 .posting-reading .posting-logo { background: var(--elevated); }
 .posting-reading .posting-text { flex: 1; }
+.posting-reading .posting-facts li { display: block; flex: 1; }
 .posting-bar { display: inline-block; vertical-align: middle; width: 70%; height: 10px; border-radius: 5px; background: var(--elevated); }
 .posting-bar.short { width: 45%; }
 .posting-reading .posting-bar, .posting-reading .posting-logo { animation: posting-pulse 1.2s ease-in-out infinite alternate; }

@@ -126,6 +126,10 @@ export default function PostingCard({ posting, onPaste }: { posting: JobData | n
             <div className="posting-meta"><span className="posting-bar short" /></div>
           </div>
         </div>
+        <div className="posting-facts" aria-hidden="true">
+          <p className="posting-pay"><span className="posting-bar short" /></p>
+          <ul><li><span className="posting-bar" /></li></ul>
+        </div>
         <div className="posting-foot" aria-hidden="true"><span className="posting-bar short" /></div>
       </div>
     )
