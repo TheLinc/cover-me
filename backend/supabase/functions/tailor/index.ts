@@ -557,6 +557,20 @@ serveHosted('tailor', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
+  const steps: Record<string, number> = {}
+  let lapAt = Date.now()
+  let asks = 0
+  let lapAsks = 0
+  let outputTokens: number | undefined
+  let reparsed = false
+  const lap = (step: string) => {
+    if (gone.aborted) return
+    steps[step] = Date.now() - lapAt
+    lapAt = Date.now()
+    if (asks > lapAsks) steps[`${step}Calls`] = asks - lapAsks
+    lapAsks = asks
+  }
+
   const token = req.headers.get('Authorization')?.replace('Bearer ', '')
   if (!token) return json({ error: 'Unauthorized' }, 401)
 
@@ -641,10 +655,13 @@ serveHosted('tailor', async (req) => {
   const hangUp = new AbortController()
   const gone = hangUp.signal
   // The resume still goes out when a check fails, so nothing else reports it (#184).
-  const ask = (prompt: string) => askChecker(prompt, gone).catch((err) => {
-    reportError('Resume check', err)
-    throw err
-  })
+  const ask = (prompt: string) => {
+    asks++
+    return askChecker(prompt, gone).catch((err) => {
+      reportError('Resume check', err)
+      throw err
+    })
+  }
 
   const refund = async () => {
     if (!charged || gone.aborted) return
@@ -678,7 +695,9 @@ serveHosted('tailor', async (req) => {
       }
     }
     let structured: ParsedResume | null = isCurrentParse(cached) ? cached : null
+    lap('setup')
     if (!structured) {
+      reparsed = true
       if (resumeText === null) {
         await refund()
         return { error: 'Failed to read resume. Please re-upload.', status: 500 }
@@ -704,6 +723,7 @@ serveHosted('tailor', async (req) => {
       } catch (err) {
         reportError('Parsed resume save', err)
       }
+      lap('parse')
     }
 
     // linksKept and parseVersion only mark the stored parse as current (#238, #401).
@@ -755,6 +775,7 @@ serveHosted('tailor', async (req) => {
 
     upstream = claudeRes.body
     structuredResume = input
+    lap('request')
     return null
   }
 
@@ -781,6 +802,7 @@ serveHosted('tailor', async (req) => {
           continue
         }
         if (ev.type === 'message_stop') replied = true
+        if (ev.type === 'message_delta') outputTokens = (ev.usage as { output_tokens?: number } | undefined)?.output_tokens
         if (ev.type === 'error') {
           const e = ev.error as { message?: string } | undefined
           throw new Error(e?.message ?? 'stream error')
@@ -797,6 +819,7 @@ serveHosted('tailor', async (req) => {
         }
       }
     }
+    lap('tailor')
     return raw
   }
 
@@ -810,14 +833,17 @@ serveHosted('tailor', async (req) => {
     const candidate = candidateText(structuredResume, notes)
     delta.skills = recaseSkills((await groundSkills(delta.skills, candidate, ask, base.skills, job.description, !compact && !trim)).skills, base.skills, `${candidate}
 ${job.description}`)
+    lap('skills')
     const merged = keepSeen(mergeTailorDelta(base, delta, { exactBulletCounts: !compact && !trim, maxBullets: trim && !compact ? seenBudget(bulletBudget(structuredResume), base, structuredResume) : undefined }), structuredResume, base)
     const { resume: lined, repair } = await checkAndRewriteLines(merged, base, job.description, ask, supplemental, coveredKeywords(delta.keywordMatch), summaryJobTerms(job.description, candidate, job.title), coveredKeywords({ tier1Covered: delta.keywordMatch?.tier1Covered }))
+    lap('lines')
     // Counts only: repair.flagged holds resume text (#58).
     if (repair.flagged.length || repair.checkFailed) {
       const { rewritten, reverted, summary, checkFailed } = repair
       console.log('[CoverMe] line check:', JSON.stringify({ flagged: repair.flagged.length, rewritten, reverted, summary, checkFailed }))
     }
     const grounded = groundTailored(lined, base, candidate, job.description, await checkedTitle(job.title, base, lined, repair, ask, supplemental)).resume
+    lap('title')
     const resume: Record<string, unknown> = { ...grounded }
 
     let atsScore: number | undefined
@@ -879,21 +905,28 @@ ${job.description}`)
       }
     }
 
+    lap('save')
     return { resume, savedId }
   }
 
   // Extensions from before streaming expect plain JSON; store updates take days: https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016
   const wantsStream = (req.headers.get('accept') ?? '').includes('application/x-ndjson')
+  // Slow runs are the ones users cancel, so a failed or cancelled run logs the steps it reached (#557).
+  let finished = false
+  const logSteps = () => console.log('[CoverMe] tailor step ms:', JSON.stringify({ ...steps, ...(finished ? {} : { unfinished: Date.now() - lapAt }), finished, cancelled: gone.aborted, reparsed, outputTokens, pro: tier === 'hosted_pro', compact, trim, revision: !!previous }))
   if (!wantsStream) {
     try {
       const failed = await prepare()
       if (failed) return json({ error: failed.error }, failed.status)
       const { resume, savedId } = await assemble(await readUpstream())
+      finished = true
       return json({ resume: withOlderFields(resume, req), savedId })
     } catch (err) {
       reportError('Tailor', err)
       if (!replied) await refund()
       return json({ error: 'AI generation failed. Please try again.' }, 502)
+    } finally {
+      logSteps()
     }
   }
 
@@ -925,6 +958,7 @@ ${job.description}`)
         // The 1.3.1 store build skips the newer 'thinking' event: https://github.com/TheLinc/cover-me/commit/4d723e8424415890ecc6cec495bf0253801dca4f
         const raw = await readUpstream((text) => send({ type: 'delta', text }), (text) => send({ type: 'thinking', text }))
         const { resume, savedId } = await assemble(raw)
+        finished = true
         send({ type: 'done', resume: withOlderFields(resume, req), savedId })
       } catch (err) {
         reportError('Tailor', err)
@@ -932,6 +966,7 @@ ${job.description}`)
         send({ type: 'error', error: 'AI generation failed. Please try again.' })
       } finally {
         clearInterval(beat)
+        logSteps()
         ifConnected(() => controller.close())
       }
     },
