@@ -84,8 +84,9 @@ async function tailor(c: Case) {
   await popup.reload()
   await generateFromPastedJob(popup, c.job, 'Tailor Resume to Job')
   await popup.locator('.ats-result').waitFor()
-  await popup.locator('.changes-card > summary').click()
 }
+
+const changesOpen = () => popup.locator('.changes-card').evaluate((d: HTMLDetailsElement) => d.open)
 
 const notice = popup.getByRole('region', { name: 'Skills added from your tools' })
 const gap = (name: string) => popup.locator('.chip-pick', { hasText: new RegExp(`^[+✓] ${name}$`) })
@@ -118,6 +119,7 @@ try {
   await tailor(developer)
   await step('The resume shows Supabase and the posting asks for PostgreSQL, so it adds PostgreSQL beside Supabase')
   await notice.getByText(/^Your Supabase work counts as PostgreSQL\./).waitFor({ timeout: 5000 })
+  check(await changesOpen(), '"What changed" opens by itself to show the added skill')
   check((await notice.locator('mark').textContent())?.endsWith('PostgreSQL (via Supabase)') === true, 'the skills line on the resume shows it highlighted')
   check(await gap('PostgreSQL').count() === 0, 'PostgreSQL is not a gap')
   check(await gap('AWS').isVisible(), 'AWS is still a gap')
@@ -185,6 +187,8 @@ try {
 
   await tailor(developer)
   await step('The next tailored resume leaves it off, with Add back')
+  check(!(await changesOpen()), 'with no skill added, "What changed" starts closed')
+  await popup.locator('.changes-card > summary').click()
   check(await notice.getByText(/^Left off: PostgreSQL \(via Supabase\)\./).isVisible(), 'a removed skill is left off the next resume')
   check((await stored()).skills === 'TypeScript, Supabase, Vercel', 'the next resume leaves it out')
   check(await gap('PostgreSQL').isVisible(), 'PostgreSQL stays a gap')

@@ -83,6 +83,8 @@ export default function ChangesCard({ resume, postingTitle, onRestore, onTie }: 
   const c = resume.changes
   const shown = shownTies(resume)
   const hasTies = shown.length > 0
+  // Open from the start only when a skill was added without asking, so the user sees it (#455). Fixed at mount, so Take off doesn't shut it.
+  const [startOpen] = useState(() => shown.some((t) => !t.removed))
   if (!c && !hasTies) return null
   const ties = (resume.toolTies ?? []).filter((t) => !t.removed).map(tieLabel)
   const reworded = c?.bullets.filter((b) => b.from && b.to) ?? []
@@ -141,7 +143,7 @@ export default function ChangesCard({ resume, postingTitle, onRestore, onTie }: 
   const shows = shown.some((t) => !t.removed) || !!intro || reworded.length > 0
   const kept = shown.filter((t) => !t.removed).length
   return (
-    <details className="result-card changes-card">
+    <details className="result-card changes-card" open={startOpen}>
       <summary className="card-head">
         <span className="card-icon" aria-hidden="true"><EditIcon /></span>
         <span className="card-title">
