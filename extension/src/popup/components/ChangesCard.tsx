@@ -148,8 +148,8 @@ export default function ChangesCard({ resume, postingTitle, onRestore, onTie }: 
         <span className="card-icon" aria-hidden="true"><EditIcon /></span>
         <span className="card-title">
           <h3>What changed on your resume</h3>
-          <span className="card-sub">
-            {kept ? `Includes ${kept === 1 ? 'a skill' : `${kept} skills`} added from tools you list.` : 'Open to see each change, before and after.'}
+          <span className="card-sub card-sub-one">
+            {kept ? `${kept === 1 ? 'A skill' : `${kept} skills`} added from tools you list` : 'Each change, before and after'}
           </span>
         </span>
         {total > 0 && <span className="cc-pill" aria-label={`${total} changes`}>{total}</span>}

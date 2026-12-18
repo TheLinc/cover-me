@@ -1053,6 +1053,7 @@ img.posting-logo, img.recent-logo, img.result-logo { object-fit: contain; backgr
 .card-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .card-title h3 { font-size: 14px; font-weight: 600; color: var(--text); }
 .card-sub { font-size: 12px; line-height: 1.4; color: var(--text-2); }
+.card-sub-one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .changes-card { display: block; padding: 0; }
 .changes-card > summary { padding: 14px; list-style: none; cursor: pointer; border-radius: var(--r); }
 .changes-card > summary::-webkit-details-marker { display: none; }

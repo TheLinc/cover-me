@@ -21,7 +21,7 @@ import { tailorSummary } from '../../lib/tailor-options'
 import DownloadMenu from '../components/DownloadMenu'
 import { requirementText, splitGaps, usedNote } from '../components/GapChips'
 import LetterGapNotice, { unaddedGaps } from '../components/LetterGapNotice'
-import { ChevronIcon, EditIcon, PlusIcon, RegenerateIcon } from '../components/icons'
+import { ChevronIcon, EditIcon, ListCheckIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
 import PostingCard, { PostingMain, ResultJob } from '../components/PostingCard'
 import NewsStack from '../components/NewsStack'
@@ -222,7 +222,7 @@ function MissingSkills({ gaps, added, canAdd, onToggle, value, onChange, onUpdat
     <section className={chips.length ? 'result-card missing-skills' : 'missing-skills missing-bare'} id="missing-skills" aria-labelledby={chips.length ? 'missing-head' : undefined}>
       {chips.length > 0 && <>
         <div className="card-head">
-          <span className="card-icon card-icon-add" aria-hidden="true"><PlusIcon /></span>
+          <span className="card-icon card-icon-add" aria-hidden="true"><ListCheckIcon /></span>
           <span className="card-title">
             <h3 id="missing-head">Have you used any of these?</h3>
             <span className="card-sub">The posting asks for them and your resume doesn&apos;t show them.</span>
