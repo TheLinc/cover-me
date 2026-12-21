@@ -2,6 +2,23 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-21: the tailor prompt without its repeated rules, reverted (R1, #557)
+
+Production step logs (#557 comment, 2026-12-21) put the tailor call at 63 to 78% of a tailored resume's time, with its time following its output tokens, thinking included. The tailor prompt's rules run about 4,300 words in the median eval case, against a 1,000-word cap on the letter write prompt, where each added rule raised thinking. The idea was to cut only what the prompt says twice or code checks again afterwards:
+
+- the FINAL CHECK block, which repeated Integrity 2, 3, 5, 6 and 7;
+- the long form of Integrity 5, which repeated STEP 5;
+- STEP 4's skills-only and domain lines (Integrity 4);
+- STEP 6's numbers line (Integrity 7);
+- STEP 8's competing-tool and buzzword paragraph (Integrity 3 and 4) and its "list each skill once" line (`withoutRepeats` in code, R10).
+
+Every rule was still stated once. The rules text fell from a 4,286-word median to 3,729.
+
+- **Expected, before the run.** Fewer output tokens and a shorter tailor wait, with claims and checks level.
+- **Quick eval in CI,** tailor only, run 50892255102 on branch `perf/557-tailor-prompt`, against the stored baseline. Median wait 31.7 s and 90th percentile 43.5 s (30.4 s and 38.1 s), median output tokens 4,349 (3,884). Six of 15 resumes failed every sample on R1's cap of 3 uses a term: tech-prompt-injection, nurse-missing-certs, tech-frontend-to-full-stack, line-cook-to-sous-chef, vp-operations-to-coo and nurse-headline-grouped-skills. Run 50105669531 on master's prompt passed all 15. In tech-frontend-to-full-stack, "React" went to 8 uses because the summary added it on top of the bullets and skills.
+- **Reading.** The repeats weren't what made the tailor think. The self-audit and the repeated lines seem to have held the model to the term cap, and without them it wrote more, not less.
+- **Decision:** reverted. A test now fails a case whose rules pass 5,100 words, so the prompt doesn't grow past today's size (the largest case is 5,026). The next speed step is less thinking on the tailor call itself, which needs its own eval.
+
 ## 2026-12-18: a tapped missing skill goes straight into the skills list (R8, #455)
 
 The developer chose that tapping a missing keyword on the result adds it to the skills list right away, in the posting's exact words, with no rewrite. A duty phrase such as "On-call ownership" is kept as the posting wrote it, since exact terms are what a recruiter's search matches (R8). The match is recounted in the extension from the keyword lists now saved with each resume. A rewrite is still offered for experience the user types in.
