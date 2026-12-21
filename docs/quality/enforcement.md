@@ -204,7 +204,7 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 | Rule | Where | Source | Reason |
 |---|---|---|---|
 | Default mode: exactly one bullet out per bullet in, per role and project | resume-tailor.ts:460, 465, 503 (prompt); resume-tailor.ts:114, 617 (code reverts a role whose count changed); checks.ts:206-215 (eval check) | 9f4ea308, 30cd16db, #251 | Smaller models compressed or merged bullets |
-| Never merge two bullets | resume-tailor.ts:503, 510 | 9f4ea308 | Same |
+| Never merge two bullets | resume-tailor.ts:503 | 9f4ea308 | Same |
 | Trim mode: rank then cut; 8+ bullets keep 5 to 7, 5 to 7 keep 4 to 5, 4 or fewer keep at least 2; a long master (over 36 bullets or a role over 12) gets 6/4/4/3 per role and 3 per project | resume-tailor.ts:202-251, 455-464 (prompt plus code cap); checks.ts:214, 227-231 (eval check) | #190 | So a long master prints at one to two pages |
 | A long master keeps up to two measured-result bullets per role | resume-tailor.ts:142-200, 457 (prompt plus code); checks.ts:232-236 (eval check) | #190 | None beyond keeping results |
 | Never drop a bullet showing an activity the JD names (code reviews, mentoring), or the only evidence of a Tier 1 keyword | resume-tailor.ts:457-459, 504 (prompt); checks.ts:291-294 (eval `keepInBullets`) | 9f4ea308, #251 | None stated |
@@ -215,12 +215,12 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 
 | Rule | Where | Source | Reason |
 |---|---|---|---|
-| No invented or substituted skill: only what the resume names verbatim or the context says the candidate has; competing tools don't count (Zustand is not Redux, BLS is not ACLS) | resume-tailor.ts:501, 513 (prompt) | 9f4ea308, 46f809a | "Any violation makes the output unusable" |
-| A JD-only item never appears in any framing ("pursuing X", "X-ready", "X-eligible"); gaps live only in the keyword report | resume-tailor.ts:501, 513 | 46f809a | None stated |
+| No invented or substituted skill: only what the resume names verbatim or the context says the candidate has; competing tools don't count (Zustand is not Redux, BLS is not ACLS) | resume-tailor.ts:501 (prompt) | 9f4ea308, 46f809a | "Any violation makes the output unusable" |
+| A JD-only item never appears in any framing ("pursuing X", "X-ready", "X-eligible"); gaps live only in the keyword report | resume-tailor.ts:501 | 46f809a | None stated |
 | Posting-only terms (acronyms, inner capitals, digits, capitalized words) are removed in code: skill dropped, summary sentence dropped, bullet reverted | resume-grounding.ts:5-20, 179-205, 942-985 (code) | cb47a02a | The model still copied requirements in ("ACLS" in a nurse's skills, "Hazmat Tanker Driver") |
-| No scope inflation, including hedged forms ("X-adjacent", "microservice-aligned") and borrowed domains | resume-tailor.ts:443, 502 | 9f4ea308, 46f809a | None stated |
-| A skills-only technology may not be claimed in a bullet or summary | resume-tailor.ts:442, 502 | 9f4ea308 | None stated |
-| No invented, rounded or derived numbers ("1.2s to 400ms" may not become "cut 67%") | resume-tailor.ts:477, 505, 514 (prompt); resume-grounding.ts:693-704 (code rejects a rewrite with a new number); checks.ts:365-371 (eval check) | 46f809a | None stated |
+| No scope inflation, including hedged forms ("X-adjacent", "microservice-aligned") and borrowed domains | resume-tailor.ts:502 | 9f4ea308, 46f809a | None stated |
+| A skills-only technology may not be claimed in a bullet or summary | resume-tailor.ts:502 | 9f4ea308 | None stated |
+| No invented, rounded or derived numbers ("1.2s to 400ms" may not become "cut 67%") | resume-tailor.ts:505 (prompt); resume-grounding.ts:693-704 (code rejects a rewrite with a new number); checks.ts:365-371 (eval check) | 46f809a | None stated |
 | Line check: a second model flags any rewritten line that adds a task, scope, outcome, seniority, domain, tool or relevance clause; flagged lines are rewritten from their one source line or reverted | resume-grounding.ts:527-534, 561-598, 629-671, 757-865 (model check plus code); line-check.ts (eval accuracy test) | 48b89133, #63, #68, #366 | Bullets were inflated ("Coordinated" to "Owned") |
 | The line check allows a stronger verb for work the candidate ran themselves, and the field's usual name for the same task | resume-grounding.ts:582 | 48b89133 | None stated |
 | A missing keyword that a tool on the resume means working in (PostgreSQL, from Supabase) is added beside its tool, with a Remove button. Code drops a suggestion whose tool isn't in the resume word for word or whose skill isn't in the posting, and leaves off one the user removed before, with Add back | tool-ties.ts `buildTiePrompt`, `parseTies`; resume-edit.ts `addTies`; claim-pairs.ts `TIE_GROUPS` (eval: any wrong suggestion fails); checks.ts `checkTailored` with a case's `toolTies` (eval: a tailored resume that misses the expected tie or adds an unexpected one fails) | R11, #455 | A wrong tie puts a false claim on the resume until the user removes it |
@@ -260,7 +260,7 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 | Vary bullet rhythm and openers | resume-tailor.ts:480 (prompt); run.ts:170 (eval checks the prompt says it) | 46f809a | "Recruiters flag resumes where every bullet follows the identical cadence" (no source) |
 | No bridging clauses arguing relevance ("demonstrating...", "transferable to...") | resume-tailor.ts:481 | cb47a02a | None stated |
 | No keyword more than 3 times, or the resume's own count when that is higher (R9) | resume-tailor.ts step 2 (prompt); resume-grounding.ts `repeatedTerms` (code flags the extra uses for the line rewrite), `dropRepeats` (fallback: the applicant's own bullet, or a shorter summary) | #558 | Owner decisions 2026-12-11 and 2026-12-17 (the two main keywords keep one summary mention; `checks.ts` allows it too). The prompt alone didn't hold: "React" came out 8 times |
-| A skill is listed once (R10) | resume-tailor.ts step 8 (prompt); resume-grounding.ts `withoutRepeats` (code) | #558 | "VFDs (PowerFlex), VFDs" |
+| A skill is listed once (R10) | resume-grounding.ts `withoutRepeats` (code) | #558 | "VFDs (PowerFlex), VFDs" |
 | A summary sentence naming a term only the posting uses is reworded before the guard deletes it (R2, R18) | resume-grounding.ts `summaryJobTerms`, `checkAndRewriteLines` | #558 | The guard could take the opening sentence |
 | Lead each role with a measured outcome that bears on the job | resume-tailor.ts:485 | 46f809a | None stated |
 

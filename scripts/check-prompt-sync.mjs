@@ -93,13 +93,6 @@ const checks = [
     end: 'inventing, altering, or deriving one never is.',
   },
   {
-    name: 'tailor: final check',
-    a: EXT_TAILOR,
-    b: BE_TAILOR,
-    start: 'FINAL CHECK — before emitting, SILENTLY audit',
-    end: 'gaps live only in keywordMatch.',
-  },
-  {
     name: 'tailor: compact mode block',
     a: EXT_TAILOR,
     b: BE_TAILOR,
