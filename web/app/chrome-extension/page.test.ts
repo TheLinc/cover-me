@@ -49,7 +49,7 @@ describe('/chrome-extension', () => {
 
   it('shows when it was updated and the latest extension version', async () => {
     const { html } = await render()
-    expect(html).toContain('<time dateTime="2026-12-17">Updated December 17, 2026</time>')
+    expect(html).toContain('<time dateTime="2026-12-22">Updated December 22, 2026</time>')
     expect(html).toContain('Extension version 1.11.0')
   }, 20_000)
 
@@ -89,6 +89,7 @@ describe('/chrome-extension', () => {
     expect(html).toContain('5.0 on the Chrome Web Store')
     const faq = jsonLd.find((b) => b['@type'] === 'FAQPage')
     expect(faq.mainEntity.map((q: { name: string }) => q.name)).toEqual([
+      'What is the best Chrome extension to tailor a resume to a job posting?',
       'How do I install the Cover Me extension?',
       'Does it work on my phone?',
       'Does Cover Me fill in or submit my application?',
@@ -106,7 +107,7 @@ describe('/chrome-extension', () => {
 
   it('is in the sitemap with its own date', async () => {
     const { default: sitemap } = await import('../sitemap')
-    expect(sitemap().find((e) => e.url === 'https://www.cover-me.dev/chrome-extension')?.lastModified).toBe('2026-12-17')
+    expect(sitemap().find((e) => e.url === 'https://www.cover-me.dev/chrome-extension')?.lastModified).toBe('2026-12-22')
   })
 
   it('is linked from the site footer', async () => {

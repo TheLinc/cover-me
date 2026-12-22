@@ -178,7 +178,7 @@ describe('internal links', () => {
     expect(broken).toEqual([])
   })
 
-  it.each(['aiapply-review', 'free-jobscan-alternatives', 'use-your-own-api-key-for-cover-letters', 'jobright-review', 'how-to-answer-job-application-questions', 'careerflow-review', 'teal-alternatives', 'simplify-copilot-alternatives', 'chatgpt-vs-claude-for-resume-tailoring', 'best-chrome-extensions-for-job-applications', 'best-ai-for-resume-tailoring', 'best-ai-cover-letter-generators', 'ai-cover-letter-tools-judged-by-ai', 'best-free-ats-resume-checkers', 'gemini-for-resume-tailoring', 'ai-cover-letter-sounds-robotic'])(
+  it.each(['aiapply-review', 'free-jobscan-alternatives', 'use-your-own-api-key-for-cover-letters', 'jobright-review', 'how-to-answer-job-application-questions', 'careerflow-review', 'teal-alternatives', 'simplify-copilot-alternatives', 'chatgpt-vs-claude-for-resume-tailoring', 'best-chrome-extensions-for-job-applications', 'best-ai-for-resume-tailoring', 'best-ai-cover-letter-generators', 'ai-cover-letter-tools-judged-by-ai', 'best-free-ats-resume-checkers', 'gemini-for-resume-tailoring', 'ai-cover-letter-sounds-robotic', 'best-tools-for-job-seekers-after-a-layoff'])(
     '%s is linked from at least two other pages, besides the /guides index',
     (slug) => {
       const own = join('app', 'guides', slug, 'page.tsx')
@@ -326,6 +326,34 @@ describe('the AI cover letter generators guide', () => {
     const { default: Page } = await import(`../app/guides/${slug}/page.tsx`)
     return renderToStaticMarkup(h(Page))
   }
+
+  it("matches its plain writing table to the study's published judge answers", async () => {
+    const html = await render()
+    const ids = { 'Cover Me': 'cover-me', Claude: 'claude', Enhancv: 'enhancv', JobWizard: 'job-wizard', Teal: 'teal', Jobright: 'jobright', Gemini: 'gemini', ChatGPT: 'chatgpt' }
+    const rounds = [1, 2].map((round) => {
+      const judges: Record<string, Record<string, { reply: string }>> = JSON.parse(
+        readFileSync(join(__dirname, `../public/guides/ai-cover-letter-tools-judged-by-ai/judge-answers-round-${round}.json`), 'utf8'),
+      )
+      const tally: Record<string, [number, number]> = {}
+      for (const [key, { reply }] of Object.values(judges).flatMap((j) => Object.entries(j))) {
+        const [kind, , , tool, order] = key.split('|')
+        if (kind !== 'pair') continue
+        const answer = reply.slice(reply.search(/"q"\s*:\s*"L6"/))
+        const [a, b] = ['A', 'B'].map((side) => answer.match(new RegExp(`"${side}"\\s*:\\s*"(yes|no)"`))![1])
+        const [coverMe, other] = order === 'cm-first' ? [a, b] : [b, a]
+        for (const [id, said] of [['cover-me', coverMe], [tool, other]]) {
+          tally[id] ??= [0, 0]
+          tally[id][1]++
+          if (said === 'yes') tally[id][0]++
+        }
+      }
+      return tally
+    })
+    const text = html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
+    for (const [name, id] of Object.entries(ids)) {
+      expect(text).toContain(`|${name}|${rounds.map((r) => r[id].join(' of ')).join('|')}|`)
+    }
+  }, 20_000)
 
   it('has a page title naming the best AI cover letter generators and the year, under 60 characters', async () => {
     const { metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { metadata: Metadata }

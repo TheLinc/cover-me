@@ -189,6 +189,7 @@ export const GUIDES: Guide[] = [
     title: 'Best free ATS resume checkers (2026), compared',
     description: "Eight free ATS resume checkers run on the same made-up resume, which lacked 4 of the posting's keywords. Which ones found them, what each free plan hid, and the free limits of eleven, checked November 27, 2026.",
     date: '2026-11-27',
+    updated: '2026-12-22',
     image: '/guides/best-free-ats-resume-checkers.png',
     imageAlt:
       "How many of the 4 missing keywords each free ATS checker found on the same made-up resume, tested November 27, 2026. Resume Worded, Rezi and Cover Me: 4 of 4. Jobscan, SkillSyncer and ResyMatch: 3 of 4, all missing Gainsight. Enhancv: 2 shown on the free plan. Teal: 0 shown on the free plan.",
@@ -198,7 +199,7 @@ export const GUIDES: Guide[] = [
     title: 'Best Chrome extensions for job applications, sorted by what they do',
     description: 'Nine Chrome extensions for job applications: autofill, tracking, resume tailoring, cover letters and keyword checks. Free limits and prices, November 2026.',
     date: '2026-11-27',
-    updated: '2026-12-16',
+    updated: '2026-12-22',
     image: '/guides/best-chrome-extensions-for-job-applications.png',
     imageAlt:
       "Chrome extensions for job applications sorted by job, from each maker's site on November 27, 2026. Autofill: Simplify Copilot, free with no limit, and JobWizard, 30 a week free. Job tracking: Huntr, 100 jobs free, and Teal, unlimited free. Tailoring and cover letters: Cover Me, 10 to start then 5 a week free. Keyword check: Jobalytics, free.",
@@ -218,7 +219,7 @@ export const GUIDES: Guide[] = [
     title: 'Best AI cover letter generators, compared on letters, free plans and price',
     description: 'Two tests of AI cover letter generators: what each tool wrote, what it got wrong, how AI judges compared them, and which of 19 are really free.',
     date: '2026-11-28',
-    updated: '2026-12-16',
+    updated: '2026-12-22',
     image: '/guides/best-ai-cover-letter-generators.png',
     imageAlt:
       "Eight AI cover letter generators, given the same nurse's resume and ICU job posting in November 2026. No account needed: Gemini, ChatGPT, Grammarly and AIApply. Account needed: Claude, Cover Me, Teal and Jobscan. Years of experience right: Gemini, ChatGPT and Claude. Not stated: AIApply and Cover Me. Understated: Grammarly, Teal and Jobscan.",
@@ -294,6 +295,15 @@ export const GUIDES: Guide[] = [
     image: '/guides/ai-cover-letter-tools-judged-by-ai.png',
     imageAlt:
       "How often each AI judge picked Cover Me's cover letter over another tool's, out of 26 comparisons, December 2026. Claude: 25 in round 1, 26 in round 2. GPT: 25, then 26. Gemini: 6, then 20. Cover Me ran the test and improved its letters between the rounds.",
+  },
+  {
+    slug: 'best-tools-for-job-seekers-after-a-layoff',
+    title: 'Best tools for job seekers after a layoff, by what you need first',
+    description: "What to use after a layoff, in the order you need it: your state's unemployment office, HealthCare.gov or COBRA, a free American Job Center, LinkedIn, a tracker, and tools to tailor each resume and fill in forms. With a routine for 20 applications a week. Checked December 21, 2026.",
+    date: '2026-12-21',
+    image: '/guides/best-tools-for-job-seekers-after-a-layoff.png',
+    imageAlt:
+      "Tools for job seekers after a layoff, from official and company sites on December 21, 2026. File for unemployment: your state's office, free. Keep health coverage: HealthCare.gov or COBRA, choose within 60 days. Free career help: an American Job Center. Find openings: LinkedIn and Indeed, free to search. Track applications: Huntr, Teal or a spreadsheet, free. Tailor the resume and letter: Cover Me, 10 free then 5 a week. Fill in forms: Simplify Copilot, free.",
   },
 ]
 
