@@ -36,7 +36,7 @@ const faqJsonLd = {
       name: 'What is the best Chrome extension for job applications?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'For most people, two free ones together: Simplify Copilot to fill in application forms, and Cover Me, which runs this site, to rewrite your resume and write the cover letter for the posting you have open. Simplify Copilot autofills with no limit on its free plan. Cover Me gives 10 generations to start, then 5 a week. To track applications, Huntr and Teal both save jobs from LinkedIn and Indeed for free.',
+        text: 'For most people, two free ones together: Simplify Copilot to fill in application forms, and Cover Me, which runs this site, to rewrite your resume and write the cover letter for the posting you have open. Simplify Copilot autofills with no limit on its free plan. Cover Me gives 10 generations to start, then 5 a week. Cover Me also puts each job you use it for on a board you can track. To save jobs you haven’t started on, Huntr and Teal both do that from LinkedIn and Indeed for free.',
       },
     },
     {
@@ -178,7 +178,7 @@ const TOOLS: Tool[] = [
     name: 'Cover Me',
     store: STORE,
     job: 'Tailoring and cover letters',
-    free: '10 tailored resumes or cover letters to start, then 5 a week; ATS score',
+    free: '10 tailored resumes or cover letters to start, then 5 a week; ATS score; a board of the jobs you use it for',
     paid: 'Pro $15 a month or $35 every 3 months',
     sites: 'LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo; paste from any site',
     users: '412 users, 5.0 from 6 ratings, checked December 22, 2026',
@@ -207,13 +207,13 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          For most people, the best setup is two free Chrome extensions: Simplify Copilot to fill in application forms, and Cover Me, which we make, to tailor your resume and write the cover letter for each job. To track applications, add Huntr or Teal.
+          For most people, the best setup is two free Chrome extensions: Simplify Copilot to fill in application forms, and Cover Me, which we make, to tailor your resume, write the cover letter and track the jobs you use it for. To save jobs for later too, add Huntr or Teal.
         </>
       }
       tldr={[
         'Best for filling in forms: Simplify Copilot. Its free autofill has no limit, and you press submit yourself.',
         'Best for tailoring your resume and cover letter: Cover Me. It rewrites your resume for the posting you have open and writes the letter, 10 to start and then 5 a week free.',
-        'Best for tracking applications: Huntr for a board with autofill, up to 100 jobs free, or Teal for unlimited free tracking.',
+        'Best for tracking every job you save: Huntr for a board with autofill, up to 100 jobs free, or Teal for unlimited free tracking. Cover Me tracks the jobs you tailor a resume or write a letter for.',
         'Best for a free keyword check: Jobalytics, which has no paid plan.',
         'Most free cover letters: JobWizard, 30 a week, alongside 30 autofills.',
       ]}
@@ -271,7 +271,7 @@ export default function Page() {
                 <li>Attach your new resume and letter, check every field, and press submit yourself.</li>
               </ol>
               <p>
-                If you&rsquo;re applying to a lot of jobs, add Huntr or Teal to keep track of them.
+                With a free account, Cover Me puts the job on your dashboard under Applied, and you move it to Interviewing, Offer or Closed. It only lists jobs you&rsquo;ve used it for. To save jobs for later, or track ones you applied to without it, add Huntr or Teal.
               </p>
             </>
           ),
@@ -334,7 +334,7 @@ export default function Page() {
                 It reads postings on <Link href="/for/linkedin">LinkedIn</Link>, <Link href="/for/indeed">Indeed</Link>, <Link href="/for/greenhouse">Greenhouse</Link>, <Link href="/for/lever">Lever</Link>, <Link href="/for/workday">Workday</Link>, <Link href="/for/ashby">Ashby</Link> and <Link href="/for/loxo">Loxo</Link>, plus BambooHR and Workable, and you can paste a posting from any other site. Its readers are tested against live LinkedIn postings every week.
               </p>
               <p>
-                The free account gives 10 tailored resumes or cover letters to start, then 5 a week, plus 5 answers to application questions to start, then 5 a week, with no credit card. Pro is $15 a month or $35 every 3 months, for up to 25 a day. With your own OpenAI or Claude API key it&rsquo;s unlimited and needs no account. It&rsquo;s the smallest extension here, with 412 users and a 5.0 rating from 6 ratings on its <a href={STORE} {...ext}>Chrome Web Store listing</a> on December 22, 2026. Cover Me doesn&rsquo;t autofill or submit application forms, so pair it with an autofill tool if you want both.
+                The free account gives 10 tailored resumes or cover letters to start, then 5 a week, plus 5 answers to application questions to start, then 5 a week, with no credit card. Pro is $15 a month or $35 every 3 months, for up to 25 a day. Either account tracks the jobs you use it for on a board. With your own OpenAI or Claude API key it&rsquo;s unlimited and needs no account, but there&rsquo;s no board. It&rsquo;s the smallest extension here, with 412 users and a 5.0 rating from 6 ratings on its <a href={STORE} {...ext}>Chrome Web Store listing</a> on December 22, 2026. Cover Me doesn&rsquo;t autofill or submit application forms, so pair it with an autofill tool if you want both.
               </p>
             </>
           ),
@@ -367,7 +367,7 @@ export default function Page() {
               <ul>
                 <li><strong>You apply on Workday and other company sites.</strong> Simplify Copilot&rsquo;s free autofill saves the most typing.</li>
                 <li><strong>You want your resume rewritten for each job.</strong> Use Cover Me. It scores the result against the posting, removes any skill your resume doesn&rsquo;t support, and writes a matching letter.</li>
-                <li><strong>You want every application on one board.</strong> Use Huntr or Teal.</li>
+                <li><strong>You want to track your applications.</strong> Cover Me&rsquo;s board is enough if you use it for every job. To add other jobs as well, use Huntr or Teal.</li>
                 <li><strong>You want the most free cover letters.</strong> JobWizard gives 30 a week.</li>
                 <li><strong>You only want to see missing keywords.</strong> Jobalytics is free.</li>
               </ul>
