@@ -759,6 +759,8 @@ serveHosted('tailor', async (req) => {
         body: JSON.stringify({
           // Smaller models compress or merge bullets: https://github.com/TheLinc/cover-me/commit/9f4ea308d03f2c9ca2a38a38b6e1aeb9b0305051
           ...SONNET_FIELDS,
+          // The accuracy checks after it stay at SONNET_FIELDS' high effort (#557).
+          output_config: { effort: 'medium' },
           // Lets the popup show the model's plan instead of a spinner, at no extra cost (#91).
           thinking: { type: 'adaptive', display: 'summarized' },
           max_tokens: SONNET_MAX_TOKENS,

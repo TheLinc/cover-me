@@ -11,7 +11,6 @@ import { callOpenAI, OPENAI_MODEL } from './openai'
 // The accuracy checks after it stay at SONNET_FIELDS' high effort (#557).
 export const TAILOR_EFFORT = 'medium'
 
-
 // Key order matters: tailor-progress.ts reads the progress label from the key being streamed: https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016
 function buildTailorSchema(parsed: ParsedResume): string {
   const delta: Record<string, unknown> = {

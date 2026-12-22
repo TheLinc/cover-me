@@ -2,7 +2,31 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-22: the tailor call at medium effort (R1, #557)
+
+The tailor call is most of a tailored resume's time, and its time follows its output tokens. Sonnet 5.5 takes no thinking budget, so effort is the only way to make it think less. Only the main call moved from high to medium. The skill, line, title and tie checks stay at high.
+
+- **Expected, before the run.** Median wait under 25 s and 90th percentile under 33 s, output tokens down by a quarter or more, with the claim checks and the 3-use cap level.
+- **Quick eval in CI,** tailor only, 15 resumes, run 51092719849, one sample each:
+
+| | Baseline | Last clean run (50105669531) | Medium effort |
+| --- | --- | --- | --- |
+| Median wait | 30.4 s | 26.2 s | 12.5 s |
+| 90th percentile | 38.1 s | 31.8 s | 20.0 s |
+| Median output tokens, all calls | 3,884 | 3,843 | 1,460 |
+| Average output tokens, tailor call | | 2,891 | 690 |
+| Faithfulness / field fit / relevance / readability | 4.09 / 3.91 / 3.09 / 3.91 (11 of the cases) | 3.93 / 3.60 / 3.07 / 3.73 | 4.07 / 3.67 / 3.20 / 3.67 |
+| Claims the line check flagged | | 5 | 13 |
+
+- **The drafts stretch more, and the line check catches it.** Several summaries ended on an unproved fit line ("bringing a mentoring approach suited to critical care teams"). Every flagged line was rewritten, none fell back to the original, and the judge scored the finished resumes level. The tailor now leans harder on that check.
+- **The run was marked failed, mostly by a bug in the eval.** The 3-use cap counted the keyword match saved with each resume since 2026-12-18 (`atsMatch`, #455), which never prints. Five of the six cases with a failed sample failed only on that. The check now leaves out `atsMatch` and `toolTies`, and the stored outputs pass the cap when scored again.
+- **One real failure is left.** teacher-to-instructional-designer got "LMS (via Google Classroom)" in all three samples. At high effort the model counted LMS as already covered. At medium it lists LMS as missing, and the tie step then adds it. The case expects no tie, and the judge called this one a stretch.
+- **Limits.** One sample a case on the plan route. The API may think a different amount at medium, so production's step log has to confirm the wait.
+- **Decision:** open. The developer decides on the LMS tie and on shipping.
+
 ## 2026-12-21: the tailor prompt without its repeated rules, reverted (R1, #557)
+
+**Corrected 2026-12-22:** the six term-cap failures below were the eval bug described in the entry above. Scored again, none of the 27 samples breaks the cap. The cut stays reverted because it saved no time, not because it hurt the resumes.
 
 Production step logs (#557 comment, 2026-12-21) put the tailor call at 63 to 78% of a tailored resume's time, with its time following its output tokens, thinking included. The tailor prompt's rules run about 4,300 words in the median eval case, against a 1,000-word cap on the letter write prompt, where each added rule raised thinking. The idea was to cut only what the prompt says twice or code checks again afterwards:
 
@@ -16,7 +40,7 @@ Every rule was still stated once. The rules text fell from a 4,286-word median t
 
 - **Expected, before the run.** Fewer output tokens and a shorter tailor wait, with claims and checks level.
 - **Quick eval in CI,** tailor only, run 50892255102 on branch `perf/557-tailor-prompt`, against the stored baseline. Median wait 31.7 s and 90th percentile 43.5 s (30.4 s and 38.1 s), median output tokens 4,349 (3,884). Six of 15 resumes failed every sample on R1's cap of 3 uses a term: tech-prompt-injection, nurse-missing-certs, tech-frontend-to-full-stack, line-cook-to-sous-chef, vp-operations-to-coo and nurse-headline-grouped-skills. Run 50105669531 on master's prompt passed all 15. In tech-frontend-to-full-stack, "React" went to 8 uses because the summary added it on top of the bullets and skills.
-- **Reading.** The repeats weren't what made the tailor think. The self-audit and the repeated lines seem to have held the model to the term cap, and without them it wrote more, not less.
+- **Reading.** The repeats weren't what made the tailor think: without them it wrote more, not less.
 - **Decision:** reverted. A test now fails a case whose rules pass 5,100 words, so the prompt doesn't grow past today's size (the largest case is 5,026). The next speed step is less thinking on the tailor call itself, which needs its own eval.
 
 ## 2026-12-18: a tapped missing skill goes straight into the skills list (R8, #455)
