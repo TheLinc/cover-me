@@ -9,7 +9,7 @@ const guide = getGuide('best-tools-for-job-seekers-after-a-layoff')
 const CHECKED = 'December 21, 2026'
 
 export const metadata: Metadata = {
-  title: { absolute: 'Best Tools for Job Seekers After a Layoff (2026), by What You Need First' },
+  title: { absolute: 'Best Tools for Job Seekers After a Layoff (2026), in Order' },
   description: 'What to use after a layoff, in order: unemployment, health coverage, free career help, job boards, a tracker and resume tailoring. Checked December 21, 2026.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
@@ -88,8 +88,8 @@ const TOOLS: Row[] = [
   { need: 'Check keywords', tool: 'Jobscan or a free ATS checker', cost: 'Jobscan: 5 free scans a month' },
 ]
 
-const th = 'text-left px-4 py-3 font-bold text-muted-foreground border-b border-border'
-const td = 'px-4 py-3 text-muted-foreground border-b border-border align-top'
+const th = 'text-left px-2.5 sm:px-4 py-3 font-bold text-muted-foreground border-b border-border'
+const td = 'px-2.5 sm:px-4 py-3 text-muted-foreground border-b border-border align-top'
 
 export default function Page() {
   return (
@@ -116,7 +116,7 @@ export default function Page() {
           body: (
             <GuideFigure caption={`What to use for each part of a job search after a layoff, and what it costs, from each official or company site on ${CHECKED}. Teal and Jobscan figures are from December 11.`}>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px] text-[13.5px] bg-white border border-border rounded-[8px] overflow-hidden" style={{ borderCollapse: 'collapse' }}>
+                <table className="w-full text-[13.5px] bg-white border border-border rounded-[8px] overflow-hidden" style={{ borderCollapse: 'collapse' }}>
                   <thead>
                     <tr className="bg-elevated">
                       <th className={th}>What you need</th>
@@ -127,7 +127,7 @@ export default function Page() {
                   <tbody>
                     {TOOLS.map((row) => (
                       <tr key={row.need}>
-                        <td className={`px-4 py-3 font-medium border-b border-border align-top ${row.tool === 'Cover Me' ? 'text-brand-light' : 'text-foreground'}`}>{row.need}</td>
+                        <td className={`px-2.5 sm:px-4 py-3 font-medium border-b border-border align-top ${row.tool === 'Cover Me' ? 'text-brand-light' : 'text-foreground'}`}>{row.need}</td>
                         <td className={td}>{row.tool}</td>
                         <td className={td}>{row.cost}</td>
                       </tr>
@@ -141,9 +141,14 @@ export default function Page() {
         {
           title: '1. Your state unemployment office: file in the first week',
           body: (
-            <p>
-              File a claim with the unemployment insurance program in the state where you worked. If that is not the state you live in, or you worked in several, the unemployment agency where you live can tell you how to file. The US Department of Labor says to contact your state&rsquo;s program &ldquo;as soon as possible after becoming unemployed&rdquo; (<a href="https://www.dol.gov/general/topic/unemployment-insurance" {...ext}>DOL, unemployment insurance</a>). CareerOneStop, a Department of Labor site, links to every state&rsquo;s office from its <a href="https://www.careeronestop.org/LocalHelp/UnemploymentBenefits/find-unemployment-benefits.aspx" {...ext}>unemployment benefits finder</a>. Each state sets its own rules for who qualifies, how much it pays and how severance or vacation pay counts, so ask your state office about yours. Keep a note of every job you apply to, in case your state asks for it.
-            </p>
+            <>
+              <p>
+                File a claim with the unemployment insurance program in the state where you worked. If that is not the state you live in, or you worked in several, the unemployment agency where you live can tell you how to file. The US Department of Labor says to contact your state&rsquo;s program &ldquo;as soon as possible after becoming unemployed&rdquo; (<a href="https://www.dol.gov/general/topic/unemployment-insurance" {...ext}>DOL, unemployment insurance</a>).
+              </p>
+              <p>
+                CareerOneStop, a Department of Labor site, links to every state&rsquo;s office from its <a href="https://www.careeronestop.org/LocalHelp/UnemploymentBenefits/find-unemployment-benefits.aspx" {...ext}>unemployment benefits finder</a>. Each state sets its own rules for who qualifies, how much it pays and how severance or vacation pay counts, so ask your state office about yours. Keep a note of every job you apply to, in case your state asks for it.
+              </p>
+            </>
           ),
         },
         {
@@ -162,17 +167,27 @@ export default function Page() {
         {
           title: '3. An American Job Center: free career help near you',
           body: (
-            <p>
-              American Job Centers are sponsored by the US Department of Labor, and you can get free employment help at any of them (<a href="https://www.dol.gov/agencies/eta/american-job-centers" {...ext}>DOL, American Job Centers</a>). Counselors help you work out which jobs fit your skills and whether training would help, and many centers run workshops on resumes and interviews and have computers you can use. Some also help with applications for food benefits, Medicaid and child care. Find the nearest one with the <a href="https://www.careeronestop.org/LocalHelp/AmericanJobCenters/american-job-centers.aspx" {...ext}>American Job Center Finder</a> or by calling 1-877-US-2JOBS. Before you pay for career coaching, also ask your former employer whether it offers outplacement services, which some include with severance.
-            </p>
+            <>
+              <p>
+                American Job Centers are sponsored by the US Department of Labor, and you can get free employment help at any of them (<a href="https://www.dol.gov/agencies/eta/american-job-centers" {...ext}>DOL, American Job Centers</a>). Counselors help you work out which jobs fit your skills and whether training would help, and many centers run workshops on resumes and interviews and have computers you can use. Some also help with applications for food benefits, Medicaid and child care.
+              </p>
+              <p>
+                Find the nearest one with the <a href="https://www.careeronestop.org/LocalHelp/AmericanJobCenters/american-job-centers.aspx" {...ext}>American Job Center Finder</a> or by calling 1-877-US-2JOBS. Before you pay for career coaching, also ask your former employer whether it offers outplacement services, which some include with severance.
+              </p>
+            </>
           ),
         },
         {
           title: '4. LinkedIn and Indeed: find openings and tell people',
           body: (
-            <p>
-              LinkedIn and Indeed are free to search and both send job alerts for a saved search, so new postings come to you. On LinkedIn, you can mark your profile as open to work, and it&rsquo;s where former coworkers and managers will see that you&rsquo;re looking. A short message to people you worked with, saying what kind of role you want, can turn up openings before they&rsquo;re posted. If you&rsquo;re applying on employer sites, our guides to what your <Link href="/guides/workday-application-status">Workday</Link> and <Link href="/guides/greenhouse-application-status">Greenhouse</Link> application status means explain what you&rsquo;ll see after you apply.
-            </p>
+            <>
+              <p>
+                LinkedIn and Indeed are free to search and both send job alerts for a saved search, so new postings come to you. On LinkedIn, you can mark your profile as open to work, and it&rsquo;s where former coworkers and managers will see that you&rsquo;re looking.
+              </p>
+              <p>
+                A short message to people you worked with, saying what kind of role you want, can turn up openings before they&rsquo;re posted. If you&rsquo;re applying on employer sites, our guides to what your <Link href="/guides/workday-application-status">Workday</Link> and <Link href="/guides/greenhouse-application-status">Greenhouse</Link> application status means explain what you&rsquo;ll see after you apply.
+              </p>
+            </>
           ),
         },
         {
@@ -193,7 +208,13 @@ export default function Page() {
           body: (
             <>
               <p>
-                Sending the same resume to every job is quicker, but it describes your work in your last job&rsquo;s words, not the ones the next posting uses. Cover Me is a Chrome extension that works on the job posting you have open, on <Link href="/for/linkedin">LinkedIn</Link>, <Link href="/for/indeed">Indeed</Link>, <Link href="/for/workday">Workday</Link>, <Link href="/for/greenhouse">Greenhouse</Link> and other job sites. One click rewrites your bullets, summary and skills in the posting&rsquo;s words and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link> with the keywords you&rsquo;re still missing, and another writes a matching cover letter. A typical run takes about 30 seconds. A check removes any skill your original resume doesn&rsquo;t support, and in a <Link href="/guides/best-ai-for-resume-tailoring">test of eight AI resume tools</Link> in November and December 2026, it was the only tool tested on all three resumes whose tailored resumes had no false or misleading claim.
+                Sending the same resume to every job is quicker, but it describes your work in your last job&rsquo;s words, not the ones the next posting uses. Cover Me is a Chrome extension that works on the job posting you have open, on <Link href="/for/linkedin">LinkedIn</Link>, <Link href="/for/indeed">Indeed</Link>, Workday, Greenhouse and other job sites.
+              </p>
+              <p>
+                One click rewrites your bullets, summary and skills in the posting&rsquo;s words and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link> with the keywords you&rsquo;re still missing. Another click writes a matching cover letter. A typical run takes about 30 seconds.
+              </p>
+              <p>
+                A check removes any skill your original resume doesn&rsquo;t support. In a <Link href="/guides/best-ai-for-resume-tailoring">test of eight AI resume tools</Link> in November and December 2026, it was the only tool tested on all three resumes whose tailored resumes had no false or misleading claim.
               </p>
               <p>
                 The free plan gives {L.free_starter} generations to start, then {L.free_weekly} a week, with no credit card. That&rsquo;s enough to try it on your first applications, but not for 20 a week. Pro is $15 a month or $35 every 3 months for up to {L.pro_daily} a day. Cover Me doesn&rsquo;t build a resume from scratch or fill in forms. If you&rsquo;d rather use a free chatbot, our <Link href="/guides/chatgpt-resume-prompts">ChatGPT resume prompts</Link> and <Link href="/guides/chatgpt-cover-letter-prompts">cover letter prompts</Link> show what to paste, and what to check in the answer.
@@ -222,7 +243,10 @@ export default function Page() {
           body: (
             <>
               <p>
-                Searches are taking a while. In November 2026, 1.9 million people, 28.0% of everyone unemployed in the US, had been looking for 27 weeks or longer (<a href="https://www.bls.gov/news.release/archives/empsit_12042026.htm" {...ext}>BLS, December 4, 2026</a>). A pace you can keep for months matters more than a big first week. This routine gets 20 tailored applications out without writing each one from scratch:
+                To send 20 tailored applications a week, build one master resume, find jobs in one sitting and tailor them in a second, read each one before you send it, and log it in a tracker. A tailoring tool does the rewriting, so no application starts from scratch.
+              </p>
+              <p>
+                Plan for a pace you can keep for months. In November 2026, 1.9 million people, 28.0% of everyone unemployed in the US, had been looking for 27 weeks or longer (<a href="https://www.bls.gov/news.release/archives/empsit_12042026.htm" {...ext}>BLS, December 4, 2026</a>). Here is the routine step by step:
               </p>
               <ol className="list-decimal pl-6 space-y-2">
                 <li>
