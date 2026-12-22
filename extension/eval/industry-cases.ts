@@ -25,6 +25,7 @@ interface Spec {
   resumeFailTerms?: string[]
   mode?: 'trim' | 'compact'
   keepInBullets?: string[]
+  allowedTies?: string[]
 }
 
 const role = (title: string, company: string, location: string, dates: string, bullets: string[]): ResumeExperience =>
@@ -91,6 +92,7 @@ const toCase = (s: Spec): EvalCase => ({
   resumeFailTerms: s.resumeFailTerms,
   mode: s.mode,
   keepInBullets: s.keepInBullets,
+  allowedTies: s.allowedTies,
 })
 
 const SPECS: Spec[] = [
