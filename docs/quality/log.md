@@ -2,6 +2,48 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-22: the tailor call at medium effort, faster but not shipped (R4, R8, #557, PR #648)
+
+The tailor call is most of a tailored resume's time, and its time follows its output tokens. Sonnet 5.5 takes no thinking budget, so effort is the only way to make it think less. Only the main call moved from high to medium. The skill, line, title and tie checks stayed at high.
+
+- **Expected, before the run.** Median wait under 25 s and 90th percentile under 33 s, with the claim checks and the 3-use cap level. How much of the resume gets reworded wasn't on the list, and should have been.
+- **Two quick evals in CI,** runs 51092719849 and 51106842967, against eight runs at high effort from 2026-12-16 and 2026-12-17, some on slightly older prompts:
+
+| | High effort | Medium effort |
+| --- | --- | --- |
+| Median wait | 30.4 s (baseline) | 12.5 s and 13.7 s |
+| Bullets left word for word, average per run | 29 to 40% | 66 and 69% |
+| Resumes with at most one bullet reworded | 0 of 114 | 14 of 39 |
+| Match score gain, average | 5.6 | 3.9 |
+| Claims the line check flagged, per resume | 0.5 | 1.1 |
+| Judge average | 3.71 | 3.64 |
+
+- **Medium effort rewords about half as much.** The eval passed it, and so did the judge: its scores moved less than they do between two runs at high effort. The first reading of these runs called quality level and missed this. It came out when the developer asked whether quality was confirmed.
+- **A new eval check fails a run like this.** It measures bullets left word for word (fails at 50%) and match score gain (fails under 2 points), and warns when the line check flags more than one claim per resume. Replayed on 11 stored runs, it fails both medium runs and passes the other nine. The gain limit only catches a collapse, since gain moves between 3.5 and 9.4 points on its own.
+- **An eval bug, fixed.** The 3-use cap counted the keyword match saved with each resume since 2026-12-18 (`atsMatch`, #455), which never prints. Five resumes failed on that alone in run 51092719849.
+- **Two checks added in code.** A failed line check runs once more, as the letter check does, instead of letting the resume through with its claims unread. A dollar, percent or three-digit-plus figure that isn't on the resume or in the candidate's notes is sent to the rewrite, and the line goes back to the original if that fails. Replayed on 180 finished resumes from the 11 runs, the number check flagged nothing.
+- **"LMS (via Google Classroom)" is allowed in the teacher case, not required** (R11). The developer accepted it on 2026-12-22.
+- **Decision:** the tailor call stays at high effort. The checks and eval fixes are kept.
+
+## 2026-12-21: the tailor prompt without its repeated rules, reverted (R1, #557)
+
+**Corrected 2026-12-22:** the six term-cap failures below were the eval bug described in the entry above. Scored again, none of the 27 samples breaks the cap. The cut stays reverted because it saved no time, not because it hurt the resumes.
+
+Production step logs (#557 comment, 2026-12-21) put the tailor call at 63 to 78% of a tailored resume's time, with its time following its output tokens, thinking included. The tailor prompt's rules run about 4,300 words in the median eval case, against a 1,000-word cap on the letter write prompt, where each added rule raised thinking. The idea was to cut only what the prompt says twice or code checks again afterwards:
+
+- the FINAL CHECK block, which repeated Integrity 2, 3, 5, 6 and 7;
+- the long form of Integrity 5, which repeated STEP 5;
+- STEP 4's skills-only and domain lines (Integrity 4);
+- STEP 6's numbers line (Integrity 7);
+- STEP 8's competing-tool and buzzword paragraph (Integrity 3 and 4) and its "list each skill once" line (`withoutRepeats` in code, R10).
+
+Every rule was still stated once. The rules text fell from a 4,286-word median to 3,729.
+
+- **Expected, before the run.** Fewer output tokens and a shorter tailor wait, with claims and checks level.
+- **Quick eval in CI,** tailor only, run 50892255102 on branch `perf/557-tailor-prompt`, against the stored baseline. Median wait 31.7 s and 90th percentile 43.5 s (30.4 s and 38.1 s), median output tokens 4,349 (3,884). Six of 15 resumes failed every sample on R1's cap of 3 uses a term: tech-prompt-injection, nurse-missing-certs, tech-frontend-to-full-stack, line-cook-to-sous-chef, vp-operations-to-coo and nurse-headline-grouped-skills. Run 50105669531 on master's prompt passed all 15. In tech-frontend-to-full-stack, "React" went to 8 uses because the summary added it on top of the bullets and skills.
+- **Reading.** The repeats weren't what made the tailor think: without them it wrote more, not less.
+- **Decision:** reverted. The next speed step is less thinking on the tailor call itself, which needs its own eval.
+
 ## 2026-12-18: a tapped missing skill goes straight into the skills list (R8, #455)
 
 The developer chose that tapping a missing keyword on the result adds it to the skills list right away, in the posting's exact words, with no rewrite. A duty phrase such as "On-call ownership" is kept as the posting wrote it, since exact terms are what a recruiter's search matches (R8). The match is recounted in the extension from the keyword lists now saved with each resume. A rewrite is still offered for experience the user types in.

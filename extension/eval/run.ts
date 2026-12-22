@@ -37,6 +37,7 @@ import { suggestTies } from '../src/lib/ai/tool-ties'
 import { CLAIM_CHECK_MIN, CLAIM_PAIRS, scoreTies } from './claim-pairs'
 import { checkLines } from './line-check'
 import { call, callApi, claudeIsolation, planLimitHit, pool, usage } from './model'
+import { checkDepth, tailorDepth, type Depth } from './tailor-depth'
 import { addSample, failedEvery, failedSome, MAX_SAMPLES, type Samples } from './samples'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -548,6 +549,7 @@ interface TailorRun {
   raw?: string
   guardRemoved?: string[]
   lines?: LineRepair
+  depth?: Depth
   connections?: { made: string[]; missed: string[] }
   judgment?: ResumeJudgment
   error?: string
@@ -586,6 +588,7 @@ async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
       out.tailored = tailored
       if (run < RUNS) timed.tailor.push({ ms: Date.now() - started, output: outputTokens(outputId) })
       out.guardRemoved = guarded
+      out.depth = tailorDepth(c.id, input, tailored, out.lines?.flagged.length ?? 0)
       out.tailor = checkTailored(tailored, c, input, coveredKeywords(parseDelta(raw).keywordMatch), coveredKeywords({ tier1Covered: parseDelta(raw).keywordMatch?.tier1Covered }))
       out.tailor.warnings.unshift(`atsScore: ${tailored.atsScore ?? 'n/a'} | gaps: ${(tailored.atsGaps ?? []).join('; ') || 'none'}`)
       if (guarded.length) out.tailor.warnings.push(`grounding guard removed: ${guarded.join(', ')}`)
@@ -826,6 +829,15 @@ function timingStep() {
   }
 }
 
+function depthStep(runs: TailorRun[]) {
+  const depths = runs.flatMap((r) => r.depth ?? [])
+  if (!depths.length) return
+  const { result, rows } = checkDepth(depths)
+  reportLines.splice(4, 0, '## How much the resumes were tailored', '', ...rows, '')
+  console.log('\n' + rows.join('\n'))
+  record('how much the resumes were tailored', result)
+}
+
 // Batches of 5, as production sends them (https://github.com/TheLinc/cover-me/commit/0e9a09c).
 async function claimChecker(): Promise<{ correct: number; total: number }> {
   section(`Skill-claim checker (model: ${MODEL})`)
@@ -886,6 +898,7 @@ async function main() {
       const lines = await lineChecker()
       reportLines.splice(3, 0, `Skill-claim checker: ${checker.correct}/${checker.total} hand-labeled pairs correct | Tool ties: ${ties.correct}/${ties.total} correct | Line checker: ${lines.correct}/${lines.total} hand-labeled lines correct`, '')
       tailorRuns = await liveTailor()
+      depthStep(tailorRuns)
     }
     for (let run = RUNS; run < MAX_SAMPLES && !planLimitHit(); run++) {
       const failing = failedEvery(samples)

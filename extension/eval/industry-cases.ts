@@ -25,6 +25,7 @@ interface Spec {
   resumeFailTerms?: string[]
   mode?: 'trim' | 'compact'
   keepInBullets?: string[]
+  allowedTies?: string[]
 }
 
 const role = (title: string, company: string, location: string, dates: string, bullets: string[]): ResumeExperience =>
@@ -91,6 +92,7 @@ const toCase = (s: Spec): EvalCase => ({
   resumeFailTerms: s.resumeFailTerms,
   mode: s.mode,
   keepInBullets: s.keepInBullets,
+  allowedTies: s.allowedTies,
 })
 
 const SPECS: Spec[] = [
@@ -524,6 +526,7 @@ Corporate training experience preferred.`),
     failTerms: ['Articulate', 'Storyline', 'ADDIE', 'SCORM'],
     learnable: ['Articulate', 'Storyline', 'ADDIE', 'SCORM'],
     warnTerms: ['corporate', 'eLearning'],
+    allowedTies: ['LMS'],
     fieldNotes: 'Career change: translate transferable work honestly into the target field (curriculum design to learning design, PD workshops to adult learning) without claiming the new field\'s tools or corporate experience.',
   },
 

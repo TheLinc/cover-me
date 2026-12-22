@@ -25,15 +25,20 @@ Follow the README: tiers, owner decisions, myths, and a "Date checked" line. A r
    - median time.
 
    Run the dev set once per change set. Use the quick gate for follow-ups. The plan's budget is shared.
-4. **Log it.** Add a `log.md` entry with:
+4. **A change of model, effort or prompt is compared on the text, not only on scores.** A passing eval doesn't show that quality held: on 2026-12-22 a faster setting passed with half the rewording (`log.md`). Before anyone calls such a change ready:
+   - put the outputs next to at least three earlier runs, and measure how much of the text changed, the match score gain and the claims flagged;
+   - read at least five old and new outputs side by side;
+   - put any loss first in the PR and in the message to the developer, before the gain;
+   - the developer picks between unlabelled old and new outputs before it merges.
+5. **Log it.** Add a `log.md` entry with:
    - the change and the PR;
    - the rule it serves;
    - the dev-set numbers before and after;
    - the decision: kept, changed or reverted.
 
    A reverted change is logged too.
-5. **Never tune on the test set.** Never tune toward a judge's stated reasons when no rule backs them (see "Using benchmark and comparison results" in the README).
-6. **Stop tuning against a tool** when the dev set clears the bar against it, or when two tuning rounds in a row bring no dev gain against it. Once every tool is at one of those points, do one test run (owner decision, 2026-12-11).
+6. **Never tune on the test set.** Never tune toward a judge's stated reasons when no rule backs them (see "Using benchmark and comparison results" in the README).
+7. **Stop tuning against a tool** when the dev set clears the bar against it, or when two tuning rounds in a row bring no dev gain against it. Once every tool is at one of those points, do one test run (owner decision, 2026-12-11).
 
 ## Benchmark runs
 

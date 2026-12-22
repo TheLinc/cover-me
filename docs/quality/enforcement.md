@@ -308,6 +308,7 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 | Resume judge scores faithfulness, field fit, relevance, readability 1 to 5; 2 or lower fails; don't penalize gaps the original had | judge.ts:28-65; run.ts:585-591 | Eval judge | The checks catch dishonest output; this scores what they can't |
 | A 0.5 drop in an average judge score against baseline fails; a 0.3 drop in skill "connections" (expected category labels made) fails | run.ts:705-723 | Eval judge | 7e09bfc |
 | Line check accuracy must stay above LINE_CHECK_MIN | line-check.ts:46 | Eval check | #366 |
+| A run fails when half its bullets come back word for word (R4, R8), or the match score rises under 2 points on average; over one flagged claim per resume warns | tailor-depth.ts | Eval check | #557 |
 | R1 each posting requirement the applicant has appears in skills and in a bullet | judges.ts:35 | Bench | #558 resume item 1 |
 | R2 no posting term more than 3 times | judges.ts:36 | Bench | #558 resume item 1, Nebraska and other ATS guides |
 | R3 no stock phrases ("results-driven", "detail-oriented", "proven track record") | judges.ts:37 | Bench | #558 resume item 2, vendor surveys |
