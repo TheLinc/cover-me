@@ -296,6 +296,15 @@ export const GUIDES: Guide[] = [
     imageAlt:
       "How often each AI judge picked Cover Me's cover letter over another tool's, out of 26 comparisons, December 2026. Claude: 25 in round 1, 26 in round 2. GPT: 25, then 26. Gemini: 6, then 20. Cover Me ran the test and improved its letters between the rounds.",
   },
+  {
+    slug: 'best-tools-for-job-seekers-after-a-layoff',
+    title: 'Best tools for job seekers after a layoff, by what you need first',
+    description: "What to use after a layoff, in the order you need it: your state's unemployment office, HealthCare.gov or COBRA, a free American Job Center, LinkedIn, a tracker, and tools to tailor each resume and fill in forms. With a routine for 20 applications a week. Checked December 21, 2026.",
+    date: '2026-12-21',
+    image: '/guides/best-tools-for-job-seekers-after-a-layoff.png',
+    imageAlt:
+      "Tools for job seekers after a layoff, from official and company sites on December 21, 2026. File for unemployment: your state's office, free. Keep health coverage: HealthCare.gov or COBRA, choose within 60 days. Free career help: an American Job Center. Find openings: LinkedIn and Indeed, free to search. Track applications: Huntr, Teal or a spreadsheet, free. Tailor the resume and letter: Cover Me, 10 free then 5 a week. Fill in forms: Simplify Copilot, free.",
+  },
 ]
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
