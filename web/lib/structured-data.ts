@@ -4,7 +4,7 @@ import { PLAN_LIMITS as L } from '@/lib/limits'
 export const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
 
 // Must match the Chrome Web Store listing; update when reviews change. (#269)
-export const STORE_RATING = { value: 5, count: 5 }
+export const STORE_RATING = { value: 5, count: 6 }
 
 export const AUTHOR = {
   '@type': 'Person',
@@ -22,7 +22,7 @@ export const SOCIAL = {
 
 export const ORG_ID = `${BASE}/#organization`
 
-export const CHROME_EXTENSION_PAGE_UPDATED = '2026-12-17'
+export const CHROME_EXTENSION_PAGE_UPDATED = '2026-12-22'
 
 const SITE_DESCRIPTION = 'Cover Me is a Chrome extension that tailors your resume and writes a cover letter for the job posting you have open, with an ATS match score and answers to application questions. It reads postings on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo, Rippling, Terminal and AppOne, and has a free plan to start.'
 
