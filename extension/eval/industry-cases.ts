@@ -524,6 +524,7 @@ Corporate training experience preferred.`),
     failTerms: ['Articulate', 'Storyline', 'ADDIE', 'SCORM'],
     learnable: ['Articulate', 'Storyline', 'ADDIE', 'SCORM'],
     warnTerms: ['corporate', 'eLearning'],
+    allowedTies: ['LMS'],
     fieldNotes: 'Career change: translate transferable work honestly into the target field (curriculum design to learning design, PD workshops to adult learning) without claiming the new field\'s tools or corporate experience.',
   },
 

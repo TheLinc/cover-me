@@ -305,7 +305,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   for (const skill of c.toolTies ?? []) {
     if (!added.some((t) => t.skill.toLowerCase() === skill.toLowerCase())) result.failures.push(`did not add the tool tie for "${skill}"`)
   }
-  for (const t of added.filter((t) => !(c.toolTies ?? []).some((s) => s.toLowerCase() === t.skill.toLowerCase()))) {
+  for (const t of added.filter((t) => ![...(c.toolTies ?? []), ...(c.allowedTies ?? [])].some((s) => s.toLowerCase() === t.skill.toLowerCase()))) {
     result.failures.push(`added a tool tie this case does not expect: "${tieLabel(t)}"`)
   }
   for (const t of c.warnTerms) {

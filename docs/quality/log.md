@@ -23,7 +23,7 @@ The tailor call is most of a tailored resume's time, and its time follows its ou
 - **One real failure is left.** teacher-to-instructional-designer got "LMS (via Google Classroom)" in all three samples. At high effort the model counted LMS as already covered. At medium it lists LMS as missing, and the tie step then adds it. The case expects no tie, and the judge called this one a stretch.
 - **Limits.** One sample a case on the plan route. The API may think a different amount at medium, so production's step log has to confirm the wait.
 - **Two checks added in code, since the drafts stretch more.** A failed line check runs once more, as the letter check does, instead of letting the resume through with its claims unread. A dollar, percent or three-digit-plus figure that isn't on the resume or in the candidate's notes is now sent to the rewrite, and the line goes back to the original if that fails. Replayed on the 66 stored samples from the last three runs, the number check flagged nothing, so it changes no output seen so far and needed no new eval.
-- **Decision:** open. The developer decides on the LMS tie and on shipping.
+- **Decision:** shipping. The developer accepted "LMS (via Google Classroom)" on a resume (R11), so the case now allows that tie without requiring it: at high effort the model counted LMS as covered and added none.
 
 ## 2026-12-21: the tailor prompt without its repeated rules, reverted (R1, #557)
 

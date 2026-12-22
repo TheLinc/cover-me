@@ -222,6 +222,12 @@ describe('tool ties added to a tailored resume (#455)', () => {
     expect(ties(checkTailored(out(c), c))).toEqual(['did not add the tool tie for "PostgreSQL"'])
   })
 
+  test('passes an allowed tie, added or not', () => {
+    const teacher = CASES.find((x) => x.id === 'teacher-to-instructional-designer')!
+    expect(ties(checkTailored(out(teacher, [{ skill: 'LMS', via: 'Google Classroom', points: 5 }]), teacher))).toEqual([])
+    expect(ties(checkTailored(out(teacher), teacher))).toEqual([])
+  })
+
   test('fails a tie the case does not expect', () => {
     expect(ties(checkTailored(out(nurse, [{ skill: 'Cerner', via: 'Epic', points: 5 }]), nurse))).toEqual(['added a tool tie this case does not expect: "Cerner (via Epic)"'])
   })
