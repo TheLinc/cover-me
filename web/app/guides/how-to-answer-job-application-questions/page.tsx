@@ -287,7 +287,7 @@ export default function Page() {
               <p>Whether something went wrong that could go wrong again, and whether you&rsquo;ll talk about a past employer badly.</p>
               <h3>How to answer</h3>
               <p>
-                &ldquo;Laid off in a reorganization&rdquo; works as well as &ldquo;Position eliminated&rdquo;. Layoffs are common, and the reader knows it. Criticism of a past employer is what the reader remembers, because they only hear your side.
+                &ldquo;Laid off in a reorganization&rdquo; works as well as &ldquo;Position eliminated&rdquo;. Layoffs are common, and the reader knows it. Criticism of a past employer is what the reader remembers, because they only hear your side. If you were just laid off, the guide to the <Link href="/guides/best-tools-for-job-seekers-after-a-layoff">best tools for job seekers after a layoff</Link> covers what to sort out first.
               </p>
               <Sample>
                 I&apos;m still at Brightline. I&apos;m looking for a role where I own the whole campaign plan for one product.
