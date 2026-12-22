@@ -81,7 +81,7 @@ const faqJsonLd = {
       name: 'Which AI cover letter generator sounds the most human?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Claude. In a November 2026 test of eight tools on the same nurse's resume, Claude's letter read the most like a person wrote it: it treated the move to intensive care as a step up and tied the nurse's experience to what the unit wanted. ChatGPT, Gemini and Grammarly opened with stock phrases like \"I am writing to express my interest\". In a separate June 2026 test of six generators, only Claude's opening avoided boilerplate. Whatever tool you use, rewrite the first sentence if it could start anyone's letter.",
+        text: "Cover Me and Claude came closest. No test can measure \"human\" directly, so a December 2026 study by Cover Me's maker asked three AI judges whether each letter used short, concrete sentences with no clichés or buzzwords. They said yes to Cover Me's letters 153 times out of 156, in both rounds. Claude was second, with 17 of 24 and then 12 of 24. ChatGPT got 0 of 24 both times. In a November 2026 test of one nurse's resume, before Cover Me's writing was reworked, the author found Claude's letter the most natural. Whatever tool you use, rewrite the first sentence if it could start anyone's letter.",
       },
     },
     {
@@ -296,6 +296,44 @@ function StudyTable() {
   )
 }
 
+const PLAIN_WRITING = [
+  ['Cover Me', '153 of 156', '153 of 156'],
+  ['Claude', '17 of 24', '12 of 24'],
+  ['Enhancv', '11 of 24', '9 of 24'],
+  ['JobWizard', '5 of 24', '2 of 24'],
+  ['Teal', '2 of 24', '1 of 24'],
+  ['Jobright', '2 of 12', '0 of 12'],
+  ['Gemini', '1 of 24', '0 of 24'],
+  ['ChatGPT', '0 of 24', '0 of 24'],
+]
+
+function PlainWritingTable() {
+  return (
+    <GuideFigure caption="How often three AI judges (Claude, GPT and Gemini) said a tool's letter used short, concrete sentences with no clichés, buzzwords or errors, December 15 and 16, 2026. Cover Me has more answers because every comparison included one of its letters. Each comparison was judged twice, with the letters in both orders.">
+      <div className="overflow-x-auto">
+        <table className={TABLE} style={{ borderCollapse: 'collapse' }}>
+          <thead>
+            <tr className="bg-paper">
+              <th className={TH}>Tool</th>
+              <th className={`${TH} whitespace-nowrap !text-right`}>Round 1</th>
+              <th className={`${TH} whitespace-nowrap !text-right`}>Round 2</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PLAIN_WRITING.map(([tool, one, two]) => (
+              <tr key={tool} className="bg-surface">
+                <td className={`${TD} font-medium !text-foreground`}>{tool}</td>
+                <td className={`${TD} whitespace-nowrap text-right tabular-nums`}>{one}</td>
+                <td className={`${TD} whitespace-nowrap text-right tabular-nums`}>{two}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </GuideFigure>
+  )
+}
+
 function TestInput({ title, text }: { title: string; text: string }) {
   return (
     <details className="rounded-[12px] border border-line bg-surface px-5 py-3">
@@ -320,6 +358,7 @@ export default function Page() {
       }
       tldr={[
         'Best from the job page you have open: Cover Me, which we make. AI judges picked its letter in 56 of 78 comparisons in round 1 of the December study, and in 72 of 78 after we improved it. The other tools didn’t get a second try.',
+        'Closest to sounding human: Cover Me and Claude. In the same study, judges said Cover Me’s letters used plain sentences with no clichés 153 times out of 156. Claude came second and ChatGPT got 0 of 24.',
         'Best with no account: Enhancv’s free generator. An AI checker found nothing made up or stretched in its four December letters.',
         'Best chatbot, in my opinion: Claude, with the AI its free plan uses. In November it also listed what to fix before sending, such as the certification the applicant lacked.',
         'Most free letters with a stated number: JobWizard, 30 a week. Jobscan, Kickresume, Rezi, Simplify and Careerflow only write AI letters on a paid plan.',
@@ -364,11 +403,21 @@ export default function Page() {
           body: (
             <>
               <p>
-                Claude, in the November test and in another one. Its first sentence was plain, but the letter then made the case a person would: it treated the move to intensive care as a step up and tied the nurse&rsquo;s training of new nurses to the unit&rsquo;s new graduates. To me it read the most like a person wrote it. Teal had the liveliest first sentence, but later lines got the nurse&rsquo;s experience wrong. ChatGPT, Gemini and Grammarly opened with phrases like &ldquo;I am writing to express my interest&rdquo; and &ldquo;I am excited to apply&rdquo;, which recruiters see in letter after letter. Cover Me&rsquo;s letter stuck to the resume but read more like a list of facts. We&rsquo;ve since rewritten how it writes, and its <Link href="/guides/ai-cover-letter-tools-judged-by-ai">December letters</Link> start with who you are and why you want the job.
+                Cover Me and Claude came closest in our tests. No test can measure &ldquo;human&rdquo; directly, but you can check for what makes a letter sound like AI: long, vague sentences and stock phrases.
+              </p>
+              <p>
+                In the December study, three AI judges answered one question about every letter: is the writing &ldquo;short, concrete sentences with no clichés, buzzwords or errors&rdquo;? We make Cover Me and improved it between the rounds. The other tools&rsquo; letters were the same both times, so any change in their numbers comes from the judges.
+              </p>
+              <PlainWritingTable />
+              <p>
+                In the November test I read the letters myself, and Claude&rsquo;s sounded the most natural to me. It treated the move to intensive care as a step up and tied the nurse&rsquo;s training of new nurses to the unit&rsquo;s new graduates. Cover Me&rsquo;s letter back then read more like a list of facts, so we rewrote how it writes. Compare its <Link href="/guides/ai-cover-letter-tools-judged-by-ai">December letters</Link> yourself.
+              </p>
+              <p>
+                ChatGPT, Gemini and Grammarly opened with &ldquo;I am writing to express my interest&rdquo; or &ldquo;I am excited to apply&rdquo;. Teal had the liveliest first sentence, but later lines got the nurse&rsquo;s experience wrong.
               </p>
               <p>
                 A{' '}
-                <a href="https://charliemorrison.dev/blog/i-tested-6-ai-cover-letter-generators-2026/" {...ext}>separate June 2026 test</a> of six generators on one job posting found the same: four of six, including ChatGPT, Teal and Rezi, opened with near-identical boilerplate, and only Claude opened with a line a person would keep. Its author sells a cover letter tool, and says so. Whatever you use, compare the openings below and rewrite the first sentence if it could start anyone&rsquo;s letter.
+                <a href="https://charliemorrison.dev/blog/i-tested-6-ai-cover-letter-generators-2026/" {...ext}>separate June 2026 test</a> of six generators on one job posting also favored Claude: four of six, including ChatGPT, Teal and Rezi, opened with near-identical boilerplate, and only Claude opened with a line a person would keep. Its author sells a cover letter tool, and says so. Whatever you use, compare the openings below and rewrite the first sentence if it could start anyone&rsquo;s letter.
               </p>
             </>
           ),

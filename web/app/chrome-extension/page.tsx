@@ -13,6 +13,7 @@ import { RealRecordings } from '@/components/landing/RealRecordings'
 import { FAQ_ITEMS } from '@/components/landing/content'
 import { SUPPORTED_SITES } from '@/lib/boards'
 import { getLatestVersion } from '@/lib/changelog'
+import { PLAN_LIMITS as L } from '@/lib/limits'
 import { BASE, CHROME_EXTENSION_PAGE_UPDATED as UPDATED, OG_IMAGE, STORE_RATING, jsonLdApp } from '@/lib/structured-data'
 import { longDate, storeUrl } from '@/lib/utils'
 
@@ -49,6 +50,13 @@ const STEPS = [
   { title: 'Answer the application’s questions', body: 'Right-click a question box on the application and choose Cover Me’s “write an answer”. It types an answer from your resume and the posting into the box, for you to edit.' },
 ]
 
+const FACTS = [
+  { term: 'Free plan', detail: `${L.free_starter} tailored resumes or cover letters to start, then ${L.free_weekly} a week. No credit card.` },
+  { term: 'Job sites it reads', detail: `${SUPPORTED_SITES.map((s) => s.name).join(', ')}. On any other site, paste the job description.` },
+  { term: 'What you get', detail: 'A tailored resume as a PDF or Word file, an ATS match score out of 100, a cover letter, and answers to application questions.' },
+  { term: 'What stays the same', detail: 'Your job titles, employers and dates. It never submits an application for you.' },
+]
+
 const READS = [
   {
     title: 'The page you’re on, when you click',
@@ -73,6 +81,10 @@ const READS = [
 ]
 
 const QUESTIONS = [
+  {
+    q: 'What is the best Chrome extension to tailor a resume to a job posting?',
+    a: 'It depends on what else you need. Cover Me is built for tailoring: it rewrites your resume for the posting you have open, scores the match and writes the cover letter. If you mainly want forms filled in, use an autofill extension such as Simplify Copilot alongside it. Our guide to the best Chrome extensions for job applications compares nine of them.',
+  },
   {
     q: 'How do I install the Cover Me extension?',
     a: 'On a computer, click Add to Chrome on this page. The Chrome Web Store opens: click Add to Chrome, then Add extension. To keep the icon in view, click the puzzle piece at the top right of Chrome and pin Cover Me. Then open Cover Me, upload your resume, and either create a free account or add your own Claude or OpenAI key.',
@@ -104,13 +116,8 @@ export default async function ChromeExtensionPage() {
             Cover Me: the resume tailor Chrome extension
           </h1>
           <p className="max-w-[640px] text-[18px] leading-[1.55] text-ink-2 max-md:text-[16px]">
-            Cover Me tailors your resume to the job posting you have open in Chrome. Click Tailor Resume to Job and it rewrites your resume for
-            that job and scores the match. Click Generate Cover Letter for a letter to match. Together they take about 30 seconds. It also
-            writes answers to the application&apos;s written questions, and there&apos;s a free plan to start.
-          </p>
-          <p className="max-w-[640px] text-[16px] leading-[1.6] text-ink-2">
-            It&apos;s built for experienced job seekers who already have a resume and send a lot of applications, often months into a search, in
-            roles like marketing, operations, project coordination, finance, HR and sales, or as an executive assistant.
+            Cover Me is a Chrome extension that tailors your resume to the job posting you have open and writes a matching cover letter. It
+            takes about 30 seconds, and a check removes any skill your resume doesn&apos;t support.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <Button asChild size="lg" className="[@media(pointer:coarse)]:hidden">
@@ -127,6 +134,18 @@ export default async function ChromeExtensionPage() {
               {STORE_RATING.value.toFixed(1)} on the Chrome Web Store
             </a>
           </div>
+          <dl className="grid max-w-[860px] gap-x-10 gap-y-5 border-y border-line py-6 sm:grid-cols-2">
+            {FACTS.map((f) => (
+              <div key={f.term} className="flex flex-col gap-1">
+                <dt className="text-[14px] font-medium">{f.term}</dt>
+                <dd className="text-[15px] leading-[1.55] text-ink-2">{f.detail}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="max-w-[640px] text-[16px] leading-[1.6] text-ink-2">
+            It&apos;s built for experienced job seekers who already have a resume and send a lot of applications, often months into a search, in
+            roles like marketing, operations, project coordination, finance, HR and sales, or as an executive assistant.
+          </p>
           <p className="font-mono text-[12px] text-subtle">
             <time dateTime={UPDATED}>Updated {longDate(UPDATED)}</time>
             {version && ` · Extension version ${version}`}

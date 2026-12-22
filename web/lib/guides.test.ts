@@ -327,6 +327,34 @@ describe('the AI cover letter generators guide', () => {
     return renderToStaticMarkup(h(Page))
   }
 
+  it("matches its plain writing table to the study's published judge answers", async () => {
+    const html = await render()
+    const ids = { 'Cover Me': 'cover-me', Claude: 'claude', Enhancv: 'enhancv', JobWizard: 'job-wizard', Teal: 'teal', Jobright: 'jobright', Gemini: 'gemini', ChatGPT: 'chatgpt' }
+    const rounds = [1, 2].map((round) => {
+      const judges: Record<string, Record<string, { reply: string }>> = JSON.parse(
+        readFileSync(join(__dirname, `../public/guides/ai-cover-letter-tools-judged-by-ai/judge-answers-round-${round}.json`), 'utf8'),
+      )
+      const tally: Record<string, [number, number]> = {}
+      for (const [key, { reply }] of Object.values(judges).flatMap((j) => Object.entries(j))) {
+        const [kind, , , tool, order] = key.split('|')
+        if (kind !== 'pair') continue
+        const answer = reply.slice(reply.search(/"q"\s*:\s*"L6"/))
+        const [a, b] = ['A', 'B'].map((side) => answer.match(new RegExp(`"${side}"\\s*:\\s*"(yes|no)"`))![1])
+        const [coverMe, other] = order === 'cm-first' ? [a, b] : [b, a]
+        for (const [id, said] of [['cover-me', coverMe], [tool, other]]) {
+          tally[id] ??= [0, 0]
+          tally[id][1]++
+          if (said === 'yes') tally[id][0]++
+        }
+      }
+      return tally
+    })
+    const text = html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
+    for (const [name, id] of Object.entries(ids)) {
+      expect(text).toContain(`|${name}|${rounds.map((r) => r[id].join(' of ')).join('|')}|`)
+    }
+  }, 20_000)
+
   it('has a page title naming the best AI cover letter generators and the year, under 60 characters', async () => {
     const { metadata } = (await import(`../app/guides/${slug}/page.tsx`)) as { metadata: Metadata }
     const t = metadata.title as { absolute: string }

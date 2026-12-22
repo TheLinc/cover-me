@@ -36,7 +36,15 @@ const faqJsonLd = {
       name: 'What is the best Chrome extension for job applications?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'It depends on the job you want done. To fill in application forms, Simplify Copilot autofills with no limit on its free plan. To track applications, Huntr and Teal both save jobs from LinkedIn and Indeed for free. To rewrite your resume for the posting and write the cover letter, Cover Me does both on its free plan: 10 generations to start, then 5 a week. For a free keyword check, Jobalytics shows a match score and the keywords your resume is missing.',
+        text: 'For most people, two free ones together: Simplify Copilot to fill in application forms, and Cover Me, which runs this site, to rewrite your resume and write the cover letter for the posting you have open. Simplify Copilot autofills with no limit on its free plan. Cover Me gives 10 generations to start, then 5 a week. To track applications, Huntr and Teal both save jobs from LinkedIn and Indeed for free.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What is the best Chrome extension for tailoring a resume to a job posting?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: "Cover Me, which runs this site, is the one here built mainly for tailoring. It reads the posting you have open, rewrites your resume's bullets, summary and skills for it, scores the match out of 100 and writes a cover letter. It removes any skill your original resume doesn't support. The free plan gives 10 generations to start, then 5 a week. JobWizard also lists 30 resume retouches a week on its free plan.",
       },
     },
     {
@@ -173,7 +181,7 @@ const TOOLS: Tool[] = [
     free: '10 tailored resumes or cover letters to start, then 5 a week; ATS score',
     paid: 'Pro $15 a month or $35 every 3 months',
     sites: 'LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo; paste from any site',
-    users: '406 users, 5.0 from 6 ratings',
+    users: '412 users, 5.0 from 6 ratings, checked December 22, 2026',
     source: '/#pricing',
     sourceLabel: 'Pricing',
   },
@@ -199,14 +207,15 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          The best Chrome extension for job applications depends on the part of applying you want help with. Simplify Copilot, the most used extension in this list, has a free plan that fills forms with no limit. Huntr and Teal save jobs from LinkedIn and Indeed to a free tracker. Cover Me (cover-me.dev) rewrites your resume for the posting you have open and writes the cover letter, on its free plan. Jobalytics is a free keyword check.
+          For most people, the best setup is two free Chrome extensions: Simplify Copilot to fill in application forms, and Cover Me, which we make, to tailor your resume and write the cover letter for each job. To track applications, add Huntr or Teal.
         </>
       }
       tldr={[
-        'Autofill: Simplify Copilot autofills with no limit for free. JobWizard gives 30 autofills a week free. Both leave the submit button to you.',
-        'Job tracking: Huntr tracks 100 jobs free, Teal tracks unlimited jobs free, and both have a Chrome clipper for LinkedIn and Indeed.',
-        'Tailoring and cover letters: Cover Me rewrites your resume and writes the letter for the posting you have open, 10 to start and then 5 a week free. JobWizard gives more free, 30 cover letters and 30 resume retouches a week, alongside its autofill.',
-        'Keyword checks: Jobalytics is free with no paid plan. JobWizard and Cover Me also show a match score, and Teal shows the top 5 keywords free.',
+        'Best for filling in forms: Simplify Copilot. Its free autofill has no limit, and you press submit yourself.',
+        'Best for tailoring your resume and cover letter: Cover Me. It rewrites your resume for the posting you have open and writes the letter, 10 to start and then 5 a week free.',
+        'Best for tracking applications: Huntr for a board with autofill, up to 100 jobs free, or Teal for unlimited free tracking.',
+        'Best for a free keyword check: Jobalytics, which has no paid plan.',
+        'Most free cover letters: JobWizard, 30 a week, alongside 30 autofills.',
       ]}
       intro={
         <p>
@@ -249,7 +258,26 @@ export default function Page() {
           ),
         },
         {
-          title: 'Autofill: Simplify Copilot, JobWizard and Jobright',
+          title: 'Which Chrome extensions work best together?',
+          body: (
+            <>
+              <p>
+                Cover Me writes for the job, and Simplify Copilot fills in the form. Their free plans don&rsquo;t overlap much: Simplify charges for AI resumes and cover letters, and Cover Me doesn&rsquo;t autofill forms.
+              </p>
+              <ol>
+                <li>Open the job posting and click Cover Me. It rewrites your resume for that job and writes a cover letter.</li>
+                <li>Read both, then download them.</li>
+                <li>Open the application and let Simplify Copilot fill in the form.</li>
+                <li>Attach your new resume and letter, check every field, and press submit yourself.</li>
+              </ol>
+              <p>
+                If you&rsquo;re applying to a lot of jobs, add Huntr or Teal to keep track of them.
+              </p>
+            </>
+          ),
+        },
+        {
+          title: 'Best for autofill: Simplify Copilot, JobWizard and Jobright',
           body: (
             <>
               <p>
@@ -268,7 +296,7 @@ export default function Page() {
           ),
         },
         {
-          title: 'Job tracking: Huntr, Teal, Careerflow and Jobscan',
+          title: 'Best for job tracking: Huntr, Teal, Careerflow and Jobscan',
           body: (
             <>
               <p>
@@ -290,7 +318,7 @@ export default function Page() {
           ),
         },
         {
-          title: 'Resume tailoring and cover letters: Cover Me',
+          title: 'Best for tailoring your resume and cover letter: Cover Me',
           body: (
             <>
               <p>
@@ -306,13 +334,13 @@ export default function Page() {
                 It reads postings on <Link href="/for/linkedin">LinkedIn</Link>, <Link href="/for/indeed">Indeed</Link>, <Link href="/for/greenhouse">Greenhouse</Link>, <Link href="/for/lever">Lever</Link>, <Link href="/for/workday">Workday</Link>, <Link href="/for/ashby">Ashby</Link> and <Link href="/for/loxo">Loxo</Link>, plus BambooHR and Workable, and you can paste a posting from any other site. Its readers are tested against live LinkedIn postings every week.
               </p>
               <p>
-                The free account gives 10 tailored resumes or cover letters to start, then 5 a week, plus 5 answers to application questions to start, then 5 a week, with no credit card. Pro is $15 a month or $35 every 3 months, for up to 25 a day. With your own OpenAI or Claude API key it&rsquo;s unlimited and needs no account. It&rsquo;s the smallest extension here, with 406 users and a 5.0 rating from 6 ratings on its <a href={STORE} {...ext}>Chrome Web Store listing</a>. Cover Me doesn&rsquo;t autofill or submit application forms, so pair it with an autofill tool if you want both.
+                The free account gives 10 tailored resumes or cover letters to start, then 5 a week, plus 5 answers to application questions to start, then 5 a week, with no credit card. Pro is $15 a month or $35 every 3 months, for up to 25 a day. With your own OpenAI or Claude API key it&rsquo;s unlimited and needs no account. It&rsquo;s the smallest extension here, with 412 users and a 5.0 rating from 6 ratings on its <a href={STORE} {...ext}>Chrome Web Store listing</a> on December 22, 2026. Cover Me doesn&rsquo;t autofill or submit application forms, so pair it with an autofill tool if you want both.
               </p>
             </>
           ),
         },
         {
-          title: 'ATS keyword checks: Jobalytics',
+          title: 'Best for a free ATS keyword check: Jobalytics',
           body: (
             <>
               <p>
@@ -335,9 +363,18 @@ export default function Page() {
         {
           title: 'Which one should you use?',
           body: (
-            <p>
-              Most people end up with two: one that fills forms or tracks jobs, and one that writes. If you apply on Workday and other company sites, Simplify Copilot&rsquo;s free autofill saves the most typing. If you want every application on one board, Huntr or Teal. If you want your resume rewritten for each posting, scored against it and checked so it claims nothing your original doesn&rsquo;t, with a cover letter to match, that&rsquo;s what Cover Me is built for. If you want the most free cover letters a week, JobWizard gives 30. The <Link href="/guides/tailor-resume-to-job-description">guide to tailoring your resume</Link> shows what good tailoring changes. If you only want to see missing keywords, Jobalytics is free. For more resume checkers that run on a website rather than in Chrome, see <Link href="/guides/free-jobscan-alternatives">free Jobscan alternatives</Link>.
-            </p>
+            <>
+              <ul>
+                <li><strong>You apply on Workday and other company sites.</strong> Simplify Copilot&rsquo;s free autofill saves the most typing.</li>
+                <li><strong>You want your resume rewritten for each job.</strong> Use Cover Me. It scores the result against the posting, removes any skill your resume doesn&rsquo;t support, and writes a matching letter.</li>
+                <li><strong>You want every application on one board.</strong> Use Huntr or Teal.</li>
+                <li><strong>You want the most free cover letters.</strong> JobWizard gives 30 a week.</li>
+                <li><strong>You only want to see missing keywords.</strong> Jobalytics is free.</li>
+              </ul>
+              <p>
+                The <Link href="/guides/tailor-resume-to-job-description">guide to tailoring your resume</Link> shows what good tailoring changes. For checkers that run on a website and not in Chrome, see <Link href="/guides/free-jobscan-alternatives">free Jobscan alternatives</Link>.
+              </p>
+            </>
           ),
         },
         {
