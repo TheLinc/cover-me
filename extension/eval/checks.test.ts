@@ -249,6 +249,11 @@ describe('a posting term used more than 3 times (#558)', () => {
     expect(result.warnings.join()).toContain('"typescript" appears')
   })
 
+  test('leaves out the saved keyword match and tool ties, which never print (#557)', () => {
+    const saved = { ...withSummary(Array(Math.max(3, base) - base).fill('TypeScript').join(', ')), atsMatch: { tier1Covered: ['TypeScript'], tier1Missing: [], tier2Covered: [], tier2Missing: [], gatingGaps: [] }, toolTies: [{ skill: 'TypeScript', via: 'Angular', points: 5 }] } as TailoredResume
+    expect(count(checkTailored(saved, c))).toEqual([])
+  })
+
   test('passes a term the resume itself uses this often', () => {
     expect(base).toBeGreaterThan(0)
     expect(count(checkTailored(withSummary('Frontend engineer.'), c))).toEqual([])
