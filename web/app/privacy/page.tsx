@@ -734,7 +734,7 @@ export default function PrivacyPage() {
                 <li>Upgrade: getting a Stripe checkout page when you click an Upgrade button.</li>
                 <li>Cover letter &amp; resume generation: sending job data and your session token to our backend Edge Functions, which retrieve your encrypted resume, call the Claude API with our key, return the generated output, and save the job&apos;s title, company, posting address and date to your account.</li>
                 <li>Application history sync (Pro mode): saving each new cover letter and tailored resume, uploading ones already in the extension when you agree, and fetching and deleting them on the History page.</li>
-                <li>Resume sync: after sign-in, uploading the resume already in the extension (versions before 1.3.0 always upload it; from 1.3.0 only if it&apos;s newer than the account&apos;s) or, from 1.3.0, downloading the account&apos;s copy; and uploading a new one when you add it. Uploads go to encrypted backend storage, and the server then reads the resume&apos;s structure with Anthropic.</li>
+                <li>Resume sync: after sign-in, uploading resumes already in the extension that your account doesn&apos;t have and downloading the ones it does; and sending each resume you add, replace, name, select or remove. Uploads go to encrypted backend storage, and the server then reads the resume&apos;s structure with Anthropic.</li>
               </ul>
             </PermissionCard>
 
@@ -750,7 +750,7 @@ export default function PrivacyPage() {
 
             <H3>Server-side storage</H3>
             <Ul>
-              <Li>Resume text, a parsed copy of its structure and, on Hosted Pro, your Word file are encrypted with AES-256-GCM before being stored in our Supabase Postgres database. The encryption key is derived from a server-side secret. Plaintext resume text is never persisted to disk.</Li>
+              <Li>Resume text, a parsed copy of its structure, any name you give a resume and, on Hosted Pro, your Word file are encrypted with AES-256-GCM before being stored in our Supabase Postgres database. The encryption key is derived from a server-side secret. Plaintext resume text is never persisted to disk.</Li>
               <Li>Cover letters and tailored resumes (Pro mode) are encrypted with AES-256-GCM before storage. The job title, company, posting address, employer&apos;s logo address, dates and application stage (every Hosted account), and each tailored resume&apos;s ATS match score and missing keywords (Pro mode), are stored unencrypted so you can search and filter them. Your resume's file name and upload date are stored unencrypted too.</Li>
               <Li>Rate-limit counters (all modes) hold only a keyed hash of an IP address, or a hash of your account ID when a new resume is read or a support message is sent, and a counter not updated for two days is deleted at the next cleanup.</Li>
               <Li>All data in transit is protected by TLS 1.2 or higher (enforced by Supabase and Vercel).</Li>

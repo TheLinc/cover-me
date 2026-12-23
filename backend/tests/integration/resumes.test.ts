@@ -126,7 +126,7 @@ describe('several resumes on one account (#650)', () => {
       expect((await all()).map((r) => [r.id, r.selected])).toEqual([[a, true]])
     })
 
-    // It uploads its copy only when that is as new as the date the account sends (syncResume in 1.16.0).
+    // It uploads its copy only when that is as new as the date the account sends (syncResume in 1.16.0, #650).
     it("a resume selected on another computer is newer than that version's copy", async () => {
       const a = await add(1)
       await add(2)

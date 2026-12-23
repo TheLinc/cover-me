@@ -26,8 +26,6 @@ export function fileType(name: string): 'pdf' | 'docx' | null {
   return (name.toLowerCase().match(/\.(pdf|docx)$/)?.[1] as 'pdf' | 'docx' | undefined) ?? null
 }
 
-// word: the Word file to check for "Your design". already: the person has this
-// resume, so nothing was added.
 export type SavedUpload = { resume: ResumeData; word?: string; hosted?: AuthSession; already?: true }
 
 // Adds the upload and selects it, or puts it in the place of `replace`, which

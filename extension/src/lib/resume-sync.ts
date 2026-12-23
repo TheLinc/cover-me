@@ -95,7 +95,7 @@ export async function sendResume(token: string, r: ResumeData, parse = false) {
   return structured
 }
 
-// A change made while this one was being sent still has to go up.
+// A change made while this one was being sent still has to go up (#650).
 async function markSent(sent: ResumeData, id: string): Promise<void> {
   await updateResume((r) => r.id === sent.id, (r) => ({
     ...r, id,
@@ -163,7 +163,7 @@ function mine(l: ResumeData, r: SavedResume, remoteHash: string, userId: string)
   return {
     ...rest, id: r.id, accountId: userId, lastUsedAt: l.unsentPick ? l.lastUsedAt : r.lastUsedAt,
     ...(readerVersion ? { readerVersion } : {}), ...(uploadedAt ? { uploadedAt } : {}), ...(keptName ? { name: keptName } : {}),
-    // The same text, uploaded here and on another computer, is one resume.
+    // The same text, uploaded here and on another computer, is one resume (#650).
     ...(unsent && l.id === r.id ? { unsent } : {}),
   }
 }

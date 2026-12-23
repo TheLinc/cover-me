@@ -529,7 +529,7 @@ export async function uploadResumeToBackend(
 export async function updateResumeInBackend(accessToken: string, id: string, change: { name?: string; select?: true }): Promise<void> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/resume`, {
     method: 'PATCH',
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', ...RESUME_FIELDS },
     body: JSON.stringify({ id, ...change }),
   }, 15_000)
   // Removed on another computer meanwhile: the next sync drops it here (#650).
@@ -539,7 +539,7 @@ export async function updateResumeInBackend(accessToken: string, id: string, cha
 export async function deleteResumeFromBackend(accessToken: string, id: string): Promise<void> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/resume?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: { Authorization: `Bearer ${accessToken}`, ...RESUME_FIELDS },
   }, 15_000)
   if (!res.ok && res.status !== 404) throw new Error("Couldn't remove this resume. Check your connection and try again.")
 }

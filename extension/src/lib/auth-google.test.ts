@@ -31,19 +31,18 @@ describe('signInWithGoogle', () => {
 
     expect(await signInWithGoogle()).toEqual(session)
 
-    // SUPABASE_URL is empty in CI (no .env), so resolve against a dummy base.
+    // CI has no .env, so the address is relative and needs a base (https://github.com/TheLinc/cover-me/commit/47308fa0).
     const u = new URL(authorizeUrl, 'https://supabase.test')
     expect(u.pathname).toBe('/auth/v1/authorize')
     expect(u.searchParams.get('provider')).toBe('google')
     expect(u.searchParams.get('redirect_to')).toBe(REDIRECT)
     expect(u.searchParams.get('code_challenge_method')).toBe('s256')
-    // Without it Google reuses the last account and skips the chooser.
+    // Google signs the last account in again unless asked for the chooser (#49).
     expect(u.searchParams.get('prompt')).toBe('select_account')
     const [tokenUrl, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(tokenUrl).toMatch(/\/auth\/v1\/token\?grant_type=pkce$/)
     const body = JSON.parse(init.body as string)
     expect(body.auth_code).toBe('the-code')
-    // The verifier sent must be the one whose hash went to /authorize.
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body.code_verifier)))
     const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
     expect(u.searchParams.get('code_challenge')).toBe(challenge)
@@ -117,16 +116,17 @@ function fakeStorage(initial: Record<string, unknown>) {
   }
 }
 
+const accountResumes = (stored: { updated_at: string } | null) =>
+  new Response(JSON.stringify({ resumes: stored ? [{ id: 's1', selected: true, last_used_at: stored.updated_at, ...stored }] : [] }), { status: 200 })
+
 describe('completeSignIn', () => {
-  // The resume function: GET returns the account's copy (404 when there is
-  // none), POST replaces it. Records what was uploaded.
   function resumeServer(stored: { text: string; filename: string; updated_at: string } | null) {
     const uploads: unknown[] = []
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.includes('/rest/v1/users')) return new Response('[{"tier":"hosted_pro"}]', { status: 200 })
-      if (!url.endsWith('/functions/v1/resume')) throw new Error(`unexpected ${url}`)
+      if (!/\/functions\/v1\/resume(\?all=1)?$/.test(url)) throw new Error(`unexpected ${url}`)
       if (init?.method === 'POST') { uploads.push(JSON.parse(init.body as string)); return new Response('{}', { status: 200 }) }
-      return stored ? new Response(JSON.stringify(stored), { status: 200 }) : new Response('{"error":"No resume found"}', { status: 404 })
+      return accountResumes(stored)
     })
     vi.stubGlobal('fetch', fetchMock)
     return { uploads, fetchMock }
@@ -144,11 +144,9 @@ describe('completeSignIn', () => {
 
     expect(storage.data.session).toEqual(session)
     expect(storage.data.settings).toEqual({ provider: 'openai', apiKey: 'enc', mode: 'hosted' })
-    expect(server.uploads).toEqual([{ text: 'resume text', filename: 'cv.pdf' }])
+    expect(server.uploads).toMatchObject([{ text: 'resume text', filename: 'cv.pdf' }])
   })
 
-  // A Google sign-in finishes in the worker with no panel open, so the sign-in
-  // itself caches the tier (Pro history sync reads it).
   test("caches the account's tier", async () => {
     const storage = fakeStorage({ cachedTier: 'hosted_free' })
     vi.stubGlobal('chrome', { storage })
@@ -159,8 +157,6 @@ describe('completeSignIn', () => {
     expect(storage.data.cachedTier).toBe('hosted_pro')
   })
 
-  // A new device: no local resume, so the account's copy comes down and the
-  // user doesn't upload it again.
   test('on a new device, the account\'s resume is downloaded', async () => {
     const storage = fakeStorage({})
     vi.stubGlobal('chrome', { storage })
@@ -168,33 +164,10 @@ describe('completeSignIn', () => {
 
     await completeSignIn(session)
 
-    expect(storage.data.resume).toEqual({ text: 'from the account', filename: 'cv.pdf', updatedAt: '2026-10-01T00:00:00Z', accountId: 'u1' })
+    expect(storage.data.resume).toMatchObject({ text: 'from the account', filename: 'cv.pdf', updatedAt: '2026-10-01T00:00:00Z', accountId: 'u1' })
     expect(server.uploads).toEqual([])
   })
 
-  test('the newer copy wins: a newer account copy replaces an older local one', async () => {
-    const storage = fakeStorage({ resume: { text: 'old local', filename: 'old.pdf', updatedAt: '2026-09-01T00:00:00Z' } })
-    vi.stubGlobal('chrome', { storage })
-    const server = resumeServer({ text: 'newer account copy', filename: 'new.pdf', updated_at: '2026-10-01T00:00:00Z' })
-
-    await completeSignIn(session)
-
-    expect((storage.data.resume as { text: string }).text).toBe('newer account copy')
-    expect(server.uploads).toEqual([])
-  })
-
-  test('the newer copy wins: a newer local resume replaces the account copy', async () => {
-    const storage = fakeStorage({ resume: { text: 'newer local', filename: 'new.pdf', updatedAt: '2026-10-05T00:00:00Z' } })
-    vi.stubGlobal('chrome', { storage })
-    const server = resumeServer({ text: 'old account copy', filename: 'old.pdf', updated_at: '2026-10-01T00:00:00Z' })
-
-    await completeSignIn(session)
-
-    expect(server.uploads).toEqual([{ text: 'newer local', filename: 'new.pdf' }])
-    expect((storage.data.resume as { text: string }).text).toBe('newer local')
-  })
-
-  // Re-uploading identical text would clear the server's parsed-resume cache.
   test('the same resume on both sides moves nothing', async () => {
     const local = { text: 'same', filename: 'cv.pdf', updatedAt: '2026-10-01T00:00:00Z', parsed: { name: 'Pat' } }
     const storage = fakeStorage({ resume: local })
@@ -204,11 +177,9 @@ describe('completeSignIn', () => {
     await completeSignIn(session)
 
     expect(server.uploads).toEqual([])
-    expect(storage.data.resume).toEqual({ ...local, accountId: 'u1' })
+    expect(storage.data.resume).toMatchObject({ ...local, accountId: 'u1' })
   })
 
-  // Person A signs out and person B signs in on the same browser. A's resume
-  // must never end up in B's account.
   test("another account's resume is never uploaded; this account's copy replaces it", async () => {
     const storage = fakeStorage({ resume: { text: "A's resume", filename: 'a.pdf', updatedAt: '2026-10-09T00:00:00Z', accountId: 'someone-else' } })
     vi.stubGlobal('chrome', { storage })
@@ -217,7 +188,8 @@ describe('completeSignIn', () => {
     await completeSignIn(session)
 
     expect(server.uploads).toEqual([])
-    expect(storage.data.resume).toEqual({ text: "B's resume", filename: 'b.pdf', updatedAt: '2026-10-01T00:00:00Z', accountId: 'u1' })
+    expect(storage.data.otherResumes ?? []).toEqual([])
+    expect(storage.data.resume).toMatchObject({ text: "B's resume", filename: 'b.pdf', updatedAt: '2026-10-01T00:00:00Z', accountId: 'u1' })
   })
 
   test("another account's resume is removed when this account has none", async () => {
@@ -241,8 +213,6 @@ describe('completeSignIn', () => {
     expect((storage.data.resume as { accountId?: string }).accountId).toBe('u1')
   })
 
-  // A copy added while signed out may be someone else's (a shared browser), so
-  // a sign-in never uploads it: the account's copy wins when they differ.
   test('a signed-out upload is never uploaded; the account copy wins even when older', async () => {
     const storage = fakeStorage({ resume: { text: "someone's new file", filename: 'x.pdf', updatedAt: '2026-10-11T00:00:00Z', accountId: 'u1', signedOutUpload: true } })
     vi.stubGlobal('chrome', { storage })
@@ -251,7 +221,8 @@ describe('completeSignIn', () => {
     await completeSignIn(session)
 
     expect(server.uploads).toEqual([])
-    expect(storage.data.resume).toEqual({ text: 'account copy', filename: 'cv.pdf', updatedAt: '2026-10-01T00:00:00Z', accountId: 'u1' })
+    expect(storage.data.otherResumes ?? []).toEqual([])
+    expect(storage.data.resume).toMatchObject({ text: 'account copy', filename: 'cv.pdf', updatedAt: '2026-10-01T00:00:00Z', accountId: 'u1' })
   })
 
   test('a signed-out copy that matches the account copy loses its "not in your account" mark', async () => {
@@ -287,13 +258,12 @@ describe('completeSignIn', () => {
     expect(storage.data.resume).toBeUndefined()
   })
 
-  // The user drops a file on the welcome tab while the sign-in's sync runs.
   test('a resume the user adds during the sync is not overwritten', async () => {
     const storage = fakeStorage({})
     vi.stubGlobal('chrome', { storage })
     const added = { text: 'just added', filename: 'new.pdf', updatedAt: '2026-10-11T12:00:00Z' }
     vi.stubGlobal('fetch', vi.fn(async () => {
-      storage.data.resume = added // lands while the GET is in flight
+      storage.data.resume = added
       return new Response(JSON.stringify({ text: 'account copy', filename: 'cv.pdf', updated_at: '2026-10-01T00:00:00Z' }), { status: 200 })
     }))
 
@@ -302,8 +272,6 @@ describe('completeSignIn', () => {
     expect(storage.data.resume).toEqual(added)
   })
 
-  // Panels watching the session read the mode when it arrives, so the mode
-  // must already say hosted by then.
   test('hosted mode is saved before the session', async () => {
     const storage = fakeStorage({ settings: { provider: 'claude', apiKey: 'enc', mode: 'byok' } })
     vi.stubGlobal('chrome', { storage })
@@ -356,11 +324,10 @@ describe('completeSignIn restores the Word design', () => {
     return Buffer.from(await zip.generateAsync({ type: 'uint8array' })).toString('base64')
   }
 
-  // The account's resume (with design_hash when it has one) and its files.
   function server(account: { design_hash?: string }, file: { docx: string; structured: unknown } | null) {
     const fetchMock = vi.fn(async (url: string) => {
       if (url.includes('/rest/v1/users')) return new Response('[{"tier":"hosted_pro"}]', { status: 200 })
-      if (url.endsWith('/functions/v1/resume')) return new Response(JSON.stringify({ text: 'account copy', filename: 'cv.docx', updated_at: '2026-10-01T00:00:00Z', ...account }), { status: 200 })
+      if (url.endsWith('/functions/v1/resume?all=1')) return accountResumes({ text: 'account copy', filename: 'cv.docx', updated_at: '2026-10-01T00:00:00Z', ...account } as { updated_at: string })
       if (url.includes(`/functions/v1/applications?file=${designHash}`)) return file ? new Response(JSON.stringify(file), { status: 200 }) : new Response('{"error":"Not found"}', { status: 404 })
       throw new Error(`unexpected ${url}`)
     })
@@ -397,7 +364,8 @@ describe('completeSignIn restores the Word design', () => {
 
     await completeSignIn(session)
 
-    expect(storage.data.resume).toEqual({ text: 'account copy', filename: 'cv.docx', updatedAt: '2026-10-01T00:00:00Z', accountId: 'u1' })
+    expect(storage.data.resume).toMatchObject({ text: 'account copy', filename: 'cv.docx', accountId: 'u1' })
+    expect(storage.data.resume).not.toHaveProperty('design')
   })
 
   test('a design this computer already has for the same text is kept, with no request', async () => {
@@ -413,8 +381,6 @@ describe('completeSignIn restores the Word design', () => {
   })
 })
 
-// Runs in the service worker: the popup closes when Google's window takes
-// focus, so the worker must finish the sign-in on its own.
 describe('handleGoogleSignIn', () => {
   test('signs in, completes the sign-in, and reports the session', async () => {
     const storage = fakeStorage({})
@@ -436,8 +402,6 @@ describe('handleGoogleSignIn', () => {
     expect(await handleGoogleSignIn()).toEqual({ success: false, cancelled: false, error: 'nope' })
   })
 
-  // The popup that started the flow has closed by now, so the error is kept
-  // for the next panel that opens.
   test('a failure is saved for the next panel to show', async () => {
     const storage = fakeStorage({})
     vi.stubGlobal('chrome', { storage, identity: { getRedirectURL: () => REDIRECT, launchWebAuthFlow: vi.fn(async () => `${REDIRECT}#error_description=nope`) } })
@@ -479,8 +443,7 @@ describe('handleGoogleSignIn', () => {
   })
 })
 
-// A failed lookup must not read as "free": a Pro user's cached tier would be
-// overwritten, and Pro history sync would stop.
+// Read as "free", a failed lookup would stop a Pro user's history sync (https://github.com/TheLinc/cover-me/commit/5addd242).
 describe('fetchTier', () => {
   test('returns null when the lookup fails, offline or with an expired token', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
@@ -497,8 +460,6 @@ describe('fetchTier', () => {
   })
 })
 
-// An expired access token is refreshed before use. Only a refresh the server
-// rejects ends the session; being offline must not sign the user out.
 describe('ensureValidSession', () => {
   const expired = { ...session, expires_at: 1 }
 
@@ -532,8 +493,6 @@ describe('ensureValidSession', () => {
   })
 })
 
-// Email signups send the box as user metadata; the signup trigger records it
-// (migration 022), even when the confirmation link opens on another device.
 describe('signUp', () => {
   function captureSignup() {
     const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ id: 'u1', email: 'a@b.co' }), { status: 200 }))

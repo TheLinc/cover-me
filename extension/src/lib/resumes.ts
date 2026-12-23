@@ -12,7 +12,7 @@ export const withId = (r: ResumeData): ResumeData => (r.id ? r : { ...r, id: cry
 const lastUsed = (r: ResumeData) => Date.parse(r.lastUsedAt ?? r.updatedAt) || 0
 export const mostRecentFirst = (list: ResumeData[]): ResumeData[] => [...list].sort((a, b) => lastUsed(b) - lastUsed(a))
 
-// Newest upload first, so a card keeps its place when another is selected.
+// Newest upload first, so a card keeps its place when another is selected (#650).
 export const inListOrder = (list: ResumeData[]): ResumeData[] =>
   [...list].sort((a, b) => Date.parse(b.uploadedAt ?? b.updatedAt) - Date.parse(a.uploadedAt ?? a.updatedAt))
 
@@ -31,14 +31,14 @@ export async function renameResume(resume: ResumeData, name: string): Promise<vo
   await updateResume((r) => sameResume(r, resume), (r) => ({ ...r, name: name.trim() || undefined, unsentName: true }))
 }
 
-// A pick or a name that can't be sent now goes up with the next sync.
+// A pick or a name that can't be sent now goes up with the next sync (#650).
 export async function sendChanges(): Promise<void> {
   const session = (await getMode()) === 'hosted' ? await ensureValidSession() : null
   if (session) await syncResume(session).catch(() => {})
 }
 
 // Hosted, the account's copy goes first: one removed only here would come back
-// with the next sync.
+// with the next sync (#650).
 export async function removeResume(resume: ResumeData): Promise<void> {
   const session = (await getMode()) === 'hosted' ? await ensureValidSession() : null
   if (session && !resume.id) await syncResume(session)

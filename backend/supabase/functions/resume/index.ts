@@ -210,7 +210,6 @@ serveHosted('resume', async (req) => {
     const higherVersion = readerVersion !== null && readerVersion > (previous?.reader_version ?? 0) ? { reader_version: readerVersion } : {}
 
     const named = name === undefined ? {} : { name_encrypted: name && await encrypt(name) }
-    // Selects the saved resume when asked, then answers with the id it has.
     const saved = async (savedId: string): Promise<{ success: true; id: string }> => {
       if (select) {
         const { error } = await supabase.rpc('select_resume', { p_user_id: userId, p_id: savedId })

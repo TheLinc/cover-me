@@ -157,7 +157,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   const wordUpload = !!resume?.filename.toLowerCase().endsWith('.docx')
   const readerNote = needsUploadNote(resume, noteSeen)
   const tooMany = resumes.length > MAX_RESUMES
-  // The reading card stands in for the one being replaced, or above the list for a new one.
+  // The reading card stands in for the one being replaced, or above the list for a new one (#650).
   const list = inListOrder(resumes).filter((r) => status !== 'parsing' || !replacing || !sameResume(r, replacing))
   // One card at a time may resize into another (#522).
   const slot = list.length + (status === 'parsing' ? 1 : 0) <= 1 ? ' resume-slot' : ''

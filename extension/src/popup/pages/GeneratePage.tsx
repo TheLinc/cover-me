@@ -997,7 +997,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
     resumes && value && <UsingMenu resumes={resumes} value={value} onPick={onPick} onManage={() => onNavigate('resume')} />
   const pickFor = (j: JobData | null) => (r: ResumeData) => { if (j && r.id) setJobPick({ job: jobKey(j), resume: r.id }) }
   const usingStart = using(startResume, inputMode === 'auto' && madeBefore ? pickFor(posting ?? null) : (r) => void selectResume(r).then(sendChanges))
-  // With one resume there's nothing to choose, unless it isn't the one this job was made from.
+  // With one resume there's nothing to choose, unless it isn't the one this job was made from (#650).
   const usingRedo = (j: JobData | null, source?: ResumeSource) => {
     const value = resumeFor(j, source)
     return (resumes?.length ?? 0) > 1 || (source?.resumeId && value?.id !== source.resumeId) ? using(value, pickFor(j)) : null

@@ -2,8 +2,6 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { clearSession, resolveMode, saveParsedResume, setupState, takeGoogleSignInError, watchGoogleSignInError, watchResumes, watchSession } from './storage'
 import type { AuthSession, Settings } from '../types'
 
-// Signing out stamps an untagged resume with the account that was signed in,
-// so the next account to sign in on this browser can't claim it.
 describe('clearSession', () => {
   function fakeLocal(data: Record<string, unknown>) {
     vi.stubGlobal('chrome', { storage: { local: {
@@ -87,11 +85,10 @@ describe('watchSession', () => {
     const seen: unknown[] = []
     watchSession((s) => seen.push(s))
     on.fire({ session: { newValue: { access_token: 'at' } } })
-    on.fire({ session: {} }) // removed: signed out
+    on.fire({ session: {} })
     expect(seen).toEqual([{ access_token: 'at' }, null])
   })
 
-  // A panel that opened while Google's window was up learns of the failure.
   test('watchGoogleSignInError reports a newly saved error, not its removal', () => {
     const on = fakeOnChanged()
     const seen: string[] = []
@@ -103,7 +100,6 @@ describe('watchSession', () => {
     expect(on.listeners.size).toBe(0)
   })
 
-  // The welcome tab's resume step shows the copy a sign-in just downloaded.
   test('watchResumes reports the whole list when any resume changes', async () => {
     const on = fakeOnChanged()
     const cv = { text: 't', filename: 'cv.pdf', updatedAt: '' }
@@ -137,13 +133,11 @@ describe('resolveMode', () => {
     expect(resolveMode({ provider: 'claude', apiKey: '', mode: 'byok' })).toBe('byok')
     expect(resolveMode({ provider: 'claude', apiKey: 'enc', mode: 'hosted' })).toBe('hosted')
   })
-  // Settings saved before `mode` existed: a stored key means they chose BYOK.
   test('old settings with a key but no mode stay BYOK', () => {
     expect(resolveMode({ provider: 'openai', apiKey: 'enc' } as never)).toBe('byok')
   })
 })
 
-// The welcome tab's stepper reads this.
 describe('setupState', () => {
   const session = { user: { id: 'a' } } as AuthSession
   const hosted = { provider: 'claude', apiKey: '', mode: 'hosted' } as const
@@ -160,7 +154,7 @@ describe('setupState', () => {
   test('an API key counts once saved, not on switching mode', () => {
     expect(setupState(byok(''), session, null).ready).toBe(false)
     expect(setupState(byok('enc'), null, null).ready).toBe(true)
-    expect(setupState({ provider: 'claude', apiKey: 'enc' } as Settings, null, null).ready).toBe(true) // saved before modes existed
+    expect(setupState({ provider: 'claude', apiKey: 'enc' } as Settings, null, null).ready).toBe(true)
   })
   test("a resume added while signed out doesn't count for the signed-in account", () => {
     expect(setupState(hosted, session, resume()).hasResume).toBe(true)
