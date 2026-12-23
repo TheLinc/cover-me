@@ -18,6 +18,8 @@ export interface JobGroup {
   localOnly?: boolean
 }
 
+const knownCompany = (company: string) => !!company && company !== 'Unknown Company'
+
 export const jobKey = (job: Pick<JobData, 'url' | 'company' | 'title'>) => job.url ? postingKey(job.url) : `${job.company}|||${job.title}`
 
 export function jobMadeLine(group: JobGroup): string {
@@ -50,7 +52,7 @@ export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHist
       g = { key, id: null, title: job.title, company: job.company, url: job.url, latestAt: createdAt, coverLetters: [], tailoredResumes: [], localCoverLetterIds: [], localTailoredIds: [] }
       map.set(key, g)
     }
-    if (isFormPage(g.url) && !isFormPage(job.url)) Object.assign(g, { title: job.title, company: job.company, url: job.url })
+    if (isFormPage(g.url) && !isFormPage(job.url)) Object.assign(g, { title: job.title, url: job.url, ...(knownCompany(job.company) && { company: job.company }) })
     if (createdAt > g.latestAt) g.latestAt = createdAt
     if (job.logo && createdAt >= (logoAt.get(g) ?? '')) {
       g.logo = job.logo
@@ -105,10 +107,9 @@ export function recentJobs(letters: CoverLetter[], tailored: TailoredHistoryEntr
 export function answerJobs(page: JobData | null, saved: JobData[]): { jobs: JobData[]; jobSource: 'page' | 'saved' } {
   if (!page) return { jobs: saved, jobSource: 'saved' }
   // Only a form page matches by title and company, since one employer posts many jobs under one title (#232).
-  const known = (company: string) => !!company && company !== 'Unknown Company'
   const samePosting = (j: JobData) => !!j.url && (j.url === page.url || (jobKey(j) === jobKey(page) && !isFormPage(j.url)))
   const sameName = (j: JobData) =>
-    isFormPage(page.url) && known(page.company) && j.title.toLowerCase() === page.title.toLowerCase() && j.company.toLowerCase() === page.company.toLowerCase()
+    isFormPage(page.url) && knownCompany(page.company) && j.title.toLowerCase() === page.title.toLowerCase() && j.company.toLowerCase() === page.company.toLowerCase()
   const match = saved.find(samePosting) ?? saved.find(sameName)
   return { jobs: [match ?? page, ...saved.filter((j) => j !== match && jobKey(j) !== jobKey(page))], jobSource: 'page' }
 }

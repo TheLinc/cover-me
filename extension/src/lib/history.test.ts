@@ -52,6 +52,14 @@ describe('groupLocalHistory', () => {
     expect([g.title, g.company, g.url]).toEqual(['Engineer', 'Quo', 'https://jobs.lever.co/quo/1'])
   })
 
+  test("a posting that doesn't name its company keeps the one its form named (#649)", () => {
+    const [g] = groupLocalHistory(
+      [{ id: 'l1', job: job('https://jobs.lever.co/quo/1/apply', 'Quo'), letter: 'x', createdAt: '2026-10-02T00:00:00Z' }],
+      [{ id: 't1', job: job('https://jobs.lever.co/quo/1', 'Unknown Company', 'Engineer'), resume, createdAt: '2026-10-01T00:00:00Z' }],
+    )
+    expect([g.title, g.company]).toEqual(['Engineer', 'Quo'])
+  })
+
   test('two jobs open on one LinkedIn search page stay two groups (#649)', () => {
     const at = (id: number) => ({ id: `l${id}`, job: job(`https://www.linkedin.com/jobs/search/?currentJobId=${id}`), letter: 'x', createdAt: '2026-10-01T00:00:00Z' })
     expect(groupLocalHistory([at(41), at(42)], [])).toHaveLength(2)

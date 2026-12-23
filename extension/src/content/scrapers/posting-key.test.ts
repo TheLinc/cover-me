@@ -34,6 +34,7 @@ test.each([
   ['a Workday job posted twice', 'https://quo.wd5.myworkdayjobs.com/Careers/job/Leeds/Clerk_R1', 'https://quo.wd5.myworkdayjobs.com/Careers/job/Leeds/Clerk_R1-1'],
   ['two Workday employers', 'https://a.wd5.myworkdayjobs.com/Careers/job/Leeds/Clerk_R1', 'https://b.wd5.myworkdayjobs.com/Careers/job/Leeds/Clerk_R1'],
   ['two jobs numbered after /apply/', 'https://careers.example/job/office/apply/1', 'https://careers.example/job/office/apply/2'],
+  ['two jobs named after /apply/ under a department', 'https://careers.example/job/office/apply/clerk', 'https://careers.example/job/office/apply/welder'],
   ['two jobs named after /apply/', 'https://careers.example/apply/clerk', 'https://careers.example/apply/welder'],
   ['two jobs in the hash', 'https://careers.example/#/jobs/1', 'https://careers.example/#/jobs/2'],
   ['two jobs named in the hash', 'https://studio.example/careers#office-manager', 'https://studio.example/careers#app-developer'],
@@ -47,7 +48,20 @@ test.each([
   ['https://quo.recruitee.com/o/clerk/c/new?source=Board', true],
   ['https://quo.wd5.myworkdayjobs.com/en-US/Careers/job/Portland/Clerk_R1', false],
   ['https://careers.example/apply/clerk', false],
+  ['https://careers.example/job/office/apply/clerk', false],
 ])('%s is a form page: %s', (address, form) => expect(isFormPage(address)).toBe(form))
+
+test.each([
+  `https://x.wd5.myworkdayjobs.com/a/job/b/${'_1'.repeat(1_000)}/c`,
+  `https://x.wd5.myworkdayjobs.com/a/job/${'_'.repeat(1_000)}${'1'.repeat(1_000)}//`,
+  `https://x.wd5.myworkdayjobs.com/a/job/${'/apply'.repeat(330)}`,
+  `https://careers.example/${'/o/a/c'.repeat(330)}`,
+])('a long address built to be slow is matched fast', (address) => {
+  const start = performance.now()
+  postingKey(address)
+  isFormPage(address)
+  expect(performance.now() - start).toBeLessThan(500)
+})
 
 test('an address that is not a URL is its own key', () => {
   expect(postingKey('not a url')).toBe('not a url')
