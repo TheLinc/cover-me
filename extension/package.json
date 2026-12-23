@@ -36,6 +36,7 @@
     "e2e:side-panel": "tsx scripts/e2e-side-panel.ts",
     "e2e:saved-job-logo": "tsx scripts/e2e-saved-job-logo.ts",
     "e2e:multiple-resumes": "tsx scripts/e2e-multiple-resumes.ts",
+    "e2e:one-entry": "tsx scripts/e2e-one-entry.ts",
     "e2e:design-title": "tsx scripts/e2e-design-title.ts",
     "e2e:design-replaced": "tsx scripts/e2e-design-replaced.ts",
     "typecheck": "tsc --noEmit"

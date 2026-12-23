@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { saveUpload } from './resume-file'
-import { jobResume, pickForJob, removeResume, renameResume, selectResume } from './resumes'
+import { jobResume, pickedFor, pickForJob, removeResume, renameResume, selectResume } from './resumes'
 import { getResumes } from './storage'
 import type { ResumeData } from '../types'
 
@@ -131,10 +131,14 @@ describe("a job's resume (#650)", () => {
   })
   test('is the one switched to for that job, until it is removed', async () => {
     fakeLocal()
-    const [pick] = await pickForJob({ url: 'https://x.test/1', title: 'Clerk', company: 'Harbor & Pine', description: '' }, list[0]!)
-    expect(pick).toMatchObject({ job: 'https://x.test/1', source: { resumeId: 'r0' } })
-    expect(jobResume(list, { filename: '', uploadedAt: '', resumeId: 'r2' }, pick!.source)).toBe(list[0])
-    expect(jobResume(list.slice(1), { filename: '', uploadedAt: '', resumeId: 'r2' }, pick!.source)).toBe(list[2])
+    const posting = { url: 'https://x.test/1', title: 'Clerk', company: 'Harbor & Pine', description: '' }
+    const picks = await pickForJob(posting, list[0]!)
+    const picked = pickedFor(picks, posting)
+    expect(picked).toMatchObject({ resumeId: 'r0' })
+    expect(pickedFor(picks, { ...posting, url: 'https://x.test/1/apply' })).toBe(picked)
+    expect(pickedFor(picks, { ...posting, url: 'https://x.test/2' })).toBeUndefined()
+    expect(jobResume(list, { filename: '', uploadedAt: '', resumeId: 'r2' }, picked)).toBe(list[0])
+    expect(jobResume(list.slice(1), { filename: '', uploadedAt: '', resumeId: 'r2' }, picked)).toBe(list[2])
   })
 
   test('made before this version, is found by its file and upload date', () => {

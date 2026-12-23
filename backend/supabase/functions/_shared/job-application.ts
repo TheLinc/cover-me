@@ -1,4 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
+import { isFormPage, postingKey } from './scrapers/posting-key.ts'
+import { reportError } from './sentry.ts'
 
 interface Job {
   title?: string
@@ -13,7 +15,7 @@ const httpsUrl = (v: unknown) => (typeof v === 'string' && v.length <= 2_048 && 
 // ponytail: not concurrency-safe. A letter and a tailored resume for the same
 // posting finishing in the same instant can collide on the unique URL index;
 // generate and tailor treat that as non-fatal (and the extension retries a Pro
-// save). Re-select on a unique violation if it shows up in logs.
+// save). From two of the posting's addresses they make two applications instead (#649).
 export async function findOrCreateJobApplication(
   supabase: SupabaseClient,
   userId: string,
@@ -27,16 +29,20 @@ export async function findOrCreateJobApplication(
   const company = job.company || null
   const logo = httpsUrl(job.logo)
 
-  let found: { id: string; logo: string | null } | null = null
+  let found: { id: string; logo: string | null; url?: string } | null = null
   if (url) {
+    const key = postingKey(url)
+    // LIKE only narrows the list, so its wildcards can stay unescaped; the key decides (#649).
+    const part = key.replace(/^(linkedin|indeed):|^workday:.*\/|[?#].*$/g, '').slice(0, 200)
     const { data, error } = await supabase
       .from('job_applications')
-      .select('id, logo')
+      .select('id, logo, url')
       .eq('user_id', userId)
-      .eq('url', url)
-      .maybeSingle()
+      .or(`url.eq.${JSON.stringify(url)},url.like.${JSON.stringify(`%${part}%`)}`)
+      .order('created_at')
     if (error) throw new Error(`Failed to find job application: ${error.message}`)
-    found = data
+    // Entries duplicated before #649 are left alone, so more than one can match.
+    found = data.find((a) => postingKey(a.url) === key) ?? null
   } else if (company || title) {
     let q = supabase
       .from('job_applications')
@@ -54,6 +60,11 @@ export async function findOrCreateJobApplication(
     // Signed-in LinkedIn logo addresses expire within weeks, so a new read's address replaces the
     // old one. An upload carries an older read (createdAt), which only fills a missing logo (#427).
     if (logo && logo !== found.logo && (!createdAt || !found.logo)) await supabase.from('job_applications').update({ logo }).eq('id', found.id)
+    // A form page can read as "Submit your application" at no company (#649).
+    if (found.url && url && title && isFormPage(found.url) && !isFormPage(url)) {
+      const { error } = await supabase.from('job_applications').update({ title, ...(company && company !== 'Unknown Company' ? { company } : {}) }).eq('id', found.id)
+      if (error) reportError('Job application name', error)
+    }
     return found.id
   }
 

@@ -311,7 +311,7 @@ serveHosted('applications', async (req) => {
 
       // ponytail: one entry at a time, no rate limit. Pro only, capped at 70
       // entries and 1 MB, no AI calls. Two uploads at once can still duplicate
-      // an application with no URL, as letters and tailor already can.
+      // an application with no URL or one posting's two addresses, as letters and tailor can (#649).
       for (const e of upload.entries) {
         if (taken.has(e.id)) continue
         try {
