@@ -20,7 +20,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ParsedResume, TailoredResume } from '../src/types'
 import { parseCheck, recentLines, SIGN_OFFS, STEP_EFFORT, STEP_MODEL, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
-import { buildPrompt as buildTailorPrompt, assembleTailored, bulletBudget, parseDelta } from '../src/lib/ai/resume-tailor'
+import { buildPrompt as buildTailorPrompt, TAILOR_EFFORT, assembleTailored, bulletBudget, parseDelta } from '../src/lib/ai/resume-tailor'
 import { coveredKeywords } from '../src/lib/ai/ats-score'
 import { addTies } from '../src/lib/resume-edit'
 import { buildParsePrompt, parseParsedJson } from '../src/lib/ai/resume-parse'
@@ -573,7 +573,7 @@ async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
     input = withStatedYears(input, c.resumeText)
     const outputId = `tailor ${c.id} ${run}`
     const started = Date.now()
-    const raw = await call([{ role: 'user', content: buildTailorPrompt(c.job, input, c.mode === 'compact', undefined, c.mode === 'trim') }], { model: MODEL, maxTokens: 6000, label: 'tailor', outputId })
+    const raw = await call([{ role: 'user', content: buildTailorPrompt(c.job, input, c.mode === 'compact', undefined, c.mode === 'trim') }], { model: MODEL, maxTokens: 6000, effort: TAILOR_EFFORT, label: 'tailor', outputId })
     out.raw = raw
     try {
       let guarded: string[] = []

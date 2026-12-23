@@ -305,7 +305,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   for (const skill of c.toolTies ?? []) {
     if (!added.some((t) => t.skill.toLowerCase() === skill.toLowerCase())) result.failures.push(`did not add the tool tie for "${skill}"`)
   }
-  for (const t of added.filter((t) => !(c.toolTies ?? []).some((s) => s.toLowerCase() === t.skill.toLowerCase()))) {
+  for (const t of added.filter((t) => ![...(c.toolTies ?? []), ...(c.allowedTies ?? [])].some((s) => s.toLowerCase() === t.skill.toLowerCase()))) {
     result.failures.push(`added a tool tie this case does not expect: "${tieLabel(t)}"`)
   }
   for (const t of c.warnTerms) {
@@ -316,7 +316,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   }
   // The owner's cap on any posting term; a term the resume already repeats more is the applicant's own,
   // and the two main keywords may add one summary mention (#558).
-  const all = candidateText({ ...out, atsGaps: undefined, atsRequirements: undefined, changes: undefined })
+  const all = candidateText({ ...out, atsGaps: undefined, atsRequirements: undefined, atsMatch: undefined, toolTies: undefined, changes: undefined })
   const own = candidateText(input)
   const keywords = new Set(terms.map((t) => t.toLowerCase()))
   const named = main.filter((t) => termUses(out.summary ?? '', t) && termUses(own, t)).slice(0, 2).map((t) => t.toLowerCase())

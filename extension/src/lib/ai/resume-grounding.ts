@@ -25,6 +25,8 @@
 // gala doesn't back "annual fund campaigns"). Words scattered through the
 // resume are not enough on their own (#285).
 
+import { extractNumbers } from './letter-lint.ts'
+
 interface GroundEntry { bullets: string[]; title?: string; company?: string; name?: string; tech?: string; dates?: string }
 export interface Groundable {
   headline?: string
@@ -635,7 +637,7 @@ function originalsFor(rewritten: string[], originals: string[]): Array<string | 
 // lines are rewritten, in one small call, and slotted back by position, so the
 // rest of the resume is untouched. A line the rewrite can't fix reverts to its
 // original wording (a flagged summary to the candidate's own, see below). If
-// the check itself can't run, the resume keeps its tailoring; groundTailored
+// the check can't run twice in a row, only the checks in code apply (#557); groundTailored
 // still runs after this. (https://github.com/TheLinc/cover-me/commit/48b8913)
 
 type LineId = string // "e0b2" = experience[0].bullets[2], "p1b0" = projects[1].bullets[0], "summary" (https://github.com/TheLinc/cover-me/commit/48b8913)
@@ -796,6 +798,19 @@ function numbersIn(s: string): string[] {
   return (s.match(/\d[\d,.]*/g) ?? []).map((n) => n.replace(/[,.]+$/, '').replace(/,/g, ''))
 }
 
+// A number only the posting has is no fact about the candidate, so it counts as invented here (#557).
+function inventedNumbers(out: Groundable, original: Groundable, supplemental?: string): Map<LineId, string> {
+  const known = new Set(extractNumbers(candidateText(original, supplemental)).map((n) => n.norm))
+  const flags = new Map<LineId, string>()
+  const check = (id: LineId, line: string) => {
+    const made = extractNumbers(line).filter((n) => n.hard && !known.has(n.norm)).map((n) => `"${n.raw}"`)
+    if (made.length) flags.set(id, `states ${made.join(' and ')}, which the resume doesn't`)
+  }
+  check('summary', out.summary ?? '')
+  for (const key of ['experience', 'projects'] as const) out[key]?.forEach((entry, i) => entry.bullets.forEach((b, k) => check(`${key[0]}${i}b${k}`, b)))
+  return flags
+}
+
 function usableRewrite(text: string, source: string, siblings: string[]): boolean {
   const have = new Set(numbersIn(source))
   if (numbersIn(text).some((n) => !have.has(n))) return false
@@ -918,17 +933,17 @@ export async function checkAndRewriteLines<T extends Groundable>(
   jobOnly: string[] = [],
   main: string[] = [],
 ): Promise<{ resume: T; repair: LineRepair }> {
-  let flags: Map<LineId, string> | null
-  try {
-    flags = parseLineFlags(await ask(buildLineCheckPrompt(original, tailored, supplemental)))
-  } catch {
-    flags = null
+  const runCheck = async () => {
+    try {
+      return parseLineFlags(await ask(buildLineCheckPrompt(original, tailored, supplemental)))
+    } catch {
+      return null
+    }
   }
-  if (!flags) {
-    const resume = { ...tailored }
-    dropRepeats(resume, original, terms, main)
-    return { resume, repair: { flagged: [], rewritten: 0, reverted: 0, checkFailed: true } }
-  }
+  // A failed check isn't a pass: it runs once more, then the checks in code still apply (#557).
+  const checked = await runCheck() ?? await runCheck()
+  const failed = checked ? {} : { checkFailed: true }
+  const flags = checked ?? new Map<LineId, string>()
   // Drop ids that don't point at a real line (an empty summary is none), and
   // lines word for word the same as one of their entry's originals (or the
   // original summary): they claim nothing new. On Regenerate the originals
@@ -942,6 +957,7 @@ export async function checkAndRewriteLines<T extends Groundable>(
     const line = lineAt(tailored, id)?.trim()
     if (!line || unchanged(id, line)) flags.delete(id)
   }
+  for (const [id, reason] of inventedNumbers(tailored, original, supplemental)) flags.set(id, flags.has(id) ? `${flags.get(id)}; also ${reason}` : reason)
   const sources = new Map<LineId, string>()
   const mapSources = (kind: 'e' | 'p', out: GroundEntry[] | undefined, input: GroundEntry[] | undefined) =>
     out?.forEach((entry, i) => {
@@ -962,7 +978,7 @@ export async function checkAndRewriteLines<T extends Groundable>(
   const unbacked = jobOnly.filter((t) => namesTerm(tailored.summary ?? '', t)).map((t): [LineId, string] => ['summary', `names "${t}", which the resume doesn't: say the same without it`])
   for (const [id, reason] of [...tense, ...repeats, ...unbacked]) flags.set(id, flags.has(id) ? `${flags.get(id)}; also ${reason}` : reason)
   const styleOnly = (id: LineId) => !claimFlags.has(id)
-  if (flags.size === 0) return { resume: tailored, repair: { flagged: [], rewritten: 0, reverted: 0 } }
+  if (flags.size === 0) return { resume: tailored, repair: { flagged: [], rewritten: 0, reverted: 0, ...failed } }
   const allOriginal = summarySources(original)
 
   let rewrites = new Map<LineId, string>()
@@ -980,13 +996,13 @@ export async function checkAndRewriteLines<T extends Groundable>(
   const fix = (kind: 'e' | 'p', out: GroundEntry[] | undefined) =>
     out?.map((entry, i) => {
       const ids = entry.bullets.map((_, k) => `${kind}${i}b${k}`)
-      if (!ids.some((id) => flags!.has(id))) return entry
+      if (!ids.some((id) => flags.has(id))) return entry
       const bullets: string[] = []
       entry.bullets.forEach((b, k) => {
-        if (!flags!.has(ids[k])) return void bullets.push(b)
+        if (!flags.has(ids[k])) return void bullets.push(b)
         const source = sources.get(ids[k])
         const text = rewrites.get(ids[k])
-        const siblings = [...bullets, ...entry.bullets.slice(k + 1).filter((_, j) => !flags!.has(ids[k + 1 + j]))]
+        const siblings = [...bullets, ...entry.bullets.slice(k + 1).filter((_, j) => !flags.has(ids[k + 1 + j]))]
         const allowed = styleOnly(ids[k]) ? `${source ?? ''} ${b}` : source
         if (text && allowed && usableRewrite(text, allowed, siblings)) {
           rewritten++
@@ -1026,7 +1042,7 @@ export async function checkAndRewriteLines<T extends Groundable>(
   dropRepeats(resume, original, terms, main)
   return {
     resume,
-    repair: { flagged: [...flags].map(([id, reason]) => `${lineAt(tailored, id)} (${reason})`), rewritten, reverted, summary },
+    repair: { flagged: [...flags].map(([id, reason]) => `${lineAt(tailored, id)} (${reason})`), rewritten, reverted, summary, ...failed },
   }
 }
 

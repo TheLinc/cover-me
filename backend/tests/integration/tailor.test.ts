@@ -201,7 +201,7 @@ describe('tailor', () => {
     expect(resume.atsScore).toBe(100)
   })
 
-  it('uses Sonnet 5.5 with adaptive thinking at high effort and fallback, and Haiku 5.5 for the parse', async () => {
+  it('uses Sonnet 5.5 with adaptive thinking and fallback, the tailor call at medium effort and its checks at high, and Haiku 5.5 for the parse', async () => {
     user = await createUser()
     await uploadResume(user)
     await clearParsedResume(user.id)
@@ -216,7 +216,7 @@ describe('tailor', () => {
       expect(r.model).toBe('claude-sonnet-5-5')
       // The tailor call streams a thinking summary for the popup; the checks don't (#92).
       expect(r.thinking).toEqual(r.stream ? { type: 'adaptive', display: 'summarized' } : { type: 'adaptive' })
-      expect(r.output_config).toEqual({ effort: 'high' })
+      expect(r.output_config).toEqual({ effort: r.stream ? 'medium' : 'high' })
       expect(r.max_tokens).toBeGreaterThanOrEqual(8000)
       expect(r.fallbacks).toBe('default')
       expect(r.betaHeader).toBe('server-side-fallback-2026-07-01')
