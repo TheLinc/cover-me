@@ -2,6 +2,28 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-23: "Cut what doesn't fit this job" cuts only what doesn't help (R4, R7, #653)
+
+The option removed relevant results. On 20 practice resumes it kept 33 of the 46 dollar and percent figures in job bullets. A business analyst applying for a business analyst job lost $340,000 a year in avoided fees. Most of the 20 were also treated as long master resumes and cut to 6, 4, 4 and 3 bullets, because one role over 12 bullets was enough to count as long.
+
+- **Change.** A resume of up to 36 bullets now gets a light cut. The tailor removes a bullet only when it doesn't help with this job, and no role has a maximum. Every role keeps at least 2. Over 36 bullets, the 6, 4, 4 and 3 limits stay. The developer chose one light cut over two settings, since "Compact to one page" already cuts hard. The option stays off by default.
+- **Tried first.** Two rewordings that kept the old limits, on 4 resumes each. They kept 14 and 16 of 21 figures, so the limits were the cause.
+- **All 20 practice resumes,** one fresh output each, on the Claude plan:
+
+| | No cut (default) | Old cut | Light cut |
+|---|---|---|---|
+| Job bullets kept, of 378 | 378 | 198 | 304 |
+| Dollar and percent figures kept, of 46 | not counted | 33 | 45 |
+| Average words | 428 | 301 | 380 |
+
+- **Blind picks.** Claude Opus 5.5 saw the ad and two resumes in both orders, and a job counted only when it picked the same one twice. The rules, including a bar of 15 of 20 for "ahead", were written before the run. The light cut beat the old cut 16 to 2, with 2 unclear. Against the default it was 6 to 2 with 12 unclear, which is a lean and not a win.
+- **What got lost.** The one lost figure is a finance assistant's 25% cut in aged debt, on an accounts payable application. An office manager also lost a result with no percent sign, claims paid in 14 days instead of about 30. An executive assistant lost a 300-person conference and kept ordering gifts.
+- **No made-up skills, credentials or numbers** in the 20, by text search.
+- **Found, not fixed here.** With the option on, the software engineer's skills list leaves out PostgreSQL, which the ad names. The old cut did the same.
+- **Eval.** The check that failed a light cut for keeping every bullet is gone. A new `cutFromBullets` check fails when named off-topic work stays, and two new cases cover the business analyst and the pharmacy technician. They haven't run against a live model yet.
+- **Limits.** Cover Me was tuned on these 20 jobs, there is one output per job, and an AI judge isn't a recruiter.
+- **Decision:** kept on the branch, waiting for the developer.
+
 ## 2026-12-18: a tapped missing skill goes straight into the skills list (R8, #455)
 
 The developer chose that tapping a missing keyword on the result adds it to the skills list right away, in the posting's exact words, with no rewrite. A duty phrase such as "On-call ownership" is kept as the posting wrote it, since exact terms are what a recruiter's search matches (R8). The match is recounted in the extension from the keyword lists now saved with each resume. A rewrite is still offered for experience the user types in.

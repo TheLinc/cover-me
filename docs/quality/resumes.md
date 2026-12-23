@@ -166,7 +166,7 @@ These are product choices, not research findings. They hold until the owner chan
 - [Alberta alis](https://alis.alberta.ca/look-for-work/resumes-and-references/tips-for-writing-a-great-resume/). B. List your strongest qualifications for the job "near the top so employers see them first".
 - [Pina et al., eye-tracking of recruiters](https://www.mdpi.com/2504-4990/5/3/38). A, *Machine Learning and Knowledge Extraction*, 2023. 221 recruiters screened 2,043 resumes. Longer dwell time on the Experience section went with passing the screen.
 
-**Conflicts:** the extension's default mode keeps every bullet 1:1. The sources favour cutting irrelevant bullets, but that is a product choice (the user's own bullet list) and trim mode already does it. No source gives a per-role maximum beyond Job Bank's 5 to 7.
+**Conflicts:** the extension's default mode keeps every bullet 1:1. The sources favour cutting irrelevant bullets, but that is a product choice (the user's own bullet list) and trim mode already does it. No source gives a per-role maximum beyond Job Bank's 5 to 7. Trim mode has no per-role maximum on a resume of up to 36 bullets, because limits of 7 and 5 cut relevant results (log, 2026-12-23, #653).
 
 **For the prompt:** order bullets by relevance to the posting. When trimming, cut unrelated bullets first. Never cut the only evidence for a requirement.
 
