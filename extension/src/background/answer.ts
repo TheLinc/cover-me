@@ -10,7 +10,7 @@ import { decryptApiKey } from '../lib/crypto'
 import { answerJobs, groupLocalHistory, jobKey, newestSource, ownedBy, recentJobs } from '../lib/history'
 import { getProfileLinks, LINK_LABELS, type LinkSlot } from '../lib/profile-links'
 import { accountResumeId } from '../lib/resume-sync'
-import { jobResume } from '../lib/resumes'
+import { getJobPicks, jobResume, pickedFor } from '../lib/resumes'
 import { getCandidateContext, getHistory, getResumes, getSession, getSettings, getTailoredHistory, resolveMode } from '../lib/storage'
 import type { JobData, ResumeData } from '../types'
 
@@ -86,7 +86,7 @@ export interface AnswerRequest {
 async function resumeForJob(job: JobData): Promise<ResumeData | undefined> {
   const mine = ownedBy((await getSession())?.user?.id)
   const groups = groupLocalHistory((await getHistory()).filter(mine), (await getTailoredHistory()).filter(mine))
-  return jobResume(await getResumes(), newestSource(groups.find((g) => g.key === jobKey(job)) ?? null))
+  return jobResume(await getResumes(), newestSource(groups.find((g) => g.key === jobKey(job)) ?? null), pickedFor(await getJobPicks(), job))
 }
 
 export async function writeAnswer({ job, question, maxLength, jobSource, revision }: AnswerRequest): Promise<AnswerResult> {

@@ -8,7 +8,7 @@ import { letterSteps, tailorSteps } from '../../lib/progress-steps'
 import { addSkill, addTie, changeSavedResume, openResumeEditor, postingTitleInSummary, restoreBullet, takeOffSkill, undoTie } from '../../lib/resume-edit'
 import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
-import { jobResume, selectResume, sendChanges } from '../../lib/resumes'
+import { getJobPicks, jobResume, pickedFor, pickForJob, selectResume, sendChanges } from '../../lib/resumes'
 import { getCandidateContext, getResumes, getTailoredHistory, MAX_RESUMES, resolveMode, saveCandidateContext, setTieDeclined } from '../../lib/storage'
 import { jobKey, madeForPosting, newestSource } from '../../lib/history'
 import { tabAccess, type TabAccess } from '../../lib/tab-access'
@@ -355,8 +355,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
   const [resumes, setResumes] = useState<ResumeData[] | null>(null)
   const hasResume = resumes && resumes.length > 0
-  // Picked on a job that already had a letter or resume: that job only (#650).
-  const [jobPick, setJobPick] = useState<{ job: string; resume: string } | null>(null)
+  const [jobPicks, setJobPicks] = useState<Awaited<ReturnType<typeof getJobPicks>>>([])
   const [hasApiKey, setHasApiKey] = useState<boolean | null>(null)
   const [hasSession, setHasSession] = useState<boolean | null>(null)
   const [appMode, setAppMode] = useState<'byok' | 'hosted'>('hosted')
@@ -387,6 +386,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
   useEffect(() => {
     getCandidateContext().then(setInitialContext)
+    void getJobPicks().then(setJobPicks)
     Promise.all([chrome.storage.local.get([pk, 'settings', 'session', ck, tk, 'ringFilledFor']), getResumes()]).then(([r, saved]) => {
       setRingFilledFor((r.ringFilledFor as string | undefined) ?? null)
       const storedSettings = r.settings as Settings | undefined
@@ -418,7 +418,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
         if (typeof s.trim === 'boolean') setTrim(s.trim)
         if (typeof s.includeSummary === 'boolean') setIncludeSummary(s.includeSummary)
         if (s.waiting === 'letter' || s.waiting === 'tailor') setWaiting(s.waiting)
-        if (s.jobPick) setJobPick(s.jobPick as { job: string; resume: string })
         if (s.activeResultTab) setActiveResultTab(s.activeResultTab as 'letter' | 'resume')
         coverDismissedId.current = (s.coverDismissedId as string) ?? null
         tailorDismissedId.current = (s.tailorDismissedId as string) ?? null
@@ -575,10 +574,9 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
         coverDismissedId: coverDismissedId.current,
         tailorDismissedId: tailorDismissedId.current,
         waiting,
-        jobPick,
       },
     })
-  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, letterGaps, job, createdAt, compact, trim, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab, waiting, jobPick])
+  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, letterGaps, job, createdAt, compact, trim, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab, waiting])
 
   useEffect(() => setPasteTip(false), [createdAt])
 
@@ -989,13 +987,12 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   }
 
   const madeBefore = madeForPosting(jobs, posting)
-  // A job keeps the resume it was made from until the person switches it there (#650).
   const resumeFor = (j: JobData | null, source?: ResumeSource) =>
-    resumes?.find((r) => r.id && j && jobPick?.job === jobKey(j) && jobPick.resume === r.id) ?? jobResume(resumes ?? [], source)
+    jobResume(resumes ?? [], source, pickedFor(jobPicks, j))
   const startResume = inputMode === 'auto' && madeBefore ? resumeFor(posting ?? null, newestSource(madeBefore)) : resumes?.[0]
   const using = (value: ResumeData | undefined, onPick: (r: ResumeData) => void) =>
     resumes && value && <UsingMenu resumes={resumes} value={value} onPick={onPick} onManage={() => onNavigate('resume')} />
-  const pickFor = (j: JobData | null) => (r: ResumeData) => { if (j && r.id) setJobPick({ job: jobKey(j), resume: r.id }) }
+  const pickFor = (j: JobData | null) => (r: ResumeData) => { if (j) void pickForJob(j, r).then(setJobPicks) }
   const usingStart = using(startResume, inputMode === 'auto' && madeBefore ? pickFor(posting ?? null) : (r) => void selectResume(r).then(sendChanges))
   // With one resume there's nothing to choose, unless it isn't the one this job was made from (#650).
   const usingRedo = (j: JobData | null, source?: ResumeSource) => {

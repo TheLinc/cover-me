@@ -25,7 +25,6 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   const [reading, setReading] = useState('')
   const [error, setError] = useState('')
   const [already, setAlready] = useState(false)
-  // The resume the next upload replaces; none adds one (#650).
   const [replacing, setReplacing] = useState<ResumeData>()
   const [waitingUpload, setWaitingUpload] = useState<{ file: File; text: string } | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -77,6 +76,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
     void swapScreen(() => {
       setStatus('parsing')
       setReading(file.name)
+      setReplacing(replace)
       setError('')
       setAlready(false)
       setWaitingUpload(null)

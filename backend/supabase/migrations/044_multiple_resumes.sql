@@ -69,7 +69,6 @@ begin
 end;
 $$;
 
--- Word files no saved resume and no tailored resume uses.
 create function public.prune_resume_files(p_user_id uuid)
 returns void
 language sql
@@ -81,7 +80,6 @@ as $$
     and not exists (select 1 from public.tailored_resumes t where t.user_id = p_user_id and t.source_hash = f.hash);
 $$;
 
--- p_id null deletes the selected resume.
 create function public.delete_resume(p_user_id uuid, p_id uuid)
 returns boolean
 language plpgsql

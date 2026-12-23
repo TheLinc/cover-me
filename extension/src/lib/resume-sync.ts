@@ -28,7 +28,12 @@ export const syncLocked = <T>(run: () => Promise<T>) => withLock('resume-sync', 
 // force: send a Word file's text even while its design check is running, which
 // normally sends it itself.
 export function syncResume(sess: AuthSession, { force = false } = {}): Promise<void> {
-  return syncLocked(() => sync(sess, force))
+  return syncLocked(() => sync(sess, force).catch((err) => {
+    // The account's text changed after the fetch, so it wins on the next
+    // pass. The mark stays until then, so nothing uploads this copy plain (#401).
+    if (err instanceof ResumeChangedError) return sync(sess, force)
+    throw err
+  }))
 }
 
 async function sync(sess: AuthSession, force: boolean): Promise<void> {
@@ -55,14 +60,7 @@ async function sync(sess: AuthSession, force: boolean): Promise<void> {
     if (r.signedOutUpload) continue
     const there = remote.find((x) => x.id === r.id)
     if (r.rereadFrom) {
-      try {
-        await uploadResumeToBackend(token, r, { baseTextHash: r.rereadFrom })
-      } catch (err) {
-        // The account's text changed after the fetch, so it wins on the next
-        // pass. The mark stays until then, so nothing uploads this copy plain (#401).
-        if (err instanceof ResumeChangedError) return sync(sess, force)
-        throw err
-      }
+      await uploadResumeToBackend(token, r, { baseTextHash: r.rereadFrom })
       await updateResume((x) => x.id === r.id && x.text === r.text, ({ rereadFrom: _r, ...x }) => x)
     }
     if (r.unsent) {
@@ -128,7 +126,7 @@ async function merge(local: ResumeData[], remote: SavedResume[], userId: string)
   }
   claim((l) => remote.find((r) => r.id === l.id))
   claim((l) => remote.find((r) => r.text === l.text))
-  claim((l) => (l.id ? undefined : remote[hashes.indexOf(l.rereadFrom ?? '')]))
+  claim((l) => remote[hashes.indexOf(l.rereadFrom ?? '')])
 
   let pick: ResumeData | undefined
   const kept = local.flatMap((l, i): ResumeData[] => {
@@ -152,6 +150,8 @@ function copyOf({ selected: _s, designHash: _d, ...r }: SavedResume, userId: str
 
 function mine(l: ResumeData, r: SavedResume, remoteHash: string, userId: string): ResumeData {
   const same = l.text === r.text
+  // Put in this one's place while signed out, maybe by someone else on a shared browser (#16, #650).
+  if (l.signedOutUpload && !same) return copyOf(r, userId)
   // A re-read the account never got replaces the account's text only while that
   // is still the text it was read from, whatever the dates (#401).
   if (!same && (l.rereadFrom ? l.rereadFrom !== remoteHash : !l.unsent)) return copyOf(r, userId)
@@ -172,12 +172,12 @@ function onlyHere(l: ResumeData, remote: SavedResume[], userId: string): ResumeD
   // Added while signed out: maybe someone else's on a shared browser, so never
   // uploaded here, and dropped once the account has a resume (#16).
   if (l.signedOutUpload) return remote.length ? null : { ...l, accountId: userId }
-  if (l.unsent) return { ...l, accountId: userId }
+  const { rereadFrom, ...rest } = l
+  if (l.unsent) return { ...rest, accountId: userId }
   if (l.id) return null
   // Saved before #650. This account's own older copy was replaced from another
   // computer. A re-read whose base text the account no longer has lost to it (#401).
   const newest = Math.max(...remote.map((r) => Date.parse(r.updatedAt)))
-  if (remote.length && (l.rereadFrom || (l.accountId && Date.parse(l.updatedAt) < newest))) return null
-  const { rereadFrom: _r, ...rest } = l
+  if (remote.length && (rereadFrom || (l.accountId && Date.parse(l.updatedAt) < newest))) return null
   return { ...rest, id: crypto.randomUUID(), accountId: userId, lastUsedAt: l.updatedAt, unsent: true }
 }

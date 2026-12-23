@@ -2,8 +2,9 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { completeSignIn } from './auth'
 import { sha256Hex } from './design'
 import { accountResumeId, syncResume } from './resume-sync'
+import { saveUpload } from './resume-file'
 import { removeResume } from './resumes'
-import { getResumes } from './storage'
+import { clearSession, getResumes, updateResume } from './storage'
 import type { ResumeData } from '../types'
 
 const session = { access_token: 'at', refresh_token: 'rt', expires_at: 2_000_000_000, user: { id: 'u1', email: 'a@b.co' } }
@@ -274,6 +275,76 @@ describe('syncResume with several resumes (#650)', () => {
     await syncResume(session)
     expect(await ids()).toEqual(['a'])
     expect(data.profileLinks).toBeUndefined()
+  })
+
+  describe('on a shared computer, after A signed out', () => {
+    const word = (name: string, ...bytes: number[]) => new File([new Uint8Array(bytes)], name)
+    async function signedOut(local: Record<string, unknown>) {
+      const account = fakeAccount(local.resume ? [there('a')] : [], { ...local, session })
+      await clearSession()
+      return account
+    }
+    const seenByA = async ({ rows, calls }: ReturnType<typeof fakeAccount>) => {
+      await syncResume(session)
+      expect(calls).toEqual([])
+      expect(JSON.stringify(rows)).not.toContain('stranger')
+    }
+
+    test("someone replacing A's resume leaves the one in A's account", async () => {
+      const account = await signedOut({ resume: here('a') })
+      await saveUpload(new File(['x'], 'x.txt'), 'stranger', { replace: (await getResumes())[0] })
+      await seenByA(account)
+      expect((await getResumes()).map((r) => r.text)).toEqual(['text a'])
+    })
+
+    test('uploading the same Word file twice still keeps it out of the account', async () => {
+      const account = await signedOut({ resume: here('a') })
+      await saveUpload(word('x.docx', 1), 'stranger')
+      await saveUpload(word('x.docx', 1), 'stranger')
+      await updateResume((r) => !!r.design, (r) => ({ ...r, design: { ...r.design!, status: 'error' } }))
+      await seenByA(account)
+    })
+
+    test("removing A's resume first does not let the next one in", async () => {
+      const account = await signedOut({ resume: here('a') })
+      await removeResume((await getResumes())[0]!)
+      await saveUpload(word('x.pdf', 1), 'stranger')
+      await seenByA(account)
+    })
+
+    test('nor does A having had no resume here', async () => {
+      const account = await signedOut({})
+      await saveUpload(word('x.pdf', 1), 'stranger')
+      await seenByA(account)
+    })
+  })
+
+  test('a re-read waiting to be sent goes up once when a second resume is added first', async () => {
+    const { rows, data } = fakeAccount([there('a', { text: 'as read before' })], { resume: { text: 'as read now', filename: 'a.pdf', updatedAt: '2026-11-02T00:00:00Z', accountId: 'u1', rereadFrom: await hash('as read before') }, session })
+    await saveUpload(new File(['x'], 'b.txt'), 'second')
+    await syncResume(session)
+    expect(rows.map((r) => r.text)).toEqual(['as read now', 'second'])
+    expect(data.otherResumes).toMatchObject([{ id: 'a', text: 'as read now' }])
+  })
+
+  test('a re-read the account keeps refusing is an error, not an endless retry', async () => {
+    fakeAccount([there('a', { text: 'as read before' })], { resume: here('a', { text: 'as read now', rereadFrom: await hash('as read before') }) })
+    const answer = globalThis.fetch
+    const posts = vi.fn()
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method !== 'POST') return answer(url, init)
+      posts()
+      if (posts.mock.calls.length > 5) throw new Error('endless')
+      return new Response('{"error":"Resume changed"}', { status: 409 })
+    }))
+    await expect(syncResume(session)).rejects.toThrow('Resume changed')
+    expect(posts).toHaveBeenCalledTimes(2)
+  })
+
+  test('links typed with no resume anywhere stay through a sync', async () => {
+    const { data } = fakeAccount([], { profileLinks: { linkedin: 'linkedin.com/in/dana' } })
+    await syncResume(session)
+    expect(data.profileLinks).toBeDefined()
   })
 
   test("another account's resumes are never uploaded", async () => {

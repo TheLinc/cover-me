@@ -65,13 +65,25 @@ export function changeResumes(change: (all: ResumeData[]) => ResumeData[] | Prom
   return withLock('resumes', async () => {
     const before = await getResumes()
     const after = await change(before)
-    if (after === before) return before
+    if (after === before || (!after.length && !before.length)) return before
     const [resume, ...otherResumes] = after
     if (resume) await chrome.storage.local.set({ resume, ...(otherResumes.length || before.length > 1 ? { otherResumes } : {}) })
-    else await chrome.storage.local.remove(['resume', 'otherResumes', 'profileLinks'])
+    else {
+      await rememberAccount(before.find((r) => r.accountId)?.accountId)
+      await chrome.storage.local.remove(['resume', 'otherResumes', 'profileLinks'])
+    }
     await pruneDesignFiles()
     return after
   })
+}
+
+// Whose browser this was once no resume here says so, for the shared-computer rule in saveUpload (#650).
+async function rememberAccount(id: string | undefined): Promise<void> {
+  if (id) await chrome.storage.local.set({ lastAccount: id })
+}
+
+export async function getLastAccount(): Promise<string | undefined> {
+  return (await chrome.storage.local.get('lastAccount')).lastAccount as string | undefined
 }
 
 export async function updateResume(which: (r: ResumeData) => boolean, update: (r: ResumeData) => ResumeData): Promise<void> {
@@ -311,6 +323,7 @@ export async function takeGoogleSignInError(): Promise<string> {
 // the next account on this browser can't claim it (#16).
 export async function clearSession(): Promise<void> {
   const session = await getSession()
+  await rememberAccount(session?.user?.id)
   if (session?.user?.id) await updateResume((r) => !!r.text && !r.accountId, (r) => ({ ...r, accountId: session.user.id }))
   // The tier belonged to that account, so the next one caches its own (#16).
   await chrome.storage.local.remove(['session', 'cachedTier'])

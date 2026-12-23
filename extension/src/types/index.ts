@@ -116,8 +116,6 @@ export interface ResumeData {
   id?: string
   name?: string
   lastUsedAt?: string
-  // What the account doesn't have yet: the file's text, the custom name, or
-  // that this one was picked. syncResume sends them (#650).
   unsent?: boolean
   unsentName?: boolean
   unsentPick?: boolean

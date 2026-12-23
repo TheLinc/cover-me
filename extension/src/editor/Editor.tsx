@@ -73,12 +73,12 @@ function resumeFromForm(draft: TailoredResume, skills: string[]): TailoredResume
 // Returns a message only when the user can act on it; anything else throws (#197).
 async function saveOrderForLater(r: TailoredResume): Promise<string | undefined> {
   const { sectionOrder, headings } = chosenOrder(r)
+  const resume = jobResume(await getResumes(), r.source)
   if ((await getMode()) === 'hosted') {
     const session = await ensureValidSession()
     if (!session) return 'Sign in again first.'
-    return saveSectionOrderToBackend(session.access_token, sectionOrder, headings, r.source?.resumeId)
+    return saveSectionOrderToBackend(session.access_token, sectionOrder, headings, r.source?.resumeId ?? resume?.id)
   }
-  const resume = jobResume(await getResumes(), r.source)
   if (r.source?.resumeId && resume?.id !== r.source.resumeId) return 'The resume this was made from was removed.'
   // A new upload isn't read until its first tailor. One from before the link
   // fix (#238) takes the order, and the tailor that parses it again keeps it.

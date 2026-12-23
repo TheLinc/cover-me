@@ -20,7 +20,7 @@ export function ReplaceChooser({ filename, resumes, onReplace, onCancel }: { fil
       <legend className="sr-only">Which resume should {filename} replace?</legend>
       <p className="resume-chooser-title" aria-hidden="true">Which one should {filename} replace?</p>
       <p>You have {MAX_RESUMES} saved resumes, the most you can keep. Nothing is removed until you choose. Letters and tailored resumes made from the old one stay.</p>
-      {inListOrder(resumes).map((r) => <Choice key={r.id} type="radio" resume={r} checked={r === picked} onChange={() => setPicked(r)} />)}
+      {inListOrder(resumes).map((r) => <Choice key={r.id} type="radio" resume={r} checked={!!picked && sameResume(r, picked)} onChange={() => setPicked(r)} />)}
       <div className="resume-actions">
         <button type="button" className="btn btn-primary btn-sm" disabled={!picked} onClick={() => picked && onReplace(picked)}>Replace it</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel}>Cancel</button>

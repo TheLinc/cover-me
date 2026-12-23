@@ -48,8 +48,7 @@ serveHosted('resume', async (req) => {
     .eq('id', userId).not('extension_removed_at', 'is', null)
   if (clearError) reportError('Clearing extension_removed_at', clearError)
 
-  // GET — fetch the selected resume, or with ?all=1 every saved one, selected
-  // first (#650). design_hash, for Pro: the Word file that goes with this text,
+  // design_hash, for Pro: the Word file that goes with this text,
   // so the extension can restore it on another computer (#174).
   if (req.method === 'GET') {
     const wantsAll = new URL(req.url).searchParams.has('all')
@@ -288,7 +287,6 @@ serveHosted('resume', async (req) => {
     return json(answer)
   }
 
-  // PATCH { id, select, name }: make a saved resume the selected one, or name it (#650).
   // PATCH { sectionOrder, headings, id }: the section order the user chose in the editor (#197), for later
   // tailored resumes, matched to the parse by withChosenOrder. Only the order and the extra sections' order change.
   if (req.method === 'PATCH') {

@@ -4,7 +4,7 @@ import { saveFile } from './pdf/file-name'
 import { resetProfileLinks } from './profile-links'
 import { READER_VERSION } from './resume-parser'
 import { putFirst, sameResume, withId } from './resumes'
-import { changeResumes, getDesignFile, getMode, MAX_RESUMES, saveDesignFile } from './storage'
+import { changeResumes, getDesignFile, getLastAccount, getMode, MAX_RESUMES, saveDesignFile } from './storage'
 import type { AuthSession, ResumeData, ResumeSource } from '../types'
 
 // The reader version is part of the id, so a re-read under a new reader is
@@ -28,8 +28,6 @@ export function fileType(name: string): 'pdf' | 'docx' | null {
 
 export type SavedUpload = { resume: ResumeData; word?: string; hosted?: AuthSession; already?: true }
 
-// Adds the upload and selects it, or puts it in the place of `replace`, which
-// keeps its name. full: MAX_RESUMES are saved, so the person picks one to replace first (#650).
 // A PDF or Word file is kept so it can be read again when the reader improves
 // (#401), and a Word file so tailoring can edit it in place (#131).
 export async function saveUpload(file: File, text: string, { replace, select = !replace }: { replace?: ResumeData; select?: boolean } = {}): Promise<SavedUpload | { full: true }> {
@@ -39,7 +37,7 @@ export async function saveUpload(file: File, text: string, { replace, select = !
   const uploadedAt = new Date().toISOString()
   // ensureValidSession refreshes an expired token (or clears a dead session),
   // so the upload after this doesn't fail with a stale token (#16).
-  const [mode, session] = await Promise.all([getMode(), ensureValidSession()])
+  const [mode, session, lastAccount] = await Promise.all([getMode(), ensureValidSession(), getLastAccount()])
   let saved: { resume: ResumeData; already?: true } | undefined
   let inherited: string | undefined
   // Signed in (either mode): the copy belongs to this account. Signed out
@@ -59,10 +57,10 @@ export async function saveUpload(file: File, text: string, { replace, select = !
     const twin = list.find((r) => r.text === text || (id && storedFile(r)?.id === id))
     if (twin) {
       const newFile = id && (storedFile(twin)?.id !== id || (twin.design && twin.design.status !== 'done'))
-      const { design: _d, signedOutUpload, ...rest } = twin
+      const { design: _d, rereadFrom: _r, ...rest } = twin
       saved = { already: true, resume: {
         ...(newFile ? { ...rest, ...stored, text, filename: file.name, updatedAt: uploadedAt, uploadedAt, readerVersion: READER_VERSION, unsent: true } : twin),
-        ...(session ? { accountId: session.user.id, signedOutUpload: undefined, ...(signedOutUpload ? { unsent: true } : {}) } : {}),
+        ...(session ? { accountId: session.user.id, signedOutUpload: undefined, ...(twin.signedOutUpload ? { unsent: true } : {}) } : {}),
         ...pick,
       } }
       return putFirst(saved.resume, list)
@@ -70,7 +68,7 @@ export async function saveUpload(file: File, text: string, { replace, select = !
 
     const old = replace && list.find((r) => sameResume(r, replace))
     if (!old && list.length >= MAX_RESUMES) return all
-    inherited = session ? undefined : list.find((r) => r.accountId)?.accountId
+    inherited = session ? undefined : list.find((r) => r.accountId)?.accountId ?? lastAccount
     const resume: ResumeData = {
       id: old?.id ?? crypto.randomUUID(), text, filename: file.name, updatedAt: uploadedAt, uploadedAt, readerVersion: READER_VERSION, unsent: true,
       ...(old?.name ? { name: old.name, unsentName: old.unsentName } : {}),

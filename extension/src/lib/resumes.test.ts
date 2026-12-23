@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { saveUpload } from './resume-file'
-import { jobResume, removeResume, renameResume, selectResume } from './resumes'
+import { jobResume, pickForJob, removeResume, renameResume, selectResume } from './resumes'
 import { getResumes } from './storage'
 import type { ResumeData } from '../types'
 
@@ -129,6 +129,14 @@ describe("a job's resume (#650)", () => {
   test('is the one it was made from', () => {
     expect(jobResume(list, { filename: 'x', uploadedAt: '', resumeId: 'r2' })).toBe(list[2])
   })
+  test('is the one switched to for that job, until it is removed', async () => {
+    fakeLocal()
+    const picks = await pickForJob({ url: 'https://x.test/1', title: 'Clerk', company: 'Harbor & Pine', description: '' }, list[0]!)
+    expect(picks).toEqual([{ job: 'https://x.test/1', resume: 'r0' }])
+    expect(jobResume(list, { filename: '', uploadedAt: '', resumeId: 'r2' }, 'r0')).toBe(list[0])
+    expect(jobResume(list.slice(1), { filename: '', uploadedAt: '', resumeId: 'r2' }, 'r0')).toBe(list[2])
+  })
+
   test('made before this version, is found by its file and upload date', () => {
     expect(jobResume(list, { filename: '1.pdf', uploadedAt: list[1]!.updatedAt })).toBe(list[1])
   })
