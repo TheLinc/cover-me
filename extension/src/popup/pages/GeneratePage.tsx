@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type AnimationEvent } from 'react'
+import { useEffect, useRef, useState, type AnimationEvent, type ReactNode } from 'react'
 import { ensureValidSession, recordUse, saveResumeEditToBackend } from '../../lib/auth'
 import { GOOGLE_SIGNIN } from '../../lib/config'
 import { letterChanged } from '../../lib/edit-share'
@@ -8,9 +8,9 @@ import { letterSteps, tailorSteps } from '../../lib/progress-steps'
 import { addSkill, addTie, changeSavedResume, openResumeEditor, postingTitleInSummary, restoreBullet, takeOffSkill, undoTie } from '../../lib/resume-edit'
 import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
-import { usingLine } from '../../lib/resume-file'
-import { getCandidateContext, getTailoredHistory, resolveMode, saveCandidateContext, setTieDeclined } from '../../lib/storage'
-import { madeForPosting } from '../../lib/history'
+import { getJobPicks, jobResume, pickedFor, pickForJob, selectResume, sendChanges, sourceResume } from '../../lib/resumes'
+import { getCandidateContext, getResumes, getTailoredHistory, MAX_RESUMES, resolveMode, saveCandidateContext, setTieDeclined } from '../../lib/storage'
+import { madeForPosting, newestSource } from '../../lib/history'
 import { tabAccess, type TabAccess } from '../../lib/tab-access'
 import { leftPage, pageKey, runKey } from '../../lib/tab-state'
 import AccessCard from '../components/AccessCard'
@@ -32,8 +32,9 @@ import ScoreRing, { matchLabel, scoreRose } from '../components/ScoreRing'
 import ChangesCard from '../components/ChangesCard'
 import TemplatePicker, { Reveal, useCachedPro, useTemplatesUnlocked } from '../components/TemplatePicker'
 import UpgradePrompt from '../components/UpgradePrompt'
+import UsingMenu from '../components/UsingMenu'
 import { GenerateOffer } from '../components/FirstMonthOffer'
-import type { AuthSession, CoverJob, GenerateResponse, JobData, ResumeData, Settings, ScrapeFailure, ScrapeResponse, TailorJob, TailorResponse, TailoredResume } from '../../types'
+import type { AuthSession, CoverJob, GenerateResponse, JobData, ResumeData, ResumeSource, Settings, ScrapeFailure, ScrapeResponse, TailorJob, TailorResponse, TailoredResume } from '../../types'
 import type { Navigate } from '../App'
 import { swapScreen } from '../swapScreen'
 import { LAYOUT_OPEN_KEY } from './ResumePage'
@@ -195,7 +196,7 @@ function TailorOptions({ inputMode, manualReady, onTailor, compact, setCompact, 
 
 const SHOWN_GAPS = 12
 
-function MissingSkills({ gaps, added, canAdd, onToggle, value, onChange, onUpdate, ownKey, keepsOff }: {
+function MissingSkills({ gaps, added, canAdd, onToggle, value, onChange, onUpdate, ownKey, keepsOff, using }: {
   gaps: string[]
   added: string[]
   canAdd: boolean
@@ -205,6 +206,7 @@ function MissingSkills({ gaps, added, canAdd, onToggle, value, onChange, onUpdat
   onUpdate: (note: string) => void
   ownKey: boolean
   keepsOff: boolean
+  using: ReactNode
 }) {
   const [picked, setPicked] = useState<string[]>([])
   const [all, setAll] = useState(false)
@@ -247,6 +249,7 @@ function MissingSkills({ gaps, added, canAdd, onToggle, value, onChange, onUpdat
           <p className="cc-faint" aria-live="polite">Added to your Skills section. Tap one again to take it off.</p>
         )}
         {!canAdd && <>
+          {using}
           <button className="btn btn-primary missing-update" disabled={!picked.length} onClick={() => onUpdate(usedNote(picked, value))}>
             <RegenerateIcon />
             {picked.length ? `Update my resume with ${these}` : 'Pick a skill to add'}
@@ -272,6 +275,7 @@ function MissingSkills({ gaps, added, canAdd, onToggle, value, onChange, onUpdat
             value={value}
             onChange={e => onChange(e.target.value)}
           />
+          {(canAdd || !chips.length) && using}
           <div className="composer-foot">
             <span className="composer-hint">Rewrites your resume. {cost}</span>
             <button className="btn btn-secondary btn-sm" onClick={() => onUpdate(usedNote(canAdd ? [] : picked, value))}>
@@ -310,7 +314,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   const [inputMode, setInputMode] = useState<InputMode>('auto')
   const [paneSlide, setPaneSlide] = useState('')
   const [letter, setLetter] = useState('')
-  const [letterGaps, setLetterGaps] = useState<Pick<CoverJob, 'thinResume' | 'gaps'>>({})
+  const [letterGaps, setLetterGaps] = useState<Pick<CoverJob, 'thinResume' | 'gaps' | 'source'>>({})
   const [job, setJob] = useState<JobData | null>(null)
   const [createdAt, setCreatedAt] = useState('')
   const [error, setError] = useState('')
@@ -349,8 +353,9 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   const [manualCompany, setManualCompany] = useState('')
   const [manualDescription, setManualDescription] = useState('')
 
-  const [hasResume, setHasResume] = useState<boolean | null>(null)
-  const [resumeData, setResumeData] = useState<ResumeData | null>(null)
+  const [resumes, setResumes] = useState<ResumeData[] | null>(null)
+  const hasResume = resumes && resumes.length > 0
+  const [jobPicks, setJobPicks] = useState<Awaited<ReturnType<typeof getJobPicks>>>([])
   const [hasApiKey, setHasApiKey] = useState<boolean | null>(null)
   const [hasSession, setHasSession] = useState<boolean | null>(null)
   const [appMode, setAppMode] = useState<'byok' | 'hosted'>('hosted')
@@ -381,11 +386,11 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
   useEffect(() => {
     getCandidateContext().then(setInitialContext)
-    chrome.storage.local.get([pk, 'resume', 'settings', 'session', ck, tk, 'ringFilledFor']).then((r) => {
+    void getJobPicks().then(setJobPicks)
+    Promise.all([chrome.storage.local.get([pk, 'settings', 'session', ck, tk, 'ringFilledFor']), getResumes()]).then(([r, saved]) => {
       setRingFilledFor((r.ringFilledFor as string | undefined) ?? null)
       const storedSettings = r.settings as Settings | undefined
-      setHasResume(!!r.resume)
-      setResumeData((r.resume as ResumeData | undefined) ?? null)
+      setResumes(saved)
       setHasApiKey(!!(storedSettings?.apiKey))
       setHasSession(!!(r.session as AuthSession | undefined)?.access_token)
       setAppMode(resolveMode(storedSettings))
@@ -418,7 +423,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
         tailorDismissedId.current = (s.tailorDismissedId as string) ?? null
         if (s.state === 'done' && s.letter && s.job && s.createdAt) {
           setLetter(s.letter as string)
-          setLetterGaps({ thinResume: s.thinResume as boolean | undefined, gaps: s.gaps as string[] | undefined })
+          setLetterGaps({ thinResume: s.thinResume as boolean | undefined, gaps: s.gaps as string[] | undefined, source: s.source as ResumeSource | undefined })
           setJob(s.job as JobData)
           setCreatedAt(s.createdAt as string)
           setLetterSupplemental((s.letterSupplemental as string) ?? '')
@@ -449,7 +454,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
           setState('error')
         } else if (cj.status === 'done' && !restoredCoverDone) {
           setLetter(cj.letter ?? '')
-          setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps })
+          setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps, source: cj.source })
           setJob(cj.job)
           setCreatedAt(cj.createdAt ?? new Date().toISOString())
           setLetterSupplemental((s?.letterSupplemental as string) ?? '')
@@ -490,10 +495,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
     function handler(changes: { [key: string]: chrome.storage.StorageChange }, area: string) {
       if (area !== 'local') return
       // The design check finishes in the worker while the popup stays open. (#131)
-      if (changes.resume) {
-        setResumeData((changes.resume.newValue as ResumeData | undefined) ?? null)
-        setHasResume(!!changes.resume.newValue)
-      }
+      if (changes.resume || changes.otherResumes) void getResumes().then(setResumes)
       if (changes[ck]) {
         const cj = changes[ck].newValue as CoverJob | undefined
         if (cj && cj.id !== coverDismissedId.current) {
@@ -511,7 +513,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
           } else if (cj.status === 'done') {
             void swapScreen(() => {
               setLetter(cj.letter ?? '')
-              setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps })
+              setLetterGaps({ thinResume: cj.thinResume, gaps: cj.gaps, source: cj.source })
               setJob(cj.job)
               setCreatedAt(cj.createdAt ?? new Date().toISOString())
               setState('done')
@@ -640,7 +642,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
       return
     }
     try {
-      await chrome.runtime.sendMessage({ type: 'GENERATE_FROM_MANUAL', tabId, jobId, job: scrapedJob }) as GenerateResponse
+      await chrome.runtime.sendMessage({ type: 'GENERATE_FROM_MANUAL', tabId, jobId, job: scrapedJob, resumeId: startResume?.id }) as GenerateResponse
     } catch (err) {
       if (coverJobId.current === jobId && coverDismissedId.current !== jobId) {
         setError(err instanceof Error ? err.message : 'Something went wrong')
@@ -667,7 +669,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
     const jobId = crypto.randomUUID()
     coverJobId.current = jobId
     try {
-      await chrome.runtime.sendMessage({ type: 'GENERATE_FROM_MANUAL', tabId, jobId, job: jobData }) as GenerateResponse
+      await chrome.runtime.sendMessage({ type: 'GENERATE_FROM_MANUAL', tabId, jobId, job: jobData, resumeId: startResume?.id }) as GenerateResponse
     } catch (err) {
       if (coverJobId.current === jobId && coverDismissedId.current !== jobId) {
         setError(err instanceof Error ? err.message : 'Something went wrong')
@@ -770,6 +772,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
         jobId,
         job,
         supplemental: letterSupplemental.trim() || undefined,
+        resumeId: resumeFor(job, letterGaps.source)?.id,
       }) as GenerateResponse
     } catch (err) {
       if (coverJobId.current === jobId && coverDismissedId.current !== jobId) {
@@ -832,7 +835,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
       return
     }
     try {
-      await chrome.runtime.sendMessage({ type: 'TAILOR_FROM_MANUAL', tabId, jobId, job: scrapedJob, compact, trim, includeSummary }) as TailorResponse
+      await chrome.runtime.sendMessage({ type: 'TAILOR_FROM_MANUAL', tabId, jobId, job: scrapedJob, compact, trim, includeSummary, resumeId: startResume?.id }) as TailorResponse
     } catch (err) {
       if (tailorJobId.current === jobId && tailorDismissedId.current !== jobId) {
         setTailorError(err instanceof Error ? err.message : 'Something went wrong')
@@ -866,6 +869,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
         compact,
         trim,
         includeSummary,
+        resumeId: startResume?.id,
       }) as TailorResponse
     } catch (err) {
       if (tailorJobId.current === jobId && tailorDismissedId.current !== jobId) {
@@ -909,6 +913,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   async function regenerate(note = supplemental) {
     if (!tailoredJob) return
     const previous = tailoredResume
+    const resumeId = resumeFor(tailoredJob, previous?.source)?.id
     if (!await startScreen(() => {
       setTailorState('loading')
       setTailorProgress('')
@@ -929,6 +934,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
         includeSummary,
         supplemental: note.trim() || undefined,
         previous: previous ?? undefined,
+        resumeId,
       }) as TailorResponse
     } catch (err) {
       if (tailorJobId.current === jobId && tailorDismissedId.current !== jobId) {
@@ -980,7 +986,21 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
     chrome.storage.local.remove(tk)
   }
 
-  const designOption = resumeData?.design ? { yours: usesDesign(resumeData), summary: !!resumeData.design.check?.summary } : null
+  const madeBefore = madeForPosting(jobs, posting)
+  const resumeFor = (j: JobData | null, source?: ResumeSource) =>
+    jobResume(resumes ?? [], source, pickedFor(jobPicks, j))
+  const startResume = inputMode === 'auto' && madeBefore ? resumeFor(posting ?? null, newestSource(madeBefore)) : resumes?.[0]
+  const using = (value: ResumeData | undefined, onPick: (r: ResumeData) => void) =>
+    resumes && value && <UsingMenu resumes={resumes} value={value} onPick={onPick} onManage={() => onNavigate('resume')} />
+  const pickFor = (j: JobData | null) => (r: ResumeData) => { if (j) void pickForJob(j, r).then(setJobPicks) }
+  const usingStart = using(startResume, inputMode === 'auto' && madeBefore ? pickFor(posting ?? null) : (r) => void selectResume(r).then(sendChanges))
+  // With one resume there's nothing to choose, unless it isn't the one this job was made from (#650).
+  const usingRedo = (j: JobData | null, source?: ResumeSource) => {
+    const value = resumeFor(j, source)
+    return (resumes?.length ?? 0) > 1 || (source?.resumeId && value !== sourceResume(resumes ?? [], source)) ? using(value, pickFor(j)) : null
+  }
+
+  const designOption = startResume?.design ? { yours: usesDesign(startResume), summary: !!startResume.design.check?.summary } : null
   const manualReady = manualTitle.trim().length > 0 && manualDescription.trim().length > 0
   const isReady = appMode === 'hosted' ? hasSession === true : hasApiKey === true
   const setupComplete = hasResume === true && isReady
@@ -1055,8 +1075,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
     onStatus(setupLoaded ? status : null)
     return () => onStatus(null)
   }, [setupLoaded, status])
-
-  const madeBefore = madeForPosting(jobs, posting)
 
   return (
     <div className={`page${slide ? ` slide-${slide}` : ''}`}>
@@ -1175,6 +1193,15 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
               {showStart && (
                 <div className={`generate-cta${paneSlide}`} onAnimationEnd={endSlide}>
+                  {resumes!.length > MAX_RESUMES && (
+                    <div className="page-read-notice">
+                      <p className="page-read-notice-title">You have {resumes!.length} resumes</p>
+                      <p>You can keep {MAX_RESUMES}. Nothing is removed until you choose.</p>
+                      <div className="page-read-notice-actions">
+                        <button className="btn btn-primary btn-sm" onClick={() => onNavigate('resume')}>Choose which to keep</button>
+                      </div>
+                    </div>
+                  )}
                   {access === 'ask'
                     ? <AccessCard waiting={waiting} nudge={nudge} onPaste={() => { setWaiting(null); pasteJob() }} />
                     : <PostingCard posting={posting} onPaste={pasteJob} />}
@@ -1185,7 +1212,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                     initialContext={initialContext}
                     setInitialContext={setInitialContext}
                   />
-                  {resumeData && <button type="button" className="upload-link using-line" title="Open the Resume tab" onClick={() => onNavigate('resume')}>{usingLine(resumeData)}</button>}
+                  {usingStart}
                   <button className="btn btn-primary" onClick={generate}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
@@ -1254,7 +1281,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                     initialContext={initialContext}
                     setInitialContext={setInitialContext}
                   />
-                  {resumeData && <button type="button" className="upload-link using-line" title="Open the Resume tab" onClick={() => onNavigate('resume')}>{usingLine(resumeData)}</button>}
+                  {usingStart}
                   <button className="btn btn-primary manual-submit" onClick={generateManual} disabled={!manualReady}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
@@ -1368,6 +1395,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                           value={letterSupplemental}
                           onChange={e => setLetterSupplemental(e.target.value)}
                         />
+                        {usingRedo(job, letterGaps.source)}
                         <div className="composer-foot">
                           <button className="btn btn-secondary btn-sm" onClick={regenerateLetter}>
                             <RegenerateIcon />
@@ -1485,6 +1513,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                     onUpdate={(note) => { setSupplemental(note); void regenerate(note) }}
                     ownKey={appMode === 'byok'}
                     keepsOff={!!tailoredResume.toolTies?.some((t) => t.removed)}
+                    using={usingRedo(tailoredJob, tailoredResume.source)}
                   />
                   {tailoredResume.designFellBack && (
                     <p className="hint">Your file&apos;s layout couldn&apos;t be edited safely, so this one uses the Cover Me layout.</p>

@@ -1,7 +1,7 @@
 import JSZip from 'jszip'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { checkUploadedDesign, designForTailor, designWithParse, downloadResumeWord, finishDesign, parseForTailor, sha256Hex, toBase64, uploadDesignIfPro } from './design'
-import { saveResume } from './storage'
+import { changeResumes, getResume } from './storage'
 
 const parseMock = vi.hoisted(() => vi.fn())
 vi.mock('./ai/resume-parse', async (importOriginal) => ({ ...(await importOriginal<object>()), parseResumeStructure: parseMock }))
@@ -48,7 +48,7 @@ async function store({ layout, withFile = true, extra = {}, status = 'done', fil
 describe('the layout of a tailor', () => {
   test('"Your design" sends the file hash, turns the summary off for a file without one, and marks the result', async () => {
     await store()
-    const d = await designForTailor()
+    const d = await designForTailor(await getResume())
     expect(d.design).toEqual({ layout: 'yours', fellBack: false, sourceHash: hash })
     expect(d.summary).toBe(false)
     const done = await finishDesign({ ...resume(['Shipped a Go billing service', 'Mentored two engineers']), summary: '' }, d)
@@ -66,20 +66,20 @@ describe('the layout of a tailor', () => {
 
     test('stays, and is listed, when the file has the title line', async () => {
       await store({ fileParse: withTitle, top: ['Ada Example', 'Backend developer'] })
-      const done = await finishDesign(retitled(), await designForTailor())
+      const done = await finishDesign(retitled(), await designForTailor(await getResume()))
       expect(done).toMatchObject({ sourceHash: hash, headline: 'Engineer', changes: { headline: 'Engineer' } })
     })
 
     test("goes back to the resume's own, and isn't listed, when the file has no title line", async () => {
       await store({ fileParse: withTitle, top: ['Ada Example | Backend developer'] })
-      const done = await finishDesign(retitled(), await designForTailor())
+      const done = await finishDesign(retitled(), await designForTailor(await getResume()))
       expect(done).toMatchObject({ sourceHash: hash, headline: 'Backend developer', changes: { reworded: 2 } })
       expect(done.changes?.headline).toBeUndefined()
     })
 
     test("isn't listed when the file's parse has no title, and stays in the result with nothing to go back to", async () => {
       await store({ top: ['Ada Example | Backend developer'] })
-      const done = await finishDesign(retitled(), await designForTailor())
+      const done = await finishDesign(retitled(), await designForTailor(await getResume()))
       expect(done.headline).toBe('Engineer')
       expect(done.changes?.headline).toBeUndefined()
     })
@@ -88,13 +88,13 @@ describe('the layout of a tailor', () => {
   test("a title the user set in the editor stays on Regenerate, as the tailor didn't change it (#606)", async () => {
     await store({ fileParse: { ...current(), headline: 'Backend developer' }, top: ['Ada Example | Backend developer'] })
     const edited = { ...resume(), headline: 'Platform Engineer', changes: { reworded: 0, movedUp: 0, unchanged: 2, trimmed: 0, bullets: [], mentions: [] } }
-    expect(await finishDesign(edited, await designForTailor())).toMatchObject({ headline: 'Platform Engineer' })
+    expect(await finishDesign(edited, await designForTailor(await getResume()))).toMatchObject({ headline: 'Platform Engineer' })
   })
 
   test('a Word resume replaced before its tailor finishes still downloads in its own design', async () => {
     await store()
-    const d = await designForTailor()
-    await saveResume({ text: 'Someone else', filename: 'other.pdf', updatedAt: '2026-11-02T00:00:00Z' })
+    const d = await designForTailor(await getResume())
+    await changeResumes(() => [{ text: 'Someone else', filename: 'other.pdf', updatedAt: '2026-11-02T00:00:00Z' }])
     const done = await finishDesign({ ...resume(['Shipped a Go billing service', 'Mentored two engineers']), summary: '' }, d)
     expect(done.sourceHash).toBe(hash)
     saveFileMock.mockClear()
@@ -107,7 +107,7 @@ describe('the layout of a tailor', () => {
 
   test('a result that can\'t be placed in the file falls back to the Cover Me layout', async () => {
     await store()
-    const d = await designForTailor()
+    const d = await designForTailor(await getResume())
     const other = { ...resume(), experience: [...resume().experience, { title: 'Intern', company: 'Contoso', location: '', dates: '2020', bullets: ['Wrote tests'] }] }
     const done = await finishDesign(other, d)
     expect(done).toMatchObject({ designFellBack: true })
@@ -116,14 +116,14 @@ describe('the layout of a tailor', () => {
 
   test('a missing file falls back, and is counted as a fallback', async () => {
     await store({ withFile: false })
-    const d = await designForTailor()
+    const d = await designForTailor(await getResume())
     expect(d.design).toEqual({ layout: 'yours', fellBack: true })
     expect(await finishDesign(resume(), d)).toMatchObject({ designFellBack: true })
   })
 
   test('the Cover Me layout drops a hash a revised result carried over', async () => {
     await store({ layout: 'cover-me' })
-    const d = await designForTailor()
+    const d = await designForTailor(await getResume())
     expect(d.design).toEqual({ layout: 'cover-me', fellBack: false })
     expect(await finishDesign({ ...resume(), sourceHash: hash }, d)).not.toHaveProperty('sourceHash')
   })
@@ -152,7 +152,7 @@ describe('a Word file checked against a parse from before the link fix (#238)', 
     expect(d.design).toEqual({ layout: 'yours', fellBack: true })
     expect(await finishDesign(resume(), d)).toMatchObject({ designFellBack: true })
     expect((local.resume as { design: { check: unknown } }).design.check).toMatchObject({ matched: 0 })
-    expect((await designForTailor()).design).toEqual({ layout: 'cover-me', fellBack: false })
+    expect((await designForTailor(await getResume())).design).toEqual({ layout: 'cover-me', fellBack: false })
     expect(local[`designFile:${hash}`]).toMatchObject({ parsed: beforeLinks() })
   })
 })
@@ -163,7 +163,7 @@ describe('the parse an own-key tailor starts from', () => {
 
   test("a Word file's parse from before the link fix (#238) takes the current one, with no model call", async () => {
     await store({ fileParse: beforeLinks(), extra: { resume: { parsed: current() } } })
-    const { parsed, design } = await parseForTailor(await designForTailor(), { text: 'Ada', parsed: current() }, read)
+    const { parsed, design } = await parseForTailor(await designForTailor(await getResume()), { text: 'Ada', parsed: current() }, read)
     expect(read).not.toHaveBeenCalled()
     expect(parsed).toEqual(current())
     expect(design).toMatchObject({ design: { layout: 'yours', sourceHash: hash }, parsed: current() })
@@ -171,7 +171,7 @@ describe('the parse an own-key tailor starts from', () => {
 
   test('an old parse on both sides is read again once, and the file takes it', async () => {
     await store({ fileParse: beforeLinks(), extra: { resume: { parsed: beforeLinks() } } })
-    const { parsed, design } = await parseForTailor(await designForTailor(), { text: 'Ada', parsed: beforeLinks() }, read)
+    const { parsed, design } = await parseForTailor(await designForTailor(await getResume()), { text: 'Ada', parsed: beforeLinks() }, read)
     expect(read).toHaveBeenCalledOnce()
     expect(parsed).toMatchObject({ linksKept: true })
     expect((local.resume as { parsed: unknown }).parsed).toMatchObject({ linksKept: true })
@@ -182,7 +182,7 @@ describe('the parse an own-key tailor starts from', () => {
   test('a resume replaced while its parse runs never gets that parse, and the run still uses it', async () => {
     fakeLocal({ resume: { text: 'Ada', filename: 'ada.pdf', updatedAt: '2026-11-01T00:00:00Z' } })
     const replaced = { text: 'Someone else', filename: 'other.pdf', updatedAt: '2026-11-02T00:00:00Z' }
-    const { parsed } = await parseForTailor(await designForTailor(), { text: 'Ada' }, async () => {
+    const { parsed } = await parseForTailor(await designForTailor(await getResume()), { text: 'Ada' }, async () => {
       local.resume = replaced
       return current()
     })
@@ -192,7 +192,7 @@ describe('the parse an own-key tailor starts from', () => {
 
   test('a Word resume replaced while its parse runs keeps the design the run started with', async () => {
     await store({ fileParse: beforeLinks(), extra: { resume: { parsed: beforeLinks() } } })
-    const d = await designForTailor()
+    const d = await designForTailor(await getResume())
     const other = 'e'.repeat(64)
     const { parsed, design } = await parseForTailor(d, { text: 'Ada', parsed: beforeLinks() }, async () => {
       local.resume = { text: 'Someone else', filename: 'other.docx', updatedAt: '2026-11-02T00:00:00Z', design: { hash: other, size: 100, status: 'done', check } }
@@ -207,7 +207,7 @@ describe('the parse an own-key tailor starts from', () => {
   test("a current Word file's parse is used as it is", async () => {
     await store()
     const before = local[`designFile:${hash}`]
-    const d = await designForTailor()
+    const d = await designForTailor(await getResume())
     const { parsed, design } = await parseForTailor(d, { text: 'Ada', parsed: beforeLinks() }, read)
     expect(read).not.toHaveBeenCalled()
     expect(parsed).toBe(d.parsed)
@@ -286,13 +286,12 @@ describe('the upload check', () => {
     await store({ status: 'checking', extra: { settings: { provider: 'claude', apiKey: '', mode: 'hosted' }, session, resume: { accountId: 'me', rereadFrom } } })
     const posts: Array<Record<string, unknown>> = []
     vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
-      if (init?.method !== 'POST') return new Response(JSON.stringify({ text: 'Ada', filename: 'ada.docx', updated_at: '2026-11-02T00:00:00Z' }), { status: 200 })
+      if (init?.method !== 'POST') return new Response(JSON.stringify({ resumes: [{ id: 's1', selected: true, last_used_at: '2026-11-02T00:00:00Z', text: 'Ada', filename: 'ada.docx', updated_at: '2026-11-02T00:00:00Z' }] }), { status: 200 })
       posts.push(JSON.parse(init.body as string))
       return new Response(JSON.stringify({ success: true, structured: current() }), { status: 200 })
     }))
     await checkUploadedDesign(hash)
-    expect(posts).toMatchObject([{ reread: true, baseTextHash: rereadFrom }, { parse: true }])
-    expect(posts[1]).not.toHaveProperty('reread')
+    expect(posts).toMatchObject([{ reread: true, baseTextHash: rereadFrom }, { parse: true, baseTextHash: await sha256Hex(new TextEncoder().encode('Ada')) }])
     expect((local.resume as { design: unknown }).design).toMatchObject({ status: 'done' })
 
     await store({ status: 'checking', extra: { settings: { provider: 'claude', apiKey: '', mode: 'hosted' }, session, resume: { accountId: 'me', rereadFrom } } })
@@ -317,21 +316,21 @@ describe('the upload check', () => {
         return new Response('{"error":"Resume changed"}', { status: 409 })
       }
       const text = posts.length ? 'From another computer' : 'Old Ada'
-      return new Response(JSON.stringify({ text, filename: 'other.pdf', updated_at: '2026-11-02T00:00:00Z' }), { status: 200 })
+      return new Response(JSON.stringify({ resumes: [{ id: 's1', selected: true, last_used_at: '2026-11-02T00:00:00Z', text, filename: 'other.pdf', updated_at: '2026-11-02T00:00:00Z' }] }), { status: 200 })
     }))
     await checkUploadedDesign(hash)
     expect(posts).toMatchObject([{ reread: true, baseTextHash: rereadFrom }])
     expect(local.resume).toMatchObject({ text: 'From another computer' })
   })
 
-  test("hosted: the check's upload sends the resume's readerVersion and uploadedAt (#401)", async () => {
+  test('hosted: the check saves the resume with its readerVersion and uploadedAt (#401), then asks for its parse without saving it again', async () => {
     const session = { access_token: 't', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'me', email: 'ada@example.com' } }
-    await store({ status: 'checking', extra: { settings: { provider: 'claude', apiKey: '', mode: 'hosted' }, session, resume: { accountId: 'me', readerVersion: 2, uploadedAt: '2026-11-01T00:00:00Z' } } })
+    await store({ status: 'checking', extra: { settings: { provider: 'claude', apiKey: '', mode: 'hosted' }, session, resume: { id: 's1', accountId: 'me', unsent: true, readerVersion: 2, uploadedAt: '2026-11-01T00:00:00Z' } } })
     const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ success: true, structured: current() }), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
     await checkUploadedDesign(hash)
-    const post = fetchMock.mock.calls.find(([url, init]) => url.endsWith('/functions/v1/resume') && init?.method === 'POST')
-    expect(JSON.parse(post![1]!.body as string)).toMatchObject({ parse: true, readerVersion: 2, uploadedAt: '2026-11-01T00:00:00Z' })
+    const posts = fetchMock.mock.calls.filter(([url, init]) => url.endsWith('/functions/v1/resume') && init?.method === 'POST').map(([, init]) => JSON.parse(init!.body as string))
+    expect(posts).toMatchObject([{ parse: 'later', readerVersion: 2, uploadedAt: '2026-11-01T00:00:00Z' }, { parse: true, reread: true }])
   })
 })
 

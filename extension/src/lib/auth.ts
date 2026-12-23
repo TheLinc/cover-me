@@ -1,8 +1,8 @@
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, WEB_URL } from './config'
 import { fetchUntilQuiet } from './fetch-until-quiet'
-import { restoreDesign, sha256Hex } from './design'
 import { resetProfileLinks } from './profile-links'
-import { clearFailedRuns, clearResume, endSession, getCachedTier, getResume, getSession, getMode, getSettings, saveGoogleSignInError, saveCachedTier, saveResume, saveSession, saveSettings, takeGoogleSignInError, takeSessionEnded, type DesignFile } from './storage'
+import { syncResume } from './resume-sync'
+import { clearFailedRuns, endSession, getCachedTier, getResume, getSession, getMode, getSettings, saveGoogleSignInError, saveCachedTier, saveSession, saveSettings, takeGoogleSignInError, takeSessionEnded, type DesignFile } from './storage'
 import { isValidResume } from './ai/resume-tailor'
 import { derivePlanningProgress, deriveTailorProgress } from './ai/tailor-progress'
 import { LETTER_PROGRESS } from './progress-steps'
@@ -22,6 +22,15 @@ export class EmailConfirmationRequiredError extends Error {}
 // clock, a refresh that failed offline) alike, so a refresh tells them apart (#490).
 async function fetchHosted(url: string, init: RequestInit, ms: number): Promise<Response> {
   const res = await fetchUntilQuiet(url, init, ms)
+  if (res.status === 409) {
+    const { code, error } = await res.clone().json().catch(() => ({})) as { code?: string; error?: string }
+    if (code !== 'RESUME_GONE') return res
+    // Removed on another computer: the list here is brought up to date, so the
+    // resume named on screen is the one the next try uses (#650).
+    const session = await getSession()
+    if (session) await syncResume(session).catch(() => {})
+    throw new Error(error)
+  }
   if (res.status !== 401) return res
   const data = await res.clone().json().catch(() => ({})) as Record<string, unknown>
   if (data.error !== 'Invalid token') return res
@@ -196,8 +205,8 @@ export async function signInWithGoogle(): Promise<AuthSession> {
 }
 
 // Everything a successful sign-in (email or Google) must leave behind for the
-// first hosted Generate to work: the session, hosted mode, and one resume on
-// both sides (see syncResume). A failed sync is non-fatal: the next hosted
+// first hosted Generate to work: the session, hosted mode, and the same resumes
+// on both sides (see syncResume). A failed sync is non-fatal: the next hosted
 // popup open or upload tries again (#16, #401).
 export async function completeSignIn(sess: AuthSession): Promise<void> {
   // A saved Google failure is moot once any sign-in succeeds (#16).
@@ -218,106 +227,24 @@ export async function completeSignIn(sess: AuthSession): Promise<void> {
   await syncResume(sess).catch(() => {})
 }
 
-// One resume on both sides, owned by this account:
-// - The newer copy wins. On a new device the account's resume comes down, so
-//   the user doesn't upload it again; a resume added before signing in goes up.
-// - Identical text moves nothing (the server would keep its parsed copy anyway;
-//   new text is parsed there in the background as soon as it's uploaded),
-//   except a re-read the account hasn't recorded yet (#401).
-// - Another account's copy, left in this browser after a sign-out, is never
-//   uploaded here: it's removed first, then this account's copy (if any)
-//   comes down. Its owner normally has it in their account, unless their last
-//   upload failed.
-// The comparison uses this device's clock against the server's; a badly wrong
-// clock can pick the older copy (#16).
-export async function syncResume(sess: AuthSession): Promise<void> {
-  const userId = sess.user.id
-  const before = await getResume()
-  // Removed before the fetch, so a failed fetch can't leave it showing as this account's (#16).
-  if (before?.accountId && before.accountId !== userId) await clearResume()
-  const [local, remote] = await Promise.all([getResume(), fetchResumeFromBackend(sess.access_token)])
-  const mine = local?.text && (!local.accountId || local.accountId === userId) ? local : null
-  // Added while signed out: maybe someone else's on a shared browser, so never
-  // uploaded here. The account's copy wins when they differ (#16).
-  const signedOut = !!mine?.signedOutUpload
-  // A re-read the account never got replaces the account's copy only while
-  // that copy is still the text it was read from (#401).
-  const rereadOf = !!mine?.rereadFrom && !!remote && (remote.text === mine.text || await sha256Hex(new TextEncoder().encode(remote.text)) === mine.rereadFrom)
-  // A marked copy whose base text the account no longer has lost to it, whatever the dates (#401).
-  const keepMine = mine && (!remote || remote.text === mine.text || rereadOf || (!signedOut && !mine.rereadFrom && Date.parse(mine.updatedAt) >= Date.parse(remote.updatedAt)))
+export interface SavedResume extends ResumeData { id: string; lastUsedAt: string; selected: boolean; designHash?: string }
 
-  // Don't overwrite a resume the user added while this ran (#16).
-  const current = await getResume()
-  if (current?.updatedAt !== local?.updatedAt || current?.text !== local?.text) return
-
-  let next: ResumeData | null = null
-  if (remote) {
-    const { designHash: _d, ...copy } = remote
-    next = { ...copy, accountId: userId }
-  }
-  if (keepMine) {
-    // Matching the account's copy, a signed-out copy is in the account after all (#16).
-    // From current: a design check may have finished during the fetch (#401).
-    const { signedOutUpload, ...rest } = current ?? mine
-    const same = remote?.text === mine.text
-    const readerVersion = same ? Math.max(mine.readerVersion ?? 0, remote.readerVersion ?? 0) || undefined : mine.readerVersion
-    const uploadedAt = mine.uploadedAt ?? (same ? remote.uploadedAt : undefined)
-    next = {
-      ...rest, accountId: userId, ...(readerVersion ? { readerVersion } : {}), ...(uploadedAt ? { uploadedAt } : {}),
-      ...(signedOutUpload && !same ? { signedOutUpload } : {}),
-    }
-  }
-
-  // Links edited beside a signed-out copy may be another person's, like the copy (#16, #473).
-  if (signedOut && !keepMine) await resetProfileLinks()
-  // Tag before uploading: if the upload fails, the copy still isn't claimable
-  // by the next account to sign in here, and this account retries next time (#16).
-  if (next) await saveResume(next)
-  else if (local) await clearResume()
-  if (keepMine && !signedOut && (remote?.text !== mine.text || rereadOf)) {
-    let refused = false
-    try {
-      await uploadResumeToBackend(sess.access_token, mine.text, mine.filename, false, {
-        readerVersion: next!.readerVersion, uploadedAt: mine.uploadedAt, baseTextHash: rereadOf ? mine.rereadFrom : undefined,
-      })
-    } catch (err) {
-      if (!(err instanceof ResumeChangedError)) throw err
-      refused = true
-    }
-    // Refused: the account's text changed after the fetch, so it wins on the
-    // next pass. The mark stays until then, so nothing uploads this copy plain (#401).
-    if (refused) return syncResume(sess)
-    const saved = await getResume()
-    if (saved?.rereadFrom && saved.text === mine.text) {
-      const { rereadFrom: _r, ...done } = saved
-      await saveResume(done)
-    }
-  }
-  // Pro: the Word file that goes with the account's resume comes down too
-  // (#174), unless this computer has its own design for it. A static import:
-  // Chrome refuses import() in the service worker, where a Google sign-in runs.
-  if (next && remote?.designHash && next.text === remote.text && !next.design) {
-    await restoreDesign(sess.access_token, remote.designHash, next.text)
-  }
-}
-
-// The account's resume, or null when it has none (404). designHash: Pro
-// only, the Word file that goes with this text (#174).
-async function fetchResumeFromBackend(accessToken: string): Promise<(ResumeData & { designHash?: string }) | null> {
-  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/resume`, {
+// designHash: Pro only, the Word file that goes with this text (#174).
+export async function fetchResumesFromBackend(accessToken: string): Promise<SavedResume[]> {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/resume?all=1`, {
     headers: { Authorization: `Bearer ${accessToken}`, ...RESUME_FIELDS },
   }, 20_000)
-  if (res.status === 404) return null
   const data = await res.json().catch(() => ({})) as Record<string, unknown>
-  if (!res.ok) throw new Error((data.error as string) || 'Resume sync failed')
-  if (typeof data.text !== 'string' || !data.text) return null
-  const designHash = typeof data.design_hash === 'string' ? data.design_hash : undefined
-  return {
-    text: data.text, filename: (data.filename as string) || 'resume', updatedAt: (data.updated_at as string) || new Date(0).toISOString(),
-    ...(designHash ? { designHash } : {}),
-    ...(typeof data.reader_version === 'number' ? { readerVersion: data.reader_version } : {}),
-    ...(typeof data.uploaded_at === 'string' ? { uploadedAt: data.uploaded_at } : {}),
-  }
+  // No list is an error, not an empty account, which would drop every resume here (#650).
+  if (!res.ok || !Array.isArray(data.resumes)) throw new Error((data.error as string) || 'Resume sync failed')
+  return (data.resumes as Record<string, unknown>[]).map((r) => ({
+    id: r.id as string, text: r.text as string, filename: (r.filename as string) || 'resume', selected: r.selected === true,
+    updatedAt: r.updated_at as string, lastUsedAt: r.last_used_at as string,
+    ...(typeof r.name === 'string' ? { name: r.name } : {}),
+    ...(typeof r.design_hash === 'string' ? { designHash: r.design_hash } : {}),
+    ...(typeof r.reader_version === 'number' ? { readerVersion: r.reader_version } : {}),
+    ...(typeof r.uploaded_at === 'string' ? { uploadedAt: r.uploaded_at } : {}),
+  }))
 }
 
 export type GoogleSignInResponse =
@@ -467,7 +394,7 @@ function rateLimitError(data: Record<string, unknown>): RateLimitError {
   return new RateLimitError(((data.error as string) ?? 'Generation limit reached.').replace(OFFER_SENTENCE, ''), kind)
 }
 
-export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal, onProgress?: (progress: string) => void): Promise<{ letter: string } & Pick<CoverJob, 'thinResume' | 'gaps'>> {
+export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal, onProgress?: (progress: string) => void, resumeId?: string): Promise<{ letter: string } & Pick<CoverJob, 'thinResume' | 'gaps'>> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/generate`, {
     method: 'POST',
     headers: {
@@ -476,7 +403,7 @@ export async function generateViaBackend(job: JobData, accessToken: string, supp
       // Opts into the step and thinking stream; a function from before it answers with plain JSON (#519).
       Accept: 'application/x-ndjson',
     },
-    body: JSON.stringify({ job, supplemental: supplemental?.trim() || undefined, recent }),
+    body: JSON.stringify({ job, supplemental: supplemental?.trim() || undefined, recent, resumeId }),
     signal,
   }, 30_000)
   const data = (res.ok && (res.headers.get('content-type') ?? '').includes('ndjson') && res.body
@@ -546,7 +473,7 @@ export interface AnswerAllowance {
 
 export async function answerViaBackend(
   accessToken: string,
-  req: { job: JobData; question: string; maxLength?: number; supplemental?: string; jobSource: 'page' | 'saved'; revision?: AnswerRevision },
+  req: { job: JobData; question: string; maxLength?: number; supplemental?: string; jobSource: 'page' | 'saved'; revision?: AnswerRevision; resumeId?: string },
 ): Promise<{ answer: string; allowance?: AnswerAllowance }> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/answer`, {
     method: 'POST',
@@ -567,16 +494,18 @@ export async function answerViaBackend(
 
 // parse: wait for the server's parse of this text and return it, for the
 // check of an uploaded Word file (#131). Missing when the server didn't parse
-// (an older function, or the account's parse limit). baseTextHash: a re-read
+// (an older function, or the account's parse limit). 'later': the caller asks
+// for that next, so the server starts none itself (#650). baseTextHash: a re-read
 // of the stored file, from the text with this hash; it throws
 // ResumeChangedError when the account's text has changed since (#401).
+// The id in the answer differs from the resume's when the account already has
+// this text under another one (#650).
 export async function uploadResumeToBackend(
   accessToken: string,
-  text: string,
-  filename: string,
-  parse = false,
-  extra: { readerVersion?: number; uploadedAt?: string; baseTextHash?: string } = {},
-): Promise<ParsedResume | undefined> {
+  resume: ResumeData,
+  { parse, baseTextHash }: { parse?: true | 'later'; baseTextHash?: string } = {},
+): Promise<{ id?: string; structured?: ParsedResume }> {
+  const { id, text, filename, readerVersion, uploadedAt, name, unsentName, unsentPick } = resume
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/resume`, {
     method: 'POST',
     headers: {
@@ -585,17 +514,36 @@ export async function uploadResumeToBackend(
       ...RESUME_FIELDS,
     },
     body: JSON.stringify({
-      text, filename, ...(parse ? { parse: true } : {}),
-      readerVersion: extra.readerVersion, uploadedAt: extra.uploadedAt,
-      ...(extra.baseTextHash ? { reread: true, baseTextHash: extra.baseTextHash } : {}),
+      id, text, filename, readerVersion, ...(parse ? { parse } : {}),
+      ...(baseTextHash ? { reread: true, baseTextHash } : { uploadedAt, ...(unsentName ? { name: name ?? '' } : {}), ...(unsentPick ? { select: true } : {}) }),
     }),
   }, 30_000)
   const data = await res.json().catch(() => ({})) as Record<string, unknown>
-  if (res.status === 409 && extra.baseTextHash) throw new ResumeChangedError((data.error as string) ?? 'Resume changed')
+  if (res.status === 409 && data.code === 'RESUME_LIMIT') throw new ResumeLimitError(data.error as string)
+  if (res.status === 413) throw new ResumeTooLargeError(data.error as string)
+  if (res.status === 409 && baseTextHash) throw new ResumeChangedError((data.error as string) ?? 'Resume changed')
   // A parse answer is sent as it's ready (heartbeatJson), so a late failure comes with status 200 (#131).
   if (!res.ok || data.error) throw new Error((data.error as string) ?? 'Resume sync failed')
   const structured = data.structured as ParsedResume | undefined
-  return structured && Array.isArray(structured.experience) ? structured : undefined
+  return { id: data.id as string | undefined, structured: structured && Array.isArray(structured.experience) ? structured : undefined }
+}
+
+export async function updateResumeInBackend(accessToken: string, id: string, change: { name?: string; select?: true }): Promise<void> {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/resume`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', ...RESUME_FIELDS },
+    body: JSON.stringify({ id, ...change }),
+  }, 15_000)
+  // Removed on another computer meanwhile: the next sync drops it here (#650).
+  if (!res.ok && res.status !== 404) throw new Error('Resume sync failed')
+}
+
+export async function deleteResumeFromBackend(accessToken: string, id: string): Promise<void> {
+  const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/resume?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${accessToken}`, ...RESUME_FIELDS },
+  }, 15_000)
+  if (!res.ok && res.status !== 404) throw new Error("Couldn't remove this resume. Check your connection and try again.")
 }
 
 // Pro: the Word file goes to the account too, so the dashboard can download
@@ -620,6 +568,9 @@ export async function uploadDesignFileToBackend(accessToken: string, hash: strin
 export class DesignRefusedError extends Error {}
 
 export class ResumeChangedError extends Error {}
+
+export class ResumeLimitError extends Error {}
+export class ResumeTooLargeError extends Error {}
 
 // Pro: one of the account's Word files, with the parse that places tailored
 // text in it (#174). null when it's gone or the plan has ended (404, 403).
@@ -671,7 +622,7 @@ export async function fetchFirstMonthOffer(accessToken: string): Promise<FirstMo
 // sourceHash is saved on a Pro account's copy for the dashboard's download.
 export interface TailorDesign { layout: 'yours' | 'cover-me'; fellBack: boolean; sourceHash?: string }
 
-export async function tailorViaBackend(job: JobData, accessToken: string, compact = false, supplemental?: string, trim = false, includeSummary = true, previous?: TailoredResume, onProgress?: (label: string) => void, localId?: string, design?: TailorDesign, look?: ResumeLook, signal?: AbortSignal): Promise<{ resume: TailoredResume; savedId?: string }> {
+export async function tailorViaBackend(job: JobData, accessToken: string, compact = false, supplemental?: string, trim = false, includeSummary = true, previous?: TailoredResume, onProgress?: (label: string) => void, localId?: string, design?: TailorDesign, look?: ResumeLook, signal?: AbortSignal, resumeId?: string): Promise<{ resume: TailoredResume; savedId?: string }> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/tailor`, {
     method: 'POST',
     headers: {
@@ -682,7 +633,7 @@ export async function tailorViaBackend(job: JobData, accessToken: string, compac
       Accept: 'application/x-ndjson',
       ...RESUME_FIELDS,
     },
-    body: JSON.stringify({ job, compact, supplemental: supplemental?.trim() || undefined, trim, includeSummary, previous, localId, ...design, ...look }),
+    body: JSON.stringify({ job, compact, supplemental: supplemental?.trim() || undefined, trim, includeSummary, previous, localId, resumeId, ...design, ...look }),
     signal,
   }, 30_000)
 
@@ -854,11 +805,11 @@ export async function recordUse(kind: UseKind, action: UseAction, changed?: numb
 // tailored resumes (#197). headings: the extra sections' headings, in order.
 // Returns why it wasn't saved when the user can act on it (no parse yet, or a
 // new upload meanwhile); throws on anything else.
-export async function saveSectionOrderToBackend(accessToken: string, sectionOrder: string[], headings: string[]): Promise<string | undefined> {
+export async function saveSectionOrderToBackend(accessToken: string, sectionOrder: string[], headings: string[], id?: string): Promise<string | undefined> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/resume`, {
     method: 'PATCH',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', ...RESUME_FIELDS },
-    body: JSON.stringify({ sectionOrder, headings }),
+    body: JSON.stringify({ sectionOrder, headings, id }),
   }, 15_000)
   if (res.ok) return undefined
   const data = await res.json().catch(() => ({})) as Record<string, unknown>

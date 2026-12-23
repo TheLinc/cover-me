@@ -41,10 +41,12 @@ describe('design files', () => {
     // The parse saves while the heartbeat body streams, so read it to the end before caching over it (#298).
     await send()
 
-    await cacheParsedResume(user.id, old)
-    expect((await send()).sectionOrder).toEqual(['summary', 'experience', 'other', 'education', 'skills'])
+    for (let n = 2; n <= 5; n++) {
+      await cacheParsedResume(user.id, old)
+      expect((await send()).sectionOrder).toEqual(['summary', 'experience', 'other', 'education', 'skills'])
+    }
 
-    // A third parse within the minute is over the limit (#165).
+    // A sixth parse within the minute is over the limit (#165, #650).
     await cacheParsedResume(user.id, old)
     expect(await send()).toEqual(old)
   })

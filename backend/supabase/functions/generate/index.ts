@@ -9,6 +9,7 @@ import { letterGaps } from '../_shared/letter-gaps.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
+import { readResumeId, resumeMissing, whichResume } from '../_shared/resume-row.ts'
 import { captureUsage } from '../_shared/posthog.ts'
 import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
@@ -33,7 +34,7 @@ serveHosted('generate', async (req) => {
 
   const userId = user.id
 
-  let body: { job?: unknown; supplemental?: unknown; recent?: unknown } | null
+  let body: { job?: unknown; supplemental?: unknown; recent?: unknown; resumeId?: unknown } | null
   try {
     const raw = await readBody(req, MAX_BODY_BYTES)
     if (raw === null) return json({ error: 'Request too large' }, 413)
@@ -47,16 +48,17 @@ serveHosted('generate', async (req) => {
   // Lines from the user's recent letters, for variety; the store extension sends none (#453).
   const recent = (Array.isArray(body?.recent) ? body.recent : []).slice(0, 10).map((l) => text(l, 300).trim()).filter(Boolean)
 
+  const resumeId = readResumeId(body?.resumeId)
+  if (resumeId === null) return json({ error: 'Invalid resumeId' }, 400)
   const { data: resumeRow, error: resumeError } = await supabase
     .from('resumes')
     .select('text_encrypted')
     .eq('user_id', userId)
+    .eq(...whichResume(resumeId))
     .maybeSingle()
 
   if (resumeError) reportError('Resume read', resumeError)
-  if (!resumeRow) {
-    return json({ error: 'No resume found. Upload your resume in the extension first.' }, 400)
-  }
+  if (!resumeRow) return resumeMissing(resumeId)
 
   let resumeText: string
   try {

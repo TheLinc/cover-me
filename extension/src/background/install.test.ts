@@ -12,7 +12,7 @@ function fakeChrome(resume?: unknown, version = '1.4.0') {
     storage: {
       local: {
         remove: vi.fn(async () => {}),
-        get: vi.fn(async (key: string) => ({ [key]: data[key] })),
+        get: vi.fn(async (keys: string | string[]) => Object.fromEntries([keys].flat().map((k) => [k, data[k]]))),
         set: vi.fn(async (items: Record<string, unknown>) => { Object.assign(data, items) }),
       },
     },

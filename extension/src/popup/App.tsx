@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { needsUploadDot, refreshResume } from '../lib/reread'
-import { getResume, watchSessionEnded } from '../lib/storage'
+import { getResume, getResumes, MAX_RESUMES, watchResumes, watchSessionEnded } from '../lib/storage'
 import Nav from './components/Nav'
 import PanelBar from './components/PanelBar'
 import GeneratePage from './pages/GeneratePage'
@@ -16,6 +16,7 @@ export type Navigate = (page: Page, openJob?: string) => void
 export default function App() {
   const [page, setPage] = useState<Page>('generate')
   const [readerDot, setReaderDot] = useState(false)
+  const [tooMany, setTooMany] = useState(false)
   const [openJob, setOpenJob] = useState<string>()
   const tab = usePanelTab()
   const runs = useTabRuns(tab?.id)
@@ -29,6 +30,12 @@ export default function App() {
       setReaderDot(needsUploadDot(resume, r.readerNote))
     })
     return watchSessionEnded(() => navigate('settings'))
+  }, [])
+
+  useEffect(() => {
+    const count = (all: unknown[]) => setTooMany(all.length > MAX_RESUMES)
+    void getResumes().then(count)
+    return watchResumes(count)
   }, [])
 
   // 'opened' keeps the Resume tab's notice; only "Not now" or an upload ends it (#401).
@@ -53,7 +60,7 @@ export default function App() {
         {page === 'settings' && <SettingsPage />}
         {page === 'history' && <HistoryPage openJob={openJob} />}
       </div>
-      <Nav current={page} onChange={navigate} dot={readerDot ? 'resume' : undefined} />
+      <Nav current={page} onChange={navigate} dot={readerDot || tooMany ? 'resume' : undefined} />
     </div>
   )
 }

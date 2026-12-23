@@ -54,3 +54,12 @@ export async function openSiteFrom(ctx: BrowserContext, page: Page, link: RegExp
   await site.setViewportSize({ width: 1280, height: 800 })
   return site
 }
+
+export async function generationCount(userId: string): Promise<number> {
+  const days: { count: number }[] = await (await fetch(`${API}/rest/v1/rate_limits?user_id=eq.${userId}&select=count`, { headers: admin })).json()
+  return days.reduce((sum, d) => sum + d.count, 0)
+}
+
+export async function savedResumes(userId: string): Promise<string> {
+  return (await fetch(`${API}/rest/v1/resumes?user_id=eq.${userId}&select=id,text_encrypted&order=id`, { headers: admin })).text()
+}

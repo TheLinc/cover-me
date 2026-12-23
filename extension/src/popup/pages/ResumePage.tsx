@@ -1,27 +1,32 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { uploadResumeToBackend } from '../../lib/auth'
 import { WEB_URL } from '../../lib/config'
 import { DESIGN_CHECK_STALE_MS, DESIGN_UPLOAD_MAX, usesDesign } from '../../lib/design'
 import { designUsable } from '../../lib/pdf/docx-design'
-import { MAX_RESUME_CHARS } from '../../lib/ai/resume-parse'
 import { needsUploadNote } from '../../lib/reread'
-import { downloadStoredFile, saveUpload, storedFile } from '../../lib/resume-file'
+import { resumeLabel, saveUpload } from '../../lib/resume-file'
 import { parseResume } from '../../lib/resume-parser'
-import { getCachedTier, getMode, getResume, getSession, saveResume, watchResume, watchSetup } from '../../lib/storage'
+import { syncResume } from '../../lib/resume-sync'
+import { inListOrder, removeResume, renameResume, sameResume, selectResume, sendChanges } from '../../lib/resumes'
+import { getCachedTier, getMode, getResumes, getSession, MAX_RESUMES, updateResume, watchResumes, watchSetup } from '../../lib/storage'
 import type { ResumeTemplate } from '../../lib/pdf/types'
-import type { AppMode, DesignCheck, ParsedResume, ResumeData } from '../../types'
-import { ChevronIcon, DownloadIcon, FileTypeIcon, LockIcon, RegenerateIcon } from '../components/icons'
+import type { AppMode, DesignCheck, ResumeData } from '../../types'
+import { ChevronIcon, FileTypeIcon, LockIcon, PlusIcon } from '../components/icons'
+import ResumeCard from '../components/ResumeCard'
+import { KeepChooser, ReplaceChooser } from '../components/ResumeChoosers'
 import { nextTemplate, Reveal, templateName, TemplateSetting, useTemplatesUnlocked } from '../components/TemplatePicker'
 import { swapScreen } from '../swapScreen'
 
 type Status = 'idle' | 'parsing' | 'saved' | 'error'
 
 export default function ResumePage({ hideHeader = false }: { hideHeader?: boolean }) {
-  const [resume, setResume] = useState<ResumeData | null>(null)
-  const [parsed, setParsed] = useState<ParsedResume | null>(null)
+  const [resumes, setResumes] = useState<ResumeData[]>([])
+  const resume: ResumeData | undefined = resumes[0]
   const [status, setStatus] = useState<Status>('idle')
   const [reading, setReading] = useState('')
   const [error, setError] = useState('')
+  const [already, setAlready] = useState(false)
+  const [replacing, setReplacing] = useState<ResumeData>()
+  const [waitingUpload, setWaitingUpload] = useState<{ file: File; text: string } | null>(null)
   const [dragging, setDragging] = useState(false)
   // dragenter and dragleave fire for every child the file passes over (#342).
   const dragDepth = useRef(0)
@@ -33,10 +38,6 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   const [noteSeen, setNoteSeen] = useState(true)
 
   useEffect(() => {
-    const show = (r: ResumeData | null) => {
-      setResume(r)
-      setParsed(r?.parsed ?? null)
-    }
     // The welcome tab mounts this before step 1 is done, and a sign-in with no resume on
     // either side doesn't write one, so the session and settings are watched too (#460).
     const readAccount = () => Promise.all([getMode(), getSession(), getCachedTier()]).then(([m, s, t]) => {
@@ -44,10 +45,10 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
       setAccountMode(m === 'hosted' && !!s)
       setPro(t === 'hosted_pro')
     })
-    getResume().then(show)
+    getResumes().then(setResumes)
     void readAccount()
     chrome.storage.local.get('readerNote').then((r) => setNoteSeen(r.readerNote === 'seen'))
-    const unwatchResume = watchResume(show)
+    const unwatchResume = watchResumes(setResumes)
     const unwatchSetup = watchSetup(() => void readAccount())
     return () => { unwatchResume(); unwatchSetup() }
   }, [])
@@ -58,8 +59,12 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   }
 
   async function pickLayout(layout: 'yours' | 'cover-me') {
-    const current = await getResume()
-    if (current) await saveResume({ ...current, layout })
+    if (resume) await updateResume((r) => sameResume(r, resume), (r) => ({ ...r, layout }))
+  }
+
+  function chooseFile(replace?: ResumeData) {
+    setReplacing(replace)
+    inputRef.current?.click()
   }
 
   // The service worker runs the check, so it finishes if the popup closes (lib/design.ts) (#131).
@@ -67,38 +72,76 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
     void chrome.runtime.sendMessage({ type: 'CHECK_DESIGN', hash }).catch(() => {})
   }
 
-  async function handleFile(file: File) {
+  async function handleFile(file: File, replace?: ResumeData) {
     void swapScreen(() => {
       setStatus('parsing')
       setReading(file.name)
+      setReplacing(replace)
       setError('')
-      setParsed(null)
+      setAlready(false)
+      setWaitingUpload(null)
     })
     try {
-      const text = await parseResume(file)
-      const { resume: data, word, hosted } = await saveUpload(file, text)
-      if (word) checkDesign(word)
-      void swapScreen(() => {
-        setResume(data)
-        setStatus('saved')
-      })
-      setTimeout(() => setStatus('idle'), 2500)
-
-      // Best-effort cloud sync for hosted users. A Word file's check uploads
-      // the text itself and waits for the server's parse of it: a second
-      // upload here would start a second parse that can come out different.
-      // Its failures show on the card (#131).
-      if (hosted && !word) {
-        uploadResumeToBackend(hosted.access_token, text, file.name, false, { readerVersion: data.readerVersion, uploadedAt: data.uploadedAt }).catch((err) => {
-          setError(`Saved locally, but cloud sync failed: ${err instanceof Error ? err.message : 'unknown error'}`)
-        })
-      }
+      await save(file, await parseResume(file), { replace })
     } catch (err) {
+      showFailure(err)
+    }
+  }
+
+  function showFailure(err: unknown) {
+    void swapScreen(() => {
+      setError(err instanceof Error ? err.message : 'Failed to parse resume')
+      setStatus('error')
+    })
+  }
+
+  async function save(file: File, text: string, where: { replace?: ResumeData; select?: boolean }) {
+    const out = await saveUpload(file, text, where)
+    const list = await getResumes()
+    if ('full' in out) {
       void swapScreen(() => {
-        setError(err instanceof Error ? err.message : 'Failed to parse resume')
-        setStatus('error')
+        setResumes(list)
+        setStatus('idle')
+        setWaitingUpload({ file, text })
+      })
+      return
+    }
+    const { word, hosted } = out
+    if (word) checkDesign(word)
+    void swapScreen(() => {
+      setResumes(list)
+      setAlready(!!out.already)
+      setWaitingUpload(null)
+      setStatus('saved')
+    })
+    setTimeout(() => setStatus('idle'), 2500)
+
+    // Best-effort cloud sync for hosted users. A Word file's check uploads
+    // the text itself and waits for the server's parse of it: a second
+    // upload here would start a second parse that can come out different.
+    // Its failures show on the card (#131).
+    if (hosted && !word) {
+      syncResume(hosted).catch((err) => {
+        setError(`Saved locally, but cloud sync failed: ${err instanceof Error ? err.message : 'unknown error'}`)
       })
     }
+  }
+
+  async function select(r: ResumeData) {
+    setAlready(false)
+    await selectResume(r)
+    void sendChanges()
+  }
+
+  async function remove(list: ResumeData[]) {
+    setError('')
+    setAlready(false)
+    try {
+      for (const r of list) await removeResume(r)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't remove this resume.")
+    }
+    void sendChanges()
   }
 
   const hasFiles = (e: React.DragEvent) => e.dataTransfer.types.includes('Files')
@@ -108,31 +151,17 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
     dragDepth.current = 0
     setDragging(false)
     const file = e.dataTransfer.files[0]
-    if (file) handleFile(file)
-  }
-
-  function formatAge(iso: string) {
-    const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
-    if (diff < 60) return 'just now'
-    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
-    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
-    const d = new Date(iso)
-    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) })
-  }
-
-  function parsedSummary(p: ParsedResume): string {
-    return [
-      `${p.experience.length} experience ${p.experience.length === 1 ? 'entry' : 'entries'}`,
-      p.projects?.length ? `${p.projects.length} ${p.projects.length === 1 ? 'project' : 'projects'}` : null,
-      `${p.education.length} ${p.education.length === 1 ? 'education entry' : 'education entries'}`,
-      p.skills ? 'skills' : null,
-      p.certifications?.length ? `${p.certifications.length} cert${p.certifications.length === 1 ? '' : 's'}` : null,
-    ].filter(Boolean).join(' · ')
+    if (file) void handleFile(file)
   }
 
   const wordUpload = !!resume?.filename.toLowerCase().endsWith('.docx')
   const readerNote = needsUploadNote(resume, noteSeen)
-  const kept = resume ? storedFile(resume) : undefined
+  const tooMany = resumes.length > MAX_RESUMES
+  // The reading card stands in for the one being replaced, or above the list for a new one (#650).
+  const list = inListOrder(resumes).filter((r) => status !== 'parsing' || !replacing || !sameResume(r, replacing))
+  // One card at a time may resize into another (#522).
+  const slot = list.length + (status === 'parsing' ? 1 : 0) <= 1 ? ' resume-slot' : ''
+  const multiple = resumes.length > 1
 
   return (
     <div
@@ -147,17 +176,17 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
         type="file"
         hidden
         accept=".pdf,.docx,.txt"
-        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) handleFile(f) }}
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void handleFile(f, replacing) }}
       />
       {dragging && (
         <div className="drop-overlay" aria-hidden="true">
-          {resume ? `Drop to replace ${resume.filename}` : 'Drop to upload your resume'}
+          {resume ? 'Drop to add another resume' : 'Drop to upload your resume'}
         </div>
       )}
       {!hideHeader && (
         <div className="page-header">
           <h1 className="page-title">Resume</h1>
-          <p className="page-subtitle">Upload once. Used for every letter and tailored resume.</p>
+          <p className="page-subtitle">{multiple ? `Keep up to ${MAX_RESUMES}. New letters and tailored resumes use the selected one.` : 'Upload once. Used for every letter and tailored resume.'}</p>
         </div>
       )}
 
@@ -166,14 +195,14 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
           <p id="reader-note-title" className="page-read-notice-title">Re-upload your resume</p>
           <p>Cover Me reads resumes better now. It keeps the links behind clickable text and the order of your sections. Upload yours again, and future improvements will apply on their own.</p>
           <div className="page-read-notice-actions">
-            <button className="btn btn-primary btn-sm" onClick={() => inputRef.current?.click()}>Upload again</button>
+            <button className="btn btn-primary btn-sm" onClick={() => chooseFile(resume)}>Upload again</button>
             <button className="btn btn-secondary btn-sm" onClick={dismissReaderNote}>Not now</button>
           </div>
         </section>
       )}
 
       {status === 'parsing' ? (
-        <div className="resume-card resume-slot">
+        <div className={`resume-card${slot}`}>
           <div className="resume-row">
             <FileTypeIcon filename={reading} />
             <div className="resume-info">
@@ -183,7 +212,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
           </div>
         </div>
       ) : !resume && (
-        <div className="upload-area resume-slot" onClick={() => inputRef.current?.click()}>
+        <div className="upload-area resume-slot" onClick={() => chooseFile()}>
           <div className="upload-icon">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
@@ -206,60 +235,50 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
         </div>
       )}
 
-      {resume && status !== 'parsing' && (
+      {already && <p className="resume-already" role="status">You already have this one. It&apos;s selected now.</p>}
+
+      {tooMany ? <KeepChooser resumes={resumes} onKeep={remove} />
+        : waitingUpload ? (
+          <ReplaceChooser
+            filename={waitingUpload.file.name}
+            resumes={resumes}
+            onReplace={(r) => void save(waitingUpload.file, waitingUpload.text, { replace: r, select: true }).catch(showFailure)}
+            onCancel={() => setWaitingUpload(null)}
+          />
+        ) : list.map((r) => (
+          <ResumeCard
+            key={r.id ?? 'only'}
+            resume={r}
+            selected={r === resume}
+            only={!multiple}
+            saved={status === 'saved' && r === resume}
+            accountMode={accountMode}
+            slot={slot}
+            onSelect={() => void select(r)}
+            onReplace={() => chooseFile(r)}
+            onRename={(name) => void renameResume(r, name).then(sendChanges)}
+            onRemove={() => remove([r])}
+          />
+        ))}
+
+      {resume && status !== 'parsing' && !tooMany && !waitingUpload && (
         <>
-          <div className="resume-card resume-slot">
-            <div className="resume-row">
-              <FileTypeIcon filename={resume.filename} />
-              <div className="resume-info">
-                <div className="resume-name">{resume.filename}</div>
-                <div className="resume-meta">
-                  Updated {formatAge(resume.updatedAt)} · ~{Math.round(resume.text.length / 5)} words
-                </div>
-                {parsed && (
-                  <div className="resume-sections">{parsedSummary(parsed)}</div>
-                )}
-                {resume.signedOutUpload && accountMode && (
-                  <div className="hint hint-tight">Added while signed out, so it isn&apos;t in your account yet. Upload it again to use it for letters.</div>
-                )}
-                {/* The letter and parse prompts read only this much (lib/ai/letter.ts, lib/ai/resume-parse.ts) (#31). */}
-                {resume.text.length > MAX_RESUME_CHARS && (
-                  <div className="hint hint-tight">Only the first {MAX_RESUME_CHARS.toLocaleString('en-US')} characters (about {Math.round(MAX_RESUME_CHARS / 5).toLocaleString('en-US')} words) are used. Shorten your resume so letters and tailored resumes include everything.</div>
-                )}
-              </div>
-              {status === 'saved' && (
-                <span className="success-badge">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  Saved
-                </span>
-              )}
-            </div>
-            <div className="resume-actions">
-              {kept && (
-                <button type="button" className="btn btn-secondary btn-sm" aria-label={`Download ${resume.filename}`} onClick={() => void downloadStoredFile(kept.id, resume.filename)}>
-                  <DownloadIcon />Download
-                </button>
-              )}
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => inputRef.current?.click()}>
-                <RegenerateIcon />Replace
-              </button>
-            </div>
-          </div>
+          <button type="button" className="btn btn-secondary btn-sm resume-add" onClick={() => chooseFile()}>
+            <PlusIcon />Add another resume
+          </button>
           <LayoutAlert
             design={resume.design}
             wordUpload={wordUpload}
             yours={usesDesign(resume)}
             onRetry={() => resume.design && checkDesign(resume.design.hash)}
-            onUpload={() => inputRef.current?.click()}
+            onUpload={() => chooseFile(resume)}
           />
-          <LayoutDrawer yours={usesDesign(resume)}><LayoutChoice
+          <LayoutDrawer yours={usesDesign(resume)} name={multiple ? resumeLabel(resume) : undefined}><LayoutChoice
             design={resume.design}
             wordUpload={wordUpload}
             yours={usesDesign(resume)}
             onPick={(l) => void pickLayout(l)}
-            onUpload={() => inputRef.current?.click()}
+            onUpload={() => chooseFile(resume)}
             dashboardFallback={accountMode && pro && !!resume.design && resume.design.size > DESIGN_UPLOAD_MAX}
           /></LayoutDrawer>
         </>
@@ -275,7 +294,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
 export const LAYOUT_OPEN_KEY = 'layoutOptionsOpen'
 
 // Shut by default so a first upload isn't met with choices; once opened it stays open (#522).
-function LayoutDrawer({ yours, children }: { yours: boolean; children: ReactNode }) {
+function LayoutDrawer({ yours, name, children }: { yours: boolean; name?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [template, setTemplate] = useState<ResumeTemplate>()
   const unlocked = useTemplatesUnlocked()
@@ -298,7 +317,7 @@ function LayoutDrawer({ yours, children }: { yours: boolean; children: ReactNode
       void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: now })
     }}>
       <summary className="tailor-summary">
-        Tailored resumes: {yours ? 'Your design' : `Cover Me layout · ${templateName(nextTemplate(template, unlocked))}`}
+        <span className="layout-summary">{name ? `Layout for ${name}` : 'Tailored resumes'}: {yours ? 'Your design' : `Cover Me layout · ${templateName(nextTemplate(template, unlocked))}`}</span>
         <ChevronIcon />
       </summary>
       {children}

@@ -32,7 +32,7 @@ describe('a failed database read', () => {
 
     expect(res.status).toBe(200)
     expect(await storedHashes(user)).toEqual([A, B])
-    await reported('resume', 'Used Word files read')
+    await reported('resume', 'Word file prune')
   })
 
   it('starts no second Stripe customer or checkout', async () => {

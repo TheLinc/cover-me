@@ -12,6 +12,7 @@ import { decrypt } from '../_shared/encrypt.ts'
 import { captureUsage } from '../_shared/posthog.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
+import { readResumeId, resumeMissing, whichResume } from '../_shared/resume-row.ts'
 import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
@@ -65,9 +66,11 @@ serveHosted('answer', async (req) => {
   const job = readJob(body.job)
   if (!job) return json({ error: 'Missing job title or description' }, 400)
 
-  const { data: resumeRow, error: resumeError } = await supabase.from('resumes').select('text_encrypted').eq('user_id', userId).maybeSingle()
+  const resumeId = readResumeId(body.resumeId)
+  if (resumeId === null) return json({ error: 'Invalid resumeId' }, 400)
+  const { data: resumeRow, error: resumeError } = await supabase.from('resumes').select('text_encrypted').eq('user_id', userId).eq(...whichResume(resumeId)).maybeSingle()
   if (resumeError) reportError('Resume read', resumeError)
-  if (!resumeRow) return json({ error: 'No resume found. Upload your resume in the extension first.' }, 400)
+  if (!resumeRow) return resumeMissing(resumeId)
   let resumeText: string
   try {
     resumeText = await decrypt(resumeRow.text_encrypted)

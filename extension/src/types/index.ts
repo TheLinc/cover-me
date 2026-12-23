@@ -111,6 +111,14 @@ export interface ResumeData {
   // A re-read saved here that the account hasn't confirmed: the SHA-256 of the
   // text it replaced. syncResume sends it as a re-read of that text (#401).
   rereadFrom?: string
+  // The account's id for this resume, made here for a new one. Missing on one
+  // saved before #650 until a sync or a second upload.
+  id?: string
+  name?: string
+  lastUsedAt?: string
+  unsent?: boolean
+  unsentName?: boolean
+  unsentPick?: boolean
 }
 
 export type GenerateResponse =
@@ -151,6 +159,7 @@ export interface CoverJob {
   letter?: string
   thinResume?: boolean
   gaps?: string[]
+  source?: ResumeSource
   createdAt?: string
   error?: string
   errorCode?: 'RATE_LIMIT' | 'FAIR_USE'
