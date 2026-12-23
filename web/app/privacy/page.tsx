@@ -207,20 +207,23 @@ export default function PrivacyPage() {
             <H3>Information you provide directly</H3>
             <Ul>
               <Li>
-                <strong className="text-foreground">Resume text.</strong> When you upload a PDF or DOCX
+                <strong className="text-foreground">Resume text.</strong> You can keep up to 5 resumes. Each one is
+                stored as described here until you remove it or delete your account. Removing a resume deletes its
+                text, its parsed copy and any name you gave it. Its original file is kept only while a saved letter
+                or tailored resume uses it. When you upload a PDF or DOCX
                 file, text is extracted client-side on your device. A PDF or Word (DOCX) file is kept in your
-                browser&apos;s local storage for as long as your resume, or a tailored resume or cover letter in
+                browser&apos;s local storage for as long as one of your resumes, or a tailored resume or cover letter in
                 History, uses it, so Cover Me can read it again when its reading improves, and so tailored resumes
                 can be written into a Word file&apos;s design. A PDF is never sent to our server. A TXT file
                 isn&apos;t kept: its text is the file. On Hosted Pro, a Word file up to 2 MB is also sent to our server and stored encrypted
                 with the parsed copy of its structure, so the dashboard can download tailored resumes in your
-                design; when you upload another, files no saved tailored resume uses are deleted. In Hosted mode,
+                design; it is deleted once none of your resumes and no saved tailored resume uses it. In Hosted mode,
                 the file&apos;s name and upload date are stored without encryption, so you can see which resume you
-                uploaded; the resume text itself is encrypted, as described below. In BYOK mode, the extracted text is stored only in your browser&apos;s local
+                uploaded; the resume text itself, and any name you give a resume, are encrypted, as described below. In BYOK mode, the extracted text is stored only in your browser&apos;s local
                 storage. In Hosted mode, the extracted text is transmitted to our server over HTTPS and
                 stored in an encrypted database, and a copy is kept in local storage in the browser you
-                use; from version 1.3.0, signing in on another browser downloads it, so you don&apos;t
-                upload it again. In Hosted mode, when you
+                use; from version 1.3.0, signing in on another browser downloads your resumes, so you don&apos;t
+                upload them again. In Hosted mode, when you
                 upload a new resume, our server sends it to Anthropic right away to read its structure,
                 so tailoring can start at once (or on your first tailor, if it hasn&apos;t been read yet).
               </Li>
