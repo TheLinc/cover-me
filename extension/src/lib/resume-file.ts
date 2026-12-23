@@ -3,7 +3,8 @@ import { fromBase64, sha256Hex, toBase64 } from './design'
 import { saveFile } from './pdf/file-name'
 import { resetProfileLinks } from './profile-links'
 import { READER_VERSION } from './resume-parser'
-import { getDesignFile, getMode, getResume, saveDesignFile, saveResume } from './storage'
+import { sameResume, withId } from './resumes'
+import { changeResumes, getDesignFile, getMode, MAX_RESUMES, saveDesignFile } from './storage'
 import type { AuthSession, ResumeData, ResumeSource } from '../types'
 
 // The reader version is part of the id, so a re-read under a new reader is
@@ -25,36 +26,71 @@ export function fileType(name: string): 'pdf' | 'docx' | null {
   return (name.toLowerCase().match(/\.(pdf|docx)$/)?.[1] as 'pdf' | 'docx' | undefined) ?? null
 }
 
+// word: the Word file to check for "Your design". already: the person has this
+// resume, so nothing was added.
+export type SavedUpload = { resume: ResumeData; word?: string; hosted?: AuthSession; already?: true }
+
+// Adds the upload and selects it, or puts it in the place of `replace`, which
+// keeps its name. full: MAX_RESUMES are saved, so the person picks one to replace first (#650).
 // A PDF or Word file is kept so it can be read again when the reader improves
 // (#401), and a Word file so tailoring can edit it in place (#131).
-export async function saveUpload(file: File, text: string): Promise<{ resume: ResumeData; word?: string; hosted?: AuthSession }> {
+export async function saveUpload(file: File, text: string, { replace, select = !replace }: { replace?: ResumeData; select?: boolean } = {}): Promise<SavedUpload | { full: true }> {
   const type = fileType(file.name)
   const bytes = type ? new Uint8Array(await file.arrayBuffer()) : null
   const id = bytes ? await fileId(bytes) : undefined
-  const word = type === 'docx' ? id : undefined
   const uploadedAt = new Date().toISOString()
   // ensureValidSession refreshes an expired token (or clears a dead session),
   // so the upload after this doesn't fail with a stale token (#16).
   const [mode, session] = await Promise.all([getMode(), ensureValidSession()])
+  let saved: { resume: ResumeData; already?: true } | undefined
+  let inherited: string | undefined
   // Signed in (either mode): the copy belongs to this account. Signed out
   // after an account was here: it keeps that owner, so another account can't
   // claim it, and is marked so the owner's next sign-in doesn't upload it
   // either (it may be someone else's). See syncResume in lib/auth.ts (#16).
-  const inherited = session ? undefined : (await getResume())?.accountId
-  const resume: ResumeData = {
-    text, filename: file.name, updatedAt: uploadedAt, uploadedAt, readerVersion: READER_VERSION,
-    ...(session ? { accountId: session.user.id } : inherited ? { accountId: inherited, signedOutUpload: true } : {}),
-    ...(bytes && id && type ? { file: { id, size: bytes.length, type } } : {}),
-    ...(bytes && word ? { design: { hash: word, size: bytes.length, status: 'checking' as const, checkedAt: uploadedAt } } : {}),
-  }
-  // Links edited for the copy this one replaces may be another person's (#16, #473).
-  if (inherited) await resetProfileLinks()
   // The resume first: a file stored before anything points to it could be
   // pruned by a History save in between (#131).
-  await saveResume(resume)
+  await changeResumes((all) => {
+    const list = all.map(withId)
+    const pick = { lastUsedAt: uploadedAt, unsentPick: true }
+    const stored = bytes && id && type ? {
+      file: { id, size: bytes.length, type },
+      ...(type === 'docx' ? { design: { hash: id, size: bytes.length, status: 'checking' as const, checkedAt: uploadedAt } } : {}),
+    } : {}
+    const first = (r: ResumeData) => [r, ...list.filter((x) => x.id !== r.id).map(({ unsentPick: _p, ...x }) => x)]
+
+    const twin = list.find((r) => r.text === text || (id && storedFile(r)?.id === id))
+    if (twin) {
+      const newFile = id && (storedFile(twin)?.id !== id || (twin.design && twin.design.status !== 'done'))
+      const { design: _d, signedOutUpload, ...rest } = twin
+      saved = { already: true, resume: {
+        ...(newFile ? { ...rest, ...stored, text, filename: file.name, updatedAt: uploadedAt, uploadedAt, readerVersion: READER_VERSION, unsent: true } : twin),
+        ...(session ? { accountId: session.user.id, signedOutUpload: undefined, ...(signedOutUpload ? { unsent: true } : {}) } : {}),
+        ...pick,
+      } }
+      return first(saved.resume)
+    }
+
+    const old = replace && list.find((r) => sameResume(r, replace))
+    if (!old && list.length >= MAX_RESUMES) return all
+    inherited = session ? undefined : list.find((r) => r.accountId)?.accountId
+    const resume: ResumeData = {
+      id: old?.id ?? crypto.randomUUID(), text, filename: file.name, updatedAt: uploadedAt, uploadedAt, readerVersion: READER_VERSION, unsent: true,
+      ...(old?.name ? { name: old.name, unsentName: old.unsentName } : {}),
+      ...(session ? { accountId: session.user.id } : inherited ? { accountId: inherited, signedOutUpload: true } : {}),
+      ...stored,
+      ...(select || !old ? pick : { lastUsedAt: old.lastUsedAt, unsentPick: old.unsentPick }),
+    }
+    saved = { resume }
+    return select || !old ? first(resume) : list.map((r) => (r.id === old.id ? resume : r))
+  })
+  if (!saved) return { full: true }
+  // Links edited beside another account's copy may be another person's (#16, #473).
+  if (inherited) await resetProfileLinks()
+  const { resume } = saved
   // The same file again, under the same reader, keeps the parse it was checked against (#131).
   if (bytes && id) await saveDesignFile(id, { ...(await getDesignFile(id)), data: toBase64(bytes) })
-  return { resume, word, hosted: mode === 'hosted' && session ? session : undefined }
+  return { ...saved, word: resume.design?.status === 'checking' ? resume.design.hash : undefined, hosted: mode === 'hosted' && session ? session : undefined }
 }
 
 const MIME = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }
@@ -73,10 +109,12 @@ function uploadDate(iso: string): string {
 }
 
 const line = (verb: string, source: ResumeSource) => `${verb} ${source.filename}, uploaded ${uploadDate(source.uploadedAt)}`
-export const usingLine = (resume: ResumeData) => line('Using', resumeSource(resume))
+export const uploadedNote = (r: ResumeData) => `${r.name ? `${r.filename}, ` : ''}uploaded ${uploadDate(r.uploadedAt ?? r.updatedAt)}`
+export const resumeLabel = (resume: ResumeData) => resume.name ?? resume.filename
+export const usingLine = (resume: ResumeData) => line('Using', { ...resumeSource(resume), filename: resumeLabel(resume) })
 export const fromLine = (source: ResumeSource) => line('From', source)
 
 // A resume from before #401 has no uploadedAt; updatedAt is the closest date it has.
 export function resumeSource(resume: ResumeData): ResumeSource {
-  return { filename: resume.filename, uploadedAt: resume.uploadedAt ?? resume.updatedAt, fileId: storedFile(resume)?.id }
+  return { filename: resume.filename, uploadedAt: resume.uploadedAt ?? resume.updatedAt, fileId: storedFile(resume)?.id, resumeId: resume.id }
 }

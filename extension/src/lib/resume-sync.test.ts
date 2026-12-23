@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { completeSignIn, syncResume } from './auth'
+import { completeSignIn } from './auth'
 import { sha256Hex } from './design'
+import { accountResumeId, syncResume } from './resume-sync'
+import { removeResume } from './resumes'
+import { getResumes } from './storage'
+import type { ResumeData } from '../types'
 
 const session = { access_token: 'at', refresh_token: 'rt', expires_at: 2_000_000_000, user: { id: 'u1', email: 'a@b.co' } }
 const hash = (text: string) => sha256Hex(new TextEncoder().encode(text))
@@ -20,7 +24,7 @@ function setup(local: Record<string, unknown> | null, remote: Record<string, unk
       return new Response(postStatus === 409 ? '{"error":"Resume changed"}' : '{}', { status: postStatus })
     }
     const answer = uploads.length ? later : remote
-    return answer ? new Response(JSON.stringify(answer), { status: 200 }) : new Response('{}', { status: 404 })
+    return new Response(JSON.stringify({ resumes: answer ? [{ id: 's1', selected: true, last_used_at: answer.updated_at, ...answer }] : [] }), { status: 200 })
   }))
   return { data, uploads }
 }
@@ -63,21 +67,18 @@ describe('syncResume carries the reader version (#401)', () => {
   })
 
   test('a pulled-down resume carries reader_version and uploaded_at, and no stored file', async () => {
-    const { data } = setup(
-      { text: 'old local', filename: 'old.pdf', updatedAt: '2026-09-01T00:00:00Z', readerVersion: 1, file: { id: 'f', size: 3, type: 'pdf' } },
-      { text: 'newer', filename: 'new.pdf', updated_at: '2026-10-01T00:00:00Z', reader_version: 2, uploaded_at: '2026-09-30T00:00:00Z' },
-    )
+    const { data } = setup(null, { text: 'newer', filename: 'new.pdf', updated_at: '2026-10-01T00:00:00Z', reader_version: 2, uploaded_at: '2026-09-30T00:00:00Z' })
     await syncResume(session)
-    expect(data.resume).toEqual({ text: 'newer', filename: 'new.pdf', updatedAt: '2026-10-01T00:00:00Z', readerVersion: 2, uploadedAt: '2026-09-30T00:00:00Z', accountId: 'u1' })
+    expect(data.resume).toEqual({ id: 's1', text: 'newer', filename: 'new.pdf', updatedAt: '2026-10-01T00:00:00Z', lastUsedAt: '2026-10-01T00:00:00Z', readerVersion: 2, uploadedAt: '2026-09-30T00:00:00Z', accountId: 'u1' })
   })
 
-  test('a local resume that wins goes up with its readerVersion and uploadedAt', async () => {
+  test('a resume the account lacks goes up with its readerVersion and uploadedAt', async () => {
     const { uploads } = setup(
       { text: 'newer local', filename: 'new.pdf', updatedAt: '2026-10-05T00:00:00Z', readerVersion: 2, uploadedAt: '2026-10-04T00:00:00Z' },
       { text: 'old account copy', filename: 'old.pdf', updated_at: '2026-10-01T00:00:00Z' },
     )
     await syncResume(session)
-    expect(uploads).toEqual([{ text: 'newer local', filename: 'new.pdf', readerVersion: 2, uploadedAt: '2026-10-04T00:00:00Z' }])
+    expect(uploads).toEqual([{ id: expect.any(String), text: 'newer local', filename: 'new.pdf', readerVersion: 2, uploadedAt: '2026-10-04T00:00:00Z', select: true }])
   })
 })
 
@@ -91,7 +92,7 @@ describe('syncResume finishes a re-read the account never got (#401)', () => {
   test('it goes up as a re-read, and the stored file stays', async () => {
     const { data, uploads } = setup(await reread(), account)
     await syncResume(session)
-    expect(uploads).toEqual([{ text: 'read again', filename: 'cv.pdf', readerVersion: 2, reread: true, baseTextHash: await hash('old reader') }])
+    expect(uploads).toEqual([{ id: 's1', text: 'read again', filename: 'cv.pdf', readerVersion: 2, reread: true, baseTextHash: await hash('old reader') }])
     expect(data.resume).toMatchObject({ text: 'read again', file: { id: 'f' } })
     expect(data.resume).not.toHaveProperty('rereadFrom')
     expect(data['designFile:f']).toBeDefined()
@@ -164,5 +165,150 @@ describe('syncResume and the links edited in Settings (#473)', () => {
     data.profileLinks = { linkedin: 'linkedin.com/in/pat' }
     await syncResume(session)
     expect(data.profileLinks).toEqual({ linkedin: 'linkedin.com/in/pat' })
+  })
+})
+
+// The account as the resume function keeps it, for flows that cross several requests (#650).
+function fakeAccount(saved: Array<Record<string, unknown>>, local: Record<string, unknown> = {}) {
+  const data = local
+  vi.stubGlobal('chrome', { storage: { local: {
+    get: async (k: string | string[]) => Object.fromEntries([k].flat().filter((x) => x in data).map((x) => [x, data[x]])),
+    set: async (o: Record<string, unknown>) => { Object.assign(data, o) },
+    remove: async (k: string | string[]) => { for (const x of [k].flat()) delete data[x] },
+  } } })
+  const rows = saved.map((r, i) => ({ updated_at: '2026-11-01T00:00:00Z', last_used_at: '2026-11-01T00:00:00Z', selected: i === 0, filename: `${r.id}.pdf`, ...r }) as Record<string, unknown>)
+  const calls: string[] = []
+  const select = (id: unknown) => rows.forEach((r) => { r.selected = r.id === id })
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    const body = init?.body ? JSON.parse(init.body as string) : {}
+    if (!init?.method) return reply({ resumes: structuredClone(rows) })
+    calls.push(`${init.method} ${body.id ?? url.split('id=')[1]}`)
+    if (init.method === 'DELETE') {
+      rows.splice(rows.findIndex((r) => r.id === url.split('id=')[1]), 1)
+      return reply({ success: true })
+    }
+    let row = rows.find((r) => r.id === body.id)
+    if (init.method === 'POST') {
+      row ??= rows.find((r) => r.text === body.text)
+      if (!row && rows.length >= 5) return reply({ error: 'full', code: 'RESUME_LIMIT' }, 409)
+      if (!row) rows.push(row = { id: body.id, selected: false, updated_at: '2026-12-01T00:00:00Z', last_used_at: '2026-12-01T00:00:00Z' })
+      Object.assign(row, { text: body.text, filename: body.filename })
+    }
+    if (row && 'name' in body) row.name = body.name || null
+    if (row && body.select) select(row.id)
+    return row ? reply({ success: true, id: row.id }) : reply({ error: 'Not found' }, 404)
+  }))
+  return { rows, calls, data }
+}
+const here = (id: string, extra: Partial<ResumeData> = {}): ResumeData => ({ id, text: `text ${id}`, filename: `${id}.pdf`, updatedAt: '2026-11-01T00:00:00Z', lastUsedAt: '2026-11-01T00:00:00Z', accountId: 'u1', ...extra })
+const there = (id: string, extra: Record<string, unknown> = {}) => ({ id, text: `text ${id}`, ...extra })
+const ids = async () => (await getResumes()).map((r) => r.id)
+
+describe('syncResume with several resumes (#650)', () => {
+  test('a second computer gets every resume, its name and the pick', async () => {
+    fakeAccount([there('b', { name: 'Events' }), there('a')])
+    await syncResume(session)
+    expect(await getResumes()).toMatchObject([{ id: 'b', name: 'Events', text: 'text b', accountId: 'u1' }, { id: 'a' }])
+  })
+
+  test('signing in keeps both sides, and a resume on both counts once', async () => {
+    const { rows } = fakeAccount([there('a'), there('b')], { resume: here('x', { accountId: undefined, unsent: true }), otherResumes: [here('y', { accountId: undefined, unsent: true, text: 'text b' })] })
+    await syncResume(session)
+    expect((await ids()).sort()).toEqual(['a', 'b', 'x'])
+    expect(rows.map((r) => r.id)).toEqual(['a', 'b', 'x'])
+  })
+
+  test('what does not fit stays here, and the account keeps its own and its pick', async () => {
+    const { rows } = fakeAccount(['a', 'b', 'c', 'd'].map((id) => there(id)), {
+      resume: here('x', { accountId: undefined, unsent: true, unsentPick: true, lastUsedAt: '2026-12-05T00:00:00Z' }),
+      otherResumes: [here('y', { accountId: undefined, unsent: true })],
+    })
+    await syncResume(session)
+    expect(rows).toHaveLength(5)
+    expect((await getResumes()).filter((r) => r.unsent).map((r) => r.id)).toEqual(['y'])
+    expect(await ids()).toHaveLength(6)
+  })
+
+  test('with no room at all, the selected one is one the account has', async () => {
+    const { calls } = fakeAccount(['a', 'b', 'c', 'd', 'e'].map((id) => there(id)), { resume: here('x', { unsent: true, unsentPick: true, lastUsedAt: '2026-12-05T00:00:00Z' }) })
+    await syncResume(session)
+    expect(calls).toEqual([])
+    expect((await ids())[0]).toBe('a')
+    expect(await ids()).toHaveLength(6)
+  })
+
+  test('the latest pick wins, on whichever side it was made', async () => {
+    const { rows } = fakeAccount([there('a', { last_used_at: '2026-11-05T00:00:00Z' }), there('b')], { resume: here('b', { unsentPick: true, lastUsedAt: '2026-11-06T00:00:00Z' }), otherResumes: [here('a')] })
+    await syncResume(session)
+    expect(rows.find((r) => r.selected)!.id).toBe('b')
+    expect((await getResumes())[0]).not.toMatchObject({ unsentPick: true })
+
+    fakeAccount([there('a', { last_used_at: '2026-11-07T00:00:00Z' }), there('b')], { resume: here('b', { unsentPick: true, lastUsedAt: '2026-11-06T00:00:00Z' }), otherResumes: [here('a')] })
+    await syncResume(session)
+    expect(await ids()).toEqual(['a', 'b'])
+  })
+
+  test('one removed or replaced on another computer is removed or replaced here', async () => {
+    fakeAccount([there('a', { text: 'newer a' })], { resume: here('b'), otherResumes: [here('a')] })
+    await syncResume(session)
+    expect(await getResumes()).toMatchObject([{ id: 'a', text: 'newer a' }])
+  })
+
+  test('a replacement and a name made here go up to that resume only', async () => {
+    const { rows, calls } = fakeAccount([there('a'), there('b'), there('c')], { resume: here('a'), otherResumes: [here('b', { text: 'version 2', unsent: true }), here('c', { name: 'Events', unsentName: true })] })
+    await syncResume(session)
+    expect(calls).toEqual(['POST b', 'PATCH c'])
+    expect(rows).toMatchObject([{ text: 'text a', selected: true }, { text: 'version 2' }, { text: 'text c', name: 'Events' }])
+    await syncResume(session)
+    expect(calls).toHaveLength(2)
+  })
+
+  test("a resume added while signed out never reaches the account, and goes once it has one", async () => {
+    const { calls, data } = fakeAccount([], { resume: here('s', { signedOutUpload: true }), profileLinks: { linkedin: 'linkedin.com/in/other' } })
+    await syncResume(session)
+    expect(calls).toEqual([])
+    expect(await ids()).toEqual(['s'])
+
+    fakeAccount([there('a')], data)
+    await syncResume(session)
+    expect(await ids()).toEqual(['a'])
+    expect(data.profileLinks).toBeUndefined()
+  })
+
+  test("another account's resumes are never uploaded", async () => {
+    const { calls } = fakeAccount([], { resume: here('t', { accountId: 'other', unsent: true }), otherResumes: [here('u', { accountId: 'other' }), here('mine', { unsent: true })] })
+    await syncResume(session)
+    expect(calls).toEqual(['POST mine'])
+    expect(await ids()).toEqual(['mine'])
+  })
+
+  test('a list that fails to load removes nothing', async () => {
+    fakeAccount([], { resume: here('a'), otherResumes: [here('b')] })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"Failed to read resumes"}', { status: 500 })))
+    await expect(syncResume(session)).rejects.toThrow()
+    expect(await ids()).toEqual(['a', 'b'])
+  })
+
+  test('removing one here removes it from the account', async () => {
+    const { rows, data } = fakeAccount([there('a'), there('b')], { resume: here('a'), otherResumes: [here('b')], session })
+    await removeResume((await getResumes())[1]!)
+    expect(rows.map((r) => r.id)).toEqual(['a'])
+    expect(data.otherResumes).toEqual([])
+  })
+
+  test('a failed removal keeps the resume', async () => {
+    fakeAccount([there('a')], { resume: here('a'), session })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
+    await expect(removeResume((await getResumes())[0]!)).rejects.toThrow("Couldn't remove this resume")
+    expect(await ids()).toEqual(['a'])
+  })
+
+  test('a run names a resume the account has, sending a new one first', async () => {
+    const { calls } = fakeAccount([there('a')], { resume: here('n', { unsent: true, unsentPick: true, lastUsedAt: '2026-12-05T00:00:00Z', design: { hash: 'h', size: 1, status: 'checking', checkedAt: new Date().toISOString() } }), otherResumes: [here('a')] })
+    expect(await accountResumeId(session, (await getResumes())[1])).toBe('a')
+    expect(calls).toEqual([])
+    expect(await accountResumeId(session, (await getResumes())[0])).toBe('n')
+    expect(calls).toEqual(['POST n'])
   })
 })

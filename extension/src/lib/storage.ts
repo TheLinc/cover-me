@@ -36,7 +36,7 @@ export function setupState(settings: Settings | null, session: AuthSession | nul
 
 export function watchSetup(onChange: () => void): () => void {
   const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-    if (area === 'local' && ['settings', 'session', 'resume'].some((k) => k in changes)) onChange()
+    if (area === 'local' && ['settings', 'session', 'resume', 'otherResumes'].some((k) => k in changes)) onChange()
   }
   chrome.storage.onChanged.addListener(listener)
   return () => chrome.storage.onChanged.removeListener(listener)
@@ -47,20 +47,39 @@ export async function getResume(): Promise<ResumeData | null> {
   return (resume as ResumeData) ?? null
 }
 
-export async function saveResume(resume: ResumeData): Promise<void> {
-  await chrome.storage.local.set({ resume })
-  await pruneDesignFiles()
+export const MAX_RESUMES = 5
+
+// The selected one first. It stays under `resume`, where builds before #650 kept the only one.
+export async function getResumes(): Promise<ResumeData[]> {
+  const { resume, otherResumes } = await chrome.storage.local.get(['resume', 'otherResumes'])
+  return [...(resume ? [resume as ResumeData] : []), ...((otherResumes as ResumeData[]) ?? [])]
 }
 
-export async function clearResume(): Promise<void> {
-  await chrome.storage.local.remove(['resume', 'profileLinks'])
-  await pruneDesignFiles()
+// The popup, the welcome tab and the worker all change the list, so each change
+// reads and writes it under one lock (#650). Node, which runs the tests, has no Web Locks.
+export function withLock<T>(name: string, run: () => Promise<T>): Promise<T> {
+  return navigator.locks ? navigator.locks.request(name, run) as Promise<T> : run()
+}
+
+export function changeResumes(change: (all: ResumeData[]) => ResumeData[] | Promise<ResumeData[]>): Promise<ResumeData[]> {
+  return withLock('resumes', async () => {
+    const before = await getResumes()
+    const after = await change(before)
+    if (after === before) return before
+    const [resume, ...otherResumes] = after
+    if (resume) await chrome.storage.local.set({ resume, ...(otherResumes.length || before.length > 1 ? { otherResumes } : {}) })
+    else await chrome.storage.local.remove(['resume', 'otherResumes', 'profileLinks'])
+    await pruneDesignFiles()
+    return after
+  })
+}
+
+export async function updateResume(which: (r: ResumeData) => boolean, update: (r: ResumeData) => ResumeData): Promise<void> {
+  await changeResumes((all) => (all.some(which) ? all.map((r) => (which(r) ? update(r) : r)) : all))
 }
 
 export async function saveParsedResume(parsed: ParsedResume, text: string): Promise<void> {
-  const resume = await getResume()
-  if (resume?.text !== text) return
-  await chrome.storage.local.set({ resume: { ...resume, parsed } })
+  await updateResume((r) => r.text === text, (r) => ({ ...r, parsed }))
 }
 
 export async function getHistory(): Promise<CoverLetter[]> {
@@ -108,7 +127,7 @@ export async function deleteFromTailoredHistory(id: string): Promise<void> {
 
 // The user's uploaded PDF and Word files (#131, #401), each under an id
 // (fileId in lib/resume-file.ts, or the SHA-256 of an older Word file), kept
-// for as long as the resume or a History entry uses it, so an older entry
+// for as long as a resume or a History entry uses it, so an older entry
 // still downloads in the design it was tailored in.
 // Base64: storage holds JSON. parsed: Word only, the parse the upload check
 // matched against, which places the tailored text later.
@@ -133,9 +152,9 @@ export async function getDesignHashes(): Promise<string[]> {
 }
 
 async function pruneDesignFiles(): Promise<void> {
-  const [stored, resume, tailored, letters] = await Promise.all([getDesignHashes(), getResume(), getTailoredHistory(), getHistory()])
+  const [stored, resumes, tailored, letters] = await Promise.all([getDesignHashes(), getResumes(), getTailoredHistory(), getHistory()])
   const inUse = new Set([
-    resume?.design?.hash, resume?.file?.id,
+    ...resumes.flatMap((r) => [r.design?.hash, r.file?.id]),
     ...tailored.flatMap((e) => [e.resume.sourceHash, e.resume.source?.fileId]),
     ...letters.map((e) => e.source?.fileId),
   ])
@@ -260,8 +279,12 @@ export function watchSessionEnded(onEnded: () => void): () => void {
   return watchLocalKey('sessionEnded', (value) => { if (value) onEnded() })
 }
 
-export function watchResume(onChange: (resume: ResumeData | null) => void): () => void {
-  return watchLocalKey('resume', (value) => onChange((value as ResumeData) ?? null))
+export function watchResumes(onChange: (resumes: ResumeData[]) => void): () => void {
+  const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+    if (area === 'local' && ('resume' in changes || 'otherResumes' in changes)) void getResumes().then(onChange)
+  }
+  chrome.storage.onChanged.addListener(listener)
+  return () => chrome.storage.onChanged.removeListener(listener)
 }
 
 function watchLocalKey(key: string, onChange: (newValue: unknown) => void): () => void {
@@ -287,10 +310,8 @@ export async function takeGoogleSignInError(): Promise<string> {
 // An untagged resume belonged to the account that was signed in. Tag it so
 // the next account on this browser can't claim it (#16).
 export async function clearSession(): Promise<void> {
-  const [session, resume] = await Promise.all([getSession(), getResume()])
-  if (session?.user?.id && resume?.text && !resume.accountId) {
-    await saveResume({ ...resume, accountId: session.user.id })
-  }
+  const session = await getSession()
+  if (session?.user?.id) await updateResume((r) => !!r.text && !r.accountId, (r) => ({ ...r, accountId: session.user.id }))
   // The tier belonged to that account, so the next one caches its own (#16).
   await chrome.storage.local.remove(['session', 'cachedTier'])
 }

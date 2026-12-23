@@ -7,7 +7,8 @@ import type { PlacedSection } from '../lib/pdf/sections'
 import type { DeletedSection, ResumeTemplate } from '../lib/pdf/types'
 import { chosenOrder, postingTitleInSummary, openPanelOn, restoreSection, returnToTab, saveResumeEdit, savedResume, scoredGaps, shownSections, withResumeEdit, withSections } from '../lib/resume-edit'
 import { isCachedPro, saveResumeLook } from '../lib/resume-template'
-import { getMode, getResume, getTailoredHistory, saveParsedResume } from '../lib/storage'
+import { jobResume } from '../lib/resumes'
+import { getMode, getResumes, getTailoredHistory, saveParsedResume } from '../lib/storage'
 import DownloadMenu from '../popup/components/DownloadMenu'
 import GapChips from '../popup/components/GapChips'
 import { PlusIcon } from '../popup/components/icons'
@@ -75,9 +76,10 @@ async function saveOrderForLater(r: TailoredResume): Promise<string | undefined>
   if ((await getMode()) === 'hosted') {
     const session = await ensureValidSession()
     if (!session) return 'Sign in again first.'
-    return saveSectionOrderToBackend(session.access_token, sectionOrder, headings)
+    return saveSectionOrderToBackend(session.access_token, sectionOrder, headings, r.source?.resumeId)
   }
-  const resume = await getResume()
+  const resume = jobResume(await getResumes(), r.source)
+  if (r.source?.resumeId && resume?.id !== r.source.resumeId) return 'The resume this was made from was removed.'
   // A new upload isn't read until its first tailor. One from before the link
   // fix (#238) takes the order, and the tailor that parses it again keeps it.
   if (!resume || !hasSectionOrder(resume.parsed)) return 'Tailor once with your current resume first.'

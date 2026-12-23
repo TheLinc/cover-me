@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { clearSession, resolveMode, saveParsedResume, setupState, takeGoogleSignInError, watchGoogleSignInError, watchResume, watchSession } from './storage'
+import { clearSession, resolveMode, saveParsedResume, setupState, takeGoogleSignInError, watchGoogleSignInError, watchResumes, watchSession } from './storage'
 import type { AuthSession, Settings } from '../types'
 
 // Signing out stamps an untagged resume with the account that was signed in,
@@ -7,7 +7,7 @@ import type { AuthSession, Settings } from '../types'
 describe('clearSession', () => {
   function fakeLocal(data: Record<string, unknown>) {
     vi.stubGlobal('chrome', { storage: { local: {
-      get: async (k: string) => (k in data ? { [k]: data[k] } : {}),
+      get: async (k: string | string[]) => Object.fromEntries([k].flat().filter((x) => x in data).map((x) => [x, data[x]])),
       set: async (o: Record<string, unknown>) => { Object.assign(data, o) },
       remove: async (k: string | string[]) => { for (const key of [k].flat()) delete data[key] },
     } } })
@@ -41,7 +41,7 @@ describe('saveParsedResume', () => {
   function fakeResume(text: string) {
     const data: Record<string, unknown> = { resume: { text, filename: 'f', updatedAt: '' } }
     vi.stubGlobal('chrome', { storage: { local: {
-      get: async (k: string) => (k in data ? { [k]: data[k] } : {}),
+      get: async (k: string | string[]) => Object.fromEntries([k].flat().filter((x) => x in data).map((x) => [x, data[x]])),
       set: async (o: Record<string, unknown>) => { Object.assign(data, o) },
     } } })
     return data
@@ -64,7 +64,7 @@ describe('takeGoogleSignInError', () => {
   test('returns a saved Google sign-in error once, then forgets it', async () => {
     const data: Record<string, unknown> = { googleSignInError: 'Unsupported provider' }
     vi.stubGlobal('chrome', { storage: { local: {
-      get: async (k: string) => (k in data ? { [k]: data[k] } : {}),
+      get: async (k: string | string[]) => Object.fromEntries([k].flat().filter((x) => x in data).map((x) => [x, data[x]])),
       remove: async (k: string | string[]) => { for (const key of [k].flat()) delete data[key] },
     } } })
     expect(await takeGoogleSignInError()).toBe('Unsupported provider')
@@ -104,12 +104,15 @@ describe('watchSession', () => {
   })
 
   // The welcome tab's resume step shows the copy a sign-in just downloaded.
-  test('watchResume reports a resume saved elsewhere', () => {
+  test('watchResumes reports the whole list when any resume changes', async () => {
     const on = fakeOnChanged()
+    const cv = { text: 't', filename: 'cv.pdf', updatedAt: '' }
+    const other = { ...cv, text: 'other' }
+    Object.assign(chrome.storage, { local: { get: async () => ({ resume: cv, otherResumes: [other] }) } })
     const seen: unknown[] = []
-    watchResume((r) => seen.push(r))
-    on.fire({ resume: { newValue: { text: 't', filename: 'cv.pdf', updatedAt: '' } } })
-    expect(seen).toEqual([{ text: 't', filename: 'cv.pdf', updatedAt: '' }])
+    watchResumes((r) => seen.push(r))
+    on.fire({ otherResumes: { newValue: [other] } })
+    await vi.waitFor(() => expect(seen).toEqual([[cv, other]]))
   })
 
   test('ignores other keys and other storage areas, and stops when unsubscribed', () => {
