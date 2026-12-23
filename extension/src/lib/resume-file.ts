@@ -3,7 +3,7 @@ import { fromBase64, sha256Hex, toBase64 } from './design'
 import { saveFile } from './pdf/file-name'
 import { resetProfileLinks } from './profile-links'
 import { READER_VERSION } from './resume-parser'
-import { sameResume, withId } from './resumes'
+import { putFirst, sameResume, withId } from './resumes'
 import { changeResumes, getDesignFile, getMode, MAX_RESUMES, saveDesignFile } from './storage'
 import type { AuthSession, ResumeData, ResumeSource } from '../types'
 
@@ -45,7 +45,7 @@ export async function saveUpload(file: File, text: string, { replace, select = !
   // Signed in (either mode): the copy belongs to this account. Signed out
   // after an account was here: it keeps that owner, so another account can't
   // claim it, and is marked so the owner's next sign-in doesn't upload it
-  // either (it may be someone else's). See syncResume in lib/auth.ts (#16).
+  // either (it may be someone else's) (#16).
   // The resume first: a file stored before anything points to it could be
   // pruned by a History save in between (#131).
   await changeResumes((all) => {
@@ -55,7 +55,6 @@ export async function saveUpload(file: File, text: string, { replace, select = !
       file: { id, size: bytes.length, type },
       ...(type === 'docx' ? { design: { hash: id, size: bytes.length, status: 'checking' as const, checkedAt: uploadedAt } } : {}),
     } : {}
-    const first = (r: ResumeData) => [r, ...list.filter((x) => x.id !== r.id).map(({ unsentPick: _p, ...x }) => x)]
 
     const twin = list.find((r) => r.text === text || (id && storedFile(r)?.id === id))
     if (twin) {
@@ -66,7 +65,7 @@ export async function saveUpload(file: File, text: string, { replace, select = !
         ...(session ? { accountId: session.user.id, signedOutUpload: undefined, ...(signedOutUpload ? { unsent: true } : {}) } : {}),
         ...pick,
       } }
-      return first(saved.resume)
+      return putFirst(saved.resume, list)
     }
 
     const old = replace && list.find((r) => sameResume(r, replace))
@@ -80,7 +79,7 @@ export async function saveUpload(file: File, text: string, { replace, select = !
       ...(select || !old ? pick : { lastUsedAt: old.lastUsedAt, unsentPick: old.unsentPick }),
     }
     saved = { resume }
-    return select || !old ? first(resume) : list.map((r) => (r.id === old.id ? resume : r))
+    return select || !old ? putFirst(resume, list) : list.map((r) => (r.id === old.id ? resume : r))
   })
   if (!saved) return { full: true }
   // Links edited beside another account's copy may be another person's (#16, #473).

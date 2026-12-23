@@ -83,7 +83,6 @@ export interface AnswerRequest {
   revision?: AnswerRevision
 }
 
-// The resume the job's newest letter or tailored resume was made from (#650).
 async function resumeForJob(job: JobData): Promise<ResumeData | undefined> {
   const mine = ownedBy((await getSession())?.user?.id)
   const groups = groupLocalHistory((await getHistory()).filter(mine), (await getTailoredHistory()).filter(mine))

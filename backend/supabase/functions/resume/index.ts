@@ -210,12 +210,11 @@ serveHosted('resume', async (req) => {
     const higherVersion = readerVersion !== null && readerVersion > (previous?.reader_version ?? 0) ? { reader_version: readerVersion } : {}
 
     const named = name === undefined ? {} : { name_encrypted: name && await encrypt(name) }
-    const saved = async (savedId: string): Promise<{ success: true; id: string }> => {
-      if (select) {
-        const { error } = await supabase.rpc('select_resume', { p_user_id: userId, p_id: savedId })
-        if (error) reportError('Resume select', error)
-      }
-      return { success: true, id: savedId }
+    // An error leaves the pick marked unsent in the extension, which sends both again (#650).
+    const failedPick = async (savedId: string): Promise<Response | null> => {
+      if (!select) return null
+      const { error } = await supabase.rpc('select_resume', { p_user_id: userId, p_id: savedId })
+      return error && json({ error: 'Failed to select resume' }, 500)
     }
 
     // The same text again (a sign-in sync) leaves the stored text and its
@@ -226,7 +225,9 @@ serveHosted('resume', async (req) => {
       const { error } = await supabase.from('resumes').update({ ...(reread ? {} : sync), ...higherVersion })
         .eq('id', previous.id).like('text_encrypted', sameCiphertext(text_encrypted))
       if (error) return json({ error: 'Failed to save resume' }, 500)
-      const answer = await saved(previous.id)
+      const failed = await failedPick(previous.id)
+      if (failed) return failed
+      const answer = { success: true, id: previous.id }
       if (!wantParse || reread) return json(answer)
       const cached = await readParse(structured_encrypted)
       if (isCurrentParse(cached)) return json({ ...answer, structured: withOlderFields(cached, req) })
@@ -262,7 +263,7 @@ serveHosted('resume', async (req) => {
         written = [{ id }];
         ({ error } = await supabase.rpc('add_resume', {
           p_user_id: userId, p_id: id, p_text_encrypted: text_encrypted, p_filename: safeFilename,
-          p_uploaded_at: uploadedAt, p_reader_version: readerVersion, p_name_encrypted: named.name_encrypted ?? null, p_select: select,
+          p_uploaded_at: uploadedAt, p_reader_version: readerVersion, p_name_encrypted: named.name_encrypted ?? null,
         }))
         if (error?.code === 'RL005') return json({ error: 'You have 5 saved resumes. Remove or replace one first.', code: 'RESUME_LIMIT' }, 409)
       } else {
@@ -274,7 +275,9 @@ serveHosted('resume', async (req) => {
     if (error) return json({ error: 'Failed to save resume' }, 500)
     if (!written?.length) return json({ error: 'Resume changed' }, 409)
     if (previous?.design_hash) await pruneFiles(supabase, userId)
-    const answer = await saved(written[0].id)
+    const failed = await failedPick(written[0].id)
+    if (failed) return failed
+    const answer = { success: true, id: written[0].id }
     // A sign-in sync of a different local resume is counted too: the server can't tell it from an upload (#168).
     const fileType = safeFilename?.toLowerCase().match(/\.(pdf|docx|txt)$/)?.[1] ?? 'other'
     EdgeRuntime.waitUntil(captureUsage(supabase, 'resume_upload', userId, { file_type: fileType }))

@@ -387,10 +387,10 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
   useEffect(() => {
     getCandidateContext().then(setInitialContext)
-    chrome.storage.local.get([pk, 'resume', 'otherResumes', 'settings', 'session', ck, tk, 'ringFilledFor']).then((r) => {
+    Promise.all([chrome.storage.local.get([pk, 'settings', 'session', ck, tk, 'ringFilledFor']), getResumes()]).then(([r, saved]) => {
       setRingFilledFor((r.ringFilledFor as string | undefined) ?? null)
       const storedSettings = r.settings as Settings | undefined
-      setResumes([...(r.resume ? [r.resume as ResumeData] : []), ...((r.otherResumes as ResumeData[] | undefined) ?? [])])
+      setResumes(saved)
       setHasApiKey(!!(storedSettings?.apiKey))
       setHasSession(!!(r.session as AuthSession | undefined)?.access_token)
       setAppMode(resolveMode(storedSettings))

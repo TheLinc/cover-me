@@ -1,7 +1,7 @@
 import { fetchResumesFromBackend, ResumeChangedError, ResumeLimitError, updateResumeInBackend, uploadResumeToBackend, type SavedResume } from './auth'
 import { designCheckRunning, restoreDesign, sha256Hex } from './design'
 import { resetProfileLinks } from './profile-links'
-import { mostRecentFirst } from './resumes'
+import { mostRecentFirst, putFirst, without } from './resumes'
 import { changeResumes, getResumes, MAX_RESUMES, updateResume, withLock } from './storage'
 import type { AuthSession, ResumeData } from '../types'
 
@@ -37,7 +37,7 @@ async function sync(sess: AuthSession, force: boolean): Promise<void> {
   const theirs = (r: ResumeData) => !!r.accountId && r.accountId !== userId
   // Removed before the fetch, so a failed fetch can't leave them showing as this account's (#16).
   if ((await getResumes()).some(theirs)) {
-    await changeResumes((all) => (theirs(all[0]!) ? mostRecentFirst(all.filter((r) => !theirs(r))) : all.filter((r) => !theirs(r))))
+    await changeResumes((all) => without(all, theirs))
     await resetProfileLinks()
   }
   const remote = await fetchResumesFromBackend(token)
@@ -143,7 +143,7 @@ async function merge(local: ResumeData[], remote: SavedResume[], userId: string)
   const first = pick ?? all.find((r) => r.id === picked?.id) ?? mostRecentFirst(all)[0]
   if (!first) return []
   const moved = first === pick && first.id !== picked?.id
-  return [{ ...first, unsentPick: moved || undefined }, ...all.filter((r) => r !== first).map(({ unsentPick: _p, ...r }) => r)]
+  return putFirst({ ...first, unsentPick: moved || undefined }, all)
 }
 
 function copyOf({ selected: _s, designHash: _d, ...r }: SavedResume, userId: string): ResumeData {

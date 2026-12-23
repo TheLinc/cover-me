@@ -16,14 +16,19 @@ export const mostRecentFirst = (list: ResumeData[]): ResumeData[] => [...list].s
 export const inListOrder = (list: ResumeData[]): ResumeData[] =>
   [...list].sort((a, b) => Date.parse(b.uploadedAt ?? b.updatedAt) - Date.parse(a.uploadedAt ?? a.updatedAt))
 
+export const putFirst = (r: ResumeData, all: ResumeData[]): ResumeData[] =>
+  [r, ...all.filter((x) => !sameResume(x, r)).map(({ unsentPick: _p, ...x }) => x)]
+
+export function without(all: ResumeData[], gone: (r: ResumeData) => boolean): ResumeData[] {
+  const rest = all.filter((r) => !gone(r))
+  return all[0] && gone(all[0]) ? mostRecentFirst(rest) : rest
+}
+
 export async function selectResume(resume: ResumeData): Promise<void> {
   await changeResumes((all) => {
     const picked = all.find((r) => sameResume(r, resume))
     if (!picked || picked === all[0]) return all
-    return [
-      { ...picked, lastUsedAt: new Date().toISOString(), unsentPick: true },
-      ...all.filter((r) => r !== picked).map(({ unsentPick: _p, ...r }) => r),
-    ]
+    return putFirst({ ...picked, lastUsedAt: new Date().toISOString(), unsentPick: true }, all)
   })
 }
 
@@ -45,10 +50,7 @@ export async function removeResume(resume: ResumeData): Promise<void> {
   await syncLocked(async () => {
     const gone = (await getResumes()).find((r) => sameResume(r, resume)) ?? resume
     if (session && gone.id && !gone.signedOutUpload) await deleteResumeFromBackend(session.access_token, gone.id)
-    await changeResumes((all) => {
-      const rest = all.filter((r) => !sameResume(r, gone))
-      return sameResume(all[0] ?? gone, gone) ? mostRecentFirst(rest) : rest
-    })
+    await changeResumes((all) => without(all, (r) => sameResume(r, gone)))
   })
 }
 

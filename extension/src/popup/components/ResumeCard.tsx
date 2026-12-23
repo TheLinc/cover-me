@@ -42,7 +42,6 @@ export default function ResumeCard({ resume, selected, only, saved, accountMode,
   const label = resumeLabel(resume)
   const kept = storedFile(resume)
   const download = () => { if (kept) void downloadStoredFile(kept.id, resume.filename) }
-  const badge = saved ? 'Saved' : 'Selected'
 
   return (
     <section className={`resume-card${selected && !only ? ' selected' : ''}${slot}`} aria-label={label}>
@@ -70,7 +69,7 @@ export default function ResumeCard({ resume, selected, only, saved, accountMode,
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="20 6 9 17 4 12" />
             </svg>
-            {badge}
+            {saved ? 'Saved' : 'Selected'}
           </span>
         )}
       </div>

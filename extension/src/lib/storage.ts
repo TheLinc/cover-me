@@ -36,7 +36,7 @@ export function setupState(settings: Settings | null, session: AuthSession | nul
 
 export function watchSetup(onChange: () => void): () => void {
   const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-    if (area === 'local' && ['settings', 'session', 'resume', 'otherResumes'].some((k) => k in changes)) onChange()
+    if (area === 'local' && ['settings', 'session', 'resume'].some((k) => k in changes)) onChange()
   }
   chrome.storage.onChanged.addListener(listener)
   return () => chrome.storage.onChanged.removeListener(listener)

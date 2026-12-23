@@ -55,7 +55,7 @@ $$;
 
 create function public.add_resume(
   p_user_id uuid, p_id uuid, p_text_encrypted text, p_filename text,
-  p_uploaded_at timestamptz, p_reader_version int, p_name_encrypted text, p_select boolean
+  p_uploaded_at timestamptz, p_reader_version int, p_name_encrypted text
 )
 returns void
 language plpgsql
@@ -66,9 +66,6 @@ begin
   insert into public.resumes (id, user_id, text_encrypted, filename, uploaded_at, reader_version, name_encrypted, selected)
   values (p_id, p_user_id, p_text_encrypted, p_filename, p_uploaded_at, p_reader_version, p_name_encrypted,
     not exists (select 1 from public.resumes where user_id = p_user_id));
-  if p_select then
-    perform public.select_resume(p_user_id, p_id);
-  end if;
 end;
 $$;
 
@@ -111,6 +108,6 @@ $$;
 
 revoke all on function public.check_resume_limit() from public, anon, authenticated;
 revoke all on function public.select_resume(uuid, uuid) from public, anon, authenticated;
-revoke all on function public.add_resume(uuid, uuid, text, text, timestamptz, int, text, boolean) from public, anon, authenticated;
+revoke all on function public.add_resume(uuid, uuid, text, text, timestamptz, int, text) from public, anon, authenticated;
 revoke all on function public.prune_resume_files(uuid) from public, anon, authenticated;
 revoke all on function public.delete_resume(uuid, uuid) from public, anon, authenticated;
