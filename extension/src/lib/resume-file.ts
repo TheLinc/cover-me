@@ -40,13 +40,14 @@ export async function saveUpload(file: File, text: string, { replace, select = !
   const [mode, session, lastAccount] = await Promise.all([getMode(), ensureValidSession(), getLastAccount()])
   let saved: { resume: ResumeData; already?: true } | undefined
   let inherited: string | undefined
+  let linksMayBeTheirs = false
   // Signed in (either mode): the copy belongs to this account. Signed out
   // after an account was here: it keeps that owner, so another account can't
   // claim it, and is marked so the owner's next sign-in doesn't upload it
   // either (it may be someone else's) (#16).
   // The resume first: a file stored before anything points to it could be
   // pruned by a History save in between (#131).
-  await changeResumes((all) => {
+  await changeResumes(async (all) => {
     const list = all.map(withId)
     const pick = { lastUsedAt: uploadedAt, unsentPick: true }
     const stored = bytes && id && type ? {
@@ -69,11 +70,15 @@ export async function saveUpload(file: File, text: string, { replace, select = !
     const old = replace && list.find((r) => sameResume(r, replace))
     if (!old && list.length >= MAX_RESUMES) return all
     inherited = session ? undefined : list.find((r) => r.accountId)?.accountId ?? lastAccount
+    linksMayBeTheirs = !!inherited && !list.some((r) => r.signedOutUpload)
+    // Until it syncs, only its text says which of the account's resumes this replaces (#650).
+    const replacedUnsynced = old && !all[list.indexOf(old)]!.id ? old.rereadFrom ?? await sha256Hex(new TextEncoder().encode(old.text)) : undefined
     const resume: ResumeData = {
       id: old?.id ?? crypto.randomUUID(), text, filename: file.name, updatedAt: uploadedAt, uploadedAt, readerVersion: READER_VERSION, unsent: true,
       ...(old?.name ? { name: old.name, unsentName: old.unsentName } : {}),
       ...(session ? { accountId: session.user.id } : inherited ? { accountId: inherited, signedOutUpload: true } : {}),
       ...stored,
+      ...(replacedUnsynced ? { rereadFrom: replacedUnsynced } : {}),
       ...(select || !old ? pick : { lastUsedAt: old.lastUsedAt, unsentPick: old.unsentPick }),
     }
     saved = { resume }
@@ -81,7 +86,7 @@ export async function saveUpload(file: File, text: string, { replace, select = !
   })
   if (!saved) return { full: true }
   // Links edited beside another account's copy may be another person's (#16, #473).
-  if (inherited) await resetProfileLinks()
+  if (linksMayBeTheirs) await resetProfileLinks()
   const { resume } = saved
   // The same file again, under the same reader, keeps the parse it was checked against (#131).
   if (bytes && id) await saveDesignFile(id, { ...(await getDesignFile(id)), data: toBase64(bytes) })

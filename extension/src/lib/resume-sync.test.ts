@@ -291,6 +291,51 @@ describe('syncResume with several resumes (#650)', () => {
     expect(await ids()).toContain('w')
   })
 
+  test('a run is not stopped by another resume the server refuses', async () => {
+    fakeAccount([], { resume: here('n', { unsent: true }), otherResumes: [here('big', { unsent: true })] })
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => String(init?.body).includes('text big') ? new Response('{"error":"too large"}', { status: 413 }) : answer(url, init)))
+    const [n, big] = await getResumes()
+    expect(await accountResumeId(session, n)).toBe('n')
+    await expect(accountResumeId(session, big)).rejects.toThrow('too long')
+  })
+
+  test('a resume uploaded after signing out during a sync stays', async () => {
+    const { data } = fakeAccount([there('a')], { resume: here('a'), session })
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const res = await answer(url, init)
+      await clearSession()
+      await saveUpload(new File(['x'], 'x.txt'), 'mine')
+      return res
+    }))
+    await expect(syncResume(session)).rejects.toThrow('Signed out')
+    expect(data.resume).toMatchObject({ text: 'mine' })
+  })
+
+  test("a resume the account can't read is kept here and sent again", async () => {
+    const { rows } = fakeAccount([there('a', { text: '' }), there('b')], { resume: here('a'), otherResumes: [here('b')] })
+    await syncResume(session)
+    expect(rows.map((r) => r.text)).toEqual(['text a', 'text b'])
+  })
+
+  test('replacing a resume from before this version, before its first sync, replaces the one in the account', async () => {
+    const { rows } = fakeAccount([there('a')], { resume: { text: 'text a', filename: 'a.pdf', updatedAt: '2026-11-01T00:00:00Z', accountId: 'u1' }, session })
+    await saveUpload(new File(['x'], 'new.txt'), 'version 2', { replace: (await getResumes())[0] })
+    await syncResume(session)
+    expect(rows).toMatchObject([{ id: 'a', text: 'version 2', filename: 'new.txt' }])
+    expect(await getResumes()).toMatchObject([{ id: 'a', text: 'version 2' }])
+  })
+
+  test('links typed while signed out stay when that person adds another resume', async () => {
+    const { data } = fakeAccount([], { resume: here('a'), session })
+    await clearSession()
+    await saveUpload(new File(['x'], 'x.txt'), 'first')
+    data.profileLinks = { linkedin: 'linkedin.com/in/dana' }
+    await saveUpload(new File(['y'], 'y.txt'), 'second')
+    expect(data.profileLinks).toBeDefined()
+  })
+
   test('one removed or replaced on another computer is removed or replaced here', async () => {
     fakeAccount([there('a', { text: 'newer a' })], { resume: here('b'), otherResumes: [here('a')] })
     await syncResume(session)

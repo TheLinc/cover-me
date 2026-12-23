@@ -1,8 +1,8 @@
-import { fetchResumesFromBackend, ResumeChangedError, ResumeLimitError, updateResumeInBackend, uploadResumeToBackend, type SavedResume } from './auth'
+import { fetchResumesFromBackend, ResumeChangedError, ResumeLimitError, ResumeTooLargeError, updateResumeInBackend, uploadResumeToBackend, type SavedResume } from './auth'
 import { designCheckRunning, restoreDesign, sha256Hex } from './design'
 import { resetProfileLinks } from './profile-links'
 import { mostRecentFirst, putFirst, without } from './resumes'
-import { changeResumes, getAccountPick, getResumes, MAX_RESUMES, setAccountPick, updateResume, withLock } from './storage'
+import { changeResumes, getAccountPick, getResumes, getSession, MAX_RESUMES, setAccountPick, updateResume, withLock } from './storage'
 import type { AuthSession, ResumeData } from '../types'
 
 const hashOf = (text: string) => sha256Hex(new TextEncoder().encode(text))
@@ -45,10 +45,13 @@ async function sync(sess: AuthSession, force: boolean): Promise<void> {
     await changeResumes((all) => without(all, theirs))
     await resetProfileLinks()
   }
+  const signedInAs = (await getSession())?.user.id
   const remote = await fetchResumesFromBackend(token)
   let lostSignedOut = false
   const seenPick = await getAccountPick()
   const merged = await changeResumes(async (all) => {
+    // Signed out meanwhile: what's here now may be the next person's (#650).
+    if ((await getSession())?.user.id !== signedInAs) throw new Error('Signed out')
     const next = await merge(all, remote, userId, seenPick)
     lostSignedOut = all.some((r) => r.signedOutUpload && !next.some((n) => n.text === r.text))
     return next
@@ -111,10 +114,15 @@ async function markSent(sent: ResumeData, id: string): Promise<void> {
 export async function accountResumeId(sess: AuthSession, resume: ResumeData | undefined): Promise<string | undefined> {
   if (!resume || resume.signedOutUpload) return undefined
   if (resume.id && !resume.unsent) return resume.id
-  await syncResume(sess, { force: true }).catch(() => { throw new Error("Couldn't save this resume to your account. Check your internet and try again.") })
+  const failed = await syncResume(sess, { force: true }).then(() => undefined, (err: unknown) => err ?? true)
   const now = (await getResumes()).find((r) => r.id === resume.id || r.text === resume.text)
-  if (now?.unsent) throw new Error('Your account already has 5 resumes, so this one isn\'t in it yet. Open the Resume tab and choose which to keep.')
-  return now?.id
+  if (now?.id && !now.unsent) return now.id
+  if (failed && now) {
+    if (failed instanceof ResumeTooLargeError) throw new Error('This resume is too long to save to your account. Shorten it and upload it again.')
+    throw new Error("Couldn't save this resume to your account. Check your internet and try again.")
+  }
+  if (now) throw new Error("Your account already has 5 resumes, so this one isn't in it yet. Open the Resume tab and choose which to keep.")
+  return undefined
 }
 
 async function merge(local: ResumeData[], remote: SavedResume[], userId: string, seenPick?: string): Promise<ResumeData[]> {
@@ -155,6 +163,8 @@ function mine(l: ResumeData, r: SavedResume, remoteHash: string, userId: string)
   const same = l.text === r.text
   // Put in this one's place while signed out, maybe by someone else on a shared browser (#16, #650).
   if (l.signedOutUpload && !same) return copyOf(r, userId)
+  // The account's copy can't be read, so this one goes up in its place (#650).
+  if (!r.text) return { ...l, id: r.id, accountId: userId, unsent: true }
   // A re-read the account never got replaces the account's text only while that
   // is still the text it was read from, whatever the dates (#401).
   if (!same && (l.rereadFrom ? l.rereadFrom !== remoteHash : !l.unsent)) return copyOf(r, userId)
@@ -167,7 +177,7 @@ function mine(l: ResumeData, r: SavedResume, remoteHash: string, userId: string)
     ...rest, id: r.id, accountId: userId, lastUsedAt: l.unsentPick ? l.lastUsedAt : r.lastUsedAt,
     ...(readerVersion ? { readerVersion } : {}), ...(uploadedAt ? { uploadedAt } : {}), ...(keptName ? { name: keptName } : {}),
     // The same text, uploaded here and on another computer, is one resume (#650).
-    ...(unsent && l.id === r.id ? { unsent } : {}),
+    ...(unsent && (l.id === r.id || !same) ? { unsent } : {}),
   }
 }
 

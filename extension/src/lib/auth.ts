@@ -520,6 +520,7 @@ export async function uploadResumeToBackend(
   }, 30_000)
   const data = await res.json().catch(() => ({})) as Record<string, unknown>
   if (res.status === 409 && data.code === 'RESUME_LIMIT') throw new ResumeLimitError(data.error as string)
+  if (res.status === 413) throw new ResumeTooLargeError(data.error as string)
   if (res.status === 409 && baseTextHash) throw new ResumeChangedError((data.error as string) ?? 'Resume changed')
   // A parse answer is sent as it's ready (heartbeatJson), so a late failure comes with status 200 (#131).
   if (!res.ok || data.error) throw new Error((data.error as string) ?? 'Resume sync failed')
@@ -569,6 +570,7 @@ export class DesignRefusedError extends Error {}
 export class ResumeChangedError extends Error {}
 
 export class ResumeLimitError extends Error {}
+export class ResumeTooLargeError extends Error {}
 
 // Pro: one of the account's Word files, with the parse that places tailored
 // text in it (#174). null when it's gone or the plan has ended (404, 403).

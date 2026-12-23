@@ -75,6 +75,13 @@ describe('several resumes on one account (#650)', () => {
     }
   })
 
+  it("one that can't be read doesn't hide the others", async () => {
+    const a = await add(1)
+    const b = await add(2)
+    await admin.from('resumes').update({ text_encrypted: 'garbage' }).eq('id', a)
+    expect((await all()).map((r) => [r.id, r.text])).toEqual([[b, text(2)], [a, '']])
+  })
+
   it('reading a resume removed meanwhile does not bring it back', async () => {
     const a = await add(1)
     await add(2)

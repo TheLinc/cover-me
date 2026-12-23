@@ -7,7 +7,7 @@ import { buildAnswerPrompt, finishAnswer, type AnswerRevision } from '../lib/ai/
 import { callClaude } from '../lib/ai/claude'
 import { callOpenAI } from '../lib/ai/openai'
 import { decryptApiKey } from '../lib/crypto'
-import { answerJobs, groupLocalHistory, jobKey, newestSource, ownedBy, recentJobs } from '../lib/history'
+import { answerJobs, groupLocalHistory, jobKey, madeForPosting, newestSource, ownedBy, recentJobs } from '../lib/history'
 import { getProfileLinks, LINK_LABELS, type LinkSlot } from '../lib/profile-links'
 import { accountResumeId } from '../lib/resume-sync'
 import { getJobPicks, jobResume, pickedFor } from '../lib/resumes'
@@ -83,10 +83,10 @@ export interface AnswerRequest {
   revision?: AnswerRevision
 }
 
-async function resumeForJob(job: JobData): Promise<ResumeData | undefined> {
+export async function resumeForJob(job: JobData): Promise<ResumeData | undefined> {
   const mine = ownedBy((await getSession())?.user?.id)
   const groups = groupLocalHistory((await getHistory()).filter(mine), (await getTailoredHistory()).filter(mine))
-  return jobResume(await getResumes(), newestSource(groups.find((g) => g.key === jobKey(job)) ?? null), pickedFor(await getJobPicks(), job))
+  return jobResume(await getResumes(), newestSource(madeForPosting(groups, job) ?? groups.find((g) => g.key === jobKey(job)) ?? null), pickedFor(await getJobPicks(), job))
 }
 
 export async function writeAnswer({ job, question, maxLength, jobSource, revision }: AnswerRequest): Promise<AnswerResult> {

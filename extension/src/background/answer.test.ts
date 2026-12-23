@@ -82,3 +82,16 @@ test("a box in a frame Cover Me can't reach gets the notice in the page", async 
   await answer.handleLinkClick({ menuItemId: 'cover-me-link:linkedin', frameId: 3 } as never, { id: 7 } as never, 'content.js')
   expect(sent).toEqual([{ tabId: 7, message: { type: 'ANSWER_ERROR', error: expect.stringContaining("can't reach this box") }, frameId: 0 }])
 })
+
+test("an answer on the employer's own site uses the resume the job's letter was made from (#650)", async () => {
+  const saved = ['a', 'b'].map((id) => ({ id, text: id, filename: `${id}.pdf`, updatedAt: '2026-12-01T00:00:00Z' }))
+  const job = { title: 'Office Manager', company: 'Harbor & Pine', description: '', url: 'https://jobs.example/1' }
+  const data: Record<string, unknown> = {
+    resume: saved[1], otherResumes: [saved[0]],
+    history: [{ id: 'l', job, letter: 'x', createdAt: '2026-12-02T00:00:00Z', source: { filename: 'a.pdf', uploadedAt: '', resumeId: 'a' } }],
+  }
+  vi.stubGlobal('chrome', { storage: { local: { get: async (k: string | string[]) => Object.fromEntries([k].flat().map((x) => [x, data[x]])) } } })
+  const { resumeForJob } = await import('./answer')
+  expect((await resumeForJob({ ...job, url: 'https://harborpine.example/careers/7' }))?.id).toBe('a')
+  expect((await resumeForJob({ ...job, title: 'Driver', url: 'https://jobs.example/2' }))?.id).toBe('b')
+})

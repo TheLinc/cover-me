@@ -179,7 +179,7 @@ type ForTailor = Awaited<ReturnType<typeof designForTailor>>
 // when it fits; History entries made from it then place their text with it.
 // When it doesn't fit, this tailor falls back, and the resume page shows the
 // new check, so later tailors use the Cover Me layout. Null means nothing
-// changed, as when another resume was uploaded while the parse ran: the run
+// changed, as when the resume was replaced while the parse ran: the run
 // keeps the design it started with (#262).
 export async function designWithParse(hash: string, parsed: ParsedResume): Promise<ForTailor | null> {
   const stored = (await resumeWithDesign(hash)) ? await getDesignFile(hash) : null
@@ -208,7 +208,7 @@ export async function finishDesign(resume: TailoredResume, d: Awaited<ReturnType
   if (d.file && d.parsed && d.design.sourceHash) {
     const { bytes, check } = await tailorDesign(d.file, d.parsed, plain).catch(() => ({ bytes: undefined, check: undefined }))
     if (bytes) {
-      // A resume uploaded during the run prunes this file, which the Word download needs (#262).
+      // Replacing or removing the resume during the run prunes this file, which the Word download needs (#262).
       if (!await getDesignFile(d.design.sourceHash)) await saveDesignFile(d.design.sourceHash, { data: toBase64(d.file), parsed: d.parsed })
       // The Word file keeps its title, so the change list drops the new one (#606).
       const lost = !check?.headline && !!plain.changes?.headline

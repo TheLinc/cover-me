@@ -16,7 +16,7 @@ const MAX_RESUME_BYTES    = 100_000
 const MAX_DOCX_BYTES      = 2 * 1024 * 1024
 const MAX_DOCX_BODY       = Math.ceil(MAX_DOCX_BYTES / 3) * 4 + 1_000
 const SHA256_HEX          = /^[0-9a-f]{64}$/
-const MAX_PATCH_BYTES     = 10_000 // a section order and its extra sections' headings (#197)
+const MAX_PATCH_BYTES     = 10_000
 const MAX_NAME            = 100
 const ANTHROPIC_API_KEY   = Deno.env.get('ANTHROPIC_API_KEY')!
 // Background parses per account. Uploads aren't charged like generations,
@@ -74,8 +74,9 @@ serveHosted('resume', async (req) => {
     try {
       const resumes = await Promise.all(data!.map(async ({ text_encrypted, name_encrypted, design_hash, ...r }) => ({
         ...r,
-        text: await decrypt(text_encrypted),
-        name: name_encrypted ? await decrypt(name_encrypted) : null,
+        // One that can't be read must not hide the rest or look removed (#650).
+        text: wantsAll ? await decrypt(text_encrypted).catch(() => '') : await decrypt(text_encrypted),
+        name: name_encrypted ? await decrypt(name_encrypted).catch(() => null) : null,
         design_hash: pro && design_hash ? design_hash : undefined,
       })))
       return json(wantsAll ? { resumes } : resumes[0])
@@ -141,10 +142,9 @@ serveHosted('resume', async (req) => {
     return json({ success: true })
   }
 
-  // POST — save a resume. id: the one to replace, or a new one to add (#650).
-  // Without it (extensions up to 1.16) the selected one is replaced. The answer
-  // carries the id it was saved under: a resume the account already has isn't
-  // added twice. select: make it the selected one. parse: true waits for the parse and returns
+  // Extensions up to 1.16 send no id, which replaces the selected resume. The
+  // answer carries the id it was saved under: a resume the account already has
+  // isn't added twice (#650). parse: true waits for the parse and returns
   // it (the extension's check of a Word upload); otherwise it runs behind (#131).
   // reread: the extension read its stored file again with a newer reader. It
   // isn't an upload, and baseTextHash, the SHA-256 of the text it started
