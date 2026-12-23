@@ -8,11 +8,10 @@
 import { copyFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Page } from 'playwright'
 import { startMockAnthropic } from '../../backend/tests/mock-anthropic'
 import { freePort, serveTestFunctions } from '../../backend/scripts/serve-test-functions.mjs'
 import { launchExtension, readTab, seedHostedSession } from './e2e'
-import { API, account, deleteAccounts, openSiteFrom, settled } from './e2e-accounts'
+import { API, RESUME, account, deleteAccounts, openSiteFrom, settled } from './e2e-accounts'
 
 const args = process.argv.slice(2)
 const arg = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
@@ -20,7 +19,6 @@ const out = arg('--out') ?? join(tmpdir(), 'cover-me-e2e-one-entry')
 const videoDir = arg('--video')
 mkdirSync(out, { recursive: true })
 
-const RESUME = 'Alex Example\nOffice Manager, Initech, 2019 to now\n- Ran the front office for 40 staff\n- Cut supply costs 15%'
 const WORKABLE = 'https://apply.workable.com/harborpine/j/0A1B2C3D4E/'
 const LINKEDIN = 'https://www.linkedin.com/jobs'
 
@@ -65,7 +63,7 @@ try {
   })
   if (!uploaded.ok) throw new Error(`resume upload failed: ${uploaded.status} ${await uploaded.text()}`)
 
-  const popup: Page = await x.ctx.newPage()
+  const popup = await x.ctx.newPage()
   await popup.setViewportSize({ width: 380, height: 640 })
   await popup.goto(x.popupUrl)
   await seedHostedSession(popup, pro.session, RESUME)
@@ -79,7 +77,7 @@ try {
     await popup.getByText(title).first().waitFor()
     await popup.getByRole('button', { name: what === 'letter' ? 'Generate Cover Letter' : 'Tailor Resume to Job' }).click()
     await popup.getByRole('button', { name: what === 'letter' ? 'Write another' : 'Tailor another' }).waitFor({ timeout: 60_000 })
-    return job
+    await job.close()
   }
   const cards = (title: string) => popup.locator('.job-card', { hasText: title })
   const openHistory = async () => {
@@ -95,22 +93,22 @@ try {
   }
 
   step('A resume tailored on a Workable posting and a letter written on its apply page are one job in History')
-  await (await make('resume', WORKABLE, 'Office Manager')).close()
-  await (await make('letter', `${WORKABLE}apply/`, 'Office Manager')).close()
+  await make('resume', WORKABLE, 'Office Manager')
+  await make('letter', `${WORKABLE}apply/`, 'Office Manager')
   await openHistory()
   check(await cards('Office Manager').count() === 1, `History lists Office Manager once (${await cards('Office Manager').count()})`)
   check(await holdsBoth('Office Manager'), 'its card holds the letter and the tailored resume')
   await popup.screenshot({ path: join(out, '1-history-workable.png') })
 
   step('A LinkedIn job opened from search and then on its own page is one job')
-  await (await make('letter', SEARCH, 'Facilities Lead')).close()
-  await (await make('resume', VIEW, 'Facilities Lead')).close()
+  await make('letter', SEARCH, 'Facilities Lead')
+  await make('resume', VIEW, 'Facilities Lead')
   await openHistory()
   check(await holdsBoth('Facilities Lead'), `History lists Facilities Lead once, with its letter and resume (${await cards('Facilities Lead').count()})`)
   await popup.screenshot({ path: join(out, '2-history-linkedin.png') })
 
   step('Another job on the same LinkedIn search page is its own job')
-  await (await make('letter', OTHER, 'Travel Coordinator')).close()
+  await make('letter', OTHER, 'Travel Coordinator')
   await openHistory()
   check(await cards('Travel Coordinator').count() === 1 && await cards('Facilities Lead').count() === 1, 'History lists Travel Coordinator and Facilities Lead separately')
   await popup.screenshot({ path: join(out, '3-history-other.png') })
