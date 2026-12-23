@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { postingKey } from './posting-key'
+import { isFormPage, postingKey } from './posting-key'
 
 const same = (a: string, b: string) => expect(postingKey(a)).toBe(postingKey(b))
 const different = (a: string, b: string) => expect(postingKey(a)).not.toBe(postingKey(b))
@@ -16,6 +16,11 @@ test.each([
   ['a Lever posting and its form, with its source', 'https://jobs.lever.co/quo/1', 'https://jobs.lever.co/quo/1/apply?lever-origin=applied&lever-source%5B%5D=Indeed'],
   ['a Greenhouse posting with its source', 'https://boards.greenhouse.io/quo/jobs/1', 'https://boards.greenhouse.io/quo/jobs/1?gh_src=abc123#app'],
   ['a Workday posting with its source', 'https://quo.wd5.myworkdayjobs.com/en-US/Careers/job/Portland/Clerk_R1', 'https://quo.wd5.myworkdayjobs.com/en-US/Careers/job/Portland/Clerk_R1?source=JobBoard'],
+  ['a Workday posting with and without a language', 'https://quo.wd5.myworkdayjobs.com/Careers/job/Portland/Clerk_R1', 'https://quo.wd5.myworkdayjobs.com/fr-CA/Careers/job/Portland/Clerk_R1'],
+  ['a Workday posting and its longer form', 'https://quo.wd5.myworkdayjobs.com/Careers/job/Portland/Clerk_R1', 'https://quo.wd5.myworkdayjobs.com/en-US/Careers/job/Portland/Clerk_R1/apply/autofillWithResume?source=JobBoard'],
+  ['a Workday posting opened from a search', 'https://quo.wd5.myworkdayjobs.com/Careers/job/Portland/Clerk_R1', 'https://quo.wd5.myworkdayjobs.com/en-US/Careers/details/Clerk_R1?q=clerk'],
+  ['a Recruitee posting with its source and its form', 'https://quo.recruitee.com/o/clerk?utm_source=board&source=Board', 'https://quo.recruitee.com/o/clerk/c/new'],
+  ["a Recruitee posting on the employer's own site and its form", 'https://careers.example/o/clerk', 'https://careers.example/o/clerk/c/new'],
 ])('%s are one posting', (_, a, b) => same(a, b))
 
 test.each([
@@ -25,12 +30,24 @@ test.each([
   ['two jobs told apart by an unknown parameter', 'https://careers.example/apply?id=1', 'https://careers.example/apply?id=2'],
   ['two jobs on a company page told apart by gh_jid', 'https://quo.example/jobs?gh_jid=1&gh_src=x', 'https://quo.example/jobs?gh_jid=2&gh_src=x'],
   ['a source parameter off Workday', 'https://careers.example/job?source=1', 'https://careers.example/job?source=2'],
+  ['two Workday jobs with one title', 'https://quo.wd5.myworkdayjobs.com/en-US/Careers/job/Leeds/Clerk_R1', 'https://quo.wd5.myworkdayjobs.com/en-US/Careers/job/Leeds/Clerk_R2'],
+  ['a Workday job posted twice', 'https://quo.wd5.myworkdayjobs.com/Careers/job/Leeds/Clerk_R1', 'https://quo.wd5.myworkdayjobs.com/Careers/job/Leeds/Clerk_R1-1'],
+  ['two Workday employers', 'https://a.wd5.myworkdayjobs.com/Careers/job/Leeds/Clerk_R1', 'https://b.wd5.myworkdayjobs.com/Careers/job/Leeds/Clerk_R1'],
+  ['two jobs numbered after /apply/', 'https://careers.example/job/office/apply/1', 'https://careers.example/job/office/apply/2'],
+  ['two jobs named after /apply/', 'https://careers.example/apply/clerk', 'https://careers.example/apply/welder'],
   ['two jobs in the hash', 'https://careers.example/#/jobs/1', 'https://careers.example/#/jobs/2'],
   ['two jobs named in the hash', 'https://studio.example/careers#office-manager', 'https://studio.example/careers#app-developer'],
   ['two sites', 'https://a.example/jobs/1', 'https://b.example/jobs/1'],
   ['a LinkedIn job and an Indeed job with one ID', 'https://www.linkedin.com/jobs/view/123', 'https://www.indeed.com/viewjob?jk=123'],
   ['a site whose name only ends like LinkedIn', 'https://notlinkedin.com/jobs/view/1', 'https://www.linkedin.com/jobs/view/1'],
 ])('%s are different postings', (_, a, b) => different(a, b))
+
+test.each([
+  ['https://quo.wd5.myworkdayjobs.com/en-US/Careers/job/Portland/Clerk_R1/apply/applyManually', true],
+  ['https://quo.recruitee.com/o/clerk/c/new?source=Board', true],
+  ['https://quo.wd5.myworkdayjobs.com/en-US/Careers/job/Portland/Clerk_R1', false],
+  ['https://careers.example/apply/clerk', false],
+])('%s is a form page: %s', (address, form) => expect(isFormPage(address)).toBe(form))
 
 test('an address that is not a URL is its own key', () => {
   expect(postingKey('not a url')).toBe('not a url')

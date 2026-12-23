@@ -38,6 +38,8 @@ describe('one application per posting (#649)', () => {
     ['a Workable posting and its apply page', WORKABLE, `${WORKABLE}apply/`],
     ['a LinkedIn search page and the job page', 'https://www.linkedin.com/jobs/search/?currentJobId=4100000001&keywords=office', 'https://www.linkedin.com/jobs/view/4100000001/'],
     ['an Indeed search page and the job page', 'https://www.indeed.com/jobs?q=office&vjk=0a1b2c3d4e5f6071', 'https://www.indeed.com/viewjob?jk=0a1b2c3d4e5f6071'],
+    ['a Workday posting in one language and its form in another', 'https://harborpine.wd5.myworkdayjobs.com/en-US/Careers/job/Portland/Office-Manager_R1', 'https://harborpine.wd5.myworkdayjobs.com/fr-CA/Careers/job/Portland/Office-Manager_R1/apply/autofillWithResume'],
+    ['a Recruitee posting with its source and its form', 'https://harborpine.recruitee.com/o/office-manager?source=Board', 'https://harborpine.recruitee.com/o/office-manager/c/new'],
   ])('%s hold both documents in one application, at the address first saved', async (_, first, second) => {
     const u = await user()
     const r = await saveResume(u, first)
@@ -49,6 +51,7 @@ describe('one application per posting (#649)', () => {
     ['currentJobId', 'https://www.linkedin.com/jobs/search/?currentJobId=4100000001', 'https://www.linkedin.com/jobs/search/?currentJobId=4100000002'],
     ['jk', 'https://www.indeed.com/viewjob?jk=0a1b2c3d4e5f6071', 'https://www.indeed.com/viewjob?jk=0a1b2c3d4e5f6072'],
     ['an ID that starts with the other', 'https://www.linkedin.com/jobs/view/41000', 'https://www.linkedin.com/jobs/view/4100000001'],
+    ['Workday requisition', 'https://harborpine.wd5.myworkdayjobs.com/Careers/job/Portland/Office-Manager_R1', 'https://harborpine.wd5.myworkdayjobs.com/Careers/job/Portland/Office-Manager_R12'],
     ['a path that starts with the other', 'https://jobs.example/postings/1', 'https://jobs.example/postings/12'],
   ])('two different jobs by %s stay two applications', async (_, first, second) => {
     const u = await user()

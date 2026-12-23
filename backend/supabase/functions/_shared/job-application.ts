@@ -33,7 +33,7 @@ export async function findOrCreateJobApplication(
   if (url) {
     const key = postingKey(url)
     // LIKE only narrows the list, so its wildcards can stay unescaped; the key decides (#649).
-    const part = key.replace(/^(linkedin|indeed):|[?#].*$/g, '').slice(0, 200)
+    const part = key.replace(/^(linkedin|indeed):|^workday:.*\/|[?#].*$/g, '').slice(0, 200)
     const { data, error } = await supabase
       .from('job_applications')
       .select('id, logo, url')
