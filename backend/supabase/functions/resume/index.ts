@@ -226,7 +226,14 @@ serveHosted('resume', async (req) => {
       // can differ (#131). A PDF's is parsed by its first tailor.
       return json({ success: true })
     }
-    const { error } = await supabase.from('resumes').upsert({ user_id: userId, ...row, uploaded_at: uploadedAt }, { onConflict: 'user_id' })
+    const upload = { ...row, uploaded_at: uploadedAt }
+    const replace = () => supabase.from('resumes').update(upload).eq('user_id', userId).select('user_id')
+    let { data: replaced, error } = await replace()
+    if (!error && !replaced?.length) {
+      ({ error } = await supabase.from('resumes').insert({ user_id: userId, ...upload }))
+      // Two first uploads at once: the later one replaces the earlier (#650).
+      if (error?.code === '23505') ({ data: replaced, error } = await replace())
+    }
     if (error) return json({ error: 'Failed to save resume' }, 500)
     // A sign-in sync of a different local resume is counted too: the server can't tell it from an upload (#168).
     const fileType = safeFilename?.toLowerCase().match(/\.(pdf|docx|txt)$/)?.[1] ?? 'other'
