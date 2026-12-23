@@ -1,7 +1,6 @@
 -- Up to 5 saved resumes per account, one of them selected (#650). Every
 -- existing resume becomes its account's selected one. A row saved by the
 -- functions from before this is too, so they keep working until they're replaced.
--- Covered by supabase/tests/database/multiple_resumes.test.sql.
 
 set local lock_timeout = '5s';
 

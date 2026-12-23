@@ -1,11 +1,11 @@
 // "Your design" (#131) in the extension: the upload check, which runs in the
 // service worker so it survives the popup closing, and the tailor's choice of
 // layout. The edit itself is lib/pdf/docx-design.ts, shared with the website.
-import { checkedTier, DesignRefusedError, ensureValidSession, fetchDesignFileFromBackend, uploadDesignFileToBackend, type TailorDesign } from './auth'
+import { checkedTier, DesignRefusedError, ensureValidSession, fetchDesignFileFromBackend, ResumeChangedError, uploadDesignFileToBackend, uploadResumeToBackend, type TailorDesign } from './auth'
 import { isCurrentParse, parseResumeStructure, upgradedParse } from './ai/resume-parse'
 import { decryptApiKey } from './crypto'
 import { designUsable, downloadDesignDocx, tailorDesign } from './pdf/docx-design'
-import { sendResume, syncResume } from './resume-sync'
+import { sendResume, syncLocked, syncResume } from './resume-sync'
 import { getCachedTier, getDesignFile, getResumes, getSettings, resolveMode, saveDesignFile, saveParsedResume, updateResume, type DesignFile } from './storage'
 import type { AuthSession, ParsedResume, ResumeData, TailoredResume } from '../types'
 
@@ -73,7 +73,19 @@ export async function checkUploadedDesign(hash: string): Promise<void> {
         resume = now
         if (now.rereadFrom || !now.id) throw new Error("Couldn't check your design right now. Try again in a few minutes.")
       }
-      parsed = await sendResume(session.access_token, resume, true)
+      // Saved under the sync's lock, so a sync or a removal can't cross it. The parse
+      // can take a while, so it isn't, and it never saves a resume the account lost (#650).
+      const { id, text } = resume
+      await syncLocked(async () => {
+        const now = (await getResumes()).find((r) => r.id === id && r.text === text)
+        if (now?.unsent) await sendResume(session.access_token, now, 'later')
+      })
+      const saved = await resumeWithDesign(hash)
+      if (!saved) return
+      parsed = (await uploadResumeToBackend(session.access_token, saved, { parse: true, baseTextHash: await sha256Hex(new TextEncoder().encode(text)) }).catch((err) => {
+        if (err instanceof ResumeChangedError) return undefined
+        throw err
+      }))?.structured
       if (!parsed) throw new Error("Couldn't check your design right now. Try again in a few minutes.")
     } else {
       if (!settings?.apiKey) throw new Error('Add your API key in Settings to check your design.')

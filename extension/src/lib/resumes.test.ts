@@ -131,14 +131,17 @@ describe("a job's resume (#650)", () => {
   })
   test('is the one switched to for that job, until it is removed', async () => {
     fakeLocal()
-    const picks = await pickForJob({ url: 'https://x.test/1', title: 'Clerk', company: 'Harbor & Pine', description: '' }, list[0]!)
-    expect(picks).toEqual([{ job: 'https://x.test/1', resume: 'r0' }])
-    expect(jobResume(list, { filename: '', uploadedAt: '', resumeId: 'r2' }, 'r0')).toBe(list[0])
-    expect(jobResume(list.slice(1), { filename: '', uploadedAt: '', resumeId: 'r2' }, 'r0')).toBe(list[2])
+    const [pick] = await pickForJob({ url: 'https://x.test/1', title: 'Clerk', company: 'Harbor & Pine', description: '' }, list[0]!)
+    expect(pick).toMatchObject({ job: 'https://x.test/1', source: { resumeId: 'r0' } })
+    expect(jobResume(list, { filename: '', uploadedAt: '', resumeId: 'r2' }, pick!.source)).toBe(list[0])
+    expect(jobResume(list.slice(1), { filename: '', uploadedAt: '', resumeId: 'r2' }, pick!.source)).toBe(list[2])
   })
 
   test('made before this version, is found by its file and upload date', () => {
     expect(jobResume(list, { filename: '1.pdf', uploadedAt: list[1]!.updatedAt })).toBe(list[1])
+  })
+  test('is still found once the account gave it another id', () => {
+    expect(jobResume(list, { filename: '1.pdf', uploadedAt: list[1]!.updatedAt, resumeId: 'before-sign-in' })).toBe(list[1])
   })
   test('is the selected one after a removal, or with nothing known', () => {
     expect(jobResume(list, { filename: '9.pdf', uploadedAt: '', resumeId: 'gone' })).toBe(list[0])

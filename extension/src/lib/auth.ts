@@ -494,7 +494,8 @@ export async function answerViaBackend(
 
 // parse: wait for the server's parse of this text and return it, for the
 // check of an uploaded Word file (#131). Missing when the server didn't parse
-// (an older function, or the account's parse limit). baseTextHash: a re-read
+// (an older function, or the account's parse limit). 'later': the caller asks
+// for that next, so the server starts none itself (#650). baseTextHash: a re-read
 // of the stored file, from the text with this hash; it throws
 // ResumeChangedError when the account's text has changed since (#401).
 // The id in the answer differs from the resume's when the account already has
@@ -502,7 +503,7 @@ export async function answerViaBackend(
 export async function uploadResumeToBackend(
   accessToken: string,
   resume: ResumeData,
-  { parse = false, baseTextHash }: { parse?: boolean; baseTextHash?: string } = {},
+  { parse, baseTextHash }: { parse?: true | 'later'; baseTextHash?: string } = {},
 ): Promise<{ id?: string; structured?: ParsedResume }> {
   const { id, text, filename, readerVersion, uploadedAt, name, unsentName, unsentPick } = resume
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/resume`, {
@@ -513,7 +514,7 @@ export async function uploadResumeToBackend(
       ...RESUME_FIELDS,
     },
     body: JSON.stringify({
-      id, text, filename, readerVersion, ...(parse ? { parse: true } : {}),
+      id, text, filename, readerVersion, ...(parse ? { parse } : {}),
       ...(baseTextHash ? { reread: true, baseTextHash } : { uploadedAt, ...(unsentName ? { name: name ?? '' } : {}), ...(unsentPick ? { select: true } : {}) }),
     }),
   }, 30_000)

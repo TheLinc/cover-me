@@ -22,7 +22,7 @@ const ANTHROPIC_API_KEY   = Deno.env.get('ANTHROPIC_API_KEY')!
 // Background parses per account. Uploads aren't charged like generations,
 // so this bounds the Haiku calls one account can cause by re-uploading (or
 // deleting and re-uploading). Past it, tailor parses on first use, as before (#26).
-const PARSES_PER_MINUTE = 2
+const PARSES_PER_MINUTE = 5
 const PARSES_PER_DAY    = 10
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
@@ -155,7 +155,7 @@ serveHosted('resume', async (req) => {
       return json({ error: 'Resume text too large (max 100 KB)' }, 413)
     }
 
-    let text: string, filename: string | undefined, wantParse = false
+    let text: string, filename: string | undefined, wantParse = false, parseLater = false
     let readerVersion: number | null = null, uploadedAt: string | null = null, reread = false, baseTextHash: unknown
     let id: string | undefined | null, name: string | null | undefined, select = false
     try {
@@ -163,6 +163,7 @@ serveHosted('resume', async (req) => {
       text = body.text
       filename = body.filename
       wantParse = body.parse === true
+      parseLater = body.parse === 'later'
       if (Number.isInteger(body.readerVersion) && body.readerVersion >= 1 && body.readerVersion <= 999) readerVersion = body.readerVersion
       const at = typeof body.uploadedAt === 'string' ? Date.parse(body.uploadedAt) : NaN
       if (at > 0 && at <= Date.now() + 24 * 60 * 60 * 1000) uploadedAt = new Date(at).toISOString()
@@ -227,7 +228,7 @@ serveHosted('resume', async (req) => {
       const failed = await failedPick(previous.id)
       if (failed) return failed
       const answer = { success: true, id: previous.id }
-      if (!wantParse || reread) return json(answer)
+      if (!wantParse) return json(answer)
       const cached = await readParse(structured_encrypted)
       if (isCurrentParse(cached)) return json({ ...answer, structured: withOlderFields(cached, req) })
       // One without the order (#165) still serves when the parse that adds it fails.
@@ -282,13 +283,11 @@ serveHosted('resume', async (req) => {
     EdgeRuntime.waitUntil(captureUsage(supabase, 'resume_upload', userId, { file_type: fileType }))
 
     if (wantParse) return heartbeatJson('resume', 'Resume parse failed', async () => ({ ...answer, structured: withOlderFields(await parseNow(supabase, userId, text, text_encrypted), req) }))
-    EdgeRuntime.waitUntil(parseNow(supabase, userId, text, text_encrypted))
+    if (!parseLater) EdgeRuntime.waitUntil(parseNow(supabase, userId, text, text_encrypted))
 
     return json(answer)
   }
 
-  // PATCH { sectionOrder, headings, id }: the section order the user chose in the editor (#197), for later
-  // tailored resumes, matched to the parse by withChosenOrder. Only the order and the extra sections' order change.
   if (req.method === 'PATCH') {
     const raw = await readBody(req, MAX_PATCH_BYTES)
     if (raw === null) return json({ error: 'Request too large' }, 413)

@@ -12,6 +12,7 @@ import { decryptApiKey } from '../lib/crypto'
 import { checkUploadedDesign, designForTailor, finishDesign, parseForTailor, uploadDesignIfPro } from '../lib/design'
 import { debugGroup } from '../lib/debug'
 import { resumeSource } from '../lib/resume-file'
+import { sourceResume } from '../lib/resumes'
 import { applySavedLook, getResumeLook } from '../lib/resume-template'
 import { addTies } from '../lib/resume-edit'
 import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getDeclinedTies, getHistory, getResumes, getSession, getSettings, hasAgreedToPageRead, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
@@ -365,7 +366,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
   // The server stamps only its tailored copy, without the file id this computer knows (#401).
   const source = resumeData && resumeSource(resumeData)
   // A result made from another resume isn't a draft of this one (#650).
-  const lastResult = last?.source?.resumeId && resumeData?.id && last.source.resumeId !== resumeData.id ? undefined : last
+  const lastResult = last?.source && resumeData && sourceResume(await getResumes(), last.source)?.id !== resumeData.id ? undefined : last
   // Which file a result came from (#131, #401), its PDF template and accent (#119) and its change list (#461) aren't resume content for the model to revise
   const { sourceHash: _h, designFellBack: _f, source: _s, template: _t, accent: _a, changes: _c, ...previous } = lastResult ?? {} as TailoredResume
   try {

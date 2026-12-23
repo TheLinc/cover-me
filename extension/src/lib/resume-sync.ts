@@ -2,7 +2,7 @@ import { fetchResumesFromBackend, ResumeChangedError, ResumeLimitError, updateRe
 import { designCheckRunning, restoreDesign, sha256Hex } from './design'
 import { resetProfileLinks } from './profile-links'
 import { mostRecentFirst, putFirst, without } from './resumes'
-import { changeResumes, getResumes, MAX_RESUMES, updateResume, withLock } from './storage'
+import { changeResumes, getAccountPick, getResumes, MAX_RESUMES, setAccountPick, updateResume, withLock } from './storage'
 import type { AuthSession, ResumeData } from '../types'
 
 const hashOf = (text: string) => sha256Hex(new TextEncoder().encode(text))
@@ -18,8 +18,8 @@ export const syncLocked = <T>(run: () => Promise<T>) => withLock('resume-sync', 
 // - Changes made here and not sent yet (`unsent`, `unsentName`,
 //   `unsentPick`) go up. Otherwise the account's text, name and pick win, and
 //   a resume the account no longer has was removed on another computer.
-// - The latest pick wins. That compares this device's clock with the
-//   server's, so a badly wrong clock can keep the older pick (#16).
+// - The latest pick wins. When both sides picked since the last sync, that
+//   compares this device's clock with the server's (#16).
 // - Identical text moves nothing, except a re-read the account hasn't recorded
 //   yet (#401).
 // - Another account's copies, left in this browser after a sign-out, are never
@@ -47,16 +47,20 @@ async function sync(sess: AuthSession, force: boolean): Promise<void> {
   }
   const remote = await fetchResumesFromBackend(token)
   let lostSignedOut = false
+  const seenPick = await getAccountPick()
   const merged = await changeResumes(async (all) => {
-    const next = await merge(all, remote, userId)
+    const next = await merge(all, remote, userId, seenPick)
     lostSignedOut = all.some((r) => r.signedOutUpload && !next.some((n) => n.text === r.text))
     return next
   })
+  const picked = remote.find((r) => r.selected)
+  if (picked) await setAccountPick(picked.id)
   // Links edited beside a signed-out copy may be another person's, like the copy (#16, #473).
   if (lostSignedOut) await resetProfileLinks()
 
   let room = MAX_RESUMES - remote.length
-  for (const r of merged) {
+  let failed: unknown
+  for (const r of merged) try {
     if (r.signedOutUpload) continue
     const there = remote.find((x) => x.id === r.id)
     if (r.rereadFrom) {
@@ -65,36 +69,35 @@ async function sync(sess: AuthSession, force: boolean): Promise<void> {
     }
     if (r.unsent) {
       if ((!there && room <= 0) || (!force && designCheckRunning(r.design))) continue
-      try {
-        await sendResume(token, r)
-      } catch (err) {
-        if (err instanceof ResumeLimitError) continue
-        throw err
-      }
+      await sendResume(token, r)
       if (!there) room--
     } else if (r.unsentName || r.unsentPick) {
       await updateResumeInBackend(token, r.id!, { ...(r.unsentName ? { name: r.name ?? '' } : {}), ...(r.unsentPick ? { select: true } : {}) })
       await markSent(r, r.id!)
     }
+  } catch (err) {
+    if (err instanceof ResumeChangedError) throw err
+    if (!(err instanceof ResumeLimitError)) failed ??= err
   }
 
   // Pro: the Word files that go with the account's resumes come down too
   // (#174), unless this computer has its own design for one. A static import:
   // Chrome refuses import() in the service worker, where a Google sign-in runs.
   for (const r of await getResumes()) {
-    const hash = !r.design && remote.find((x) => x.id === r.id && x.text === r.text)?.designHash
+    const hash = !r.design && !r.file && remote.find((x) => x.id === r.id && x.text === r.text)?.designHash
     if (hash) await restoreDesign(token, hash, r.text)
   }
+  if (failed) throw failed
 }
 
-export async function sendResume(token: string, r: ResumeData, parse = false) {
-  const { id, structured } = await uploadResumeToBackend(token, r, { parse })
+export async function sendResume(token: string, r: ResumeData, parse?: 'later'): Promise<void> {
+  const { id } = await uploadResumeToBackend(token, r, { parse })
   await markSent(r, id ?? r.id!)
-  return structured
 }
 
 // A change made while this one was being sent still has to go up (#650).
 async function markSent(sent: ResumeData, id: string): Promise<void> {
+  if (sent.unsentPick) await setAccountPick(id)
   await updateResume((r) => r.id === sent.id, (r) => ({
     ...r, id,
     unsent: r.updatedAt !== sent.updatedAt || r.text !== sent.text ? r.unsent : undefined,
@@ -114,7 +117,7 @@ export async function accountResumeId(sess: AuthSession, resume: ResumeData | un
   return now?.id
 }
 
-async function merge(local: ResumeData[], remote: SavedResume[], userId: string): Promise<ResumeData[]> {
+async function merge(local: ResumeData[], remote: SavedResume[], userId: string, seenPick?: string): Promise<ResumeData[]> {
   const hashes = await Promise.all(remote.map((r) => hashOf(r.text)))
   const picked = remote.find((r) => r.selected)
   const twins = new Map<ResumeData, SavedResume>()
@@ -134,7 +137,7 @@ async function merge(local: ResumeData[], remote: SavedResume[], userId: string)
     const next = r ? mine(l, r, hashes[remote.indexOf(r)]!, userId) : onlyHere(l, remote, userId)
     // One from before #650 was the selected one, on both sides.
     const pickedAt = l.unsentPick || !l.id ? Date.parse(l.lastUsedAt ?? l.updatedAt) : NaN
-    if (i === 0 && next && (r || remote.length < MAX_RESUMES) && (!picked || pickedAt >= Date.parse(picked.lastUsedAt))) pick = next
+    if (i === 0 && next && (r || remote.length < MAX_RESUMES) && (!picked || (l.unsentPick && picked.id === seenPick) || pickedAt >= Date.parse(picked.lastUsedAt))) pick = next
     return next ? [next] : []
   })
   const all: ResumeData[] = [...kept, ...remote.filter((r) => ![...twins.values()].includes(r)).map((r) => copyOf(r, userId))]

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { completeSignIn } from './auth'
-import { sha256Hex } from './design'
+import { checkUploadedDesign, sha256Hex } from './design'
 import { accountResumeId, syncResume } from './resume-sync'
 import { saveUpload } from './resume-file'
-import { removeResume } from './resumes'
+import { removeResume, selectResume } from './resumes'
 import { clearSession, getResumes, updateResume } from './storage'
 import type { ResumeData } from '../types'
 
@@ -179,7 +179,10 @@ function fakeAccount(saved: Array<Record<string, unknown>>, local: Record<string
   } } })
   const rows = saved.map((r, i) => ({ updated_at: '2026-11-01T00:00:00Z', last_used_at: '2026-11-01T00:00:00Z', selected: i === 0, filename: `${r.id}.pdf`, ...r }) as Record<string, unknown>)
   const calls: string[] = []
-  const select = (id: unknown) => rows.forEach((r) => { r.selected = r.id === id })
+  const select = (id: unknown) => rows.forEach((r) => {
+    r.selected = r.id === id
+    if (r.selected) r.last_used_at = new Date(Date.now() + 60_000).toISOString()
+  })
   const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const body = init?.body ? JSON.parse(init.body as string) : {}
@@ -248,6 +251,44 @@ describe('syncResume with several resumes (#650)', () => {
     fakeAccount([there('a', { last_used_at: '2026-11-07T00:00:00Z' }), there('b')], { resume: here('b', { unsentPick: true, lastUsedAt: '2026-11-06T00:00:00Z' }), otherResumes: [here('a')] })
     await syncResume(session)
     expect(await ids()).toEqual(['a', 'b'])
+  })
+
+  test("a second pick right after the first is kept, whatever the server's clock says", async () => {
+    const { rows } = fakeAccount([there('c'), there('a'), there('b')], { resume: here('c'), otherResumes: [here('a'), here('b')], session })
+    for (const id of ['a', 'b']) {
+      await selectResume((await getResumes()).find((r) => r.id === id)!)
+      await syncResume(session)
+    }
+    expect(rows.find((r) => r.selected)!.id).toBe('b')
+    expect((await ids())[0]).toBe('b')
+  })
+
+  test('one resume the server refuses does not hold up the others', async () => {
+    const { rows } = fakeAccount([], { resume: here('big', { unsent: true }), otherResumes: [here('n', { unsent: true })] })
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => String(init?.body).includes('text big') ? new Response('{"error":"Resume text too large (max 100 KB)"}', { status: 413 }) : answer(url, init)))
+    await expect(syncResume(session)).rejects.toThrow('too large')
+    expect(rows.map((r) => r.id)).toEqual(['n'])
+  })
+
+  test('a Word check that saves its resume during a sync does not lose it', async () => {
+    const held = new Map<string, Promise<unknown>>()
+    vi.stubGlobal('navigator', { locks: { request: (name: string, run: () => Promise<unknown>) => {
+      const next = (held.get(name) ?? Promise.resolve()).catch(() => {}).then(run)
+      held.set(name, next)
+      return next
+    } } })
+    const word = here('w', { unsent: true, unsentPick: true, design: { hash: 'h', size: 1, status: 'checking', checkedAt: new Date().toISOString() } })
+    const { rows } = fakeAccount([there('a')], { resume: word, otherResumes: [here('a')], session, settings: { provider: 'claude', apiKey: '', mode: 'hosted' }, 'designFile:h': { data: 'eA==' } })
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const res = await answer(url, init)
+      if (!init?.method) await new Promise((r) => setTimeout(r, 50))
+      return res
+    }))
+    await Promise.all([syncResume(session), checkUploadedDesign('h')])
+    expect(rows.map((r) => r.id)).toContain('w')
+    expect(await ids()).toContain('w')
   })
 
   test('one removed or replaced on another computer is removed or replaced here', async () => {

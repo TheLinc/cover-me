@@ -2,6 +2,7 @@ import { deleteResumeFromBackend, ensureValidSession } from './auth'
 import { syncResume, syncLocked } from './resume-sync'
 import { changeResumes, getMode, getResumes, updateResume } from './storage'
 import { jobKey } from './history'
+import { resumeSource } from './resume-file'
 import type { JobData, ResumeData, ResumeSource } from '../types'
 
 export const sameResume = (a: ResumeData, b: ResumeData): boolean => (a.id && b.id ? a.id === b.id : a.text === b.text)
@@ -55,7 +56,7 @@ export async function removeResume(resume: ResumeData): Promise<void> {
   })
 }
 
-interface JobPick { job: string; resume: string }
+interface JobPick { job: string; source: ResumeSource }
 const JOB_PICKS_KEPT = 50
 
 export async function getJobPicks(): Promise<JobPick[]> {
@@ -64,14 +65,20 @@ export async function getJobPicks(): Promise<JobPick[]> {
 
 export async function pickForJob(job: JobData, resume: ResumeData): Promise<JobPick[]> {
   const key = jobKey(job)
-  const picks = [...(resume.id ? [{ job: key, resume: resume.id }] : []), ...(await getJobPicks()).filter((p) => p.job !== key)].slice(0, JOB_PICKS_KEPT)
+  const picks = [{ job: key, source: resumeSource(resume) }, ...(await getJobPicks()).filter((p) => p.job !== key)].slice(0, JOB_PICKS_KEPT)
   await chrome.storage.local.set({ jobPicks: picks })
   return picks
 }
 
-export const pickedFor = (picks: JobPick[], job: JobData | null) => picks.find((p) => job && p.job === jobKey(job))?.resume
+export const pickedFor = (picks: JobPick[], job: JobData | null) => picks.find((p) => job && p.job === jobKey(job))?.source
 
-// Entries from before #650 name a file and its upload date, no id.
-export function jobResume(all: ResumeData[], source: ResumeSource | undefined, picked?: string): ResumeData | undefined {
-  return all.find((r) => picked && r.id === picked) ?? all.find((r) => (source?.resumeId ? r.id === source.resumeId : source && r.filename === source.filename && (r.uploadedAt ?? r.updatedAt) === source.uploadedAt)) ?? all[0]
+// By file and upload date when the id finds none: entries from before #650 have no
+// id, and a sign-in takes the account's id for a resume it already has.
+export function sourceResume(all: ResumeData[], source: ResumeSource | undefined): ResumeData | undefined {
+  if (!source) return undefined
+  return all.find((r) => r.id && r.id === source.resumeId)
+    ?? all.find((r) => r.filename === source.filename && (r.uploadedAt ?? r.updatedAt) === source.uploadedAt)
 }
+
+export const jobResume = (all: ResumeData[], source: ResumeSource | undefined, picked?: ResumeSource): ResumeData | undefined =>
+  sourceResume(all, picked) ?? sourceResume(all, source) ?? all[0]

@@ -65,6 +65,35 @@ describe('several resumes on one account (#650)', () => {
     expect((await all()).map((r) => [r.id === a, r.selected])).toEqual([[true, true], [false, false]])
   })
 
+  it('reads five Word resumes added within a minute', async () => {
+    for (const n of [1, 2, 3, 4, 5]) {
+      const id = randomUUID()
+      expect((await save({ id, text: text(n), parse: 'later' })).status).toBe(200)
+      expect((await mockClaude.requests()).filter(isParse)).toHaveLength(n - 1)
+      const read = await (await save({ id, text: text(n), parse: true, reread: true, baseTextHash: sha256(text(n)) })).json()
+      expect(read.structured?.experience).toBeTruthy()
+    }
+  })
+
+  it('reading a resume removed meanwhile does not bring it back', async () => {
+    const a = await add(1)
+    await add(2)
+    await remove(a)
+    const res = await save({ id: a, text: text(1), parse: true, reread: true, baseTextHash: sha256(text(1)) })
+    expect(res.status).toBe(409)
+    expect(await all()).toHaveLength(1)
+  })
+
+  it('saves a section order to the resume it names, not the selected one', async () => {
+    const sectionOrder = ['skills', 'other', 'summary', 'experience', 'education']
+    const a = await add(1, { parse: true })
+    const b = await add(2, { parse: true })
+    expect((await patch({ id: a, sectionOrder, headings: [] })).status).toBe(200)
+    const order = async (n: number, id: string) => (await (await save({ id, text: text(n), parse: true, reread: true, baseTextHash: sha256(text(n)) })).json()).structured.sectionOrder
+    expect(await order(1, a)).toEqual(sectionOrder)
+    expect(await order(2, b)).not.toEqual(sectionOrder)
+  })
+
   it('selecting makes no AI call and uses no generation', async () => {
     const a = await add(1)
     await add(2)

@@ -291,8 +291,7 @@ describe('the upload check', () => {
       return new Response(JSON.stringify({ success: true, structured: current() }), { status: 200 })
     }))
     await checkUploadedDesign(hash)
-    expect(posts).toMatchObject([{ reread: true, baseTextHash: rereadFrom }, { parse: true }])
-    expect(posts[1]).not.toHaveProperty('reread')
+    expect(posts).toMatchObject([{ reread: true, baseTextHash: rereadFrom }, { parse: true, baseTextHash: await sha256Hex(new TextEncoder().encode('Ada')) }])
     expect((local.resume as { design: unknown }).design).toMatchObject({ status: 'done' })
 
     await store({ status: 'checking', extra: { settings: { provider: 'claude', apiKey: '', mode: 'hosted' }, session, resume: { accountId: 'me', rereadFrom } } })
@@ -324,14 +323,14 @@ describe('the upload check', () => {
     expect(local.resume).toMatchObject({ text: 'From another computer' })
   })
 
-  test("hosted: the check's upload sends the resume's readerVersion and uploadedAt (#401)", async () => {
+  test('hosted: the check saves the resume with its readerVersion and uploadedAt (#401), then asks for its parse without saving it again', async () => {
     const session = { access_token: 't', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'me', email: 'ada@example.com' } }
-    await store({ status: 'checking', extra: { settings: { provider: 'claude', apiKey: '', mode: 'hosted' }, session, resume: { id: 's1', accountId: 'me', readerVersion: 2, uploadedAt: '2026-11-01T00:00:00Z' } } })
+    await store({ status: 'checking', extra: { settings: { provider: 'claude', apiKey: '', mode: 'hosted' }, session, resume: { id: 's1', accountId: 'me', unsent: true, readerVersion: 2, uploadedAt: '2026-11-01T00:00:00Z' } } })
     const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ success: true, structured: current() }), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
     await checkUploadedDesign(hash)
-    const post = fetchMock.mock.calls.find(([url, init]) => url.endsWith('/functions/v1/resume') && init?.method === 'POST')
-    expect(JSON.parse(post![1]!.body as string)).toMatchObject({ parse: true, readerVersion: 2, uploadedAt: '2026-11-01T00:00:00Z' })
+    const posts = fetchMock.mock.calls.filter(([url, init]) => url.endsWith('/functions/v1/resume') && init?.method === 'POST').map(([, init]) => JSON.parse(init!.body as string))
+    expect(posts).toMatchObject([{ parse: 'later', readerVersion: 2, uploadedAt: '2026-11-01T00:00:00Z' }, { parse: true, reread: true }])
   })
 })
 

@@ -86,6 +86,16 @@ export async function getLastAccount(): Promise<string | undefined> {
   return (await chrome.storage.local.get('lastAccount')).lastAccount as string | undefined
 }
 
+// The account's pick when this computer last saw or sent one. A pick made here since
+// then wins without comparing this computer's clock with the server's (#650).
+export async function getAccountPick(): Promise<string | undefined> {
+  return (await chrome.storage.local.get('accountPick')).accountPick as string | undefined
+}
+
+export async function setAccountPick(id: string): Promise<void> {
+  await chrome.storage.local.set({ accountPick: id })
+}
+
 export async function updateResume(which: (r: ResumeData) => boolean, update: (r: ResumeData) => ResumeData): Promise<void> {
   await changeResumes((all) => (all.some(which) ? all.map((r) => (which(r) ? update(r) : r)) : all))
 }

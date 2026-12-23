@@ -8,9 +8,9 @@ import { letterSteps, tailorSteps } from '../../lib/progress-steps'
 import { addSkill, addTie, changeSavedResume, openResumeEditor, postingTitleInSummary, restoreBullet, takeOffSkill, undoTie } from '../../lib/resume-edit'
 import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
-import { getJobPicks, jobResume, pickedFor, pickForJob, selectResume, sendChanges } from '../../lib/resumes'
+import { getJobPicks, jobResume, pickedFor, pickForJob, selectResume, sendChanges, sourceResume } from '../../lib/resumes'
 import { getCandidateContext, getResumes, getTailoredHistory, MAX_RESUMES, resolveMode, saveCandidateContext, setTieDeclined } from '../../lib/storage'
-import { jobKey, madeForPosting, newestSource } from '../../lib/history'
+import { madeForPosting, newestSource } from '../../lib/history'
 import { tabAccess, type TabAccess } from '../../lib/tab-access'
 import { leftPage, pageKey, runKey } from '../../lib/tab-state'
 import AccessCard from '../components/AccessCard'
@@ -997,7 +997,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   // With one resume there's nothing to choose, unless it isn't the one this job was made from (#650).
   const usingRedo = (j: JobData | null, source?: ResumeSource) => {
     const value = resumeFor(j, source)
-    return (resumes?.length ?? 0) > 1 || (source?.resumeId && value?.id !== source.resumeId) ? using(value, pickFor(j)) : null
+    return (resumes?.length ?? 0) > 1 || (source?.resumeId && value !== sourceResume(resumes ?? [], source)) ? using(value, pickFor(j)) : null
   }
 
   const designOption = startResume?.design ? { yours: usesDesign(startResume), summary: !!startResume.design.check?.summary } : null
