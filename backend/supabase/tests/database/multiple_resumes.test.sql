@@ -1,6 +1,7 @@
 -- Several resumes per account (044). Run: pnpm db:test   (from backend/)
 begin;
 select plan(17);
+delete from public.resumes;
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'alice@cover-me.test'),
