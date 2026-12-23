@@ -1,4 +1,5 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
+import { postingKey } from './scrapers/posting-key.ts'
 
 interface Job {
   title?: string
@@ -29,14 +30,18 @@ export async function findOrCreateJobApplication(
 
   let found: { id: string; logo: string | null } | null = null
   if (url) {
+    const key = postingKey(url)
+    // LIKE only narrows the list, so its wildcards can stay unescaped; the key decides (#649).
+    const part = key.replace(/^(linkedin|indeed):|[?#].*$/g, '').slice(0, 200)
     const { data, error } = await supabase
       .from('job_applications')
-      .select('id, logo')
+      .select('id, logo, url')
       .eq('user_id', userId)
-      .eq('url', url)
-      .maybeSingle()
+      .or(`url.eq.${JSON.stringify(url)},url.like.${JSON.stringify(`%${part}%`)}`)
+      .order('created_at')
     if (error) throw new Error(`Failed to find job application: ${error.message}`)
-    found = data
+    // Entries duplicated before #649 stay, and the oldest takes what's saved next.
+    found = data.find((a) => postingKey(a.url) === key) ?? null
   } else if (company || title) {
     let q = supabase
       .from('job_applications')
