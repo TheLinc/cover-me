@@ -12,7 +12,7 @@ import type { ResumeData } from '../src/types'
 import { freePort, serveTestFunctions } from '../../backend/scripts/serve-test-functions.mjs'
 import { startMockAnthropic } from '../../backend/tests/mock-anthropic'
 import { launchExtension, readTab, seedOwnKey } from './e2e'
-import { API, account, deleteAccounts, generationCount, resumeCount } from './e2e-accounts'
+import { API, account, deleteAccounts, generationCount, savedResumes } from './e2e-accounts'
 import { frontDesk, officeManager, resumeLines, textResume, type Version } from './e2e-resumes'
 
 const args = process.argv.slice(2)
@@ -38,7 +38,7 @@ async function look(page: Page) {
   await page.evaluate((text) => {
     const bar = document.getElementById('e2e-step') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'e2e-step' }))
     bar.textContent = text
-    bar.style.cssText = 'position:fixed;left:420px;top:40px;width:460px;font:600 24px/1.35 system-ui;color:#111;background:#fff;padding:20px;border-radius:12px;z-index:99999'
+    bar.style.cssText = 'position:fixed;left:60px;top:80px;width:300px;font:600 22px/1.35 system-ui;color:#111;background:#fff;padding:20px;border-radius:12px;z-index:99999'
   }, stepName)
   await page.waitForTimeout(1800)
 }
@@ -147,7 +147,7 @@ async function computer(name: string) {
   for (const job of [FRONT_DESK_JOB, OFFICE_JOB]) await x.ctx.route(job.url, (route) => route.fulfill({ contentType: 'text/html', body: page(job) }))
   x.ctx.setDefaultTimeout(15_000)
   const popup = await x.ctx.newPage()
-  await popup.setViewportSize(video ? { width: 920, height: 640 } : { width: 380, height: 640 })
+  await popup.setViewportSize(video ? { width: 1280, height: 800 } : { width: 380, height: 640 })
   await popup.goto(x.popupUrl)
   open.push({ ctx: x.ctx, name, popup })
   return { ctx: x.ctx, popup }
@@ -158,6 +158,11 @@ async function signInOn(popup: Page, a: { email: string; password: string }) {
   await popup.locator('input[type=password]').fill(a.password)
   await popup.locator('input[type=password]').press('Enter')
   await popup.getByText(a.email).first().waitFor({ timeout: 30_000 })
+}
+async function signOut(popup: Page) {
+  await tab(popup, 'Settings')
+  await popup.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await popup.getByPlaceholder('you@example.com').waitFor()
 }
 const shot = async (popup: Page, name: string) => {
   await popup.waitForTimeout(500)
@@ -182,6 +187,7 @@ try {
   await look(popup)
 
   const job = await ctx.newPage()
+  if (video) await job.setViewportSize({ width: 1280, height: 800 })
   await job.goto(FRONT_DESK_JOB.url)
   await popup.bringToFront()
   await tab(popup, 'Generate')
@@ -331,20 +337,27 @@ try {
   await look(third.popup)
 
   const friend = await account()
-  await tab(third.popup, 'Settings')
-  await third.popup.getByRole('button', { name: 'Sign out', exact: true }).click()
-  await third.popup.getByPlaceholder('you@example.com').waitFor()
+  await signOut(third.popup)
   await tab(third.popup, 'Resume')
   await step(third.popup, 'A resume uploaded while signed out on a shared computer goes to no account')
   await upload(third.popup, events)
-  await cards(third.popup).filter({ hasText: 'events.txt' }).first().waitFor()
+  await third.popup.getByRole('radio', { name: /^travel\.txt/ }).check()
   await look(third.popup)
-  const before = await resumeCount(pro.id)
+  await third.popup.getByRole('button', { name: 'Replace it' }).click()
+  await card(third.popup, 'events.txt').waitFor()
+  check((await names(third.popup)).length === 5 && !(await names(third.popup)).includes('travel.txt'), 'signed out, events.txt took the place of travel.txt on this computer')
+  await look(third.popup)
+  const before = await savedResumes(pro.id)
   await signInOn(third.popup, friend)
   await tab(third.popup, 'Resume')
   check(await sees(third.popup, 'Upload your resume'), 'a second person signing in sees no resume from before')
-  check(await resumeCount(friend.id) === 0, 'the second account has no resume on the server')
-  check(await resumeCount(pro.id) === before, 'the first account has no new one either')
+  check(await savedResumes(friend.id) === '[]', 'the second account has no resume on the server')
+  await signOut(third.popup)
+  await signInOn(third.popup, pro)
+  await tab(third.popup, 'Resume')
+  await card(third.popup, 'travel.txt').waitFor({ timeout: 30_000 })
+  check(!(await names(third.popup)).includes('events.txt'), 'the first person has travel.txt back, and no events.txt')
+  check(await savedResumes(pro.id) === before, 'nothing on the first account changed')
   await shot(third.popup, '16-signed-out-upload')
   await look(third.popup)
 
@@ -363,6 +376,7 @@ try {
   await upload(own.popup, officeAgain)
   check(await sees(own.popup, "You already have this one. It's selected now."), 'a resume uploaded twice is not added')
   const ownJob = await own.ctx.newPage()
+  if (video) await ownJob.setViewportSize({ width: 1280, height: 800 })
   await ownJob.goto(FRONT_DESK_JOB.url)
   await own.popup.bringToFront()
   await tab(own.popup, 'Generate')

@@ -128,6 +128,14 @@ describe('several resumes on one account (#650)', () => {
     expect((await admin.from('resumes').select('id').eq('id', c)).data).toEqual([])
   })
 
+  it('one that only now reached the account was last used when it was uploaded', async () => {
+    const used = await add('volunteer')
+    await add('school', { select: false, uploadedAt: new Date(Date.now() - 60_000).toISOString() })
+    const picked = await add('clinic')
+    expect((await remove(picked)).status).toBe(200)
+    expect((await all()).find((r) => r.selected)?.id).toBe(used)
+  })
+
   it("can't read, select, rename, replace or delete another account's", async () => {
     const mine = await add(1)
     const other = await createUser()

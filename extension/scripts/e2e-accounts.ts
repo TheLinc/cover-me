@@ -60,6 +60,6 @@ export async function generationCount(userId: string): Promise<number> {
   return days.reduce((sum, d) => sum + d.count, 0)
 }
 
-export async function resumeCount(userId: string): Promise<number> {
-  return ((await (await fetch(`${API}/rest/v1/resumes?user_id=eq.${userId}&select=id`, { headers: admin })).json()) as unknown[]).length
+export async function savedResumes(userId: string): Promise<string> {
+  return (await fetch(`${API}/rest/v1/resumes?user_id=eq.${userId}&select=id,text_encrypted&order=id`, { headers: admin })).text()
 }

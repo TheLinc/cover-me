@@ -62,8 +62,8 @@ set search_path = ''
 as $$
 begin
   perform 1 from public.users where id = p_user_id for update;
-  insert into public.resumes (id, user_id, text_encrypted, filename, uploaded_at, reader_version, name_encrypted, selected)
-  values (p_id, p_user_id, p_text_encrypted, p_filename, p_uploaded_at, p_reader_version, p_name_encrypted,
+  insert into public.resumes (id, user_id, text_encrypted, filename, uploaded_at, reader_version, name_encrypted, last_used_at, selected)
+  values (p_id, p_user_id, p_text_encrypted, p_filename, p_uploaded_at, p_reader_version, p_name_encrypted, least(p_uploaded_at, now()),
     not exists (select 1 from public.resumes where user_id = p_user_id));
 end;
 $$;
