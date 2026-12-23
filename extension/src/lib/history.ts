@@ -1,4 +1,5 @@
 import type { ApplicationRecord, CoverLetter, CoverLetterEntry, JobData, TailoredHistoryEntry, TailoredResumeEntry } from '../types'
+import { FORM_PATH, postingKey } from '../content/scrapers/posting-key'
 import { HISTORY_LIMIT, TAILORED_HISTORY_LIMIT } from './storage'
 import type { UploadResult } from './auth'
 
@@ -17,7 +18,7 @@ export interface JobGroup {
   localOnly?: boolean
 }
 
-export const jobKey = (job: Pick<JobData, 'url' | 'company' | 'title'>) => job.url || `${job.company}|||${job.title}`
+export const jobKey = (job: Pick<JobData, 'url' | 'company' | 'title'>) => job.url ? postingKey(job.url) : `${job.company}|||${job.title}`
 
 export function jobMadeLine(group: JobGroup): string {
   const score = group.tailoredResumes[0]?.resume.atsScore
@@ -32,7 +33,7 @@ export function madeForPosting(groups: JobGroup[], posting: JobData | null | und
   if (!posting?.url) return null
   const company = plainName(posting.company)
   const title = plainName(posting.title)
-  return groups.find((g) => g.url === posting.url)
+  return groups.find((g) => jobKey(g) === jobKey(posting))
     ?? (company && title ? groups.find((g) => plainName(g.company) === company && plainName(g.title) === title) : undefined)
     ?? null
 }
@@ -83,17 +84,19 @@ export const ownedBy = (userId?: string) => (e: { account?: string; saveTo?: str
 // no posting text, which can't be answered from, and entries that belong to
 // another account than userId (signed out: entries no account holds).
 export function recentJobs(letters: CoverLetter[], tailored: TailoredHistoryEntry[], userId?: string, limit = 10): JobData[] {
-  const seen = new Set<string>()
-  return [...letters, ...tailored]
+  const byPosting = new Map<string, JobData>()
+  const newestFirst = [...letters, ...tailored]
     .filter((e) => ownedBy(userId)(e) && e.job.description?.trim())
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map((e) => e.job)
-    .filter((job) => {
-      const key = jobKey(job)
-      return !seen.has(key) && !!seen.add(key)
-    })
-    .slice(0, limit)
+  for (const { job } of newestFirst) {
+    const kept = byPosting.get(jobKey(job))
+    if (!kept || (onForm(kept.url) && !onForm(job.url))) byPosting.set(jobKey(job), job)
+  }
+  return [...byPosting.values()].slice(0, limit)
 }
+
+const pathOf = (url: string) => url.replace(/[?#].*$/, '').replace(/\/$/, '')
+const onForm = (url: string) => FORM_PATH.test(pathOf(url))
 
 // The jobs offered for a right-click answer (#232), the one to write for
 // first. The page's job leads when it read one, except that a saved job for
@@ -103,14 +106,11 @@ export function recentJobs(letters: CoverLetter[], tailored: TailoredHistoryEntr
 // first job is this page's.
 export function answerJobs(page: JobData | null, saved: JobData[]): { jobs: JobData[]; jobSource: 'page' | 'saved' } {
   if (!page) return { jobs: saved, jobSource: 'saved' }
-  // Only a form page matches by title and company. Other pages need the exact link, query included (#232).
-  // LinkedIn and Indeed tell jobs apart by the query, and one employer posts many jobs under one title.
-  const path = (url: string) => url.replace(/[?#].*$/, '').replace(/\/$/, '')
-  const formOf = /\/(apply|application)$/.exec(path(page.url))
-  const posting = formOf ? path(page.url).slice(0, -formOf[0].length) : null
+  // Only a form page matches by title and company, since one employer posts many jobs under one title (#232).
+  const posting = onForm(page.url) ? pathOf(page.url).replace(FORM_PATH, '') : null
   const known = (company: string) => !!company && company !== 'Unknown Company'
   const same = (j: JobData) =>
-    (!!j.url && (j.url === page.url || (posting !== null && path(j.url) === posting))) ||
+    (!!j.url && (j.url === page.url || (jobKey(j) === jobKey(page) && !onForm(j.url)) || (posting !== null && pathOf(j.url) === posting))) ||
     (posting !== null && known(page.company) && j.title.toLowerCase() === page.title.toLowerCase() && j.company.toLowerCase() === page.company.toLowerCase())
   const match = saved.find(same)
   return { jobs: [match ?? page, ...saved.filter((j) => j !== match && jobKey(j) !== jobKey(page))], jobSource: 'page' }

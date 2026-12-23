@@ -33,6 +33,22 @@ describe('groupLocalHistory', () => {
     expect(g.logo).toBe('https://img.example/new.png')
   })
 
+  test.each([
+    ['a Workable posting and its apply page', 'https://apply.workable.com/harborpine/j/0A1B/', 'https://apply.workable.com/harborpine/j/0A1B/apply/'],
+    ['a LinkedIn search page and the job page', 'https://www.linkedin.com/jobs/search/?currentJobId=41', 'https://www.linkedin.com/jobs/view/41/'],
+  ])('%s share one group (#649)', (_, posting, other) => {
+    const groups = groupLocalHistory(
+      [{ id: 'l1', job: job(other), letter: 'Dear…', createdAt: '2026-10-02T00:00:00Z' }],
+      [{ id: 't1', job: job(posting), resume, createdAt: '2026-10-01T00:00:00Z' }],
+    )
+    expect(groups.map((g) => [g.localCoverLetterIds, g.localTailoredIds])).toEqual([[['l1'], ['t1']]])
+  })
+
+  test('two jobs open on one LinkedIn search page stay two groups (#649)', () => {
+    const at = (id: number) => ({ id: `l${id}`, job: job(`https://www.linkedin.com/jobs/search/?currentJobId=${id}`), letter: 'x', createdAt: '2026-10-01T00:00:00Z' })
+    expect(groupLocalHistory([at(41), at(42)], [])).toHaveLength(2)
+  })
+
   test('with no URL, company and title decide the group', () => {
     const groups = groupLocalHistory(
       [{ id: 'l1', job: job(''), letter: 'x', createdAt: '2026-10-01T00:00:00Z' }],
@@ -133,9 +149,9 @@ describe('withLocalOnly', () => {
       'me',
     )
     expect(groups.map((g) => [g.key, g.localOnly ?? false])).toEqual([
-      ['local:https://jobs.example/1', true],
+      ['local:jobs.example/1', true],
       ['app1', false],
-      ['local:https://jobs.example/2', true],
+      ['local:jobs.example/2', true],
     ])
   })
 })
@@ -253,6 +269,16 @@ describe('recentJobs', () => {
   })
 })
 
+test("recentJobs lists a posting once, with the posting's own text over its form's (#649)", () => {
+  const at = (url: string, description: string, createdAt: string) => ({ id: createdAt, job: { title: 'Engineer', company: 'Northwind', url, description }, letter: 'x', createdAt })
+  const jobs = recentJobs([
+    at('https://jobs.lever.co/northwind/123/apply', 'form text', '2026-11-03T00:00:00Z'),
+    at('https://jobs.lever.co/northwind/9', 'another posting', '2026-11-02T00:00:00Z'),
+    at('https://jobs.lever.co/northwind/123', 'the posting', '2026-11-01T00:00:00Z'),
+  ], [])
+  expect(jobs.map((j) => j.description)).toEqual(['the posting', 'another posting'])
+})
+
 describe('answerJobs', () => {
   const posting = (url: string, title = 'Engineer', company = 'Northwind', description = `Posting for ${title}`) => ({ title, company, url, description })
   const saved = [posting('https://jobs.lever.co/northwind/123', 'Backend Engineer'), posting('https://b', 'Designer')]
@@ -285,6 +311,12 @@ describe('answerJobs', () => {
   test('an application page with tracking in its query still finds its posting', () => {
     const form = posting('https://jobs.lever.co/northwind/123/apply?lever-origin=applied', 'Backend Eng', 'Northwind', 'form text')
     expect(answerJobs(form, saved).jobs[0].description).toBe('Posting for Backend Engineer')
+  })
+
+  test('the posting page keeps its own text over a copy saved from its form (#649)', () => {
+    const page = posting('https://jobs.lever.co/northwind/123', 'Backend Engineer')
+    const form = posting('https://jobs.lever.co/northwind/123/apply', 'Backend Engineer', 'Northwind', 'form text')
+    expect(answerJobs(page, [form]).jobs).toEqual([page])
   })
 
   test("two unknown companies' jobs with the same title aren't the same job", () => {
@@ -375,6 +407,11 @@ describe('recent jobs in the side panel (#522)', () => {
     expect(madeForPosting(groups, own)?.coverLetters[0].id).toBe('l')
     expect(madeForPosting(groups, { ...own, title: 'Backend Engineer' })).toBeNull()
     expect(madeForPosting(groups, { ...own, company: 'Unknown Company' })).toBeNull()
+  })
+
+  test("the posting's other address finds it, whatever the page calls the job (#649)", () => {
+    const groups = groupLocalHistory([letter('l', '2026-12-01', { ...job, url: 'https://www.linkedin.com/jobs/search/?currentJobId=41' })], [])
+    expect(madeForPosting(groups, { ...job, title: 'Office Manager (Portland)', url: 'https://www.linkedin.com/jobs/view/41/' })?.coverLetters[0].id).toBe('l')
   })
 
   test('a pasted job, saved with no address, never matches a posting', () => {
