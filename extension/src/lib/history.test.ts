@@ -321,6 +321,11 @@ describe('answerJobs', () => {
     expect(answerJobs(form, saved).jobs[0].description).toBe('Posting for Backend Engineer')
   })
 
+  test("a form page doesn't take another job's posting when the ID is in the query (#649)", () => {
+    const form = posting('https://careers.example/job/apply?id=2', 'Analyst')
+    expect(answerJobs(form, [posting('https://careers.example/job?id=1', 'Clerk')]).jobs[0]).toBe(form)
+  })
+
   test('the posting page keeps its own text over a copy saved from its form (#649)', () => {
     const page = posting('https://jobs.lever.co/northwind/123', 'Backend Engineer')
     const form = posting('https://jobs.lever.co/northwind/123/apply', 'Backend Engineer', 'Northwind', 'form text')

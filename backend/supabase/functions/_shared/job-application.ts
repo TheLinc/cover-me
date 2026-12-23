@@ -1,5 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
-import { postingKey } from './scrapers/posting-key.ts'
+import { isFormPage, postingKey } from './scrapers/posting-key.ts'
+import { reportError } from './sentry.ts'
 
 interface Job {
   title?: string
@@ -28,7 +29,7 @@ export async function findOrCreateJobApplication(
   const company = job.company || null
   const logo = httpsUrl(job.logo)
 
-  let found: { id: string; logo: string | null } | null = null
+  let found: { id: string; logo: string | null; url?: string } | null = null
   if (url) {
     const key = postingKey(url)
     // LIKE only narrows the list, so its wildcards can stay unescaped; the key decides (#649).
@@ -40,7 +41,7 @@ export async function findOrCreateJobApplication(
       .or(`url.eq.${JSON.stringify(url)},url.like.${JSON.stringify(`%${part}%`)}`)
       .order('created_at')
     if (error) throw new Error(`Failed to find job application: ${error.message}`)
-    // Entries duplicated before #649 stay, and the oldest takes what's saved next.
+    // Entries duplicated before #649 are left alone, so more than one can match.
     found = data.find((a) => postingKey(a.url) === key) ?? null
   } else if (company || title) {
     let q = supabase
@@ -59,6 +60,11 @@ export async function findOrCreateJobApplication(
     // Signed-in LinkedIn logo addresses expire within weeks, so a new read's address replaces the
     // old one. An upload carries an older read (createdAt), which only fills a missing logo (#427).
     if (logo && logo !== found.logo && (!createdAt || !found.logo)) await supabase.from('job_applications').update({ logo }).eq('id', found.id)
+    // A form page can read as "Submit your application" at no company (#649).
+    if (found.url && url && title && isFormPage(found.url) && !isFormPage(url)) {
+      const { error } = await supabase.from('job_applications').update({ title, company }).eq('id', found.id)
+      if (error) reportError('Job application name', error)
+    }
     return found.id
   }
 

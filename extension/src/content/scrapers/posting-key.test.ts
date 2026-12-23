@@ -11,6 +11,7 @@ test.each([
   ['an Indeed search and the job page', 'https://www.indeed.com/jobs?q=welder&vjk=0a1b2c3d4e5f6071', 'https://ca.indeed.com/viewjob?jk=0a1b2c3d4e5f6071&from=serp'],
   ['an Indeed job page left with an older search job in its query', 'https://www.indeed.com/viewjob?jk=a1&vjk=b2', 'https://www.indeed.com/viewjob?jk=a1'],
   ['a Workable posting and its form', 'https://apply.workable.com/harborpine/j/0A1B2C3D4E/', 'https://apply.workable.com/harborpine/j/0A1B2C3D4E/apply/'],
+  ['a posting and its form, in capitals', 'https://careers.example/Jobs/1', 'https://careers.example/Jobs/1/Apply'],
   ['an Ashby posting and its form', 'https://jobs.ashbyhq.com/quo/1', 'https://jobs.ashbyhq.com/quo/1/application?utm_source=LinkedIn'],
   ['a Lever posting and its form, with its source', 'https://jobs.lever.co/quo/1', 'https://jobs.lever.co/quo/1/apply?lever-origin=applied&lever-source%5B%5D=Indeed'],
   ['a Greenhouse posting with its source', 'https://boards.greenhouse.io/quo/jobs/1', 'https://boards.greenhouse.io/quo/jobs/1?gh_src=abc123#app'],

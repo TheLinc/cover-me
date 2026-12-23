@@ -57,6 +57,18 @@ describe('one application per posting (#649)', () => {
     expect((await saved(u)).map((a) => a.url).sort()).toEqual([first, second].sort())
   })
 
+  it("a job first saved from its form takes the posting's title and company, and a later form save leaves them", async () => {
+    const u = await user()
+    const save = async (url: string, title: string, company: string) =>
+      expect((await callFunction('letters', { token: u.token, body: { id: randomUUID(), job: { title, company, url }, letter: 'x', createdAt: day(2) } })).status).toBe(200)
+    const names = async () => (await admin.from('job_applications').select('title, company').eq('user_id', u.id)).data
+    await save(`${WORKABLE}apply/`, 'Submit your application', 'Unknown Company')
+    await save(WORKABLE, 'Office Manager', 'Harbor & Pine')
+    expect(await names()).toEqual([{ title: 'Office Manager', company: 'Harbor & Pine' }])
+    await save(`${WORKABLE}apply/`, 'Submit your application', 'Unknown Company')
+    expect(await names()).toEqual([{ title: 'Office Manager', company: 'Harbor & Pine' }])
+  })
+
   it('another account saving the same posting gets its own application', async () => {
     const [a, b] = [await user(), await user()]
     await saveResume(a, WORKABLE)

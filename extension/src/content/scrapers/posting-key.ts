@@ -1,6 +1,7 @@
 // Any parameter not listed may be the job's ID (#649).
 const TRACKING = /^(utm_\w+|gclid|gclsrc|dclid|gbraid|wbraid|fbclid|msclkid|ttclid|twclid|li_fat_id|igshid|mc_cid|mc_eid|_ga|_gl|_hsenc|_hsmi|gh_src|lever-(origin|source)(\[\])?)$/i
-export const FORM_PATH = /\/(apply|application)\/?$/
+const FORM_PATH = /\/(apply|application)\/?$/i
+export const isFormPage = (address: string) => FORM_PATH.test(address.replace(/[?#].*$/, ''))
 
 // One posting has several addresses: a board's search page and the job's own, the posting and its form (#649).
 export function postingKey(address: string): string {

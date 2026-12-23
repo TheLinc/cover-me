@@ -1,5 +1,5 @@
 import type { ApplicationRecord, CoverLetter, CoverLetterEntry, JobData, TailoredHistoryEntry, TailoredResumeEntry } from '../types'
-import { FORM_PATH, postingKey } from '../content/scrapers/posting-key'
+import { isFormPage, postingKey } from '../content/scrapers/posting-key'
 import { HISTORY_LIMIT, TAILORED_HISTORY_LIMIT } from './storage'
 import type { UploadResult } from './auth'
 
@@ -40,9 +40,6 @@ export function madeForPosting(groups: JobGroup[], posting: JobData | null | und
 
 const plainName = (s = '') => s === 'Unknown Company' ? '' : s.toLowerCase().replace(/\b(inc|llc|ltd|limited|corp|corporation|co|gmbh)\b\.?/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim()
 
-const pathOf = (url: string) => url.replace(/[?#].*$/, '').replace(/\/$/, '')
-const onForm = (url: string) => FORM_PATH.test(pathOf(url))
-
 export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHistoryEntry[]): JobGroup[] {
   const map = new Map<string, JobGroup>()
   const logoAt = new Map<JobGroup, string>()
@@ -53,7 +50,7 @@ export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHist
       g = { key, id: null, title: job.title, company: job.company, url: job.url, latestAt: createdAt, coverLetters: [], tailoredResumes: [], localCoverLetterIds: [], localTailoredIds: [] }
       map.set(key, g)
     }
-    if (onForm(g.url) && !onForm(job.url)) Object.assign(g, { title: job.title, company: job.company, url: job.url })
+    if (isFormPage(g.url) && !isFormPage(job.url)) Object.assign(g, { title: job.title, company: job.company, url: job.url })
     if (createdAt > g.latestAt) g.latestAt = createdAt
     if (job.logo && createdAt >= (logoAt.get(g) ?? '')) {
       g.logo = job.logo
@@ -94,7 +91,7 @@ export function recentJobs(letters: CoverLetter[], tailored: TailoredHistoryEntr
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   for (const { job } of newestFirst) {
     const kept = byPosting.get(jobKey(job))
-    if (!kept || (onForm(kept.url) && !onForm(job.url))) byPosting.set(jobKey(job), job)
+    if (!kept || (isFormPage(kept.url) && !isFormPage(job.url))) byPosting.set(jobKey(job), job)
   }
   return [...byPosting.values()].slice(0, limit)
 }
@@ -108,11 +105,10 @@ export function recentJobs(letters: CoverLetter[], tailored: TailoredHistoryEntr
 export function answerJobs(page: JobData | null, saved: JobData[]): { jobs: JobData[]; jobSource: 'page' | 'saved' } {
   if (!page) return { jobs: saved, jobSource: 'saved' }
   // Only a form page matches by title and company, since one employer posts many jobs under one title (#232).
-  const posting = onForm(page.url) ? pathOf(page.url).replace(FORM_PATH, '') : null
   const known = (company: string) => !!company && company !== 'Unknown Company'
   const same = (j: JobData) =>
-    (!!j.url && (j.url === page.url || (jobKey(j) === jobKey(page) && !onForm(j.url)) || (posting !== null && pathOf(j.url) === posting))) ||
-    (posting !== null && known(page.company) && j.title.toLowerCase() === page.title.toLowerCase() && j.company.toLowerCase() === page.company.toLowerCase())
+    (!!j.url && (j.url === page.url || (jobKey(j) === jobKey(page) && !isFormPage(j.url)))) ||
+    (isFormPage(page.url) && known(page.company) && j.title.toLowerCase() === page.title.toLowerCase() && j.company.toLowerCase() === page.company.toLowerCase())
   const match = saved.find(same)
   return { jobs: [match ?? page, ...saved.filter((j) => j !== match && jobKey(j) !== jobKey(page))], jobSource: 'page' }
 }
