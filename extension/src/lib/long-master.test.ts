@@ -79,21 +79,30 @@ describe('bullet budget', () => {
   test('a 3 × 15 master is long: the latest role keeps 6, older ones 4, projects 3', () => {
     const b = bulletBudget({ experience: [role(15), role(15), role(15)], projects: [role(4)] })
     expect(b).toEqual({ long: true, experience: [6, 4, 4], projects: [3] })
-    expect(budgetText({ experience: [role(15), role(3)] })).toBe('- experience[0] (T, C): 15 bullets in, keep 5–6\n- experience[1] (T, C): 3 bullets in, keep 2–3')
+    expect(budgetText({ experience: [role(35), role(3)] })).toBe('- experience[0] (T, C): 35 bullets in, keep 5–6\n- experience[1] (T, C): 3 bullets in, keep 2–3')
   })
 
-  test('any other resume keeps what the trim prompt always allowed, and every project bullet', () => {
-    // Trim may cut a 10/6/5/4/3 resume to 7/5/5/4/3 at most, never lower in code (#190).
-    const b = bulletBudget({ experience: [role(10), role(6), role(5), role(4), role(3)], projects: [role(4)] })
-    expect(b).toEqual({ long: false, experience: [7, 5, 5, 4, 3], projects: [4] })
+  test('a resume of up to 36 bullets has no limit in code, even with one long role', () => {
+    const b = bulletBudget({ experience: [role(17), role(10), role(9)], projects: [role(4)] })
+    expect(b).toEqual({ long: false, experience: [17, 10, 9], projects: [4] })
+    expect(bulletBudget({ experience: [role(17), role(10), role(10)] }).long).toBe(true)
   })
 
   test('Regenerate in trim mode is held to the same cap as the first run', () => {
-    const parsed = { experience: [{ bullets: Array.from({ length: 15 }, (_, i) => `orig ${i}`) }, { bullets: ['x', 'y'] }] }
+    const parsed = { experience: [{ bullets: Array.from({ length: 35 }, (_, i) => `orig ${i}`) }, { bullets: ['x', 'y'] }] }
     const previous = { ...parsed, experience: [{ bullets: Array.from({ length: 6 }, (_, i) => `seen ${i}`) }, { bullets: ['x', 'y'] }] }
     const delta = { experience: [{ bullets: Array.from({ length: 9 }, (_, i) => `new ${i}`) }, { bullets: ['x', 'y'] }] }
     const merged = mergeTailorDelta(previous, delta, { maxBullets: bulletBudget(parsed) })
     expect(merged.experience[0].bullets).toHaveLength(6)
+  })
+
+  test('Regenerate in trim mode does not bring back a bullet the user deleted', async () => {
+    const role = { title: 'Line Cook', company: 'Fonda', location: 'Austin, TX', dates: '2021 - Present' }
+    const all = ['Ran the grill station', 'Prepped sauces', 'Closed the line', 'Trained new cooks']
+    const parsed = { name: 'Ana Ruiz', email: '', phone: '', website: '', experience: [{ ...role, bullets: all }], education: [] }
+    const previous = { ...parsed, summary: '', editedAt: '2026-11-20T10:00:00.000Z', experience: [{ ...role, bullets: all.slice(0, 3) }] }
+    const out = await assembleTailored(parsed, JSON.stringify({ summary: '', experience: [{ bullets: all }] }), { jobDescription: 'Line cook, grill', previous: previous as unknown as TailoredResume, maxBullets: bulletBudget(parsed) })
+    expect(out.experience[0].bullets).toEqual(all.slice(0, 3))
   })
 
   test('Regenerate in trim mode keeps the bullets the user added', async () => {

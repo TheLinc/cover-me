@@ -201,14 +201,11 @@ export function keepResults(orig: string[], kept: string[], max: number): string
   return [...head, ...kept.filter((b) => !head.includes(b))].slice(0, max)
 }
 
-// How many bullets each entry keeps in trim mode. A long master resume (over
-// 36 bullets, or a role over 12) is cut hardest in the oldest roles, so it
-// comes out at one to two pages: 6 for the latest role, 4 for the next two, 3
-// for older ones, 3 for each project. Any other resume keeps the most the trim
-// prompt has always allowed (7 of 8 or more, 5 of 5 to 7, all of 4 or fewer)
-// and every project bullet. Never more than the entry has (#190).
+// The most bullets each entry keeps in trim mode. A long master resume is cut
+// hardest in the oldest roles, so it comes out at one to two pages (#190). Any
+// other resume loses only the bullets the model drops (#653).
 export interface BulletBudget {
-  /** A master resume over 36 bullets, or with a role over 12: too long to print in full (#190). */
+  /** A master resume over 36 bullets: too long to print in full (#190). */
   long: boolean
   experience: number[]
   projects: number[]
@@ -231,10 +228,10 @@ export function seenBudget<B extends Pick<BulletBudget, 'long' | 'experience' | 
 
 export function bulletBudget(r: { experience: Array<{ bullets?: string[] }>; projects?: Array<{ bullets?: string[] }> }): BulletBudget {
   const counts = r.experience.map((e) => e.bullets?.length ?? 0)
-  const long = counts.reduce((a, b) => a + b, 0) > 36 || counts.some((n) => n > 12)
+  const long = counts.reduce((a, b) => a + b, 0) > 36
   return {
     long,
-    experience: counts.map((n, i) => Math.min(n, long ? (i === 0 ? 6 : i <= 2 ? 4 : 3) : n >= 8 ? 7 : n >= 5 ? 5 : n)),
+    experience: counts.map((n, i) => Math.min(n, long ? (i === 0 ? 6 : i <= 2 ? 4 : 3) : n)),
     projects: (r.projects ?? []).map((p) => Math.min(p.bullets?.length ?? 0, long ? 3 : Infinity)),
   }
 }
@@ -463,17 +460,18 @@ ${trim && long
 ${budget}
 Cutting a long role to well under half is the EXPECTED result, not an edge case; anything past an entry's maximum is cut in code from the end, so order matters. Never drop a bullet that states a measured result (a before/after figure such as "40 to 25 minutes", a percentage, a score); keep it and rank it first when it bears on this job. Before cutting, go through each responsibility and requirement the JD lists and find the bullet in each entry that best shows it: those bullets are kept first. Cut bullets that answer nothing in the JD (general feedback loops, onboarding, process mapping) before any bullet that answers a named responsibility, and never keep two bullets that show the same responsibility while another named responsibility goes unshown. Drop first the bullets in a tech stack or domain the JD never names (e.g. a React Native / mobile bullet for a web role; a payments or CRM-integration bullet for a role about neither), then filler with no JD keyword and no concrete outcome. NEVER drop a bullet matching an activity the JD explicitly names (code reviews, mentoring, stakeholder communication — Integrity 6), and never drop the only evidence of a Tier 1 keyword. Never remove a role; never add or merge bullets — only drop whole ones.`
   : trim
-  ? `TRIM MODE — KEEP WHAT HELPS, CUT THE REST: a bullet helps when it shows work the JD names, work anyone doing this job would clearly also do, or a skill the JD asks for. Pick each role's bullets in this order and stop at the role's limit:
-1. For each activity the JD names, the one bullet in the role that shows it best. When several show it, take the one that states a result (money, time saved, a percentage, a before/after figure): "redid the intake form, cutting waits from 40 to 25 minutes" beats "kept the intake form up to date". One bullet per activity, which also satisfies Integrity 6; the others wait for the next two steps.
-2. Every other bullet that helps and states a result.
-3. The remaining bullets that help, most relevant first.
-Everything else is cut, even when it states a result: work this job doesn't involve, a tech stack or domain the JD never names (e.g. a React Native / mobile bullet for a web role; a payments or CRM-integration bullet for a role about neither), and routine duties with no JD keyword and no concrete outcome. There is no target to cut to: a role whose bullets all help loses only what its limit forces out.
-Limits: at most 7 bullets for a role with 8+ input bullets and at most 5 for one with 5–7; every role keeps at least 2, or all it has if fewer. Anything past a limit is cut in code from the end, so STEP 7's order matters. Never drop the only evidence of a Tier 1 keyword. Never remove a role; never add or merge bullets — only drop whole ones.`
+  ? `TRIM MODE — A LIGHT CUT: go through each role bullet by bullet and cut only what the person hiring for THIS job would not miss. There is no number to reach: a role whose bullets all help keeps them all.
+Keep a bullet that shows work the JD names, work anyone doing this job would clearly also do, a skill or tool the JD asks for, or a result in any of these.
+Cut a bullet that shows:
+- work from a different kind of job, or a tech stack or domain the JD never names (e.g. a React Native / mobile bullet for a web role; a payments or CRM-integration bullet for a role about neither; table service for an office role), even when it states a result;
+- everyday upkeep that says nothing about how well they would do this job, with no JD keyword and no concrete outcome;
+- the same work as another bullet in the role with nothing new. Keep the one that states a result (money, time saved, a percentage, a before/after figure).
+When you can't decide, keep the bullet in the most recent role and cut it in an older one. A role in another line of work keeps only the 2 or 3 bullets that carry over to this job. Every role keeps at least 2, or all it has if fewer. NEVER drop the only bullet that shows an activity the JD explicitly names (Integrity 6) or the only evidence of a Tier 1 keyword. Never remove a role; never add or merge bullets — only drop whole ones.`
   : `DEFAULT MODE — STRICT 1:1: rewrite EVERY input bullet into exactly one output bullet. Each role's output bullet count MUST equal its input count exactly — no drops, no additions, no merges. Count the input bullets in each role first; if a role has 11 input bullets, output exactly 11. This is mandatory, not a target.`}
 ${trim && long
   ? 'PROJECTS: keep the number of bullets the budget above gives each project, choosing the ones most relevant to this job. Every project keeps at least one bullet; never remove or reorder a project.'
   : trim
-  ? `PROJECTS — RANK, THEN CUT, on a smaller budget than roles because projects are short: a project with 8+ input bullets keeps about half; one with 3–7 keeps 2–3; one with 1–2 keeps them all. Drop first the bullets in a tech stack or domain the JD never names. The role protections apply: never drop a bullet matching an activity the JD explicitly names, and never drop the only evidence of a Tier 1 keyword. Every project keeps at least one bullet; never remove or reorder a project.`
+  ? `PROJECTS — THE SAME LIGHT CUT: a project that bears on this job loses only the bullets that don't help; one that doesn't keeps 1 or 2. Every project keeps at least one bullet; never remove or reorder a project.`
   : `PROJECTS: preserve every project's bullet count exactly.`}
 A kept project bullet never loses a technology it names.
 
