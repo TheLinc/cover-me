@@ -266,14 +266,14 @@ serveHosted('resume', async (req) => {
           p_uploaded_at: uploadedAt, p_reader_version: readerVersion, p_name_encrypted: named.name_encrypted ?? null, p_select: select,
         }))
         if (error?.code === 'RL005') return json({ error: 'You have 5 saved resumes. Remove or replace one first.', code: 'RESUME_LIMIT' }, 409)
-        if (error?.code === '23505') return json({ error: 'Resume changed' }, 409)
       } else {
         ({ data: written, error } = await supabase.from('resumes').insert({ user_id: userId, ...upload }).select('id'))
-        // Two first uploads at once: the later one replaces the earlier (#650).
-        if (error?.code === '23505') ({ data: written, error } = await replace())
       }
+      // The same resume sent twice at once, or two first uploads: the later one replaces the earlier (#650).
+      if (error?.code === '23505') ({ data: written, error } = await replace())
     }
-    if (error || !written?.length) return json({ error: 'Failed to save resume' }, 500)
+    if (error) return json({ error: 'Failed to save resume' }, 500)
+    if (!written?.length) return json({ error: 'Resume changed' }, 409)
     if (previous?.design_hash) await pruneFiles(supabase, userId)
     const answer = await saved(written[0].id)
     // A sign-in sync of a different local resume is counted too: the server can't tell it from an upload (#168).
@@ -323,7 +323,7 @@ serveHosted('resume', async (req) => {
       return json({ error: 'Failed to save the order' }, 500)
     }
     const parsed = await readParse(row?.structured_encrypted ?? null)
-    if (!row) return json({ error: 'Upload your resume in Cover Me first.' }, 404)
+    if (!row) return json({ error: id ? 'The resume this was made from was removed.' : 'Upload your resume in Cover Me first.' }, 404)
     // One from before the order was kept (#165) is upgraded by the next tailor.
     // One from before linksKept (#238) takes the order, and the tailor that
     // parses it again keeps it.
