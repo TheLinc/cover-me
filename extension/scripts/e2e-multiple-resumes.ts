@@ -8,10 +8,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import JSZip from 'jszip'
 import type { BrowserContext, Page } from 'playwright'
+import type { ResumeData } from '../src/types'
 import { freePort, serveTestFunctions } from '../../backend/scripts/serve-test-functions.mjs'
 import { startMockAnthropic } from '../../backend/tests/mock-anthropic'
 import { launchExtension, readTab, seedOwnKey } from './e2e'
-import { API, account, deleteAccounts, generationCount } from './e2e-accounts'
+import { API, account, deleteAccounts, generationCount, resumeCount } from './e2e-accounts'
 import { frontDesk, officeManager, resumeLines, textResume, type Version } from './e2e-resumes'
 
 const args = process.argv.slice(2)
@@ -80,7 +81,7 @@ const library = await text('library.txt', 'Library Assistant, Oakdale Library')
 const travel = await text('travel.txt', 'Travel Booker, Bluebird Travel')
 
 const tab = (popup: Page, name: 'Generate' | 'Resume' | 'History' | 'Settings') => popup.locator('.nav').getByRole('button', { name }).click()
-const cards = (popup: Page) => popup.locator('section.resume-card')
+const cards = (popup: Page) => popup.locator('.resume-card')
 const names = (popup: Page) => cards(popup).locator('.resume-name').allTextContents()
 const card = (popup: Page, name: string) => popup.getByRole('region', { name, exact: true })
 const selected = async (popup: Page) => (await popup.locator('section.resume-card.selected .resume-name').textContent())?.trim()
@@ -93,14 +94,23 @@ async function upload(popup: Page, file: string, button: RegExp = /^(Choose a fi
   const [chooser] = await Promise.all([popup.waitForEvent('filechooser'), add.click()])
   await chooser.setFiles(file)
 }
+// page.waitForFunction takes an async check's promise as true, so it can't wait on storage (#650).
+async function stored(popup: Page, ready: (all: ResumeData[]) => boolean) {
+  for (const end = Date.now() + 30_000; Date.now() < end; await popup.waitForTimeout(100)) {
+    const all = await popup.evaluate(async () => {
+      const { resume, otherResumes } = await chrome.storage.local.get(['resume', 'otherResumes'])
+      return [...(resume ? [resume] : []), ...(otherResumes ?? [])]
+    })
+    if (ready(all)) return
+  }
+  throw new Error('The saved resumes never got there')
+}
 async function add(popup: Page, file: string) {
   const name = file.split(/[\\/]/).pop()!
   await upload(popup, file)
-  await cards(popup).filter({ hasText: name }).waitFor()
-  await popup.waitForFunction(async (name) => {
-    const { resume } = await chrome.storage.local.get('resume')
-    return resume?.filename === name && resume.design?.status !== 'checking'
-  }, name, { timeout: 30_000 })
+  await cards(popup).filter({ hasText: name }).first().waitFor()
+  await stored(popup, ([r]) => r?.filename === name && r.design?.status !== 'checking')
+  await popup.getByText('Reading your resume…').waitFor({ state: 'detached' })
 }
 async function switchTo(popup: Page, name: string) {
   await popup.getByRole('button', { name: /Switch resume$/ }).click()
@@ -250,10 +260,7 @@ try {
   check((await names(popup)).length === 5 && !(await names(popup)).includes('events.txt'), 'volunteer.txt took the place of events.txt')
   check(await selected(popup) === 'volunteer.txt', 'the sixth resume is selected')
   await look(popup)
-  await popup.waitForFunction(async () => {
-    const { resume, otherResumes } = await chrome.storage.local.get(['resume', 'otherResumes'])
-    return [resume, ...otherResumes].every((r) => !r.unsent && !r.unsentPick && r.unsentName === undefined)
-  })
+  await stored(popup, (all) => all.every((r) => !r.unsent && !r.unsentPick && r.unsentName === undefined))
 
   const second = await computer('2-second-computer')
   await signInOn(second.popup, pro)
@@ -267,7 +274,7 @@ try {
   await second.popup.getByText(/^Layout for Clinic jobs: Your design/).waitFor({ timeout: 30_000 })
   check(true, "the Word file's design can be used on the second computer")
   await look(second.popup)
-  await second.popup.waitForFunction(async () => !(await chrome.storage.local.get('resume')).resume.unsentPick)
+  await stored(second.popup, ([r]) => !r!.unsentPick)
 
   await popup.reload()
   await tab(popup, 'Resume')
@@ -323,6 +330,24 @@ try {
   check((await names(third.popup)).length === 5, 'five are left after choosing')
   await look(third.popup)
 
+  const friend = await account()
+  await tab(third.popup, 'Settings')
+  await third.popup.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await third.popup.getByPlaceholder('you@example.com').waitFor()
+  await tab(third.popup, 'Resume')
+  await step(third.popup, 'A resume uploaded while signed out on a shared computer goes to no account')
+  await upload(third.popup, events)
+  await cards(third.popup).filter({ hasText: 'events.txt' }).first().waitFor()
+  await look(third.popup)
+  const before = await resumeCount(pro.id)
+  await signInOn(third.popup, friend)
+  await tab(third.popup, 'Resume')
+  check(await sees(third.popup, 'Upload your resume'), 'a second person signing in sees no resume from before')
+  check(await resumeCount(friend.id) === 0, 'the second account has no resume on the server')
+  check(await resumeCount(pro.id) === before, 'the first account has no new one either')
+  await shot(third.popup, '16-signed-out-upload')
+  await look(third.popup)
+
   const own = await computer('4-own-key')
   const sent: string[] = []
   own.ctx.on('request', (r) => { if (r.url().startsWith(API)) sent.push(r.url()) })
@@ -345,7 +370,7 @@ try {
   await own.popup.locator('.generate-cta').getByText(FRONT_DESK_JOB.title).first().waitFor()
   await switchTo(own.popup, 'front-desk.docx')
   check(await letterFrom(own.popup, frontDesk), `the letter is about ${frontDesk.employer}, from front-desk.docx`)
-  await shot(own.popup, '16-own-key-letter')
+  await shot(own.popup, '17-own-key-letter')
   await look(own.popup)
   await tab(own.popup, 'Resume')
   await own.popup.getByRole('button', { name: 'More for front-desk.docx' }).click()

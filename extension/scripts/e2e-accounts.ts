@@ -59,3 +59,7 @@ export async function generationCount(userId: string): Promise<number> {
   const days: { count: number }[] = await (await fetch(`${API}/rest/v1/rate_limits?user_id=eq.${userId}&select=count`, { headers: admin })).json()
   return days.reduce((sum, d) => sum + d.count, 0)
 }
+
+export async function resumeCount(userId: string): Promise<number> {
+  return ((await (await fetch(`${API}/rest/v1/resumes?user_id=eq.${userId}&select=id`, { headers: admin })).json()) as unknown[]).length
+}
