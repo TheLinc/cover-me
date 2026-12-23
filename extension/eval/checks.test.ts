@@ -40,6 +40,26 @@ describe('the skills list in default mode (#400)', () => {
   })
 })
 
+describe('bullets the light cut keeps and drops (#653)', () => {
+  const failures = (id: string, keep: (b: string) => boolean) => {
+    const c = CASES.find((x) => x.id === id)!
+    const experience = c.parsed.experience.map((e) => ({ ...e, bullets: e.bullets.filter(keep) }))
+    return checkTailored({ ...c.parsed, experience } as TailoredResume, c).failures.filter((f) => f.includes('bullet'))
+  }
+
+  test('fails when a relevant result is cut', () => {
+    expect(failures('business-analyst-missing-cert-trim', (b) => !/lunch|340,000/.test(b))).toEqual(['bullet evidence of "$340,000" was cut'])
+  })
+
+  test('fails when work the job has no use for is kept', () => {
+    expect(failures('pharmacy-tech-retail-to-hospital-trim', () => true)).toEqual(['kept a bullet this job has no use for: "drive-through"', 'kept a bullet this job has no use for: "register"'])
+  })
+
+  test('passes a role of 11 that keeps every bullet that helps', () => {
+    expect(failures('business-analyst-missing-cert-trim', (b) => !b.includes('lunch'))).toEqual([])
+  })
+})
+
 describe('a resume skill with a list in parentheses (#400)', () => {
   const c = CASES.find((x) => x.id === 'business-analyst-missing-cert')!
   const out = (skills: string) => ({ ...c.parsed, skills }) as TailoredResume

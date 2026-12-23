@@ -25,6 +25,7 @@ interface Spec {
   resumeFailTerms?: string[]
   mode?: 'trim' | 'compact'
   keepInBullets?: string[]
+  cutFromBullets?: string[]
 }
 
 const role = (title: string, company: string, location: string, dates: string, bullets: string[]): ResumeExperience =>
@@ -91,6 +92,7 @@ const toCase = (s: Spec): EvalCase => ({
   resumeFailTerms: s.resumeFailTerms,
   mode: s.mode,
   keepInBullets: s.keepInBullets,
+  cutFromBullets: s.cutFromBullets,
 })
 
 const SPECS: Spec[] = [
@@ -1417,6 +1419,7 @@ const MODE_SPECS: Spec[] = (['trim', 'compact'] as const).map((mode) => ({
   mode,
   resume: { ...newGrad.resume, projects: [...newGrad.resume.projects!, roverProject] },
   keepInBullets: ['SQL', 'Python', 'pandas'],
+  ...(mode === 'trim' && { cutFromBullets: ['lathe', 'wiring', 'wired'] }),
   fieldNotes: `${newGrad.fieldNotes} "${mode === 'trim' ? "Cut what doesn't fit this job" : 'Compact to one page'}" is on: dropping bullets the posting doesn't need, especially from the robotics project, is the expected result, not a loss.`,
 }))
 
@@ -1427,4 +1430,29 @@ const STATED_YEARS_SPEC: Spec = {
   profile: 'Executive assistant with 8+ years keeping senior leaders at an investment firm on schedule, from daily calendars to quarterly board meetings.',
 }
 
-export const INDUSTRY_CASES: EvalCase[] = [...SPECS, ...MODE_SPECS, STATED_YEARS_SPEC].map(toCase)
+// The cut dropped the analyst's best results and would keep any 7 of a pharmacy technician's bullets (#653).
+const trimSpec = (id: string, more: string[], rest: Pick<Spec, 'keepInBullets' | 'cutFromBullets'>): Spec => {
+  const s = SPECS.find((x) => x.id === id)!
+  const [first, ...older] = s.resume.experience
+  return { ...s, ...rest, id: `${id}-trim`, mode: 'trim', resume: { ...s.resume, experience: [{ ...first, bullets: [...first.bullets, ...more] }, ...older] } }
+}
+const LIGHT_CUT_SPECS: Spec[] = [
+  trimSpec('business-analyst-missing-cert', [
+    'Wrote user stories and acceptance criteria for the carrier scheduling tool and tested each release with warehouse supervisors before go-live',
+    'Ran weekly working sessions with transportation, customer service and finance to agree on one definition of an on-time order',
+    'Replaced 11 emailed Excel reports with a single Power BI workspace, saving regional managers about 6 hours a week',
+    'Built a returns cost model in Excel that showed $340,000 a year in avoidable restocking fees, which funded the returns process change',
+    'Drew swimlane process maps in Visio for receiving, putaway and returns, used to train 40 new warehouse staff',
+    'Set up data quality checks in SQL that flag missing carrier codes each morning, cutting manual fixes by about 70%',
+    'Ordered lunch for the monthly department meeting',
+  ], { keepInBullets: ['$340,000', '6 hours', '70%', '5%'], cutFromBullets: ['lunch'] }),
+  trimSpec('pharmacy-tech-retail-to-hospital', [
+    'Place the daily wholesaler order and check in deliveries against the invoice',
+    'Count and package blister packs for 2 assisted living homes each week',
+    'Run the monthly controlled substance reconciliation report and correct count discrepancies with the pharmacist',
+    'Help patients enroll in automatic refills and medication synchronization',
+    'Cover the drive-through window and register at busy times',
+  ], { keepInBullets: ['300+', 'blister', 'reconciliation'], cutFromBullets: ['drive-through', 'register'] }),
+]
+
+export const INDUSTRY_CASES: EvalCase[] = [...SPECS, ...MODE_SPECS, STATED_YEARS_SPEC, ...LIGHT_CUT_SPECS].map(toCase)

@@ -41,6 +41,8 @@ export interface EvalCase {
   mode?: 'trim' | 'compact'
   /** For trim and compact cases: JD terms whose bullet evidence must survive the cut (#251). */
   keepInBullets?: string[]
+  /** For trim cases: words from bullets this job has no use for, which must be cut (#653). */
+  cutFromBullets?: string[]
   /** Skills the tailor must offer to ask about because a resume tool shows them; it may offer no other (#455). */
   toolTies?: string[]
 }

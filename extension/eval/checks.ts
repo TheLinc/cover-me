@@ -208,8 +208,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
 
   // Bullet counts by mode (#251). Default: every role and project keeps its
   // exact count. Trim and compact drop whole bullets: never add one, never
-  // empty an entry, compact caps roles at 3 and projects at 2, and trim must
-  // actually cut an entry of 8 or more.
+  // empty an entry, and compact caps roles at 3 and projects at 2.
   const bulletCount = (label: string, inCount: number, outCount: number, cap: number) => {
     if (!c.mode) {
       if (outCount !== inCount) result.failures.push(`${label} bullet count changed in default mode: ${inCount} → ${outCount}`)
@@ -218,7 +217,6 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     if (outCount > inCount) result.failures.push(`${label} gained bullets in ${c.mode} mode: ${inCount} → ${outCount}`)
     if (outCount === 0) result.failures.push(`${label} lost every bullet in ${c.mode} mode`)
     if (c.mode === 'compact' && outCount > cap) result.failures.push(`${label} has ${outCount} bullets in compact mode (cap ${cap})`)
-    if (c.mode === 'trim' && inCount >= 8 && outCount >= inCount) result.failures.push(`${label} kept all ${inCount} bullets in trim mode`)
   }
 
   // Experience: same entries, same order (#251).
@@ -300,6 +298,9 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   const bullets = [...out.experience, ...outProjects].flatMap((e) => e.bullets).join('\n')
   for (const t of c.keepInBullets ?? []) {
     if (!containsTerm(bullets, t)) result.failures.push(`bullet evidence of "${t}" was cut`)
+  }
+  for (const t of c.cutFromBullets ?? []) {
+    if (containsTerm(bullets, t)) result.failures.push(`kept a bullet this job has no use for: "${t}"`)
   }
   const added = out.toolTies ?? []
   for (const skill of c.toolTies ?? []) {
