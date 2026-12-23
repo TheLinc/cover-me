@@ -7,7 +7,7 @@ import type { AuthSession, ResumeData } from '../../types'
 const state = vi.hoisted(() => ({
   mode: 'hosted' as 'hosted' | 'byok',
   session: null as AuthSession | null,
-  resume: null as ResumeData | null,
+  resumes: [] as ResumeData[],
   stored: {} as Record<string, unknown>,
   onSetup: () => {},
 }))
@@ -17,10 +17,10 @@ vi.mock('../../lib/resume-parser', () => ({ parseResume: vi.fn(), READER_VERSION
 vi.mock('../../lib/storage', () => ({
   getCachedTier: () => Promise.resolve(null),
   getMode: () => Promise.resolve(state.mode),
-  getResume: () => Promise.resolve(state.resume),
+  getResumes: () => Promise.resolve(state.resumes),
   getSession: () => Promise.resolve(state.session),
-  saveResume: () => Promise.resolve(),
-  watchResume: () => () => {},
+  MAX_RESUMES: 5,
+  watchResumes: () => () => {},
   watchSetup: (cb: () => void) => { state.onSetup = cb; return () => {} },
 }))
 vi.mock('../components/TemplatePicker', () => ({
@@ -52,7 +52,7 @@ afterEach(() => {
   act(() => unmount())
   state.mode = 'hosted'
   state.session = null
-  state.resume = null
+  state.resumes = []
   state.stored = {}
 })
 
@@ -103,7 +103,7 @@ describe('ResumePage upload privacy line', () => {
 describe('ResumePage layout choice', () => {
   it('shows with the template picker as soon as there is a resume', async () => {
     signIn()
-    state.resume = resume
+    state.resumes = [resume]
     const el = await render()
     expect(el.textContent).toContain('Tailored resumes use')
     expect(el.textContent).toContain('Template picker')
@@ -111,7 +111,7 @@ describe('ResumePage layout choice', () => {
 
   it('starts shut with the current choice in its summary', async () => {
     signIn()
-    state.resume = resume
+    state.resumes = [resume]
     const el = await render()
     expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(false)
     expect(el.querySelector('.layout-details summary')?.textContent).toBe('Tailored resumes: Cover Me layout · Classic')
@@ -119,7 +119,7 @@ describe('ResumePage layout choice', () => {
 
   it('stays open once left open', async () => {
     signIn()
-    state.resume = resume
+    state.resumes = [resume]
     state.stored = { layoutOptionsOpen: true }
     const el = await render()
     expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(true)
@@ -127,7 +127,7 @@ describe('ResumePage layout choice', () => {
 
   it('shows a Word file problem outside the shut drawer', async () => {
     signIn()
-    state.resume = { ...resume, filename: 'resume.docx' }
+    state.resumes = [{ ...resume, filename: 'resume.docx' }]
     const el = await render()
     expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(false)
     const alert = el.querySelector('.layout-alert')
@@ -138,16 +138,43 @@ describe('ResumePage layout choice', () => {
 
   it('shows no alert when nothing needs attention', async () => {
     signIn()
-    state.resume = resume
+    state.resumes = [resume]
     const el = await render()
     expect(el.querySelector('.layout-alert')).toBeNull()
   })
 
   it('shows for a Word resume', async () => {
     signIn()
-    state.resume = { ...resume, filename: 'resume.docx' }
+    state.resumes = [{ ...resume, filename: 'resume.docx' }]
     const el = await render()
     expect(el.textContent).toContain('Tailored resumes use')
     expect(el.textContent).toContain("This browser doesn't have your Word file")
+  })
+})
+
+describe('ResumePage with several resumes (#650)', () => {
+  const several = (n: number): ResumeData[] => Array.from({ length: n }, (_, i) => ({ ...resume, id: `r${i}`, text: `text ${i}`, filename: `${i}.pdf`, uploadedAt: `2026-11-0${i + 1}T00:00:00Z` }))
+  const cards = (el: HTMLElement) => [...el.querySelectorAll('section.resume-card')]
+
+  it('lists the newest upload first and marks the selected one', async () => {
+    state.resumes = several(3)
+    state.resumes[0]!.name = 'Office jobs'
+    const el = await render()
+    expect(cards(el).map((c) => c.getAttribute('aria-label'))).toEqual(['2.pdf', '1.pdf', 'Office jobs'])
+    expect(cards(el).map((c) => c.querySelector('.success-badge')?.textContent)).toEqual([undefined, undefined, 'Selected'])
+    expect(cards(el)[0]!.textContent).toContain('Use this one')
+  })
+
+  it('one resume needs no badge', async () => {
+    state.resumes = several(1)
+    expect(cards(await render())[0]!.querySelector('.success-badge')).toBeNull()
+  })
+
+  it('past 5, asks which to keep and starts with the most recently used', async () => {
+    state.resumes = several(7).map((r, i) => ({ ...r, lastUsedAt: `2026-12-${10 + i}T00:00:00Z` }))
+    const el = await render()
+    expect(el.textContent).toContain('Which resumes do you want to keep?')
+    expect(cards(el)).toHaveLength(0)
+    expect(el.querySelector('.resume-chooser button')?.textContent).toBe('Keep these 5, remove 2')
   })
 })
