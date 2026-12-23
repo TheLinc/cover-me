@@ -14,8 +14,9 @@ describe("the employer's logo on a saved job", () => {
     return u
   }
 
+  // The 200 goes out before the letter is written; the body ends once the job is saved (#649).
   const generate = async (u: TestUser, logo: unknown) =>
-    expect((await callFunction('generate', { token: u.token, body: { job: { ...JOB, logo } } })).status).toBe(200)
+    expect(await (await callFunction('generate', { token: u.token, body: { job: { ...JOB, logo } } })).json()).toHaveProperty('letter')
   const summaries = async (u: TestUser) =>
     (await (await callFunction('applications', { token: u.token, query: { summary: '1' } })).json()).applications as { logo?: string }[]
 
