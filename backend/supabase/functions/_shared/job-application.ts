@@ -14,7 +14,7 @@ const httpsUrl = (v: unknown) => (typeof v === 'string' && v.length <= 2_048 && 
 // ponytail: not concurrency-safe. A letter and a tailored resume for the same
 // posting finishing in the same instant can collide on the unique URL index;
 // generate and tailor treat that as non-fatal (and the extension retries a Pro
-// save). Re-select on a unique violation if it shows up in logs.
+// save). From two of the posting's addresses they make two applications instead (#649).
 export async function findOrCreateJobApplication(
   supabase: SupabaseClient,
   userId: string,

@@ -44,6 +44,14 @@ describe('groupLocalHistory', () => {
     expect(groups.map((g) => [g.localCoverLetterIds, g.localTailoredIds])).toEqual([[['l1'], ['t1']]])
   })
 
+  test("a job read from its form and its posting shows the posting's title and link (#649)", () => {
+    const [g] = groupLocalHistory(
+      [{ id: 'l1', job: job('https://jobs.lever.co/quo/1/apply', 'Unknown Company', 'Submit your application'), letter: 'x', createdAt: '2026-10-02T00:00:00Z' }],
+      [{ id: 't1', job: job('https://jobs.lever.co/quo/1', 'Quo', 'Engineer'), resume, createdAt: '2026-10-01T00:00:00Z' }],
+    )
+    expect([g.title, g.company, g.url]).toEqual(['Engineer', 'Quo', 'https://jobs.lever.co/quo/1'])
+  })
+
   test('two jobs open on one LinkedIn search page stay two groups (#649)', () => {
     const at = (id: number) => ({ id: `l${id}`, job: job(`https://www.linkedin.com/jobs/search/?currentJobId=${id}`), letter: 'x', createdAt: '2026-10-01T00:00:00Z' })
     expect(groupLocalHistory([at(41), at(42)], [])).toHaveLength(2)

@@ -25,6 +25,7 @@ test.each([
   ['two jobs on a company page told apart by gh_jid', 'https://quo.example/jobs?gh_jid=1&gh_src=x', 'https://quo.example/jobs?gh_jid=2&gh_src=x'],
   ['a source parameter off Workday', 'https://careers.example/job?source=1', 'https://careers.example/job?source=2'],
   ['two jobs in the hash', 'https://careers.example/#/jobs/1', 'https://careers.example/#/jobs/2'],
+  ['two jobs named in the hash', 'https://studio.example/careers#office-manager', 'https://studio.example/careers#app-developer'],
   ['two sites', 'https://a.example/jobs/1', 'https://b.example/jobs/1'],
   ['a LinkedIn job and an Indeed job with one ID', 'https://www.linkedin.com/jobs/view/123', 'https://www.indeed.com/viewjob?jk=123'],
   ['a site whose name only ends like LinkedIn', 'https://notlinkedin.com/jobs/view/1', 'https://www.linkedin.com/jobs/view/1'],

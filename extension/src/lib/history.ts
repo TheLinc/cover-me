@@ -40,6 +40,9 @@ export function madeForPosting(groups: JobGroup[], posting: JobData | null | und
 
 const plainName = (s = '') => s === 'Unknown Company' ? '' : s.toLowerCase().replace(/\b(inc|llc|ltd|limited|corp|corporation|co|gmbh)\b\.?/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim()
 
+const pathOf = (url: string) => url.replace(/[?#].*$/, '').replace(/\/$/, '')
+const onForm = (url: string) => FORM_PATH.test(pathOf(url))
+
 export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHistoryEntry[]): JobGroup[] {
   const map = new Map<string, JobGroup>()
   const logoAt = new Map<JobGroup, string>()
@@ -50,6 +53,7 @@ export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHist
       g = { key, id: null, title: job.title, company: job.company, url: job.url, latestAt: createdAt, coverLetters: [], tailoredResumes: [], localCoverLetterIds: [], localTailoredIds: [] }
       map.set(key, g)
     }
+    if (onForm(g.url) && !onForm(job.url)) Object.assign(g, { title: job.title, company: job.company, url: job.url })
     if (createdAt > g.latestAt) g.latestAt = createdAt
     if (job.logo && createdAt >= (logoAt.get(g) ?? '')) {
       g.logo = job.logo
@@ -94,9 +98,6 @@ export function recentJobs(letters: CoverLetter[], tailored: TailoredHistoryEntr
   }
   return [...byPosting.values()].slice(0, limit)
 }
-
-const pathOf = (url: string) => url.replace(/[?#].*$/, '').replace(/\/$/, '')
-const onForm = (url: string) => FORM_PATH.test(pathOf(url))
 
 // The jobs offered for a right-click answer (#232), the one to write for
 // first. The page's job leads when it read one, except that a saved job for
