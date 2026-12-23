@@ -68,13 +68,14 @@ try {
   await popup.goto(x.popupUrl)
   await seedHostedSession(popup, pro.session, RESUME)
 
-  const make = async (what: 'letter' | 'resume', url: string, title: string) => {
+  const make = async (what: 'letter' | 'resume', url: string, title: string, madeBefore = false) => {
     const job = await x.ctx.newPage()
     await job.goto(url)
     await readTab(popup, job, { pageReadAgreed: false })
     await popup.getByRole('button', { name: 'Generate', exact: true }).click()
     await popup.reload()
     await popup.getByText(title).first().waitFor()
+    if (madeBefore) check(await popup.getByText('You already wrote a letter for this job').waitFor({ timeout: 10_000 }).then(() => true, () => false), `${title} says a letter was already written for it`)
     await popup.getByRole('button', { name: what === 'letter' ? 'Generate Cover Letter' : 'Tailor Resume to Job' }).click()
     await popup.getByRole('button', { name: what === 'letter' ? 'Write another' : 'Tailor another' }).waitFor({ timeout: 60_000 })
     await job.close()
@@ -102,7 +103,7 @@ try {
 
   step('A LinkedIn job opened from search and then on its own page is one job')
   await make('letter', SEARCH, 'Facilities Lead')
-  await make('resume', VIEW, 'Facilities Lead')
+  await make('resume', VIEW, 'Facilities Lead', true)
   await openHistory()
   check(await holdsBoth('Facilities Lead'), `History lists Facilities Lead once, with its letter and resume (${await cards('Facilities Lead').count()})`)
   await popup.screenshot({ path: join(out, '2-history-linkedin.png') })

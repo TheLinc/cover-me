@@ -62,7 +62,7 @@ export async function findOrCreateJobApplication(
     if (logo && logo !== found.logo && (!createdAt || !found.logo)) await supabase.from('job_applications').update({ logo }).eq('id', found.id)
     // A form page can read as "Submit your application" at no company (#649).
     if (found.url && url && title && isFormPage(found.url) && !isFormPage(url)) {
-      const { error } = await supabase.from('job_applications').update({ title, company }).eq('id', found.id)
+      const { error } = await supabase.from('job_applications').update({ title, ...(company && company !== 'Unknown Company' ? { company } : {}) }).eq('id', found.id)
       if (error) reportError('Job application name', error)
     }
     return found.id

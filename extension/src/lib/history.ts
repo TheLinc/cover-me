@@ -97,8 +97,8 @@ export function recentJobs(letters: CoverLetter[], tailored: TailoredHistoryEntr
 }
 
 // The jobs offered for a right-click answer (#232), the one to write for
-// first. The page's job leads when it read one, except that a saved job for
-// the same posting takes its place: Lever and Ashby put the form on its own
+// first. The page's job leads when it read one, except that a copy saved from
+// the posting takes its place: Lever and Ashby put the form on its own
 // page (/apply, /application), which the scrapers can read as a "posting" of
 // form text, and the saved copy has the real one. jobSource: whether the
 // first job is this page's.
@@ -106,10 +106,10 @@ export function answerJobs(page: JobData | null, saved: JobData[]): { jobs: JobD
   if (!page) return { jobs: saved, jobSource: 'saved' }
   // Only a form page matches by title and company, since one employer posts many jobs under one title (#232).
   const known = (company: string) => !!company && company !== 'Unknown Company'
-  const same = (j: JobData) =>
-    (!!j.url && (j.url === page.url || (jobKey(j) === jobKey(page) && !isFormPage(j.url)))) ||
-    (isFormPage(page.url) && known(page.company) && j.title.toLowerCase() === page.title.toLowerCase() && j.company.toLowerCase() === page.company.toLowerCase())
-  const match = saved.find(same)
+  const samePosting = (j: JobData) => !!j.url && (j.url === page.url || (jobKey(j) === jobKey(page) && !isFormPage(j.url)))
+  const sameName = (j: JobData) =>
+    isFormPage(page.url) && known(page.company) && j.title.toLowerCase() === page.title.toLowerCase() && j.company.toLowerCase() === page.company.toLowerCase()
+  const match = saved.find(samePosting) ?? saved.find(sameName)
   return { jobs: [match ?? page, ...saved.filter((j) => j !== match && jobKey(j) !== jobKey(page))], jobSource: 'page' }
 }
 

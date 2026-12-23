@@ -67,6 +67,8 @@ describe('one application per posting (#649)', () => {
     expect(await names()).toEqual([{ title: 'Office Manager', company: 'Harbor & Pine' }])
     await save(`${WORKABLE}apply/`, 'Submit your application', 'Unknown Company')
     expect(await names()).toEqual([{ title: 'Office Manager', company: 'Harbor & Pine' }])
+    await save(WORKABLE, 'Office Manager', 'Unknown Company')
+    expect(await names()).toEqual([{ title: 'Office Manager', company: 'Harbor & Pine' }])
   })
 
   it('another account saving the same posting gets its own application', async () => {

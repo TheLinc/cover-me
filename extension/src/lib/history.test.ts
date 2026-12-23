@@ -321,6 +321,12 @@ describe('answerJobs', () => {
     expect(answerJobs(form, saved).jobs[0].description).toBe('Posting for Backend Engineer')
   })
 
+  test('a form page finds its own posting before a newer job with the same title and company (#649)', () => {
+    const [newer, own] = [posting('https://jobs.lever.co/northwind/2'), posting('https://jobs.lever.co/northwind/1')]
+    const form = posting('https://jobs.lever.co/northwind/1/apply', 'Engineer', 'Northwind', 'form text')
+    expect(answerJobs(form, [newer, own]).jobs).toEqual([own, newer])
+  })
+
   test("a form page doesn't take another job's posting when the ID is in the query (#649)", () => {
     const form = posting('https://careers.example/job/apply?id=2', 'Analyst')
     expect(answerJobs(form, [posting('https://careers.example/job?id=1', 'Clerk')]).jobs[0]).toBe(form)
