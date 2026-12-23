@@ -8,7 +8,7 @@ const FORM_PATH = /\/(apply|application|(?<=\/o\/[^/]+\/)c\/new)\/?$/i
 function workdayJob(page: string) {
   const [, host, site, posting, form] =
     /^https?:\/\/([^/]+\.myworkdayjobs\.com)\/(?:[a-z]{2}-[a-z]{2}\/)?([^/]+)\/(?:job|details)\/(?:[^/]+\/)??([^/]+)(\/apply(?:\/[a-z]+)?)?\/?$/i.exec(page) ?? []
-  return posting?.includes('_') && /\d/.test(posting) ? { key: `workday:${host}/${site}/${posting}`, form: !!form } : null
+  return posting && /_[^_]*\d[^_]*$/.test(posting) ? { key: `workday:${host}/${site}/${posting}`, form: !!form } : null
 }
 
 export function isFormPage(address: string): boolean {
@@ -20,7 +20,7 @@ export function isFormPage(address: string): boolean {
 export function postingKey(address: string): string {
   if (!URL.canParse(address)) return address
   const url = new URL(address)
-  const query = url.searchParams
+  const query = new URLSearchParams(url.search)
 
   const linkedin = /(^|\.)linkedin\.com$/.test(url.hostname) &&
     (/^\/jobs\/view\/(?:[^/]*-)?(\d+)(?:\/|$)/.exec(url.pathname)?.[1] ?? query.get('currentJobId'))

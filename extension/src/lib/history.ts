@@ -35,7 +35,8 @@ export function madeForPosting(groups: JobGroup[], posting: JobData | null | und
   if (!posting?.url) return null
   const company = plainName(posting.company)
   const title = plainName(posting.title)
-  return groups.find((g) => jobKey(g) === jobKey(posting))
+  const key = jobKey(posting)
+  return groups.find((g) => jobKey(g) === key)
     ?? (company && title ? groups.find((g) => plainName(g.company) === company && plainName(g.title) === title) : undefined)
     ?? null
 }
@@ -93,7 +94,8 @@ export function recentJobs(letters: CoverLetter[], tailored: TailoredHistoryEntr
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   for (const { job } of newestFirst) {
     const kept = byPosting.get(jobKey(job))
-    if (!kept || (isFormPage(kept.url) && !isFormPage(job.url))) byPosting.set(jobKey(job), job)
+    if (!kept) byPosting.set(jobKey(job), job)
+    else if (isFormPage(kept.url) && !isFormPage(job.url)) byPosting.set(jobKey(job), knownCompany(job.company) ? job : { ...job, company: kept.company })
   }
   return [...byPosting.values()].slice(0, limit)
 }
@@ -107,11 +109,12 @@ export function recentJobs(letters: CoverLetter[], tailored: TailoredHistoryEntr
 export function answerJobs(page: JobData | null, saved: JobData[]): { jobs: JobData[]; jobSource: 'page' | 'saved' } {
   if (!page) return { jobs: saved, jobSource: 'saved' }
   // Only a form page matches by title and company, since one employer posts many jobs under one title (#232).
-  const samePosting = (j: JobData) => !!j.url && (j.url === page.url || (jobKey(j) === jobKey(page) && !isFormPage(j.url)))
+  const key = jobKey(page)
+  const samePosting = (j: JobData) => !!j.url && (j.url === page.url || (jobKey(j) === key && !isFormPage(j.url)))
   const sameName = (j: JobData) =>
     isFormPage(page.url) && knownCompany(page.company) && j.title.toLowerCase() === page.title.toLowerCase() && j.company.toLowerCase() === page.company.toLowerCase()
   const match = saved.find(samePosting) ?? saved.find(sameName)
-  return { jobs: [match ?? page, ...saved.filter((j) => j !== match && jobKey(j) !== jobKey(page))], jobSource: 'page' }
+  return { jobs: [match ?? page, ...saved.filter((j) => j !== match && jobKey(j) !== key)], jobSource: 'page' }
 }
 
 export function capWarning(letters: number, tailored: number): string | null {

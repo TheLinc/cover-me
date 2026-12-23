@@ -295,6 +295,21 @@ test("recentJobs lists a posting once, with the posting's own text over its form
   expect(jobs.map((j) => j.description)).toEqual(['the posting', 'another posting'])
 })
 
+test("recentJobs keeps the company the form named when the posting doesn't (#649)", () => {
+  const at = (url: string, company: string, createdAt: string) => ({ id: createdAt, job: { title: 'Engineer', company, url, description: 'text' }, letter: 'x', createdAt })
+  const jobs = recentJobs([at('https://jobs.lever.co/quo/1/apply', 'Quo', '2026-11-02T00:00:00Z'), at('https://jobs.lever.co/quo/1', 'Unknown Company', '2026-11-01T00:00:00Z')], [])
+  expect(jobs.map((j) => [j.company, j.url])).toEqual([['Quo', 'https://jobs.lever.co/quo/1']])
+})
+
+test('a page address full of tracking tags is matched fast against a long history (#649)', () => {
+  const url = `https://jobs.example/1?${Array.from({ length: 250 }, (_, i) => `utm_${i}`).join('&')}`
+  const posting = { title: 'Engineer', company: 'Quo', url, description: '' }
+  const groups = Array.from({ length: 100 }, (_, i) => ({ url: `https://jobs.example/x${i}`, title: 'Clerk', company: 'Other' }) as JobGroup)
+  const start = performance.now()
+  expect(madeForPosting(groups, posting)).toBeNull()
+  expect(performance.now() - start).toBeLessThan(300)
+})
+
 describe('answerJobs', () => {
   const posting = (url: string, title = 'Engineer', company = 'Northwind', description = `Posting for ${title}`) => ({ title, company, url, description })
   const saved = [posting('https://jobs.lever.co/northwind/123', 'Backend Engineer'), posting('https://b', 'Designer')]

@@ -32,6 +32,7 @@ test.each([
   ['a source parameter off Workday', 'https://careers.example/job?source=1', 'https://careers.example/job?source=2'],
   ['two Workday jobs with one title', 'https://quo.wd5.myworkdayjobs.com/en-US/Careers/job/Leeds/Clerk_R1', 'https://quo.wd5.myworkdayjobs.com/en-US/Careers/job/Leeds/Clerk_R2'],
   ['a Workday job posted twice', 'https://quo.wd5.myworkdayjobs.com/Careers/job/Leeds/Clerk_R1', 'https://quo.wd5.myworkdayjobs.com/Careers/job/Leeds/Clerk_R1-1'],
+  ['two Workday jobs with a number only in the title', 'https://quo.wd5.myworkdayjobs.com/Careers/job/Leeds/Shift-2-Clerk_Evergreen', 'https://quo.wd5.myworkdayjobs.com/Careers/job/York/Shift-2-Clerk_Evergreen'],
   ['two Workday employers', 'https://a.wd5.myworkdayjobs.com/Careers/job/Leeds/Clerk_R1', 'https://b.wd5.myworkdayjobs.com/Careers/job/Leeds/Clerk_R1'],
   ['two jobs numbered after /apply/', 'https://careers.example/job/office/apply/1', 'https://careers.example/job/office/apply/2'],
   ['two jobs named after /apply/ under a department', 'https://careers.example/job/office/apply/clerk', 'https://careers.example/job/office/apply/welder'],
