@@ -24,14 +24,17 @@ function sql(query: string) {
 }
 
 // Safe because test files run one at a time (vitest.config.ts) (#624).
-export async function whileReadFails<T>(table: string, fn: () => Promise<T>): Promise<T> {
-  sql(`revoke select on public.${table} from service_role`)
+export async function whileSql<T>(apply: string, undo: string, fn: () => Promise<T>): Promise<T> {
+  sql(apply)
   try {
     return await fn()
   } finally {
-    sql(`grant select on public.${table} to service_role`)
+    sql(undo)
   }
 }
+
+export const whileDenied = <T>(privilege: 'select' | 'update' | 'delete', table: string, fn: () => Promise<T>) =>
+  whileSql(`revoke ${privilege} on public.${table} from service_role`, `grant ${privilege} on public.${table} to service_role`, fn)
 
 export interface TestUser {
   id: string
