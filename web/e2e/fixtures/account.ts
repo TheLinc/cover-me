@@ -28,10 +28,7 @@ export async function fakeProAccount(renewsAt: string, application?: Application
       tier = JSON.parse(body).p_tier
       return {}
     }
-    if (path === '/functions/v1/applications') {
-      if (searchParams.has('detail')) return { application }
-      return { applications: application ? [{ ...application, tailoredResumes: application.tailoredResumes.map(({ id, createdAt }) => ({ id, createdAt, atsScore: null, atsGaps: null })) }] : [], hasMore: false }
-    }
+    if (path === '/functions/v1/applications') return searchParams.has('detail') ? { application } : { applications: application ? [application] : [], hasMore: false }
     if (path === '/functions/v1/billing') {
       const { action } = JSON.parse(body)
       if (action === 'portal') return { url: `${FAKE_URL}/stripe-portal` }
