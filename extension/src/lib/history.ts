@@ -3,6 +3,8 @@ import { isFormPage, postingKey } from '../content/scrapers/posting-key'
 import { HISTORY_LIMIT, TAILORED_HISTORY_LIMIT } from './storage'
 import type { UploadResult } from './auth'
 
+export interface SavedPosting { text: string; savedAt: string }
+
 export interface JobGroup {
   key: string
   id: string | null
@@ -10,6 +12,7 @@ export interface JobGroup {
   company: string
   url: string
   logo?: string
+  posting?: SavedPosting
   latestAt: string
   coverLetters: CoverLetterEntry[]
   tailoredResumes: TailoredResumeEntry[]
@@ -49,6 +52,10 @@ export function newestSource(group: JobGroup | null): ResumeSource | undefined {
   return (letter?.createdAt ?? '') > (tailored?.createdAt ?? '') ? letter?.source : tailored?.resume.source
 }
 
+// The server keeps the first version too, so History and the dashboard show the same text (#546).
+const firstPosting = (kept: SavedPosting | undefined, { job, createdAt }: { job: JobData; createdAt: string }) =>
+  job.description?.trim() && !(kept && kept.savedAt <= createdAt) ? { text: job.description, savedAt: createdAt } : kept
+
 export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHistoryEntry[]): JobGroup[] {
   const map = new Map<string, JobGroup>()
   const logoAt = new Map<JobGroup, string>()
@@ -61,6 +68,7 @@ export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHist
     }
     if (isFormPage(g.url) && !isFormPage(job.url)) Object.assign(g, { title: job.title, url: job.url, ...(knownCompany(job.company) && { company: job.company }) })
     if (createdAt > g.latestAt) g.latestAt = createdAt
+    g.posting = firstPosting(g.posting, { job, createdAt })
     if (job.logo && createdAt >= (logoAt.get(g) ?? '')) {
       g.logo = job.logo
       logoAt.set(g, createdAt)
@@ -173,12 +181,14 @@ export const unclaimed = (userId: string) => (e: { account?: string; saveTo?: st
   !e.account && (!e.saveTo || e.saveTo === userId)
 
 // The hosted tailor's copies have no file id, and the account's letters have no
-// source at all; the same entry saved here, under the same id, has it. letters and tailored: every
-// local entry, saved to the account or not (#401).
+// source at all; the same entry saved here, under the same id, has it, and the posting's text (#546).
+// letters and tailored: every local entry, saved to the account or not (#401).
 export function withSources(server: JobGroup[], letters: CoverLetter[], tailored: TailoredHistoryEntry[]): JobGroup[] {
   const sources = new Map([...letters.map((l) => [l.id, l.source] as const), ...tailored.map((t) => [t.id, t.resume.source] as const)].filter(([, s]) => s))
+  const local = new Map([...letters, ...tailored].map((e) => [e.id, e]))
   return server.map((g) => ({
     ...g,
+    posting: [...g.coverLetters, ...g.tailoredResumes].flatMap((e) => local.get(e.id) ?? []).reduce(firstPosting, undefined),
     coverLetters: g.coverLetters.map((c) => (sources.has(c.id) ? { ...c, source: sources.get(c.id) } : c)),
     tailoredResumes: g.tailoredResumes.map((t) => (sources.has(t.id) ? { ...t, resume: { ...t.resume, source: sources.get(t.id) } } : t)),
   }))

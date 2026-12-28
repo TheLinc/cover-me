@@ -33,6 +33,20 @@ describe('groupLocalHistory', () => {
     expect(g.logo).toBe('https://img.example/new.png')
   })
 
+  test('a job keeps the posting text and date from the first thing made for it (#546)', () => {
+    const read = (description: string) => ({ ...job('https://jobs.example/1'), description })
+    const [g] = groupLocalHistory(
+      [{ id: 'l2', job: read('Rewritten by the employer.'), letter: 'x', createdAt: '2026-10-03T00:00:00Z' }, { id: 'l1', job: read(' '), letter: 'x', createdAt: '2026-10-01T00:00:00Z' }],
+      [{ id: 't1', job: read('Runs the Portland studio.'), resume, createdAt: '2026-10-02T00:00:00Z' }],
+    )
+    expect(g.posting).toEqual({ text: 'Runs the Portland studio.', savedAt: '2026-10-02T00:00:00Z' })
+  })
+
+  test('a job whose entries have no posting text has no posting (#546)', () => {
+    const [g] = groupLocalHistory([{ id: 'l1', job: job('https://jobs.example/1'), letter: 'x', createdAt: '2026-10-01T00:00:00Z' }], [])
+    expect(g.posting).toBeUndefined()
+  })
+
   test.each([
     ['a Workable posting and its apply page', 'https://apply.workable.com/harborpine/j/0A1B/', 'https://apply.workable.com/harborpine/j/0A1B/apply/'],
     ['a LinkedIn search page and the job page', 'https://www.linkedin.com/jobs/search/?currentJobId=41', 'https://www.linkedin.com/jobs/view/41/'],
@@ -145,6 +159,18 @@ describe('withSources', () => {
     )
     expect(g.coverLetters[0].source).toEqual(local)
     expect(g.tailoredResumes.map((t) => t.resume.source)).toEqual([local, fromServer])
+  })
+
+  test("an account's job takes the posting text saved here with its own letters and resumes (#546)", () => {
+    const read = (description: string) => ({ ...job('https://jobs.example/a'), description })
+    const made = { ...server[0], coverLetters: [{ id: 'l1', letter: 'x', createdAt: '2026-10-02T00:00:00Z' }], tailoredResumes: [{ id: 't1', resume, createdAt: '2026-10-03T00:00:00Z' }] }
+    const [here, elsewhere] = withSources(
+      [made, { ...server[0], key: 'app2', id: 'app2' }],
+      [{ id: 'l1', job: read('First text.'), letter: 'x', createdAt: '2026-10-02T00:00:00Z' }, { id: 'l9', job: read("Another person's."), letter: 'x', createdAt: '2026-10-01T00:00:00Z', account: 'you' }],
+      [{ id: 't1', job: read('Later text.'), resume, createdAt: '2026-10-03T00:00:00Z' }],
+    )
+    expect(here.posting).toEqual({ text: 'First text.', savedAt: '2026-10-02T00:00:00Z' })
+    expect(elsewhere.posting).toBeUndefined()
   })
 })
 
