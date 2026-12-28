@@ -698,7 +698,7 @@ describe('the resume tailoring guide', () => {
     const { default: Page } = await import(`../app/guides/${slug}/page.tsx`)
     return renderToStaticMarkup(h(Page))
   }
-  const text = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&rsquo;/g, '’').replace(/&#x27;/g, "'")
+  const text = (html: string) => html.replace(/<[^>]+>/g, '')
 
   it('opens with the result in 45 words or fewer, naming Cover Me and that we make it', async () => {
     const lede = text((await render()).match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1])
