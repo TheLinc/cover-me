@@ -105,7 +105,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Keep Simplify Copilot&rsquo;s free autofill and use Cover Me, which we make, for the writing. Cover Me writes tailored resumes, cover letters and application answers on its free plan. Simplify+ charges $39.99 a month for them. For one extension that does both, try JobWizard.
+          Keep Simplify Copilot&rsquo;s free autofill, and use Cover Me, which we make, for tailored resumes, cover letters and application answers on its free plan. Simplify+ charges $39.99 a month for those. JobWizard fills forms and writes 30 free cover letters a week.
         </>
       }
       tldr={[
