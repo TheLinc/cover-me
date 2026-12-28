@@ -3,18 +3,12 @@ import { EmailConfirmationRequiredError, sendSignUpCode, signIn, signUp, verifyS
 
 afterEach(() => vi.unstubAllGlobals())
 
-test('the confirmation link tells the site whether the sign-up came from the welcome tab or the popup (#458)', async () => {
+test('sign-up names no page for a confirmation link, since the email carries only the code (#550)', async () => {
   const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify({ id: 'u1', email: 'a@b.co' }), { status: 200 }))
   vi.stubGlobal('fetch', fetchMock)
   await signUp('a@b.co', 'secret1').catch(() => {})
-  await signUp('a@b.co', 'secret1', false, 'popup').catch(() => {})
-  const signUps = () => fetchMock.mock.calls.filter(([url]) => url.includes('/auth/v1/signup'))
-  const from = (call: number) => {
-    const redirect = new URL(signUps()[call][0], 'https://supabase.test').searchParams.get('redirect_to')
-    return new URL(redirect ?? '', 'https://site.test').searchParams.get('from')
-  }
-  expect(from(0)).toBe('extension')
-  expect(from(1)).toBe('popup')
+  const [url] = fetchMock.mock.calls.find(([u]) => u.includes('/auth/v1/signup'))!
+  expect(new URL(url, 'https://supabase.test').searchParams.has('redirect_to')).toBe(false)
 })
 
 test('a refused sign-in or sign-up carries Supabase Auth\'s own message, which comes in msg (#458)', async () => {
@@ -39,20 +33,20 @@ test('a wrong, old or expired code says to use the newest one or send another (#
   await expect(verifySignUpCode('a@b.co', '000000')).rejects.toThrow("That code didn't work. Use the newest code from your email, or send a new one. If your email is already confirmed, sign in instead.")
 })
 
-test('Send a new code asks Supabase to resend the sign-up email, with the link back to the right place (#534)', async () => {
+test('Send a new code asks Supabase to resend the sign-up email, with no confirmation link to land anywhere (#534, #550)', async () => {
   const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response('{}', { status: 200 }))
   vi.stubGlobal('fetch', fetchMock)
-  await sendSignUpCode('a@b.co', 'popup')
+  await sendSignUpCode('a@b.co')
   const [url, init] = fetchMock.mock.calls[0]
   const sent = new URL(url, 'https://supabase.test')
   expect(sent.pathname).toMatch(/\/auth\/v1\/resend$/)
-  expect(new URL(sent.searchParams.get('redirect_to') ?? '', 'https://site.test').searchParams.get('from')).toBe('popup')
+  expect(sent.searchParams.has('redirect_to')).toBe(false)
   expect(JSON.parse(String(init?.body))).toEqual({ type: 'signup', email: 'a@b.co' })
 })
 
 test('a code sent too soon after the last carries Supabase Auth\'s wait message (#534)', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ code: 429, error_code: 'over_email_send_rate_limit', msg: 'For security purposes, you can only request this after 41 seconds.' }), { status: 429 })))
-  await expect(sendSignUpCode('a@b.co', 'extension')).rejects.toThrow('For security purposes, you can only request this after 41 seconds.')
+  await expect(sendSignUpCode('a@b.co')).rejects.toThrow('For security purposes, you can only request this after 41 seconds.')
 })
 
 test('signing in to an address that was never confirmed asks for the code, not a password retry (#534)', async () => {
