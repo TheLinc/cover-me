@@ -104,6 +104,7 @@ export function buildPrompt<T extends Tailorable>(input: TailorInput<T>): string
   const projects = base.projects ?? []
   const groups = skillGroups(base.skills)
   const pages = pageLimit(base.experience, compact)
+  const underTen = (worked(base.experience)?.months ?? 120) < 120
   const rest = cuttable(base)
   const bare = withoutCut(base, rest.map((x) => x.id)).resume
   const fixed = printedLines({ ...bare, experience: base.experience.map((e) => ({ ...e, bullets: [] })), projects: projects.map((p) => ({ ...p, bullets: [] })), summary: undefined, skills: undefined })
@@ -156,7 +157,7 @@ SUMMARY. ${!includeSummary ? 'Leave "summary" empty.' : `Two to four sentences, 
 ${base.headline ? `
 HEADLINE. The line under their name reads "${base.headline}". Rewrite it for this job in 2 to 6 words. Use the posting's title only if their headline or a job title shows they've held that role; otherwise keep their own. After a comma you may add a specialty their bullets show. Never add a level, rank or licence.
 ` : ''}
-LENGTH. ${pages === 1 ? 'It has to fit one page' : 'Two pages at most'}, which leaves about ${room} lines for the bullets${rest.length ? ' and what you keep of the rest' : ''}, at ${LINE_CHARS} characters a line.${pages === 1 && !compact ? ' They are early in their career, and a longer resume reads as not knowing what matters.' : ''} Fill it only with what helps with this job.${rest.length && !edited ? ` "cut" lists the ids of lines and sections in the rest of it to leave out: interests, references, old coursework and anything else with nothing for this job${pages === 1 ? ', and more if the page is short' : ''}. Keep languages, awards and training that would count here.` : ''}
+LENGTH. ${pages === 1 ? 'It has to fit one page' : underTen ? 'One page if it fits without losing proof this job asks for, two at most. Two pages leave' : 'Two pages at most. That leaves'}${pages === 1 ? ', which leaves' : ''} about ${room} lines for the bullets${rest.length ? ' and what you keep of the rest' : ''}, at ${LINE_CHARS} characters a line.${pages === 1 && !compact ? ' They are early in their career, and a longer resume reads as not knowing what matters.' : ''} Fill it only with what helps with this job.${rest.length && !edited ? ` "cut" lists the ids of lines and sections in the rest of it to leave out: interests, references, old coursework and anything else with nothing for this job${pages === 1 ? ', and more if the page is short' : ''}. Keep languages, awards and training that would count here.` : ''}
 
 EXPERIENCE. For each job, in order:
 - Each bullet is one piece of work or one result, with its tools and numbers, so it can be read at a glance. Most fit one line and none runs past two. Split a bullet that packs in different work. Join small duties that are parts of the same work: assessments, print audits and site surveys make one bullet, not three.
@@ -516,6 +517,8 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     const fix = (id: LineId, was: string, own?: string[]) => {
       const now = checked.fixes.get(id)
       if (!now || now === was || (own?.includes(was) && !problems.has(id))) return was
+      // The check once answered with other lines' ids and moved one job's facts into another (#653).
+      if (overlap(wordSet(now), wordSet(was)) < 0.4) return was
       report.fixed.push(`${was} => ${now}`)
       return now
     }
@@ -697,6 +700,7 @@ function skillChanges(before?: string, after?: string) {
   return added.length || removed.length || reordered ? { added, removed, reordered } : undefined
 }
 
+const overlap = (a: Set<string>, b: Set<string>) => (2 * [...a].filter((x) => b.has(x)).length) / (a.size + b.size || 1)
 const wordSet = (s: string) => new Set(s.toLowerCase().match(/[a-z0-9]+/g) ?? [])
 
 // Closest pairs first, one to one, then the halves of a split bullet share its original (#461).
@@ -704,7 +708,7 @@ function closestOriginals(orig: string[], out: string[]): Array<number | undefin
   const ow = orig.map(wordSet)
   const pairs = out.flatMap((b, j) => {
     const w = wordSet(b)
-    return orig.map((_, i) => ({ i, j, sim: 2 * [...w].filter((x) => ow[i].has(x)).length / (w.size + ow[i].size || 1) }))
+    return orig.map((_, i) => ({ i, j, sim: overlap(w, ow[i]) }))
   }).sort((a, b) => b.sim - a.sim || Math.abs(a.i - a.j) - Math.abs(b.i - b.j))
   const from: Array<number | undefined> = out.map(() => undefined)
   const used = new Set<number>()
