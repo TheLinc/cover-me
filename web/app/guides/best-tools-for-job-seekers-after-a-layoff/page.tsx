@@ -97,7 +97,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          After a layoff, start with the free public services: your state&rsquo;s unemployment office, HealthCare.gov or COBRA for health coverage, and an American Job Center for free career help. Then use LinkedIn to find openings, a free tracker, and Cover Me (cover-me.dev) to tailor each resume and cover letter.
+          After a layoff, start with free services: your state&rsquo;s unemployment office, HealthCare.gov or COBRA for health coverage, and an American Job Center for career help. Then use LinkedIn to find jobs and Cover Me, which we make, to tailor each resume and cover letter.
         </>
       }
       tldr={[

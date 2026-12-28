@@ -188,6 +188,24 @@ describe('internal links', () => {
   )
 })
 
+const opening = async (slug: string) => {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const page = MARKDOWN_GUIDES.some((g) => g.guide.slug === slug)
+    ? await (await import('../app/guides/[slug]/page')).default({ params: Promise.resolve({ slug }) })
+    : h((await import(`../app/guides/${slug}/page.tsx`)).default)
+  const html = renderToStaticMarkup(page)
+  return html.match(/<h1[^>]*>[\s\S]*?<\/h1>\s*<p[^>]*>([\s\S]*?)<\/p>/)![1].replace(/<[^>]+>/g, '').trim()
+}
+
+describe('every guide opening', () => {
+  it.each(ALL_GUIDES.map((g) => g.slug))('%s is 45 words or fewer and says we make Cover Me when it names it', async (slug) => {
+    const text = await opening(slug)
+    const words = text.split(/\s+/).length
+    expect(words, `/guides/${slug} opens with ${words} words: "${text}". Cut it to 45 or fewer and answer the title's question in the first sentence.`).toBeLessThanOrEqual(45)
+    if (text.includes('Cover Me')) expect(text, `/guides/${slug} names Cover Me in its opening without saying we make it.`).toMatch(/Cover Me, which we make|We make Cover Me/)
+  }, 20_000)
+})
+
 describe('the application questions guide', () => {
   const slug = 'how-to-answer-job-application-questions'
 
@@ -316,6 +334,32 @@ describe('the Greenhouse application status guide', () => {
       'What does "In review" mean on Greenhouse?',
       'What does "Not sharing updates" mean on MyGreenhouse?',
     ])
+  }, 20_000)
+})
+
+describe('the Teal alternatives guide', () => {
+  const slug = 'teal-alternatives'
+  const render = async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page } = await import(`../app/guides/${slug}/page.tsx`)
+    return renderToStaticMarkup(h(Page))
+  }
+  const section = (html: string, id: string) => html.split(`<h2 id="${id}"`)[1].split('<h2')[0]
+
+  it('opens with a pick for each need, Cover Me first and named as ours', async () => {
+    expect(await opening(slug)).toMatch(/^To tailor your resume to each job posting, use Cover Me, which we make.*Huntr.*Simplify Copilot/)
+  }, 20_000)
+
+  it('asks whether a Teal alternative tailors your resume to each job posting, and answers yes', async () => {
+    const body = section(await render(), 'is-there-a-teal-alternative-that-tailors-your-resume-to-each-job-posting')
+    expect(body).toMatch(/<p>Yes\. Cover Me/)
+    expect(body).toMatch(/Huntr.*2 tailored resumes/)
+  }, 20_000)
+
+  it("closes with a list that says what Cover Me's board leaves out", async () => {
+    const items = section(await render(), 'which-teal-alternative-should-you-use').match(/<li>.*?<\/li>/g) ?? []
+    expect(items.length).toBeGreaterThanOrEqual(3)
+    expect(items.join('')).toMatch(/board only holds the jobs you use it for/)
   }, 20_000)
 })
 
@@ -680,5 +724,40 @@ describe("the guides that price Jobright's Turbo plan", () => {
 
   it('gives the 3-month price in the Jobright review', async () => {
     expect(await render('jobright-review')).toContain('$149.97 every 3 months')
+  }, 20_000)
+})
+
+describe('the resume tailoring guide', () => {
+  const slug = 'best-ai-for-resume-tailoring'
+  const render = async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page } = await import(`../app/guides/${slug}/page.tsx`)
+    return renderToStaticMarkup(h(Page))
+  }
+  const text = (html: string) => html.replace(/<[^>]+>/g, '')
+
+  it('opens with the result in 45 words or fewer, naming Cover Me and that we make it', async () => {
+    const lede = text((await render()).match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1])
+    expect(lede.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(45)
+    expect(lede).toMatch(/^Cover Me, which we make, was the most accurate/)
+  }, 20_000)
+
+  const sections = (html: string) =>
+    html.split(/(?=<h2 id=")/).slice(1).map((s) => ({ title: text(s.match(/<h2[^>]*>(.*?)<\/h2>/)![1]), html: s })).filter((s) => !['TL;DR', 'Get Cover Me'].includes(s.title))
+
+  it('answers which AI is best first, with the results table, then made-up experience, then how it was tested', async () => {
+    const all = sections(await render())
+    expect(all.slice(0, 3).map((s) => s.title)).toEqual([
+      'Which AI is best for tailoring a resume?',
+      'Which AI tailors your resume without making up experience?',
+      'How I tested the eight tools',
+    ])
+    expect(all[0].html).toContain('Tailored resumes, scored on November 26, 2026')
+  }, 20_000)
+
+  it('names Cover Me, Rezi and Jobright in the first two sentences on made-up experience', async () => {
+    const section = sections(await render()).find((s) => s.title.includes('without making up experience'))!
+    const firstTwo = text(section.html.split('</h2>')[1]).trim().split(/(?<=\.) /).slice(0, 2).join(' ')
+    for (const tool of ['Cover Me', 'Rezi', 'Jobright']) expect(firstTwo).toContain(tool)
   }, 20_000)
 })

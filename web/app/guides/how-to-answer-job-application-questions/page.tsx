@@ -101,7 +101,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          The written questions on a job application are short, and the people reading them have read the same few answers many times. Below are five of the most common, what the employer is checking for in each, how to answer from your resume and the posting, and a sample answer.
+          Answer a job application question in your first sentence, then back it with one or two real results from your resume. Below are five common questions, what the employer is checking in each, and a sample answer.
         </>
       }
       tldr={[

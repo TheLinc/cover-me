@@ -119,7 +119,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          A master resume is one private file with every job, bullet, project, certification and skill you have, written out with the numbers. You never send it. For each job you make a copy and cut it down to what that posting asks for. I built a made-up master resume and tailored it to a sample posting with Cover Me: the newest role went from 14 bullets to 6.
+          A master resume is one private file with every job, bullet, project, certification and skill you have, written out with the numbers. You never send it. For each job, you send a copy cut down to what that posting asks for.
         </>
       }
       tldr={[

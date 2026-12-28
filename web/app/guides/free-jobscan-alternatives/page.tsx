@@ -81,11 +81,11 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Jobscan&rsquo;s free plan gives you 5 resume scans a month. Rewriting your resume and writing cover letters need a paid plan, at $49.95 a month or $89.95 every 3 months. Six other tools check your resume against a job posting for free. Cover Me (cover-me.dev) also rewrites the resume and writes the cover letter on its free plan, every week rather than once.
+          Free Jobscan alternatives such as SkillSyncer, Teal and Resume Worded check your resume against a job posting. Cover Me, which we make, also rewrites the resume and writes the cover letter on its free plan. Jobscan&rsquo;s free plan gives 5 scans a month.
         </>
       }
       tldr={[
-        "Jobscan's free plan gives 5 scans a month. Rewriting and cover letters need a paid plan, from $49.95 a month.",
+        "Jobscan's free plan gives 5 scans a month. Rewriting and cover letters need a paid plan, $49.95 a month or $89.95 every 3 months.",
         "SkillSyncer, Teal, Resume Worded, Enhancv and Resume.io check your resume against a job posting for free, with different limits.",
         "Cover Me rewrites your resume and writes the cover letter on its free plan every week. Teal's free AI is a one-time set of credits, and SkillSyncer has no cover letter tool.",
       ]}
