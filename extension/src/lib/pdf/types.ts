@@ -134,7 +134,7 @@ export interface BulletChange { at: string; to?: string; from?: string; moved?: 
 // The uploaded resume a tailored resume or letter was made from (#401).
 // fileId: its file in the extension's store, missing when none was kept and on
 // the copies the hosted tailor saves to the account.
-export interface ResumeSource { filename: string; uploadedAt: string; fileId?: string }
+export interface ResumeSource { filename: string; uploadedAt: string; fileId?: string; resumeId?: string }
 
 // A deleted section: its content under its own field (an extra section under
 // section), and where it sat in the editor's list (#197).

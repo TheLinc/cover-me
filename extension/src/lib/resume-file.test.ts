@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { toBase64 } from './design'
 import { downloadStoredFile, fileId, fileType, fromLine, resumeSource, saveUpload, storedFile, usingLine } from './resume-file'
-import { saveDesignFile } from './storage'
+import { getResumes, saveDesignFile } from './storage'
 
 const saveFileMock = vi.hoisted(() => vi.fn())
 vi.mock('./pdf/file-name', async (importOriginal) => ({ ...(await importOriginal<object>()), saveFile: saveFileMock }))
@@ -18,6 +18,12 @@ function fakeLocal(data: Record<string, unknown> = {}) {
 
 afterEach(() => vi.unstubAllGlobals())
 
+async function upload(...args: Parameters<typeof saveUpload>) {
+  const saved = await saveUpload(...args)
+  if ('full' in saved) throw new Error('no room')
+  return saved
+}
+
 describe('stored resume files (#401)', () => {
   test('fileId changes with the reader version, not between calls', async () => {
     const bytes = new Uint8Array([1, 2, 3])
@@ -32,24 +38,24 @@ describe('stored resume files (#401)', () => {
     expect(fileType('a.txt')).toBeNull()
   })
 
-  test('a PDF upload keeps its bytes, and another upload replaces them', async () => {
+  test('a PDF upload keeps its bytes, and a replacement takes their place', async () => {
     const local = fakeLocal()
     const first = new Uint8Array([37, 80, 68, 70, 1])
-    const { resume } = await saveUpload(new File([first], 'Pat.pdf'), 'Pat text')
+    const { resume } = await upload(new File([first], 'Pat.pdf'), 'Pat text')
     const id = await fileId(first)
     expect(resume).toMatchObject({ text: 'Pat text', filename: 'Pat.pdf', file: { id, size: 5, type: 'pdf' } })
     expect(resume.uploadedAt).toBe(resume.updatedAt)
     expect(resume.design).toBeUndefined()
     expect(local[`designFile:${id}`]).toEqual({ data: toBase64(first) })
 
-    const { resume: next } = await saveUpload(new File([new Uint8Array([37, 80, 68, 70, 2])], 'Pat 2.pdf'), 'Pat text 2')
+    const { resume: next } = await upload(new File([new Uint8Array([37, 80, 68, 70, 2])], 'Pat 2.pdf'), 'Pat text 2', { replace: (await getResumes())[0] })
     expect(local[`designFile:${id}`]).toBeUndefined()
     expect(local[`designFile:${next.file!.id}`]).toBeDefined()
   })
 
   test('a Word upload uses the file id as its design hash', async () => {
     fakeLocal()
-    const { resume, word } = await saveUpload(new File([new Uint8Array([80, 75])], 'Pat.docx'), 'Pat text')
+    const { resume, word } = await upload(new File([new Uint8Array([80, 75])], 'Pat.docx'), 'Pat text')
     expect(word).toBe(resume.file!.id)
     expect(resume.design).toMatchObject({ hash: resume.file!.id, size: 2, status: 'checking' })
   })
@@ -69,7 +75,7 @@ describe('stored resume files (#401)', () => {
 
   test('a TXT upload keeps no file', async () => {
     const local = fakeLocal()
-    const { resume } = await saveUpload(new File(['Pat text'], 'Pat.txt'), 'Pat text')
+    const { resume } = await upload(new File(['Pat text'], 'Pat.txt'), 'Pat text')
     expect(resume.file).toBeUndefined()
     expect(Object.keys(local).filter((k) => k.startsWith('designFile:'))).toEqual([])
   })

@@ -14,6 +14,7 @@ import { offerTies } from '../_shared/tool-ties.ts'
 import { wantsToolTies, withOlderFields } from '../_shared/resume-fields.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
+import { readResumeId, resumeMissing, whichResume } from '../_shared/resume-row.ts'
 import { HEARTBEAT_MS } from '../_shared/heartbeat-json.ts'
 import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
@@ -596,17 +597,6 @@ serveHosted('tailor', async (req) => {
   if (userError) reportError('Plan read', userError)
   const tier = userData?.tier ?? 'hosted_free'
 
-  const { data: resumeRow, error: resumeError } = await supabase
-    .from('resumes')
-    .select('text_encrypted, structured_encrypted, filename, uploaded_at, updated_at')
-    .eq('user_id', userId)
-    .maybeSingle()
-
-  if (resumeError) reportError('Resume read', resumeError)
-  if (!resumeRow) {
-    return json({ error: 'No resume found. Upload your resume in the extension first.' }, 400)
-  }
-
   let rawJob: unknown
   let compact = false
   let supplemental: string | undefined
@@ -619,11 +609,13 @@ serveHosted('tailor', async (req) => {
   let sourceHash: string | undefined
   let template: string | undefined
   let accent: string | undefined
+  let resumeId: string | undefined | null
   try {
     const raw = await readBody(req, MAX_BODY_BYTES)
     if (raw === null) return json({ error: 'Request too large' }, 413)
     const body = JSON.parse(raw)
     rawJob = body.job
+    resumeId = readResumeId(body.resumeId)
     compact = !!body.compact
     supplemental = text(body.supplemental, MAX_SUPPLEMENTAL).trim()
     trim = !!body.trim
@@ -648,6 +640,17 @@ serveHosted('tailor', async (req) => {
 
   const job = readJob(rawJob)
   if (!job) return json({ error: 'Missing job title or description' }, 400)
+  if (resumeId === null) return json({ error: 'Invalid resumeId' }, 400)
+
+  const { data: resumeRow, error: resumeError } = await supabase
+    .from('resumes')
+    .select('id, text_encrypted, structured_encrypted, filename, uploaded_at, updated_at')
+    .eq('user_id', userId)
+    .eq(...whichResume(resumeId))
+    .maybeSingle()
+
+  if (resumeError) reportError('Resume read', resumeError)
+  if (!resumeRow) return resumeMissing(resumeId)
 
   // Charged after validation so a bad request never costs a generation: https://github.com/TheLinc/cover-me/commit/fd2604ac6168a5d6dac44232e2fd5c377d004395
   const today = new Date().toISOString().split('T')[0]
@@ -908,7 +911,7 @@ ${job.description}`)
           user_id: userId,
           job_application_id: jobAppId,
           // On the saved copy only: the extension stamps its own, with the file id only it knows (#401).
-          resume_json_encrypted: await encrypt(JSON.stringify({ ...resume, source: { filename: resumeRow.filename ?? 'resume', uploadedAt: resumeRow.uploaded_at ?? resumeRow.updated_at } })),
+          resume_json_encrypted: await encrypt(JSON.stringify({ ...resume, source: { filename: resumeRow.filename ?? 'resume', uploadedAt: resumeRow.uploaded_at ?? resumeRow.updated_at, resumeId: resumeRow.id } })),
           ats_score: atsScore ?? null,
           ats_gaps: atsGaps ?? null,
           source_hash: sourceHash ?? null,
