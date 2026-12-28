@@ -289,7 +289,7 @@ export function startMockAnthropic(port: number): Promise<Server> {
       // "4 hours to 40 minutes" is the tailor output's invented metric (https://github.com/TheLinc/cover-me/commit/48b89133).
       if (prompt.startsWith('RESUME CHECK.')) {
         const line = /^(e\d+b\d+): [^\n]*4 hours to 40 minutes/m.exec(prompt)?.[1]
-        const reply = nextCheck ?? { fixes: line ? [{ line, text: MOCK_REWRITTEN_BULLET }] : [], dropSkills: [] }
+        const reply = nextCheck ?? { fixes: line ? [{ line, was: ', cutting run time from 4 hours to 40 minutes', now: '' }] : [], dropSkills: [] }
         nextCheck = null
         res.writeHead(200, { 'content-type': 'application/json' })
         return res.end(messageJson(JSON.stringify(reply), body.model))

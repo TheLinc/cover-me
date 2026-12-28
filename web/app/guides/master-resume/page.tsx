@@ -237,10 +237,10 @@ export default function Page() {
                 <li>Check the missing keywords. If one names something you&rsquo;ve really done, click the line ending in &ldquo;Add it&rdquo; below the score, describe it and tailor again. Then add it to your master resume too.</li>
               </ol>
               <p>
-                Cover Me leaves out the bullets this job has no use for and joins bullets that tell one story. It keeps 8 to 18 skills. There&rsquo;s no set number of bullets, and every job keeps at least two if it has them. A master resume with more than 36 bullets across your jobs would still be too long, so it&rsquo;s cut harder, most of all in the oldest roles. Cover Me keeps at most 6 bullets for your latest role, 4 for each of the next two and 3 for older roles, plus 3 for each project.
+                Cover Me leaves out the bullets this job has no use for and joins bullets that tell one story. It keeps 8 to 18 skills. There&rsquo;s no set number of bullets. The page count decides: one page with under five years of work, two at most after that. Your most recent related job gets the most room, and a long one is split under small headings. An unrelated job from school or more than ten years ago can be cut to its title, employer and dates. If you&rsquo;re early in your career, an old school job with nothing for this one is left off. The editor shows it with a &ldquo;Put back&rdquo; button.
               </p>
               <p>
-                &ldquo;Compact to one page&rdquo; cuts further, to 3 bullets per role and 8 to 10 skills. It shows only for the Cover Me layout, not for your own Word design.
+                &ldquo;Compact to one page&rdquo; holds any resume to a single page, with 8 to 10 skills. It shows only for the Cover Me layout, not for your own Word design.
               </p>
             </>
           ),

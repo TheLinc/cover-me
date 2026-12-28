@@ -789,8 +789,8 @@ data: ${JSON.stringify(e)}
   })
 })
 
-// Long master resumes (#190): the bullet caps, the headline guard, and the new
-// fields folded for extensions that don't ask for them.
+// Long master resumes (#190): the lines the writer chose, the headline guard, and
+// the new fields folded for extensions that don't ask for them.
 describe('long master resumes', () => {
   let user: TestUser | undefined
   const RESULT = 'Cut nightly export run time from 40 to 25 minutes by batching writes'
@@ -809,7 +809,7 @@ describe('long master resumes', () => {
   }
   const NEW_FIELDS = { 'X-Resume-Fields': '2' }
   // The model's ranking: 9 rewritten bullets for the latest role, its measured result not among them (#190).
-  const ranked = { ...MOCK_TAILOR_DELTA, headline: 'Site Reliability Engineer', experience: Array.from({ length: 9 }, (_, i) => ({ job: 0, text: `Ranked bullet ${i + 1} about services` })) }
+  const ranked = { ...MOCK_TAILOR_DELTA, headline: 'Site Reliability Engineer', experience: [9, 3, 2].flatMap((n, job) => Array.from({ length: n }, (_, i) => ({ job, text: `Ranked bullet ${i + 1} about services` }))) }
   const tailor = async (body: Record<string, unknown>, headers: Record<string, string> = NEW_FIELDS) => {
     await mockClaude.tailorDelta(ranked)
     const res = await callFunction('tailor', { token: user!.token, headers, body: { job: JOB, ...body } })
@@ -829,10 +829,10 @@ describe('long master resumes', () => {
   })
 
   // Store builds from before #653 still send the "Cut what doesn't fit this job" switch (#653).
-  it.each([true, false, undefined])('is cut to its caps and leaves out skills with nothing for the job, whatever an older build sends for trim: %s', async (trim) => {
+  it.each([true, false, undefined])('keeps the lines the writer chose and leaves out skills with nothing for the job, whatever an older build sends for trim: %s', async (trim) => {
     await cacheParsedResume(user!.id, { ...long, skills: 'TypeScript, Postgres, React, Docker, Jira' })
     const resume = await tailor({ trim })
-    expect(resume.experience.map((e: { bullets: string[] }) => e.bullets.length)).toEqual([6, 4, 4])
+    expect(resume.experience.map((e: { bullets: string[] }) => e.bullets.length)).toEqual([9, 3, 2])
     expect(resume.projects[0].bullets).toHaveLength(2)
     expect(resume.skills).toBe('TypeScript, Postgres, React, Data Pipelines')
   })
@@ -845,10 +845,10 @@ describe('long master resumes', () => {
     expect(resume.experience[0].bullets).toEqual(['Batched export work', RESULT])
   })
 
-  it('Regenerate is held to the same caps', async () => {
+  it('Regenerate starts from the upload again, so nothing is cut twice', async () => {
     const first = await tailor({})
     const again = await tailor({ previous: first })
-    expect(again.experience.map((e: { bullets: string[] }) => e.bullets.length)).toEqual([6, 4, 4])
+    expect(again.experience.map((e: { bullets: string[] }) => e.bullets.length)).toEqual([9, 3, 2])
   })
 
   it("the posting's title, never held, goes back to the candidate's headline", async () => {

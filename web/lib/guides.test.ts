@@ -610,20 +610,16 @@ describe('the master resume guide', () => {
     expect(await text()).toContain(`${limit.toLocaleString('en-US')} characters`)
   }, 20_000)
 
-  it('gives the bullet and skill limits the tailor and "Compact to one page" use', async () => {
+  it('gives the page and skill limits the tailor and "Compact to one page" use', async () => {
     const tailor = ext('lib/ai/resume-writer.ts')
-    expect(tailor).toMatch(/, 0\) > 36\r?\n/)
-    expect(tailor).toContain('compact ? 3 : !long ? Infinity : i === 0 ? 6 : i <= 2 ? 4 : 3')
-    expect(tailor).toContain('compact ? 2 : long ? 3 : Infinity')
-    expect(tailor).toContain('Every job keeps at least two bullets if it has them')
+    expect(tailor).toContain('return compact || (months !== undefined && months < 60) ? 1 : 2')
+    expect(tailor).toContain('Only an unrelated job from school days or more than ten years back can have no bullets')
     expect(tailor).toContain("compact ? '8 to 10' : '8 to 18'")
     const page = await text()
-    expect(page).toContain('every job keeps at least two if it has them')
-    expect(page).toContain('plus 3 for each project')
+    expect(page).toContain('one page with under five years of work, two at most after that')
+    expect(page).toContain('An unrelated job from school or more than ten years ago can be cut to its title, employer and dates')
     expect(page).toContain('It keeps 8 to 18 skills')
-    expect(page).toContain('more than 36 bullets across your jobs')
-    expect(page).toContain('6 bullets for your latest role, 4 for each of the next two and 3 for older roles')
-    expect(page).toContain('3 bullets per role and 8 to 10 skills')
+    expect(page).toContain('holds any resume to a single page, with 8 to 10 skills')
   }, 20_000)
 
   it('links the sample master resume and posting it tailored', async () => {

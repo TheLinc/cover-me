@@ -250,7 +250,7 @@ const ANSWERS: Tile = {
 const MORE: { icon: Icon; title: string; body: string; option?: boolean }[] = [
   { icon: ScissorsIcon, title: 'Leaves out what doesn’t fit', body: 'Bullets and skills this job has no use for stay in your master resume.' },
   { icon: ArrowsDownUpIcon, title: 'Puts the best bullets first', body: 'Bullets that match the posting move to the top of each role.' },
-  { icon: ArrowsInLineVerticalIcon, title: 'One page, or full length', body: 'Off by default. Keeps up to 3 bullets per role and the top 10 skills. Cover Me template only.', option: true },
+  { icon: ArrowsInLineVerticalIcon, title: 'One page, or full length', body: 'Off by default. Holds a long career to one page with the top 10 skills. Cover Me template only.', option: true },
   { icon: LayoutIcon, title: 'An ATS-ready template, or your own design', body: 'Use the clean one-column Cover Me template as PDF or Word, or upload a Word file to keep your fonts and layout (beta).' },
   { icon: KanbanIcon, title: 'Tracks every application', body: 'With an account, every job you generate for lands on your dashboard board. Pro keeps the documents too.' },
 ]

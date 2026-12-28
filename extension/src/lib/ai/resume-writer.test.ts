@@ -373,7 +373,6 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     const r = ordered({ ...resumeOf({ sectionOrder: ['summary', 'experience', 'education', 'other', 'other'], otherSections: [{ heading: 'Hobbies', lines: ['Chess'] }, { heading: 'EXPERIENCE', lines: ['Mileage desk, volunteer'] }] }) } as never, [], ['Experience'])
     expect(r.sectionOrder).toEqual(['summary', 'experience', 'other', 'education', 'other'])
     expect(r.otherSections!.map((o) => o.heading)).toEqual(['Additional Experience', 'Hobbies'])
-    expect(r.otherSections!.map((o) => (o as { amongJobs?: boolean }).amongJobs)).toEqual([true, undefined])
     expect(ordered(resumeOf() as never, [], ['Volunteer'])).toEqual({})
     expect(ordered(resumeOf({ skills: 'DNS, DHCP' }) as never, ['skills'], []).sectionOrder!.slice(0, 2)).toEqual(['summary', 'skills'])
   })

@@ -705,7 +705,7 @@ export function movedUp(r: Tailorable, headings: unknown): Pick<Tailorable, 'sec
   }
 }
 
-/** Unpaid work closer to this job than some of the paid work prints with the jobs (R16, #653). */
+/** Unpaid work closer to this job than some of the paid work goes right after the jobs (R16, R20, #653). */
 export function ordered(r: Tailorable, up: unknown, next: unknown): Pick<Tailorable, 'sectionOrder' | 'otherSections'> {
   const first = { ...r, ...movedUp(r, up) }
   const wanted = new Set(list(next).filter((h): h is string => typeof h === 'string').map((h) => h.trim().toLowerCase()))
@@ -715,15 +715,11 @@ export function ordered(r: Tailorable, up: unknown, next: unknown): Pick<Tailora
   let n = 0
   const placed = order.map((key, at) => ({ key, at, section: key === 'other' ? others[n++] : undefined }))
   const moving = jobs < 0 ? [] : placed.filter((p) => p.at > jobs && p.section && wanted.has(p.section.heading.trim().toLowerCase()))
-  const related = new Set(moving.map((p) => p.section))
   const rest = placed.filter((p) => !moving.includes(p))
   const cut = rest.findIndex((p) => p.key === 'experience') + 1
   const all = [...rest.slice(0, cut), ...moving, ...rest.slice(cut)]
   return {
-    ...(others.length && { otherSections: [...all.flatMap((p) => (p.section ? [p.section] : [])), ...others.slice(n)].map((o) => {
-      const listed = /^(work |professional )?experience$/i.test(o.heading.trim())
-      return listed || related.has(o) ? { ...o, amongJobs: true, ...(listed && { heading: 'Additional Experience' }) } : o
-    }) }),
+    ...(others.length && { otherSections: [...all.flatMap((p) => (p.section ? [p.section] : [])), ...others.slice(n)].map((o) => (/^(work |professional )?experience$/i.test(o.heading.trim()) ? { ...o, heading: 'Additional Experience' } : o)) }),
     ...((first.sectionOrder || moving.length) && { sectionOrder: all.map((p) => p.key) }),
   }
 }

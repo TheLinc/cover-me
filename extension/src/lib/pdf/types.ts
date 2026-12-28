@@ -40,8 +40,6 @@ export interface ResumeSection {
   /** Set when the section is a list of entries (an award, an open-source
    *  package) rather than loose lines: each prints like a project (#190). */
   entries?: ResumeSectionEntry[]
-  /** Unpaid work close to this job: its dated entries print among the jobs (R16, #653). */
-  amongJobs?: boolean
 }
 
 export interface ResumeSectionEntry {
