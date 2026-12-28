@@ -319,6 +319,34 @@ describe('the Greenhouse application status guide', () => {
   }, 20_000)
 })
 
+describe('the Teal alternatives guide', () => {
+  const slug = 'teal-alternatives'
+  const render = async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page } = await import(`../app/guides/${slug}/page.tsx`)
+    return renderToStaticMarkup(h(Page))
+  }
+  const section = (html: string, id: string) => html.split(`<h2 id="${id}"`)[1].split('<h2')[0]
+
+  it('opens with a pick for each need in 45 words or fewer, Cover Me first and named as ours', async () => {
+    const lede = (await render()).match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1].replace(/<[^>]+>/g, '')
+    expect(lede.split(/\s+/).length).toBeLessThanOrEqual(45)
+    expect(lede).toMatch(/tailored to each job posting, use Cover Me, which we make.*Huntr.*Simplify Copilot/)
+  }, 20_000)
+
+  it('asks whether a Teal alternative tailors your resume to each job posting, and answers yes', async () => {
+    const body = section(await render(), 'is-there-a-teal-alternative-that-tailors-your-resume-to-each-job-posting')
+    expect(body).toMatch(/<p>Yes\. Cover Me/)
+    expect(body).toMatch(/Huntr.*2 tailored resumes/)
+  }, 20_000)
+
+  it("closes with a list that says what Cover Me's board leaves out", async () => {
+    const items = section(await render(), 'which-teal-alternative-should-you-use').match(/<li>.*?<\/li>/g) ?? []
+    expect(items.length).toBeGreaterThanOrEqual(3)
+    expect(items.join('')).toMatch(/board only holds the jobs you use it for/)
+  }, 20_000)
+})
+
 describe('the AI cover letter generators guide', () => {
   const slug = 'best-ai-cover-letter-generators'
   const render = async () => {
