@@ -1,10 +1,10 @@
 // Email sign-up end to end (#534): sign up, type the code from the email,
 // in a visible Chrome with the built extension against the local stack, then
-// the same on the website's sign-up form.
+// the same on the website's sign-up form, and a website password reset (#550).
 // Usage, from extension/ with the local stack and the website on :3100 running
 // and an extension built with `vite build --mode localdb`:
 //   pnpm e2e:signup [--out <dir>] [--video <dir>]
-// MAILPIT_URL and SUPABASE_URL point it at a stack on other ports. Accounts
+// MAILPIT_URL, SUPABASE_URL and WEBSITE_URL point it at a stack and site on other ports. Accounts
 // are made up and every email stays in Mailpit.
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
@@ -20,7 +20,7 @@ const videoDir = args.includes('--video') ? args[args.indexOf('--video') + 1] : 
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324'
 const SUPABASE = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321'
 const PUBLISHABLE_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'
-const WEBSITE = 'http://localhost:3100'
+const WEBSITE = process.env.WEBSITE_URL ?? 'http://localhost:3100'
 let failed = 0
 
 function check(ok: boolean, what: string) {
@@ -36,23 +36,33 @@ async function emailsTo(email: string): Promise<string[]> {
   return (search.messages ?? []).map((m) => m.ID)
 }
 
-async function codeIn(email: string, count = 1): Promise<string> {
+async function newestMessage(email: string): Promise<{ HTML: string; Text: string; Subject: string }> {
+  const [id] = await emailsTo(email)
+  return await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json()
+}
+
+async function newestMatch(email: string, count: number, pattern: RegExp): Promise<string> {
   for (let i = 0; i < 30; i++) {
-    const ids = await emailsTo(email)
-    if (ids.length >= count) {
-      const msg = await (await fetch(`${MAILPIT}/api/v1/message/${ids[0]}`)).json() as { HTML: string }
-      const code = msg.HTML.match(/>\s*(\d{6})\s*</)?.[1]
-      if (code) return code
+    if ((await emailsTo(email)).length >= count) {
+      const found = (await newestMessage(email)).HTML.match(pattern)?.[1]
+      if (found) return found
     }
     await new Promise((r) => setTimeout(r, 1000))
   }
-  throw new Error(`no email with a code for ${email} (wanted ${count})`)
+  throw new Error(`no email matching ${pattern} for ${email} (wanted ${count})`)
 }
 
-async function subjectOf(email: string): Promise<string> {
-  const [id] = await emailsTo(email)
-  return (await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json() as { Subject: string }).Subject
+const codeIn = (email: string, count = 1) => newestMatch(email, count, />\s*(\d{6})\s*</)
+
+async function confirmLinksIn(email: string): Promise<number> {
+  const { HTML, Text } = await newestMessage(email)
+  return (`${HTML}\n${Text}`.match(/\/auth\/v1\/verify/g) ?? []).length
 }
+
+const redirectsIn = (requests: { url: string }[], path: string) =>
+  requests.filter((r) => r.url.includes(path)).map((r) => new URL(r.url).searchParams.get('redirect_to'))
+
+const noRedirect = (sent: (string | null)[]) => sent.length > 0 && sent.every((r) => r === null)
 
 const wrongCode = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, '0')
 
@@ -184,8 +194,14 @@ await withExtension(async ({ ctx, profile, requests }) => {
   check(!JSON.stringify(stored).includes(password), 'nothing in session storage holds the password')
 
   const code = await codeIn(email)
-  const subject = await subjectOf(email)
+  const { Subject: subject } = await newestMessage(email)
   check(subject === `${code} is your Cover Me code`, `the email's subject shows the code, so the inbox and notifications show it too (${subject})`)
+  const links = await confirmLinksIn(email)
+  check(links === 0, `the email has the code and no confirmation link a scanner could use up (${links} found) (#550)`)
+  const signUpRedirects = redirectsIn(requests, '/auth/v1/signup')
+  check(noRedirect(signUpRedirects), `the sign-up request names no page for a link to land on (${JSON.stringify(signUpRedirects)}) (#550)`)
+  const signInLine = welcome.locator('.auth-switch').first()
+  check(await signInLine.textContent() === 'Already have an account? Sign in →', `the code screen offers "Already have an account? Sign in" (${await signInLine.textContent()}) (#550)`)
   await codeField(welcome).fill(wrongCode(code))
   await welcome.getByRole('button', { name: 'Confirm' }).click()
   const error = welcome.locator('.error-box')
@@ -215,7 +231,7 @@ await withExtension(async ({ ctx, profile, requests }) => {
 })
 
 console.log('-- Popup: sign up, close, open again, send a new code, type it')
-await withExtension(async ({ ctx, popupUrl }) => {
+await withExtension(async ({ ctx, popupUrl, requests }) => {
   const email = `e2e534-popup-${stamp()}@outlook.com`
   await (await welcomeTab(ctx)).close()
   const popup = await openPopup(ctx, popupUrl, 'settings')
@@ -243,6 +259,8 @@ await withExtension(async ({ ctx, popupUrl }) => {
   const secondCode = await codeIn(email, 2).catch(() => '')
   check(!!secondCode, `a minute later, Send a new code delivers a second email to Mailpit (${(await emailsTo(email)).length} emails)`)
   check(await later.getByRole('button', { name: /Send a new code/ }).isDisabled(), 'Send a new code waits again after sending')
+  const resendRedirects = redirectsIn(requests, '/auth/v1/resend')
+  check(noRedirect(resendRedirects), `the popup's Send a new code request names no page for a link to land on (${JSON.stringify(resendRedirects)}) (#550)`)
 
   check(await pasteIntoEmptyBoxes(later, firstCode), 'with the boxes empty, Confirm is off, and Ctrl+V fills all six and turns it on')
   await later.getByRole('button', { name: 'Confirm' }).click()
@@ -294,7 +312,7 @@ await withExtension(async ({ ctx }) => {
 })
 
 console.log('-- Website: sign up, type the code from the email')
-await withExtension(async ({ ctx }) => {
+await withExtension(async ({ ctx, requests }) => {
   const email = `e2e534-web-${stamp()}@example.com`
   const page = await ctx.newPage()
   await page.setViewportSize({ width: 1100, height: 800 })
@@ -306,6 +324,8 @@ await withExtension(async ({ ctx }) => {
   const signedUpAt = Date.now()
   check(await showsCodeField(page), 'the website asks for the 6-digit code after Create free account')
   await page.screenshot({ path: join(out, '7-website-code-field.png') })
+  const signInLine = page.getByText(/Already have an account/)
+  check((await signInLine.textContent())?.trim() === 'Already have an account? Sign in', `the website's code screen offers "Already have an account? Sign in" (${await signInLine.textContent()}) (#550)`)
 
   const code = await codeIn(email)
   await codeField(page).fill(wrongCode(code))
@@ -321,6 +341,10 @@ await withExtension(async ({ ctx }) => {
   const newCode = await codeIn(email, 2).catch(() => '')
   check(!!newCode, `a minute later, Send a new code on the website delivers a second email (${(await emailsTo(email)).length} emails)`)
   check(await codeField(page).inputValue() === '', 'and empties the boxes, since the old code stops working')
+  const sent = [...redirectsIn(requests, '/auth/v1/signup'), ...redirectsIn(requests, '/auth/v1/resend')]
+  check(noRedirect(sent), `the website's sign-up and Send a new code requests name no page for a link to land on (${JSON.stringify(sent)}) (#550)`)
+  const links = await confirmLinksIn(email)
+  check(links === 0, `the website's sign-up email has no confirmation link either (${links} found) (#550)`)
 
   check(await pasteIntoEmptyBoxes(page, newCode), 'on the website, Confirm is off with the boxes empty, and Ctrl+V fills all six and turns it on')
   await page.getByRole('button', { name: 'Confirm' }).click()
@@ -347,6 +371,38 @@ await withExtension(async ({ ctx }) => {
   check(await pasteWithKeys(page, code), 'on the website, Ctrl+V into full boxes replaces what was typed with the copied code')
   await page.getByRole('button', { name: 'Confirm' }).click()
   check(await page.waitForURL(/\/dashboard/, { timeout: 30_000 }).then(() => true, () => false), 'that code opens the dashboard')
+})
+
+console.log('-- Website: a password reset still goes through its emailed link')
+await withExtension(async ({ ctx }) => {
+  const email = `e2e550-reset-${stamp()}@example.com`
+  const password = newPassword()
+  await unconfirmedAccount(email, password)
+  const confirmed = await fetch(`${SUPABASE}/auth/v1/verify`, {
+    method: 'POST',
+    headers: { apikey: PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'email', email, token: await codeIn(email) }),
+  })
+  if (!confirmed.ok) throw new Error(`confirming ${email} failed: ${confirmed.status}`)
+  const page = await ctx.newPage()
+  await page.setViewportSize({ width: 1100, height: 800 })
+  await page.goto(`${WEBSITE}/auth`)
+  await page.getByRole('button', { name: 'Forgot password?' }).click()
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByRole('button', { name: 'Send reset link' }).click()
+  check(await page.getByText('Check your inbox.').waitFor({ timeout: 10_000 }).then(() => true, () => false), 'Forgot password sends a reset link')
+  const link = (await newestMatch(email, 2, /href="([^"]*\/auth\/v1\/verify[^"]*)"/).catch(() => '')).replaceAll('&amp;', '&')
+  check(!!link, 'the reset email still carries its link')
+  await page.goto(link)
+  check(await page.getByText('Set a new password.').waitFor({ timeout: 20_000 }).then(() => true, () => false), 'the reset link opens "Set a new password."')
+  const changed = newPassword()
+  await page.getByLabel('New password').fill(changed)
+  await page.getByLabel('Confirm password').fill(changed)
+  await page.getByRole('button', { name: 'Update password' }).click()
+  check(await page.getByText('Password updated.').waitFor({ timeout: 15_000 }).then(() => true, () => false), 'the new password is saved')
+  await page.screenshot({ path: join(out, '9-website-password-reset.png') })
+  await page.getByRole('button', { name: 'Go to dashboard' }).click()
+  check(await page.waitForURL(/\/dashboard/, { timeout: 30_000 }).then(() => true, () => false), 'and the dashboard opens, signed in')
 })
 
 console.log(failed ? `${failed} check(s) failed` : 'all checks passed')

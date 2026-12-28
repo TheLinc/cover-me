@@ -54,14 +54,14 @@ describe('safeNext', () => {
 })
 
 describe('hashReturn', () => {
-  it('opens a sign-up link on "confirmed" and a recovery link on "reset"', () => {
-    expect(hashReturn('#access_token=x&refresh_token=y&type=signup')).toEqual({ view: 'confirmed', error: '' })
+  it('opens a recovery link on "reset", and nothing for a sign-up link, since sign-ups type a code (#550)', () => {
+    expect(hashReturn('#access_token=x&refresh_token=y&type=signup')).toEqual({ view: null, error: '' })
     expect(hashReturn('#access_token=x&refresh_token=y&type=recovery')).toEqual({ view: 'reset', error: '' })
     expect(hashReturn('#access_token=x&refresh_token=y&type=magiclink')).toEqual({ view: null, error: '' })
   })
   it('names an expired or used link, else shows Supabase\'s reason', () => {
     expect(hashReturn('#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired').error)
-      .toBe('That confirmation link has expired. Sign in or sign up again to get a new one.')
+      .toBe('That link has expired. Sign in, or request a new link.')
     expect(hashReturn('#error=access_denied&error_code=access_denied').error)
       .toBe('This link is invalid or has already been used. Sign in or request a new link.')
     expect(hashReturn('#error=server_error&error_description=Database+error')).toEqual({ view: null, error: 'Database error' })
@@ -72,24 +72,22 @@ describe('hashReturn', () => {
   })
   it('is empty with no hash or no token', () => {
     expect(hashReturn('')).toEqual({ view: null, error: '' })
-    expect(hashReturn('#type=signup')).toEqual({ view: null, error: '' })
+    expect(hashReturn('#type=recovery')).toEqual({ view: null, error: '' })
   })
 })
 
 describe('hashTokens', () => {
-  it('reads the token pair from an email link fragment', () => {
-    expect(hashTokens('#access_token=a&refresh_token=r&type=signup')).toEqual({ access_token: 'a', refresh_token: 'r' })
-  })
   it('reads a recovery link', () => {
     expect(hashTokens('#access_token=a&refresh_token=r&type=recovery')).toEqual({ access_token: 'a', refresh_token: 'r' })
   })
   it('is null for a link type /auth has no view for', () => {
     expect(hashTokens('#access_token=a&refresh_token=r')).toBeNull()
     expect(hashTokens('#access_token=a&refresh_token=r&type=magiclink')).toBeNull()
+    expect(hashTokens('#access_token=a&refresh_token=r&type=signup')).toBeNull()
   })
   it('is null without both tokens or with an error', () => {
-    expect(hashTokens('#access_token=a&type=signup')).toBeNull()
-    expect(hashTokens('#error=access_denied&access_token=a&refresh_token=r&type=signup')).toBeNull()
+    expect(hashTokens('#access_token=a&type=recovery')).toBeNull()
+    expect(hashTokens('#error=access_denied&access_token=a&refresh_token=r&type=recovery')).toBeNull()
     expect(hashTokens('')).toBeNull()
   })
 })
