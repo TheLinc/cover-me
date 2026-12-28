@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { RESUME_TEMPLATES } from './pdf/resume'
 import type { TailoredResume } from './pdf/types'
-import { saveUpload } from './resume-file'
+import { resumeSource, saveUpload } from './resume-file'
 import { applySavedLook, getResumeLook, isCachedPro, saveResumeLook, templatesUnlocked } from './resume-template'
 import { getResumes } from './storage'
 import type { ResumeData } from '../types'
@@ -58,9 +58,10 @@ describe('an own-key tailored resume (#119)', () => {
   })
 
   test("comes out in its own resume's template, not the last one picked (#650)", async () => {
-    fakeLocal({ resumeTemplate: 'modern', resumeAccent: '#0F766E' })
+    const madeFrom: ResumeData = { id: 'a', text: 't', filename: 'a.pdf', updatedAt: '' }
+    fakeLocal({ resumeTemplate: 'modern', resumeAccent: '#0F766E', resume: { ...madeFrom, look: { template: 'compact' } } })
     const r = resume()
-    await applySavedLook(r, { text: 't', filename: 'a.pdf', updatedAt: '', look: { template: 'compact' } })
+    await applySavedLook(r, resumeSource(madeFrom))
     expect(r.template).toBe('compact')
     expect(r.accent).toBeUndefined()
   })
@@ -87,7 +88,7 @@ describe('the warning under the accent picker (#119)', () => {
 describe('a template for each resume (#650)', () => {
   const saved = (n: number): ResumeData[] => Array.from({ length: n }, (_, i) => ({ id: `r${i}`, text: `text ${i}`, filename: `${i}.pdf`, updatedAt: `2026-11-0${i + 1}T00:00:00Z` }))
   const seed = (list: ResumeData[]) => fakeLocal({ settings: { provider: 'claude', apiKey: 'k', mode: 'byok' }, resumeTemplate: 'modern', resumeAccent: '#0F766E', resume: list[0], otherResumes: list.slice(1) })
-  const looks = async () => Promise.all((await getResumes()).map(getResumeLook))
+  const looks = async () => Promise.all((await getResumes()).map((r) => getResumeLook(resumeSource(r))))
   const source = (id: string) => ({ filename: 'x.pdf', uploadedAt: '', resumeId: id })
 
   test('picking one changes that resume only, and the others keep the one they had', async () => {

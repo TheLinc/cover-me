@@ -1,7 +1,7 @@
 import type { TailoredResume } from './pdf/types'
 import { sourceResume } from './resumes'
-import { changeResumes, getCachedTier, getMode } from './storage'
-import type { ResumeData, ResumeSource } from '../types'
+import { changeResumes, getCachedTier, getMode, getResumes } from './storage'
+import type { ResumeSource } from '../types'
 
 export type ResumeLook = Pick<TailoredResume, 'template' | 'accent'>
 
@@ -14,16 +14,16 @@ export async function templatesUnlocked(): Promise<boolean> {
   return (await getMode()) === 'byok' || isCachedPro()
 }
 
-// The tailor function applies it for Pro, applySavedLook for an own key (#119).
-export async function getResumeLook(resume?: ResumeData | null): Promise<ResumeLook> {
-  if (resume?.look) return resume.look
+export async function getResumeLook(source?: ResumeSource): Promise<ResumeLook> {
+  const own = sourceResume(await getResumes(), source)?.look
+  if (own) return own
   const { resumeTemplate, resumeAccent } = await chrome.storage.local.get(['resumeTemplate', 'resumeAccent'])
   return { template: (resumeTemplate ?? undefined) as ResumeLook['template'], accent: (resumeAccent ?? undefined) as string | undefined }
 }
 
 // Own-key tailoring runs in the extension, so the server never applies the saved look to it (#119).
-export async function applySavedLook(resume: TailoredResume, madeFrom?: ResumeData | null): Promise<void> {
-  const { template, accent } = await getResumeLook(madeFrom)
+export async function applySavedLook(resume: TailoredResume, source?: ResumeSource): Promise<void> {
+  const { template, accent } = await getResumeLook(source)
   if (template) resume.template = template
   if (accent) resume.accent = accent
 }

@@ -50,7 +50,7 @@ export async function refreshResume({ read = parseResume }: { read?: (file: File
   let written = false
   await updateResume((r) => sameResume(r, resume) && r.updatedAt === resume.updatedAt && r.text === resume.text, (r) => {
     written = true
-    return { ...next, id: r.id, name: r.name, lastUsedAt: r.lastUsedAt, unsent: r.unsent, unsentName: r.unsentName, unsentPick: r.unsentPick }
+    return { ...next, id: r.id, name: r.name, layout: r.layout, look: r.look, lastUsedAt: r.lastUsedAt, unsent: r.unsent, unsentName: r.unsentName, unsentPick: r.unsentPick }
   })
   if (!written) return 'account'
   if (!same) await saveDesignFile(id, { data: toBase64(bytes) })

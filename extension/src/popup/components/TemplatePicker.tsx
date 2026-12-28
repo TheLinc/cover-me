@@ -9,17 +9,17 @@ export const templateName = (t: ResumeTemplate) => t[0].toUpperCase() + t.slice(
 
 // ponytail: a client-side check on the cached tier; templates ship in the bundle, so a
 // determined user can get past it. Enforcing it means rendering on the server (#119).
-export const isLocked = (template: ResumeTemplate, unlocked: boolean) => !unlocked && template !== 'classic'
+export const isLocked = (template: ResumeTemplate, unlocked: boolean | undefined) => !unlocked && template !== 'classic'
 
 // The tailor drops a template the account can't pick, so a pick saved while Pro shows as Classic once Pro lapses (#119).
-export function nextTemplate(saved: ResumeTemplate | undefined, unlocked: boolean): ResumeTemplate {
+export function nextTemplate(saved: ResumeTemplate | undefined, unlocked: boolean | undefined): ResumeTemplate {
   const t = templateOf(saved)
   return isLocked(t, unlocked) ? 'classic' : t
 }
 
 // Rechecked on a sign-in, sign-out, mode switch or tier refresh, which Settings can do while it's open (#119).
-function useStoredCheck(read: () => Promise<boolean>): boolean {
-  const [value, setValue] = useState(false)
+function useStoredCheck(read: () => Promise<boolean>): boolean | undefined {
+  const [value, setValue] = useState<boolean>()
   useEffect(() => {
     const check = () => void read().then(setValue)
     check()
@@ -91,7 +91,7 @@ export function Sketch({ template, mini, accent }: { template: ResumeTemplate; m
 }
 
 interface PickerProps {
-  value: ResumeTemplate | undefined; unlocked: boolean; onChange: (t: ResumeTemplate) => void; previewLocked?: boolean
+  value: ResumeTemplate | undefined; unlocked: boolean | undefined; onChange: (t: ResumeTemplate) => void; previewLocked?: boolean
   accent?: string; onAccent?: (hex: string) => void
 }
 
@@ -140,7 +140,7 @@ export function TemplateChoices({ value, unlocked, onChange, previewLocked, acce
             )
           })}
         </div>
-        {!unlocked && opened && (
+        {unlocked === false && opened && (
           <>
             <p className="hint">Modern, Compact and Minimal come with Pro.</p>
             <UpgradePrompt />

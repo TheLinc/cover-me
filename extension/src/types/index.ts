@@ -100,7 +100,7 @@ export interface ResumeData {
   }
   // The layout picked on the resume page. Missing: "Your design" whenever its check passes (#131).
   layout?: 'yours' | 'cover-me'
-  // Missing until any template is picked here: it uses the last one picked (#650).
+  // Missing until the next time a template is picked here: it shows the last one picked (#650).
   look?: Pick<TailoredResume, 'template' | 'accent'>
   // READER_VERSION when uploaded or read again. With a stored file, an older
   // text is read again when the popup opens (lib/reread.ts) (#401).

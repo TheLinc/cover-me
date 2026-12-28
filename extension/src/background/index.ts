@@ -417,7 +417,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       if (source) source.resumeId = accountId
       const localId = crypto.randomUUID()
       const tier = checkedTier(session)
-      const { resume: tailored, savedId } = await tailorViaBackend(job, session.access_token, compact, merged, trim, includeSummary, lastResult && previous, onProgress, localId, design.design, await getResumeLook(resumeData), signal, accountId)
+      const { resume: tailored, savedId } = await tailorViaBackend(job, session.access_token, compact, merged, trim, includeSummary, lastResult && previous, onProgress, localId, design.design, await getResumeLook(source), signal, accountId)
       const resume = { ...addTies(await finishDesign(tailored, design), await getDeclinedTies()), ...(source ? { source } : {}) }
       signal.throwIfAborted()
       if (note) resume.hasEdits = true
@@ -460,7 +460,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
 
     const tailored: TailoredResume = addTies(await finishDesign(await tailorResume(job, withStatedYears(parsed, resumeData.text, lastResult && previous), settings.provider, apiKey, compact, merged, trim, includeSummary, lastResult && previous, onProgress, signal), design), await getDeclinedTies())
     signal.throwIfAborted()
-    await applySavedLook(tailored, resumeData)
+    await applySavedLook(tailored, source)
     if (note) tailored.hasEdits = true
     tailored.source = source
     const entryId = crypto.randomUUID()

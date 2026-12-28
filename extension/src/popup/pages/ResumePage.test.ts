@@ -181,11 +181,16 @@ describe('ResumePage with several resumes (#650)', () => {
     expect(cards(el).map((c) => c.querySelector('.layout-details summary')?.textContent)).toEqual([undefined, 'TemplateCompactChange'])
   })
 
-  it('with several, the template choices open once for Generate and are shut on the next visit', async () => {
+  it('with several, the template choices are shut, however one resume left them', async () => {
     state.resumes = several(2)
     state.stored = { layoutOptionsOpen: true }
-    const el = await render()
-    expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(true)
+    expect((await render()).querySelector('details.layout-details')?.hasAttribute('open')).toBe(false)
+  })
+
+  it('opens the template choices once when Generate asks for them', async () => {
+    state.resumes = several(2)
+    state.stored = { layoutOptionsOpen: 'once' }
+    expect((await render()).querySelector('details.layout-details')?.hasAttribute('open')).toBe(true)
     expect(state.stored.layoutOptionsOpen).toBe(false)
   })
 

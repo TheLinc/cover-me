@@ -210,6 +210,16 @@ describe('refreshResume (#401)', () => {
     expect(local.resume).toEqual(other)
   })
 
+  test('a template and layout picked during the read are kept (#650)', async () => {
+    store(pdf())
+    const read = vi.fn(async () => {
+      local.resume = { ...(local.resume as ResumeData), layout: 'cover-me', look: { template: 'compact' } }
+      return 'Pat new text'
+    })
+    await refreshResume({ read })
+    expect(local.resume).toMatchObject({ text: 'Pat new text', layout: 'cover-me', look: { template: 'compact' } })
+  })
+
   test('an unreadable file changes nothing', async () => {
     store(pdf())
     const read = vi.fn(async () => { throw new Error('bad PDF') })

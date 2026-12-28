@@ -39,19 +39,20 @@ export function syncResume(sess: AuthSession, { force = false } = {}): Promise<v
 async function sync(sess: AuthSession, force: boolean): Promise<void> {
   const userId = sess.user.id
   const token = sess.access_token
+  // Signed out, or someone else in, since this was asked for: what's here may be theirs (#650).
+  const checkSignedIn = async () => { if ((await getSession())?.user.id !== userId) throw new Error('Signed out') }
+  await checkSignedIn()
   const theirs = (r: ResumeData) => !!r.accountId && r.accountId !== userId
   // Removed before the fetch, so a failed fetch can't leave them showing as this account's (#16).
   if ((await getResumes()).some(theirs)) {
     await changeResumes((all) => without(all, theirs))
     await resetProfileLinks()
   }
-  const signedInAs = (await getSession())?.user.id
   const remote = await fetchResumesFromBackend(token)
   let lostSignedOut = false
   const seenPick = await getAccountPick()
   const merged = await changeResumes(async (all) => {
-    // Signed out meanwhile: what's here now may be the next person's (#650).
-    if ((await getSession())?.user.id !== signedInAs) throw new Error('Signed out')
+    await checkSignedIn()
     const next = await merge(all, remote, userId, seenPick)
     lostSignedOut = all.some((r) => r.signedOutUpload && !next.some((n) => n.text === r.text))
     return next
@@ -161,14 +162,15 @@ function copyOf({ selected: _s, designHash: _d, ...r }: SavedResume, userId: str
 
 function mine(l: ResumeData, r: SavedResume, remoteHash: string, userId: string): ResumeData {
   const same = l.text === r.text
-  const theirCopy = { ...copyOf(r, userId), ...(l.layout ? { layout: l.layout } : {}), ...(l.look ? { look: l.look } : {}) }
   // Put in this one's place while signed out, maybe by someone else on a shared browser (#16, #650).
-  if (l.signedOutUpload && !same) return theirCopy
+  if (l.signedOutUpload && !same) return copyOf(r, userId)
   // The account's copy can't be read, so this one goes up in its place (#650).
-  if (!r.text) return { ...l, id: r.id, accountId: userId, unsent: true }
+  if (!r.text && l.text) return { ...l, id: r.id, accountId: userId, unsent: true }
   // A re-read the account never got replaces the account's text only while that
   // is still the text it was read from, whatever the dates (#401).
-  if (!same && (l.rereadFrom ? l.rereadFrom !== remoteHash : !l.unsent)) return theirCopy
+  if (!same && (l.rereadFrom ? l.rereadFrom !== remoteHash : !l.unsent)) {
+    return { ...copyOf(r, userId), ...(l.layout ? { layout: l.layout } : {}), ...(l.look ? { look: l.look } : {}) }
+  }
   // Matching the account's copy, a signed-out copy is in the account after all (#16).
   const { signedOutUpload: _s, unsent, name, ...rest } = l
   const readerVersion = same ? Math.max(l.readerVersion ?? 0, r.readerVersion ?? 0) || undefined : l.readerVersion

@@ -4,14 +4,14 @@ import { checkUploadedDesign, sha256Hex } from './design'
 import { accountResumeId, syncResume } from './resume-sync'
 import { saveUpload } from './resume-file'
 import { removeResume, selectResume } from './resumes'
-import { clearSession, getResumes, updateResume } from './storage'
+import { clearSession, getResumes, saveSession, updateResume } from './storage'
 import type { ResumeData } from '../types'
 
 const session = { access_token: 'at', refresh_token: 'rt', expires_at: 2_000_000_000, user: { id: 'u1', email: 'a@b.co' } }
 const hash = (text: string) => sha256Hex(new TextEncoder().encode(text))
 
 function setup(local: Record<string, unknown> | null, remote: Record<string, unknown> | null, { later = remote, postStatus = 200 } = {}) {
-  const data: Record<string, unknown> = local ? { resume: local, designFiles: ['f'], 'designFile:f': { data: 'cGRm' } } : {}
+  const data: Record<string, unknown> = { session, ...(local ? { resume: local, designFiles: ['f'], 'designFile:f': { data: 'cGRm' } } : {}) }
   const pick = (k: string | string[]) => Object.fromEntries([k].flat().filter((x) => x in data).map((x) => [x, data[x]]))
   vi.stubGlobal('chrome', { storage: { local: {
     get: async (k: string | string[]) => pick(k),
@@ -171,7 +171,7 @@ describe('syncResume and the links edited in Settings (#473)', () => {
 
 // The account as the resume function keeps it, for flows that cross several requests (#650).
 function fakeAccount(saved: Array<Record<string, unknown>>, local: Record<string, unknown> = {}) {
-  const data = local
+  const data: Record<string, unknown> = Object.assign(local, { session })
   vi.stubGlobal('chrome', { storage: { local: {
     get: async (k: string | string[]) => Object.fromEntries([k].flat().filter((x) => x in data).map((x) => [x, data[x]])),
     set: async (o: Record<string, unknown>) => { Object.assign(data, o) },
@@ -207,6 +207,14 @@ function fakeAccount(saved: Array<Record<string, unknown>>, local: Record<string
 }
 const here = (id: string, extra: Partial<ResumeData> = {}): ResumeData => ({ id, text: `text ${id}`, filename: `${id}.pdf`, updatedAt: '2026-11-01T00:00:00Z', lastUsedAt: '2026-11-01T00:00:00Z', accountId: 'u1', ...extra })
 const there = (id: string, extra: Record<string, unknown> = {}) => ({ id, text: `text ${id}`, ...extra })
+function webLocks() {
+  const last = new Map<string, Promise<unknown>>()
+  return { request: (name: string, run: () => Promise<unknown>) => {
+    const next = (last.get(name) ?? Promise.resolve()).then(run, run)
+    last.set(name, next.catch(() => {}))
+    return next
+  } }
+}
 const ids = async () => (await getResumes()).map((r) => r.id)
 
 describe('syncResume with several resumes (#650)', () => {
@@ -313,6 +321,40 @@ describe('syncResume with several resumes (#650)', () => {
     expect(data.resume).toMatchObject({ text: 'mine' })
   })
 
+  test('a sync that was waiting when the person signed out does nothing', async () => {
+    const { data } = fakeAccount([there('a')], { resume: here('a'), session })
+    const answer = globalThis.fetch
+    let signedOut = false
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const res = await answer(url, init)
+      if (!signedOut) {
+        signedOut = true
+        await clearSession()
+        await saveUpload(new File(['x'], 'x.txt'), 'mine')
+      }
+      return res
+    }))
+    vi.stubGlobal('navigator', { locks: webLocks() })
+    const done = await Promise.allSettled([syncResume(session), syncResume(session)])
+    expect(done.map((d) => d.status)).toEqual(['rejected', 'rejected'])
+    expect(data.resume).toMatchObject({ text: 'mine' })
+  })
+
+  test("a template someone else picked while signed out doesn't stay on the account's resume", async () => {
+    fakeAccount([there('a')], { resume: here('a', { text: 'theirs', signedOutUpload: true, look: { template: 'modern' } }), session })
+    await syncResume(session)
+    const [r] = await getResumes()
+    expect(r).toMatchObject({ text: 'text a' })
+    expect(r!.look).toBeUndefined()
+  })
+
+  test("an account resume that can't be read isn't sent back empty", async () => {
+    const { calls } = fakeAccount([there('a', { text: '' }), there('b')], { session })
+    await syncResume(session)
+    await syncResume(session)
+    expect(calls).toEqual([])
+  })
+
   test("a resume the account can't read is kept here and sent again", async () => {
     const { rows } = fakeAccount([there('a', { text: '' }), there('b')], { resume: here('a'), otherResumes: [here('b')] })
     await syncResume(session)
@@ -377,6 +419,7 @@ describe('syncResume with several resumes (#650)', () => {
       return account
     }
     const seenByA = async ({ rows, calls }: ReturnType<typeof fakeAccount>) => {
+      await saveSession(session)
       await syncResume(session)
       expect(calls).toEqual([])
       expect(JSON.stringify(rows)).not.toContain('stranger')

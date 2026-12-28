@@ -94,7 +94,7 @@ async function use(popup: Page, name: string) {
 }
 async function pickTemplate(popup: Page, resume: string, name: string) {
   if (!await card(popup, resume).locator('.layout-details').getAttribute('open').then((o) => o !== null)) await card(popup, resume).locator('.layout-bar').click()
-  await card(popup, resume).getByRole('radio', { name: /^Cover Me layout/ }).check()
+  await card(popup, resume).getByRole('radio', { name: /^Cover Me layout/ }).click()
   await card(popup, resume).locator('.template-option', { hasText: name }).click()
   await template(popup, resume).getByText(name).waitFor()
 }
@@ -332,7 +332,8 @@ try {
   await popup.getByRole('group', { name: 'Remove Clinic jobs?' }).getByRole('button', { name: 'Remove' }).click()
   await card(popup, 'Clinic jobs').waitFor({ state: 'detached' })
   check(await selected(popup) === 'volunteer.txt', 'the most recently used of the rest is selected')
-  await tab(popup, 'History')
+  await Promise.all([popup.waitForResponse(/\/functions\/v1\/applications/), tab(popup, 'History')])
+  await popup.waitForTimeout(500)
   const made = popup.locator('.job-card', { hasText: FRONT_DESK_JOB.title })
   await made.getByRole('button', { name: 'View' }).click()
   await made.getByText('Tailored Resume', { exact: true }).waitFor()
@@ -379,7 +380,7 @@ try {
   await tab(third.popup, 'Resume')
   await step(third.popup, 'A resume uploaded while signed out on a shared computer goes to no account')
   await upload(third.popup, events)
-  await third.popup.getByRole('radio', { name: /^travel\.txt/ }).check()
+  await third.popup.getByRole('group', { name: 'Which resume should events.txt replace?' }).getByRole('radio', { name: /^travel\.txt/ }).check()
   await look(third.popup)
   await third.popup.getByRole('button', { name: 'Replace it' }).click()
   await card(third.popup, 'events.txt').waitFor()

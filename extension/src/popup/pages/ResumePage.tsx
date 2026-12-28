@@ -37,6 +37,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   const [pro, setPro] = useState(false)
   const [noteSeen, setNoteSeen] = useState(true)
   const [layoutOpen, setLayoutOpen] = useState(false)
+  const unlocked = useTemplatesUnlocked()
 
   useEffect(() => {
     // The welcome tab mounts this before step 1 is done, and a sign-in with no resume on
@@ -50,8 +51,9 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
     void Promise.all([getResumes(), chrome.storage.local.get(['readerNote', LAYOUT_OPEN_KEY])]).then(([all, r]) => {
       setResumes(all)
       setNoteSeen(r.readerNote === 'seen')
-      setLayoutOpen(r[LAYOUT_OPEN_KEY] === true)
-      if (all.length > 1) void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: false })
+      const asked = r[LAYOUT_OPEN_KEY] === 'once'
+      setLayoutOpen(asked || (r[LAYOUT_OPEN_KEY] === true && all.length === 1))
+      if (asked) void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: false })
     })
     const unwatchResume = watchResumes(setResumes)
     const unwatchSetup = watchSetup(() => void readAccount())
@@ -280,6 +282,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
                 />
                 <LayoutDrawer
                   resume={r}
+                  unlocked={unlocked}
                   open={layoutOpen}
                   onToggle={toggleLayout}
                   onPick={(l) => void pickLayout(l)}
@@ -308,19 +311,21 @@ export const LAYOUT_OPEN_KEY = 'layoutOptionsOpen'
 
 // Shut by default so a first upload isn't met with choices. With one resume it stays the way it
 // was left (#522). With more it starts shut, so the list stays in view, unless Generate asked for it (#650).
-function LayoutDrawer({ resume, open, onToggle, onPick, onUpload, dashboardFallback }: {
+function LayoutDrawer({ resume, unlocked, open, onToggle, onPick, onUpload, dashboardFallback }: {
   resume: ResumeData
+  unlocked: boolean | undefined
   open: boolean
   onToggle: (open: boolean) => void
   onPick: (layout: 'yours' | 'cover-me') => void
   onUpload: () => void
   dashboardFallback: boolean
 }) {
-  const unlocked = useTemplatesUnlocked()
   const drawer = useRef<HTMLDetailsElement>(null)
-  // Stays true once opened, so the upgrade buttons are still there while the drawer shrinks shut (#119).
-  const [opened, setOpened] = useState(open)
-  if (open && !opened) setOpened(true)
+  const yours = usesDesign(resume)
+  // Showing the upgrade buttons starts the first-month offer's 7 days, so not before they're in view.
+  // Stays true after, so they're still there while the drawer shrinks shut (#119, #213).
+  const [opened, setOpened] = useState(false)
+  if (open && !yours && !opened) setOpened(true)
   const [last, setLast] = useState<ResumeLook>({})
   useEffect(() => { void getResumeLook().then(setLast) }, [resume])
   useEffect(() => {
@@ -333,7 +338,6 @@ function LayoutDrawer({ resume, open, onToggle, onPick, onUpload, dashboardFallb
 
   const look = resume.look ?? last
   const template = nextTemplate(look.template, unlocked)
-  const yours = usesDesign(resume)
   const pick = (patch: ResumeLook) => void saveResumeLook(patch, resumeSource(resume))
   return (
     <details ref={drawer} className="tailor-details layout-details" open={open} onToggle={(e) => {

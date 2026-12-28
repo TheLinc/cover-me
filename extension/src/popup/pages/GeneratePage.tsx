@@ -1001,6 +1001,12 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   }
 
   const designOption = startResume?.design ? { yours: usesDesign(startResume), summary: !!startResume.design.check?.summary } : null
+  // The Resume tab shows the selected resume's template, so a job's own resume is selected first (#650).
+  async function changeLayout() {
+    if (startResume && startResume !== resumes?.[0]) await selectResume(startResume).then(() => void sendChanges())
+    await chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: 'once' })
+    onNavigate('resume')
+  }
   const manualReady = manualTitle.trim().length > 0 && manualDescription.trim().length > 0
   const isReady = appMode === 'hosted' ? hasSession === true : hasApiKey === true
   const setupComplete = hasResume === true && isReady
@@ -1231,7 +1237,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                     includeSummary={includeSummary}
                     setIncludeSummary={setIncludeSummary}
                     design={designOption}
-                    onChangeLayout={() => { void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: true }).then(() => onNavigate('resume')) }}
+                    onChangeLayout={() => void changeLayout()}
                   />
                   <GenerateOffer hosted={appMode === 'hosted'} />
                   <RecentJobs groups={jobs} onOpen={(key) => onNavigate('history', key)} />
@@ -1300,7 +1306,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                       includeSummary={includeSummary}
                       setIncludeSummary={setIncludeSummary}
                       design={designOption}
-                      onChangeLayout={() => { void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: true }).then(() => onNavigate('resume')) }}
+                      onChangeLayout={() => void changeLayout()}
                     />
                   </div>
                 </div>
