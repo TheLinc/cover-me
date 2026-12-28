@@ -32,6 +32,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   const host = postingHost(app.url)
   const title = app.title || 'Untitled role'
   const menu = useRef<HTMLButtonElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   const documents = Math.max(app.coverLetters.length + app.tailoredResumes.length, detail ? detail.coverLetters.length + detail.tailoredResumes.length : 0)
 
   const current = useRef(0)
@@ -60,14 +61,14 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
         side="right"
         className="flex w-full flex-col gap-0 overflow-y-auto p-0 focus:outline-none sm:max-w-[760px]"
         onCloseAutoFocus={onClosed}
-        // Focus starts on the drawer itself, not its first button, so a stray
-        // Enter on opening changes nothing (#82).
-        onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }}
+        // Focus starts on the part that scrolls, not the first button, so a stray Enter
+        // changes nothing (#82) and Page Down and End move the posting (#546).
+        onOpenAutoFocus={(e) => { e.preventDefault(); body.current?.focus() }}
       >
-        <SheetHeader className="flex-row items-start gap-3 space-y-0 px-6 pb-6 pr-20 pt-6 text-left max-sm:pl-4">
+        <SheetHeader className="shrink-0 flex-row items-start gap-3 space-y-0 border-b border-line px-6 pb-5 pr-20 pt-6 text-left max-sm:pb-4 max-sm:pl-4 max-sm:pt-4">
           <CompanyLogo app={app} />
           <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-            <SheetTitle className="max-w-full break-words text-[20px] leading-snug tracking-[-0.02em] text-ink">{title}</SheetTitle>
+            <SheetTitle className="max-w-full break-words text-[20px] leading-snug max-sm:text-[17px] tracking-[-0.02em] text-ink">{title}</SheetTitle>
             <SheetDescription className="text-[13.5px] text-ink-2">
               {app.company || 'Unknown company'} · Applied <LocalDate iso={app.createdAt} options={DATE} />
               {host && (
@@ -90,7 +91,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
           </DropdownMenu>
         </SheetHeader>
 
-        <div className="flex flex-1 flex-col gap-6 px-6 pb-8 max-sm:px-4">
+        <div ref={body} tabIndex={-1} className="flex flex-1 flex-col gap-6 px-6 pb-8 pt-5 focus:outline-none max-sm:px-4 [@media(min-height:500px)]:min-h-[50dvh] [@media(min-height:500px)]:overflow-y-auto">
           {(documents > 0 || !pro) && (
             <Part id={`documents-${app.id}`} title="Letters and resumes">
               {pro ? <Documents app={app} detail={detail} failed={state === 'error'} onRetry={load} onGone={onGone} /> : <FreeDocuments app={app} />}

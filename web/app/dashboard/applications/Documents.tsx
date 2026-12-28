@@ -13,7 +13,6 @@ import type { ApplicationDetail, ApplicationSummary } from '@/lib/applications'
 import { downloadLetter, downloadResume, GONE, loadDetail } from '@/lib/application-actions'
 import { CopyLetterButton } from '../CopyLetterButton'
 import { LocalDate } from '../LocalDate'
-import { AtsRing } from './AtsRing'
 import { ResumePreview } from './ResumePreview'
 
 const DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const
@@ -91,7 +90,7 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
           onOpenChange={(open) => setToggled((t) => ({ ...t, [d.id]: open }))}
           onDownload={() => download(d)}
         >
-          {d.kind === 'resume' && <Score summary={d.summary} />}
+          <Gaps gaps={d.summary.atsGaps} />
           <div aria-live="polite" className="empty:hidden">
             {!detail && failed && (
               <p className="text-[13px] text-ink-2">
@@ -156,22 +155,14 @@ function Row({ doc, date, busy, unreadable, open, onOpenChange, onDownload, chil
   )
 }
 
-function Score({ summary }: { summary: Summary }) {
-  if (summary.atsScore == null) return null
+function Gaps({ gaps }: { gaps?: string[] | null }) {
+  if (!gaps?.length) return null
   return (
-    <div className="flex items-center gap-4">
-      <AtsRing score={summary.atsScore} size={56} />
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <p className="text-[13px] text-ink-2">ATS score{summary.editedAt ? ', scored before your edits' : ''}</p>
-        {!!summary.atsGaps?.length && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-0.5 text-[12.5px] text-subtle">Missing</span>
-            {summary.atsGaps.map((gap) => (
-              <span key={gap} className="rounded-full bg-gap-tint px-2.5 py-0.5 text-[12px] font-medium text-gap-ink">{gap}</span>
-            ))}
-          </div>
-        )}
-      </div>
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="mr-0.5 text-[12.5px] text-subtle">Missing</span>
+      {gaps.map((gap) => (
+        <span key={gap} className="rounded-full bg-gap-tint px-2.5 py-0.5 text-[12px] font-medium text-gap-ink">{gap}</span>
+      ))}
     </div>
   )
 }

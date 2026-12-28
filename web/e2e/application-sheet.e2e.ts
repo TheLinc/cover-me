@@ -4,6 +4,7 @@ import { fakeProAccount, type FakeAccount } from './fixtures/account'
 import { addSessionCookie } from './fixtures/session'
 
 const POSTING = 'Harbor & Pine is hiring an office manager for a team of 30.'
+const LAST_LINE = 'Reports to the studio director.'
 const resume = {
   name: 'Pat Example', phone: '(503) 555-0142', email: 'pat@example.com', website: '',
   experience: [{ title: 'Office Manager', company: 'Fernhill Dental', location: 'Portland, OR', dates: '2019 - Present', bullets: ['Cut supply costs 15%.'] }],
@@ -27,7 +28,7 @@ async function openSheet(page: Page, plan: 'hosted_pro' | 'hosted_free', job: ob
   await addSessionCookie(page.context(), test.info().project.use.baseURL!)
   await page.route('**/api/applications?*', async (route) => {
     const params = new URL(route.request().url()).searchParams
-    return route.fulfill(params.has('posting') ? { json: { posting: POSTING } } : params.has('detail') ? await detail() : { json: { applications: [job], hasMore: false } })
+    return route.fulfill(params.has('posting') ? { json: { posting: `${POSTING}\n${'\nKeeps vendor contracts and the supply budget up to date.'.repeat(60)}\n\n${LAST_LINE}` } } : params.has('detail') ? await detail() : { json: { applications: [job], hasMore: false } })
   })
   await page.goto(from)
   await page.getByRole('button', { name: 'Office Manager' }).first().click()
@@ -50,10 +51,12 @@ test("a Pro job reads like a ticket: its files attached, then the posting's text
     expect((await file).suggestedFilename()).toMatch(/\.pdf$/)
   })
 
-  await test.step('Clicking the resume opens it with its score and missing keywords', async () => {
+  await test.step('Clicking the resume opens it with its missing keywords, and the score is not repeated', async () => {
     await files.getByRole('button', { name: /^Tailored resume/ }).click()
     await expect(files.getByText('Fernhill Dental')).toBeVisible()
     await expect(files.getByText('Vendor contracts')).toBeVisible()
+    await expect(files.getByText('ATS score')).toHaveCount(1)
+    await expect(files.getByRole('img', { name: /ATS score/ })).toHaveCount(0)
   })
 
   await test.step('The older letter waits behind a button, and one that cannot be read says so', async () => {
@@ -216,6 +219,41 @@ test('a long title and job board address wrap on a small phone', async ({ page }
   expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
   const [title, menu] = [await sheet.getByRole('heading', { name: /^Office Manager/ }).boundingBox(), await sheet.getByRole('button', { name: /^Actions for/ }).boundingBox()]
   expect(title!.x + title!.width).toBeLessThanOrEqual(menu!.x)
+})
+
+for (const [width, height] of [[1280, 720], [320, 568]]) test(`a long posting scrolls under the title and stage at ${width}x${height}`, async ({ page }) => {
+  await page.setViewportSize({ width, height })
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt })
+  await expect(sheet.getByText(LAST_LINE)).toBeAttached()
+  await page.keyboard.press('End')
+  await expect(sheet.getByText(LAST_LINE)).toBeInViewport()
+  await expect(sheet.getByRole('heading', { name: 'Office Manager' })).toBeInViewport({ ratio: 1 })
+  await expect(sheet.getByText('Harbor & Pine ·')).toBeInViewport({ ratio: 1 })
+  await expect(sheet.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 })
+  await sheet.getByRole('button', { name: /^Stage for/ }).click()
+  await expect(page.getByRole('menuitemradio', { name: 'Interviewing' })).toBeInViewport()
+})
+
+test('a very long title still leaves half a small phone for the posting', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, title: 'Office Manager and Executive Assistant '.repeat(6), postingSavedAt: JOB.createdAt })
+  await expect(sheet.getByText(LAST_LINE)).toBeAttached()
+  await page.mouse.move(160, 540)
+  await expect(async () => {
+    await page.mouse.wheel(0, 5000)
+    await expect(sheet.getByText(LAST_LINE)).toBeInViewport({ timeout: 500 })
+  }).toPass({ timeout: 10_000 })
+  const posting = await sheet.getByRole('region', { name: 'Job posting' }).evaluate((el) => el.parentElement!.clientHeight)
+  expect(posting).toBeGreaterThanOrEqual(284)
+})
+
+test('on a phone held sideways the title scrolls away and leaves room for the posting', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt })
+  await expect(sheet.getByText(LAST_LINE)).toBeAttached()
+  await page.keyboard.press('End')
+  await expect(sheet.getByText(LAST_LINE)).toBeInViewport()
+  await expect(sheet.getByRole('heading', { name: 'Office Manager' })).not.toBeInViewport()
 })
 
 test("a job whose logo is gone shows the company's first letter", async ({ page }) => {
