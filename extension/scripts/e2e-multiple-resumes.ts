@@ -132,9 +132,10 @@ async function switchTo(popup: Page, name: string) {
 }
 const using = (popup: Page, name: string) => popup.locator('.using-line', { hasText: name }).waitFor().then(() => true, () => false)
 
+const showsJob = (popup: Page, posting: Job) => popup.locator('.posting-card .posting-title', { hasText: posting.title }).waitFor()
 async function openJob(popup: Page, job: Page, posting: Job) {
   await job.goto(posting.url)
-  await popup.locator('.generate-cta').getByText(posting.title).first().waitFor()
+  await showsJob(popup, posting)
 }
 async function startOver(popup: Page) {
   await popup.getByRole('button', { name: /^(Write another|Tailor another|Next job)$/ }).click()
@@ -204,7 +205,7 @@ try {
   await popup.bringToFront()
   await tab(popup, 'Generate')
   await readTab(popup, job, { pageReadAgreed: true })
-  await popup.locator('.generate-cta').getByText(FRONT_DESK_JOB.title).first().waitFor()
+  await showsJob(popup, FRONT_DESK_JOB)
 
   await step(popup, 'Switch resumes on Generate: no upload, no AI call, nothing counted')
   const [callsBefore, countBefore] = [await modelCalls(), await generationCount(pro.id)]
@@ -356,6 +357,8 @@ try {
 
   await step(popup, 'The earlier job now says it will use the selected resume')
   await tab(popup, 'Generate')
+  // Opened as a page, the popup follows the focused window, and the reload above can leave it on itself (#650).
+  await readTab(popup, job, { pageReadAgreed: true })
   await openJob(popup, job, FRONT_DESK_JOB)
   check(await using(popup, 'volunteer.txt'), 'Generate shows volunteer.txt before the tap')
   await shot(popup, '13-earlier-job-after-remove')
@@ -429,7 +432,7 @@ try {
   await own.popup.bringToFront()
   await tab(own.popup, 'Generate')
   await readTab(own.popup, ownJob, { pageReadAgreed: true })
-  await own.popup.locator('.generate-cta').getByText(FRONT_DESK_JOB.title).first().waitFor()
+  await showsJob(own.popup, FRONT_DESK_JOB)
   await switchTo(own.popup, 'front-desk.docx')
   check(await letterFrom(own.popup, frontDesk), `the letter is about ${frontDesk.employer}, from front-desk.docx`)
   await shot(own.popup, '17-own-key-letter')
