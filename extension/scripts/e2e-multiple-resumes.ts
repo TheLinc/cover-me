@@ -356,6 +356,7 @@ try {
 
   await step(popup, 'The earlier job now says it will use the selected resume')
   await tab(popup, 'Generate')
+  await openJob(popup, job, FRONT_DESK_JOB)
   check(await using(popup, 'volunteer.txt'), 'Generate shows volunteer.txt before the tap')
   await shot(popup, '13-earlier-job-after-remove')
   await look(popup)
