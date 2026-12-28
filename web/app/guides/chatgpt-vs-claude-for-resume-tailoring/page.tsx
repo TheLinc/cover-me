@@ -120,7 +120,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Claude is better than ChatGPT for tailoring a resume. On six test resumes, a Claude judge preferred Claude&rsquo;s in all 12 blind comparisons, and a ChatGPT judge in 5 of 6. Cover Me, which we make, had the fewest misleading lines of all three.
+          Claude is better than ChatGPT for tailoring a resume. On six test resumes, a Claude judge preferred Claude&rsquo;s in every blind comparison, and a ChatGPT judge in 5 of 6. Cover Me, which we make, had the fewest misleading lines of all three.
         </>
       }
       tldr={[

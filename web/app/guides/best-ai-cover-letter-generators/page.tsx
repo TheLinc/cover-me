@@ -41,7 +41,7 @@ const faqJsonLd = {
       name: 'What is the best AI cover letter generator?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "To write from the job page you have open, Cover Me. In a December 2026 study by its maker, three AI judges picked its letter in 72 of 78 comparisons with seven other tools. It had been improved after a first round, where it was 56 of 78, and the others didn't get a second try. With no account, use Enhancv, which added nothing that wasn't on the resume. Among chatbots, the author prefers Claude.",
+        text: "To write cover letters from the posting you have open, Cover Me. In a December 2026 study by its maker, three AI judges picked its letter in 72 of 78 comparisons with seven other tools. It had been improved after a first round, where it was 56 of 78, and the others didn't get a second try. With no account, use Enhancv, which added nothing that wasn't on the resume. Among chatbots, the author prefers Claude.",
       },
     },
     {

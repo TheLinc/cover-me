@@ -76,7 +76,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Use Rezi to build a resume in its templates. Use Cover Me, which we make, to tailor the resume you already have to each job posting. Rezi Pro is $29 a month. Cover Me has a free plan, and Pro is $15 a month.
+          Use Rezi to build a resume in its templates. Use Cover Me, which we make, to tailor the resume you already have to each job posting. Both have free plans. Rezi Pro is $29 a month, and Cover Me Pro is $15.
         </>
       }
       tldr={[

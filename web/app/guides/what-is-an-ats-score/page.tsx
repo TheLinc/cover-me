@@ -98,7 +98,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          An ATS score is a number, usually out of 100, that estimates how closely your resume matches one job description&rsquo;s keywords, skills and requirements. A higher score means recruiters are more likely to find your resume when they search the applicant tracking system.
+          An ATS score is a number, usually out of 100, that estimates how closely your resume matches one job description&rsquo;s keywords, skills and requirements. A higher score means recruiters are more likely to find your resume when they search the applicant tracking system (ATS).
         </>
       }
       tldr={[
