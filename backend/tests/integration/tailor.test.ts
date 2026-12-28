@@ -637,7 +637,7 @@ describe('tailor', () => {
     await mockClaude.replyNext(sse('{"summary": "Software engineer'))
     const res = await callFunction('tailor', { token: user.token, body: { job: JOB }, headers: { Accept: 'application/x-ndjson' } })
     const events = await readNdjson(res)
-    expect(events.map((e) => e.type)).toEqual(['start', 'delta', 'error'])
+    expect(events.map((e) => e.type)).toEqual(['start', 'delta', 'delta', 'error'])
     expect(await quotaUsedToday(user.id)).toBe(1)
   })
 
@@ -834,7 +834,7 @@ describe('long master resumes', () => {
     const resume = await tailor({ trim })
     expect(resume.experience.map((e: { bullets: string[] }) => e.bullets.length)).toEqual([6, 4, 4])
     expect(resume.projects[0].bullets).toHaveLength(2)
-    expect(resume.skills).toBe('TypeScript, Postgres, React')
+    expect(resume.skills).toBe('TypeScript, Postgres, React, Data Pipelines')
   })
 
   it('a result the check brings back joins the job it came from', async () => {

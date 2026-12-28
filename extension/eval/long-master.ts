@@ -1,4 +1,3 @@
-// Tailored with "Cut what doesn't fit this job" on, against a real model, to test the trim budget and the new parse fields.
 // Made up; no real person or employer (#190).
 
 import type { ParsedResume } from '../src/types'
