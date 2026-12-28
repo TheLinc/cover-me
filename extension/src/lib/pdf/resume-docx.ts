@@ -11,7 +11,7 @@ import {
 } from 'docx'
 import JSZip from 'jszip'
 import { resumeFileName, saveFile } from './file-name'
-import { bulletParts } from './groups'
+import { asPrinted, bulletParts } from './groups'
 import { GPA_LINE, SKILL_GROUP } from './layout-rules'
 import { contactLines, fitsBeside, nameSize, noteRoom, resumeStyle, type RGB } from './resume'
 import { orderedSections, type StandardSection } from './sections'
@@ -31,7 +31,8 @@ const SINGLE_DOWN = 0.21
 
 const BULLETS = 'bullets'
 
-export async function buildResumeDocx(resume: TailoredResume): Promise<Blob> {
+export async function buildResumeDocx(saved: TailoredResume): Promise<Blob> {
+  const resume = asPrinted(saved)
   const st = resumeStyle(resume)
   const font = FONTS[st.font]
   const align = st.align === 'center' ? AlignmentType.CENTER : AlignmentType.LEFT

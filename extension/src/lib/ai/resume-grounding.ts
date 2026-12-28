@@ -236,6 +236,9 @@ export interface SkillClaim { skill: string; evidence: string; was?: string }
 
 export type AskModel = (prompt: string) => Promise<string>
 
+// "Friendly" in a skills list is a claim nobody can check, so it's left to the bullets (R10, #653).
+const TRAIT = /^((very |highly )?(organi[sz]ed|friendly|positive|patient|reliable|dependable|punctual|motivated|self[- ]motivated|self[- ]starter|hard[- ]?work(ing|er)|quick learner|fast learner|team[- ]player|detail[- ]oriented|attention to detail|people person|good listener|work ethic|strong work ethic|multitask(ing|er)|communication|communicator|teamwork|interpersonal)( skills)?)$/i
+
 /**
  * The tailor returns skills as [{ skill, evidence? }]. A skill the resume doesn't
  * name as a phrase needs evidence that is really there, or every one of its words
@@ -293,7 +296,7 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
     if (!namesTerm(jobDescription, name)) return []
     return [{ ...i, skill: items.some((k) => mentions(i.skill, k.skill)) ? name : i.skill }]
   }))
-  const listed = withoutRepeats(items, originalSkills ?? '', jobDescription)
+  const listed = withoutRepeats(keepAll ? items : items.filter((i) => !TRAIT.test(bareSkill(i.skill))), originalSkills ?? '', jobDescription)
   const kept = listed.map((i) => i.skill)
   if (groups.length && kept.length) return { skills: groupSkills(listed, groups, jobDescription, !keepAll), dropped, claims }
   return { skills: kept.length ? kept.join(', ') : undefined, dropped, claims }

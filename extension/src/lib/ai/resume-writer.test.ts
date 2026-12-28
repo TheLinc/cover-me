@@ -93,6 +93,7 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
     expect(await years(['Jan 2022 – Jun 2022'], [0])).toBe('Cook with experience in restaurants. Runs the grill.')
     expect(await years(['Jan 2020 – Dec 2022'], [])).toBe('Cook with experience in restaurants. Runs the grill.')
     expect(await years(['Jan 2020 – Dec 2022'], [0], 'At least 5 years of kitchen experience.')).toBe('Cook with experience in restaurants. Runs the grill.')
+    expect(await years(['Jan 2020 – Dec 2022'], [0], '3 - 5 years of kitchen experience.')).toContain('with 3 years in')
     expect(await years(['Jan 2020 – Dec 2022'], [0], 'At least 2 years of kitchen experience.')).toContain('with 3 years in')
   })
 
@@ -359,7 +360,9 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     const r = ordered({ ...resumeOf({ sectionOrder: ['summary', 'experience', 'education', 'other', 'other'], otherSections: [{ heading: 'Hobbies', lines: ['Chess'] }, { heading: 'EXPERIENCE', lines: ['Mileage desk, volunteer'] }] }) } as never, [], ['Experience'])
     expect(r.sectionOrder).toEqual(['summary', 'experience', 'other', 'education', 'other'])
     expect(r.otherSections!.map((o) => o.heading)).toEqual(['Additional Experience', 'Hobbies'])
+    expect(r.otherSections!.map((o) => (o as { amongJobs?: boolean }).amongJobs)).toEqual([true, undefined])
     expect(ordered(resumeOf() as never, [], ['Volunteer'])).toEqual({})
+    expect(ordered(resumeOf({ skills: 'DNS, DHCP' }) as never, ['skills'], []).sectionOrder!.slice(0, 2)).toEqual(['summary', 'skills'])
   })
 
   const wide = (n: number) => Array.from({ length: n }, (_, i) => `Cooked dish ${i} ${'for the evening menu '.repeat(8)}`.trim())
@@ -372,6 +375,22 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     expect(await pages([2])).toBeLessThanOrEqual(1)
     const senior = { experience: [job(2016, 2026, 20), job(2010, 2015, 10), job(2005, 2009, 12)] }
     expect(printedLines((await run({ studentJobs: [0, 1] }, { upload: senior })).resume)).toBeGreaterThan(PAGE_ROOM)
+  })
+
+  test('a certification with nothing for the job can be left out', async () => {
+    const upload = { certifications: ['ServSafe', 'Notary (expired)'] }
+    expect((await run({ cut: ['c1'] }, { upload })).resume.certifications).toEqual(['ServSafe'])
+  })
+
+  test('a student job with nothing for this one is left off only when no printed job is older', async () => {
+    const upload = { experience: [job(2025, 2026, 2), { ...job(2022, 2024, 2), title: 'Babysitter' }, { ...job(2019, 2021, 2), title: 'Lawn Care' }], projects: [{ name: 'Menu app', bullets: ['Built it'] }, { name: 'Shoe pitch', bullets: ['Pitched it'] }] }
+    const hidden = async (kept: number[]) => {
+      const { resume } = await run({ studentJobs: [1, 2], experience: upload.experience.map((e, i) => ({ bullets: kept.includes(i) ? same(e.bullets) : [] })), projects: [{ bullets: ['Built it'] }, { bullets: [] }] }, { upload })
+      expect(resume.projects!.map((p) => !!p.hidden)).toEqual([false, true])
+      return resume.experience.map((e) => !!e.hidden)
+    }
+    expect(await hidden([0])).toEqual([false, false, true])
+    expect(await hidden([0, 1])).toEqual([false, false, true])
   })
 
   test('lines from the rest go before any bullet when the page runs over, in the order given', async () => {

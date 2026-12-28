@@ -403,7 +403,7 @@ export default function Editor() {
           </>
         )
       case 'experience':
-        return draft.experience.map((e, i) => (
+        return draft.experience.map((e, i) => e.hidden ? <Switchable key={i} name={[e.title, e.company].filter(Boolean).join(', ')} note={LEFT_OFF} action="Put back" onClick={() => edit((r) => { delete r.experience[i].hidden })} /> : (
           <div key={i} className="ed-item">
             <div className="ed-grid">
               <Field label="Title" value={e.title} onChange={(v) => edit((r) => { r.experience[i].title = v })} />
@@ -423,7 +423,7 @@ export default function Editor() {
           </div>
         ))
       case 'projects':
-        return (draft.projects ?? []).map((p, i) => (
+        return (draft.projects ?? []).map((p, i) => p.hidden ? <Switchable key={i} name={p.name} note={LEFT_OFF} action="Put back" onClick={() => edit((r) => { delete r.projects![i].hidden })} /> : (
           <div key={i} className="ed-item">
             <div className="ed-grid">
               <Field label="Project" value={p.name} onChange={(v) => edit((r) => { r.projects![i].name = v })} />
@@ -458,6 +458,7 @@ export default function Editor() {
         return (
           <>
             <Field label="Heading" value={s.heading} onChange={(v) => edit((r) => { r.otherSections![placed.index].heading = v })} />
+            {s.amongJobs && <Switchable name={s.heading} note="The roles here that have dates print with your jobs." action="Keep separate" onClick={() => edit((r) => { delete r.otherSections![placed.index].amongJobs })} />}
             {(s.entries ?? []).map((e, j) => (
               <div key={j} className="ed-item">
                 <div className="ed-grid">
@@ -606,6 +607,16 @@ function Section({ title, children, controls, ask }: { title: string; children: 
       {ask}
       {children}
     </section>
+  )
+}
+
+const LEFT_OFF = 'Left off this resume. It has nothing for this job.'
+function Switchable({ name, note, action, onClick }: { name: string; note: string; action: string; onClick: () => void }) {
+  return (
+    <div className="ed-item ed-left-off">
+      <span>{name}<small>{note}</small></span>
+      <button type="button" className="btn btn-secondary btn-compact" aria-label={`${action}: ${name}`} onClick={onClick}>{action}</button>
+    </div>
   )
 }
 

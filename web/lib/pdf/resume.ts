@@ -2,6 +2,7 @@
 // which copies this folder to web/lib/pdf/ (both builds fail on a stale copy) (#27).
 import { jsPDF } from 'jspdf'
 import { contactParts } from './contact'
+import { asPrinted } from './groups'
 import { resumeFileName } from './file-name'
 import { CODES, WIDTHS } from './font-widths'
 import { GPA_LINE, SKILL_GROUP } from './layout-rules'
@@ -236,7 +237,8 @@ function scaled(st: TemplateStyle, k: number): TemplateStyle {
 
 // The resume as a jsPDF document: saved by the download, shown as a blob URL
 // by the extension's editor preview, so the two are the same file (#118).
-export function tailoredResumePdf(resume: TailoredResume): jsPDF {
+export function tailoredResumePdf(saved: TailoredResume): jsPDF {
+  const resume = asPrinted(saved)
   const st = resumeStyle(resume)
   const full = drawResume(resume, st)
   const pages = full.getNumberOfPages()

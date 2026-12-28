@@ -9,6 +9,8 @@ export interface ResumeExperience {
   bullets: string[]
   /** Headings inside a long job, each from its bullet "at" to the next heading's (R16, #653). */
   groups?: Array<{ heading: string; at: number }>
+  /** Kept with the resume but not printed: a student job with nothing for this one (R7, R19, #653). */
+  hidden?: boolean
 }
 
 export interface ResumeProject {
@@ -18,6 +20,7 @@ export interface ResumeProject {
   /** The project's tech-stack line, verbatim (#190). */
   tech?: string
   bullets: string[]
+  hidden?: boolean
 }
 
 export interface ResumeEducation {
@@ -37,6 +40,8 @@ export interface ResumeSection {
   /** Set when the section is a list of entries (an award, an open-source
    *  package) rather than loose lines: each prints like a project (#190). */
   entries?: ResumeSectionEntry[]
+  /** Unpaid work close to this job: its dated entries print among the jobs (R16, #653). */
+  amongJobs?: boolean
 }
 
 export interface ResumeSectionEntry {

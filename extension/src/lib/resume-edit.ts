@@ -2,6 +2,7 @@ import { scoreFromMatch, strArr, type KeywordMatch } from './ai/ats-score'
 import { mapSkillLines, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
 import { canPlace, clearsRequirement, coverTies, placeTie, tieLabel, unplaceTie, type ToolTie } from './ai/tool-ties'
 import { contactParts } from './pdf/contact'
+import { asPrinted } from './pdf/groups'
 import { orderedSections, type PlacedSection, type StandardSection } from './pdf/sections'
 import type { DeletedSection, SectionKey } from './pdf/types'
 import type { TailoredHistoryEntry, TailoredResume } from '../types'
@@ -9,7 +10,8 @@ import { getTailoredHistory } from './storage'
 import { openPanel } from './tab-state'
 
 // Every piece of text the PDF prints, as one string (#118).
-function resumeText(r: TailoredResume): string {
+function resumeText(saved: TailoredResume): string {
+  const r = asPrinted(saved)
   return [
     r.name, r.headline, ...contactParts(r), r.summary, r.skills,
     ...(r.experience ?? []).flatMap((e) => [e.title, e.company, e.location, e.dates, ...(e.groups ?? []).map((g) => g.heading), ...(e.bullets ?? [])]),

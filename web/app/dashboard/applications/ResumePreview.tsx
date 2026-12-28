@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import { contactParts } from '@/lib/pdf/contact'
-import { bulletParts } from '@/lib/pdf/groups'
+import { asPrinted, bulletParts } from '@/lib/pdf/groups'
 import { SKILL_GROUP } from '@/lib/pdf/layout-rules'
 import type { ResumeExperience, TailoredResume } from '@/lib/pdf/types'
 
 // The tailored resume as the PDF prints it (lib/pdf/resume.ts): Times, centred
 // name and contact line, ruled section titles in the same order. Fields can be
 // missing from older resumes, as the PDF allows (#52).
-export function ResumePreview({ resume }: { resume: TailoredResume }) {
+export function ResumePreview({ resume: saved }: { resume: TailoredResume }) {
+  const resume = asPrinted(saved)
   const contact = contactParts(resume).join(' | ')
   return (
     <div className="rounded-[4px] bg-white px-7 pb-8 pt-6 font-['Times_New_Roman',Times,serif] text-[13px] leading-[1.4] text-body shadow-[0_1px_2px_rgba(42,42,42,0.1),0_18px_40px_-22px_rgba(42,42,42,0.35)] max-sm:px-4">
