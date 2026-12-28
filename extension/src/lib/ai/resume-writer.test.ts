@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { ParsedResume, TailoredResume } from '../../types'
 import type { KeywordMatch } from './ats-score'
-import { buildCheckPrompt, buildPrompt, finishTailored, matchKeywords, movedUp, PAGE_ROOM, pageLimit, parseCheck, parseDraft, printedLines, type TailorInput } from './resume-writer'
+import { buildCheckPrompt, buildPrompt, finishTailored, matchKeywords, movedUp, ordered, PAGE_ROOM, pageLimit, parseCheck, parseDraft, printedLines, type TailorInput } from './resume-writer'
 
 const reply = (summary: string) => JSON.stringify({ summary, experience: [{ bullets: [{ text: 'Led {setup} of 3 sites', from: [0] }] }] }, null, 2)
 
@@ -253,7 +253,7 @@ describe('how many bullets are kept (R7, #653)', () => {
 
   test('an entry that comes back empty or broken keeps its own bullets', async () => {
     const projects = [{ name: 'Menu app', tech: '', dates: '', bullets: ['Built a menu app', 'Shared it with 4 cooks'] }] as unknown as ParsedResume['projects']
-    const { resume } = await run({ experience: [{ bullets: [] }], projects: [{ bullets: [] }] }, { upload: { projects } })
+    const { resume } = await run({ experience: [{ bullets: [] }], projects: [{ bullets: 'none' }] } as never, { upload: { projects } })
     expect(resume.experience[0].bullets).toEqual(BULLETS)
     expect(resume.projects![0].bullets).toEqual(['Built a menu app', 'Shared it with 4 cooks'])
   })
@@ -351,5 +351,34 @@ describe('the score', () => {
     expect(await matchKeywords(input, async () => { throw new Error('529') })).toBeUndefined()
     expect(await matchKeywords(input, async () => '{"tier1Covered": []}')).toBeUndefined()
     expect((await run({})).resume).not.toHaveProperty('atsScore')
+  })
+})
+
+describe('what an early career and a long one print (R14, R16, #653)', () => {
+  test('unpaid work close to the job goes right after the jobs, never under a second Experience heading', () => {
+    const r = ordered({ ...resumeOf({ sectionOrder: ['summary', 'experience', 'education', 'other', 'other'], otherSections: [{ heading: 'Hobbies', lines: ['Chess'] }, { heading: 'EXPERIENCE', lines: ['Mileage desk, volunteer'] }] }) } as never, [], ['Experience'])
+    expect(r.sectionOrder).toEqual(['summary', 'experience', 'other', 'education', 'other'])
+    expect(r.otherSections!.map((o) => o.heading)).toEqual(['Additional Experience', 'Hobbies'])
+    expect(ordered(resumeOf() as never, [], ['Volunteer'])).toEqual({})
+  })
+
+  const wide = (n: number) => Array.from({ length: n }, (_, i) => `Cooked dish ${i} ${'for the evening menu '.repeat(8)}`.trim())
+  const job = (from: number, to: number, n: number) => ({ ...COOK, dates: `Jan ${from} – Dec ${to}`, bullets: wide(n) })
+
+  test('student jobs are not years of work, so a new graduate gets one page', async () => {
+    const upload = { experience: [job(2025, 2026, 20), job(2023, 2024, 10), job(2019, 2022, 12)] }
+    const pages = async (studentJobs: number[]) => printedLines((await run({ studentJobs }, { upload })).resume) / PAGE_ROOM
+    expect(await pages([])).toBeGreaterThan(1)
+    expect(await pages([2])).toBeLessThanOrEqual(1)
+    const senior = { experience: [job(2016, 2026, 20), job(2010, 2015, 10), job(2005, 2009, 12)] }
+    expect(printedLines((await run({ studentJobs: [0, 1] }, { upload: senior })).resume)).toBeGreaterThan(PAGE_ROOM)
+  })
+
+  test('lines from the rest go before any bullet when the page runs over, in the order given', async () => {
+    const upload = { experience: [job(2024, 2026, 23)], otherSections: [{ heading: 'Volunteer', lines: wide(3) }, { heading: 'Hobbies', lines: wide(3) }] }
+    const { resume } = await run({ cutNext: ['x1', 'x0'] }, { upload })
+    expect(resume.otherSections!.map((o) => o.heading)).toEqual(['Volunteer'])
+    expect(resume.experience[0].bullets).toHaveLength(23)
+    expect(resume.deletedSections).toHaveLength(1)
   })
 })

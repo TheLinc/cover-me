@@ -1,6 +1,6 @@
 # Tailored resume standard
 
-Date checked: 2026-12-11. Every source below was fetched on this date and the paraphrase checked against the page, except where a note says otherwise.
+Date checked: 2026-12-11. R7, R10, R14 and R22 were researched again on 2026-12-28 for #653. Every source below was fetched on one of those dates and the paraphrase checked against the page, except where a note says otherwise.
 
 Source tiers:
 - A: peer-reviewed paper, large field experiment, or audit study.
@@ -165,10 +165,14 @@ These are product choices, not research findings. They hold until the owner chan
 - [OPM, agency guidance on the two-page limit](https://www.opm.gov/policy-data-oversight/hiring-information/merit-hiring-plan-resources/agency-guidance-on-the-two-page-limit-on-resume-length). B, US Office of Personnel Management, 2025. Limiting length "ensures that the most relevant experience is reviewed".
 - [Alberta alis](https://alis.alberta.ca/look-for-work/resumes-and-references/tips-for-writing-a-great-resume/). B. List your strongest qualifications for the job "near the top so employers see them first".
 - [Pina et al., eye-tracking of recruiters](https://www.mdpi.com/2504-4990/5/3/38). A, *Machine Learning and Knowledge Extraction*, 2023. 221 recruiters screened 2,043 resumes. Longer dwell time on the Experience section went with passing the screen.
+- [Stanford GSB alumni career resources](https://www.gsb.stanford.edu/alumni/career-resources/job-search/resumes). B. Three to four bullets a job, two lines each at most.
+- [Pacific Lutheran University resume guide](https://www.plu.edu/alumni-student-connections/wp-content/uploads/sites/403/2026/09/resume-guide.pdf). B, 2026. Three to five bullets for a relevant job, two or three for the others.
+- [UMGC career services](https://www.umgc.edu/current-students/career-services/job-and-internship-search/resumes-and-cover-letters/resumes). B. Too many bullets dilute the strong ones.
+- [Morkes and Nielsen, "Concise, scannable, and objective"](https://www.nngroup.com/articles/concise-scannable-and-objective-how-to-write-for-the-web/). A for web pages, 1997. Readers did better with text that was cut in half, laid out to scan and free of promotion. Nobody has repeated it on resumes.
 
-**Conflicts:** none on cutting. Until 2026-12-28 the extension kept every bullet unless the user turned cutting on; now every tailored resume is cut and joined (developer decision, #653). No source gives a per-role maximum beyond Job Bank's 5 to 7. A resume of up to 36 bullets has no per-role maximum, because limits of 7 and 5 cut relevant results (log, 2026-12-23, #653).
+**Conflicts:** none on cutting. Until 2026-12-28 the extension kept every bullet unless the user turned cutting on; now every tailored resume is cut and joined (developer decision, #653). The numbers disagree: Stanford says 3 to 4 a job, Pacific Lutheran 3 to 5, Job Bank 5 to 7. They are advice, and none was tested. Fixed limits of 7 and 5 cut relevant results here (log, 2026-12-23, #653), so no job has a maximum. The page limit (R14) decides how much stays, and a long job is grouped so it can be scanned (R22).
 
-**For the prompt:** order bullets by relevance to the posting. Cut unrelated bullets, and join bullets that tell one story. Never cut the only evidence for a requirement, or a result that bears on the job.
+**For the prompt:** order bullets by relevance to the posting. Cut unrelated bullets, and join bullets that tell one story, one idea to a bullet. Never cut the only evidence for a requirement, or a result that bears on the job. Never leave a job with more bullets than the person wrote.
 
 ## R8. Use the posting's terms for skills you really have, in your own sentences
 
@@ -204,7 +208,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Conflicts:** none on direction. On the number, Nebraska's guide gave 2 to 3 uses, but the link is dead and it cited no evidence. No A or B source tested a count threshold, and Ask a Manager says screeners don't work that way.
 
-**For the prompt:** keep a cap as a style guard against keyword-dumping, but label "max 3" as an owner choice, not a sourced figure. The rule that matters is that every use sits in a backed bullet or the skills list.
+**For the prompt:** keep a cap as a style guard against keyword-dumping, but label "max 3" as an owner choice, not a sourced figure. The rule that matters is that every use sits in a backed bullet or the skills list. The one exception to the cap is a mention in the summary (owner decision, 2026-12-17): a main keyword the bullets already use three times still keeps one there.
 
 ## R10. Skills section
 
@@ -218,8 +222,12 @@ These are product choices, not research findings. They hold until the owner chan
 - [Ask a Manager, "how long can your resume be?"](https://www.askamanager.org/2012/04/how-long-can-your-resume-be.html). B, 2012. Cut "that loooonnnng listing of skills (Pare it down to the essentials.)"
 - [Gergely Orosz, Stack Overflow blog](https://stackoverflow.blog/2020/11/25/how-to-write-an-effective-developer-resume-advice-from-a-hiring-manager/). B, 2020. For developers, list languages and technologies in a separate section on page one, without skill levels, and also weave them into job descriptions. Move technologies the posting names to the top.
 - [Ask a Manager, "should you put the job title you're applying for…"](https://www.askamanager.org/2016/02/should-you-put-the-job-title-youre-applying-for-on-your-resume.html). B, 2016. A keyword list at the top tends to be "stuffed full of stuff that no hiring manager will take your word for".
+- [UMGC career services](https://www.umgc.edu/current-students/career-services/job-and-internship-search/resumes-and-cover-letters/resumes). B. Skills go near the end for non-technical jobs.
+- [Grand Valley State University adult learner and alumni guide](https://www.gvsu.edu/careers/adult-learner-alumni-resume-guide-553.htm). B. Skills may go under the summary.
+- [Kessler, Low and Sullivan, "Incentivized Resume Rating"](https://users.nber.org/~kesslerj/papers/KesslerLowSullivan_IncentivizedResumeRating_2019.pdf). A, 2019. Employers who were matched with real candidates rated good internships and work experience up. Listed technical skills moved their ratings little.
+- [Carnegie Mellon graduate student resume guide](https://www.cmu.edu/career/documents/sample-resumes-cover-letters/graduate_student_resume_guide_2026.pdf). B, 2026. "Sub-categorize skills whenever possible."
 
-**Conflicts:** Ask a Manager (skills last, often unneeded) differs from Orosz (page one, for tech). Resolve by field: keep the candidate's existing placement, and put the posting's matched technologies first in tech roles.
+**Conflicts:** Ask a Manager (skills last, often unneeded) differs from Orosz (page one, for tech). Grand Valley allows it under the summary. Resolve by field: keep the candidate's existing placement, and put the posting's matched technologies first in tech roles. Moving skills above experience was tried on 2026-12-28 and dropped: two of three judge families preferred experience first, and the sources lean the same way.
 
 **For the prompt:** hard skills only, each listed once, posting-matched items first. Merge "VFDs (PowerFlex), VFDs" into one entry. Every listed skill is backed by the resume. This supports #558 standard rule 4 on repeats.
 
@@ -273,9 +281,9 @@ These are product choices, not research findings. They hold until the owner chan
 
 ## R14. Length
 
-**Rule.** One page for students and people with only a few years of experience. Up to two pages otherwise, and never more than two for a resume. Federal US jobs have a hard two-page limit. Academic and medical CVs are a separate document with no limit.
+**Rule.** One page for students and people with under five years of experience. From five to ten years, one page when the relevant work fits and two when it doesn't. Two pages are normal past ten years. Never more than two for a resume, and never a second page that holds only a few lines. Federal US jobs have a hard two-page limit. Academic and medical CVs are a separate document with no limit.
 
-**Consensus:** strong.
+**Consensus:** strong on one page early on and a two-page maximum. The sources disagree about five to ten years.
 
 **Sources:**
 - [Ask a Manager, "how long can your resume be?"](https://www.askamanager.org/2012/04/how-long-can-your-resume-be.html). B, 2012. Two pages are common now, but stick to one with only a few years of experience. She has rarely seen a hireable candidate who needed a third page.
@@ -285,10 +293,20 @@ These are product choices, not research findings. They hold until the owner chan
 - [MIT CAPD](https://capd.mit.edu/resources/career-toolkit-crafting-an-effective-resume/). B. "One page or two pages maximum."
 - [Gayle Laakmann McDowell, Fortune](https://fortune.com/2014/10/02/how-can-i-get-my-resume-shortlisted-by-google-for-a-software-engineer-job). B, 2014. One page for software engineers: "When you go onto two pages, you add *weaker* content."
 - [Gergely Orosz](https://stackoverflow.blog/2020/11/25/how-to-write-an-effective-developer-resume-advice-from-a-hiring-manager/). B, 2020. One page is the US norm under a few years' experience. Two pages are common in Europe.
+- [Tufts alumni career resources](https://alumniandfriends.tufts.edu/advance-your-career/resources-advising/resume-tips-samples). B. One page under about five years of experience.
+- [Bay Path University](https://open.baypath.edu/wel350book/chapter/chapter-4-module-3-career-storytelling-and-self-presentation/). B. The same five-year line.
+- [Maryland Smith working professional guidelines](https://networth.rhsmith.umd.edu/sites/default/files/_images/2017%20-%20Working%20Professional%20Resume%20Guidelines.pdf). B, 2017. One page under eight years.
+- [Carnegie Mellon graduate student resume guide](https://www.cmu.edu/career/documents/sample-resumes-cover-letters/graduate_student_resume_guide_2026.pdf). B, 2026. One page under ten years.
+- [NYU Stern resume guide for working professionals](https://web-apps-shib.stern.nyu.edu/careerresourcehub/static/resources/CCWP_Resume_Writing_Guide_2014.pdf). B, 2014. Two pages are normal past ten years.
+- [University of Georgia alumni guide](https://career.uga.edu/uploads/documents/alumni/ExperienceDescriptions.pdf). B. About two pages for experienced alumni.
+- [Colorado State University](https://career.colostate.edu/resumes/). B. Fill the page or cut back to one: "no 1.5 pages".
+- [Texas Christian University alumni guide](https://careers.tcu.edu/wp-content/uploads/2018/04/Final-Alumni-Resume-Guide-2022.pdf). B, 2022. Go to a second page before crowding the first.
+- [Smith and Berg](https://distantreader.org/stacks/journals/jbs/jbs-28.pdf), citing Blackburn-Brockman and Belanger (2001). A. Recruiters ranked two-page resumes above one-page ones, though many of them said they prefer one page.
+- [ResumeGo](https://resumego.net/research/one-or-two-page-resumes). Vendor survey, support only. In a hiring simulation, recruiters also leaned to two pages.
 
-**Conflicts:** McDowell says one page for everyone in tech. The others allow two for experienced people. Berkeley People & Culture says "There is no one-page rule." Resolve by experience: one page early in a career, at most two after that.
+**Conflicts:** McDowell says one page for everyone in tech. The others allow two for experienced people. Berkeley People & Culture says "There is no one-page rule." Resolve by experience: one page early in a career, at most two after that. The line for one page is anywhere from five to ten years, so Cover Me requires one page only under five, where nearly every source agrees. No study has measured how length changes callbacks.
 
-**For the prompt:** never let tailoring push a resume past two pages. Don't grow a one-page early-career resume onto a second page.
+**For the prompt:** never let tailoring push a resume past two pages. Under five years, one page. Under ten, aim for one. The model marks the bullets it would give up first, and code drops them, oldest job first, when that saves a page. Page length is worked out from the exported PDF's layout, not guessed by the model.
 
 ## R15. Format: chronological, plain, parseable
 
@@ -413,6 +431,24 @@ These are product choices, not research findings. They hold until the owner chan
 **Conflicts:** Xu et al. suggest that matching an LLM screener's style helps. Galdin and Silbert suggest that generic AI polish stopped helping with humans. A person makes the final call (Ask a Manager 2015), so write for the person.
 
 **For the prompt:** no change in direction. Keep human-sounding, specific text, which is #558's standard rule 2.
+
+## R22. Small headings inside a long job
+
+**Rule.** When a job has enough bullets that a reader has to hunt through them, group them under three to five short headings, one for each main duty the posting asks about. Say what the person ran (team, sites, budget) first when the job was leading one. Keep dates and employers as they are. This is a chronological resume with headings in it, not a functional one.
+
+**Consensus:** moderate. Career offices suggest it for experienced people, and reading research backs headings for skimming. Nobody has measured whether it brings more interviews, or how many bullets call for it.
+
+**Sources:**
+- [University of Georgia alumni guide](https://career.uga.edu/uploads/documents/alumni/ExperienceDescriptions.pdf). B. Warns of "bullet fatigue" in long jobs, and shows a "Chrono-Functional Hybrid" that groups one job's bullets under headings.
+- [University of Georgia executive template](https://career.uga.edu/uploads/documents/alumni/ExecutiveResumeTemplate.pdf). B. Each job opens with its scope, then the results.
+- [Nielsen Norman Group, "The layer-cake pattern of scanning"](https://www.nngroup.com/articles/layer-cake-pattern-scanning/). A for web pages. People scan headings and skip the text between them until one fits what they want.
+- [Smith and Berg](https://distantreader.org/stacks/journals/jbs/jbs-28.pdf). A. Recruiters dislike purely functional resumes, so the jobs and dates stay (R15).
+
+**Conflicts:** none on headings inside a job. R15 rules out resumes grouped by skill with no dates, which this isn't.
+
+**Not tested:** how an ATS parser reads a heading inside a job. The heading is plain text on its own line in the job's one column, and no vendor document mentions the case (ats.md A7).
+
+**For the prompt:** a heading names a duty the bullets under it show. It never holds a claim, a title or a posting word the resume doesn't back.
 
 ---
 

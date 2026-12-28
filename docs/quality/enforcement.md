@@ -205,18 +205,22 @@ Current as of 2026-12-28 (#653), without line numbers. The prompt, the check, th
 
 | Rule | Where | Source | Reason |
 |---|---|---|---|
-| Bullets a hiring manager for this job wouldn't miss are left out, and bullets that tell one story are joined. Every job keeps at least two, every project at least one | `buildPrompt` EXPERIENCE; checks.ts `keepInBullets`, `cutFromBullets` (eval) | R7, #653 | Sources favour relevance over a full list |
+| Bullets a hiring manager for this job wouldn't miss are left out, and details of the same work share a bullet. Different work never does. Every job keeps at least one bullet, except an unrelated one from school days or over ten years back, and every project keeps one | `buildPrompt` EXPERIENCE; checks.ts `keepInBullets`, `cutFromBullets` (eval) | R7, R19, #653 | Sources favour relevance over a full list |
 | Never leave out a result that bears on the job, or the only proof of something the posting asks for | `buildPrompt`; the check sees every bullet left out and may bring back up to three | R7, #653 | Cutting must not hide a match |
-| A resume over 36 bullets keeps at most 6, 4, 4 and 3 bullets a role and 3 a project | `bulletCaps`; checks.ts (eval) | R14, #190 | So a long master prints at one to two pages |
-| Compact: at most 3 bullets a role and 2 a project, under 100 characters each, 8 to 10 skills, a 35 to 50 word summary | `bulletCaps`, `buildPrompt`; checks.ts (eval: bullet counts only) | R14, #251 | One page |
-| A licence the posting requires, or a new graduate's matching placements, goes right after the summary | `buildPrompt` `moveUp`, `movedUp` | R16, R20, #653 | The first scan starts at the top (R17) |
+| No job has more bullets than the resume gave it | `joinExtras` (code) | R7, #653 | Their own Word file has one place per original bullet |
+| One page under five years of work, two at most after that, and under ten years one unless proof the job asks for would be lost. The prompt gives the room left in lines, worked out from the exported PDF's layout | `pageLimit`, `printedLines`, `buildPrompt` LENGTH; checks.ts (eval) | R14, #190, #653 | |
+| About a quarter of the bullets are marked spare. Code drops them, oldest job first, when that saves a second page that would be about a third full or less. A draft still over the limit loses bullets from the oldest job first | `dropSpares`, `fitPages` (code) | R14, R19, #653 | A few lines on a second page look unfinished |
+| A job with eight or more bullets is split under three to five short headings, one for each main duty of the posting it covers. Results lead when three or more prove the main work, and leading a team, site or budget comes first when the job asks for it | `buildPrompt` EXPERIENCE; `groupsOf` (code drops headings from a job under six lines); pdf/groups.ts (PDF, Word file, editor and dashboard) | R22, #653 | A long list is hard to scan |
+| Words in a heading that the resume doesn't back are cut from it | `finishTailored` (code) | R18, R22, #653 | A heading can claim as much as a bullet |
+| Compact: one page, 8 to 10 skills | `pageLimit`, `buildPrompt`; checks.ts (eval: length only) | R14, #251 | One page |
+| A licence the posting requires or the nearest one they hold in that trade, or a new graduate's matching placements, goes right after the summary | `buildPrompt` `moveUp`, `movedUp` | R16, R20, #653 | The first scan starts at the top (R17) |
 
 ### Truthfulness and claims
 
 | Rule | Where | Source | Reason |
 |---|---|---|---|
 | No skill, tool, licence, scope, number or result the resume doesn't show | `truth` (in the write and check prompts); checks.ts failTerms (eval) | R18 | |
-| The check corrects any line that says more than its source bullets, and drops skills the resume doesn't show | `buildCheckPrompt`; line-check.ts (eval on hand-labelled lines and skills) | R18, 48b89133, #653 | Bullets were inflated ("Coordinated" to "Owned") |
+| The check names the words in a line that say more than its source bullets, and what they should be. Code swaps only those words, and ignores a swap that would replace most of the line. It also drops skills the resume doesn't show | `buildCheckPrompt`, `swap`; line-check.ts (eval on hand-labelled lines and skills) | R18, 48b89133, #653 | Bullets were inflated ("Coordinated" to "Owned"), and a check that rewrote whole lines garbled some |
 | A line kept in the applicant's own words is left alone unless code found a problem in it | `finishTailored` | #653 | Their own line can't say more than they did |
 | Posting-only terms and figures the resume lacks are listed for the check. Any still there afterwards is removed in code: the bullet reverts, the summary sentence goes | `finishTailored`; resume-grounding.ts `jobOnlyTerms`, `groundTailored` | cb47a02a, #558 | The model still copied requirements in |
 | If the check fails, only skills the resume names itself are kept | `finishTailored` | #285 | Nothing unchecked is printed |
@@ -261,7 +265,7 @@ Current as of 2026-12-28 (#653), without line numbers. The prompt, the check, th
 | Rule | Where | Source | Reason |
 |---|---|---|---|
 | 8 to 18 hard skills, each once, the posting's first and in its wording. One the posting asks for is never left out, and one from another kind of work is | `buildPrompt` SKILLS; resume-grounding.ts (code caps grouped lists at 18 and 6 groups, and removes repeats); checks.ts `mustKeepSkills` and the cap (eval) | R10, #190, #558, #653 | "A bloated list buries the terms that matter" |
-| A skill the resume names in other words carries those words as evidence, copied exactly. Code drops it when they aren't in the resume, and the check drops one they don't show | `buildPrompt`; resume-grounding.ts `groundSkills`; line-check.ts `checkSkills` (eval) | R11, 0e9a09cd, #285 | Words scattered through the resume made false skills ("annual fund campaigns" from one gala) |
+| A skill the resume names in other words carries those words as evidence, copied exactly. Code drops it when they aren't in the resume, and the check drops one they don't show. The posting's kind of tool may stand with theirs, as in "EHR (Epic)", once the check accepts it | `buildPrompt`; resume-grounding.ts `groundSkills`; line-check.ts `checkSkills` (eval) | R11, 0e9a09cd, #285, #653 | Words scattered through the resume made false skills ("annual fund campaigns" from one gala) |
 | A broader label is not evidence: one Kafka service doesn't show "distributed systems" | `buildPrompt` SKILLS | R11 | |
 | An added tie is written "PostgreSQL (via Supabase)" in the skills list beside its tool, or "Supabase (PostgreSQL)" in the bullet that names the tool when there's no skills list. Code writes it, not the model | tool-ties.ts `placeTie`, `unplaceTie` (code); checks.ts `checkTailored` (eval) | R11, A5, #455 | The skill alone would read as separate experience |
 | Grouped skills keep their own labels, and a group with nothing for the job goes | `buildPrompt`; resume-grounding.ts `skillGroups` | #190 | So groups don't collapse into one line |
