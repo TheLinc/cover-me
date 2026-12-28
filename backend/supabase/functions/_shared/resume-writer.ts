@@ -139,7 +139,7 @@ SKILLS. Hard skills from the resume only, once each, ${compact ? '8 to 10' : '8 
 ` : ''}
 TRUTH. ${truth(notes)}
 
-STYLE. The way a careful person writes about their own work. No stock phrases (results-driven, detail-oriented, proven track record, passionate, leveraged, spearheaded), no em dashes, no line that explains why something is relevant, no full stop at the end of a bullet. Say each thing once. No posting term more than three times.
+STYLE. The way a careful person writes about their own work. No stock phrases (results-driven, detail-oriented, proven track record, passionate, leveraged, spearheaded), no em dashes, no line that explains why something is relevant, no full stop at the end of a bullet, no "my", "his" or "her" about the applicant. Say each thing once. No posting term more than three times.
 
 Reply with JSON only. "from" lists the numbers of the bullets a line is built from. One "experience" entry per job, in the resume's order${projects.length ? ', and one "projects" entry per project' : ''}.${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: a licence or certification the posting requires, and for someone just graduating, the rotations, placements or internships that match this job. Leave it empty otherwise.'}
 {"summary": "",${base.headline ? ' "headline": "",' : ''} "experience": [{"bullets": [{"text": "", "from": [0]}]}],${projects.length ? ' "projects": [{"bullets": [{"text": "", "from": [0]}]}],' : ''}${base.skills ? ` "skills": [{"skill": "", "evidence": ""${groups.length ? ', "category": ""' : ''}}],` : ''} "yearsFrom": [0]${edited ? '' : ', "moveUp": []'}}`
