@@ -127,10 +127,10 @@ const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d
 const brings = (s: string, term: string) => {
   const t = escapeRegex(term)
   const rest = s.replace(new RegExp(
-    String.raw`\bI(?:['’](?:d|ll)|\s+would|\s+will)\s+(?:carry|bring|apply)\s+(?:(?!I\b|${t}\b)[\w'’-]+\s+){0,8}?` +
-    String.raw`(?:into|to(?=\s+(?:the|your|this|that|these|those|${t})\b))\s+(?:(?!(?:I|my|of|with|years?|experience)\b)[\w'’-]+\s+){0,5}?${t}\b` +
-    String.raw`(?!\s+(?:skills?|experience|background|knowledge|training)\b)(?![^.;:]*\bI\b(?!['’]d\b|\s+would\b))`, 'i'), ' ')
-  return rest !== s && !containsTerm(rest, term) && !CLAIM_RE.test(rest) && !IMPLIED_RE.test(s)
+    String.raw`\bI(?:['’]d|\s+would)\s+(?:carry|bring|apply)\s+(?:(?!I\b|${t}\b)[\w'’-]+\s+){0,8}?` +
+    String.raw`(?:into|to(?=\s+(?:the|your|${t})\b))\s+(?:(?!(?:I|my|of|with|years?|experience)\b)[\w'’-]+\s+){0,5}?${t}\b` +
+    String.raw`(?!\s+(?:skills?|experience|background|knowledge|training)\b)(?![^.;:]*\bI\b)`, 'i'), ' ')
+  return !containsTerm(rest, term) && !CLAIM_RE.test(rest) && !IMPLIED_RE.test(s)
 }
 
 // lintWarn: lint violations are warnings, for runs where the letter side

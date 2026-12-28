@@ -233,6 +233,8 @@ describe('something the applicant would bring to work they haven\'t done (#594)'
     "I'd bring to your plant three years of grievance work.",
     "I'd bring a calm manner to your plant and strong grievance experience.",
     "I'd bring that habit to the grievance steps I handled at Summit.",
+    "I'd bring to your plant my grievance record.",
+    "I'd bring that habit to the grievance steps, as grievance files are my daily work.",
     "I'd carry that into grievance work. I'd bring the same care to the grievance file.",
   ])('still fails a claim: %s', (line) => {
     expect(check(line).failures).toHaveLength(1)
