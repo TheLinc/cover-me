@@ -71,8 +71,6 @@ async function dashboardPosting(site: Page) {
   await site.getByRole('button', { name: 'Office Manager' }).first().click()
   const drawer = site.getByRole('dialog')
   await drawer.waitFor()
-  const tab = drawer.getByRole('tab', { name: 'Posting' })
-  if (await tab.isVisible()) await tab.click()
   await drawer.getByText('Three years in office management').waitFor({ timeout: 10_000 }).catch(() => {})
   return drawer
 }
@@ -130,10 +128,25 @@ async function rereadPosting(plan: 'Free' | 'Pro', a: Account) {
     check(await drawer.getByText(NOTE).isVisible(), `${plan}: the dashboard says the live posting may have changed or been taken down`)
     check(await drawer.locator(`a[href="${POSTING}"]`).first().isVisible(), `${plan}: the dashboard links to the live posting`)
     await shot(site, '2-dashboard')
+
+    if (plan === 'Pro') {
+      step('Pro: the letter is attached above the posting, and opens there')
+      check(!(await drawer.getByText('Dear Acme Team').isVisible()), 'Pro: the letter stays closed until it is clicked')
+      const [file] = await Promise.all([site.waitForEvent('download'), drawer.getByRole('button', { name: 'Download cover letter' }).click()])
+      check(file.suggestedFilename().endsWith('.pdf'), `Pro: the attached letter downloads (${file.suggestedFilename()})`)
+      await drawer.getByRole('button', { name: /^Cover letter/ }).click()
+      await drawer.getByRole('button', { name: 'Copy letter' }).waitFor()
+      check(await drawer.getByText('Dear Acme Team').isVisible() && await drawer.getByText(FIRST).isVisible(), 'Pro: clicking the letter opens it, with the posting still below')
+    } else {
+      step('Free: a placeholder says where the letters and resumes are')
+      const place = drawer.getByText('Saved in the extension on your computer')
+      check(await place.isVisible(), 'Free: the placeholder says the documents are in the extension')
+      check(await drawer.getByRole('link', { name: 'About Pro' }).getAttribute('href') === '/dashboard?upgrade=1#upgrade', 'Free: the placeholder links to the Pro offer')
+    }
     await site.goto(`${WEB}/dashboard/applications`)
     await site.getByRole('button', { name: OLDER.title }).first().click()
     await site.getByRole('dialog').waitFor()
-    check(await site.getByRole('dialog').getByText('Posting', { exact: true }).count() === 0, `${plan}: a job saved without its text has no Posting on the dashboard`)
+    check(await site.getByRole('dialog').getByRole('heading', { name: 'Job posting' }).count() === 0, `${plan}: a job saved without its text has no Posting on the dashboard`)
     await shot(site, '3-dashboard-older')
 
     step(`${plan}: the employer edits the posting, and a second letter leaves the saved one as it was`)
