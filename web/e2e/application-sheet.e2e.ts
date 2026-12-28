@@ -123,6 +123,7 @@ test('when the files cannot load, the sheet keeps the score and offers another t
   let reply: Reply = { status: 500, json: {} }
   const sheet = await openSheet(page, 'hosted_pro', JOB, () => reply)
   await expect(sheet.getByText("Couldn't load this file.")).toBeVisible()
+  await expect(sheet.getByRole('button', { name: /^Tailored resume/ })).toContainText('ATS score 86')
   await expect(sheet.getByText('Vendor contracts')).toBeVisible()
   await sheet.getByRole('button', { name: /^Download tailored resume/ }).click()
   await expect(page.getByText("Couldn't download it. Try again.")).toBeVisible()
@@ -185,7 +186,8 @@ test("the job's logo and stage head the sheet, and Delete is in its menu", async
         - heading "Office Manager"
         - button /Stage for Office Manager. Applied/
         - button "Actions for Office Manager"
-        - region "Letters and resumes"
+        - region "Files and posting":
+          - region "Letters and resumes"
     `)
     await page.route('**/api/applications?id=job', (route) => route.request().method() === 'PATCH' ? route.fulfill({ json: { stage: 'interviewing', stageChangedAt: JOB.createdAt } }) : route.fallback())
     await sheet.getByRole('button', { name: /^Stage for/ }).click()
@@ -220,44 +222,48 @@ test('a long title and job board address wrap on a small phone', async ({ page }
   expect(title!.x + title!.width).toBeLessThanOrEqual(menu!.x)
 })
 
-const scrolled = (sheet: Locator) => sheet.evaluate((el) => el.scrollTop)
-const headerBottom = (sheet: Locator) => sheet.evaluate((el) => el.firstElementChild!.getBoundingClientRect().bottom)
-const leftToScroll = (sheet: Locator) => sheet.evaluate((el) => Math.round(el.scrollHeight - el.clientHeight - el.scrollTop))
+const scrollArea = (sheet: Locator) => sheet.getByRole('region', { name: 'Files and posting' })
+const scrolled = (area: Locator) => area.evaluate((el) => el.scrollTop)
+const headerBottom = (sheet: Locator) => scrollArea(sheet).evaluate((el) => el.getBoundingClientRect().top)
+const leftToScroll = (area: Locator) => area.evaluate((el) => Math.round(el.scrollHeight - el.clientHeight - el.scrollTop))
 
 for (const [width, height] of [[1280, 720], [320, 568]]) test(`a long posting scrolls under the title and stage at ${width}x${height}`, async ({ page }) => {
   await page.setViewportSize({ width, height })
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt })
+  const area = scrollArea(sheet)
   await expect(sheet.getByText(POSTING)).toBeAttached()
-  expect(await scrolled(sheet)).toBe(0)
+  expect(await scrolled(area)).toBe(0)
 
   await test.step('End goes to the last line, and the header stays', async () => {
     await page.keyboard.press('End')
-    await expect.poll(() => leftToScroll(sheet)).toBeLessThanOrEqual(1)
-    expect(await scrolled(sheet)).toBeGreaterThan(500)
+    await expect.poll(() => leftToScroll(area)).toBeLessThanOrEqual(1)
+    expect(await scrolled(area)).toBeGreaterThan(500)
     await expect(sheet.getByRole('heading', { name: 'Office Manager' })).toBeInViewport({ ratio: 1 })
     await expect(sheet.getByText('Harbor & Pine ·')).toBeInViewport({ ratio: 1 })
     await expect(sheet.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 })
   })
 
-  await test.step('The stage menu opens from there without losing the place, and the keyboard still scrolls after it', async () => {
-    const place = await scrolled(sheet)
+  await test.step('The stage menu opens from there without losing the place, and two Tabs later the keyboard scrolls again', async () => {
+    const place = await scrolled(area)
     await sheet.getByRole('button', { name: /^Stage for/ }).click()
     await expect(page.getByRole('menuitemradio', { name: 'Interviewing' })).toBeInViewport()
     await page.keyboard.press('Escape')
     await expect(sheet.getByRole('button', { name: /^Stage for/ })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(sheet.getByRole('button', { name: /^Actions for/ })).toBeFocused()
-    expect(await scrolled(sheet)).toBe(place)
+    await page.keyboard.press('Tab')
+    await expect(area).toBeFocused()
+    expect(await scrolled(area)).toBe(place)
     await page.keyboard.press('Home')
-    await expect.poll(() => scrolled(sheet)).toBe(0)
+    await expect.poll(() => scrolled(area)).toBe(0)
   })
 })
 
-for (const [width, height] of [[1280, 720], [640, 700], [320, 568]]) test(`going back through the files with Shift+Tab never hides one behind a tall header at ${width}x${height}`, async ({ page }) => {
+for (const [width, height] of [[1280, 720], [640, 700], [320, 568], [320, 500]]) test(`going back through the files with Shift+Tab never hides one behind a tall header at ${width}x${height}`, async ({ page }) => {
   await page.setViewportSize({ width, height })
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, title: 'Office Manager and Executive Assistant '.repeat(8), company: 'Harbor & Pine Interiors and Architecture Holdings', url: 'https://harborpineholdings.wd5.myworkdayjobs.com/1', postingSavedAt: JOB.createdAt })
   await expect(sheet.getByText(POSTING)).toBeAttached()
-  expect(await headerBottom(sheet)).toBeLessThanOrEqual(height / 2 + 1)
+  expect(height - await headerBottom(sheet)).toBeGreaterThanOrEqual(200)
   await sheet.getByRole('button', { name: /^Tailored resume/ }).click()
   await expect(sheet.getByText('Fernhill Dental')).toBeVisible()
   await sheet.getByRole('link', { name: 'live posting' }).focus()
@@ -265,7 +271,7 @@ for (const [width, height] of [[1280, 720], [640, 700], [320, 568]]) test(`going
     await page.keyboard.press('Shift+Tab')
     const control = sheet.getByRole('button', { name })
     await expect(control).toBeFocused()
-    expect((await control.boundingBox())!.y).toBeGreaterThanOrEqual(await headerBottom(sheet))
+    expect(Math.ceil((await control.boundingBox())!.y)).toBeGreaterThanOrEqual(Math.floor(await headerBottom(sheet)))
   }
 })
 
@@ -277,6 +283,15 @@ test('on a phone held sideways the title shows first, then scrolls away with the
   await page.keyboard.press('End')
   await expect.poll(() => leftToScroll(sheet)).toBeLessThanOrEqual(1)
   await expect(sheet.getByRole('heading', { name: 'Office Manager' })).not.toBeInViewport()
+
+  await sheet.getByRole('button', { name: /^Tailored resume/ }).focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(scrollArea(sheet)).toBeFocused()
+  for (const name of [/^Actions for/, /^Stage for/]) {
+    await page.keyboard.press('Shift+Tab')
+    await expect(sheet.getByRole('button', { name })).toBeFocused()
+    await expect(sheet.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
+  }
 })
 
 test("a job whose logo is gone shows the company's first letter", async ({ page }) => {

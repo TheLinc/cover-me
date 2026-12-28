@@ -1,10 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowSquareOutIcon, DotsThreeVerticalIcon, XIcon } from '@phosphor-icons/react/dist/ssr'
+import { ArrowSquareOutIcon, DotsThreeVerticalIcon } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { postingHost, type ApplicationDetail, type ApplicationSummary, type Stage } from '@/lib/applications'
 import { GONE, loadDetail } from '@/lib/application-actions'
 import { LocalDate } from '../LocalDate'
@@ -32,6 +32,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   const host = postingHost(app.url)
   const title = app.title || 'Untitled role'
   const menu = useRef<HTMLButtonElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   const documents = Math.max(app.coverLetters.length + app.tailoredResumes.length, detail ? detail.coverLetters.length + detail.tailoredResumes.length : 0)
 
   const current = useRef(0)
@@ -58,16 +59,13 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        showCloseButton={false}
-        className="flex w-full flex-col gap-0 overflow-y-auto p-0 focus:outline-none sm:max-w-[760px] [@media(min-height:500px)]:scroll-pt-72 sm:[@media(min-height:500px)]:scroll-pt-52"
+        className="flex w-full flex-col gap-0 overflow-y-auto p-0 focus:outline-none sm:max-w-[760px] [@media(min-height:500px)]:overflow-hidden"
         onCloseAutoFocus={onClosed}
-        // Focus starts on the drawer itself, not its first button, so a stray
-        // Enter on opening changes nothing (#82).
-        onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }}
+        // Focus starts on the part that scrolls, not the first button, so a stray Enter
+        // changes nothing (#82) and Page Down and End move the posting (#546).
+        onOpenAutoFocus={(e) => { e.preventDefault(); body.current?.focus({ preventScroll: true }) }}
       >
-        {/* The negative scroll margin cancels the sheet's scroll padding for the header's own
-            buttons. Without it, focusing one scrolls the posting back up (#546). */}
-        <SheetHeader className="relative z-10 shrink-0 flex-row items-start gap-3 space-y-0 border-b border-line bg-background px-6 pb-5 pr-20 pt-6 text-left max-sm:pb-4 max-sm:pl-4 max-sm:pt-4 [@media(min-height:500px)]:sticky [@media(min-height:500px)]:top-0 [&_:is(a,button)]:-scroll-mt-72">
+        <SheetHeader className="shrink-0 flex-row items-start gap-3 space-y-0 border-b border-line px-6 pb-5 pr-20 pt-6 text-left max-sm:pb-4 max-sm:pl-4 max-sm:pt-4">
           <CompanyLogo app={app} />
           <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
             <SheetTitle className="line-clamp-2 max-w-full break-words text-[20px] leading-snug tracking-[-0.02em] text-ink max-sm:line-clamp-4 max-sm:text-[17px]">{title}</SheetTitle>
@@ -91,12 +89,15 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
               <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busy !== null} onSelect={() => onDelete(menu.current)}>Delete</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <SheetClose asChild>
-            <Button variant="ghost" size="icon" className="absolute right-2 top-2 h-8 w-8 text-ink-2" aria-label="Close"><XIcon size={16} aria-hidden /></Button>
-          </SheetClose>
         </SheetHeader>
 
-        <div className="flex flex-1 flex-col gap-6 px-6 pb-8 pt-5 max-sm:px-4">
+        <div
+          ref={body}
+          tabIndex={0}
+          role="region"
+          aria-label="Files and posting"
+          className="flex flex-1 flex-col gap-6 px-6 pb-8 pt-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand max-sm:px-4 [@media(min-height:500px)]:min-h-0 [@media(min-height:500px)]:overflow-y-auto"
+        >
           {(documents > 0 || !pro) && (
             <Part id={`documents-${app.id}`} title="Letters and resumes">
               {pro ? <Documents app={app} detail={detail} failed={state === 'error'} onRetry={load} onGone={onGone} /> : <FreeDocuments app={app} />}
