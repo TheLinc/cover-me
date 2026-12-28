@@ -120,8 +120,6 @@ describe('letterGaps', () => {
     })
 
     test.each([
-      ['a slash', 'You keep records in HubSpot/Salesforce.', 'HubSpot'],
-      ['a spaced slash', 'You keep records in HubSpot / Salesforce daily.', 'Salesforce'],
       ['and/or', 'You keep records in HubSpot and/or Salesforce.', 'HubSpot'],
       ['a list ending in or', 'Experience with NetSuite, SAP or Oracle.', 'NetSuite'],
       ['a list with a comma before or', 'Experience with NetSuite, SAP, or Oracle.', 'SAP'],
@@ -134,7 +132,6 @@ describe('letterGaps', () => {
       ['a chain of or that opens the line', '- NetSuite or SAP or Oracle', 'Oracle'],
       ['a list after such as', 'You code in a language such as Java, Python or Kotlin.', 'Java'],
       ['a choice after a verb', '- Use HubSpot or Salesforce to track leads', 'HubSpot'],
-      ['a slash after a verb', '- Know VLOOKUP/XLOOKUP', 'VLOOKUP'],
       ['the full name of Excel', '- Microsoft Excel or Google Sheets', 'Excel'],
       ['a list of examples', 'You have used an ERP (e.g., SAP, Oracle, NetSuite).', 'NetSuite'],
       ['a category named again on another line', 'Keep our ERP data clean.\n- Experience with an ERP system (NetSuite preferred)', 'NetSuite'],
@@ -146,13 +143,12 @@ describe('letterGaps', () => {
     test.each([
       ['neither choice is on the resume', 'You know HubSpot or Salesforce.', 'Excel', ['HubSpot', 'Salesforce']],
       ['the resume has something else from the line', 'You know Excel, plus HubSpot or Salesforce.', 'Excel', ['HubSpot', 'Salesforce']],
-      ['the resume has another item of a slash list', 'Skills: Excel, HubSpot/Salesforce.', 'Excel', ['HubSpot/Salesforce']],
+      ['the posting joins two things with a slash', '- BLS/ACLS certification', 'BLS', ['ACLS']],
       ['the line has a second choice', 'You use Excel or Sheets to build reports in HubSpot or Salesforce.', 'Excel', ['HubSpot', 'Salesforce']],
       ['the example belongs to another tool', 'You know Tableau, and an ERP system (NetSuite preferred).', 'NetSuite', ['Tableau']],
       ['the parentheses ask for more', 'You hold ACLS (BLS also required).', 'BLS', ['ACLS']],
       ['the parentheses name who issues it', 'You hold ACLS (AHA) certification.', 'BLS (AHA)', ['ACLS']],
       ['the parentheses name what it works with', 'You know Terraform (AWS).', 'AWS', ['Terraform']],
-      ['a slash pair follows another tool', 'Experience with Jenkins CI/CD pipelines.', 'CI/CD', ['Jenkins']],
       ['another line asks for it alone', '- BLS or ACLS on hire\n- ACLS required within 6 months', 'BLS', ['ACLS']],
       ['the other choice is only an everyday word on the resume', 'A certificate in IT or Accounting.', 'made it last', ['Accounting']],
       ['a count says or more', 'You used Excel in two or more ERP rollouts.', 'Excel', ['ERP']],

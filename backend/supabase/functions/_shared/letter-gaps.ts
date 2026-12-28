@@ -112,15 +112,8 @@ const CATEGORY = /(?<!\bPower\s)\b(ERP|CRM|EHR|EMR|ATS|CMS|HRIS|WMS|LMS|POS|CAD|
 const EXAMPLES = /^\s*(?:e\.?g|such as|like)\b/i
 const ASKS_MORE = /\b(?:also|required?|must|plus|bonus)\b/i
 
-// One slashed word is a choice; "Jenkins CI/CD" names two tools, and CI/CD is one. (#577)
-const eachSide = (name: string) => {
-  const slashed = name.replace(LEAD, '')
-  return /\s|^(?:CI\/CD|PL\/SQL|TCP\/IP)$/.test(slashed) ? [name] : slashed.split('/')
-}
-
 function choicesIn(text: string): string[][] {
   return text.split(CLAUSE_END).flatMap((clause) => {
-    const slashed = clause.split(',').flatMap(nameRuns).filter((run) => run.includes('/'))
     const parts = clause.split(OR).map((part) => part.split(','))
     const either: string[][] = []
     parts.slice(1).forEach(([next], i) => {
@@ -129,12 +122,13 @@ function choicesIn(text: string): string[][] {
       if (!chained) either.push(listEnd(i > 0 && before.length > 1 ? before.slice(1) : before))
       either[either.length - 1].push(...firstName(next))
     })
-    return [...slashed.map((run) => [run]), ...either].map((names) => names.flatMap(eachSide))
+    return either
   })
 }
 
 // "VLOOKUP or XLOOKUP" and "an ERP system (NetSuite preferred)" ask for one of
-// the things named. A term named again outside the choice is still asked for. (#577)
+// the things named. A term named again outside the choice is still asked for, and
+// so is a slash pair: "BLS/ACLS" asks for both. (#577)
 function withoutMetChoices(description: string, candidate: string): string {
   // Nearly every resume has the words "it" and "us", so an acronym counts only in capitals. (#577)
   const held = (name: string) => [name, name.replace(LEAD, '')].some((n) => n.length > 1 && namesTerm(candidate, n) &&
@@ -142,7 +136,7 @@ function withoutMetChoices(description: string, candidate: string): string {
   const tokens = (names: string[]) => names.flatMap((n) => n.split(/[^A-Za-z0-9+#&.-]+/)).map((w) => w.replace(/^\.+/, ''))
   const categories = new Set<string>()
   const lines = description.split(/\n|(?<=[^.][^.][.!?])\s+(?=[A-Z])/).map((raw) => {
-    const line = raw.replace(/and\/or/gi, 'or').replace(/\s\/\s/g, '/')
+    const line = raw.replace(/and\/or/gi, 'or')
     const met = [line, line.replace(/\([^()]*\)/g, ' ')].flatMap(choicesIn).filter((names) => names.some(held)).flat()
     for (const m of line.matchAll(/\(([^()]*)\)/g)) {
       const examples = m[1].split(/[,/]/).flatMap(nameRuns)
