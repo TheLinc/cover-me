@@ -7,10 +7,12 @@ import { buildAnswerPrompt, finishAnswer, type AnswerRevision } from '../lib/ai/
 import { callClaude } from '../lib/ai/claude'
 import { callOpenAI } from '../lib/ai/openai'
 import { decryptApiKey } from '../lib/crypto'
-import { answerJobs, recentJobs } from '../lib/history'
+import { answerJobs, groupLocalHistory, jobKey, madeForPosting, newestSource, ownedBy, recentJobs } from '../lib/history'
 import { getProfileLinks, LINK_LABELS, type LinkSlot } from '../lib/profile-links'
-import { getCandidateContext, getHistory, getResume, getSession, getSettings, getTailoredHistory, resolveMode } from '../lib/storage'
-import type { JobData } from '../types'
+import { accountResumeId } from '../lib/resume-sync'
+import { getJobPicks, jobResume, pickedFor } from '../lib/resumes'
+import { getCandidateContext, getHistory, getResumes, getSession, getSettings, getTailoredHistory, resolveMode } from '../lib/storage'
+import type { JobData, ResumeData } from '../types'
 
 export const ANSWER_MENU_ID = 'cover-me-answer'
 const LINK_MENU_PREFIX = 'cover-me-link:'
@@ -81,17 +83,23 @@ export interface AnswerRequest {
   revision?: AnswerRevision
 }
 
+export async function resumeForJob(job: JobData): Promise<ResumeData | undefined> {
+  const mine = ownedBy((await getSession())?.user?.id)
+  const groups = groupLocalHistory((await getHistory()).filter(mine), (await getTailoredHistory()).filter(mine))
+  return jobResume(await getResumes(), newestSource(madeForPosting(groups, job) ?? groups.find((g) => g.key === jobKey(job)) ?? null), pickedFor(await getJobPicks(), job))
+}
+
 export async function writeAnswer({ job, question, maxLength, jobSource, revision }: AnswerRequest): Promise<AnswerResult> {
   try {
     const settings = await getSettings()
     const supplemental = (await getCandidateContext()).trim() || undefined
+    const resume = await resumeForJob(job)
     if (resolveMode(settings) === 'hosted') {
       const session = await ensureValidSession()
       if (!session) return { error: 'Sign in to your Cover Me account: open Cover Me from the toolbar, then Settings.' }
-      return await answerViaBackend(session.access_token, { job, question, maxLength, supplemental, jobSource, revision })
+      return await answerViaBackend(session.access_token, { job, question, maxLength, supplemental, jobSource, revision, resumeId: await accountResumeId(session, resume) })
     }
     if (!settings?.apiKey) return { error: 'No API key set. Open Cover Me from the toolbar, then Settings, to add your key.' }
-    const resume = await getResume()
     if (!resume?.text) return { error: 'No resume uploaded. Open Cover Me from the toolbar to upload yours.' }
     const apiKey = await decryptApiKey(settings.apiKey)
     const prompt = buildAnswerPrompt(job, resume.text, question, maxLength, supplemental, revision)

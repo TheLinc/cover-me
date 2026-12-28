@@ -100,6 +100,8 @@ export interface ResumeData {
   }
   // The layout picked on the resume page. Missing: "Your design" whenever its check passes (#131).
   layout?: 'yours' | 'cover-me'
+  // Missing until the next time a template is picked here: it shows the last one picked (#650).
+  look?: Pick<TailoredResume, 'template' | 'accent'>
   // READER_VERSION when uploaded or read again. With a stored file, an older
   // text is read again when the popup opens (lib/reread.ts) (#401).
   readerVersion?: number
@@ -111,6 +113,14 @@ export interface ResumeData {
   // A re-read saved here that the account hasn't confirmed: the SHA-256 of the
   // text it replaced. syncResume sends it as a re-read of that text (#401).
   rereadFrom?: string
+  // The account's id for this resume, made here for a new one. Missing on one
+  // saved before #650 until a sync or a second upload.
+  id?: string
+  name?: string
+  lastUsedAt?: string
+  unsent?: boolean
+  unsentName?: boolean
+  unsentPick?: boolean
 }
 
 export type GenerateResponse =
@@ -151,6 +161,7 @@ export interface CoverJob {
   letter?: string
   thinResume?: boolean
   gaps?: string[]
+  source?: ResumeSource
   createdAt?: string
   error?: string
   errorCode?: 'RATE_LIMIT' | 'FAIR_USE'

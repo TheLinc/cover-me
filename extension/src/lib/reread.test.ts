@@ -34,7 +34,7 @@ function fakeAccount(remotes: Array<Record<string, unknown> | null>, ...postStat
       return new Response(postStatus === 409 ? '{"error":"Resume changed"}' : '{"success":true}', { status: postStatus })
     }
     const remote = remotes.length > 1 ? remotes.shift()! : remotes[0]
-    return remote ? new Response(JSON.stringify(remote), { status: 200 }) : new Response('{}', { status: 404 })
+    return remote ? new Response(JSON.stringify({ resumes: [{ id: 's1', selected: true, last_used_at: remote.updated_at, ...remote }] }), { status: 200 }) : new Response('{"resumes":[]}', { status: 200 })
   }))
   return posts
 }
@@ -141,7 +141,7 @@ describe('refreshResume (#401)', () => {
     const posts = fakeAccount([{ text: 'Pat old text', filename: 'Pat.pdf', updated_at: '2026-10-01T00:00:00.000Z' }])
     expect(await refreshResume({ read: reads('Pat new text') })).toBe('changed')
     expect(posts).toEqual([{
-      text: 'Pat new text', filename: 'Pat.pdf', readerVersion: READER_VERSION, reread: true,
+      id: 's1', text: 'Pat new text', filename: 'Pat.pdf', readerVersion: READER_VERSION, reread: true,
       baseTextHash: await sha256Hex(new TextEncoder().encode('Pat old text')),
     }])
     expect((local.resume as ResumeData).rereadFrom).toBeUndefined()
@@ -208,6 +208,16 @@ describe('refreshResume (#401)', () => {
     const read = vi.fn(async () => { local.resume = other; return 'Pat new text' })
     expect(await refreshResume({ read })).toBe('account')
     expect(local.resume).toEqual(other)
+  })
+
+  test('a template and layout picked during the read are kept (#650)', async () => {
+    store(pdf())
+    const read = vi.fn(async () => {
+      local.resume = { ...(local.resume as ResumeData), layout: 'cover-me', look: { template: 'compact' } }
+      return 'Pat new text'
+    })
+    await refreshResume({ read })
+    expect(local.resume).toMatchObject({ text: 'Pat new text', layout: 'cover-me', look: { template: 'compact' } })
   })
 
   test('an unreadable file changes nothing', async () => {
