@@ -433,7 +433,6 @@ export function parseCheck(raw: string): Checked | null {
 }
 
 const WORD = /[\p{L}\p{N}]/u
-/** The line with the check's corrections put in, or undefined when one of them doesn't fit the line. */
 export function applyFixes(fixes: Checked['fixes'], id: string, was: string): string | undefined {
   const own = fixes.filter((f, i) => f.line === id && fixes.findIndex((g) => g.line === id && g.was === f.was) === i)
   let now = was

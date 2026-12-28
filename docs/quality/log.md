@@ -35,6 +35,13 @@ The developer asked for resumes that get interviews, stay honest and are easy to
 - The nurse case failed a check that forbade leaving anything out. The award it left out was in the bullet with the result it was for. The check now fails only when an award is left out and named nowhere, or a section is reworded.
 - The tool-tie checker offered a false tie (DAX from Power BI, LookML from Looker) in 2 of 5 runs. Its prompt and model are the ones already live, so this is an old fault and still open.
 
+**Code review before the pull request.** It found cases none of the runs above had hit. Each has a test now.
+
+- A correction could land inside another word ("led" in "Scheduled"), and a claim the check had flagged could still print when its correction didn't fit. A line like that now goes back to the person's own bullet (R3).
+- Dates written "2019 to 2023" counted as running to today, and a company's age in the posting could lift the cap on years (R3).
+- Regenerate could drop a bullet or a heading the person had typed (#171).
+- A resume with no dated jobs was allowed two pages (R14).
+
 **What research says about judging resumes.**
 
 - Models favour resumes they wrote themselves over ones written by people or other models ([Xu et al.](https://arxiv.org/abs/2509.00462)). Hence three families.
