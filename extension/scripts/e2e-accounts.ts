@@ -63,3 +63,12 @@ export async function cacheParse(userId: string, parsed: unknown, encryptionKey:
   const res = await fetch(`${API}/rest/v1/resumes?user_id=eq.${userId}`, { method: 'PATCH', headers: admin, body: JSON.stringify({ structured_encrypted: Buffer.concat([iv, sealed]).toString('base64') }) })
   if (!res.ok) throw new Error(`parse cache failed: ${res.status} ${await res.text()}`)
 }
+
+export async function generationCount(userId: string): Promise<number> {
+  const days: { count: number }[] = await (await fetch(`${API}/rest/v1/rate_limits?user_id=eq.${userId}&select=count`, { headers: admin })).json()
+  return days.reduce((sum, d) => sum + d.count, 0)
+}
+
+export async function savedResumes(userId: string): Promise<string> {
+  return (await fetch(`${API}/rest/v1/resumes?user_id=eq.${userId}&select=id,text_encrypted&order=id`, { headers: admin })).text()
+}

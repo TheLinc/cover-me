@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { handleCors, json } from '../_shared/cors.ts'
 import { decrypt, encrypt } from '../_shared/encrypt.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
+import { pruneFiles } from '../_shared/resume-row.ts'
 import { isObject, isUuid, MAX_RESUME_JSON, MAX_UPLOAD_BYTES, parseUpload, resumeColumns } from '../_shared/history-upload.ts'
 import { readBody } from '../_shared/read-body.ts'
 import { withOlderFields } from '../_shared/resume-fields.ts'
@@ -358,6 +359,7 @@ serveHosted('applications', async (req) => {
 
     if (error) return json({ error: 'Failed to delete application' }, 500)
     if (!data || data.length === 0) return json({ error: 'Not found' }, 404)
+    await pruneFiles(supabase, userId)
     return json({ success: true })
   }
 
