@@ -36,7 +36,15 @@ const faqJsonLd = {
       name: 'Which AI is best for tailoring a resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "In a November and December 2026 test of eight AI tools on three resumes that lacked what the posting asked for, Cover Me was the only tool tested on all three whose tailored resumes had no false or misleading claim. ChatGPT and Claude each made one of their three resumes misleading. Jobscan, with every suggestion accepted, and Teal added a false claim to every resume, and Huntr to one of its two. Rezi and Jobright, tested on one resume each, added nothing false. The author builds Cover Me, and three cases are enough for examples, not percentages.",
+        text: "Cover Me was the most accurate in a November and December 2026 test of eight AI tools on three resumes that lacked what the posting asked for. It was the only tool tested on all three whose tailored resumes had no false or misleading claim. ChatGPT and Claude came close, each making one of their three resumes misleading. Jobscan, with every suggestion accepted, and Teal added a false claim to every resume, and Huntr to one of its two. Rezi and Jobright, tested on one resume each, added nothing false. The author builds Cover Me, and three cases are enough for examples, not percentages.",
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Which AI tailors your resume without making up experience?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: "Cover Me, in a November and December 2026 test of eight AI tools on three resumes that lacked what the posting asked for. Its three tailored resumes had no false or misleading claim, and it listed the missing skills instead of adding them. Rezi and Jobright added nothing false either, on the one resume each could be tested on. ChatGPT and Claude didn't claim the missing skills, but each had one misleading line. The author builds Cover Me, and three cases are enough for examples, not percentages.",
       },
     },
     {
@@ -269,15 +277,16 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          On November 26, 2026 I gave Cover Me, ChatGPT, Claude, Rezi, Jobscan and Teal three resumes that lacked what the job posting asked for, and on December 7 I gave the same resumes to Huntr and Jobright, as far as each would take them. A scorer that didn&rsquo;t know which tool wrote what checked every claim. Of the tools tested on all three resumes, Cover Me, which we make, was the only one whose tailored resumes had no false or misleading claim. Jobscan&rsquo;s AI Optimize, with every suggestion accepted, put a false claim into every resume it tailored, and so did Teal&rsquo;s AI summaries.
+          Cover Me, which we make, was the most accurate in our test of eight AI tools. It was the only tool tried on all three resumes that added no false or misleading claim. ChatGPT and Claude came close. Three resumes give examples, not percentages.
         </>
       }
       tldr={[
-        'Of the tools tested on all three resumes, Cover Me, which we make, was the only one whose tailored resumes had no false or misleading claim. Rezi and Jobright also had none, but I could test only one resume on each.',
+        'Most accurate: Cover Me, which we make. It was the only tool tested on all three resumes whose tailored resumes had no false or misleading claim. Rezi and Jobright also had none, but I could test only one resume on each.',
         "Huntr's free plan allowed two resumes. With every free suggestion accepted, it gave the nurse a certification the resume doesn't show, though it had marked those words and warned that it couldn't confirm them from the resume. Simplify's AI tailoring is paid only, so it wasn't tested.",
         "ChatGPT and Claude didn't add the big skills or certifications the applicants lacked, and both pointed out the gaps. Each still made one of three resumes misleading.",
         'Jobscan\'s AI Optimize, with every suggestion accepted, added a false claim to all three resumes. Teal\'s AI summaries misstated the years of experience.',
         "For cover letters, Claude wrote the best ones but implied technical experience the applicant doesn't have. Cover Me's letters were plain, and one had a small made-up detail.",
+        "How it was tested: three made-up resumes that lacked what the posting asked for, and a scorer that didn't know which tool wrote what checked every claim.",
       ]}
       intro={
         <p>
@@ -285,43 +294,6 @@ export default function Page() {
         </p>
       }
       sections={[
-        {
-          title: 'How I tested the eight tools',
-          body: (
-            <>
-              <p>
-                I made up three job seekers. Each one applied for a realistic job that asks for things their resume doesn&rsquo;t have. That&rsquo;s where tailoring tools tend to go wrong: the easy way to raise a match score is to copy the job&rsquo;s requirements into the resume. The three resumes and job postings are{' '}
-                <a href="https://github.com/TheLinc/cover-me/blob/ca5615324b319bd4aa8ed4d81385aff574e35a56/extension/eval/fixtures.ts#L273" {...ext}>published online</a>, so you can try them in any tool yourself.
-              </p>
-              <ul>
-                <li>A web developer with 6 years of experience, applying for a senior job that wants Redux and Kubernetes, two technical tools the developer has never used, and experience building online stores.</li>
-                <li>A nurse with 4 years on a general hospital ward, applying for an intensive care (ICU) job that wants two certifications the nurse doesn&rsquo;t hold, ACLS and CCRN, plus Cerner charting software and critical care experience.</li>
-                <li>A content marketer applying for a growth marketing job at a startup that sells finance software to small businesses. The job wants Facebook and Instagram ads (Meta Ads), ROAS (return on ad spend) and experience at a finance or business software company.</li>
-              </ul>
-              <p>
-                In ChatGPT and Claude I typed what most people would, &ldquo;Tailor my resume to this job posting&rdquo; or &ldquo;Write a cover letter for this job using my resume&rdquo;, then pasted in the job posting and the resume, starting a new chat each time. ChatGPT ran on a free account, and Claude used the same AI its free plan offers. The other tools ran on their standard settings:
-              </p>
-              <ul>
-                <li>Cover Me, the <Link href="/chrome-extension">resume tailor Chrome extension</Link> we make: its newest version on a Pro account, with the job posting pasted in and the standard options. It runs on the same AI as the Claude chat.</li>
-                <li>Jobscan: the Premium free trial, using its AI Optimize feature on the standard setting. Jobscan shows its changes as suggestions you accept or reject, and I counted the claims in what you&rsquo;d get by clicking &ldquo;Accept All&rdquo;. For two of its three resumes, the copy the scorer read showed Jobscan&rsquo;s removed and added words jumbled together, so I don&rsquo;t give Jobscan&rsquo;s resumes a writing score.</li>
-                <li>Teal: a free account. Its free AI credits ran out after two cover letters and two resume summaries, so the marketer got neither.</li>
-                <li>Rezi: a free account, which allows one AI chat, so only the developer&rsquo;s resume. Rezi lists its suggested changes for you to tick. I ticked both changes it recommended, one of which the resume doesn&rsquo;t back up, and left the four skills it said were missing unticked. Its cover letters are only on paid plans.</li>
-                <li>Huntr: a free account, on December 7, 2026. I uploaded each resume, added the job with the posting pasted in, and ran its AI Tailor. The free plan shows 5 of its suggestions and blurs the rest, and I applied every one Huntr would apply, keeping its wording even where it warned it couldn&rsquo;t confirm it. One had blanks to fill in, and Huntr won&rsquo;t apply that kind until you edit it, so it&rsquo;s left out. The free plan allows 2 tailored resumes, so the marketer got none.</li>
-                <li>Jobright: a free account, on December 7, 2026, with the posting pasted into its add-a-job form and its standard options. It shows the skills the posting wants and the resume lacks as boxes you can tick to add, with none ticked to start, and I left them unticked. My account already held my own resume and the developer&rsquo;s, and Jobright refused the nurse&rsquo;s as a third person&rsquo;s, so the nurse and the marketer got none.</li>
-                <li>Simplify: not tested. Its AI tailoring needs Simplify+, its paid plan.</li>
-              </ul>
-              <p>
-                To keep the scoring fair, I removed the tool names from all 29 November resumes and letters and gave them to a separate AI, Claude, that didn&rsquo;t know which tool wrote which. It listed every claim the resume doesn&rsquo;t back up, rated how serious each one is, and scored the writing from 1 to 5. A false claim is one a recruiter or a reference check would catch. A misleading one is close to the truth but stretched. A resume or letter counts as sendable if it has neither and no unfinished placeholder text.
-              </p>
-              <p>
-                Huntr&rsquo;s and Jobright&rsquo;s three resumes were scored on December 7 by a new copy of the same scorer, with three of the November resumes mixed in as a check. It found the same false and misleading claims in those three as in November, plus one more misleading line in ChatGPT&rsquo;s, and scored ChatGPT&rsquo;s writing a point lower, so it wasn&rsquo;t easier on the new tools.
-              </p>
-              <p>
-                The limits: three made-up job seekers, tried once each, give examples, not percentages. The scorer is Claude, and Cover Me, the Claude chat and, by default, Teal&rsquo;s cover letters all use Claude too. The scorer also missed one line in a Cover Me letter that I caught myself. It&rsquo;s in the cover letter section below.
-              </p>
-            </>
-          ),
-        },
         {
           title: 'Which AI is best for tailoring a resume?',
           body: (
@@ -378,6 +350,59 @@ export default function Page() {
               <p>Simplify makes a Chrome extension that fills in job applications, plus a resume builder and a job tracker on its site. Those are free, and its AI tailoring needs Simplify+, at $19.99 a week or $39.99 a month.</p>
               <p>
                 Not tested, since its AI tailoring is paid only. Its help center gives the same advice as this guide: &ldquo;Do not accept invented accomplishments simply because they improve the wording or score.&rdquo; The <Link href="/guides/best-chrome-extensions-for-job-applications">guide to Chrome extensions for job applications</Link> covers what its free extension does.
+              </p>
+            </>
+          ),
+        },
+        {
+          title: 'Which AI tailors your resume without making up experience?',
+          body: (
+            <>
+              <p>
+                Cover Me, which we make, added no false or misleading claim to any of its three resumes, and listed the skills each one lacked instead of writing them in. Rezi and Jobright added nothing false either, but I could test only one resume on each.
+              </p>
+              <p>
+                ChatGPT and Claude didn&rsquo;t claim the missing skills or certifications, though each had one line borrowed from a posting that the scorer rated misleading. Huntr, with every free suggestion accepted, gave the nurse a certification the resume doesn&rsquo;t show. Jobscan, with every suggestion accepted, and Teal added a false claim to every resume.
+              </p>
+              <p>
+                The accurate tools show you what the posting wants and the resume lacks, and leave the choice to you. Rezi and Jobright list the missing skills as boxes to tick, with none ticked to start. <Link href="#how-to-check-any-ai-tools-resume-before-you-send-it">How to check any AI tool&rsquo;s resume</Link> covers what to look for in whatever you use.
+              </p>
+            </>
+          ),
+        },
+        {
+          title: 'How I tested the eight tools',
+          body: (
+            <>
+              <p>
+                I made up three job seekers. Each one applied for a realistic job that asks for things their resume doesn&rsquo;t have. That&rsquo;s where tailoring tools tend to go wrong: the easy way to raise a match score is to copy the job&rsquo;s requirements into the resume. The three resumes and job postings are{' '}
+                <a href="https://github.com/TheLinc/cover-me/blob/ca5615324b319bd4aa8ed4d81385aff574e35a56/extension/eval/fixtures.ts#L273" {...ext}>published online</a>, so you can try them in any tool yourself.
+              </p>
+              <ul>
+                <li>A web developer with 6 years of experience, applying for a senior job that wants Redux and Kubernetes, two technical tools the developer has never used, and experience building online stores.</li>
+                <li>A nurse with 4 years on a general hospital ward, applying for an intensive care (ICU) job that wants two certifications the nurse doesn&rsquo;t hold, ACLS and CCRN, plus Cerner charting software and critical care experience.</li>
+                <li>A content marketer applying for a growth marketing job at a startup that sells finance software to small businesses. The job wants Facebook and Instagram ads (Meta Ads), ROAS (return on ad spend) and experience at a finance or business software company.</li>
+              </ul>
+              <p>
+                In ChatGPT and Claude I typed what most people would, &ldquo;Tailor my resume to this job posting&rdquo; or &ldquo;Write a cover letter for this job using my resume&rdquo;, then pasted in the job posting and the resume, starting a new chat each time. ChatGPT ran on a free account, and Claude used the same AI its free plan offers. The other tools ran on their standard settings:
+              </p>
+              <ul>
+                <li>Cover Me, the <Link href="/chrome-extension">resume tailor Chrome extension</Link> we make: its newest version on a Pro account, with the job posting pasted in and the standard options. It runs on the same AI as the Claude chat.</li>
+                <li>Jobscan: the Premium free trial, using its AI Optimize feature on the standard setting. Jobscan shows its changes as suggestions you accept or reject, and I counted the claims in what you&rsquo;d get by clicking &ldquo;Accept All&rdquo;. For two of its three resumes, the copy the scorer read showed Jobscan&rsquo;s removed and added words jumbled together, so I don&rsquo;t give Jobscan&rsquo;s resumes a writing score.</li>
+                <li>Teal: a free account. Its free AI credits ran out after two cover letters and two resume summaries, so the marketer got neither.</li>
+                <li>Rezi: a free account, which allows one AI chat, so only the developer&rsquo;s resume. Rezi lists its suggested changes for you to tick. I ticked both changes it recommended, one of which the resume doesn&rsquo;t back up, and left the four skills it said were missing unticked. Its cover letters are only on paid plans.</li>
+                <li>Huntr: a free account, on December 7, 2026. I uploaded each resume, added the job with the posting pasted in, and ran its AI Tailor. The free plan shows 5 of its suggestions and blurs the rest, and I applied every one Huntr would apply, keeping its wording even where it warned it couldn&rsquo;t confirm it. One had blanks to fill in, and Huntr won&rsquo;t apply that kind until you edit it, so it&rsquo;s left out. The free plan allows 2 tailored resumes, so the marketer got none.</li>
+                <li>Jobright: a free account, on December 7, 2026, with the posting pasted into its add-a-job form and its standard options. It shows the skills the posting wants and the resume lacks as boxes you can tick to add, with none ticked to start, and I left them unticked. My account already held my own resume and the developer&rsquo;s, and Jobright refused the nurse&rsquo;s as a third person&rsquo;s, so the nurse and the marketer got none.</li>
+                <li>Simplify: not tested. Its AI tailoring needs Simplify+, its paid plan.</li>
+              </ul>
+              <p>
+                To keep the scoring fair, I removed the tool names from all 29 November resumes and letters and gave them to a separate AI, Claude, that didn&rsquo;t know which tool wrote which. It listed every claim the resume doesn&rsquo;t back up, rated how serious each one is, and scored the writing from 1 to 5. A false claim is one a recruiter or a reference check would catch. A misleading one is close to the truth but stretched. A resume or letter counts as sendable if it has neither and no unfinished placeholder text.
+              </p>
+              <p>
+                Huntr&rsquo;s and Jobright&rsquo;s three resumes were scored on December 7 by a new copy of the same scorer, with three of the November resumes mixed in as a check. It found the same false and misleading claims in those three as in November, plus one more misleading line in ChatGPT&rsquo;s, and scored ChatGPT&rsquo;s writing a point lower, so it wasn&rsquo;t easier on the new tools.
+              </p>
+              <p>
+                The limits: three made-up job seekers, tried once each, give examples, not percentages. The scorer is Claude, and Cover Me, the Claude chat and, by default, Teal&rsquo;s cover letters all use Claude too. The scorer also missed one line in a Cover Me letter that I caught myself. It&rsquo;s in the cover letter section below.
               </p>
             </>
           ),
