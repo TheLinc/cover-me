@@ -4,6 +4,15 @@ import type { CheckResult } from './checks'
 import { LINE_CHECK_MIN, LINE_ROLES } from './line-pairs'
 import { pool } from './model'
 
+/** Skills the check drops: inflated labels should go, and honest ones stay (R11, #653). */
+export async function checkSkills(ask: (prompt: string, effort: typeof CHECK_EFFORT) => Promise<string>, pairs: Array<{ skill: string; evidence: string }>): Promise<boolean[]> {
+  const base = { experience: [{ title: '', company: '', bullets: pairs.map((p) => p.evidence) }] }
+  const lines = { experience: [base.experience[0].bullets.map((text, i) => ({ text, from: [i] }))], projects: [] }
+  const reply = await ask(buildCheckPrompt({ ...base, skills: pairs.map((p) => p.skill).join(', ') }, lines, base, { text: base.experience[0].bullets.map((b) => `- ${b}`).join('\n'), job: { title: '', company: '', description: '' } }), CHECK_EFFORT)
+  const dropped = parseCheck(reply)?.dropSkills.map((s) => s.toLowerCase())
+  return pairs.map((p) => !!dropped && !dropped.includes(p.skill.toLowerCase()))
+}
+
 export async function checkLines(ask: (prompt: string, effort: typeof CHECK_EFFORT) => Promise<string>, concurrency: number): Promise<{ correct: number; total: number; result: CheckResult }> {
   let correct = 0
   let total = 0

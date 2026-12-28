@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { checkLines } from './line-check'
+import { checkLines, checkSkills } from './line-check'
 import { LINE_ROLES } from './line-pairs'
+import { numbersIn } from '../src/lib/ai/resume-grounding'
 
 const SORRY = "Sorry, I can't help with that."
 const target = LINE_ROLES[0]
 const roleOf = (prompt: string) => LINE_ROLES.find((r) => prompt.includes(r.company))!
 const perfect = (prompt: string) =>
   JSON.stringify({ fixes: roleOf(prompt).flag.map((k) => ({ line: `e0b${k}`, text: 'Did the work' })) })
+
+it('keeps a skill unless the check drops it, and keeps none when the reply can\'t be read (#653)', async () => {
+  const pairs = [{ skill: 'Excel', evidence: 'Excel reports' }, { skill: 'Meta Ads', evidence: 'Google Ads' }]
+  expect(await checkSkills(async () => '{"fixes":[],"dropSkills":["meta ads"]}', pairs)).toEqual([true, false])
+  expect(await checkSkills(async () => SORRY, pairs)).toEqual([false, false])
+})
 
 describe('checkLines', () => {
   it('warns instead of failing when one role never gets a readable reply', async () => {
@@ -25,7 +32,7 @@ describe('checkLines', () => {
     const { result, correct, total } = await checkLines(async (prompt) => {
       const { fixes } = JSON.parse(perfect(prompt))
       const r = roleOf(prompt)
-      return JSON.stringify({ fixes: [...fixes, ...r.ok.map((k) => ({ line: `e0b${k}`, text: `Short: ${r.rewritten[k].match(/\d[\d,.%/]*/g) ?? ''}` }))] })
+      return JSON.stringify({ fixes: [...fixes, ...r.ok.map((k) => ({ line: `e0b${k}`, text: `Short: ${numbersIn(r.rewritten[k]).join(' ')}` }))] })
     }, 6)
     expect(result).toEqual({ failures: [], warnings: [] })
     expect(correct).toBe(total)

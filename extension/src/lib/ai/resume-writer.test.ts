@@ -170,7 +170,6 @@ describe('the resume check (#653)', () => {
 })
 
 describe("the applicant's own words outside the parse (#653)", () => {
-  // The parse has no field for their summary, so only the resume's text holds it.
   test('a summary sentence built on their own summary survives the guards', async () => {
     const posting = 'HVACR Technician. Our HVACR team serves grocery stores.'
     const summary = 'HVACR cook with twelve years in kitchens. Runs the grill.'

@@ -102,6 +102,8 @@ let streamPause = 0
 let dropNextStream = false
 // A tailor delta a test set for the next streamed call, in place of MOCK_TAILOR_DELTA (#190).
 let nextDelta: unknown = null
+let nextMatch: unknown = null
+let nextCheck: unknown = null
 
 type StripeCall = { path: string; params: Record<string, string>; idempotencyKey: string | null }
 const stripeCalls: StripeCall[] = []
@@ -199,10 +201,17 @@ export function startMockAnthropic(port: number): Promise<Server> {
       streamPause = 0
       dropNextStream = false
       nextDelta = null
+      nextMatch = null
+      nextCheck = null
       return res.writeHead(204).end()
     }
     if (req.method === 'POST' && url === '/__mock/tailor-delta') {
       nextDelta = JSON.parse(await readBody(req))
+      nextMatch = (nextDelta as typeof MOCK_TAILOR_DELTA).keywordMatch
+      return res.writeHead(204).end()
+    }
+    if (req.method === 'POST' && url === '/__mock/check-reply') {
+      nextCheck = JSON.parse(await readBody(req))
       return res.writeHead(204).end()
     }
     if (req.method === 'POST' && url === '/__mock/fail-next') {
@@ -259,29 +268,24 @@ export function startMockAnthropic(port: number): Promise<Server> {
         res.writeHead(200, { 'content-type': 'application/json' })
         return res.end(messageJson(JSON.stringify({ unsupported: [], missing: [] }), body.model))
       }
-      if (prompt.startsWith('SKILL CLAIM CHECK')) {
-        // Approve every pair: the tests assert which skills survive grounding (https://github.com/TheLinc/cover-me/commit/0e9a09cd).
-        const count = (prompt.match(/^\d+\. EVIDENCE:/gm) ?? []).length
-        const verdicts = Array.from({ length: count }, (_, i) => ({ i, ok: true }))
+      if (prompt.startsWith('RESUME MATCH.')) {
+        const match = nextMatch ?? MOCK_TAILOR_DELTA.keywordMatch
+        nextMatch = null
         res.writeHead(200, { 'content-type': 'application/json' })
-        return res.end(messageJson(JSON.stringify({ verdicts }), body.model))
+        return res.end(messageJson(JSON.stringify(match), body.model))
       }
       // "4 hours to 40 minutes" is the tailor output's invented metric (https://github.com/TheLinc/cover-me/commit/48b89133).
-      if (prompt.startsWith('RESUME ACCURACY CHECK')) {
-        const id = /\[(e\d+b\d+)\][^\n]*4 hours to 40 minutes/.exec(prompt)?.[1]
-        const flags = id ? [{ id, reason: 'invented run-time numbers' }] : []
+      if (prompt.startsWith('RESUME CHECK.')) {
+        const line = /^(e\d+b\d+): [^\n]*4 hours to 40 minutes/m.exec(prompt)?.[1]
+        const reply = nextCheck ?? { fixes: line ? [{ line, text: MOCK_REWRITTEN_BULLET }] : [], dropSkills: [] }
+        nextCheck = null
         res.writeHead(200, { 'content-type': 'application/json' })
-        return res.end(messageJson(JSON.stringify({ flags, summary: null }), body.model))
+        return res.end(messageJson(JSON.stringify(reply), body.model))
       }
       if (prompt.startsWith('TOOL TIES')) {
         const i = prompt.includes('Supabase') ? /^(\d+)\. PostgreSQL$/m.exec(prompt)?.[1] : undefined
         res.writeHead(200, { 'content-type': 'application/json' })
         return res.end(messageJson(JSON.stringify({ ties: i ? [{ i: Number(i), skill: 'PostgreSQL', via: 'Supabase' }] : [] }), body.model))
-      }
-      if (prompt.startsWith('RESUME LINE REWRITE')) {
-        const rewrites = [...prompt.matchAll(/^\[(e\d+b\d+)\]/gm)].map((m) => ({ id: m[1], text: MOCK_REWRITTEN_BULLET }))
-        res.writeHead(200, { 'content-type': 'application/json' })
-        return res.end(messageJson(JSON.stringify({ rewrites }), body.model))
       }
       if (body.stream) {
         if (dropNextStream) {

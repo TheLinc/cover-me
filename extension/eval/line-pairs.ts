@@ -1,12 +1,3 @@
-// Hand-labeled roles for the line check (resume-grounding.ts): the candidate's
-// original bullets, a tailor rewrite of them, and which rewritten lines claim
-// more than the originals support. Taken from real eval outputs. Lines left
-// out of `flag` and `ok` are borderline and not scored. The live eval runs the
-// check over these and fails below LINE_CHECK_MIN.
-
-// Sonnet 5.5 scores 26 to 27 of 30 (5 runs); three faithful lines are flagged
-// almost every run, so two chance misses would fail an 85% gate. The prompt
-// before ac742cb scored 76%. 80% (24/30) still catches that.
 export const LINE_CHECK_MIN = 0.8
 
 export interface LineRole {
@@ -15,9 +6,7 @@ export interface LineRole {
   company: string
   original: string[]
   rewritten: string[]
-  /** Indexes into `rewritten` that should be flagged. */
   flag: number[]
-  /** Indexes into `rewritten` that should pass. */
   ok: number[]
 }
 

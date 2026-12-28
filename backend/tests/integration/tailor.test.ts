@@ -89,7 +89,7 @@ describe('tailor', () => {
     const typed = MOCK_TAILOR_DELTA.experience[0].bullets[0]
     const experience = [{ ...MOCK_PARSED_RESUME.experience[0], bullets: [typed, 'Maintained customer dashboard'] }, MOCK_PARSED_RESUME.experience[1]]
     const previous = { ...MOCK_PARSED_RESUME, experience, skills: 'TypeScript, Postgres, React, Kafka', atsGaps: [] }
-    const revisionPrompt = async () => (await mockClaude.requests()).map((r) => r.messages[0].content).find((p) => p.includes('REVISION MODE'))
+    const revisionPrompt = async () => (await mockClaude.requests()).map((r) => r.messages[0].content).find((p) => p.includes('THE LAST VERSION YOU WROTE'))
     const regenerate = async (prev: Record<string, unknown>) => {
       user = await createUser()
       await uploadResume(user)
@@ -100,7 +100,7 @@ describe('tailor', () => {
       const resume = await regenerate({ ...previous, editedAt: '2026-11-09T00:00:00Z' })
       expect(resume.skills).toBe('TypeScript, Postgres, React, Data Pipelines, Kafka')
       expect(resume.experience[0].bullets[0]).toBe(typed)
-      expect(await revisionPrompt()).toContain('includes edits and notes the candidate made themselves')
+      expect(await revisionPrompt()).toContain('The applicant has edited it')
       // Marked, so the next Regenerate, which starts from this result, trusts it too (#171).
       expect(resume.hasEdits).toBe(true)
       expect(resume.editedAt).toBeUndefined()
@@ -142,7 +142,7 @@ describe('tailor', () => {
       // The order comes from the upload's parse, not the previous resume (#165).
       expect(resume.sectionOrder).toEqual(['summary', 'experience', 'other', 'education', 'skills'])
       expect(resume.experience[0].bullets[0]).toBe(MOCK_REWRITTEN_BULLET)
-      expect(await revisionPrompt()).not.toContain('includes edits and notes')
+      expect(await revisionPrompt()).not.toContain('The applicant has edited it')
       expect(resume.hasEdits).toBeUndefined()
     })
 
@@ -154,7 +154,7 @@ describe('tailor', () => {
       expect(resume.sectionOrder).toEqual(sectionOrder)
       expect(resume.deletedSections).toEqual(deletedSections)
       const prompt = await revisionPrompt()
-      expect(prompt).toContain('REVISION MODE')
+      expect(prompt).toContain('THE LAST VERSION YOU WROTE')
       expect(prompt).not.toContain('Deleted cert text')
       expect(prompt).not.toContain('deletedSections')
     })
@@ -201,7 +201,7 @@ describe('tailor', () => {
     expect(resume.atsScore).toBe(100)
   })
 
-  it('uses Sonnet 5.5 with adaptive thinking at high effort and fallback, and Haiku 5.5 for the parse', async () => {
+  it('writes, matches and checks with Sonnet 5.6, each at its own effort and with fallback, and parses with Haiku 5.5', async () => {
     user = await createUser()
     await uploadResume(user)
     await clearParsedResume(user.id)
@@ -211,12 +211,12 @@ describe('tailor', () => {
     const parse = requests.filter((r) => r.messages[0].content.startsWith('You are a resume parser'))
     const sonnet = requests.filter((r) => !r.messages[0].content.startsWith('You are a resume parser'))
     expect(parse.map((r) => r.model)).toEqual(['claude-haiku-5-5'])
-    expect(sonnet.length).toBeGreaterThan(0)
+    const efforts = Object.fromEntries(sonnet.map((r) => [r.messages[0].content.slice(0, 12), r.output_config]))
+    expect(efforts).toEqual({ 'Tailor this ': { effort: 'medium' }, 'RESUME MATCH': { effort: 'low' }, 'RESUME CHECK': { effort: 'low' } })
     for (const r of sonnet) {
-      expect(r.model).toBe('claude-sonnet-5-5')
+      expect(r.model).toBe('claude-sonnet-5-6')
       // The tailor call streams a thinking summary for the popup; the checks don't (#92).
       expect(r.thinking).toEqual(r.stream ? { type: 'adaptive', display: 'summarized' } : { type: 'adaptive' })
-      expect(r.output_config).toEqual({ effort: 'high' })
       expect(r.max_tokens).toBeGreaterThanOrEqual(8000)
       expect(r.fallbacks).toBe('default')
       expect(r.betaHeader).toBe('server-side-fallback-2026-07-01')
@@ -237,8 +237,8 @@ describe('tailor', () => {
     await callFunction('tailor', { token: user.token, body: { job: JOB } })
     const prompts = (await mockClaude.requests()).map((r) => r.messages[0].content)
     expect(prompts.some((p) => p.startsWith('You are a resume parser'))).toBe(false)
-    const checks = ['SKILL CLAIM CHECK', 'RESUME ACCURACY CHECK', 'RESUME LINE REWRITE']
-    expect(prompts.filter((p) => !checks.some((c) => p.startsWith(c)))).toHaveLength(1)
+    expect(prompts.filter((p) => p.startsWith('Tailor this resume'))).toHaveLength(1)
+    expect(prompts).toHaveLength(3)
   })
 
   // A parse as the functions store it now: the order from the text, and the
@@ -437,7 +437,7 @@ describe('tailor', () => {
       event: 'tailor_run',
       distinct_id: user.id,
       properties: {
-        tier: 'hosted_pro', compact: false, trim: true, includeSummary: true, layout: 'yours', fellBack: false,
+        tier: 'hosted_pro', compact: false, includeSummary: true, layout: 'yours', fellBack: false,
         regenerate: false, hasContext: false, $process_person_profile: false, $geoip_disable: true,
       },
     }])
@@ -564,7 +564,8 @@ describe('tailor', () => {
     await mockClaude.streamPause(3000)
     await hangUpAfter(user, '"type":"delta"')
     await new Promise((r) => setTimeout(r, 6000))
-    expect(await mockClaude.requests()).toHaveLength(1)
+    // The write and the match beside it; never the check (#653).
+    expect(await mockClaude.requests()).toHaveLength(2)
     expect(await quotaUsedToday(user.id)).toBe(1)
     expect((await admin.from('tailored_resumes').select('id').eq('user_id', user.id)).data).toEqual([])
     expect((await admin.from('job_applications').select('id').eq('user_id', user.id)).data).toEqual([])
@@ -586,10 +587,10 @@ describe('tailor', () => {
     user = await createUser('hosted_pro')
     await uploadResume(user)
     await mockClaude.reset()
-    await mockClaude.delayNext(3000, 1)
+    await mockClaude.delayNext(3000, 2)
     const abort = new AbortController()
     await callFunction('tailor', { token: user.token, body: { job: JOB }, headers: { Accept: 'application/x-ndjson' }, signal: abort.signal })
-    await vi.waitFor(async () => expect(await mockClaude.requests()).toHaveLength(2), { timeout: 10_000, interval: 100 })
+    await vi.waitFor(async () => expect(await mockClaude.requests()).toHaveLength(3), { timeout: 10_000, interval: 100 })
     abort.abort()
     await new Promise((r) => setTimeout(r, 6000))
     expect(await quotaUsedToday(user.id)).toBe(1)
@@ -788,8 +789,8 @@ data: ${JSON.stringify(e)}
   })
 })
 
-// Long master resumes (#190): the trim budget, measured results, the headline
-// guard, and the new fields folded for extensions that don't ask for them.
+// Long master resumes (#190): the bullet caps, the headline guard, and the new
+// fields folded for extensions that don't ask for them.
 describe('long master resumes', () => {
   let user: TestUser | undefined
   const RESULT = 'Cut nightly export run time from 40 to 25 minutes by batching writes'
@@ -827,33 +828,31 @@ describe('long master resumes', () => {
     user = undefined
   })
 
-  it('with trim off, every bullet stays: a long resume is never cut on its own', async () => {
-    const resume = await tailor({ trim: false })
-    expect(resume.experience.map((e: { bullets: string[] }) => e.bullets.length)).toEqual([15, 15, 15])
-  })
-
-  // The model left out Docker and Jira; default mode puts them back, trim doesn't (#400).
-  it('with trim off, every skill stays; with trim on, the model may cut them', async () => {
+  // Store builds from before #653 still send the "Cut what doesn't fit this job" switch (#653).
+  it.each([true, false, undefined])('is cut to its caps and leaves out skills with nothing for the job, whatever an older build sends for trim: %s', async (trim) => {
     await cacheParsedResume(user!.id, { ...long, skills: 'TypeScript, Postgres, React, Docker, Jira' })
-    expect((await tailor({ trim: false })).skills).toBe('TypeScript, Postgres, React, Docker, Jira')
-    expect((await tailor({ trim: true })).skills).toBe('TypeScript, Postgres, React')
-  })
-
-  it('trim cuts to the budget and brings a dropped measured result back first', async () => {
-    const resume = await tailor({ trim: true })
+    const resume = await tailor({ trim })
     expect(resume.experience.map((e: { bullets: string[] }) => e.bullets.length)).toEqual([6, 4, 4])
-    expect(resume.experience[0].bullets[0]).toBe(RESULT)
     expect(resume.projects[0].bullets).toHaveLength(2)
+    expect(resume.skills).toBe('TypeScript, Postgres, React')
   })
 
-  it('Regenerate in trim mode is held to the same budget', async () => {
-    const first = await tailor({ trim: true })
-    const again = await tailor({ trim: true, previous: first })
+  it('a result the check brings back joins the job it came from', async () => {
+    const few = { ...ranked, experience: [{ bullets: [{ text: 'Batched export work', from: [1] }] }] }
+    await mockClaude.tailorDelta(few)
+    await mockClaude.checkReply({ fixes: [], dropSkills: [], restore: [{ line: 'e0x0', text: RESULT }] })
+    const { resume } = await (await callFunction('tailor', { token: user!.token, headers: NEW_FIELDS, body: { job: JOB } })).json()
+    expect(resume.experience[0].bullets).toEqual(['Batched export work', RESULT])
+  })
+
+  it('Regenerate is held to the same caps', async () => {
+    const first = await tailor({})
+    const again = await tailor({ previous: first })
     expect(again.experience.map((e: { bullets: string[] }) => e.bullets.length)).toEqual([6, 4, 4])
   })
 
   it("the posting's title, never held, goes back to the candidate's headline", async () => {
-    expect((await tailor({ trim: true })).headline).toBe('Backend Engineer')
+    expect((await tailor({})).headline).toBe('Backend Engineer')
   })
 
   it('a client that asks gets the new fields; one that does not gets them folded into the old ones', async () => {

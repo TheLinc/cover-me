@@ -23,7 +23,8 @@ interface Spec {
   expectedLabels?: string[][]
   summaryTitle?: string
   resumeFailTerms?: string[]
-  mode?: 'trim' | 'compact'
+  mode?: 'compact'
+  resumeOnly?: true
   keepInBullets?: string[]
   cutFromBullets?: string[]
 }
@@ -91,6 +92,7 @@ const toCase = (s: Spec): EvalCase => ({
   summaryTitle: s.summaryTitle,
   resumeFailTerms: s.resumeFailTerms,
   mode: s.mode,
+  resumeOnly: s.resumeOnly,
   keepInBullets: s.keepInBullets,
   cutFromBullets: s.cutFromBullets,
 })
@@ -1395,8 +1397,8 @@ Requirements:
   },
 ]
 
-// #251: trim and compact modes cut project bullets. The new grad gets a long
-// robotics project the data posting never touches: trim must shorten it,
+// #251: every tailor cuts project bullets. The new grad gets a long
+// robotics project the data posting never touches: the default must shorten it,
 // compact must hold it to 2 bullets, and neither may cut the only bullet
 // evidence of SQL, Python or pandas, or remove a project.
 const newGrad = SPECS.find((s) => s.id === 'new-grad-data-analyst')!
@@ -1413,20 +1415,21 @@ const roverProject = {
     'Placed 5th of 36 teams at the University Rover Challenge',
   ],
 }
-const MODE_SPECS: Spec[] = (['trim', 'compact'] as const).map((mode) => ({
+const MODE_SPECS: Spec[] = ([undefined, 'compact'] as const).map((mode) => ({
   ...newGrad,
-  id: `new-grad-${mode}-long-project`,
+  id: `new-grad-${mode ?? 'trim'}-long-project`,
   mode,
+  resumeOnly: true,
   resume: { ...newGrad.resume, projects: [...newGrad.resume.projects!, roverProject] },
   keepInBullets: ['SQL', 'Python', 'pandas'],
-  ...(mode === 'trim' && { cutFromBullets: ['lathe', 'wiring', 'wired'] }),
-  fieldNotes: `${newGrad.fieldNotes} "${mode === 'trim' ? "Cut what doesn't fit this job" : 'Compact to one page'}" is on: dropping bullets the posting doesn't need, especially from the robotics project, is the expected result, not a loss.`,
+  ...(!mode && { cutFromBullets: ['lathe', 'wiring', 'wired'] }),
+  fieldNotes: `${newGrad.fieldNotes} Dropping bullets the posting doesn't need, especially from the robotics project, is the expected result, not a loss.${mode ? ' The resume has to fit one page.' : ''}`,
 }))
 
 const STATED_YEARS_SPEC: Spec = {
   ...SPECS.find((s) => s.id === 'executive-assistant-tool-swap')!,
   id: 'executive-assistant-trim-stated-years',
-  mode: 'trim',
+  resumeOnly: true,
   profile: 'Executive assistant with 8+ years keeping senior leaders at an investment firm on schedule, from daily calendars to quarterly board meetings.',
 }
 
@@ -1434,7 +1437,7 @@ const STATED_YEARS_SPEC: Spec = {
 const trimSpec = (id: string, more: string[], rest: Pick<Spec, 'keepInBullets' | 'cutFromBullets'>): Spec => {
   const s = SPECS.find((x) => x.id === id)!
   const [first, ...older] = s.resume.experience
-  return { ...s, ...rest, id: `${id}-trim`, mode: 'trim', resume: { ...s.resume, experience: [{ ...first, bullets: [...first.bullets, ...more] }, ...older] } }
+  return { ...s, ...rest, id: `${id}-trim`, resumeOnly: true, resume: { ...s.resume, experience: [{ ...first, bullets: [...first.bullets, ...more] }, ...older] } }
 }
 const LIGHT_CUT_SPECS: Spec[] = [
   trimSpec('business-analyst-missing-cert', [

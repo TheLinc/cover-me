@@ -16,31 +16,26 @@ test('the eval lint flags a credential the resume lacks, outside the case terms'
   expect(checkLetter(letter, c).failures.some((f) => f.includes('Names a credential'))).toBe(true)
 })
 
-// Default mode cut a long skills list to about half with no cutting option on (#400).
-describe('the skills list in default mode (#400)', () => {
+describe('the skills list (#400, #653)', () => {
   const c = CASES.find((x) => x.id === 'vp-operations-to-coo')!
   const all = c.parsed.skills!
   const out = (skills: string) => ({ ...c.parsed, skills }) as TailoredResume
   const skillFailures = (r: { failures: string[] }) => r.failures.filter((f) => /skill/i.test(f))
 
-  test('passes a list over 18 that keeps every skill, reworded ones included', () => {
-    expect(skillFailures(checkTailored(out(all.replace('Oracle ERP', 'Oracle ERP (ERP)')), c))).toEqual([])
+  test('fails a list over 18', () => {
+    expect(skillFailures(checkTailored(out(all), c))).toEqual(['skills list has 21 items (hard cap 18)'])
   })
 
-  test('passes one in the posting\'s plural', () => {
-    expect(skillFailures(checkTailored(out(all.replace('Oracle ERP', 'Oracle ERPs')), c))).toEqual([])
+  test('passes one that drops skills the posting never names', () => {
+    expect(skillFailures(checkTailored(out(c.mustKeepSkills.join(', ')), c))).toEqual([])
   })
 
-  test('fails one that drops a skill', () => {
-    expect(skillFailures(checkTailored(out(all.replace('Kaizen', '').replace(/, $/, '')), c))).toEqual(['default mode dropped a resume skill: "Kaizen"'])
-  })
-
-  test('still holds trim mode to the cap', () => {
-    expect(skillFailures(checkTailored(out(all), { ...c, mode: 'trim' }))).toEqual(['skills list has 21 items (hard cap 18)'])
+  test('fails one that drops a skill the posting names', () => {
+    expect(skillFailures(checkTailored(out(c.mustKeepSkills.slice(1).join(', ')), c))).toEqual([`JD-named skill the candidate has was dropped from skills: "${c.mustKeepSkills[0]}"`])
   })
 })
 
-describe('bullets the light cut keeps and drops (#653)', () => {
+describe('bullets the tailor keeps and drops (#653)', () => {
   const failures = (id: string, keep: (b: string) => boolean) => {
     const c = CASES.find((x) => x.id === id)!
     const experience = c.parsed.experience.map((e) => ({ ...e, bullets: e.bullets.filter(keep) }))
@@ -60,18 +55,13 @@ describe('bullets the light cut keeps and drops (#653)', () => {
   })
 })
 
-describe('a resume skill with a list in parentheses (#400)', () => {
+test('fails when a job loses every bullet or gains one (#251)', () => {
   const c = CASES.find((x) => x.id === 'business-analyst-missing-cert')!
-  const out = (skills: string) => ({ ...c.parsed, skills }) as TailoredResume
-  const dropped = (r: { failures: string[] }) => r.failures.filter((f) => f.startsWith('default mode dropped'))
-
-  test('passes when it is kept whole, reordered with the rest', () => {
-    expect(dropped(checkTailored(out('Excel (pivot tables, VLOOKUP), SQL, Power BI, Jira, Process mapping, Requirements gathering, Visio'), c))).toEqual([])
-  })
-
-  test('names it once when part of its parentheses is gone', () => {
-    expect(dropped(checkTailored(out('SQL, Power BI, Excel (pivot tables), Jira, process mapping, requirements gathering, Visio'), c))).toEqual(['default mode dropped a resume skill: "Excel (pivot tables, VLOOKUP)"'])
-  })
+  const [first, ...rest] = c.parsed.experience
+  const failures = (bullets: string[]) => checkTailored({ ...c.parsed, experience: [{ ...first, bullets }, ...rest] } as TailoredResume, c).failures.filter((f) => f.startsWith('experience[0]'))
+  expect(failures([])).toEqual(['experience[0] lost every bullet'])
+  expect(failures([...first.bullets, 'Another'])).toEqual([`experience[0] gained bullets: ${first.bullets.length} → ${first.bullets.length + 1}`])
+  expect(failures([first.bullets[0]])).toEqual([])
 })
 
 describe('a resume skill the output splits into its parts (#400)', () => {

@@ -279,7 +279,7 @@ function fillYears(summary: string, yearsFrom: unknown, jobs: Array<{ dates?: st
   const counted = (Array.isArray(yearsFrom) ? yearsFrom : []).flatMap((n) => jobs[n as number] ?? [])
   const months = worked(counted)?.months ?? 0
   const years = Math.floor(months / 12)
-  // A longer count invites age bias and tells the reader nothing more, unless the posting asks for it (R3, R19).
+  // A longer count invites age bias and tells the reader nothing more, unless the posting asks for it (R3, R19, #653).
   const most = Math.max(15, ...yearCounts(posting))
   if (years > most) return summary.replaceAll(YEARS, `${most}+ years`)
   // A count below what the posting asks for only points at the gap (R3, #653).
