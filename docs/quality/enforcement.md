@@ -164,7 +164,7 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 
 | Rule | Where | Kind | Source and reason |
 |---|---|---|---|
-| Any failTerm in a letter fails, unless it is in the case's `learnable` list and used at most once each as a lack ("I haven't used X"), a want, or a learning plan, or the clause is about the employer. Work the applicant would bring something to ("the habit I'd carry into X") counts as a want (L9) | checks.ts:113-181 | Eval check | #453, #594 |
+| Any failTerm in a letter fails, unless it is in the case's `learnable` list and used at most once each as a lack ("I haven't used X"), a want, or a learning plan, or the clause is about the employer. Work the applicant would bring something to ("the habit I'd carry into X") counts as a want (L9) | checks.ts:113-179 | Eval check | #453, #594 |
 | All lint violations fail the letter (warn under `--lint-warn`) | checks.ts:123-130 | Eval check | #243: PRs that don't touch letters failed on one short letter |
 | AI-likeness judge: "a senior recruiter who prides yourself on spotting AI-generated ones", 1 to 5; 2 or lower fails | run.ts:276-298, 349-352 | Eval judge | 7e09bfc; this judge is the stated basis for most #198/#206 lint rules |
 | Claim check: any "false" or "misleading" claim fails the case; "stretch" warns | letter-judges.ts:69-86; run.ts:354-359 | Eval judge | #452 |
