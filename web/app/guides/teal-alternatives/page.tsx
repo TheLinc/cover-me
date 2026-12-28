@@ -103,7 +103,7 @@ export default function Page() {
       }
       tldr={[
         'Teal+ costs $13 every 7 days, $29 every 30 days or $79 every 90 days. Its free plan tracks unlimited jobs, but its free AI is a one-time 5 bullets, 2 summaries and 2 cover letters.',
-        `To have each resume tailored and a cover letter written, Cover Me does both on its free plan, ${L.free_starter} generations to start and then ${L.free_weekly} a week. It also keeps a board of the jobs you use it for. To track every job for free, use Huntr (100 jobs) or Simplify.`,
+        `To have each resume tailored and a cover letter written, Cover Me does both on its free plan, ${L.free_starter} generations to start and then ${L.free_weekly} a week. It also keeps a board of the jobs you use it for. To track jobs for free, use Huntr (up to 100) or Simplify.`,
         "In a test of what these tools write, Teal's AI summaries got the applicant's years of experience wrong on both resumes it wrote. Read any AI tool's resume against your original before you send it.",
       ]}
       intro={
@@ -154,7 +154,7 @@ export default function Page() {
                 Cover Me&rsquo;s free plan gives {L.free_starter} generations to start, then {L.free_weekly} a week, with no credit card. Each tailored resume uses one, and so does each cover letter. If the new version lists a skill your original resume doesn&rsquo;t support, a check takes it out.
               </p>
               <p>
-                Huntr also tailors the whole resume. Its free plan includes 2 tailored resumes, and more need Pro, at $40 a month. Jobright gives 2 AI resumes a day free, inside its own job board. Jobscan and Simplify tailor resumes only on their paid plans.
+                Huntr suggests edits for the posting, and you pick which to apply. Its free plan includes 2 tailored resumes, and in our <Link href="/guides/best-ai-for-resume-tailoring">December 2026 test</Link> it showed 5 suggestions and blurred the rest. More resumes need Pro, at $40 a month. Jobright&rsquo;s free plan gives 2 AI resumes a day. Jobscan and Simplify tailor resumes only on their paid plans.
               </p>
             </>
           ),
@@ -205,7 +205,7 @@ export default function Page() {
           title: '4. Jobscan: ATS keyword scans',
           body: (
             <p>
-              Jobscan compares your resume with a posting and gives a match rate. The free plan has 5 resume scans a month, a job tracker and a Chrome extension that saves jobs. Its AI Optimize rewrite and AI cover letters need Premium, at $49.95 a month or $89.95 every 3 months (<a href="https://www.jobscan.co/pricing" {...ext}>Jobscan pricing</a>), the most expensive monthly plan in this list. In the November 2026 test, with every suggestion accepted, AI Optimize added a false claim to all three resumes. The <Link href="/guides/jobscan-review">Jobscan review</Link> has more, and <Link href="/guides/free-jobscan-alternatives">free Jobscan alternatives</Link> lists cheaper scanners.
+              Jobscan compares your resume with a posting and gives a match rate. The free plan has 5 resume scans a month, a job tracker and a Chrome extension that saves jobs. Its AI Optimize rewrite and AI cover letters need Premium, at $49.95 a month or $89.95 every 3 months (<a href="https://www.jobscan.co/pricing" {...ext}>Jobscan pricing</a>). In the November 2026 test, with every suggestion accepted, AI Optimize added a false claim to all three resumes. The <Link href="/guides/jobscan-review">Jobscan review</Link> has more, and <Link href="/guides/free-jobscan-alternatives">free Jobscan alternatives</Link> lists cheaper scanners.
             </p>
           ),
         },
