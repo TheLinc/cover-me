@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-28: the letter check passes work the applicant would bring a habit to (L9, #594)
+
+"That is the habit I'd carry into grievance work" names a missing skill as the employer's work and claims no experience with it, but the eval failed the letter. L9 has the letter lead with what the applicant brings, so the check now counts that sentence as a want: a warning, once per term. Two shapes pass: "the habit I'd bring to X" and "I'd bring that habit to X". Every other "I'd bring ..." still fails, because "I'd bring experience moving teams to X" claims X.
+
+- **Result:** the old and new checks ran over 2,230 letters saved from past eval runs. One verdict changed, the letter in #594. Two other letters use the phrasing and still fail, because each names the term again in a sentence the check doesn't pass.
+- **Decision:** kept. No prompt changed, so no letters were written for this.
+
 ## 2026-12-28: a gap chip is skipped when the resume has the other choice (#577)
 
 When a posting takes either of two things ("VLOOKUP or XLOOKUP", "an ERP system (NetSuite preferred)"), the chips under a letter offered the one the resume lacked. They no longer do. The developer decided that a slash isn't a choice: "BLS/ACLS certification" asks for both, so the missing one still shows.
