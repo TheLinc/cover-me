@@ -1,11 +1,12 @@
 // "Your design" (#131) in the extension: the upload check, which runs in the
 // service worker so it survives the popup closing, and the tailor's choice of
 // layout. The edit itself is lib/pdf/docx-design.ts, shared with the website.
-import { checkedTier, DesignRefusedError, ensureValidSession, fetchDesignFileFromBackend, syncResume, uploadDesignFileToBackend, uploadResumeToBackend, type TailorDesign } from './auth'
+import { checkedTier, DesignRefusedError, ensureValidSession, fetchDesignFileFromBackend, ResumeChangedError, uploadDesignFileToBackend, uploadResumeToBackend, type TailorDesign } from './auth'
 import { isCurrentParse, parseResumeStructure, upgradedParse } from './ai/resume-parse'
 import { decryptApiKey } from './crypto'
 import { designUsable, downloadDesignDocx, tailorDesign } from './pdf/docx-design'
-import { getCachedTier, getDesignFile, getResume, getSettings, resolveMode, saveDesignFile, saveParsedResume, saveResume, type DesignFile } from './storage'
+import { sendResume, syncLocked, syncResume } from './resume-sync'
+import { getCachedTier, getDesignFile, getResumes, getSettings, resolveMode, saveDesignFile, saveParsedResume, updateResume, type DesignFile } from './storage'
 import type { AuthSession, ParsedResume, ResumeData, TailoredResume } from '../types'
 
 // The dashboard won't store a bigger Word file (#131).
@@ -30,6 +31,11 @@ export async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string>
 // offers "Try again" (#131).
 export const DESIGN_CHECK_STALE_MS = 2 * 60 * 1000
 
+export const designCheckRunning = (d: ResumeData['design']): boolean =>
+  d?.status === 'checking' && Date.now() - Date.parse(d.checkedAt ?? '') < DESIGN_CHECK_STALE_MS
+
+const resumeWithDesign = async (hash: string) => (await getResumes()).find((r) => r.design?.hash === hash)
+
 function ownedBy(resume: ResumeData, session: AuthSession): boolean {
   return !resume.signedOutUpload && resume.accountId === session.user.id
 }
@@ -40,15 +46,14 @@ export function usesDesign(resume: ResumeData | null | undefined): boolean {
 }
 
 async function setDesign(hash: string, update: Partial<NonNullable<ResumeData['design']>>, parsed?: ParsedResume): Promise<void> {
-  const resume = await getResume()
-  if (resume?.design?.hash !== hash) return
-  await saveResume({ ...resume, ...(parsed ? { parsed } : {}), design: { ...resume.design, ...update } })
+  await updateResume((r) => r.design?.hash === hash, (r) => ({ ...r, ...(parsed ? { parsed } : {}), design: { ...r.design!, ...update } }))
 }
 
 export async function checkUploadedDesign(hash: string): Promise<void> {
   try {
-    const [resume, file, settings] = await Promise.all([getResume(), getDesignFile(hash), getSettings()])
-    if (resume?.design?.hash !== hash) return
+    const [found, file, settings] = await Promise.all([resumeWithDesign(hash), getDesignFile(hash), getSettings()])
+    if (!found) return
+    let resume = found
     if (!file) throw new Error('Upload your .docx again.')
     await setDesign(hash, { status: 'checking', error: undefined, checkedAt: new Date().toISOString() })
 
@@ -60,13 +65,27 @@ export async function checkUploadedDesign(hash: string): Promise<void> {
       if (!ownedBy(resume, session)) throw new Error('Upload your .docx again while signed in to use your design.')
       // A re-read goes to the account first, checked against the text it replaced.
       // This upload would skip that check (#401).
-      if (resume.rereadFrom) {
+      // One from before #650 gets the account's id for it the same way.
+      if (resume.rereadFrom || !resume.id) {
         await syncResume(session).catch(() => {})
-        const now = await getResume()
-        if (now?.design?.hash !== hash) return
-        if (now.rereadFrom) throw new Error("Couldn't check your design right now. Try again in a few minutes.")
+        const now = await resumeWithDesign(hash)
+        if (!now) return
+        resume = now
+        if (now.rereadFrom || !now.id) throw new Error("Couldn't check your design right now. Try again in a few minutes.")
       }
-      parsed = await uploadResumeToBackend(session.access_token, resume.text, resume.filename, true, { readerVersion: resume.readerVersion, uploadedAt: resume.uploadedAt })
+      // Saved under the sync's lock, so a sync or a removal can't cross it. The parse
+      // can take a while, so it isn't, and it never saves a resume the account lost (#650).
+      const { id, text } = resume
+      await syncLocked(async () => {
+        const now = (await getResumes()).find((r) => r.id === id && r.text === text)
+        if (now?.unsent) await sendResume(session.access_token, now, 'later')
+      })
+      const saved = await resumeWithDesign(hash)
+      if (!saved) return
+      parsed = (await uploadResumeToBackend(session.access_token, saved, { parse: true, baseTextHash: await sha256Hex(new TextEncoder().encode(text)) }).catch((err) => {
+        if (err instanceof ResumeChangedError) return undefined
+        throw err
+      }))?.structured
       if (!parsed) throw new Error("Couldn't check your design right now. Try again in a few minutes.")
     } else {
       if (!settings?.apiKey) throw new Error('Add your API key in Settings to check your design.')
@@ -97,24 +116,26 @@ export async function checkUploadedDesign(hash: string): Promise<void> {
 // still gets it to the dashboard. checkTier asks the server for the plan
 // instead of the cached one, only once there's a file to send (#181).
 export async function uploadDesignIfPro(session: AuthSession, checkTier = false): Promise<void> {
-  const resume = await getResume()
-  const d = resume?.design
-  if (!d || d.status !== 'done' || d.uploaded || d.size > DESIGN_UPLOAD_MAX || !ownedBy(resume, session)) return
+  const waiting = (await getResumes()).filter((r) => r.design?.status === 'done' && !r.design.uploaded && r.design.size <= DESIGN_UPLOAD_MAX && ownedBy(r, session))
+  if (!waiting.length) return
   if ((checkTier ? await checkedTier(session) : await getCachedTier()) !== 'hosted_pro') return
-  const file = await getDesignFile(d.hash)
-  if (!file) return
-  try {
-    await uploadDesignFileToBackend(session.access_token, d.hash, file.data, await sha256Hex(new TextEncoder().encode(resume.text)))
-    await setDesign(d.hash, { uploaded: true })
-  } catch (err) {
-    // A refused file is not sent again and the resume page says why.
-    // Other errors retry on the next tailor (#174).
-    if (err instanceof DesignRefusedError) await setDesign(d.hash, { status: 'error', error: err.message, refused: true })
+  for (const { text, design } of waiting) {
+    const { hash } = design!
+    const file = await getDesignFile(hash)
+    if (!file) continue
+    try {
+      await uploadDesignFileToBackend(session.access_token, hash, file.data, await sha256Hex(new TextEncoder().encode(text)))
+      await setDesign(hash, { uploaded: true })
+    } catch (err) {
+      // A refused file is not sent again and the resume page says why.
+      // Other errors retry on the next tailor (#174).
+      if (err instanceof DesignRefusedError) await setDesign(hash, { status: 'error', error: err.message, refused: true })
+    }
   }
 }
 
-// On sign-in on another computer (#174): the Pro account's Word file for its
-// current resume, checked again here against the parse it came with (no AI
+// On sign-in on another computer (#174): the Pro account's Word file for one of
+// its resumes, checked again here against the parse it came with (no AI
 // call) and marked as in the account already. Nothing changes if it can't be
 // fetched or the resume changed meanwhile.
 export async function restoreDesign(accessToken: string, hash: string, text: string): Promise<void> {
@@ -122,11 +143,10 @@ export async function restoreDesign(accessToken: string, hash: string, text: str
   if (!file?.parsed) return
   const bytes = fromBase64(file.data)
   const { check } = await tailorDesign(bytes, file.parsed)
-  const resume = await getResume()
-  if (resume?.text !== text || resume.design) return
   // Save the resume first: a file stored before anything points to it could
   // be pruned by a History save in between (#174).
-  await saveResume({ ...resume, file: { id: hash, size: bytes.length, type: 'docx' }, design: { hash, size: bytes.length, status: 'done', check, uploaded: true } })
+  await updateResume((r) => r.text === text && !r.design, (r) => ({ ...r, file: { id: hash, size: bytes.length, type: 'docx' }, design: { hash, size: bytes.length, status: 'done', check, uploaded: true } }))
+  if (!(await resumeWithDesign(hash))) return
   await saveDesignFile(hash, file)
 }
 
@@ -141,8 +161,7 @@ async function accountDesignFile(hash: string): Promise<DesignFile | null> {
   return file
 }
 
-export async function designForTailor(): Promise<{ design: TailorDesign; file?: Uint8Array; parsed?: ParsedResume; summary: boolean }> {
-  const resume = await getResume()
+export async function designForTailor(resume: ResumeData | null | undefined): Promise<{ design: TailorDesign; file?: Uint8Array; parsed?: ParsedResume; summary: boolean }> {
   if (!usesDesign(resume)) return { design: { layout: 'cover-me', fellBack: false }, summary: true }
   const hash = resume!.design!.hash
   const stored = await getDesignFile(hash)
@@ -160,10 +179,10 @@ type ForTailor = Awaited<ReturnType<typeof designForTailor>>
 // when it fits; History entries made from it then place their text with it.
 // When it doesn't fit, this tailor falls back, and the resume page shows the
 // new check, so later tailors use the Cover Me layout. Null means nothing
-// changed, as when another resume was uploaded while the parse ran: the run
+// changed, as when the resume was replaced while the parse ran: the run
 // keeps the design it started with (#262).
 export async function designWithParse(hash: string, parsed: ParsedResume): Promise<ForTailor | null> {
-  const stored = (await getResume())?.design?.hash === hash ? await getDesignFile(hash) : null
+  const stored = (await resumeWithDesign(hash)) ? await getDesignFile(hash) : null
   const file = stored && fromBase64(stored.data)
   const check = file && (await tailorDesign(file, parsed).catch(() => null))?.check
   if (!stored || !file || !check) return null
@@ -189,7 +208,7 @@ export async function finishDesign(resume: TailoredResume, d: Awaited<ReturnType
   if (d.file && d.parsed && d.design.sourceHash) {
     const { bytes, check } = await tailorDesign(d.file, d.parsed, plain).catch(() => ({ bytes: undefined, check: undefined }))
     if (bytes) {
-      // A resume uploaded during the run prunes this file, which the Word download needs (#262).
+      // Replacing or removing the resume during the run prunes this file, which the Word download needs (#262).
       if (!await getDesignFile(d.design.sourceHash)) await saveDesignFile(d.design.sourceHash, { data: toBase64(d.file), parsed: d.parsed })
       // The Word file keeps its title, so the change list drops the new one (#606).
       const lost = !check?.headline && !!plain.changes?.headline

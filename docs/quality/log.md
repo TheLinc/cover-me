@@ -9,6 +9,13 @@ Newest first. Each entry says what was looked at, what was found, and what chang
 - **Result:** the old and new checks ran over 2,230 letters saved from past eval runs. One verdict changed, the letter in #594. Two other letters use the phrasing and still fail, because each names the term again in a sentence the check doesn't pass.
 - **Decision:** kept. No prompt changed, so no letters were written for this.
 
+## 2026-12-28: a gap chip is skipped when the resume has the other choice (#577)
+
+When a posting takes either of two things ("VLOOKUP or XLOOKUP", "an ERP system (NetSuite preferred)"), the chips under a letter offered the one the resume lacked. They no longer do. The developer decided that a slash isn't a choice: "BLS/ACLS certification" asks for both, so the missing one still shows.
+
+- **Check:** old and new code on 105 postings from the scraper fixtures and eval cases, 5,598 resume and posting pairs. Every chip that went came from an "A or B" the resume had one side of.
+- **Decision:** kept. The letter's text and the made-up-skill checks don't change, so no eval run.
+
 ## 2026-12-18: a tapped missing skill goes straight into the skills list (R8, #455)
 
 The developer chose that tapping a missing keyword on the result adds it to the skills list right away, in the posting's exact words, with no rewrite. A duty phrase such as "On-call ownership" is kept as the posting wrote it, since exact terms are what a recruiter's search matches (R8). The match is recounted in the extension from the keyword lists now saved with each resume. A rewrite is still offered for experience the user types in.
