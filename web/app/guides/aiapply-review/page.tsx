@@ -83,7 +83,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          AIApply is legit, a registered UK company rated 4.3 on Trustpilot. Its auto-apply sends applications in your name, and costs a separate $49 a month for 100 of them. It suits people applying broadly, not to a few chosen employers.
+          AIApply is legit, a registered UK company rated 4.3 on Trustpilot. Its auto-apply sends applications in your name, and costs $49 a month for 100 of them. It suits people applying broadly, not to a few chosen employers.
         </>
       }
       tldr={[

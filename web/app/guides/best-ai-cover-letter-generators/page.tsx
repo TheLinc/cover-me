@@ -353,7 +353,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          To write a cover letter on the job page, use Cover Me, which we make. AI judges picked its letter in 72 of 78 comparisons in our December 2026 study, after we improved it. With no account, use Enhancv. In a chatbot, use Claude.
+          To write cover letters from the posting you have open, use Cover Me, which we make. After we improved it between rounds of our study, AI judges picked its letter in 72 of 78 comparisons. With no account, use Enhancv. In a chatbot, use Claude.
         </>
       }
       tldr={[

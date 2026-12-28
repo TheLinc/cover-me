@@ -112,7 +112,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Careerflow is legit. It&rsquo;s a 2022 company that went through Techstars, and 200,000 people use its Chrome extension. Premium costs $23.99 a month and unlocks AI cover letters and resume tailoring. It&rsquo;s worth paying for if you&rsquo;ll use its resume, LinkedIn and tracking tools together.
+          Careerflow is legit. It&rsquo;s a 2022 company that went through Techstars, and 200,000 people use its Chrome extension. Premium costs $23.99 a month and unlocks AI cover letters and one-click resume tailoring. It&rsquo;s worth paying for if you&rsquo;ll use its resume, LinkedIn and tracking tools.
         </>
       }
       tldr={[

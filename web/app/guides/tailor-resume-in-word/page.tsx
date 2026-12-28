@@ -65,7 +65,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          To tailor a Word resume without losing its formatting, change the words inside its paragraphs and leave the paragraphs alone. When I tailored a made-up Word resume with Cover Me, which we make, its fonts, spacing and layout came back unchanged.
+          To tailor a Word resume without losing its formatting, change the words inside its paragraphs and leave the paragraphs alone. When I tailored a made-up Word resume with Cover Me, which we make, the resume&rsquo;s fonts, spacing and layout came back unchanged.
         </>
       }
       tldr={[

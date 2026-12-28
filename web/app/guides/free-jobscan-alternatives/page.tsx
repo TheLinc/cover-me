@@ -81,7 +81,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Free Jobscan alternatives such as SkillSyncer, Teal and Resume Worded check your resume against a job posting. Cover Me, which we make, also rewrites the resume and writes the cover letter on its free plan every week. Jobscan&rsquo;s free plan gives 5 scans a month.
+          Free Jobscan alternatives such as SkillSyncer, Teal and Resume Worded check your resume against a job posting. Cover Me, which we make, also rewrites the resume and writes the cover letter free, 5 times a week. Jobscan&rsquo;s free plan gives 5 scans a month.
         </>
       }
       tldr={[

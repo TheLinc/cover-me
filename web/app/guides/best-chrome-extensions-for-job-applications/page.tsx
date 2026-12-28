@@ -207,7 +207,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Most people need two free Chrome extensions for job applications: Simplify Copilot to fill in forms, and Cover Me, which we make, to tailor your resume and write the cover letter. To save jobs for later too, add Huntr or Teal.
+          For most people, two free Chrome extensions cover job applications: Simplify Copilot to fill in forms, and Cover Me, which we make, to tailor your resume and write the cover letter. To save jobs for later too, add Huntr or Teal.
         </>
       }
       tldr={[

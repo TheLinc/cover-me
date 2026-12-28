@@ -149,7 +149,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          A Greenhouse application status of Active means the company hasn&rsquo;t closed it, and Inactive usually means you weren&rsquo;t selected. With no rejection email, Greenhouse marks the application Inactive 4 days after the rejection and doesn&rsquo;t tell you. Each company chooses which statuses you see.
+          A Greenhouse application status of Active means it isn&rsquo;t marked closed yet, and Inactive usually means you weren&rsquo;t selected. With no rejection email, Greenhouse marks the application Inactive 4 days after the rejection and doesn&rsquo;t tell you. Each company chooses which statuses you see.
         </>
       }
       tldr={[
