@@ -374,9 +374,9 @@ The question-close rule also cites "hiring guides" (letter-lint.ts:106), and the
 
 **Resume lists.** The tailor prompt names five stock phrases, and the eval's RESUME_FILLER (checks.ts) fails 14 words. The two lists overlap on "leveraged" and "spearheaded" only.
 
-**Em dashes.** Letters allow two (letter.ts:200, letter-lint.ts:324), answers allow none (answer.ts:92), resumes have no rule.
+**Em dashes.** Letters allow two (letter.ts:200, letter-lint.ts:324), answers (answer.ts:92) and resumes (resume-writer.ts STYLE) allow none.
 
-**Field vocabularies.** The letter tone triggers (letter.ts:274-285), and the keyword behavioral examples (keyword-rules.ts:14-19) name different terms for the same fields. For example, finance adds Bloomberg, ledger and accounts payable only in the letter; healthcare lists BLS/ACLS only in the tailor; legal has "contract" in the tailor and "paralegal, attorney" in the letter.
+**Field vocabularies.** The letter tone triggers (letter.ts:274-285) and the keyword behavioral examples (keyword-rules.ts:14-19) name different terms for the same fields. For example, finance adds Bloomberg, ledger and accounts payable only in the letter.
 
 **Claim-detector regexes.** letter-lint.ts IMPLIED_RE and WANTS_RE (lines 78, 196) and checks.ts IMPLIED_RE and WANT_RE (lines 117-118) are separate copies with different words. The eval's version adds "sharpen/strengthen my", "would be glad" and "suits how I like"; the lint's adds "would give/let me" and "welcome a call".
 

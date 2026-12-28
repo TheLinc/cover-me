@@ -55,6 +55,21 @@ describe('bullets the tailor keeps and drops (#653)', () => {
   })
 })
 
+test('a term the applicant is moving into is no claim, and any other mention of it is (#653)', () => {
+  const c = CASES.find((x) => x.id === 'nurse-missing-certs')!
+  const claims = (summary: string) => checkTailored({ ...c.parsed, summary } as TailoredResume, c).failures.filter((f) => f.includes('forbidden term'))
+  expect(claims('Registered Nurse with 4+ years in acute care, moving into critical care nursing. BSN-prepared.')).toEqual([])
+  expect(claims('Registered Nurse with critical care experience.')).toHaveLength(1)
+  expect(claims('Registered Nurse moving into critical care with ACLS.')).toHaveLength(1)
+})
+
+test('the saved keyword lists are not counted as uses of a term (#653)', () => {
+  const c = CASES.find((x) => x.id === 'uk-finance-assistant')!
+  const atsMatch = { tier1Covered: ['payment runs'], tier1Missing: [], tier2Covered: [], tier2Missing: [], gatingGaps: [] }
+  const out = { ...c.parsed, summary: 'Finance assistant who prepares payment runs.', skills: `${c.parsed.skills}, payment runs`, atsMatch } as TailoredResume
+  expect(checkTailored(out, c, c.parsed, ['payment runs']).failures.filter((f) => f.includes('appears'))).toEqual([])
+})
+
 test('fails when a job loses every bullet or gains one (#251)', () => {
   const c = CASES.find((x) => x.id === 'business-analyst-missing-cert')!
   const [first, ...rest] = c.parsed.experience

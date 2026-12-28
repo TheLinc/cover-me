@@ -260,8 +260,9 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   }
 
   // Content bans over the rewritten prose (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
+  // What a career changer is moving into is their plan, not a claim (R2, #653).
   const prose = [
-    out.summary ?? '',
+    (out.summary ?? '').replace(/\b(?:moving|transitioning|stepping) (?:up |over )?(?:in)?to\b(?:(?! with\b)[^.,;])*/gi, ''),
     ...out.experience.flatMap((r) => r.bullets),
     ...outProjects.flatMap((p) => p.bullets),
   ].join('\n')
@@ -296,7 +297,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   }
   // The owner's cap on any posting term; a term the resume already repeats more is the applicant's own,
   // and the two main keywords may add one summary mention (#558).
-  const all = candidateText({ ...out, atsGaps: undefined, atsRequirements: undefined, changes: undefined })
+  const all = candidateText({ ...out, atsGaps: undefined, atsRequirements: undefined, atsMatch: undefined, toolTies: undefined, changes: undefined })
   const own = candidateText(input)
   const keywords = new Set(terms.map((t) => t.toLowerCase()))
   const named = main.filter((t) => termUses(out.summary ?? '', t) && termUses(own, t)).slice(0, 2).map((t) => t.toLowerCase())
