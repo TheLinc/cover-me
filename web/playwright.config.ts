@@ -7,7 +7,7 @@ export default defineConfig({
   testDir: 'e2e',
   testMatch: '**/*.e2e.ts',
   forbidOnly: !!process.env.CI,
-  // Two test files run a fake Supabase on the one port the app knows (#610).
+  // Test files share a fake Supabase on the one port the app knows (#610).
   workers: 1,
   // next dev compiles each route on its first request, and a test pays for every route it opens.
   // On a GitHub runner four routes took over 30s (#533).

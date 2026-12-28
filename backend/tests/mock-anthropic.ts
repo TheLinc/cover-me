@@ -104,6 +104,9 @@ let dropNextStream = false
 let nextDelta: unknown = null
 let nextMatch: unknown = null
 let nextCheck: unknown = null
+// Answers for each resume, told apart by a line only that resume has (#650).
+type Persona = { line: string; letter: string; parsed: unknown; delta: unknown }
+let personas: Persona[] = []
 
 type StripeCall = { path: string; params: Record<string, string>; idempotencyKey: string | null }
 const stripeCalls: StripeCall[] = []
@@ -203,6 +206,11 @@ export function startMockAnthropic(port: number): Promise<Server> {
       nextDelta = null
       nextMatch = null
       nextCheck = null
+      personas = []
+      return res.writeHead(204).end()
+    }
+    if (req.method === 'POST' && url === '/__mock/personas') {
+      personas = JSON.parse(await readBody(req))
       return res.writeHead(204).end()
     }
     if (req.method === 'POST' && url === '/__mock/tailor-delta') {
@@ -260,6 +268,9 @@ export function startMockAnthropic(port: number): Promise<Server> {
       // the question (https://github.com/TheLinc/cover-me/commit/0e9a09cd).
       const first = body.messages?.[0]?.content
       const prompt = typeof first === 'string' ? first : Array.isArray(first) ? first.map((b) => b.text ?? '').join('') : ''
+      const persona = personas.find((p) => prompt.includes(p.line))
+      const letter = persona?.letter ?? MOCK_LETTER
+      const parsed = persona?.parsed ?? MOCK_PARSED_RESUME
       if (/^TODAY'S DATE: [\d-]+\n\n<posting>/.test(prompt)) {
         res.writeHead(200, { 'content-type': 'application/json' })
         return res.end(messageJson(JSON.stringify(MOCK_ATS_REPORT), body.model))
@@ -269,7 +280,7 @@ export function startMockAnthropic(port: number): Promise<Server> {
         return res.end(messageJson(JSON.stringify({ unsupported: [], missing: [] }), body.model))
       }
       if (prompt.startsWith('RESUME MATCH.')) {
-        const match = nextMatch ?? MOCK_TAILOR_DELTA.keywordMatch
+        const match = nextMatch ?? (persona?.delta as typeof MOCK_TAILOR_DELTA | undefined)?.keywordMatch ?? MOCK_TAILOR_DELTA.keywordMatch
         nextMatch = null
         res.writeHead(200, { 'content-type': 'application/json' })
         return res.end(messageJson(JSON.stringify(match), body.model))
@@ -297,9 +308,9 @@ export function startMockAnthropic(port: number): Promise<Server> {
         const letterWrite = prompt.endsWith('Output only the letter.')
         // An own-key parse streams too (#262).
         const parse = prompt.startsWith('You are a resume parser')
-        const delta = letterWrite || parse ? undefined : nextDelta ?? MOCK_TAILOR_DELTA
+        const delta = letterWrite || parse ? undefined : nextDelta ?? persona?.delta ?? MOCK_TAILOR_DELTA
         if (!letterWrite && !parse) nextDelta = null
-        const sse = sseBody(letterWrite ? MOCK_LETTER : JSON.stringify(parse ? MOCK_PARSED_RESUME : delta), body.thinking?.display === 'summarized')
+        const sse = sseBody(letterWrite ? letter : JSON.stringify(parse ? parsed : delta), body.thinking?.display === 'summarized')
         if (streamPause) {
           const ms = streamPause
           streamPause = 0
@@ -311,8 +322,8 @@ export function startMockAnthropic(port: number): Promise<Server> {
         return res.end(sse)
       }
       res.writeHead(200, { 'content-type': 'application/json' })
-      if (body.model?.includes('haiku')) return res.end(messageJson(JSON.stringify(MOCK_PARSED_RESUME), body.model))
-      return res.end(messageJson(MOCK_LETTER, body.model))
+      if (body.model?.includes('haiku')) return res.end(messageJson(JSON.stringify(parsed), body.model))
+      return res.end(messageJson(letter, body.model))
     }
 
     if (req.method === 'GET' && url === '/__mock/stripe') {

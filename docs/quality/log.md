@@ -2,6 +2,20 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-28: the letter check passes work the applicant would bring a habit to (L9, #594)
+
+"That is the habit I'd carry into grievance work" names a missing skill as the employer's work and claims no experience with it, but the eval failed the letter. L9 has the letter lead with what the applicant brings, so the check now counts that sentence as a want: a warning, once per term. Two shapes pass: "the habit I'd bring to X" and "I'd bring that habit to X". Every other "I'd bring ..." still fails, because "I'd bring experience moving teams to X" claims X.
+
+- **Result:** the old and new checks ran over 2,230 letters saved from past eval runs. One verdict changed, the letter in #594. Two other letters use the phrasing and still fail, because each names the term again in a sentence the check doesn't pass.
+- **Decision:** kept. No prompt changed, so no letters were written for this.
+
+## 2026-12-28: a gap chip is skipped when the resume has the other choice (#577)
+
+When a posting takes either of two things ("VLOOKUP or XLOOKUP", "an ERP system (NetSuite preferred)"), the chips under a letter offered the one the resume lacked. They no longer do. The developer decided that a slash isn't a choice: "BLS/ACLS certification" asks for both, so the missing one still shows.
+
+- **Check:** old and new code on 105 postings from the scraper fixtures and eval cases, 5,598 resume and posting pairs. Every chip that went came from an "A or B" the resume had one side of.
+- **Decision:** kept. The letter's text and the made-up-skill checks don't change, so no eval run.
+
 ## 2026-12-23: "Cut what doesn't fit this job" cuts only what doesn't help (R4, R7, #653)
 
 The option removed relevant results. On 20 practice resumes it kept 33 of the 46 dollar and percent figures in job bullets. A business analyst applying for a business analyst job lost $340,000 a year in avoided fees. Most of the 20 were also treated as long master resumes and cut to 6, 4, 4 and 3 bullets, because one role over 12 bullets was enough to count as long.

@@ -26,7 +26,7 @@ const calls: [string, () => Promise<unknown>][] = [
   ['generateViaBackend', () => auth.generateViaBackend(job, 't')],
   ['answerViaBackend', () => auth.answerViaBackend('t', { job, question: 'Why?', jobSource: 'page' })],
   ['tailorViaBackend', () => auth.tailorViaBackend(job, 't')],
-  ['uploadResumeToBackend', () => auth.uploadResumeToBackend('t', 'resume', 'r.pdf', true)],
+  ['uploadResumeToBackend', () => auth.uploadResumeToBackend('t', { text: 'resume', filename: 'r.pdf', updatedAt: '' }, { parse: true })],
   ['uploadDesignFileToBackend', () => auth.uploadDesignFileToBackend('t', 'h', 'AAAA', 'th')],
   ['startBilling', () => auth.startBilling('t', 'checkout')],
   ['saveLetterToBackend', () => auth.saveLetterToBackend('t', letter)],

@@ -227,6 +227,68 @@ ${c.parsed.name}`
   })
 })
 
+describe('something the applicant would bring to work they haven\'t done (#594)', () => {
+  const c = CASES.find((x) => x.id === 'hr-coordinator-to-generalist')!
+  const check = (line: string) => {
+    const letter = `Dear Hiring Manager,\n\nAt ${c.parsed.experience[0].company} I document every investigation the day it opens. ${line}\n\nI'd welcome an interview for the role.\n\nKind regards,\n\n${c.parsed.name}`
+    const { failures, warnings } = checkLetter(letter, c, true)
+    return { failures: failures.filter((f) => f.includes('"grievance"')), warnings: warnings.filter((w) => w.includes('"grievance"')) }
+  }
+
+  test.each([
+    "That is the habit I'd carry into grievance work: the file has to be complete before anyone else picks it up.",
+    "That's the habit I'd bring to the grievance steps and employee relations investigations at Pinnacle Manufacturing.",
+    "That's the habit I'd bring to the employee relations investigations and grievance steps in this role.",
+    "I'd apply the same care to your grievance steps.",
+    "I ran onboarding there, and I'd bring that habit to your grievance steps.",
+  ])('warns, and does not fail: %s', (line) => {
+    const { failures, warnings } = check(line)
+    expect(failures).toEqual([])
+    expect(warnings).toHaveLength(1)
+  })
+
+  test('fails when it is said twice', () => {
+    expect(check("I'd carry that into grievance work. I'd bring the same care to the grievance file.").failures).toHaveLength(1)
+  })
+
+  test('warns for every learnable term in every case', () => {
+    const failed = CASES.flatMap((k) => (k.learnable ?? []).filter((t) =>
+      checkLetter(`That's the habit I'd carry into ${t}.\n\n${k.parsed.name}`, k, true).failures.some((f) => f.includes('forbidden term'))).map((t) => `${k.id}: ${t}`))
+    expect(failed).toEqual([])
+  })
+
+  test.each([
+    'I handled union grievance steps.',
+    "I'd bring my grievance work to your plant.",
+    "I'd bring experience moving a plant to grievance arbitration.",
+    "I'd bring hands-on experience to the grievance steps.",
+    "I'd bring that care to your plant as a grievance officer.",
+    "I'd bring that care to your team through grievance work.",
+    "I'd bring that habit to your plant and solid grievance handling.",
+    "I'd bring that habit to your grievance steps, and I've handled those steps before.",
+    "I'd bring that habit to your grievance steps; I ran union steps at Summit.",
+    "I'd bring my grievance record to your grievance steps.",
+    "I'd bring the skills to run grievance steps.",
+    "I'd bring the care I've put into grievance work.",
+    "I'd bring close exposure to the grievance steps.",
+    "I'd bring that habit into grievance work: I ran those steps at Summit.",
+    "I'd bring to your plant three years of grievance work.",
+    "I'd bring a calm manner to your plant and strong grievance experience.",
+    "I'd bring that habit to the grievance steps I handled at Summit.",
+    "I'd bring to your plant my grievance record.",
+    "I'd bring to the table solid grievance handling.",
+    "I'd bring to your plant strong grievance handling.",
+    "I'd bring a calm manner to your plant and solid grievance handling.",
+    "I'd bring that habit into grievance work: I handled those steps at Summit.",
+    "I'd bring that habit to the grievance steps, which were my daily work at Summit.",
+    "I'd bring that habit to the grievance steps we ran at Summit.",
+    "I'd bring that habit to the grievance steps, as grievance files are my daily work.",
+    "I'd bring that care to your plant alongside solid grievance handling.",
+  ])('still fails a claim: %s', (line) => {
+    expect(check(line).failures).toHaveLength(1)
+  })
+})
+
 describe('tool ties added to a tailored resume (#455)', () => {
   const c = CASES.find((x) => x.id === 'tech-frontend-to-full-stack')!
   const nurse = CASES.find((x) => x.id === 'nurse-missing-certs')!
