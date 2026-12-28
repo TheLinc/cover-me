@@ -316,7 +316,7 @@ serveHosted('tailor', async (req) => {
     const { resume, report } = await finishTailored(input, raw, { ask: ask(TAILOR_EFFORT), ...beside })
     lap('check')
     // Counts only: the report holds resume text (#58).
-    console.log('[CoverMe] resume check:', JSON.stringify({ checkFailed: report.checkFailed, fixed: report.fixed.length, reverted: report.reverted.length, removed: report.removed.length, scored: resume.atsScore !== undefined }))
+    console.log('[CoverMe] resume check:', JSON.stringify({ checkFailed: report.checkFailed, fixed: report.fixed.length, reverted: report.reverted.length, removed: report.removed.length, restored: report.restored.length, scored: resume.atsScore !== undefined }))
     if (sourceHash) resume.sourceHash = sourceHash
     if (template) resume.template = template
     if (accent) resume.accent = accent

@@ -245,9 +245,13 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
   }
   const items: Array<{ skill: string; claim?: SkillClaim; category?: string; evidence?: string }> = []
   const dropped: string[] = []
+  const own = ownSkillItems(originalSkills ?? '')
+  const jobOnly = jobOnlyTerms(jobDescription, candidate)
   for (const item of skills) {
     const rec = item && typeof item === 'object' ? (item as Record<string, unknown>) : {}
-    const skill = (typeof item === 'string' ? item : typeof rec.skill === 'string' ? rec.skill : '').trim()
+    const named = (typeof item === 'string' ? item : typeof rec.skill === 'string' ? rec.skill : '').trim()
+    // The posting's "AutoCAD Civil 3D" is the resume's "Civil 3D" (#653).
+    const skill = (jobOnly.some((t) => namesTerm(named, t)) && own.find((s) => mentions(named, bareSkill(s)))) || named
     const evidence = typeof rec.evidence === 'string' ? rec.evidence.trim() : ''
     const category = typeof rec.category === 'string' ? rec.category.trim() : undefined
     if (!skill) continue
@@ -261,14 +265,19 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
   }
 
   // The resume's own wording, for a claim the check rejects ("travel planning" for "travel management", #558).
-  const own = ownSkillItems(originalSkills ?? '')
   const claims = items.flatMap(({ claim }) => {
     if (!claim) return []
-    const was = own.find((s) => flat(s) === flat(claim.evidence)) ?? own.find((s) => tokens(s)[0] === tokens(claim.skill)[0])
+    const was = own.find((s) => flat(s) === flat(claim.evidence))
+      ?? own.find((s) => tokens(s)[0] === tokens(claim.skill)[0]) ?? own.find((s) => mentions(claim.evidence, bareSkill(s)))
     return [{ ...claim, ...(was && { was }) }]
   })
   const groups = skillGroups(originalSkills)
-  if (keepAll && originalSkills) items.push(...missingOwnSkills(items, originalSkills, groups.length > 0))
+  if (originalSkills) items.push(...missingOwnSkills(items, originalSkills, groups.length > 0).flatMap((i) => {
+    if (keepAll) return [i]
+    const name = bareSkill(i.skill)
+    if (!namesTerm(jobDescription, name)) return []
+    return [{ ...i, skill: items.some((k) => mentions(i.skill, k.skill)) ? name : i.skill }]
+  }))
   const listed = withoutRepeats(items, originalSkills ?? '', jobDescription)
   const kept = listed.map((i) => i.skill)
   if (groups.length && kept.length) return { skills: groupSkills(listed, groups, jobDescription, !keepAll), dropped, claims }
@@ -277,6 +286,7 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
 
 const ownSkillItems = (own: string) => own.split(/[\n|•·;]+/).flatMap((line) => splitSkills(line.replace(/^\s*[^:,(]{2,48}:\s*/, '')))
 
+const bareSkill = (s: string) => s.replace(/\s*\([^()]*\)/g, '').trim()
 const skillWords = (s: string) => (s.toLowerCase().match(/[a-z0-9+#]+/g) ?? []).map((w) => w.replace(/(?<=..)s$/, '').replace(/ative$/, 'ive')).join(' ')
 const skillName = (s: string) => skillWords(s.replace(/\([^()]*\)/g, ' '))
 
@@ -463,10 +473,12 @@ export function matchSkillCase(skills: string | undefined, ownSkills: string | u
   }
   const style = (up: number, low: number) => (up > low ? 'up' : low > up ? 'low' : undefined)
   const firstStyle = style(firstUp, firstLow)
-  const restStyle = style(restUp, restLow)
+  const restStyle = firstStyle === 'low' ? 'low' : style(restUp, restLow)
   const recase = (w: string, to: 'up' | 'low' | undefined) => (to === 'up' ? w[0].toUpperCase() + w.slice(1) : to === 'low' ? w.toLowerCase() : w)
   return splitSkills(skills)
     .map((item) => {
+      const listed = own.findIndex((s) => s.toLowerCase() === item.toLowerCase())
+      if (listed > 0) return own[listed]
       if (own.includes(item) || inSources(item)) return item
       const ws = wordsOf(item)
       const pairWritten = (a?: (typeof ws)[number], b?: (typeof ws)[number]) => !!a && !!b && inSources(item.slice(a.m.index, b.m.index! + b.m[0].length))
