@@ -7,10 +7,9 @@
 import { copyFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Page } from 'playwright'
-import { MOCK_PARSED_RESUME, MOCK_TAILOR_DELTA, startMockAnthropic } from '../../backend/tests/mock-anthropic'
+import { MOCK_TAILOR_DELTA, startMockAnthropic } from '../../backend/tests/mock-anthropic'
 import { freePort, serveTestFunctions } from '../../backend/scripts/serve-test-functions.mjs'
-import { designWordFile, launchExtension, seedHostedSession, useDesign } from './e2e'
+import { DESIGN_PARSE, DESIGN_TITLE as OLD_TITLE, designWordFile, launchExtension, seedHostedSession, useDesign } from './e2e'
 import { API, account, cacheParse, deleteAccounts } from './e2e-accounts'
 
 const args = process.argv.slice(2)
@@ -27,12 +26,9 @@ function check(ok: boolean, what: string) {
 }
 const step = (name: string) => console.log(`Step: ${name}`)
 
-const OLD_TITLE = 'Web developer'
 const NEW_TITLE = 'Software Engineer'
 const RESUME = `Test Person | ${OLD_TITLE}\nSoftware Engineer, Initech`
 const JOB = { title: 'Software Engineer', company: 'Harbor & Pine', description: 'Harbor & Pine is hiring a software engineer to build TypeScript and Postgres services for its billing team. '.repeat(5) }
-const parsed = { ...MOCK_PARSED_RESUME, headline: OLD_TITLE, linksKept: true, parseVersion: 1 }
-const titleRow = (scope: Page | ReturnType<Page['locator']>) => scope.locator('.wc-row', { hasText: 'Title under your name' })
 
 const mockPort = await freePort()
 const mock = await startMockAnthropic(Number(mockPort))
@@ -45,13 +41,13 @@ try {
   if (!uploaded.ok) throw new Error(`resume upload failed: ${uploaded.status} ${await uploaded.text()}`)
   // The parse is saved when the heartbeat stream ends, so it would overwrite one cached sooner (#608).
   await uploaded.text()
-  await cacheParse(pro.id, parsed, secrets.ENCRYPTION_KEY)
+  await cacheParse(pro.id, DESIGN_PARSE, secrets.ENCRYPTION_KEY)
 
   const popup = await x.ctx.newPage()
   await popup.setViewportSize({ width: 380, height: 640 })
   await popup.goto(x.popupUrl)
   await seedHostedSession(popup, pro.session, RESUME)
-  await useDesign(popup, await designWordFile([`Test Person | ${OLD_TITLE}`]), parsed)
+  await useDesign(popup, await designWordFile([`Test Person | ${OLD_TITLE}`]))
 
   step("A Pro user whose Word design has the title on the name's line tailors a resume, and the model writes a new title")
   await fetch(`http://127.0.0.1:${mockPort}/__mock/tailor-delta`, { method: 'POST', body: JSON.stringify({ ...MOCK_TAILOR_DELTA, headline: NEW_TITLE }) })
@@ -74,14 +70,15 @@ try {
   await popup.getByRole('button', { name: 'History' }).click()
   await popup.getByText('Syncing…').waitFor({ state: 'hidden', timeout: 30_000 })
   const card = popup.locator('.job-card', { hasText: JOB.title }).first()
+  const titleRow = card.locator('.wc-row', { hasText: 'Title under your name' })
   await card.getByRole('button', { name: 'View' }).click()
   const changes = card.locator('.what-changed > summary')
   await changes.waitFor()
   await changes.click()
   await card.locator('.wc-rows').scrollIntoViewIfNeeded()
   await popup.waitForTimeout(pause)
-  const listed = await titleRow(card).isVisible()
-  check(!listed, `History lists no new title${listed ? ` (shows ${JSON.stringify(await titleRow(card).textContent())})` : ''}`)
+  const listed = await titleRow.isVisible()
+  check(!listed, `History lists no new title${listed ? ` (shows ${JSON.stringify(await titleRow.textContent())})` : ''}`)
   await popup.screenshot({ path: join(out, '2-history.png') })
 
   step("The account's saved copy keeps the resume's own title")

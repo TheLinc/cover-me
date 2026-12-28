@@ -133,6 +133,10 @@ export async function showTailoredResult(popup: Page, tailoredResume: TailoredRe
   await popup.locator('.page').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
 }
 
+// The mock resume's parse with a title under the name, as a "Your design" check leaves it (#606).
+export const DESIGN_TITLE = 'Web developer'
+export const DESIGN_PARSE = { ...MOCK_PARSED_RESUME, headline: DESIGN_TITLE, linksKept: true, parseVersion: 1 }
+
 // A "Your design" Word file of the mock resume, with `top` as its first lines (#606).
 export async function designWordFile(top: string[]): Promise<Buffer> {
   const lines = [
@@ -154,7 +158,7 @@ export async function designWordFile(top: string[]): Promise<Buffer> {
 }
 
 // The file as checked and stored, as the resume page leaves it (#606).
-export async function useDesign(page: Page, file: Buffer, parsed: object) {
+export async function useDesign(page: Page, file: Buffer) {
   const hash = createHash('sha256').update(file).digest('hex')
   await page.evaluate(async ({ hash, data, size, parsed, readerVersion }) => {
     const { resume } = await chrome.storage.local.get('resume')
@@ -163,5 +167,5 @@ export async function useDesign(page: Page, file: Buffer, parsed: object) {
       [`designFile:${hash}`]: { data, parsed },
       designFiles: [hash],
     })
-  }, { hash, data: file.toString('base64'), size: file.length, parsed, readerVersion: 2 })
+  }, { hash, data: file.toString('base64'), size: file.length, parsed: DESIGN_PARSE, readerVersion: 2 })
 }

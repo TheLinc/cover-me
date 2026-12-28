@@ -9,8 +9,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import JSZip from 'jszip'
 import type { Page } from 'playwright'
-import { MOCK_PARSED_RESUME, MOCK_TAILOR_DELTA, startMockAnthropic } from '../../backend/tests/mock-anthropic'
-import { designWordFile, launchExtension, seedOwnKey, useDesign } from './e2e'
+import { MOCK_TAILOR_DELTA, startMockAnthropic } from '../../backend/tests/mock-anthropic'
+import { DESIGN_TITLE as OLD_TITLE, designWordFile, launchExtension, seedOwnKey, useDesign } from './e2e'
 
 const args = process.argv.slice(2)
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'cover-me-e2e-design-title')
@@ -24,10 +24,8 @@ function check(ok: boolean, what: string) {
   if (!ok) failed++
 }
 
-const OLD_TITLE = 'Web developer'
 const NEW_TITLE = 'Software Engineer'
 const JOB = { title: 'Software Engineer', company: 'Harbor & Pine', description: 'Harbor & Pine is hiring a software engineer to build TypeScript and Postgres services for its billing team. '.repeat(5) }
-const parsed = { ...MOCK_PARSED_RESUME, headline: OLD_TITLE, linksKept: true, parseVersion: 1 }
 
 async function wordText(path: string): Promise<string[]> {
   const xml = await (await JSZip.loadAsync(readFileSync(path))).file('word/document.xml')!.async('string')
@@ -83,7 +81,7 @@ try {
   await seedOwnKey(popup, { provider: 'claude', apiKey: 'sk-ant-e2e-design-title', resumeText: 'Test Person\nWeb developer\nSoftware Engineer, Initech' })
 
   console.log('-- A Word design with the title on its own line under the name')
-  await useDesign(popup, await designWordFile(['Test Person', OLD_TITLE]), parsed)
+  await useDesign(popup, await designWordFile(['Test Person', OLD_TITLE]))
   await tailor(popup)
   check(await titleRow(popup).isVisible(), '"What changed" shows the new line under your name')
   check((await titleRow(popup).textContent())?.includes(NEW_TITLE) ?? false, `the row shows "${NEW_TITLE}"`)
@@ -94,7 +92,7 @@ try {
   check(!own.includes(OLD_TITLE), 'the old title is gone from the Word file')
 
   console.log("-- A Word design with the title on the name's line")
-  await useDesign(popup, await designWordFile([`Test Person | ${OLD_TITLE}`]), parsed)
+  await useDesign(popup, await designWordFile([`Test Person | ${OLD_TITLE}`]))
   await tailor(popup)
   check(!(await titleRow(popup).isVisible()), '"What changed" has no row for the line under your name')
   const withoutRow = await changeCount(popup)
