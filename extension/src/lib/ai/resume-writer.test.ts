@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import type { ParsedResume, TailoredResume } from '../../types'
 import type { KeywordMatch } from './ats-score'
+import { RESUME_TEMPLATES, tailoredResumePdf } from '../pdf/resume'
 import { chosenOrder } from '../resume-edit'
-import { applyFixes, buildCheckPrompt, buildPrompt, finishTailored, matchKeywords, movedUp, ordered, PAGE_ROOM, pageLimit, parseCheck, parseDraft, printedLines, type TailorInput } from './resume-writer'
+import { applyFixes, buildCheckPrompt, buildPrompt, finishTailored, matchKeywords, movedUp, ordered, pageLimit, pageRoom, parseCheck, parseDraft, printedLines, type TailorInput } from './resume-writer'
 
 const reply = (summary: string) => JSON.stringify({ summary, experience: [{ job: 0, text: 'Led {setup} of 3 sites', from: [0] }] }, null, 2)
 
@@ -101,7 +102,10 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
     }
     expect(await years(['01/10 – Present', 'Jan 2008 – Dec 2009'], [0, 1])).toContain('with experience in')
     expect(pageLimit([{ dates: '01/10 – Present' }, { dates: 'Jan 2008 – Dec 2009' }])).toBe(2)
-    expect(pageLimit([{ dates: 'Summer 2023' }])).toBe(1)
+    for (const dates of ['Summer 2023', 'May – August 2023', 'Jun - Aug 2022', 'Sept–Dec 2021', 'Spring - Fall 2020']) {
+      expect(pageLimit([{ dates: 'Jan 2024 – Dec 2025' }, { dates }])).toBe(1)
+      expect(await years(['Jan 2023 – Dec 2025', dates], [0])).toContain('with 3 years in')
+    }
   })
 
   test('stops at 15+, unless the posting asks for more', async () => {
@@ -303,7 +307,7 @@ describe('how many bullets are kept (R7, #653)', () => {
     const experience = long(years(2024, 24, 24, 24))
     const { resume } = await run({}, { upload: { experience } })
     const kept = resume.experience.map((e) => e.bullets.length)
-    expect(printedLines(resume)).toBeLessThanOrEqual(2 * PAGE_ROOM)
+    expect(printedLines(resume)).toBeLessThanOrEqual(pageRoom(undefined, 2))
     expect(kept[0]).toBeGreaterThan(kept[2])
   })
 
@@ -311,7 +315,7 @@ describe('how many bullets are kept (R7, #653)', () => {
     const draft = (n: number) => ({ experience: long(years(2024, n, n, 4)).map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], spare: i > 0 })) })) })
     const count = async (n: number) => (await run(draft(n), { upload: { experience: long(years(2024, n, n, 4)) } })).resume
     const near = await count(13)
-    expect(printedLines(near)).toBeLessThanOrEqual(PAGE_ROOM)
+    expect(printedLines(near)).toBeLessThanOrEqual(pageRoom())
     expect(near.experience.every((e) => e.bullets.length)).toBe(true)
     expect((await count(5)).experience.map((e) => e.bullets.length)).toEqual([5, 5, 4])
 
@@ -487,16 +491,16 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
 
   test('student jobs are not years of work, so a new graduate gets one page', async () => {
     const upload = { experience: [job(2025, 2026, 20), job(2023, 2024, 10), job(2019, 2022, 12)] }
-    const pages = async (studentJobs: number[]) => printedLines((await run({ studentJobs }, { upload })).resume) / PAGE_ROOM
+    const pages = async (studentJobs: number[]) => printedLines((await run({ studentJobs }, { upload })).resume) / pageRoom()
     expect(await pages([])).toBeGreaterThan(1)
     expect(await pages([2])).toBeLessThanOrEqual(1)
     const senior = { experience: [job(2016, 2026, 20), job(2010, 2015, 10), job(2005, 2009, 12)] }
-    expect(printedLines((await run({ studentJobs: [0, 1] }, { upload: senior })).resume)).toBeGreaterThan(PAGE_ROOM)
+    expect(printedLines((await run({ studentJobs: [0, 1] }, { upload: senior })).resume)).toBeGreaterThan(pageRoom())
   })
 
   test('no jobs, or only student jobs, is one page', async () => {
     expect(pageLimit([])).toBe(1)
-    expect(printedLines((await run({ studentJobs: [0, 1] }, { upload: { experience: [job(2024, 2026, 20), job(2018, 2023, 12)] } })).resume)).toBeLessThanOrEqual(PAGE_ROOM)
+    expect(printedLines((await run({ studentJobs: [0, 1] }, { upload: { experience: [job(2024, 2026, 20), job(2018, 2023, 12)] } })).resume)).toBeLessThanOrEqual(pageRoom())
   })
 
   test("in the applicant's own Word file nothing is left off and the skills stay one paragraph", async () => {
@@ -524,15 +528,28 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
       expect(resume.projects!.map((p) => !!p.hidden)).toEqual([false, true])
       return resume.experience.map((e) => !!e.hidden)
     }
-    expect(await hidden([0])).toEqual([false, false, true])
+    expect(await hidden([0])).toEqual([false, true, true])
+    expect(await hidden([0, 2])).toEqual([false, false, false])
     expect(await hidden([0, 1])).toEqual([false, false, true])
   })
 
+  test('the PDF never runs past its page limit, whichever design they picked', async () => {
+    const mixed = (j: ReturnType<typeof job>) => ({ ...j, bullets: j.bullets.map((b, i) => b.slice(0, [70, 150, 95, 185, 120][i % 5]).trim()) })
+    const senior = { experience: [job(2020, 2026, 24), job(2014, 2019, 20), job(2006, 2013, 20)].map(mixed) }
+    const junior = { experience: [mixed(job(2024, 2026, 45))] }
+    for (const template of RESUME_TEMPLATES) {
+      for (const [upload, compact, limit] of [[senior, false, 2], [senior, true, 1], [junior, false, 1]] as const) {
+        const { resume } = await run({ summary: 'Cook who runs the grill.' }, { upload, input: { template, compact } })
+        expect(tailoredResumePdf({ ...resume, template }).getNumberOfPages(), `${template}, limit ${limit}`).toBe(limit)
+      }
+    }
+  })
+
   test('lines from the rest go before any bullet when the page runs over, in the order given', async () => {
-    const upload = { experience: [job(2024, 2026, 23)], otherSections: [{ heading: 'Volunteer', lines: wide(3) }, { heading: 'Hobbies', lines: wide(3) }] }
+    const upload = { experience: [job(2024, 2026, 22)], otherSections: [{ heading: 'Volunteer', lines: wide(3) }, { heading: 'Hobbies', lines: wide(3) }] }
     const { resume } = await run({ cutNext: ['x1', 'x0'] }, { upload })
     expect(resume.otherSections!.map((o) => o.heading)).toEqual(['Volunteer'])
-    expect(resume.experience[0].bullets).toHaveLength(23)
+    expect(resume.experience[0].bullets).toHaveLength(22)
     expect(resume.deletedSections).toHaveLength(1)
   })
 })

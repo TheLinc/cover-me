@@ -23,6 +23,7 @@ export interface TailorOptions {
   compact?: boolean
   includeSummary?: boolean
   ownDesign?: boolean
+  template?: string
 }
 
 export async function tailorResume(options: TailorOptions, provider: AIProvider, apiKey: string, onProgress?: (label: string) => void, signal?: AbortSignal): Promise<TailoredResume> {

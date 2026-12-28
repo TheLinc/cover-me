@@ -6,7 +6,7 @@ import type { EvalCase } from './fixtures'
 import { extractNumbers, isStyleOnly, lintLetter } from '../src/lib/ai/letter-lint'
 import { candidateText, MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills, termUses } from '../src/lib/ai/resume-grounding'
 import { shownInSection, urlCore } from '../src/lib/ai/resume-parse'
-import { PAGE_ROOM, pageLimit, printedLines } from '../src/lib/ai/resume-writer'
+import { pageLimit, pageRoom, printedLines } from '../src/lib/ai/resume-writer'
 import { tieLabel } from '../src/lib/ai/tool-ties'
 
 export interface CheckResult {
@@ -211,7 +211,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   }
 
   const limit = pageLimit(input.experience, c.mode === 'compact')
-  if (printedLines(out) > limit * PAGE_ROOM) result.failures.push(`runs past ${limit} page${limit > 1 ? 's' : ''}: about ${Math.round(printedLines(out))} lines`)
+  if (printedLines(out) > pageRoom(undefined, limit)) result.failures.push(`runs past ${limit} page${limit > 1 ? 's' : ''}: about ${Math.round(printedLines(out))} lines`)
 
   same('name', input.name, out.name)
   same('email', input.email, out.email)
@@ -328,9 +328,6 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
 
   // Skills list invariants (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
   if (out.skills) {
-    // A grouped list counts each group's items, its label and anything in
-    // parentheses aside ("LLM APIs (OpenAI, Anthropic)" is one); any other list
-    // counts every comma (#190, #400).
     const grouped = skillGroups(input.skills).length > 0
     const skillItems = (grouped
       ? out.skills.split('\n').flatMap((line) => line.replace(/^[^:,]{2,48}:\s*/, '').replace(/\([^()]*\)/g, '').split(','))

@@ -216,7 +216,7 @@ serveHosted('tailor', async (req) => {
 
     // linksKept and parseVersion only mark the stored parse as current (#238, #401).
     const { linksKept: _k, parseVersion: _v, ...parsed } = structured
-    input = { job, resumeText: resumeText ?? '', upload: parsed, supplemental, previous, compact, includeSummary, ownDesign: layout === 'yours' && !fellBack }
+    input = { job, resumeText: resumeText ?? '', upload: parsed, supplemental, previous, compact, includeSummary, ownDesign: layout === 'yours' && !fellBack, template }
     const prompt = buildPrompt(input)
 
     if (DEBUG) {

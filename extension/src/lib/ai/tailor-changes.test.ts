@@ -194,7 +194,7 @@ describe('size (#461)', () => {
     expect(JSON.stringify(parsed).length).toBeGreaterThan(MAX_RESUME_CHARS)
     const raw = JSON.stringify({ experience: roles.flatMap((r, job) => r.bullets.map((b) => ({ job, text: `Checked receipts and approvals: ${b}` }))) })
     const resume = await assemble(parsed, raw, 'Bookkeeper')
-    expect(resume.changes).toMatchObject({ reworded: 47 })
+    expect(resume.changes).toMatchObject({ reworded: 43 })
     expect(JSON.stringify(resume).length, 'Tailored resume JSON passes MAX_RESUME_JSON (backend/supabase/functions/_shared/history-upload.ts), past which Regenerate, history upload and editor save refuse it. Shrink what changes stores (DETAIL_BUDGET in resume-writer.ts), never the limit.').toBeLessThan(50_000)
   })
 })

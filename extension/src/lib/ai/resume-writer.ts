@@ -33,6 +33,7 @@ export interface TailorInput<T extends Tailorable> {
   includeSummary?: boolean
   /** The applicant's own Word file prints every job and section it has, and its skills in one paragraph (#131, #653). */
   ownDesign?: boolean
+  template?: string
 }
 
 export interface Line { text: string; from: number[]; group?: string; spare?: boolean }
@@ -66,8 +67,12 @@ function rangeOf(dates = ''): string | undefined {
   const years = dates.match(/\b(?:19|20)\d\d\b/g) ?? []
   if (years.length > 1) return `Dec ${years[0]} – ${years[years.length - 1]}`
   if (years.length && /\b(?:since|from|present|current|now|today|ongoing|date)\b|[-–—]\s*$/i.test(dates)) return `Dec ${years[0]} – Present`
+  // "May – August 2023" (#653).
+  const sameYear = years.length ? dates.replace(/^\s*([a-z]+\.?)\s*(?=[-–—]|to\b)/i, `$1 ${years[0]} `) : dates
+  if (yearsOfWork(sameYear)) return sameYear
+  if (years.length && /[a-z].*\d\s*$/i.test(dates)) return `Dec ${years[0]} – Dec ${years[0]}`
   if (/[-–—]|\b(?:to|since|from|present|current|ongoing)\b/i.test(dates)) return undefined
-  return years.length && /[a-z]/i.test(dates) ? `Dec ${years[0]} – Dec ${years[0]}` : ''
+  return ''
 }
 
 function worked(jobs: Array<{ dates?: string }>) {
@@ -77,14 +82,13 @@ function worked(jobs: Array<{ dates?: string }>) {
 
 const monthsWorked = (jobs: Array<{ dates?: string }>) => (jobs.length ? worked(jobs)?.months : 0)
 
-const PAGE_LINES = 63
 const LINE_CHARS = 106
-// The PDF shrinks its text by up to 9% when that saves a page (#378).
-const SQUEEZE = 1.08
+// The fewest of these lines a page of each design held over 25 to 50 made-up resumes, its text shrunk by up to 9% to save a page. A bullet that doesn't fit the first page moves whole, so two pages hold a little less than twice that (R14, #378, #653).
+const ROOM: Record<string, number> = { classic: 66, modern: 61, minimal: 50, compact: 72 }
+export const pageRoom = (template?: string, pages = 1) => (ROOM[template ?? ''] ?? ROOM.classic) * pages - 4 * (pages - 1)
 // A second page with less than this on it reads as a spill, not a page (R14, #653).
 const SPILL = 1.35
 const SHORT_SPILL = 1.15
-export const PAGE_ROOM = PAGE_LINES * SQUEEZE
 const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : [])
 const rows = (s: string) => Math.max(1, Math.ceil(s.length / LINE_CHARS))
 const shown = <E extends object>(entries: E[] = []) => entries.filter((e) => !(e as { hidden?: boolean }).hidden)
@@ -132,7 +136,7 @@ export function buildPrompt<T extends Tailorable>(input: TailorInput<T>): string
   const rest = input.ownDesign ? [] : cuttable(base)
   const bare = withoutCut(base, rest.map((x) => x.id)).resume
   const fixed = printedLines({ ...bare, experience: base.experience.map((e) => ({ ...e, bullets: [] })), projects: projects.map((p) => ({ ...p, bullets: [] })), summary: undefined, skills: undefined })
-  const room = Math.round((underTen ? 1 : pages) * PAGE_LINES - fixed - 12)
+  const room = Math.round((underTen ? 1 : pages) * (pageRoom(input.template) - 3) - fixed - 12)
   const numbered = (label: string, bullets: string[]) => `${label}\n${bullets.map((b, i) => `  ${i}: ${b}`).join('\n')}`
   const company = job.company && job.company !== 'Unknown Company' ? ` at ${job.company}` : ''
   const last = input.previous as Partial<Tailorable> | undefined
@@ -265,13 +269,12 @@ function linesFor(written: unknown[], own: string[], exact: boolean, mayBeEmpty 
   return lines.map((l, i) => (l.from.length || closest[i] === undefined ? l : { ...l, from: [closest[i]] }))
 }
 
-// Regenerate keeps every bullet the applicant left, under the headings they left, whatever the reply merged, moved or dropped (#171, #653).
+// Regenerate keeps every bullet the applicant left, under the headings they left (#171, #653).
 function asTheyLeftIt(lines: Line[], entry: { bullets: string[]; groups?: BulletGroup[] }, exact: boolean): Line[] {
-  const used = new Set(lines.flatMap((l) => l.from))
   const heading = (n: number) => entry.groups?.filter((g) => g.at <= n).pop()?.heading
   const kept = entry.bullets.flatMap((text, n) => {
-    const written = lines.filter((l) => l.from.length > 0 && Math.min(...l.from) === n)
-    return (exact && !used.has(n) ? [{ text, from: [n] }] : written).map((l) => ({ ...l, group: heading(n) }))
+    const own = lines.find((l) => l.from.length === 1 && l.from[0] === n) ?? { text, from: [n] }
+    return (exact ? [own] : lines.filter((l) => l.from.length > 0 && Math.min(...l.from) === n)).map((l) => ({ ...l, group: heading(n) }))
   })
   return exact ? kept : [...kept, ...lines.filter((l) => !l.from.length).map((l) => ({ ...l, group: heading(entry.bullets.length) }))]
 }
@@ -580,7 +583,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   // The parse leaves out their own summary, so what it says is only in the text (#653).
   const own = `${text}\n${candidate}`
   const lines: Lines = {
-    experience: base.experience.map((e, i) => linesFor(linesOf(draft.experience, 'job', i), e.bullets, edited && !input.compact, i > 1 && (student.has(i) || (!edited && longOver(e.dates))))),
+    experience: base.experience.map((e, i) => linesFor(linesOf(draft.experience, 'job', i), e.bullets, edited && !input.compact, i > 0 && (student.has(i) || (i > 1 && !edited && longOver(e.dates))))),
     projects: (base.projects ?? []).map((p, i) => linesFor(linesOf(draft.projects, 'project', i), p.bullets, edited && !input.compact, !edited && Array.isArray(draft.projects))),
   }
 
@@ -607,7 +610,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   let postingOnly = jobOnlyTerms(job.description, backed)
   const summaryOnly = summaryJobTerms(job.description, backed, job.title)
   const known = new Set([...numbersIn(own), ...wordNumbers(own)])
-  const longest = Math.floor((worked(base.experience)?.months ?? 0) / 12)
+  const longest = Math.floor((yearsOfWork(base.experience.map((e) => rangeOf(e.dates) ?? '').join('\n'))?.months ?? 0) / 12)
   const invented = (s: string) => {
     const years = yearCounts(s)
     const ownYears = yearCounts(own)
@@ -722,7 +725,8 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   for (const kind of ['experience', 'projects'] as const) lines[kind] = lines[kind].map((list, i) => joinExtras(list, Math.max(1, base[kind]![i].bullets.length)))
   if (!edited) {
     const height = () => printedLines(withLines(resume, lines, student, !input.ownDesign))
-    const limit = pageLimit(base.experience.filter((_, i) => !student.has(i)), input.compact) * PAGE_ROOM
+    const page = pageRoom(input.template)
+    const limit = pageRoom(input.template, pageLimit(base.experience.filter((_, i) => !student.has(i)), input.compact))
     const cutNext = input.ownDesign ? [] : list(draft.cutNext)
     const shorten = (target: number) => {
       for (let n = 1; n <= cutNext.length && height() > target; n++) {
@@ -733,9 +737,9 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       dropSpares(lines, height, target)
     }
     const full = { resume, trimmed, experience: lines.experience.map((l) => [...l]), projects: lines.projects.map((l) => [...l]) }
-    if (height() > PAGE_ROOM && height() <= PAGE_ROOM * (early ? SPILL : SHORT_SPILL)) {
-      shorten(PAGE_ROOM)
-      if (height() > PAGE_ROOM) {
+    if (height() > page && height() <= page * (early ? SPILL : SHORT_SPILL)) {
+      shorten(page)
+      if (height() > page) {
         ;({ resume, trimmed } = full)
         Object.assign(lines, { experience: full.experience, projects: full.projects })
       }
@@ -887,7 +891,6 @@ function skillChanges(before?: string, after?: string) {
 const overlap = (a: Set<string>, b: Set<string>) => (2 * [...a].filter((x) => b.has(x)).length) / (a.size + b.size || 1)
 const wordSet = (s: string) => new Set(s.toLowerCase().match(/[a-z0-9]+/g) ?? [])
 
-// Closest pairs first, one to one, then the halves of a split bullet share its original (#461).
 function closestOriginals(orig: string[], out: string[]): Array<number | undefined> {
   const ow = orig.map(wordSet)
   const pairs = out.flatMap((b, j) => {

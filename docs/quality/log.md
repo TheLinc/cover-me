@@ -44,6 +44,7 @@ The developer asked for resumes that get interviews, stay honest and are easy to
 - "Since 2010" or "2010 –" wasn't read as a date, so a long career could be printed as a short one. A date nobody can read now means no year count and room for two pages (R3, R14).
 - When the count was left out, the sentence could break: "experience of warehouse experience" (R3).
 - Rejecting "EHR (Epic)" took the person's own "Epic" with it (R1).
+- The page limit was worked out for Classic only, so a Minimal resume always ran a page over. Each design now has its own room, measured from its PDF (R14).
 - A recent job the reply forgot printed with no bullets. It now keeps its own (R7).
 - The eval fails the office manager when the career break is missing (R18), and the science teacher when the resume calls them an Instructional Designer, which the developer has ruled out (R2).
 
