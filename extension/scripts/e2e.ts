@@ -1,7 +1,10 @@
+import { createHash } from 'node:crypto'
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import JSZip from 'jszip'
 import { chromium, type Page } from 'playwright'
+import { MOCK_PARSED_RESUME } from '../../backend/tests/mock-anthropic'
 import type { TailoredResume } from '../src/lib/pdf/types'
 import type { AuthSession, ScrapeResponse, TailoredHistoryEntry } from '../src/types'
 
@@ -128,4 +131,37 @@ export async function showTailoredResult(popup: Page, tailoredResume: TailoredRe
   await popup.locator('.ats-result').waitFor()
   // The page slides in when it opens; measurements need it settled (#522).
   await popup.locator('.page').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+}
+
+// A "Your design" Word file of the mock resume, with `top` as its first lines (#606).
+export async function designWordFile(top: string[]): Promise<Buffer> {
+  const lines = [
+    ...top,
+    'test@example.com | 555-0100',
+    'Experience',
+    'Software Engineer, Initech, Austin, TX, Jan 2022 – Present',
+    ...MOCK_PARSED_RESUME.experience[0].bullets,
+    'Junior Developer, Globex, Remote, Jun 2020 – Dec 2021',
+    ...MOCK_PARSED_RESUME.experience[1].bullets,
+    'Skills',
+    MOCK_PARSED_RESUME.skills,
+  ]
+  const body = lines.map((t) => `<w:p><w:r><w:t xml:space="preserve">${t.replace(/&/g, '&amp;')}</w:t></w:r></w:p>`).join('')
+  const zip = new JSZip()
+  zip.file('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+  zip.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr/></w:body></w:document>`)
+  return zip.generateAsync({ type: 'nodebuffer' })
+}
+
+// The file as checked and stored, as the resume page leaves it (#606).
+export async function useDesign(page: Page, file: Buffer, parsed: object) {
+  const hash = createHash('sha256').update(file).digest('hex')
+  await page.evaluate(async ({ hash, data, size, parsed, readerVersion }) => {
+    const { resume } = await chrome.storage.local.get('resume')
+    await chrome.storage.local.set({
+      resume: { ...resume, filename: 'resume.docx', readerVersion, file: { id: hash, size, type: 'docx' }, parsed, design: { hash, size, status: 'done', check: { matched: 3, total: 3, unmatched: [], textBoxBullets: 0, summary: false, skills: 'reordered' } } },
+      [`designFile:${hash}`]: { data, parsed },
+      designFiles: [hash],
+    })
+  }, { hash, data: file.toString('base64'), size: file.length, parsed, readerVersion: 2 })
 }

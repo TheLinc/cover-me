@@ -54,3 +54,12 @@ export async function openSiteFrom(ctx: BrowserContext, page: Page, link: RegExp
   await site.setViewportSize({ width: 1280, height: 800 })
   return site
 }
+
+// The resume's parse as the server keeps it, sealed like _shared/encrypt.ts, so a test can give it lines the mock parse lacks (#608).
+export async function cacheParse(userId: string, parsed: unknown, encryptionKey: string) {
+  const key = await crypto.subtle.importKey('raw', Buffer.from(encryptionKey, 'hex'), 'AES-GCM', false, ['encrypt'])
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(parsed))))
+  const res = await fetch(`${API}/rest/v1/resumes?user_id=eq.${userId}`, { method: 'PATCH', headers: admin, body: JSON.stringify({ structured_encrypted: Buffer.concat([iv, sealed]).toString('base64') }) })
+  if (!res.ok) throw new Error(`parse cache failed: ${res.status} ${await res.text()}`)
+}

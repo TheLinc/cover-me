@@ -1,6 +1,7 @@
 import JSZip from 'jszip'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { checkUploadedDesign, designForTailor, designWithParse, downloadResumeWord, finishDesign, parseForTailor, sha256Hex, toBase64, uploadDesignIfPro } from './design'
+import { assembleTailored } from './ai/resume-tailor'
 import { saveResume } from './storage'
 
 const parseMock = vi.hoisted(() => vi.fn())
@@ -75,6 +76,19 @@ describe('the layout of a tailor', () => {
       const done = await finishDesign(retitled(), await designForTailor())
       expect(done).toMatchObject({ sourceHash: hash, headline: 'Backend developer', changes: { reworded: 2 } })
       expect(done.changes?.headline).toBeUndefined()
+    })
+
+    // The headline guard (#190) lets a title use only words the resume has, so the upload already mentions them (#608).
+    test('adds no "Now mentions" keyword when the file has no title line', async () => {
+      const parsed = { ...withTitle, experience: [{ ...withTitle.experience[0], title: 'Payments Engineer' }] }
+      await store({ fileParse: parsed, top: ['Ada Example | Backend developer'] })
+      const raw = JSON.stringify({ headline: 'Payments Engineer', experience: [{ bullets }], keywordMatch: { tier1Covered: ['Payments'], tier1Missing: [] } })
+      const tailored = await assembleTailored(parsed, raw, { jobDescription: 'A payments engineer for our billing team.' })
+      expect(tailored.changes?.headline).toBe('Payments Engineer')
+      const done = await finishDesign(tailored, await designForTailor())
+      expect(done.headline).toBe('Backend developer')
+      expect(done.changes?.mentions).not.toContain('Payments')
+      expect(done.atsScoreBefore).toBe(done.atsScore)
     })
 
     test("isn't listed when the file's parse has no title, and stays in the result with nothing to go back to", async () => {
