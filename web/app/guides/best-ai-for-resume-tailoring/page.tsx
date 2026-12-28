@@ -285,7 +285,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Cover Me, which we make, was the most accurate AI for resume tailoring in our test of eight tools. It was the only one tested on all three resumes with no false or misleading claims. ChatGPT and Claude came close. The test was small.
+          Cover Me, which we make, was the most accurate AI for resume tailoring in our test of eight tools. It was the only one tested on all three resumes with no false or misleading claims. ChatGPT and Claude came close.
         </>
       }
       tldr={[
