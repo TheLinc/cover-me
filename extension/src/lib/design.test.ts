@@ -1,6 +1,7 @@
 import JSZip from 'jszip'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { checkUploadedDesign, designForTailor, designWithParse, downloadResumeWord, finishDesign, parseForTailor, sha256Hex, toBase64, uploadDesignIfPro } from './design'
+import { saveResume } from './storage'
 
 const parseMock = vi.hoisted(() => vi.fn())
 vi.mock('./ai/resume-parse', async (importOriginal) => ({ ...(await importOriginal<object>()), parseResumeStructure: parseMock }))
@@ -31,9 +32,9 @@ const beforeLinks = () => ({ ...resume(), otherSections: [], sectionOrder: ['exp
 const hash = 'c'.repeat(64)
 const check = { matched: 2, total: 2, unmatched: [], textBoxBullets: 0, summary: false, skills: 'none' as const }
 
-async function store({ layout, withFile = true, extra = {}, status = 'done', fileParse = current() }: { layout?: 'yours' | 'cover-me'; withFile?: boolean; extra?: Record<string, unknown>; status?: string; fileParse?: object } = {}) {
+async function store({ layout, withFile = true, extra = {}, status = 'done', fileParse = current(), top = [] }: { layout?: 'yours' | 'cover-me'; withFile?: boolean; extra?: Record<string, unknown>; status?: string; fileParse?: object; top?: string[] } = {}) {
   const zip = new JSZip()
-  const body = bullets.map((b) => `<w:p><w:r><w:t>${b}</w:t></w:r></w:p>`).join('')
+  const body = [...top, ...bullets].map((b) => `<w:p><w:r><w:t>${b}</w:t></w:r></w:p>`).join('')
   zip.file('word/document.xml', `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`)
   const data = toBase64(await zip.generateAsync({ type: 'uint8array' }))
   const { resume: resumeExtra, ...rest } = extra
@@ -53,6 +54,55 @@ describe('the layout of a tailor', () => {
     const done = await finishDesign({ ...resume(['Shipped a Go billing service', 'Mentored two engineers']), summary: '' }, d)
     expect(done.sourceHash).toBe(hash)
     expect(done.designFellBack).toBeUndefined()
+  })
+
+  describe('a new title under the name (#606)', () => {
+    const withTitle = { ...current(), headline: 'Backend developer' }
+    const retitled = () => ({
+      ...resume(['Shipped a Go billing service', 'Mentored two engineers']),
+      headline: 'Engineer',
+      changes: { reworded: 2, movedUp: 0, unchanged: 0, trimmed: 0, bullets: [], headline: 'Engineer', mentions: [] },
+    })
+
+    test('stays, and is listed, when the file has the title line', async () => {
+      await store({ fileParse: withTitle, top: ['Ada Example', 'Backend developer'] })
+      const done = await finishDesign(retitled(), await designForTailor())
+      expect(done).toMatchObject({ sourceHash: hash, headline: 'Engineer', changes: { headline: 'Engineer' } })
+    })
+
+    test("goes back to the resume's own, and isn't listed, when the file has no title line", async () => {
+      await store({ fileParse: withTitle, top: ['Ada Example | Backend developer'] })
+      const done = await finishDesign(retitled(), await designForTailor())
+      expect(done).toMatchObject({ sourceHash: hash, headline: 'Backend developer', changes: { reworded: 2 } })
+      expect(done.changes?.headline).toBeUndefined()
+    })
+
+    test("isn't listed when the file's parse has no title, and stays in the result with nothing to go back to", async () => {
+      await store({ top: ['Ada Example | Backend developer'] })
+      const done = await finishDesign(retitled(), await designForTailor())
+      expect(done.headline).toBe('Engineer')
+      expect(done.changes?.headline).toBeUndefined()
+    })
+  })
+
+  test("a title the user set in the editor stays on Regenerate, as the tailor didn't change it (#606)", async () => {
+    await store({ fileParse: { ...current(), headline: 'Backend developer' }, top: ['Ada Example | Backend developer'] })
+    const edited = { ...resume(), headline: 'Platform Engineer', changes: { reworded: 0, movedUp: 0, unchanged: 2, trimmed: 0, bullets: [], mentions: [] } }
+    expect(await finishDesign(edited, await designForTailor())).toMatchObject({ headline: 'Platform Engineer' })
+  })
+
+  test('a Word resume replaced before its tailor finishes still downloads in its own design', async () => {
+    await store()
+    const d = await designForTailor()
+    await saveResume({ text: 'Someone else', filename: 'other.pdf', updatedAt: '2026-11-02T00:00:00Z' })
+    const done = await finishDesign({ ...resume(['Shipped a Go billing service', 'Mentored two engineers']), summary: '' }, d)
+    expect(done.sourceHash).toBe(hash)
+    saveFileMock.mockClear()
+    await downloadResumeWord(done, 'Engineer')
+    const [blob] = saveFileMock.mock.calls[0] as [Blob]
+    const xml = await (await JSZip.loadAsync(await blob.arrayBuffer())).file('word/document.xml')!.async('string')
+    expect(xml).toContain('Shipped a Go billing service')
+    expect(xml).not.toContain('Ada Example')
   })
 
   test('a result that can\'t be placed in the file falls back to the Cover Me layout', async () => {
@@ -82,7 +132,7 @@ describe('the layout of a tailor', () => {
 describe('a Word file checked against a parse from before the link fix (#238)', () => {
   test('BYOK: takes the current parse, is checked again, and places tailored text with it', async () => {
     await store({ fileParse: beforeLinks() })
-    const d = await designWithParse(hash, current())
+    const d = (await designWithParse(hash, current()))!
     expect(d.design).toEqual({ layout: 'yours', fellBack: false, sourceHash: hash })
     expect(d.parsed).toEqual(current())
     expect(local[`designFile:${hash}`]).toMatchObject({ parsed: current() })
@@ -91,14 +141,14 @@ describe('a Word file checked against a parse from before the link fix (#238)', 
 
   test('BYOK: a file replaced while the parse ran keeps its own parse', async () => {
     await store({ fileParse: beforeLinks() })
-    await designWithParse('d'.repeat(64), current())
+    expect(await designWithParse('d'.repeat(64), current())).toBeNull()
     expect(local[`designFile:${hash}`]).toMatchObject({ parsed: beforeLinks() })
   })
 
   test("BYOK: falls back when the new parse doesn't fit the file, then the Cover Me layout, with the new check on the resume page", async () => {
     await store({ fileParse: beforeLinks() })
     const moved = { ...current(), experience: [{ ...resume().experience[0], bullets: ['Something else entirely'] }] }
-    const d = await designWithParse(hash, moved)
+    const d = (await designWithParse(hash, moved))!
     expect(d.design).toEqual({ layout: 'yours', fellBack: true })
     expect(await finishDesign(resume(), d)).toMatchObject({ designFellBack: true })
     expect((local.resume as { design: { check: unknown } }).design.check).toMatchObject({ matched: 0 })
@@ -138,6 +188,20 @@ describe('the parse an own-key tailor starts from', () => {
     })
     expect(parsed).toMatchObject({ linksKept: true })
     expect(local.resume).toEqual(replaced)
+  })
+
+  test('a Word resume replaced while its parse runs keeps the design the run started with', async () => {
+    await store({ fileParse: beforeLinks(), extra: { resume: { parsed: beforeLinks() } } })
+    const d = await designForTailor()
+    const other = 'e'.repeat(64)
+    const { parsed, design } = await parseForTailor(d, { text: 'Ada', parsed: beforeLinks() }, async () => {
+      local.resume = { text: 'Someone else', filename: 'other.docx', updatedAt: '2026-11-02T00:00:00Z', design: { hash: other, size: 100, status: 'done', check } }
+      local[`designFile:${other}`] = { ...(local[`designFile:${hash}`] as object), parsed: current() }
+      return current()
+    })
+    expect(parsed).toMatchObject({ linksKept: true })
+    expect(design.design.sourceHash).toBe(hash)
+    expect(design).toBe(d)
   })
 
   test("a current Word file's parse is used as it is", async () => {

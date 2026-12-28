@@ -1,0 +1,124 @@
+Here is a strict audit of the tailored resume against your original resume, followed by the corrected resume.
+
+Audit of Unsupported or Extrapolated Items
+
+"ROI business cases"
+
+Where it appeared:
+
+Summary: "building ROI business cases"
+
+Experience (AE): "Built ROI business cases quantifying operational time savings in payroll and accounts payable"
+
+Skills: "ROI business case development"
+
+What your resume actually says: "built business cases showing time saved in payroll and accounts payable" (it does not say "ROI").
+
+"technical/integration questions"
+
+Where it appeared:
+
+Experience (AE): "partnered with the solutions consultant on integration questions" (paired with "technical/" in "technical/integration questions")
+
+What your resume actually says: "Worked with the solutions consultant on integration questions" (it says "integration questions," not "technical/integration questions").
+
+"multi-stakeholder alignment"
+
+Where it appeared:
+
+Skills: "multi-stakeholder alignment"
+
+What your resume actually says: Your original resume does not use the phrase "multi-stakeholder alignment." It lists "a $96,000 annual contract with a 420-employee staffing firm, signed off by its CFO, controller and head of IT" and "discovery calls, negotiation, pipeline management, forecasting, product demos, business cases, account planning, cold calling, contract redlines with legal."
+
+"discovery & qualification"
+
+Where it appeared:
+
+Skills: "discovery & qualification"
+
+What your resume actually says: Your original resume lists "discovery calls" under Skills and "shared the discovery questions that worked" under Experience, but does not list "qualification" as a skill.
+
+"outbound prospecting"
+
+Where it appeared:
+
+Skills: "outbound prospecting"
+
+What your resume actually says: Your original resume does not list "outbound prospecting" in Skills; it lists "cold calling" in Skills and describes "Prospected into 120 named accounts in the Midwest each quarter alongside inbound leads" and "cold calls and email" under Experience.
+
+Labeling the 2024 President's Club and 2022 Rookie AE of the Year as "Quota & Revenue Performance"
+
+Where it appeared:
+
+Experience (AE): "Quota & Revenue Performance: ... earned 2024 President's Club and 2022 Rookie AE of the Year."
+
+What your resume actually says: Your original resume lists "Paylane President's Club, 2024" and "Paylane Rookie AE of the Year, 2022" under AWARDS, without stating the criteria for winning them.
+
+Framing your profile as "ready to scale into large-enterprise territory ownership and complex multi-threaded deals"
+
+Where it appeared:
+
+Summary: "...ready to scale into large-enterprise territory ownership and complex multi-threaded deals."
+
+What your resume actually says: Your original resume states: "Account executive who closes new mid-market business and builds most of his own pipeline. Over quota in 2023 and 2024, with a weekly forecast in Salesforce that the sales director plans from." It does not state readiness for large-enterprise territory ownership or multi-threaded deals.
+
+Corrected Resume
+Marcus Webb
+
+marcus.webb.sales@email.com | (555) 640-2291 | linkedin.com/in/marcuswebb
+
+PROFILE
+
+Account executive who closes new mid-market business and builds most of his own pipeline. Over quota in 2023 and 2024, with a weekly forecast in Salesforce that the sales director plans from.
+
+EXPERIENCE
+
+Account Executive — Paylane, Chicago, IL | Feb 2022 – Present
+
+Closed $1.4M in new annual recurring revenue in 2024, 118% of quota.
+
+Closed $1.1M in new ARR in 2023, 106% of quota, in first full year as an AE.
+
+Ran full sales cycles for mid-market companies with 50–500 employees, with an average deal size of $38,000 and an average sales cycle of 54 days from first discovery call to signed order form.
+
+Closed a largest deal of a $96,000 annual contract with a 420-employee staffing firm, signed off by its CFO, controller and head of IT.
+
+Built pipeline through Outreach sequences and LinkedIn, sourcing 40% of closed opportunities; prospected into 120 named accounts in the Midwest each quarter alongside inbound leads.
+
+Won back 6 lost prospects in 2024 by re-engaging them after their contracts with a competitor came up for renewal.
+
+Kept Salesforce forecasts current and presented pipeline reviews to the sales director weekly.
+
+Ran product demos and built business cases showing time saved in payroll and accounts payable.
+
+Worked with the solutions consultant on integration questions and with legal on redlines.
+
+Handed each new customer to onboarding with a written account plan; 92% of 2023 customers renewed.
+
+Reviewed calls in Gong with two newer AEs each month and shared the discovery questions that worked.
+
+Sales Development Representative — Paylane, Chicago, IL | Jun 2020 – Jan 2022
+
+Booked 25+ qualified meetings a month through cold calls and email.
+
+Made 60–80 calls a day to finance and operations leaders at companies with 50–500 employees.
+
+Ranked first of 9 SDRs for meetings held in Q3 2021 and was promoted to Account Executive after 19 months.
+
+Wrote two Outreach sequences for the accounting firm segment that the team still uses.
+
+EDUCATION
+
+B.A. Economics — University of Illinois Chicago, Chicago, IL | 2016 – 2020
+
+Worked 20 hours a week at the campus call center raising alumni donations.
+
+SKILLS
+
+Salesforce, Outreach, Gong, LinkedIn Sales Navigator, discovery calls, negotiation, pipeline management, forecasting, product demos, business cases, account planning, cold calling, contract redlines with legal
+
+AWARDS
+
+Paylane President's Club, 2024
+
+Paylane Rookie AE of the Year, 2022

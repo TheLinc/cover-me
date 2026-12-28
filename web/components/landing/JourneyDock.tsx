@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/ssr'
 import { PhoneSignUp } from '@/components/site/SendToComputer'
+import { useSignedIn } from '@/lib/use-signed-in'
 import { cn, storeUrl } from '@/lib/utils'
 import { scrollProgress } from './useScrollProgress'
 import { EXAMPLE } from './visuals'
@@ -12,6 +14,7 @@ const STAGES = ['Posting open', 'Posting read', 'Resume tailored', `Scored ${EXA
 
 export function JourneyDock() {
   const [state, setState] = useState({ show: false, p: 0 })
+  const signedIn = useSignedIn()
 
   useEffect(() => {
     let raf = 0
@@ -58,7 +61,7 @@ export function JourneyDock() {
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
             <span className="truncate font-medium">
-              {done ? 'Northwind application ready' : `${EXAMPLE.company} · ${EXAMPLE.role}`}
+              {done ? `${EXAMPLE.company} application ready` : `${EXAMPLE.company} · ${EXAMPLE.role}`}
             </span>
             <span key={done ? 'done' : stage} className="shrink-0 animate-[fadeIn_.3s_ease] font-mono text-[11px] text-[#C7D2FE] max-sm:hidden">
               {done ? 'Yours next?' : stage}
@@ -77,9 +80,13 @@ export function JourneyDock() {
           <span className="max-sm:hidden">Add to Chrome, free</span>
           <span className="sm:hidden">Install</span>
         </a>
-        <PhoneSignUp placement="dock" className={cn(action, '[@media(pointer:fine)]:hidden')}>
-          Sign up free
-        </PhoneSignUp>
+        {signedIn ? (
+          <Link href="/dashboard" className={cn(action, '[@media(pointer:fine)]:hidden')}>Dashboard</Link>
+        ) : (
+          <PhoneSignUp placement="dock" className={cn(action, '[@media(pointer:fine)]:hidden')}>
+            Sign up free
+          </PhoneSignUp>
+        )}
       </div>
     </div>
   )

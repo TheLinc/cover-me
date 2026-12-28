@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: 'Rezi builds resumes in its templates, with Pro at $29 a month. Cover Me tailors the resume you have to each posting, with a free plan or Pro at $15 a month.',
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
-    title: 'Cover Me vs Rezi | Cover Me',
+    title: 'Rezi vs Cover Me: Pricing and Which One to Use',
     description: 'A Rezi alternative that tailors the resume you already have and writes your cover letter on the posting.',
     url: `${BASE}/guides/${guide.slug}`,
     siteName: 'Cover Me',
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Cover Me vs Rezi | Cover Me',
+    title: 'Rezi vs Cover Me: Pricing and Which One to Use',
     description: 'A Rezi alternative that tailors the resume you already have and writes your cover letter on the posting.',
     images: [`${BASE}${guide.image}`],
   },
@@ -86,7 +86,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, so weigh this comparison with that in mind. Rezi prices and features are from its{' '}
+          We make Cover Me, so weigh this comparison with that in mind. Rezi prices and features are from its{' '}
           <a href="https://www.rezi.ai/pricing" target="_blank" rel="noopener noreferrer">pricing page</a>,{' '}
           <a href="https://www.rezi.ai/ai-resume-builder" target="_blank" rel="noopener noreferrer">resume builder page</a> and{' '}
           <a href="https://www.rezi.ai/rezi-chrome-extension" target="_blank" rel="noopener noreferrer">Chrome extension page</a>, checked on November 7, 2026.
@@ -94,7 +94,7 @@ export default function Page() {
       }
       sections={[
         {
-          title: 'What is the difference between Cover Me and Rezi?',
+          title: 'What is the difference between Rezi and Cover Me?',
           body: (
             <>
               <p>
@@ -126,7 +126,7 @@ export default function Page() {
           title: 'Does Cover Me keep my resume’s design?',
           body: (
             <p>
-              It does if you upload a Word file. Cover Me then rewrites the text inside your own .docx, and the Word download keeps its fonts, spacing and layout. This is in beta, and the popup tells you before you tailor how many bullets it can edit in place. A PDF upload, or a Word file it can&rsquo;t edit in place, gets Cover Me&rsquo;s standard one-column layout, and the PDF download always uses that layout. You can also download that layout as a <Link href="/guides/ats-resume-template">free ATS resume template</Link>. The{' '}
+              It does if you upload a Word file. Cover Me then rewrites the text inside your own .docx, and the Word download keeps its fonts, spacing and layout. This is in beta, and Cover Me tells you before you tailor how many bullets it can edit in place. A PDF upload, or a Word file it can&rsquo;t edit in place, gets Cover Me&rsquo;s standard one-column layout, and the PDF download always uses that layout. You can also download that layout as a <Link href="/guides/ats-resume-template">free ATS resume template</Link>. The{' '}
               <Link href="/guides/ats-friendly-resume-format">ATS format guide</Link> shows which Word layouts application systems read cleanly.
             </p>
           ),

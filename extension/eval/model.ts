@@ -63,7 +63,7 @@ function runClaude(prompt: string, opts: CallOptions): Promise<string> {
   delete env.ANTHROPIC_API_KEY
   if (CLEAN_CONFIG) env.CLAUDE_CONFIG_DIR = CLEAN_CONFIG
   // Matches SONNET_FIELDS and HAIKU_PARSE_FIELDS in src/lib/ai/claude.ts (#203, #298).
-  if (opts.model === 'claude-sonnet-5-5' && !opts.think) args.push('--effort', opts.effort ?? 'high')
+  if ((opts.model === 'claude-sonnet-5-5' || opts.effort) && !opts.think) args.push('--effort', opts.effort ?? 'high')
   else if (opts.model === 'claude-haiku-5-5' && !opts.think) args.push('--effort', 'low')
   else if (!opts.think) env.MAX_THINKING_TOKENS = '0'
 
@@ -128,15 +128,15 @@ export async function pool<T, R>(items: T[], limit: number, fn: (item: T, i: num
 
 // claude -p always thinks on the letter prompts, so prod's no-thinking steps need the API
 // itself; this bills the key and makes no retries (#519).
-export async function callApi(blocks: TextBlock[], effort: 'high' | 'medium' | 'low', apiKey: string, label?: string, outputId?: string): Promise<string> {
+export async function callApi(blocks: TextBlock[], model: string, effort: 'high' | 'medium' | 'low', apiKey: string, label?: string, outputId?: string): Promise<string> {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', ...SONNET_BETA_HEADER },
-    body: JSON.stringify({ ...SONNET_FIELDS, output_config: { effort }, max_tokens: SONNET_MAX_TOKENS, messages: [{ role: 'user', content: blocks }] }),
+    body: JSON.stringify({ ...SONNET_FIELDS, model, output_config: { effort }, max_tokens: SONNET_MAX_TOKENS, messages: [{ role: 'user', content: blocks }] }),
   })
   const data = await res.json() as { content?: Array<{ type: string; text?: string }>; usage?: Record<string, number> }
   if (!res.ok) throw new Error(`API ${res.status}: ${JSON.stringify(data).slice(0, 300)}`)
   const u = data.usage ?? {}
-  record(SONNET_FIELDS.model, (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), u.output_tokens ?? 0, 0, label, outputId)
+  record(model, (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), u.output_tokens ?? 0, 0, label, outputId)
   return (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('')
 }

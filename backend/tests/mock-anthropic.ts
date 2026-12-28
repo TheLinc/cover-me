@@ -4,7 +4,7 @@ export const MOCK_LETTER = `Dear Acme Team,
 
 At Initech I rebuilt the billing export pipeline in TypeScript and cut nightly run time from four hours to forty minutes. Acme's posting describes a reporting stack that has outgrown its batch jobs, and that is work I have done before.
 
-Over three years I owned the data services behind Initech's customer dashboard. I moved the heaviest queries onto Postgres materialized views, added load tests before each release, and paired with support so the slow pages they reported got fixed first. When the on-call rotation shrank to two people, I wrote the runbooks that let new engineers take a shift in their second week.
+Over three years I owned the data services behind Initech's customer dashboard. I leveraged Postgres for the heaviest queries, moved them onto materialized views, added load tests before each release, and paired with support so the slow pages they reported got fixed first. When the on-call rotation shrank to two people, I wrote the runbooks that let new engineers take a shift in their second week.
 
 The posting mentions a move from cron scripts to an event queue. I ran a similar migration at Initech, including the month both systems ran side by side. Acme's team of six engineers matches the group I work in now.
 
@@ -91,6 +91,7 @@ type MessagesBody = {
   thinking?: { type: string; display?: string }
   fallbacks?: unknown
   betaHeader?: string
+  status?: number
 }
 
 const received: MessagesBody[] = []
@@ -104,11 +105,13 @@ let nextDelta: unknown = null
 
 type StripeCall = { path: string; params: Record<string, string>; idempotencyKey: string | null }
 const stripeCalls: StripeCall[] = []
-type MockSubscription = string | { id?: string; status: string; trial_end?: number; metadata?: Record<string, string> }
+type MockSubscription = string | { id?: string; status: string; trial_end?: number; metadata?: Record<string, string>; schedule?: string | null; period_end?: number }
 type StripeFailure = { status: number; code: string } | null
+type MockCheckoutSession = { status: string; metadata?: Record<string, string> }
 type SentEmail = { authorization: string | undefined; body: Record<string, unknown> }
 const sentEmails: SentEmail[] = []
 const posthogEvents: Record<string, unknown>[] = []
+const sentryEnvelopes: { auth: string | undefined; body: string }[] = []
 let emailFailNext: number | null = null
 let emailDropNext = false
 
@@ -117,8 +120,10 @@ const stripeState = {
   missingCustomer: false,
   customerError: null as StripeFailure,
   subscriptionError: null as StripeFailure,
+  cancelError: null as StripeFailure,
   deleteCustomerError: null as StripeFailure,
   discountError: null as StripeFailure,
+  sessions: {} as Record<string, MockCheckoutSession>,
 }
 
 function readBody(req: IncomingMessage): Promise<string> {
@@ -177,14 +182,17 @@ export function startMockAnthropic(port: number): Promise<Server> {
       stripeCalls.length = 0
       sentEmails.length = 0
       posthogEvents.length = 0
+      sentryEnvelopes.length = 0
       emailFailNext = null
       emailDropNext = false
       stripeState.subscriptions = []
       stripeState.missingCustomer = false
       stripeState.customerError = null
       stripeState.subscriptionError = null
+      stripeState.cancelError = null
       stripeState.deleteCustomerError = null
       stripeState.discountError = null
+      stripeState.sessions = {}
       failures.length = 0
       delayNext = 0
       delaySkip = 0
@@ -223,7 +231,9 @@ export function startMockAnthropic(port: number): Promise<Server> {
     if (req.method === 'POST' && url === '/v1/messages') {
       const body = JSON.parse(await readBody(req)) as MessagesBody
       const beta = req.headers['anthropic-beta']
-      received.push({ ...body, betaHeader: typeof beta === 'string' ? beta : undefined })
+      const entry: MessagesBody = { ...body, betaHeader: typeof beta === 'string' ? beta : undefined }
+      received.push(entry)
+      res.on('finish', () => { entry.status = res.statusCode })
       if (delayNext && delaySkip > 0) delaySkip--
       else if (delayNext) {
         const ms = delayNext
@@ -263,6 +273,11 @@ export function startMockAnthropic(port: number): Promise<Server> {
         res.writeHead(200, { 'content-type': 'application/json' })
         return res.end(messageJson(JSON.stringify({ flags, summary: null }), body.model))
       }
+      if (prompt.startsWith('TOOL TIES')) {
+        const i = prompt.includes('Supabase') ? /^(\d+)\. PostgreSQL$/m.exec(prompt)?.[1] : undefined
+        res.writeHead(200, { 'content-type': 'application/json' })
+        return res.end(messageJson(JSON.stringify({ ties: i ? [{ i: Number(i), skill: 'PostgreSQL', via: 'Supabase' }] : [] }), body.model))
+      }
       if (prompt.startsWith('RESUME LINE REWRITE')) {
         const rewrites = [...prompt.matchAll(/^\[(e\d+b\d+)\]/gm)].map((m) => ({ id: m[1], text: MOCK_REWRITTEN_BULLET }))
         res.writeHead(200, { 'content-type': 'application/json' })
@@ -276,9 +291,11 @@ export function startMockAnthropic(port: number): Promise<Server> {
         res.writeHead(200, { 'content-type': 'text/event-stream' })
         // The letter's write step streams too, for its progress (#519).
         const letterWrite = prompt.endsWith('Output only the letter.')
-        const delta = letterWrite ? undefined : nextDelta ?? MOCK_TAILOR_DELTA
-        if (!letterWrite) nextDelta = null
-        const sse = sseBody(letterWrite ? MOCK_LETTER : JSON.stringify(delta), body.thinking?.display === 'summarized')
+        // An own-key parse streams too (#262).
+        const parse = prompt.startsWith('You are a resume parser')
+        const delta = letterWrite || parse ? undefined : nextDelta ?? MOCK_TAILOR_DELTA
+        if (!letterWrite && !parse) nextDelta = null
+        const sse = sseBody(letterWrite ? MOCK_LETTER : JSON.stringify(parse ? MOCK_PARSED_RESUME : delta), body.thinking?.display === 'summarized')
         if (streamPause) {
           const ms = streamPause
           streamPause = 0
@@ -311,6 +328,17 @@ export function startMockAnthropic(port: number): Promise<Server> {
       res.writeHead(200, { 'content-type': 'application/json' })
       return res.end(JSON.stringify({ data: stripeState.subscriptions.map((s) => (typeof s === 'string' ? { status: s } : s)) }))
     }
+    if (req.method === 'GET' && url.startsWith('/v1/checkout/sessions/')) {
+      stripeCalls.push({ path: url, params: {}, idempotencyKey: null })
+      const id = decodeURIComponent(url.slice('/v1/checkout/sessions/'.length))
+      const session = stripeState.sessions[id]
+      if (!session) {
+        res.writeHead(404, { 'content-type': 'application/json' })
+        return res.end(JSON.stringify({ error: { type: 'invalid_request_error', code: 'resource_missing', param: 'session' } }))
+      }
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ id, object: 'checkout.session', metadata: {}, ...session }))
+    }
     if (req.method === 'GET' && url.startsWith('/v1/coupons/')) {
       stripeCalls.push({ path: url, params: {}, idempotencyKey: null })
       res.writeHead(200, { 'content-type': 'application/json' })
@@ -324,6 +352,25 @@ export function startMockAnthropic(port: number): Promise<Server> {
       return res.end(JSON.stringify(failure
         ? { error: { type: 'invalid_request_error', code: failure.code } }
         : { id: decodeURIComponent(url.slice('/v1/customers/'.length)), object: 'customer', deleted: true }))
+    }
+    const schedule = url.match(/^\/v1\/subscription_schedules\/([^/]+)\/release$/)?.[1]
+    const subId = url.match(/^\/v1\/subscriptions\/([^/?]+)$/)?.[1]
+    if ((req.method === 'POST' && schedule) || (subId && (req.method === 'POST' || req.method === 'DELETE'))) {
+      const params = Object.fromEntries(new URLSearchParams(await readBody(req)))
+      stripeCalls.push({ path: url, params: req.method === 'DELETE' ? { method: 'DELETE' } : params, idempotencyKey: null })
+      const sub = stripeState.subscriptions.find((s) => typeof s !== 'string' && (schedule ? s.schedule === schedule : s.id === subId))
+      // Stripe refuses both (sandbox, 2026-12-16, #543).
+      const refused = typeof sub !== 'object' || (subId && req.method === 'POST' && (sub.schedule || sub.status === 'paused'))
+      if (subId && stripeState.cancelError) {
+        res.writeHead(stripeState.cancelError.status, { 'content-type': 'application/json' })
+        stripeState.cancelError = null
+        return res.end(JSON.stringify({ error: { type: 'api_error' } }))
+      }
+      if (!refused && schedule) sub.schedule = null
+      res.writeHead(refused ? 400 : 200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify(refused
+        ? { error: { type: 'invalid_request_error' } }
+        : req.method === 'DELETE' ? { id: subId, status: 'canceled', cancel_at: null } : { id: subId ?? schedule, cancel_at: sub.period_end }))
     }
     if (req.method === 'POST' && ['/v1/customers', '/v1/subscriptions', '/v1/checkout/sessions', '/v1/billing_portal/sessions'].includes(url)) {
       const params = Object.fromEntries(new URLSearchParams(await readBody(req)))
@@ -365,6 +412,16 @@ export function startMockAnthropic(port: number): Promise<Server> {
       res.writeHead(200, { 'content-type': 'application/json' })
       return res.end('{"status":"Ok"}')
     }
+    if (req.method === 'GET' && url === '/__mock/sentry') {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify(sentryEnvelopes))
+    }
+    if (req.method === 'POST' && url === '/api/1/envelope/') {
+      const auth = req.headers['x-sentry-auth']
+      sentryEnvelopes.push({ auth: typeof auth === 'string' ? auth : undefined, body: await readBody(req) })
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end('{}')
+    }
     if (req.method === 'GET' && url === '/__mock/emails') {
       res.writeHead(200, { 'content-type': 'application/json' })
       return res.end(JSON.stringify(sentEmails))
@@ -397,6 +454,9 @@ export function startMockAnthropic(port: number): Promise<Server> {
     res.writeHead(404).end()
   })
 
+  // Node closes an idle connection after 5 s by default, and the edge runtime
+  // could reuse one as it closed, which dropped a resume parse in CI (#563).
+  server.keepAliveTimeout = 0
   return new Promise((resolve, reject) => {
     server.once('error', reject)
     // 0.0.0.0 so the Edge Runtime container can reach it via host.docker.internal (https://github.com/TheLinc/cover-me/commit/f2256d02).

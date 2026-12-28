@@ -2,7 +2,7 @@
 // account. The extension reads the question from the form; this writes the
 // answer from the account's resume and the job, against the answer allowance
 // (migration 032), which never uses up letters or resumes.
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { consumeAnswer } from '../_shared/limits.ts'
 import { ANTHROPIC_MESSAGES_URL, SONNET_BETA_HEADER, SONNET_FIELDS, SONNET_MAX_TOKENS } from '../_shared/anthropic.ts'
 import { buildAnswerPrompt, finishAnswer, type AnswerRevision } from '../_shared/answer.ts'
@@ -12,6 +12,7 @@ import { decrypt } from '../_shared/encrypt.ts'
 import { captureUsage } from '../_shared/posthog.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 
@@ -22,7 +23,7 @@ const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!
 const FAILED = 'Could not write an answer. Please try again.'
 const MAX_QUESTION = 2_000
 
-Deno.serve(async (req) => {
+serveHosted('answer', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
@@ -32,6 +33,7 @@ Deno.serve(async (req) => {
   const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY)
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) return json({ error: 'Invalid token' }, 401)
+  reportAs(user.id)
   const userId = user.id
 
   let body
@@ -63,7 +65,8 @@ Deno.serve(async (req) => {
   const job = readJob(body.job)
   if (!job) return json({ error: 'Missing job title or description' }, 400)
 
-  const { data: resumeRow } = await supabase.from('resumes').select('text_encrypted').eq('user_id', userId).maybeSingle()
+  const { data: resumeRow, error: resumeError } = await supabase.from('resumes').select('text_encrypted').eq('user_id', userId).maybeSingle()
+  if (resumeError) reportError('Resume read', resumeError)
   if (!resumeRow) return json({ error: 'No resume found. Upload your resume in the extension first.' }, 400)
   let resumeText: string
   try {
@@ -83,7 +86,7 @@ Deno.serve(async (req) => {
   // the answer (#358).
   const refund = async () => {
     const { error } = await supabase.rpc('refund_answer', { p_user_id: userId, p_date: today })
-    if (error) console.error('Answer refund RPC error:', error.message)
+    if (error) reportError('Refund', error)
   }
 
   const prompt = buildAnswerPrompt(job, resumeText, question, maxLength, supplemental, revision)
@@ -93,14 +96,15 @@ Deno.serve(async (req) => {
     try {
       answer = finishAnswer(await callClaude(prompt.context, prompt.question), maxLength)
     } catch (err) {
-      console.error('Claude error:', err instanceof Error ? err.message : String(err))
+      reportError('Claude', err)
       await refund()
       return { error: FAILED }
     }
     // A decline (stop_reason "refusal") comes back with no text (#235).
     if (!answer) return { error: FAILED }
     EdgeRuntime.waitUntil(captureUsage(supabase, 'answer_generated', userId, { hasCharLimit: !!maxLength, jobSource, revised: !!revision }))
-    const { data: allowance } = await supabase.rpc('answer_allowance', { p_user_id: userId })
+    const { data: allowance, error: allowanceError } = await supabase.rpc('answer_allowance', { p_user_id: userId })
+    if (allowanceError) reportError('Allowance read', allowanceError)
     return { answer, allowance: allowance ?? undefined }
   })
 })

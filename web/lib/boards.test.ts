@@ -24,11 +24,11 @@ describe('board pages', () => {
 
   it('shows when the page was updated and gives it as dateModified', async () => {
     const { html, jsonLd } = await renderBoard('linkedin')
-    expect(html).toContain('<time dateTime="2026-11-24">Updated November 24, 2026</time>')
+    expect(html).toContain('<time dateTime="2026-12-14">Updated December 14, 2026</time>')
     expect(jsonLd.find((b) => b['@type'] === 'WebPage')).toMatchObject({
       url: 'https://www.cover-me.dev/for/linkedin',
       name: 'How to add a cover letter on LinkedIn',
-      dateModified: '2026-11-24',
+      dateModified: '2026-12-14',
     })
   }, 20_000)
 

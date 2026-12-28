@@ -99,14 +99,14 @@ describe('PageReadNotice', () => {
   it('says where to change an Allow on the welcome tab', async () => {
     const el = await render({ prominent: true })
     await click(button(el, 'Allow'))
-    expect(el.querySelector('section')).toBeNull()
-    expect(el.querySelector('[role="status"]')?.textContent).toBe('Allowed. You can turn this off in Settings.')
+    expect(el.querySelector('button')).toBeNull()
+    expect(el.querySelector('[role="status"]')?.textContent).toBe('Job pages are read on Cover Me’s server.You can turn this off in Settings.')
   })
 
   it('says it will ask again after Not now on the welcome tab', async () => {
     const el = await render({ prominent: true })
     await click(button(el, 'Not now'))
-    expect(el.querySelector('[role="status"]')?.textContent).toBe('Cover Me will ask again later. You can also turn this on in Settings.')
+    expect(el.querySelector('[role="status"]')?.textContent).toBe('Job pages are read on your device for now.Cover Me will ask again later. You can also turn this on in Settings.')
   })
 
   it('focuses the confirmation once, not on every render', async () => {
@@ -124,7 +124,7 @@ describe('PageReadNotice', () => {
     const el = await render({ prominent: true })
     await click(button(el, 'Not now'))
     await act(async () => { state.watch(true) })
-    expect(el.querySelector('[role="status"]')?.textContent).toBe('Allowed. You can turn this off in Settings.')
+    expect(el.querySelector('[role="status"]')?.textContent).toBe('Job pages are read on Cover Me’s server.You can turn this off in Settings.')
   })
 
   it('drops the confirmation when Settings turns reading off later', async () => {

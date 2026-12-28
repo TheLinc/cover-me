@@ -42,6 +42,7 @@ const config: Config = {
         gap:    { DEFAULT: 'var(--gap)', tint: 'var(--gap-tint)', ink: 'var(--gap-ink)' },
         offer:  { DEFAULT: 'var(--offer)', tint: 'var(--offer-tint)', ink: 'var(--offer-ink)' },
         night:  { DEFAULT: 'var(--night)', 2: 'var(--night-2)' },
+        'on-night': { DEFAULT: 'var(--on-night)', 2: 'var(--on-night-2)' },
         ext: {
           bg:       'var(--ext-bg)',
           surface:  'var(--ext-surface)',

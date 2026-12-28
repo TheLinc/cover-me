@@ -1,0 +1,100 @@
+Your experience aligns well with several of Cobalt's core requirements: software implementation delivery, Scrum leadership, MS Project planning, budget tracking, executive reporting, vendor coordination, and multi-site deployments.
+
+The main challenge is that the posting requires a **PMP certification**, while your current certifications are CAPM and CSM. We should not imply you have a PMP, but we can position your existing experience to demonstrate relevant project management capabilities.
+
+Below is a tailored, ATS-friendly version.
+
+# Tailored Resume — Project Manager, Cobalt Construction Technologies
+
+# Elena Petrova
+elena.petrova.pm@email.com | (555) 207-9914
+
+## PROFESSIONAL SUMMARY
+
+IT project management professional with experience coordinating end-to-end software implementations, managing project schedules and budget tracking, and leading Agile/Scrum delivery teams. Skilled in MS Project, risk and issue management, stakeholder communication, vendor coordination, and executive status reporting. Successfully coordinated concurrent software rollouts across 12 locations, delivering a major implementation two weeks ahead of schedule. CAPM-certified and Certified ScrumMaster with a background in cross-functional project delivery and operational technology implementations.
+
+## PROFESSIONAL EXPERIENCE
+
+**IT Project Coordinator | Harbor Logistics**  
+Seattle, WA | March 2022 – Present
+
+- Coordinated planning, scheduling, budget tracking, and delivery activities across four concurrent software implementation projects.
+- Managed project schedules and milestones in MS Project, monitored dependencies, and maintained RAID logs to identify and address delivery risks.
+- Led Agile/Scrum ceremonies as Scrum Master for a seven-person development team, including daily standups, sprint planning, sprint reviews, and retrospectives.
+- Coordinated a warehouse scanner software rollout across 12 sites, completing implementation two weeks ahead of schedule.
+- Monitored project expenditures against a $380,000 implementation budget, identified potential overruns, and escalated budget risks to the IT director.
+- Prepared weekly executive status reports for the IT steering committee, communicating project progress, schedule performance, budget status, risks, and decisions requiring leadership attention.
+- Coordinated implementation schedules and site cutovers with 12 warehouse managers, including weekend support coverage to minimize operational disruption.
+- Managed vendor coordination with two external providers, tracking hardware delivery milestones, support tickets, and implementation dependencies.
+- Coordinated user acceptance testing with warehouse supervisors and ensured outstanding defects were resolved before go-live.
+- Maintained project documentation, including change request logs, go-live runbooks, training checklists, and implementation records.
+- Presented scope changes to the IT steering committee for review and approval, maintaining visibility into project scope and delivery expectations.
+- Facilitated post-implementation lessons-learned sessions and incorporated improvements into standardized project templates.
+- Supported team onboarding by training two developers on sprint processes, Jira workflows, and team conventions.
+
+**Administrative Assistant | Harbor Logistics**  
+Seattle, WA | January 2020 – February 2022
+
+- Coordinated cross-functional meetings and prepared meeting minutes for the IT steering committee.
+- Maintained project action-item logs and followed up with stakeholders to support timely completion of commitments.
+- Processed IT purchase requests and vendor invoices, supporting departmental purchasing and financial administration.
+- Maintained SharePoint documentation, shared calendars, and departmental records.
+- Coordinated IT equipment procurement and tracked inventory through shared spreadsheets.
+
+## EDUCATION
+
+**Bachelor of Arts in Communication**  
+University of Washington | Seattle, WA  
+2015 – 2019
+
+## CERTIFICATIONS
+
+- Certified Associate in Project Management (CAPM) — Project Management Institute (PMI), 2023
+- Certified ScrumMaster (CSM) — Scrum Alliance, 2022
+
+## CORE SKILLS
+
+**Project Management:** Software Implementation Delivery, Project Scheduling, Budget Tracking, Scope Management, Risk Management, RAID Logs, Change Control, Project Documentation
+
+**Agile & Scrum:** Scrum Master, Sprint Planning, Daily Standups, Sprint Reviews, Retrospectives, Jira
+
+**Tools & Reporting:** Microsoft Project, Jira, Confluence, Microsoft Excel, SharePoint, Executive Status Reporting
+
+**Implementation & Stakeholder Management:** Go-Live Planning, User Acceptance Testing (UAT), Vendor Coordination, Cross-Functional Collaboration, Stakeholder Communication, Multi-Site Rollouts
+
+---
+
+## How this version targets Cobalt's requirements
+
+| Cobalt requirement | Evidence in your resume |
+|---|---|
+| End-to-end software implementations | Four concurrent rollouts and 12-site implementation |
+| Budget ownership up to $2M | Tracked $380K budget; escalated financial risks |
+| Executive reporting | Weekly IT steering committee reports |
+| MS Project or Smartsheet | MS Project |
+| Agile/Scrum ceremonies | Scrum Master for seven-person team |
+| 5+ years project management | Relevant coordination experience since March 2022, but duration and level of responsibility need clarification |
+| Construction industry | Not currently demonstrated |
+| PMP certification | CAPM and CSM, not PMP |
+
+## Three improvements that could make your application stronger
+
+**1. Clarify your budget responsibility.**
+
+Your current resume says you tracked a $380,000 budget, but the IT director owned it. Don't claim budget ownership. However, if you also forecast spending, reviewed invoices, or recommended reallocations, those are valuable details to include.
+
+**2. Address the PMP requirement honestly.**
+
+CAPM is a useful PMI credential, but it is not equivalent to PMP. Keep CAPM prominently listed. Don't write "PMP equivalent" or suggest you hold the certification.
+
+**3. Strengthen your project management experience.**
+
+Your current title is IT Project Coordinator, but several responsibilities demonstrate project management work. We should emphasize planning, delivery coordination, risk management, scope control, and stakeholder reporting without changing your actual job title.
+
+## My recommendation
+
+Before submitting, I'd like to clarify one important detail:
+
+**Have you ever managed a project from initial requirements and planning through implementation and final handover, with responsibility for coordinating the overall delivery (even if someone else formally owned the budget)?**
+
+That distinction could substantially strengthen how we position you for Cobalt's Project Manager role.

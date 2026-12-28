@@ -129,7 +129,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, a Chrome extension that tailors resumes to job postings, so weigh what I say about it with that in mind. The person, companies and posting below are made up. You can read the{' '}
+          We make Cover Me, a Chrome extension that tailors resumes to job postings, so weigh what I say about it with that in mind. The person, companies and posting below are made up. You can read the{' '}
           <a href={`${FILES}/sample-master-resume.txt`}>sample master resume</a> and the <a href={`${FILES}/sample-posting.txt`}>sample posting</a>.
         </p>
       }
@@ -142,7 +142,7 @@ export default function Page() {
                 A master resume is one private file with every job, bullet, project, certification and skill you have, written out with the numbers. A normal resume has to fit one or two pages, so you&rsquo;ve probably cut bullets over the years that would matter for some other job. The master resume keeps all of them.
               </p>
               <p>
-                Each application then gets a targeted resume, also called a tailored resume: a copy of the master with the bullets that job asks about, the skills in the posting&rsquo;s words, and the rest taken out. Starting from the master means you only ever delete. You don&rsquo;t have to remember, at 11pm before a deadline, what you did in 2019.
+                Each application then gets a targeted resume, also called a tailored resume: a copy of the master with the bullets that job asks about, the skills in the posting&rsquo;s words, and the rest taken out. Starting from the master means you only ever delete. You don&rsquo;t have to remember, at 11pm before a deadline, what you did in 2019. That pays off most when you apply to a lot of jobs at once, as many people do <Link href="/guides/best-tools-for-job-seekers-after-a-layoff">after a layoff</Link>.
               </p>
               <GuideFigure caption="A master resume compared with the targeted resume you cut from it for each job.">
                 <div className="overflow-x-auto">

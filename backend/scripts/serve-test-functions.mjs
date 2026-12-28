@@ -18,16 +18,19 @@ export async function freePort() {
 
 // A function's own JSON rejecting the anon JWT means it's up. Warming each here keeps
 // cold starts out of the first test that calls it (https://github.com/TheLinc/cover-me/commit/766833f9).
-const FUNCTIONS = ['resume', 'generate', 'tailor', 'letters', 'applications', 'billing', 'email-preferences', 'nudge', 'support']
+const FUNCTIONS = ['resume', 'generate', 'tailor', 'letters', 'applications', 'billing', 'email-preferences', 'nudge', 'support', 'install-link']
 
 export async function serveTestFunctions(mockPort) {
   const status = localStatus()
   const secrets = {
     ENCRYPTION_KEY: randomBytes(32).toString('hex'),
     NUDGE_SECRET: randomBytes(32).toString('hex'),
+    PRO_THANKS_SECRET: randomBytes(32).toString('hex'),
     EMAIL_TOKEN_SECRET: randomBytes(32).toString('hex'),
     // `STRIPE_FIRST_MONTH_COUPON_ID= pnpm test:functions` tests with the coupon unset (#213).
     STRIPE_FIRST_MONTH_COUPON_ID: process.env.STRIPE_FIRST_MONTH_COUPON_ID ?? 'coupon_mock_first_month',
+    // `SENTRY_DSN= pnpm test:functions` tests with it unset; a real DSN in the shell is never used (#184).
+    SENTRY_DSN: process.env.SENTRY_DSN === '' ? '' : `http://mockkey@host.docker.internal:${mockPort}/1`,
   }
   const envFile = join(BACKEND, 'supabase', 'functions', '.env.test')
   writeFileSync(envFile, [
@@ -49,11 +52,13 @@ export async function serveTestFunctions(mockPort) {
     'SITE_URL=http://localhost:3000',
     `NUDGE_SECRET=${secrets.NUDGE_SECRET}`,
     'NUDGE_ENABLED=true',
+    `PRO_THANKS_SECRET=${secrets.PRO_THANKS_SECRET}`,
     'RESEND_API_KEY=re_mock',
     `RESEND_API_BASE=http://host.docker.internal:${mockPort}`,
     'POSTHOG_KEY=phc_mock',
     `POSTHOG_HOST=http://host.docker.internal:${mockPort}`,
     'POSTHOG_SITE_SURVEY_ID=survey_mock',
+    `SENTRY_DSN=${secrets.SENTRY_DSN}`,
   ].join('\n') + '\n')
 
   // Stopping a serve leaves its container up, still pointed at the last run's mock port, and the

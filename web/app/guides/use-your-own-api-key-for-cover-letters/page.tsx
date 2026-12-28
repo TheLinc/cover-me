@@ -130,7 +130,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me. This guide explains what bringing your own key means, how to set it up, and what you give up compared with a hosted plan.
+          We make Cover Me. This guide explains what bringing your own key means, how to set it up, and what you give up compared with a hosted plan.
         </p>
       }
       sections={[
@@ -205,7 +205,7 @@ export default function Page() {
                 Your key is stored in the browser&rsquo;s extension storage, encrypted with AES-256-GCM through the Web Crypto API. The key that encrypts it is stored beside it, so this stops casual reads of the storage file but not someone with full access to your Chrome profile.
               </p>
               <p>
-                Two things can reach Cover Me&rsquo;s server. Under Settings, &ldquo;Reading job pages&rdquo; sends the job page&rsquo;s address and a copy of the page to the server so it can read the posting, which lets job board changes be fixed without an extension update. The server deletes the copy once it&rsquo;s read. Turn the setting off and postings are read on your device only. While it&rsquo;s on, if the server can&rsquo;t read any page from a click, it counts each site&rsquo;s name and which part of the extension tried to read it, under a random ID. If a page can&rsquo;t be read, Request this site sends only the site&rsquo;s name, and Report bug sends the page&rsquo;s address, which part of the extension tried to read it, the error and the extension version. Each sends only when you press it.
+                Two things can reach Cover Me&rsquo;s server. Under Settings, &ldquo;Where job pages are read&rdquo; has a switch, &ldquo;Read on Cover Me&rsquo;s server&rdquo;. While it&rsquo;s on, Cover Me sends the job page&rsquo;s address and a copy of the page to the server so it can read the posting, which lets job board changes be fixed without an extension update. The server deletes the copy once it&rsquo;s read. Turn the switch off and postings are read on your device only. While it&rsquo;s on, if the server can&rsquo;t read any page from a click, it counts each site&rsquo;s name and which part of the extension tried to read it, under a random ID. If a page can&rsquo;t be read, Request this site sends only the site&rsquo;s name, and Report bug sends the page&rsquo;s address, which part of the extension tried to read it, the error and the extension version. Each sends only when you press it.
               </p>
             </>
           ),
@@ -222,7 +222,7 @@ export default function Page() {
                 <Link href="/guides/what-is-an-ats-score">ATS score</Link>{' '}
                 calculated from the posting&rsquo;s keywords, the check that removes skills your original resume doesn&rsquo;t support, and support for{' '}
                 <Link href="/for/linkedin">LinkedIn</Link>, <Link href="/for/indeed">Indeed</Link>, <Link href="/for/greenhouse">Greenhouse</Link>, <Link href="/for/lever">Lever</Link>, <Link href="/for/workday">Workday</Link> and <Link href="/for/ashby">Ashby</Link>, with paste for any other site. If you&rsquo;re weighing this against pasting into a chatbot with the same key, see{' '}
-                <Link href="/guides/cover-me-vs-chatgpt">Cover Me vs ChatGPT</Link>.
+                <Link href="/guides/cover-me-vs-chatgpt">ChatGPT vs Cover Me</Link>.
               </p>
             </>
           ),

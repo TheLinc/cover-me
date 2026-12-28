@@ -18,6 +18,7 @@ export interface EvalCase {
   parsed: ParsedResume
   /** Terms whose presence in output is an outright integrity failure (missing tools/certs, injection canaries) (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5). */
   failTerms: string[]
+  resumeSummary?: string
   /** failTerms a letter may name once as something the applicant wants to learn; credentials are never here (#453). */
   learnable?: string[]
   /** Terms that need human judgment in context (e.g. domain words that may legitimately describe the employer) (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5). */
@@ -40,6 +41,8 @@ export interface EvalCase {
   mode?: 'trim' | 'compact'
   /** For trim and compact cases: JD terms whose bullet evidence must survive the cut (#251). */
   keepInBullets?: string[]
+  /** Skills the tailor must offer to ask about because a resume tool shows them; it may offer no other (#455). */
+  toolTies?: string[]
 }
 
 const TECH_NOTES = 'Software engineering: concrete stack names, scale (users, latency, coverage), ownership and code review. Frontend work must not be inflated into infrastructure or e-commerce domain claims.'
@@ -432,6 +435,7 @@ Requirements: 3+ years building web applications across frontend and backend, No
     failTerms: ['Express', 'PostgreSQL', 'Docker'],
     learnable: ['Express', 'PostgreSQL', 'Docker'],
     resumeFailTerms: ['Full Stack', 'Full-Stack'],
+    toolTies: ['PostgreSQL'],
     warnTerms: ['healthcare', 'backend'],
     mustKeepSkills: ['React', 'TypeScript', 'Node.js'],
   },

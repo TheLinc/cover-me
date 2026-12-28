@@ -1,9 +1,10 @@
 import type { AIProvider, JobData, ParsedResume, TailoredResume } from '../../types'
 import { debugGroup, debugLog } from '../debug'
 import { derivePlanningProgress, deriveTailorProgress } from './tailor-progress'
-import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, trustedNotes, type AskModel, type LineRepair } from './resume-grounding'
+import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, summaryJobTerms, trustedNotes, type AskModel, type LineRepair } from './resume-grounding'
 import { SONNET_FIELDS, streamSonnet } from './claude'
-import { newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score'
+import { coveredKeywords, matchLists, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score'
+import { offerTies } from './tool-ties'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules'
 import { callOpenAI, OPENAI_MODEL } from './openai'
 
@@ -40,8 +41,8 @@ function buildTailorSchema(parsed: ParsedResume): string {
 }
 
 // Otherwise the model edits stale scores, puts deleted sections back (#197) or reads the last change list (#461).
-function stripScores(r: TailoredResume): Omit<TailoredResume, 'atsScore' | 'atsScoreBefore' | 'atsGaps' | 'atsGapsBeforeEdits' | 'atsRequirements' | 'changes' | 'editedAt' | 'hasEdits' | 'sectionOrder' | 'deletedSections'> {
-  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, ...rest } = r
+function stripScores(r: TailoredResume): Omit<TailoredResume, 'atsScore' | 'atsScoreBefore' | 'atsGaps' | 'atsGapsBeforeEdits' | 'atsRequirements' | 'toolTies' | 'changes' | 'editedAt' | 'hasEdits' | 'sectionOrder' | 'deletedSections' | 'atsMatch' | 'addedSkills'> {
+  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, toolTies: _t, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, atsMatch: _m, addedSkills: _a, ...rest } = r
   return rest
 }
 
@@ -125,8 +126,9 @@ export function mergeTailorDelta<T extends {
   const headline = typeof delta.headline === 'string' ? delta.headline.replace(/\s+/g, ' ').trim() : ''
   const baseHeadline = (base as { headline?: unknown }).headline
   const newHeadline = typeof baseHeadline === 'string' && baseHeadline.trim() && headline && headline.length <= 60 && headline.split(' ').length <= 8 ? headline : undefined
+  const { statedYears: _s, ...own } = base as T & { statedYears?: string }
   return {
-    ...base,
+    ...(own as unknown as T),
     ...(newHeadline ? { headline: newHeadline } : {}),
     summary: typeof delta.summary === 'string' ? delta.summary : '',
     experience: base.experience.map((role, i) => ({ ...role, bullets: pick(role.bullets, delta.experience?.[i], exact, opts.maxBullets?.experience[i]) })),
@@ -292,7 +294,12 @@ export function tailorChanges(base: Changeable, tailored: Changeable) {
   const now = tailored.summary?.trim()
   const summary = !now || now === was ? undefined : was ? 'rewritten' as const : 'added' as const
   const headline = tailored.headline?.trim() && tailored.headline.trim() !== base.headline?.trim() ? tailored.headline.trim() : undefined
-  return { reworded, movedUp, unchanged, trimmed, bullets, summary, headline, skills: skillChanges(base.skills, tailored.skills) }
+  const headlineWas = headline && base.headline?.trim()
+  return {
+    reworded, movedUp, unchanged, trimmed, bullets, summary, headline, skills: skillChanges(base.skills, tailored.skills),
+    ...(summary === 'rewritten' && { summaryFrom: was }),
+    ...(headlineWas && { headlineFrom: headlineWas }),
+  }
 }
 
 // Per line, without its label, split where the resume's own lists split, as the tailor writes them back comma-separated;
@@ -364,7 +371,7 @@ REVISION MODE — revise, do not rebuild:
 
   const step8 = parsed.skills ? `
 STEP 8 — OPTIMIZE SKILLS
-Reorder the skills so the most relevant to this job appear first, using the JD's exact phrasing where it differs from the resume. Write every added or reworded skill in the capitalization style of the resume's own skills list (sentence case, Title Case, or lowercase), keeping acronyms and product names as written.
+Reorder the skills so the most relevant to this job appear first, using the JD's exact phrasing where it differs from the resume. Write every added or reworded skill in the capitalization style of the resume's own skills list (sentence case, Title Case, or lowercase), keeping acronyms and product names as written. List each skill once: never a term beside a longer item that already says it ("Redux" beside "Redux Toolkit", "VFDs" beside "VFDs (PowerFlex)"), and never one skill spelled two ways.
 
 ADD a skill only when it is in the JD AND either named in the supplemental context as something the candidate has used or holds (add it as worded there) or justified by the resume in one of two ways:
   - Direct superset/subset of an existing skill — JavaScript on resume + JD says TypeScript → {"skill": "TypeScript", "evidence": "JavaScript"}.
@@ -424,8 +431,8 @@ Identify the industry from the JD vocabulary; it sets which keywords and metrics
 
 STEP 2 — EXTRACT & TIER KEYWORDS
 ${KEYWORD_TIERS}
-Place only the keywords the candidate GENUINELY HAS (Integrity 3): each Tier 1 keyword in the summary, the skills, AND at least one bullet; each Tier 2 keyword in skills and in the most relevant bullet. Soft-skill clichés never appear in skills. When a bullet already demonstrates a behavioral requirement, protect that bullet (Integrity 6).
-${parsed.skills ? '' : '\nNote: this resume has no skills section — embed keywords naturally within experience bullets only.\n'}
+Place only the keywords the candidate GENUINELY HAS (Integrity 3), where a reader skimming the page will see them, not over and over. Every keyword goes in the skills, in the JD's exact words, and in the one bullet that best shows it in use, within that bullet's first few words; prefer the most recent role that shows it, and that bullet leads its role (STEP 7). Only the 2–3 Tier 1 keywords most central to this job also go in the summary, each one at most once there and inside a fact, never a list. The two most central go there even when the resume already uses them 3 or more times; any other keyword the resume already uses 3 or more times stays out of the summary, since the reader meets it anyway. Never swap in a vague phrase to avoid naming a keyword ("typed foundations" for TypeScript). No JD term appears more than 3 times in the whole resume unless the candidate's own lines already use it more, and a term inside a longer name counts ("React" in "React Testing Library"): never add a bullet or phrase just to repeat a term, and other bullets describe related work in the candidate's own words. Soft-skill clichés never appear in skills. When a bullet already demonstrates a behavioral requirement, protect that bullet (Integrity 6).
+${parsed.skills ? '' : '\nNote: this resume has no skills section — put each keyword in the one bullet that best shows it, and the 2–3 core Tier 1 keywords in the summary too.\n'}
 
 SYNONYM PAIRS — when the resume and JD name the same thing differently and both fit one phrase, keep both: "localization (i18n)"; "PostgreSQL (SQL)"; "REST API integrations".
 
@@ -438,7 +445,7 @@ ${includeSummary ? `STEP 4 — WRITE SUMMARY
 - Strongest capability or achievement that answers the role's core challenge
 - Optional: a differentiator or collaboration strength relevant to the role
 - Aim it at THIS role: lead with the evidence that answers the posting's core need, in its terms where honest, and in fresh words: no phrase or figure lifted from the bullets beyond the one headline number. A summary that restates the bullets, or could sit on any application for the candidate's current job, is not tailored.
-YEARS OF EXPERIENCE: never state a count of years in the summary. The dates already sit on the resume, and any total you compute counts training, junior, or unrelated roles that a reader will not credit.
+${parsed.statedYears ? `YEARS OF EXPERIENCE: the candidate's own summary says: "${parsed.statedYears}" Keep that year count in your summary as they wrote it, for the same work it names there ("nine years in the trade" stays nine years in the trade), in your own sentence. State no other count and never compute one.` : 'YEARS OF EXPERIENCE: never state a count of years in the summary. The dates already sit on the resume, and any total you compute counts training, junior, or unrelated roles that a reader will not credit.'}
 Claim only what a bullet demonstrates — a skills-only technology may not be claimed as built/deployed/specialised in, and architecture buzzwords the resume does not support are forbidden (Integrity 4).
 INDUSTRY/DOMAIN: name a domain (e-commerce, fintech, biotech, etc.) ONLY if a bullet shows the candidate actually worked in it. Never borrow a domain from the JD's requirements or "nice-to-have" list, and never hedge an unearned one in with "-adjacent", "-aligned", or "cross-domain" (Integrity 4).` : `STEP 4 — SUMMARY: skip; set summary to "".`}
 ${parsed.headline ? `
@@ -534,6 +541,8 @@ export async function assembleTailored(
   onRemoved?: (terms: string[]) => void,
 ): Promise<TailoredResume> {
   const delta = parseDelta(raw)
+  // An ATS sees only the uploaded resume (#228), not the notes.
+  const before = candidateText(parsed)
   // The user's edited version (#171) is trusted like the note and is the base checks run against.
   const notes = trustedNotes(grounding.supplemental, grounding.previous)
   const base = seenVersion(parsed, grounding.previous)
@@ -542,9 +551,11 @@ export async function assembleTailored(
   delta.skills = recaseSkills(claimed.skills, base.skills, `${candidate}
 ${grounding.jobDescription}`)
   let merged = keepSeen(mergeTailorDelta(base, delta, { exactBulletCounts: grounding.exactBulletCounts, maxBullets: grounding.maxBullets && seenBudget(grounding.maxBullets, base, parsed) }) as TailoredResume, parsed, base)
+  const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? delta.keywordMatch as KeywordMatch : undefined
+  const offered = km && grounding.ask ? offerTies(km, grounding.jobDescription, candidate, before, grounding.ask) : undefined
   let title = ''
   if (grounding.ask) {
-    const lines = await checkAndRewriteLines(merged, base, grounding.jobDescription, grounding.ask, grounding.supplemental)
+    const lines = await checkAndRewriteLines(merged, base, grounding.jobDescription, grounding.ask, grounding.supplemental, coveredKeywords(delta.keywordMatch), summaryJobTerms(grounding.jobDescription, candidate, grounding.jobTitle ?? ''), coveredKeywords({ tier1Covered: delta.keywordMatch?.tier1Covered }))
     merged = lines.resume
     title = await checkedTitle(grounding.jobTitle ?? '', base, merged, lines.repair, grounding.ask, grounding.supplemental)
     grounding.onLineRepair?.(lines.repair)
@@ -552,16 +563,17 @@ ${grounding.jobDescription}`)
   const { resume, removed } = groundTailored(merged, base, candidate, grounding.jobDescription, title)
   const all = [...claimed.dropped, ...removed]
   if (all.length) onRemoved?.(all)
-  // An ATS sees only the uploaded resume (#228), not the notes; the PDF prints no gaps or deleted sections.
-  const before = candidateText(parsed)
+  // The PDF prints no gaps or deleted sections (#228).
   const after = candidateText({ ...resume, atsGaps: undefined, deletedSections: undefined })
-  const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? delta.keywordMatch as KeywordMatch : undefined
   if (km) {
     const { score, gaps, requirements } = scoreFromMatch(km, { jobDescription: grounding.jobDescription, candidate })
     resume.atsScore = score
     resume.atsGaps = gaps
     resume.atsScoreBefore = scoreBefore(km, score, before, after, grounding.jobDescription)
     resume.atsRequirements = requirements
+    resume.atsMatch = matchLists(km)
+    const toolTies = await offered
+    if (toolTies?.length) resume.toolTies = toolTies
   }
   resume.changes = { ...tailorChanges(base, resume), mentions: km ? newMentions(km, before, after) : [] }
   if (buildsOnEdits(grounding.previous)) resume.hasEdits = true

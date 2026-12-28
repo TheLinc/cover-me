@@ -2,13 +2,13 @@ import { parseHTML } from 'linkedom'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AuthSession, ResumeData, TailoredHistoryEntry } from '../../types'
+import type { AuthSession, ResumeData } from '../../types'
 
 const state = vi.hoisted(() => ({
   mode: 'hosted' as 'hosted' | 'byok',
   session: null as AuthSession | null,
   resume: null as ResumeData | null,
-  tailored: [] as TailoredHistoryEntry[],
+  stored: {} as Record<string, unknown>,
   onSetup: () => {},
 }))
 
@@ -19,7 +19,6 @@ vi.mock('../../lib/storage', () => ({
   getMode: () => Promise.resolve(state.mode),
   getResume: () => Promise.resolve(state.resume),
   getSession: () => Promise.resolve(state.session),
-  getTailoredHistory: () => Promise.resolve(state.tailored),
   saveResume: () => Promise.resolve(),
   watchResume: () => () => {},
   watchSetup: (cb: () => void) => { state.onSetup = cb; return () => {} },
@@ -27,6 +26,9 @@ vi.mock('../../lib/storage', () => ({
 vi.mock('../components/TemplatePicker', () => ({
   Reveal: ({ children }: { children: unknown }) => children,
   TemplateSetting: () => 'Template picker',
+  useTemplatesUnlocked: () => false,
+  nextTemplate: () => 'classic',
+  templateName: () => 'Classic',
 }))
 
 const { default: ResumePage } = await import('./ResumePage')
@@ -38,7 +40,10 @@ beforeEach(() => {
   const { window, document } = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>')
   Object.assign(globalThis, {
     window, document, IS_REACT_ACT_ENVIRONMENT: true,
-    chrome: { storage: { local: { get: () => Promise.resolve({}), set: () => Promise.resolve() } } },
+    chrome: { storage: {
+      local: { get: () => Promise.resolve(state.stored), set: (v: Record<string, unknown>) => { Object.assign(state.stored, v); return Promise.resolve() } },
+      onChanged: { addListener: () => {}, removeListener: () => {} },
+    } },
   })
   container = document.getElementById('root') as unknown as HTMLElement
 })
@@ -48,7 +53,7 @@ afterEach(() => {
   state.mode = 'hosted'
   state.session = null
   state.resume = null
-  state.tailored = []
+  state.stored = {}
 })
 
 async function render() {
@@ -63,7 +68,6 @@ function signIn() {
 }
 
 const resume: ResumeData = { text: 'Sam Lee\nAnalyst', filename: 'resume.pdf', updatedAt: new Date().toISOString() }
-const tailoredEntry = { id: 'e1', job: {}, resume: {}, createdAt: new Date().toISOString() } as unknown as TailoredHistoryEntry
 
 const privacyLine = (el: HTMLElement) => el.querySelector('.upload-privacy')
 
@@ -97,29 +101,53 @@ describe('ResumePage upload privacy line', () => {
 })
 
 describe('ResumePage layout choice', () => {
-  it('is hidden before the first tailored resume', async () => {
+  it('shows with the template picker as soon as there is a resume', async () => {
     signIn()
     state.resume = resume
-    const el = await render()
-    expect(el.textContent).toContain('resume.pdf')
-    expect(el.textContent).not.toContain('Tailored resumes use')
-  })
-
-  it('shows once a tailored resume is in History', async () => {
-    signIn()
-    state.resume = resume
-    state.tailored = [tailoredEntry]
     const el = await render()
     expect(el.textContent).toContain('Tailored resumes use')
     expect(el.textContent).toContain('Template picker')
   })
 
-  it('shows for a Word resume before the first tailored resume, without the template picker', async () => {
+  it('starts shut with the current choice in its summary', async () => {
+    signIn()
+    state.resume = resume
+    const el = await render()
+    expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(false)
+    expect(el.querySelector('.layout-details summary')?.textContent).toBe('Tailored resumes: Cover Me layout · Classic')
+  })
+
+  it('stays open once left open', async () => {
+    signIn()
+    state.resume = resume
+    state.stored = { layoutOptionsOpen: true }
+    const el = await render()
+    expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(true)
+  })
+
+  it('shows a Word file problem outside the shut drawer', async () => {
+    signIn()
+    state.resume = { ...resume, filename: 'resume.docx' }
+    const el = await render()
+    expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(false)
+    const alert = el.querySelector('.layout-alert')
+    expect(alert?.closest('details')).toBeNull()
+    expect(alert?.textContent).toContain("This browser doesn't have your Word file")
+    expect(alert?.querySelector('button')?.textContent).toBe('Upload it again')
+  })
+
+  it('shows no alert when nothing needs attention', async () => {
+    signIn()
+    state.resume = resume
+    const el = await render()
+    expect(el.querySelector('.layout-alert')).toBeNull()
+  })
+
+  it('shows for a Word resume', async () => {
     signIn()
     state.resume = { ...resume, filename: 'resume.docx' }
     const el = await render()
     expect(el.textContent).toContain('Tailored resumes use')
     expect(el.textContent).toContain("This browser doesn't have your Word file")
-    expect(el.textContent).not.toContain('Template picker')
   })
 })

@@ -1,5 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { InstagramLogoIcon, LinkedinLogoIcon, TiktokLogoIcon, YoutubeLogoIcon } from '@phosphor-icons/react/dist/ssr'
+import { SOCIAL } from '@/lib/structured-data'
 import { storeUrl } from '@/lib/utils'
 
 type FooterLink = { label: string; href: string; external?: boolean }
@@ -49,6 +51,13 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   },
 ]
 
+const SOCIAL_LINKS = [
+  { label: 'Cover Me on YouTube', href: SOCIAL.youtube, Icon: YoutubeLogoIcon },
+  { label: 'Cover Me on TikTok', href: SOCIAL.tiktok, Icon: TiktokLogoIcon },
+  { label: 'Cover Me on Instagram', href: SOCIAL.instagram, Icon: InstagramLogoIcon },
+  { label: 'Cover Me on LinkedIn', href: SOCIAL.linkedin, Icon: LinkedinLogoIcon },
+]
+
 const LINK = 'text-[14px] text-[#D8D5E6] transition-colors hover:text-white'
 
 export function SiteFooter() {
@@ -61,6 +70,15 @@ export function SiteFooter() {
             <span className="text-[18px] font-semibold tracking-[-0.02em] text-white">Cover Me</span>
           </Link>
           <p className="max-w-[240px] text-[14px] leading-[1.55]">Tailored resumes and cover letters for every job you apply to.</p>
+          <ul className="-ml-2.5 flex">
+            {SOCIAL_LINKS.map(({ label, href, Icon }) => (
+              <li key={label}>
+                <a href={href} target="_blank" rel="me noreferrer" aria-label={label} title={label} className="flex size-11 items-center justify-center text-[#D8D5E6] transition-colors hover:text-white">
+                  <Icon size={24} aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
         {COLUMNS.map((c) => (
           <div key={c.title} className="flex flex-col gap-3">

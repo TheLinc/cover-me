@@ -1,9 +1,10 @@
 {
   "name": "cover-me-extension",
-  "version": "1.14.0",
+  "version": "1.16.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "dev": "vite --mode localdb",
     "build:local": "node ../scripts/check-prompt-sync.mjs && node ../scripts/sync-scrapers.mjs --check && node ../scripts/sync-pdf.mjs --check && vite build --mode localdb && node scripts/check-dist.mjs",
     "build": "node ../scripts/check-prompt-sync.mjs && node ../scripts/sync-scrapers.mjs --check && node ../scripts/sync-pdf.mjs --check && vite build && node scripts/check-dist.mjs",
@@ -18,6 +19,7 @@
     "fixtures:save": "tsx scripts/scraper-fixtures.ts",
     "e2e:scrape": "tsx scripts/e2e-scrape.ts",
     "e2e:linkedin-signed-out": "tsx scripts/e2e-linkedin-signed-out.ts",
+    "e2e:posting-facts": "tsx scripts/e2e-posting-facts.ts",
     "e2e:signup": "tsx scripts/e2e-signup.ts",
     "e2e:web-sign-in": "tsx scripts/e2e-web-sign-in.ts",
     "e2e:sign-out": "tsx scripts/e2e-sign-out.ts",
@@ -25,11 +27,17 @@
     "e2e:cancel": "tsx scripts/e2e-cancel.ts",
     "e2e:letter-progress": "tsx scripts/e2e-letter-progress.ts",
     "e2e:score-gain": "tsx scripts/e2e-score-gain.ts",
+    "e2e:tool-tie": "tsx scripts/e2e-tool-tie.ts",
     "e2e:result-bar": "tsx scripts/e2e-result-bar.ts",
     "e2e:appone": "tsx scripts/e2e-appone.ts",
     "e2e:history-download": "tsx scripts/e2e-history-download.ts",
     "e2e:chrome-extension-page": "tsx scripts/e2e-chrome-extension-page.ts",
     "e2e:company-about": "tsx scripts/e2e-company-about.ts",
+    "e2e:side-panel": "tsx scripts/e2e-side-panel.ts",
+    "e2e:saved-job-logo": "tsx scripts/e2e-saved-job-logo.ts",
+    "e2e:one-entry": "tsx scripts/e2e-one-entry.ts",
+    "e2e:design-title": "tsx scripts/e2e-design-title.ts",
+    "e2e:design-replaced": "tsx scripts/e2e-design-replaced.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

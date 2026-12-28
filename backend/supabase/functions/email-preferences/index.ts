@@ -1,11 +1,11 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { corsHeaders, handleCors, json } from '../_shared/cors.ts'
 import { verifyUnsubscribeToken } from '../_shared/email-consent.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.cover-me.dev').replace(/\/+$/, '')
-// How long after the account is created a Google signup's box is accepted.
 const SIGNUP_WINDOW_MS = 10 * 60_000
 
 // Email consent (#114). Two ways in:
@@ -20,7 +20,7 @@ const SIGNUP_WINDOW_MS = 10 * 60_000
 //   The user's token (dashboard toggle, the signup box on a Google signup):
 //     PATCH { product_updates: boolean, source: 'signup' | 'dashboard' }
 // The dashboard reads the current value from its own users row.
-Deno.serve(async (req) => {
+serveHosted('email-preferences', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
@@ -36,10 +36,11 @@ Deno.serve(async (req) => {
     try {
       userId = await verifyUnsubscribeToken(unsubscribeToken)
     } catch (err) {
-      console.error('[email-preferences]', err instanceof Error ? err.message : 'unknown error')
+      reportError('Unsubscribe token', err)
       return json({ error: "Unsubscribing isn't working right now. Please try again later." }, 503)
     }
     if (!userId) return json({ error: 'This unsubscribe link is invalid.' }, 400)
+    reportAs(userId)
     const now = new Date().toISOString()
     const { error } = await supabase.from('users').update({
       product_updates: false,
@@ -55,6 +56,7 @@ Deno.serve(async (req) => {
   if (!token) return json({ error: 'Unauthorized' }, 401)
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) return json({ error: 'Invalid token' }, 401)
+  reportAs(user.id)
 
   if (req.method !== 'PATCH') return json({ error: 'Method not allowed' }, 405)
 
@@ -62,10 +64,13 @@ Deno.serve(async (req) => {
   if (typeof product_updates !== 'boolean') return json({ error: 'product_updates must be true or false' }, 400)
   if (source !== 'signup' && source !== 'dashboard') return json({ error: 'Unknown source' }, 400)
 
-  // A signup choice comes right after a Google signup. Later, the dashboard
-  // (now Settings) is the way in, so a replayed signup request can't forge consent.
+  // Only accepted just after signup, so a replayed request can't forge consent (#114).
   if (source === 'signup') {
-    const { data: row } = await supabase.from('users').select('created_at').eq('id', user.id).single()
+    const { data: row, error: rowError } = await supabase.from('users').select('created_at').eq('id', user.id).single()
+    if (rowError) {
+      reportError('Sign-up date read', rowError)
+      return json({ error: 'Could not save your choice. Please try again.' }, 500)
+    }
     if (!row || Date.now() - Date.parse(row.created_at as string) > SIGNUP_WINDOW_MS) {
       return json({ error: 'Choose this in your Settings on cover-me.dev.' }, 400)
     }

@@ -56,6 +56,8 @@ export interface ParsedResume {
   location?: string
   /** The professional title under the name, verbatim (#190). */
   headline?: string
+  /** The resume's own summary sentence stating a year count, read from its text for one tailor run and never stored (#558). */
+  statedYears?: string
   experience: ResumeExperience[]
   projects?: ResumeProject[]
   education: ResumeEducation[]
@@ -208,6 +210,7 @@ export interface ApplicationRecord {
   title: string
   company: string
   url: string
+  logo?: string
   createdAt: string
   coverLetters: CoverLetterEntry[]
   tailoredResumes: TailoredResumeEntry[]

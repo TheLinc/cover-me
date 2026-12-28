@@ -1,4 +1,4 @@
-export interface UploadJob { title?: string; company?: string; url?: string }
+export interface UploadJob { title?: string; company?: string; url?: string; logo?: unknown }
 
 export type UploadEntry =
   | { kind: 'letter'; id: string; job: UploadJob; createdAt: string; letter: string }
@@ -32,7 +32,7 @@ function parseJob(v: unknown): UploadJob | null {
     if (typeof field !== 'string' || field.length > MAX_JOB_FIELD) return null
     job[key] = field
   }
-  return job
+  return { ...job, logo: v.logo }
 }
 
 // A future date means a wrong device clock (#24).

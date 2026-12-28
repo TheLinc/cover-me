@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { handleCors, json } from '../_shared/cors.ts'
 import { decrypt, encrypt } from '../_shared/encrypt.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
@@ -7,6 +7,7 @@ import { readBody } from '../_shared/read-body.ts'
 import { withOlderFields } from '../_shared/resume-fields.ts'
 import { isStage, likeContains, parseSearch, type Stage } from '../_shared/application-search.ts'
 import { captureUsage } from '../_shared/posthog.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 
@@ -14,14 +15,15 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
 const USE_KINDS = ['letter', 'resume']
 const USE_ACTIONS = ['copy', 'pdf', 'word', 'edit']
+const USE_CHANGED = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 
 const FULL_SELECT = `
-  id, title, company, url, created_at, stage, stage_changed_at,
+  id, title, company, url, logo, created_at, stage, stage_changed_at,
   cover_letters(id, letter_encrypted, created_at),
   tailored_resumes(id, resume_json_encrypted, created_at, source_hash)
 `
 const SUMMARY_SELECT = `
-  id, title, company, url, created_at, stage, stage_changed_at,
+  id, title, company, url, logo, created_at, stage, stage_changed_at,
   cover_letters(id, created_at),
   tailored_resumes(id, created_at, ats_score, ats_gaps, edited_at)
 `
@@ -31,6 +33,7 @@ type Row = {
   title: string | null
   company: string | null
   url: string | null
+  logo: string | null
   created_at: string
   stage: Stage
   stage_changed_at: string | null
@@ -45,6 +48,7 @@ const base = (row: Row) => ({
   title: row.title ?? '',
   company: row.company ?? '',
   url: row.url ?? '',
+  logo: row.logo ?? undefined,
   createdAt: row.created_at,
   stage: row.stage,
   stageChangedAt: row.stage_changed_at,
@@ -92,7 +96,7 @@ function summaryApplication(row: Row) {
   }
 }
 
-Deno.serve(async (req) => {
+serveHosted('applications', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
@@ -103,14 +107,16 @@ Deno.serve(async (req) => {
 
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) return json({ error: 'Invalid token' }, 401)
+  reportAs(user.id)
 
   const userId = user.id
 
-  const { data: userData } = await supabase
+  const { data: userData, error: userError } = await supabase
     .from('users')
     .select('tier')
     .eq('id', userId)
     .single()
+  if (userError) reportError('Plan read', userError)
 
   // The extension's history reads the full list, so a free account there
   // gets 403 while the dashboard still shows its summaries (#101).
@@ -125,9 +131,13 @@ Deno.serve(async (req) => {
     if (fileHash !== null) {
       if (!isPro) return proOnly()
       if (!/^[0-9a-f]{64}$/.test(fileHash)) return json({ error: 'Invalid file' }, 400)
-      const { data: file } = await supabase.from('resume_files')
+      const { data: file, error: fileError } = await supabase.from('resume_files')
         .select('docx_encrypted, structured_encrypted')
         .eq('user_id', userId).eq('hash', fileHash).maybeSingle()
+      if (fileError) {
+        reportError('Word file read', fileError)
+        return json({ error: 'Failed to read file' }, 500)
+      }
       if (!file?.structured_encrypted) return json({ error: 'Not found' }, 404)
       try {
         return json({ docx: await decrypt(file.docx_encrypted), structured: withOlderFields(JSON.parse(await decrypt(file.structured_encrypted)), req) })
@@ -150,8 +160,12 @@ Deno.serve(async (req) => {
         .maybeSingle()
       if (error) return json({ error: 'Failed to fetch application' }, 500)
       if (!row) return json({ error: 'Not found' }, 404)
-      const { data: files } = await supabase.from('resume_files').select('hash')
+      const { data: files, error: filesError } = await supabase.from('resume_files').select('hash')
         .eq('user_id', userId).not('structured_encrypted', 'is', null)
+      if (filesError) {
+        reportError('Word files read', filesError)
+        return json({ error: 'Failed to fetch application' }, 500)
+      }
       return json({ application: await fullApplication(row as unknown as Row, req, new Set((files ?? []).map((f) => f.hash as string))) })
     }
 
@@ -190,7 +204,7 @@ Deno.serve(async (req) => {
 
   // PATCH ?resume=: the extension's editor tab or its popup overwrites one of
   // the caller's tailored resumes (#118, #119). The ATS score stays from before
-  // the edit; the gaps come as the editor left them, and edited_at drives the
+  // the edit, less any added tool tie removed since (#455); the gaps come as the editor left them, and edited_at drives the
   // "Scored before your edits" label.
   const resumeId = params.get('resume')
   if (req.method === 'PATCH' && resumeId !== null) {
@@ -256,10 +270,14 @@ Deno.serve(async (req) => {
     } catch {
       return json({ error: 'Invalid request body' }, 400)
     }
-    if (!isObject(use) || Object.keys(use).length !== 2 || !USE_KINDS.includes(use.kind as string) || !USE_ACTIONS.includes(use.action as string)) {
+    if (
+      !isObject(use) || !USE_KINDS.includes(use.kind as string) || !USE_ACTIONS.includes(use.action as string) ||
+      Object.keys(use).some((k) => !['kind', 'action', 'changed'].includes(k)) ||
+      ('changed' in use && (use.kind !== 'letter' || !USE_CHANGED.includes(use.changed as number)))
+    ) {
       return json({ error: 'Invalid use' }, 400)
     }
-    EdgeRuntime.waitUntil(captureUsage(supabase, 'output_used', userId, { kind: use.kind, action: use.action }))
+    EdgeRuntime.waitUntil(captureUsage(supabase, 'output_used', userId, { kind: use.kind, action: use.action, ...('changed' in use && { changed: use.changed }) }))
     return json({ ok: true })
   }
 
@@ -276,6 +294,7 @@ Deno.serve(async (req) => {
     if ('error' in upload) return json({ error: upload.error }, 400)
 
     const failed: string[] = []
+    let failure: unknown
     if (!upload.check && upload.entries.length > 0) {
       // IDs that already exist, in any account, are skipped before a job
       // application is made for them: one that belongs to someone else must
@@ -291,7 +310,7 @@ Deno.serve(async (req) => {
 
       // ponytail: one entry at a time, no rate limit. Pro only, capped at 70
       // entries and 1 MB, no AI calls. Two uploads at once can still duplicate
-      // an application with no URL, as letters and tailor already can.
+      // an application with no URL or one posting's two addresses, as letters and tailor can (#649).
       for (const e of upload.entries) {
         if (taken.has(e.id)) continue
         try {
@@ -306,11 +325,13 @@ Deno.serve(async (req) => {
               { ...row, resume_json_encrypted: await encrypt(JSON.stringify(e.resume)), ...resumeColumns(e.resume) },
               { onConflict: 'id', ignoreDuplicates: true },
             )
-          if (error) failed.push(e.id)
-        } catch {
+          if (error) throw error
+        } catch (err) {
           failed.push(e.id)
+          failure = err
         }
       }
+      if (failure) reportError('History upload', failure)
     }
 
     // What this account holds now, read back so "saved" means saved (#24).

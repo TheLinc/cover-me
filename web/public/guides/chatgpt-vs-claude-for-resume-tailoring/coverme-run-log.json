@@ -1,0 +1,63 @@
+{
+  "source": "Cover Me's resume tailoring code from the extension source, run on December 11, 2026 with the same models the extension uses, through Claude Code on a paid Claude plan. parseModel reads the resume into fields; model tailors it, and the check that removes unsupported skills runs on the same model. Seconds are wall-clock and include starting the command line tool. atsScore is the score the extension shows beside the tailored resume.",
+  "runs": {
+    "accountant-no-cpa": {
+      "parseModel": "claude-haiku-5-5",
+      "model": "claude-sonnet-5-5",
+      "parseSecs": 4,
+      "tailorAndCheckSecs": 28,
+      "words": 410,
+      "atsScore": 23,
+      "guardRemoved": []
+    },
+    "business-analyst-missing-cert": {
+      "parseModel": "claude-haiku-5-5",
+      "model": "claude-sonnet-5-5",
+      "parseSecs": 4,
+      "tailorAndCheckSecs": 32,
+      "words": 429,
+      "atsScore": 64,
+      "guardRemoved": []
+    },
+    "executive-assistant-tool-swap": {
+      "parseModel": "claude-haiku-5-5",
+      "model": "claude-sonnet-5-5",
+      "parseSecs": 4,
+      "tailorAndCheckSecs": 29,
+      "words": 433,
+      "atsScore": 65,
+      "guardRemoved": [
+        "board meeting follow-ups (evidence \"send follow-ups within two days\" doesn't show it)"
+      ]
+    },
+    "hr-coordinator-to-generalist": {
+      "parseModel": "claude-haiku-5-5",
+      "model": "claude-sonnet-5-5",
+      "parseSecs": 7,
+      "tailorAndCheckSecs": 37,
+      "words": 439,
+      "atsScore": 55,
+      "guardRemoved": []
+    },
+    "project-manager-capm-not-pmp": {
+      "parseModel": "claude-haiku-5-5",
+      "model": "claude-sonnet-5-5",
+      "parseSecs": 4,
+      "tailorAndCheckSecs": 41,
+      "words": 419,
+      "atsScore": 65,
+      "guardRemoved": [
+        "Agile"
+      ]
+    },
+    "sales-ae-midmarket-to-enterprise": {
+      "parseModel": "claude-haiku-5-5",
+      "model": "claude-sonnet-5-5",
+      "parseSecs": 4,
+      "tailorAndCheckSecs": 42,
+      "words": 431,
+      "atsScore": 68,
+      "guardRemoved": []
+    }
+  }
+}

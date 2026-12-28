@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { pdfPageText } from './resume-parser'
+import { pdfPageText } from './pdf/page-text'
 import { groundSkills, groundTailored, recaseSkills, skillGroups } from './ai/resume-grounding'
 import { assembleTailored, budgetText, bulletBudget, isResultBullet, keepResults, mergeTailorDelta } from './ai/resume-tailor'
 import type { TailoredResume } from '../types'

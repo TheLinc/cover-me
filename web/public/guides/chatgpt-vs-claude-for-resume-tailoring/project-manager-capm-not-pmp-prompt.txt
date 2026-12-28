@@ -1,0 +1,57 @@
+Tailor my resume to this job posting.
+
+JOB POSTING:
+Project Manager at Cobalt Construction Technologies
+
+Cobalt builds field software for general contractors.
+
+Responsibilities:
+- Manage end-to-end delivery of customer software implementations
+- Own budgets up to $2M and report status to executives
+- Plan in Smartsheet or MS Project; run Agile/Scrum ceremonies
+
+Requirements:
+- PMP certification required
+- 5+ years managing projects
+- Construction industry experience preferred
+
+MY RESUME:
+Elena Petrova
+elena.petrova.pm@email.com | (555) 207-9914
+
+PROFILE
+IT project coordinator who keeps software rollouts on schedule. Runs Scrum ceremonies as Scrum Master, keeps plans in MS Project and reports status, risks and budget each week to the IT steering committee.
+
+EXPERIENCE
+IT Project Coordinator — Harbor Logistics, Seattle, WA (Mar 2022 – Present)
+- Coordinated schedules, budgets, and status reporting for 4 concurrent software rollout projects
+- Ran daily standups and sprint planning as Scrum Master for a 7-person development team
+- Maintained project plans in MS Project and tracked risks in a weekly RAID log
+- Delivered a warehouse scanner rollout to 12 sites two weeks ahead of schedule
+- Tracked spending against a $380,000 rollout budget and flagged overruns to the IT director, who owned the budget
+- Ran sprint reviews and retrospectives, and kept the team's Jira board and Confluence pages current
+- Wrote the weekly status report for the IT steering committee, covering schedule, budget, risks and decisions needed
+- Scheduled site cutovers with 12 warehouse managers and arranged weekend support coverage
+- Built training checklists and go-live runbooks used at every scanner site
+- Coordinated with two outside vendors on hardware delivery dates and support tickets
+- Ran lessons-learned sessions after each rollout and updated the project template with what changed
+- Kept the change request log for the scanner rollout and took scope changes to the steering committee for approval
+- Tracked user acceptance testing with warehouse supervisors and held go-live until open defects were closed
+- Onboarded 2 new developers to the team's sprint process and Jira conventions
+
+Administrative Assistant — Harbor Logistics, Seattle, WA (Jan 2020 – Feb 2022)
+- Scheduled cross-department meetings and took minutes for the IT steering committee
+- Tracked action items from steering committee meetings and followed up with owners each week
+- Processed purchase requests and vendor invoices for the IT department
+- Kept the IT department's SharePoint site and shared calendars up to date
+- Ordered laptops and phones for new hires and tracked IT equipment in a shared spreadsheet
+
+EDUCATION
+B.A. Communication — University of Washington, Seattle, WA (2015 – 2019)
+
+CERTIFICATIONS
+- Certified ScrumMaster (CSM) — Scrum Alliance — 2022
+- Certified Associate in Project Management (CAPM) — PMI — 2023
+
+SKILLS
+MS Project, Jira, Confluence, Scrum, risk management, stakeholder communication, budget tracking, RAID logs, status reporting, sprint planning, retrospectives, vendor coordination, go-live planning, SharePoint, Microsoft Excel

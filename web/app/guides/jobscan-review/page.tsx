@@ -93,7 +93,7 @@ export default function Page() {
       ]}
       intro={
         <p>
-          I build Cover Me, which also tailors resumes, so weigh this review with that in mind. Prices are from Jobscan&rsquo;s plan page and reviews from Trustpilot and Reddit, all checked on November 19, 2026. I reviewed it without an account, so what it does after sign-up comes from its own pages and from users. On November 26, 2026 I also tested AI Optimize on the 7-day trial, described below.
+          We make Cover Me, which also tailors resumes, so weigh this review with that in mind. Prices are from Jobscan&rsquo;s plan page and reviews from Trustpilot and Reddit, all checked on November 19, 2026. I reviewed it without an account, so what it does after sign-up comes from its own pages and from users. On November 26, 2026 I also tested AI Optimize on the 7-day trial, described below.
         </p>
       }
       sections={[
@@ -102,7 +102,7 @@ export default function Page() {
           body: (
             <p>
               You give Jobscan your resume and a job description, and its scanner runs{' '}
-              <a href="https://www.jobscan.co/resume-scanner" {...ext}>30+ checks across five categories</a> and reports a match rate. The report lists the hard skills and job title the posting uses that your resume doesn&rsquo;t. Paid plans add AI rewriting, a cover letter generator, a LinkedIn profile optimizer and a few auto-apply credits. A job tracker, a resume builder and a Chrome extension that saves jobs come with every plan.
+              <a href="https://www.jobscan.co/resume-scanner" {...ext}>30+ checks across five categories</a> and reports a match rate. The report lists the hard skills and job title the posting uses that your resume doesn&rsquo;t. Paid plans add AI rewriting, a cover letter generator, a LinkedIn profile optimizer and a few auto-apply credits. If you only need letters, <Link href="/guides/best-ai-cover-letter-generators#which-ai-cover-letter-generators-are-free-with-no-sign-up">nine tools keep writing them for free</Link>. A job tracker, a resume builder and a Chrome extension that saves jobs come with every plan.
             </p>
           ),
         },

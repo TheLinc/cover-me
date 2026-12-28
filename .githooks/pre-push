@@ -1,0 +1,12 @@
+#!/bin/sh
+# The fast CI checks agents most often push past, run before the push instead of after it.
+# pnpm install in extension/ turns this on for every worktree.
+set -e
+node scripts/check-prompt-sync.mjs
+node scripts/check-quality-refs.mjs origin/master
+if [ -d extension/node_modules/typescript ] || [ -d web/node_modules/typescript ]; then
+  node scripts/check-comments.mjs origin/master
+fi
+if command -v deno >/dev/null 2>&1 && ! git diff --quiet origin/master...HEAD -- backend/supabase/functions; then
+  (cd backend/supabase/functions && deno lint)
+fi

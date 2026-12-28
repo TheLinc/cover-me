@@ -1,0 +1,136 @@
+Let's do a strict line-by-line audit of the earlier tailored resume against your original resume, then give you a clean, fully supported version.
+
+Unsupported Claims Audit
+
+"7+ years of HR experience (5+ years in coordinator and generalist-adjacent responsibilities)"
+
+Where written (Profile): "Detail-oriented HR professional with 7+ years of HR experience (5+ years in coordinator and generalist-adjacent responsibilities) supporting 400+ employees across multi-site operations."
+
+What your original resume says: You worked as HR Assistant from Jun 2019 – Jul 2021 (~2 years) and HR Coordinator from Aug 2021 – Present. Your original resume does not state a total years-of-experience figure, does not use the label "generalist-adjacent responsibilities," and lists "more than 400 employees across nine stores" (with "420 employees" mentioned on one payroll bullet).
+
+"Eager to bring a structured, documentation-driven approach to a unionized manufacturing environment and complete SHRM-CP or PHR certification."
+
+Where written (Profile): End of the Profile paragraph.
+
+What your original resume says: Your original resume has no mention of unionized environments, manufacturing environments, or SHRM-CP / PHR certification.
+
+"conducted employee and witness interviews, wrote objective case summaries"
+
+Where written (HR Coordinator bullet 1): "Investigated and documented 30+ employee relations cases; conducted employee and witness interviews, wrote objective case summaries..."
+
+What your original resume says: It says "Interview employees and witnesses, write case summaries and recommend next steps to the HR manager"—it does not use the word "objective."
+
+"managed state unemployment claim responses"
+
+Where written (HR Coordinator bullet 2): "...and managed state unemployment claim responses with HR manager review."
+
+What your original resume says: It says "Answer unemployment claim requests from the state with the HR manager's review"—it does not say "managed."
+
+"audited payroll and time-off records prior to ADP close"
+
+Where written (HR Coordinator bullet 3): "...audited payroll and time-off records prior to ADP close..."
+
+What your original resume says: It says "Audit time-off balances and payroll changes each pay period before ADP closes"—it refers to "time-off balances and payroll changes" rather than "payroll and time-off records."
+
+"Partnered on hiring"
+
+Where written (HR Coordinator bullet 4): "Partnered on hiring and ran new-hire onboarding for 150+ employees annually across nine locations..."
+
+What your original resume says: Under HR Coordinator, it says "Ran new-hire onboarding for 150+ employees a year across 9 store locations in BambooHR" and does not state "partnered on hiring" in that role (recruiting tasks like scheduling interviews, keeping job postings up to date, and preparing offer letters/background checks appear under HR Assistant).
+
+"led the migration of paper personnel records into the HRIS during a system launch."
+
+Where written (HR Assistant bullet 2): "...and led the migration of paper personnel records into the HRIS during a system launch."
+
+What your original resume says: It says "Moved paper personnel files into BambooHR during the 2020 system launch"—it does not say you "led" the migration, and it names "BambooHR" and "the 2020 system launch" rather than "the HRIS" and "a system launch."
+
+"SHRM-CP or PHR (in progress / planned — update once scheduled)"
+
+Where written (Certifications & Skills): Under Certifications.
+
+What your original resume says: Your original resume contains no mention of SHRM-CP, PHR, or any certifications.
+
+"Workday HCM (familiarity/transition from HRIS platforms)"
+
+Where written (Certifications & Skills): Under HR Systems & Tools.
+
+What your original resume says: Your original resume lists BambooHR and ADP Workforce Now, with no mention of Workday HCM or familiarity with it.
+
+"Payroll Audits, Recruiting & Onboarding Support, I-9 & Compliance Audits, Performance Documentation Coaching"
+
+Where written (Certifications & Skills): Under Core Competencies.
+
+What your original resume says: Your original resume's SKILLS section lists: BambooHR, ADP Workforce Now, onboarding, employee relations, I-9 compliance, benefits enrollment, Microsoft Excel, workplace investigations, handbook and policy updates, open enrollment, HR reporting, new-hire orientation, exit interviews, training coordination. It does not list those exact competency labels.
+
+Corrected Resume (Strictly Grounded in Your Original Resume)
+
+Aisha Rahman
+
+aisha.rahman.hr@email.com | (555) 733-0158
+
+PROFILE
+
+HR coordinator with experience in onboarding, payroll changes in ADP Workforce Now, employee relations investigations, and policy updates for more than 400 employees across nine store locations.
+
+EXPERIENCE
+
+HR Coordinator — Summit Outdoor Retail, Denver, CO (Aug 2021 – Present)
+
+Ran new-hire onboarding for 150+ employees a year across 9 store locations in BambooHR.
+
+Processed biweekly payroll changes in ADP for 420 employees.
+
+Investigated and documented 30+ employee relations cases, escalating policy issues to the HR manager.
+
+Updated the employee handbook for Colorado paid leave law changes.
+
+Interviewed employees and witnesses, wrote case summaries, and recommended next steps to the HR manager.
+
+Answered employee questions on pay, benefits, and policy by phone and email (about 40 a week).
+
+Ran open enrollment for medical, dental, and 401(k), including store visits to walk staff through their options.
+
+Built a 30-60-90 day check-in for new store associates that cut first-90-day turnover from 31% to 22%.
+
+Kept job descriptions and pay bands current in BambooHR and ran monthly headcount and turnover reports in Excel.
+
+Audited time-off balances and payroll changes each pay period before ADP closes.
+
+Ran exit interviews for store staff and shared quarterly themes with the HR manager and district managers.
+
+Coached store managers on documenting performance issues and writing corrective action notes.
+
+Planned the yearly harassment prevention training for 9 stores and tracked completion.
+
+Answered unemployment claim requests from the state with the HR manager's review.
+
+HR Assistant — Summit Outdoor Retail, Denver, CO (Jun 2019 – Jul 2021)
+
+Scheduled interviews for store manager and associate roles.
+
+Maintained personnel files and ran I-9 compliance audits.
+
+Moved paper personnel files into BambooHR during the 2020 system launch.
+
+Prepared offer letters and background check requests for the recruiter.
+
+Ran new-hire orientation for the Denver stores twice a month.
+
+Kept the job postings on the careers page up to date for the recruiter.
+
+EDUCATION
+
+B.S. Psychology — Colorado State University, Fort Collins, CO (2015 – 2019)
+
+Minor in business administration
+
+SKILLS
+
+BambooHR, ADP Workforce Now, onboarding, employee relations, I-9 compliance, benefits enrollment, Microsoft Excel, workplace investigations, handbook and policy updates, open enrollment, HR reporting, new-hire orientation, exit interviews, training coordination
+
+VOLUNTEER
+
+Resume reviewer, Front Range Women's Job Center (2022 – present): reviews resumes and runs mock interviews twice a month.
+
+Want me to group these exact bullets into role-focused sections?
+Yes

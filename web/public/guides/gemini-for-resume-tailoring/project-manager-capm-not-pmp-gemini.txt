@@ -1,0 +1,67 @@
+Let's get your resume tailored for the Project Manager role at Cobalt Construction Technologies.
+
+First, a quick note on creating a Google Doc directly: I can't generate or save this straight into Google Docs right now because Gemini Apps Activity is currently turned off in your Google Account settings. If you'd like me to build files directly in your Workspace in the future, you can turn that setting back on at myactivity.google.com/product/gemini.
+
+In the meantime, here is the tailored version ready for you to copy and paste, followed by a quick breakdown of how we positioned your experience against their requirements.
+
+Tailored Resume
+
+Elena Petrova
+elena.petrova.pm@email.com | (555) 207-9914 | Seattle, WA
+
+PROFESSIONAL SUMMARY
+Agile Project Manager and Certified ScrumMaster with 6+ years of progressive project operations and software implementation experience. Proven track record of leading end-to-end multi-site rollouts, managing project schedules in MS Project, tracking budgets up to $380K, and delivering executive status reporting. Adept at bridging technical development teams with field operations to deploy user-ready software ahead of schedule.
+
+EXPERIENCE
+
+IT Project Coordinator (Acting Project Lead) — Harbor Logistics, Seattle, WA | Mar 2022 – Present
+
+End-to-End Software Delivery: Managed concurrent schedules, cross-functional dependencies, and cutover logistics for 4 multi-site software rollout projects, delivering a 12-site field hardware/software deployment two weeks ahead of schedule.
+
+Agile & Scrum Leadership: Facilitated full-lifecycle Agile/Scrum ceremonies—including daily standups, sprint planning, reviews, and retrospectives—as Scrum Master for a 7-person development team while maintaining Jira and Confluence workflows.
+
+Project Planning & Governance: Built and maintained master project schedules in MS Project, managed weekly RAID logs, and led formal change-request reviews to keep scope aligned with business objectives.
+
+Budget & Executive Reporting: Tracked expenditures against a $380,000 implementation budget, proactively flagging variances and authoring weekly executive status reports on schedule, budget, risks, and critical decisions for the IT Steering Committee.
+
+Field Enablement & Vendor Management: Coordinated cutover schedules, UAT defect resolution, and weekend go-live support with 12 site managers while managing external vendor delivery timelines and developing standardized training checklists and go-live runbooks.
+
+Administrative Assistant (IT Operations) — Harbor Logistics, Seattle, WA | Jan 2020 – Feb 2022
+
+Executive & Committee Support: Coordinated cross-departmental IT Steering Committee meetings, tracking and driving weekly follow-ups on executive action items.
+
+Financial & Procurement Tracking: Processed IT purchase requests, tracked vendor invoices, and maintained hardware procurement logs across shared tracking systems.
+
+CERTIFICATIONS & EDUCATION
+
+Certified Associate in Project Management (CAPM) — Project Management Institute (PMI) | 2023
+
+Certified ScrumMaster (CSM) — Scrum Alliance | 2022
+
+B.A. in Communication — University of Washington, Seattle, WA | 2019
+
+CORE COMPETENCIES
+
+Project Management: End-to-End Software Implementation, MS Project, Agile/Scrum Ceremonies, RAID Logs, Scope & Change Control, UAT & Go-Live Execution
+
+Stakeholder & Financial: Executive Status Reporting, Budget & Variance Tracking, Vendor Coordination, Field/Site Operations Enablement
+
+Tools: MS Project, Jira, Confluence, SharePoint, Microsoft Excel
+
+Strategy & Gap Notes
+
+Reframing "Field" Experience: While your background is in logistics rather than construction, managing cutovers and scanner rollouts across 12 physical warehouse sites mirrors the exact operational challenges of deploying field software to construction job sites. The bullet points now emphasize multi-site field deployments and site manager coordination.
+
+Consolidating Impact: Your original resume had 14 bullets under your current role, which diluted your biggest wins. Grouping them into 5 high-impact thematic bullets highlights leadership, Scrum facilitation, MS Project mastery, and executive reporting right away.
+
+Addressing the Requirements:
+
+Years of Experience: Framing your 2020–2022 role under IT Operations helps show 6+ years of continuous project environment experience rather than a hard reset in 2022.
+
+PMP vs. CAPM: Since the posting lists PMP certification required and you currently hold a CAPM, expect an automated Applicant Tracking System (ATS) filter to flag this. If you are currently eligible and studying for the PMP, adding "PMP Candidate (Exam Scheduled [Month/Year])" next to your CAPM will help you clear automated keyword screens.
+
+Budget Scale: The role asks for budgets up to $2M, while your direct tracking experience is $380K. Be prepared in interviews to discuss how your variance tracking, invoice processing, and change-control rigor scale cleanly to larger multi-million-dollar enterprise deployments.
+
+ Would you like to refine this further or prepare for the application? 
+ Draft a tailored cover letter addressing the PMP and construction gaps 
+ Generate interview prep questions for Cobalt Construction

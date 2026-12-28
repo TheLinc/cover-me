@@ -40,7 +40,8 @@ test('a check that finishes in a background tab reports no error', async ({ base
   const port = 9400 + Math.floor(Math.random() * 500)
   const devtools = `http://127.0.0.1:${port}`
   const profile = mkdtempSync(join(tmpdir(), 'cover-me-e2e-ats-'))
-  const chrome = spawn(chromium.executablePath(), [`--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, '--headless=new', '--no-first-run', 'about:blank'])
+  // Playwright passes --no-sandbox to the Chrome it launches. Without it, Chrome won't start on a Linux CI runner (#533).
+  const chrome = spawn(chromium.executablePath(), [`--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, '--headless=new', '--no-first-run', '--no-sandbox', 'about:blank'])
   try {
     let pageWs = ''
     await expect.poll(async () => {

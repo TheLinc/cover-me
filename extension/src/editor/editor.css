@@ -1,5 +1,5 @@
 /* The editor tab (#118): form on the left, PDF preview on the right.
-   The popup stylesheet fixes the body at 380×560; a tab needs the window. */
+   The panel stylesheet hides overflow on the body; the editor scrolls its own columns. */
 html, body { width: auto; height: 100%; overflow: hidden; }
 
 .ed {
@@ -32,7 +32,7 @@ html, body { width: auto; height: 100%; overflow: hidden; }
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
-.ed-form .ats-result { margin-bottom: 8px; }
+.ed-form .ats-result { flex-direction: row; align-items: center; gap: 14px; margin-bottom: 8px; }
 .ed-form .review-ask { margin: 0 0 12px; }
 
 .ed-section { padding: 20px 0; border-bottom: 1px solid var(--border); }

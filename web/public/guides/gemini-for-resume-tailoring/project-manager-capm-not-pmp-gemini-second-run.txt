@@ -1,0 +1,74 @@
+Here is a tailored version of your resume positioned for the Project Manager role at Cobalt Construction Technologies.
+
+Key Adjustments & Honest Gaps
+
+Reframed scope & seniority: Elevated your profile and Harbor Logistics bullets to highlight end-to-end rollout ownership, cross-functional coordination across multi-site field operations (warehouse sites map well to job sites/field teams), executive reporting, and Agile/Scrum execution—without inflating title or budget authority.
+
+Budget & certification transparency: Your current resume shows tracking a $380,000 budget (while the IT director owned it) and holding CAPM (2023) and CSM (2022) rather than PMP, with 4+ years in IT Project Coordination (and 6+ years total at Harbor Logistics). Keep CAPM clearly listed until PMP is earned, and address PMP status/timeline proactively in your cover letter or screening call.
+
+Construction & Smartsheet alignment: Highlighted operational site cutovers, vendor/field coordination, and MS Project experience; add any Smartsheet familiarity or job-site/field exposure if applicable.
+
+Tailored Resume
+
+Elena Petrova
+
+elena.petrova.pm@email.com | (555) 207-9914 | Seattle, WA
+
+PROFILE
+
+Results-driven Project Manager with 4+ years leading multi-site software rollouts and 6+ years in operations and project delivery. Experienced in MS Project, Agile/Scrum ceremonies, risk and change management, and executive status reporting across concurrent implementations. Seeking to bring disciplined rollout execution and field-team coordination to software implementations at Cobalt Construction Technologies.
+
+EXPERIENCE
+
+IT Project Coordinator — Harbor Logistics, Seattle, WA (Mar 2022 – Present)
+
+Coordinate end-to-end schedules, budgets, and weekly status reporting across 4 concurrent software rollout projects.
+
+Drive Agile/Scrum ceremonies—including daily standups, sprint planning, reviews, and retrospectives—for a 7-person development team, maintaining Jira boards and Confluence documentation.
+
+Build and maintain project schedules in MS Project, track risks and issues in a weekly RAID log, and manage change requests escalated to leadership for approval.
+
+Delivered a multi-site warehouse scanner rollout across 12 locations two weeks ahead of schedule, partnering with site managers on cutovers and weekend support coverage.
+
+Tracked project spend against a $380,000 rollout budget, flagging variances and potential overruns to executive leadership.
+
+Partnered with external vendors on hardware delivery timelines, support escalations, and user acceptance testing (UAT), gating go-live on defect closure.
+
+Authored standardized training checklists, go-live runbooks, and post-rollout lessons-learned updates to improve repeatable delivery.
+
+Onboarded 2 developers to sprint workflows and documentation standards.
+
+Administrative Assistant — Harbor Logistics, Seattle, WA (Jan 2020 – Feb 2022)
+
+Coordinated cross-functional meetings, documented decisions and action items for the IT steering committee, and tracked weekly owner follow-ups.
+
+Processed purchase requests and vendor invoices and maintained IT equipment tracking logs.
+
+Kept shared calendars and SharePoint documentation organized across teams.
+
+EDUCATION
+
+B.A. in Communication — University of Washington, Seattle, WA (2015 – 2019)
+
+CERTIFICATIONS
+
+Certified Associate in Project Management (CAPM) — Project Management Institute (PMI), 2023 (PMP in progress / planned)
+
+Certified ScrumMaster (CSM) — Scrum Alliance, 2022
+
+SKILLS
+
+Planning & Delivery: MS Project, Agile/Scrum Ceremonies, Sprint Planning & Retrospectives, Multi-Site Rollouts, Go-Live & Cutover Planning, UAT Coordination, RAID Logs, Change Control
+
+Governance & Stakeholders: Executive Status Reporting, Budget Tracking, Risk Management, Vendor Coordination, Cross-Functional Alignment
+
+Tools: Jira, Confluence, Microsoft Excel, SharePoint
+
+Notes on Saving to Google Docs
+
+I can also format this into a Google Doc for you. Google Docs and Google Workspace tools are currently unavailable in this session because Gemini Apps Activity is turned off in your Google Account settings. To enable them, turn on Gemini Apps Activity at [https://myactivity.google.com/product/gemini](https://myactivity.google.com/product/gemini) and retry.
+
+ How would you like to build on this resume next? 
+ Write a tailored cover letter for Cobalt Construction 
+ Prep interview stories for multi-site rollouts 
+ Identify gaps against the Project Manager posting

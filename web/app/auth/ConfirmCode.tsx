@@ -125,7 +125,7 @@ export function ConfirmCode({ email, initialError = "", onDone, onSignIn, onStar
         </div>
       </form>
 
-      <p className="text-center text-[13px] text-dim mt-4">
+      <p className="auth-foot mt-4">
         Already have an account?{" "}
         <button
           type="button"
@@ -135,7 +135,7 @@ export function ConfirmCode({ email, initialError = "", onDone, onSignIn, onStar
           Sign in <ArrowRightIcon size={12} className="-translate-y-px" aria-hidden="true" />
         </button>
       </p>
-      <p className="text-center text-[13px] text-dim mt-2">
+      <p className="auth-foot mt-2">
         <button
           type="button"
           className="bg-transparent border-none text-dim text-[13px] cursor-pointer p-0 underline underline-offset-2 hover:text-muted-foreground transition-colors"

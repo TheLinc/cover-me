@@ -1,0 +1,57 @@
+Tailor my resume to this job posting.
+
+JOB POSTING:
+Senior Business Analyst at Keystone Health Plans
+
+Keystone Health Plans is modernizing its member enrollment and claims operations.
+
+What you'll do:
+- Lead requirements elicitation with business and IT stakeholders
+- Model current and future-state processes in BPMN
+- Build dashboards in Tableau or Power BI and query data with SQL
+- Work in Agile teams, managing stories in Jira
+
+Requirements:
+- 5+ years of business analysis experience
+- Lean Six Sigma Green Belt required
+- Healthcare payer experience preferred
+- MBA preferred
+
+MY RESUME:
+Priya Natarajan
+priya.natarajan@email.com | (555) 318-4402
+
+PROFILE
+Operations analyst who turns messy order and claims data into reports people use. Writes SQL, builds Power BI dashboards, maps processes and gathers requirements from department leads, then tracks the work through to delivery.
+
+EXPERIENCE
+Operations Analyst — Northgate Distribution, Columbus, OH (Apr 2021 – Present)
+- Built Power BI dashboards tracking on-time delivery for 14 regional warehouses
+- Wrote SQL queries against the order database to find root causes of late shipments, cutting late orders from 9% to 5%
+- Documented as-is and to-be processes for the returns workflow and presented recommendations to the VP of Operations
+- Gathered requirements from 6 department leads for a new carrier scheduling tool and tracked delivery in Jira
+- Wrote user stories and acceptance criteria for the carrier scheduling tool and tested each release with warehouse supervisors before go-live
+- Ran weekly working sessions with transportation, customer service and finance to agree on one definition of an on-time order
+- Replaced 11 emailed Excel reports with a single Power BI workspace, saving regional managers about 6 hours a week
+- Built a returns cost model in Excel that showed $340,000 a year in avoidable restocking fees, which funded the returns process change
+- Drew swimlane process maps in Visio for receiving, putaway and returns, used to train 40 new warehouse staff
+- Set up data quality checks in SQL that flag missing carrier codes each morning, cutting manual fixes by about 70%
+- Answer ad hoc data requests from sales and finance, about 15 a month
+
+Junior Analyst — Brightline Insurance Services, Columbus, OH (Jun 2019 – Mar 2021)
+- Maintained weekly claims volume reports in Excel for 3 underwriting teams
+- Reconciled policy data between two systems, resolving 1,200 mismatched records
+- Built pivot table summaries of claim turnaround times for the monthly operations review
+- Wrote step-by-step guides for the reconciliation process so two other analysts could cover it
+- Pulled data for underwriting managers from the policy system using saved report templates
+
+EDUCATION
+B.S. Business Administration — Ohio State University, Columbus, OH (2015 – 2019)
+- Concentration in operations management
+- Capstone: redesigned the order intake process for a local furniture maker, cutting order entry errors by a third
+
+CERTIFICATIONS
+- Microsoft Certified: Power BI Data Analyst Associate — 2022
+
+SKILLS
+SQL, Power BI, Excel (pivot tables, VLOOKUP), Jira, process mapping, requirements gathering, Visio, user stories, acceptance testing, stakeholder workshops, data quality checks, root cause analysis

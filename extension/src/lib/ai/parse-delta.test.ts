@@ -221,7 +221,7 @@ describe('the skills list with no cutting option on (#400)', () => {
   test('a resume skill whose parentheses the model shortened comes back whole', async () => {
     const raw = JSON.stringify({ experience: [{ bullets: ['Built the billing service in Go'] }], skills: [{ skill: 'Excel (pivot tables)' }] })
     const resume = await assembleTailored(engineer('Excel (pivot tables, VLOOKUP)'), raw, { jobDescription: 'Excel', exactBulletCounts: true })
-    expect(resume.skills).toBe('Excel (pivot tables), Excel (pivot tables, VLOOKUP)')
+    expect(resume.skills).toBe('Excel (pivot tables, VLOOKUP)')
   })
 
   test('keeps the model\'s shorter list in trim mode', async () => {

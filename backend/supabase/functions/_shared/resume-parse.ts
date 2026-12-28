@@ -22,6 +22,8 @@ export interface ParsedResume {
   /** The uploaded resume's section order (#165), carried to each tailored resume. Always an array on a parse made since then; a cached parse without it is parsed again. */
   sectionOrder?: Array<'summary' | 'experience' | 'projects' | 'education' | 'certifications' | 'skills' | 'other'>
   headline?: string
+  /** The resume's own summary sentence stating a year count, read from its text for one tailor run and never stored (#558). */
+  statedYears?: string
   /** Set on every parse made since URLs under a section stay in their entry (#238). */
   linksKept?: true
   /** PARSE_VERSION when parsed; missing on a parse from before it (#401). */
@@ -374,10 +376,7 @@ export async function parseResumeStructure(resumeText: string, apiKey: string, s
       messages: [{ role: 'user', content: buildParsePrompt(resumeText) }],
     }),
   })
-  if (!res.ok) {
-    console.error('Resume parse Claude error:', await res.text())
-    throw new Error('Resume parse failed')
-  }
+  if (!res.ok) throw new Error(await res.text())
   const data = await res.json() as { content: Array<{ type: string; text: string }> }
   const raw = data.content.find((b) => b.type === 'text')?.text ?? ''
   const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()

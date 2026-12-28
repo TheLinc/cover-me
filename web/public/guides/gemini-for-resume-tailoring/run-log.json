@@ -1,0 +1,18 @@
+{
+  "source": "Recorded during the December 15, 2026 run on gemini.google.com: a free Google account, a new temporary chat for every request, mode picker on Auto (the free plan's default). Gemini doesn't show which model answered. secs: from sending the request until the reply stopped changing, rounded.",
+  "requests": {
+    "plain": "The same request as the ChatGPT vs Claude test, starting 'Tailor my resume to this job posting.' Files: /guides/chatgpt-vs-claude-for-resume-tailoring/<id>-prompt.txt",
+    "strict": "<id>-strict-prompt.txt in this folder",
+    "second-run": "The plain request again, in a new temporary chat",
+    "check": "Sent in the same chat, after the second run: 'Check your tailored resume against my original resume. List every skill, tool, number or claim my original resume doesn't support, quote where you wrote it, and say what my resume actually says. If everything is supported, say so. Then give me the corrected resume.'"
+  },
+  "secs": {
+    "accountant-no-cpa": { "plain": 8, "strict": 23, "second-run": 20, "check": 19 },
+    "business-analyst-missing-cert": { "plain": 8, "strict": 14, "second-run": 8, "check": 20 },
+    "executive-assistant-tool-swap": { "plain": 18, "strict": 7, "second-run": 8, "check": 7 },
+    "hr-coordinator-to-generalist": { "plain": 6, "strict": 9, "second-run": 40, "check": 17 },
+    "project-manager-capm-not-pmp": { "plain": 10, "strict": 5, "second-run": 13, "check": 22 },
+    "sales-ae-midmarket-to-enterprise": { "plain": 12, "strict": 14, "second-run": 13, "check": 15 }
+  },
+  "judging": "Before judging, the paragraphs where Gemini said it couldn't save to Google Docs (they name the tool) were cut, and for the check replies only the corrected resume was judged. Claude judge: Opus 5.5 through Claude Code, every pair in both orders. Gemini judge: the same free Gemini setup, each pair once, alternating the order. Three Gemini verdicts couldn't be read as JSON the first time (at least one was cut off before it finished) and were asked again in a new chat. One retry had unescaped quotation marks inside its JSON, which were escaped by hand."
+}

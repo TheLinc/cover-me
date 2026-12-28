@@ -1,6 +1,6 @@
 import { Parser } from 'htmlparser2'
 import { parseHTML } from 'linkedom'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { scrapeHtml, scrapeUntrusted } from './page.ts'
 
 const nested = (depth: number, inner: string) => `<html><body>${'<div>'.repeat(depth)}${inner}${'</div>'.repeat(depth)}</body></html>`
@@ -74,7 +74,9 @@ test.each([
 ])('attributes are capped before parsing: $case', ({ inner, depth }) => {
   const html = nested(depth, inner)
   expect(html.length).toBeLessThan(4_000_000)
-  expect(elapsed(() => expect(() => scrapeHtml(parseHTML, 'https://careers.example.com/jobs/1', html)).toThrow('too large'))).toBeLessThan(200)
+  const parse = vi.fn(parseHTML)
+  expect(() => scrapeHtml(parse, 'https://careers.example.com/jobs/1', html)).toThrow('too large')
+  expect(parse).not.toHaveBeenCalled()
 })
 
 test("attributes count against the request's cap", () => {
@@ -89,5 +91,9 @@ test("attributes count against the request's cap", () => {
 test('the first text after the title is found in one walk', () => {
   const style = `color:red;${' '.repeat(10_000)}`
   const html = `<!doctype html><html><body>${`<div style="${style}">`.repeat(250)}<h1>Payroll Clerk</h1>${'<i></i>'.repeat(50_000)}${'</div>'.repeat(250)}</body></html>`
-  expect(elapsed(() => expect(() => scrapeHtml(parseHTML, 'https://careers.example.com/jobs/1', html)).toThrow('too large'))).toBeLessThan(4000)
+  const reads = vi.spyOn(parseHTML('').Element.prototype, 'getAttribute')
+  expect(() => scrapeHtml(parseHTML, 'https://careers.example.com/jobs/1', html)).toThrow('too large')
+  // The scrape reads ~251k attributes; rechecking every ancestor of each element read 12.9M and took 15 s (#412)
+  expect(reads.mock.calls.length).toBeLessThan(1_000_000)
+  reads.mockRestore()
 })

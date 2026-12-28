@@ -1,3 +1,5 @@
+import { pdfPageText, type PdfTextItem } from '@/lib/pdf/page-text'
+
 export interface ResumeFile {
   text: string
   pages?: number
@@ -31,7 +33,7 @@ async function readPdf(file: File): Promise<ResumeFile> {
   try {
     for (let i = 1; i <= pdf.numPages; i++) {
       const { items } = await (await pdf.getPage(i)).getTextContent()
-      pages.push(items.map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : '')).join(''))
+      pages.push(pdfPageText(items as PdfTextItem[]))
     }
   } finally {
     await pdf.destroy()

@@ -13,7 +13,8 @@ import type { AnswerRevision } from './ai/answer'
 // Asks the backend for the resume fields older extensions can't print (a
 // headline, project links and tech, section entries, grouped skills); without
 // it they come folded into the old ones (backend/.../_shared/resume-fields.ts) (#190).
-const RESUME_FIELDS = { 'X-Resume-Fields': '2' }
+// From 3, a tailor also suggests tool ties, which the extension adds (#455).
+const RESUME_FIELDS = { 'X-Resume-Fields': '3' }
 
 export class EmailConfirmationRequiredError extends Error {}
 
@@ -767,7 +768,7 @@ export class UploadError extends Error {
 
 // Saves local history to the account (applications POST), or with check only
 // asks which entries the account already holds. Job descriptions stay in the
-// browser: the server keeps title, company and URL, and 70 descriptions could
+// browser: the server keeps title, company, URL and logo, and 70 descriptions could
 // pass the 1 MB cap (#24).
 export async function uploadLocalHistory(accessToken: string, letters: CoverLetter[], tailored: TailoredHistoryEntry[], check = false): Promise<UploadResult> {
   // Trimmed to the server's per-field limit: scrapers keep the full page URL,
@@ -830,7 +831,7 @@ export type UseKind = 'letter' | 'resume'
 export type UseAction = 'copy' | 'pdf' | 'word' | 'edit'
 
 // keepalive: copying and then closing the popup is the usual case (#462).
-export async function recordUse(kind: UseKind, action: UseAction): Promise<void> {
+export async function recordUse(kind: UseKind, action: UseAction, changed?: number): Promise<void> {
   if (await getMode() !== 'hosted') return
   const session = await ensureValidSession()
   if (!session) return
@@ -838,7 +839,7 @@ export async function recordUse(kind: UseKind, action: UseAction): Promise<void>
     method: 'POST',
     keepalive: true,
     headers: { ...authHeaders(session.access_token), ...RESUME_FIELDS },
-    body: JSON.stringify({ kind, action }),
+    body: JSON.stringify({ kind, action, changed }),
     signal: AbortSignal.timeout(5000),
   }).catch(() => {})
 }

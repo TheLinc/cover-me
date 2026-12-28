@@ -59,6 +59,7 @@ export async function botCheckToken(container: HTMLElement): Promise<string | nu
       action: 'ats-check',
       execution: 'execute',
       appearance: 'interaction-only',
+      retry: 'never',
       callback: (token: string) => finish(token),
       'before-interactive-callback': () => {
         clearTimeout(timer)

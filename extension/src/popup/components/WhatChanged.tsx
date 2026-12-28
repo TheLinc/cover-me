@@ -48,7 +48,7 @@ export function changeTotal(c: ResumeChanges): number {
 
 export const changeLabel = (n: number) => (n ? `${n} ${plural(n, 'change', 'changes')}` : 'No changes')
 
-function Bullets({ row }: { row: ChangeRow }) {
+export function Bullets({ row }: { row: ChangeRow }) {
   const groups: Array<{ at: string; items: BulletChange[] }> = []
   for (const b of row.bullets ?? []) {
     const last = groups[groups.length - 1]
@@ -75,7 +75,7 @@ function Bullets({ row }: { row: ChangeRow }) {
   )
 }
 
-function Skills({ row }: { row: ChangeRow }) {
+export function Skills({ row }: { row: ChangeRow }) {
   return (
     <div className="wc-detail">
       {!!row.chips?.length && <ul className="chips">{row.chips.map((s) => <li key={s} className="chip chip-added">+ {s}</li>)}</ul>}

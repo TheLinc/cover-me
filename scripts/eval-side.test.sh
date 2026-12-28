@@ -18,6 +18,9 @@ t answers extension/src/lib/ai/answer.ts backend/supabase/functions/answer/index
 t answers backend/supabase/functions/_shared/answer.ts extension/eval/answer-cases.ts
 t "letters answers" backend/supabase/functions/generate/index.ts extension/src/lib/ai/answer.test.ts
 t "all lint-warn" extension/eval/run.ts
+t none extension/eval/checks.test.ts extension/eval/benchmark-cases.test.ts
+t "all lint-warn" extension/eval/checks.test.ts extension/eval/checks.ts
+t tailor extension/eval/checks.test.ts extension/src/lib/ai/resume-tailor.ts
 t "all lint-warn" README.md
 # The model clients set the letter model, and an empty diff (a manual run on
 # master) has no PR to spare. Both keep letter-lint failures failing.

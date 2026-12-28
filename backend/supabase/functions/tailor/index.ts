@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { consumeGeneration } from '../_shared/limits.ts'
 import { ANTHROPIC_MESSAGES_URL, SONNET_BETA_HEADER, SONNET_FIELDS, SONNET_MAX_TOKENS } from '../_shared/anthropic.ts'
 import { corsHeaders, handleCors, json } from '../_shared/cors.ts'
@@ -6,14 +6,16 @@ import { decrypt, encrypt, sameCiphertext } from '../_shared/encrypt.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { isObject, isUuid, MAX_RESUME_JSON } from '../_shared/history-upload.ts'
 import { isCurrentParse, isValidParsedResume, parseResumeStructure, type ParsedResume, ParseReplyError, upgradedParse } from '../_shared/resume-parse.ts'
-import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, trustedNotes } from '../_shared/resume-grounding.ts'
-import { newMentions, scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
+import { buildsOnEdits, candidateText, checkAndRewriteLines, checkedTitle, groundSkills, groundTailored, keepSeen, recaseSkills, seenVersion, skillGroups, splitSkills, summaryJobTerms, trustedNotes, withStatedYears } from '../_shared/resume-grounding.ts'
+import { coveredKeywords, matchLists, newMentions, scoreBefore, scoreFromMatch } from '../_shared/ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from '../_shared/keyword-rules.ts'
 import { captureUsage } from '../_shared/posthog.ts'
-import { withOlderFields } from '../_shared/resume-fields.ts'
+import { offerTies } from '../_shared/tool-ties.ts'
+import { wantsToolTies, withOlderFields } from '../_shared/resume-fields.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
 import { HEARTBEAT_MS } from '../_shared/heartbeat-json.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
@@ -102,8 +104,9 @@ export function mergeTailorDelta<T extends {
   const headline = typeof delta.headline === 'string' ? delta.headline.replace(/\s+/g, ' ').trim() : ''
   const baseHeadline = (base as { headline?: unknown }).headline
   const newHeadline = typeof baseHeadline === 'string' && baseHeadline.trim() && headline && headline.length <= 60 && headline.split(' ').length <= 8 ? headline : undefined
+  const { statedYears: _s, ...own } = base as T & { statedYears?: string }
   return {
-    ...base,
+    ...(own as unknown as T),
     ...(newHeadline ? { headline: newHeadline } : {}),
     summary: typeof delta.summary === 'string' ? delta.summary : '',
     experience: base.experience.map((role, i) => ({ ...role, bullets: pick(role.bullets, delta.experience?.[i], exact, opts.maxBullets?.experience[i]) })),
@@ -269,7 +272,12 @@ export function tailorChanges(base: Changeable, tailored: Changeable) {
   const now = tailored.summary?.trim()
   const summary = !now || now === was ? undefined : was ? 'rewritten' as const : 'added' as const
   const headline = tailored.headline?.trim() && tailored.headline.trim() !== base.headline?.trim() ? tailored.headline.trim() : undefined
-  return { reworded, movedUp, unchanged, trimmed, bullets, summary, headline, skills: skillChanges(base.skills, tailored.skills) }
+  const headlineWas = headline && base.headline?.trim()
+  return {
+    reworded, movedUp, unchanged, trimmed, bullets, summary, headline, skills: skillChanges(base.skills, tailored.skills),
+    ...(summary === 'rewritten' && { summaryFrom: was }),
+    ...(headlineWas && { headlineFrom: headlineWas }),
+  }
 }
 
 // Per line, without its label, split where the resume's own lists split, as the tailor writes them back comma-separated;
@@ -363,7 +371,7 @@ function buildTailorSchema(parsed: ParsedResume): string {
 
 // Otherwise the model edits stale scores, puts deleted sections back (#197) or reads the last change list (#461).
 function stripScores(r: Record<string, unknown>): Record<string, unknown> {
-  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, ...rest } = r
+  const { atsScore: _s, atsScoreBefore: _sb, atsGaps: _g, atsGapsBeforeEdits: _b, atsRequirements: _r, toolTies: _t, changes: _c, editedAt: _e, hasEdits: _h, sectionOrder: _o, deletedSections: _d, atsMatch: _m, addedSkills: _a, ...rest } = r
   return rest
 }
 
@@ -397,7 +405,7 @@ REVISION MODE — revise, do not rebuild:
 
   const step8 = parsed.skills ? `
 STEP 8 — OPTIMIZE SKILLS
-Reorder the skills so the most relevant to this job appear first, using the JD's exact phrasing where it differs from the resume. Write every added or reworded skill in the capitalization style of the resume's own skills list (sentence case, Title Case, or lowercase), keeping acronyms and product names as written.
+Reorder the skills so the most relevant to this job appear first, using the JD's exact phrasing where it differs from the resume. Write every added or reworded skill in the capitalization style of the resume's own skills list (sentence case, Title Case, or lowercase), keeping acronyms and product names as written. List each skill once: never a term beside a longer item that already says it ("Redux" beside "Redux Toolkit", "VFDs" beside "VFDs (PowerFlex)"), and never one skill spelled two ways.
 
 ADD a skill only when it is in the JD AND either named in the supplemental context as something the candidate has used or holds (add it as worded there) or justified by the resume in one of two ways:
   - Direct superset/subset of an existing skill — JavaScript on resume + JD says TypeScript → {"skill": "TypeScript", "evidence": "JavaScript"}.
@@ -457,8 +465,8 @@ Identify the industry from the JD vocabulary; it sets which keywords and metrics
 
 STEP 2 — EXTRACT & TIER KEYWORDS
 ${KEYWORD_TIERS}
-Place only the keywords the candidate GENUINELY HAS (Integrity 3): each Tier 1 keyword in the summary, the skills, AND at least one bullet; each Tier 2 keyword in skills and in the most relevant bullet. Soft-skill clichés never appear in skills. When a bullet already demonstrates a behavioral requirement, protect that bullet (Integrity 6).
-${parsed.skills ? '' : '\nNote: this resume has no skills section — embed keywords naturally within experience bullets only.\n'}
+Place only the keywords the candidate GENUINELY HAS (Integrity 3), where a reader skimming the page will see them, not over and over. Every keyword goes in the skills, in the JD's exact words, and in the one bullet that best shows it in use, within that bullet's first few words; prefer the most recent role that shows it, and that bullet leads its role (STEP 7). Only the 2–3 Tier 1 keywords most central to this job also go in the summary, each one at most once there and inside a fact, never a list. The two most central go there even when the resume already uses them 3 or more times; any other keyword the resume already uses 3 or more times stays out of the summary, since the reader meets it anyway. Never swap in a vague phrase to avoid naming a keyword ("typed foundations" for TypeScript). No JD term appears more than 3 times in the whole resume unless the candidate's own lines already use it more, and a term inside a longer name counts ("React" in "React Testing Library"): never add a bullet or phrase just to repeat a term, and other bullets describe related work in the candidate's own words. Soft-skill clichés never appear in skills. When a bullet already demonstrates a behavioral requirement, protect that bullet (Integrity 6).
+${parsed.skills ? '' : '\nNote: this resume has no skills section — put each keyword in the one bullet that best shows it, and the 2–3 core Tier 1 keywords in the summary too.\n'}
 
 SYNONYM PAIRS — when the resume and JD name the same thing differently and both fit one phrase, keep both: "localization (i18n)"; "PostgreSQL (SQL)"; "REST API integrations".
 
@@ -471,7 +479,7 @@ ${includeSummary ? `STEP 4 — WRITE SUMMARY
 - Strongest capability or achievement that answers the role's core challenge
 - Optional: a differentiator or collaboration strength relevant to the role
 - Aim it at THIS role: lead with the evidence that answers the posting's core need, in its terms where honest, and in fresh words: no phrase or figure lifted from the bullets beyond the one headline number. A summary that restates the bullets, or could sit on any application for the candidate's current job, is not tailored.
-YEARS OF EXPERIENCE: never state a count of years in the summary. The dates already sit on the resume, and any total you compute counts training, junior, or unrelated roles that a reader will not credit.
+${parsed.statedYears ? `YEARS OF EXPERIENCE: the candidate's own summary says: "${parsed.statedYears}" Keep that year count in your summary as they wrote it, for the same work it names there ("nine years in the trade" stays nine years in the trade), in your own sentence. State no other count and never compute one.` : 'YEARS OF EXPERIENCE: never state a count of years in the summary. The dates already sit on the resume, and any total you compute counts training, junior, or unrelated roles that a reader will not credit.'}
 Claim only what a bullet demonstrates — a skills-only technology may not be claimed as built/deployed/specialised in, and architecture buzzwords the resume does not support are forbidden (Integrity 4).
 INDUSTRY/DOMAIN: name a domain (e-commerce, fintech, biotech, etc.) ONLY if a bullet shows the candidate actually worked in it. Never borrow a domain from the JD's requirements or "nice-to-have" list, and never hedge an unearned one in with "-adjacent", "-aligned", or "cross-domain" (Integrity 4).` : `STEP 4 — SUMMARY: skip; set summary to "".`}
 ${parsed.headline ? `
@@ -551,9 +559,23 @@ Return ONLY this exact JSON structure — emit the keys in exactly this top-to-b
 ${buildTailorSchema(parsed)}`
 }
 
-Deno.serve(async (req) => {
+serveHosted('tailor', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
+
+  const steps: Record<string, number> = {}
+  let lapAt = Date.now()
+  let asks = 0
+  let lapAsks = 0
+  let outputTokens: number | undefined
+  let reparsed = false
+  const lap = (step: string) => {
+    if (gone.aborted) return
+    steps[step] = Date.now() - lapAt
+    lapAt = Date.now()
+    if (asks > lapAsks) steps[`${step}Calls`] = asks - lapAsks
+    lapAsks = asks
+  }
 
   const token = req.headers.get('Authorization')?.replace('Bearer ', '')
   if (!token) return json({ error: 'Unauthorized' }, 401)
@@ -562,23 +584,26 @@ Deno.serve(async (req) => {
 
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) return json({ error: 'Invalid token' }, 401)
+  reportAs(user.id)
 
   const userId = user.id
 
-  const { data: userData } = await supabase
+  const { data: userData, error: userError } = await supabase
     .from('users')
     .select('tier')
     .eq('id', userId)
     .single()
+  if (userError) reportError('Plan read', userError)
   const tier = userData?.tier ?? 'hosted_free'
 
   const { data: resumeRow, error: resumeError } = await supabase
     .from('resumes')
     .select('text_encrypted, structured_encrypted, filename, uploaded_at, updated_at')
     .eq('user_id', userId)
-    .single()
+    .maybeSingle()
 
-  if (resumeError || !resumeRow) {
+  if (resumeError) reportError('Resume read', resumeError)
+  if (!resumeRow) {
     return json({ error: 'No resume found. Upload your resume in the extension first.' }, 400)
   }
 
@@ -635,13 +660,20 @@ Deno.serve(async (req) => {
   // A hang-up is the user's Cancel (#482). It isn't refunded, or dropping the connection is a free run (#10).
   const hangUp = new AbortController()
   const gone = hangUp.signal
-  const ask = (prompt: string) => askChecker(prompt, gone)
+  // The resume still goes out when a check fails, so nothing else reports it (#184).
+  const ask = (prompt: string, counted = true) => {
+    if (counted) asks++
+    return askChecker(prompt, gone).catch((err) => {
+      reportError('Resume check', err)
+      throw err
+    })
+  }
 
   const refund = async () => {
     if (!charged || gone.aborted) return
     charged = false
     const { error } = await supabase.rpc('decrement_rate_limit', { p_user_id: userId, p_date: today })
-    if (error) console.error('Rate limit refund RPC error:', error.message)
+    if (error) reportError('Refund', error)
   }
 
   // Logs the resume and prompt, so local/staging only: https://github.com/TheLinc/cover-me/commit/9f4ea308d03f2c9ca2a38a38b6e1aeb9b0305051
@@ -656,6 +688,10 @@ Deno.serve(async (req) => {
     // resume/index.ts usually parses ahead, so this is the fallback. A cache without
     // otherSections (#54), sectionOrder (#165) or linksKept (#238) is parsed again once.
     let cached: ParsedResume | null = null
+    const resumeText = await decrypt(resumeRow.text_encrypted).catch((err) => {
+      reportError('Resume decrypt', err)
+      return null
+    })
     if (resumeRow.structured_encrypted) {
       try {
         const decoded = JSON.parse(await decrypt(resumeRow.structured_encrypted))
@@ -665,17 +701,17 @@ Deno.serve(async (req) => {
       }
     }
     let structured: ParsedResume | null = isCurrentParse(cached) ? cached : null
+    lap('setup')
     if (!structured) {
-      let resumeText: string
-      try {
-        resumeText = await decrypt(resumeRow.text_encrypted)
-      } catch {
+      reparsed = true
+      if (resumeText === null) {
         await refund()
         return { error: 'Failed to read resume. Please re-upload.', status: 500 }
       }
       try {
         structured = upgradedParse(cached, await parseResumeStructure(resumeText, ANTHROPIC_API_KEY, gone))
       } catch (err) {
+        reportError('Resume parse', err)
         // A cache from before #165 or #238 still tailors.
         if (!Array.isArray(cached?.otherSections)) {
           if (!(err instanceof ParseReplyError)) await refund()
@@ -689,14 +725,17 @@ Deno.serve(async (req) => {
         // Only if the resume text wasn't replaced meanwhile: https://github.com/TheLinc/cover-me/commit/7684e73cf9a3cced3d7fa9072d4e263d9771590c
         const { error } = await supabase.from('resumes').update({ structured_encrypted })
           .eq('user_id', userId).like('text_encrypted', sameCiphertext(resumeRow.text_encrypted))
-        if (error) console.error('Failed to cache structured resume')
-      } catch {
-        console.error('Failed to cache structured resume')
+        if (error) throw error
+      } catch (err) {
+        reportError('Parsed resume save', err)
       }
+      lap('parse')
     }
 
     // linksKept and parseVersion only mark the stored parse as current (#238, #401).
-    const { linksKept: _k, parseVersion: _v, ...input } = structured
+    const { linksKept: _k, parseVersion: _v, ...parsed } = structured
+    // Read here, not kept in the cached parse, so no stored resume needs parsing again (#558).
+    const input = withStatedYears(parsed, resumeText ?? '', previous)
     const prompt = buildPrompt(job, input, compact, supplemental, trim, includeSummary, previous)
 
     if (DEBUG) {
@@ -729,19 +768,20 @@ Deno.serve(async (req) => {
       })
     } catch (err) {
       // A dropped connection throws instead of returning a 5xx: https://github.com/TheLinc/cover-me/commit/f8ea13f486e111d019e4c29819313c93255c7d68
-      console.error('Claude connection error:', err instanceof Error ? err.message : err)
+      reportError('Claude connection', err)
       await refund()
       return { error: 'AI generation failed. Please try again.', status: 502 }
     }
 
     if (!claudeRes.ok || !claudeRes.body) {
-      console.error('Claude error:', await claudeRes.text())
+      reportError('Claude', await claudeRes.text())
       await refund()
       return { error: 'AI generation failed. Please try again.', status: 502 }
     }
 
     upstream = claudeRes.body
     structuredResume = input
+    lap('request')
     return null
   }
 
@@ -768,6 +808,7 @@ Deno.serve(async (req) => {
           continue
         }
         if (ev.type === 'message_stop') replied = true
+        if (ev.type === 'message_delta') outputTokens = (ev.usage as { output_tokens?: number } | undefined)?.output_tokens
         if (ev.type === 'error') {
           const e = ev.error as { message?: string } | undefined
           throw new Error(e?.message ?? 'stream error')
@@ -784,6 +825,7 @@ Deno.serve(async (req) => {
         }
       }
     }
+    lap('tailor')
     return raw
   }
 
@@ -791,28 +833,42 @@ Deno.serve(async (req) => {
     if (DEBUG) console.log('[CoverMe debug] raw model response:\n', raw)
 
     const delta = parseDelta(raw)
+    // An ATS sees only the uploaded resume (#228), not the notes.
+    const before = candidateText(structuredResume)
     // The user's edited version (#171) is trusted like the note and is the base checks run against.
     const notes = trustedNotes(supplemental, previous)
     const base = seenVersion(structuredResume, previous)
     const candidate = candidateText(structuredResume, notes)
     delta.skills = recaseSkills((await groundSkills(delta.skills, candidate, ask, base.skills, job.description, !compact && !trim)).skills, base.skills, `${candidate}
 ${job.description}`)
+    lap('skills')
     const merged = keepSeen(mergeTailorDelta(base, delta, { exactBulletCounts: !compact && !trim, maxBullets: trim && !compact ? seenBudget(bulletBudget(structuredResume), base, structuredResume) : undefined }), structuredResume, base)
-    const { resume: lined, repair } = await checkAndRewriteLines(merged, base, job.description, ask, supplemental)
+    const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? delta.keywordMatch : undefined
+    // The tie check runs beside the line check, so it keeps its own time and call count instead of a lap (#557).
+    const tiesAt = Date.now()
+    let tiesCalls = 0
+    const offered = km && wantsToolTies(req)
+      ? offerTies(km, job.description, candidate, before, (p) => { tiesCalls++; return ask(p, false) }).finally(() => {
+          if (gone.aborted) return
+          steps.ties = Date.now() - tiesAt
+          if (tiesCalls) steps.tiesCalls = tiesCalls
+        })
+      : undefined
+    const { resume: lined, repair } = await checkAndRewriteLines(merged, base, job.description, ask, supplemental, coveredKeywords(delta.keywordMatch), summaryJobTerms(job.description, candidate, job.title), coveredKeywords({ tier1Covered: delta.keywordMatch?.tier1Covered }))
+    lap('lines')
     // Counts only: repair.flagged holds resume text (#58).
     if (repair.flagged.length || repair.checkFailed) {
       const { rewritten, reverted, summary, checkFailed } = repair
       console.log('[CoverMe] line check:', JSON.stringify({ flagged: repair.flagged.length, rewritten, reverted, summary, checkFailed }))
     }
     const grounded = groundTailored(lined, base, candidate, job.description, await checkedTitle(job.title, base, lined, repair, ask, supplemental)).resume
+    lap('title')
     const resume: Record<string, unknown> = { ...grounded }
 
     let atsScore: number | undefined
     let atsGaps: string[] | undefined
-    // An ATS sees only the uploaded resume (#228), not the notes; the PDF prints no gaps or deleted sections.
-    const before = candidateText(structuredResume)
+    // The PDF prints no gaps or deleted sections (#228).
     const after = candidateText({ ...resume, atsGaps: undefined, deletedSections: undefined })
-    const km = delta.keywordMatch && typeof delta.keywordMatch === 'object' ? delta.keywordMatch : undefined
     if (km) {
       const computed = scoreFromMatch(km, { jobDescription: job.description, candidate })
       atsScore = computed.score
@@ -821,6 +877,10 @@ ${job.description}`)
       resume.atsGaps = atsGaps
       resume.atsScoreBefore = scoreBefore(km, atsScore, before, after, job.description)
       resume.atsRequirements = computed.requirements
+      resume.atsMatch = matchLists(km)
+      const toolTies = await offered
+      if (offered) lap('tiesWait')
+      if (toolTies?.length) resume.toolTies = toolTies
     }
     resume.changes = { ...tailorChanges(base, grounded), mentions: km ? newMentions(km, before, after) : [] }
     if (sourceHash) resume.sourceHash = sourceHash
@@ -838,8 +898,8 @@ ${job.description}`)
     let jobAppId: string | undefined
     try {
       jobAppId = await findOrCreateJobApplication(supabase, userId, job)
-    } catch {
-      console.error('Failed to save job application')
+    } catch (err) {
+      reportError('Job application save', err)
     }
     let savedId: string | undefined
     if (tier === 'hosted_pro' && jobAppId) {
@@ -861,26 +921,33 @@ ${job.description}`)
         ).select('id')
         if (error) throw error
         savedId = data?.[0]?.id
-      } catch {
-        console.error('Failed to persist tailored resume')
+      } catch (err) {
+        reportError('Tailored resume save', err)
       }
     }
 
+    lap('save')
     return { resume, savedId }
   }
 
   // Extensions from before streaming expect plain JSON; store updates take days: https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016
   const wantsStream = (req.headers.get('accept') ?? '').includes('application/x-ndjson')
+  // Slow runs are the ones users cancel, so a failed or cancelled run logs the steps it reached (#557).
+  let finished = false
+  const logSteps = () => console.log('[CoverMe] tailor step ms:', JSON.stringify({ ...steps, ...(finished ? {} : { unfinished: Date.now() - lapAt }), finished, cancelled: gone.aborted, reparsed, outputTokens, pro: tier === 'hosted_pro', compact, trim, revision: !!previous }))
   if (!wantsStream) {
     try {
       const failed = await prepare()
       if (failed) return json({ error: failed.error }, failed.status)
       const { resume, savedId } = await assemble(await readUpstream())
+      finished = true
       return json({ resume: withOlderFields(resume, req), savedId })
     } catch (err) {
-      console.error('Tailor error:', err instanceof Error ? err.message : err)
+      reportError('Tailor', err)
       if (!replied) await refund()
       return json({ error: 'AI generation failed. Please try again.' }, 502)
+    } finally {
+      logSteps()
     }
   }
 
@@ -912,13 +979,15 @@ ${job.description}`)
         // The 1.3.1 store build skips the newer 'thinking' event: https://github.com/TheLinc/cover-me/commit/4d723e8424415890ecc6cec495bf0253801dca4f
         const raw = await readUpstream((text) => send({ type: 'delta', text }), (text) => send({ type: 'thinking', text }))
         const { resume, savedId } = await assemble(raw)
+        finished = true
         send({ type: 'done', resume: withOlderFields(resume, req), savedId })
       } catch (err) {
-        console.error('Tailor stream error:', err instanceof Error ? err.message : err)
+        reportError('Tailor', err)
         if (!replied) await refund()
         send({ type: 'error', error: 'AI generation failed. Please try again.' })
       } finally {
         clearInterval(beat)
+        logSteps()
         ifConnected(() => controller.close())
       }
     },

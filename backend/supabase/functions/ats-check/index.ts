@@ -1,6 +1,6 @@
 // No account, so verify_jwt is off in config.toml and calls are rate-limited per IP.
 // The posting and resume are never stored or logged, not even on failure (#278).
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { ANTHROPIC_MESSAGES_URL } from '../_shared/anthropic.ts'
 import { handleCors, json } from '../_shared/cors.ts'
 import { checkIpRateLimit } from '../_shared/ip-rate-limit.ts'

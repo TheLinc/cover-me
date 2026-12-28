@@ -4,11 +4,12 @@ import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { openResumeEditor } from '../../lib/resume-edit'
 import { downloadStoredFile, fromLine } from '../../lib/resume-file'
-import { accountUpdates, capWarning, filterGroups, groupLocalHistory, groupsFromApplications, historyDate, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from '../../lib/history'
+import { accountUpdates, capWarning, cardKeyOf, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from '../../lib/history'
 import { getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts } from '../../lib/storage'
 import type { AuthSession, CoverLetter, CoverLetterEntry, ResumeSource, TailoredHistoryEntry } from '../../types'
 import DashboardLink from '../components/DashboardLink'
 import DownloadMenu from '../components/DownloadMenu'
+import { JobTile } from '../components/RecentJobs'
 import ReviewAsk from '../components/ReviewAsk'
 import { EditIcon, SyncIcon } from '../components/icons'
 import UpgradePrompt from '../components/UpgradePrompt'
@@ -17,9 +18,21 @@ import { downloadResumeWord, uploadDesignIfPro } from '../../lib/design'
 import { DELETE_PORT, UNDO_MS, type DeletePortMessage, type DeleteResult } from '../../background/delete'
 
 
-export default function HistoryPage() {
+export default function HistoryPage({ openJob }: { openJob?: string }) {
   const [groups, setGroups] = useState<JobGroup[]>([])
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  const toggled = useRef(false)
+  const firstCard = useRef<string | null>(null)
+  const asked = openJob ? groups.find((g) => jobKey(g) === openJob) : undefined
+  if (asked && firstCard.current === null) firstCard.current = asked.key
+  const cardKey = (g: JobGroup) => cardKeyOf(g, groups, asked, firstCard.current)
+  const askedCard = asked && cardKey(asked)
+  useEffect(() => {
+    if (!askedCard || toggled.current) return
+    setExpandedKey(askedCard)
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    requestAnimationFrame(() => document.getElementById(`job-${askedCard}`)?.scrollIntoView({ block: 'nearest', behavior }))
+  }, [askedCard])
   // A card stays mounted once opened so it can shrink shut instead of vanishing (#342).
   const opened = useRef(new Set<string>()).current
   const [deleting, setDeleting] = useState<{ key: string; undo: boolean }[]>([])
@@ -192,7 +205,7 @@ export default function HistoryPage() {
     setDeleting((d) => [...d, { key: group.key, undo: true }])
     // Ends a little before the worker's timer, so an Undo click always reaches it first (#342).
     setTimeout(() => setDeleting((d) => d.map((x) => (x.key === group.key ? { ...x, undo: false } : x))), UNDO_MS - 500)
-    if (expandedKey === group.key) setExpandedKey(null)
+    if (expandedKey === cardKey(group)) setExpandedKey(null)
   }
 
   function undoDelete(group: JobGroup) {
@@ -331,18 +344,22 @@ export default function HistoryPage() {
       ) : (
         <div className="history-list">
           {shown.map((group) => {
-            const isExpanded = expandedKey === group.key
-            if (isExpanded) opened.add(group.key)
+            const card = cardKey(group)
+            const isExpanded = expandedKey === card
+            if (isExpanded) opened.add(card)
             const pending = deleting.find((x) => x.key === group.key)
             if (pending) return (
-              <div key={group.key} className="job-card job-card-deleted" role="status">
+              <div key={card} className="job-card job-card-deleted" role="status">
                 <span>{pending.undo ? 'Deleted' : 'Deleting'} {group.title || 'Unknown Role'}</span>
                 {pending.undo && <button className="btn btn-secondary btn-sm" onClick={() => undoDelete(group)} autoFocus>Undo</button>}
               </div>
             )
             return (
-              <div key={group.key} className="job-card">
+              <div key={card} id={`job-${card}`} className={`job-card${card === askedCard ? ' job-card-arrived' : ''}`}>
                 <div className="job-card-header">
+                  <div className="job-card-top">
+                  <JobTile group={group} />
+                  <div className="job-card-heading">
                   <div className="job-card-title">{group.title || 'Unknown Role'}</div>
                   {group.company && group.company !== 'Unknown Company' && <div className="job-card-company">{group.company}</div>}
                   {group.url && (
@@ -355,6 +372,8 @@ export default function HistoryPage() {
                       {formatHostname(group.url)}
                     </a>
                   )}
+                  </div>
+                  </div>
                   <div className="job-card-footer">
                     <span className="job-card-counts">{artifactCount(group)}</span>
                     <span className="job-card-date">
@@ -366,7 +385,7 @@ export default function HistoryPage() {
                     <button
                       className="btn btn-secondary btn-sm"
                       aria-expanded={isExpanded}
-                      onClick={() => setExpandedKey(isExpanded ? null : group.key)}
+                      onClick={() => { toggled.current = true; setExpandedKey(isExpanded ? null : card) }}
                     >
                       {isExpanded ? 'Collapse' : 'View'}
                     </button>
@@ -376,7 +395,7 @@ export default function HistoryPage() {
                   </div>
                 </div>
 
-                {opened.has(group.key) && (
+                {opened.has(card) && (
                   <div className={`job-card-reveal${isExpanded ? ' open' : ''}`} {...(!isExpanded && { inert: '' })}>
                   <div>
                   <div className="job-card-body">

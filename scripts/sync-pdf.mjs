@@ -1,6 +1,6 @@
-// The letter and resume PDFs, and the resume's Word file, are built in two
-// places: the extension and the website's dashboard. The website gets a byte-identical copy of the
-// extension's folder.
+// The extension and the website share the letter and resume PDFs, the resume's
+// Word file, and the reader that turns an uploaded PDF into text (#343). The
+// website gets a byte-identical copy of the extension's folder.
 //
 //   node scripts/sync-pdf.mjs           copy extension -> web
 //   node scripts/sync-pdf.mjs --check   fail if the copy is stale

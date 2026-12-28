@@ -117,6 +117,15 @@ export function PlusIcon() {
   )
 }
 
+export function ListCheckIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M11 18H3M16 12H3M16 6H3" />
+      <path d="m15 18 2 2 4-4" />
+    </svg>
+  )
+}
+
 const FILE_TYPES: Record<string, [string, string]> = { docx: ['DOCX', '#5B9BF8'], pdf: ['PDF', '#F47272'], txt: ['TXT', 'var(--text-3)'] }
 
 export function FileTypeIcon({ filename }: { filename: string }) {
@@ -146,5 +155,19 @@ export function PinIcon() {
     <svg className="welcome-glyph" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z" />
     </svg>
+  )
+}
+
+const ROW_PATHS = {
+  link: <><path d="M10 13a5 5 0 007.5.5l3-3a5 5 0 00-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 00-7.5-.5l-3 3a5 5 0 007 7l1.7-1.7" /></>,
+  shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+  spark: <path d="M12 3l2.2 5.6L20 9.5l-4.4 3.9L17 19l-5-3-5 3 1.4-5.6L4 9.5l5.8-.9z" />,
+}
+
+export function RowIcon({ name }: { name: keyof typeof ROW_PATHS }) {
+  return (
+    <span className="setting-icon" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ROW_PATHS[name]}</svg>
+    </span>
   )
 }

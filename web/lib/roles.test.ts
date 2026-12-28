@@ -52,7 +52,7 @@ describe('role keyword pages', () => {
       description: r.metaDescription,
       distribution: { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: `https://www.cover-me.dev/resume-keywords/${slug}/keywords.csv` },
     })
-    expect(dataset.creator).toContainEqual(expect.objectContaining({ '@type': 'Person', name: 'Lincoln Laylor' }))
+    expect(dataset.creator).toMatchObject({ '@type': 'Organization', name: 'Cover Me' })
   })
 
   it('serves each table as CSV, one row per keyword', async () => {

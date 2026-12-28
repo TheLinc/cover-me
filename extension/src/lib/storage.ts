@@ -1,5 +1,7 @@
 import type { AppMode, AuthSession, CoverLetter, ParsedResume, ResumeData, Settings, TailoredHistoryEntry } from '../types'
 import type { GenerationCount, ReviewAsk } from './review-ask'
+import { tieLabel, type ToolTie } from './ai/tool-ties'
+import { runRecords, runsWith } from './tab-state'
 
 export const HISTORY_LIMIT = 50
 
@@ -186,6 +188,15 @@ export async function markAnswersNewsSeen(): Promise<void> {
   await chrome.storage.local.set({ answersNews: 'seen' })
 }
 
+export async function isSidePanelNewsPending(): Promise<boolean> {
+  const { sidePanelNews } = await chrome.storage.local.get('sidePanelNews')
+  return sidePanelNews === 'pending'
+}
+
+export async function markSidePanelNewsSeen(): Promise<void> {
+  await chrome.storage.local.set({ sidePanelNews: 'seen' })
+}
+
 export async function isPrivacyNewsPending(): Promise<boolean> {
   const { privacyNews } = await chrome.storage.local.get('privacyNews')
   return privacyNews === 'pending'
@@ -290,8 +301,7 @@ export async function endSession(): Promise<void> {
 }
 
 export async function clearFailedRuns(): Promise<void> {
-  const runs = await chrome.storage.local.get(['coverJob', 'tailorJob'])
-  const failed = Object.keys(runs).filter((key) => (runs[key] as { status?: string } | undefined)?.status === 'error')
+  const failed = runsWith(await runRecords(), 'error')
   if (failed.length) await chrome.storage.local.remove(failed)
 }
 
@@ -377,4 +387,15 @@ export async function getCandidateContext(): Promise<string> {
 
 export async function saveCandidateContext(text: string): Promise<void> {
   await chrome.storage.local.set({ candidateContext: text })
+}
+
+// Apart from "About you", where naming the skill at all would count as having it (#455).
+export async function getDeclinedTies(): Promise<ToolTie[]> {
+  const { declinedTies } = await chrome.storage.local.get('declinedTies')
+  return (declinedTies as ToolTie[]) ?? []
+}
+
+export async function setTieDeclined({ skill, via }: ToolTie, declined: boolean): Promise<void> {
+  const others = (await getDeclinedTies()).filter((d) => tieLabel(d).toLowerCase() !== tieLabel({ skill, via }).toLowerCase())
+  await chrome.storage.local.set({ declinedTies: declined ? [...others, { skill, via }] : others })
 }

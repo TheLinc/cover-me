@@ -13,6 +13,7 @@ import { RealRecordings } from '@/components/landing/RealRecordings'
 import { FAQ_ITEMS } from '@/components/landing/content'
 import { SUPPORTED_SITES } from '@/lib/boards'
 import { getLatestVersion } from '@/lib/changelog'
+import { PLAN_LIMITS as L } from '@/lib/limits'
 import { BASE, CHROME_EXTENSION_PAGE_UPDATED as UPDATED, OG_IMAGE, STORE_RATING, jsonLdApp } from '@/lib/structured-data'
 import { longDate, storeUrl } from '@/lib/utils'
 
@@ -42,21 +43,28 @@ const breadcrumbJsonLd = {
 
 const STEPS = [
   { title: 'Open the job posting', body: 'On LinkedIn, Indeed, a company’s careers page or any of the job sites below.' },
-  { title: 'Click the Cover Me icon', body: 'Cover Me opens on top of the page. On a site it can’t read, you can paste the job description instead.' },
+  { title: 'Click the Cover Me icon', body: 'Cover Me opens in a panel beside the page and shows the job it found. Each tab gets its own panel, so you can tailor for several jobs at once. On a site it can’t read, you can paste the job description instead.' },
   { title: 'Click Tailor Resume to Job', body: 'Cover Me reads the posting and rewrites your resume in its words. Your job titles, employers and dates stay as they are, and any skill your resume doesn’t support is removed. Download it as a PDF or Word file.' },
   { title: 'Check your ATS match score', body: 'A score out of 100 for how well the tailored resume covers what the posting asks for, and the keywords you’re missing. An ATS (“applicant tracking system”) is the software many employers use to sort applications.' },
   { title: 'Click Generate Cover Letter', body: 'A cover letter for the same job, written from your resume. Edit it, copy it or download it as a PDF.' },
   { title: 'Answer the application’s questions', body: 'Right-click a question box on the application and choose Cover Me’s “write an answer”. It types an answer from your resume and the posting into the box, for you to edit.' },
 ]
 
+const FACTS = [
+  { term: 'Free plan', detail: `${L.free_starter} tailored resumes or cover letters to start, then ${L.free_weekly} a week. No credit card.` },
+  { term: 'Job sites it reads', detail: `${SUPPORTED_SITES.map((s) => s.name).join(', ')}. On any other site, paste the job description.` },
+  { term: 'What you get', detail: 'A tailored resume as a PDF or Word file, an ATS match score out of 100, a cover letter, and answers to application questions.' },
+  { term: 'What stays the same', detail: 'Your job titles, employers and dates. It never submits an application for you.' },
+]
+
 const READS = [
   {
     title: 'The page you’re on, when you click',
-    body: 'Cover Me reads only the page you’re on, and only after you click the Cover Me icon or choose to write an answer from your right-click menu. If you agree to it, a copy of that page goes to Cover Me’s server to read the posting, and the server deletes it once it’s read. The copy can include parts not on screen, like your name if you’re signed in to the site. It doesn’t read your other tabs, your browsing history or your saved sign-ins (“cookies”).',
+    body: 'Cover Me reads only the page you’re on (and, on a Lever application page, the posting it belongs to), and only after you click the Cover Me icon or choose to write an answer from your right-click menu. It reads the posting on your device to show it, and sends nothing to Cover Me until you click Generate or Tailor Resume, or ask for an answer. Then, if you agree to it, a copy of that page goes to Cover Me’s server to read the posting, and the server deletes it once it’s read. The copy can include parts not on screen, like your name if you’re signed in to the site. It doesn’t read your other tabs, your browsing history or your saved sign-ins (“cookies”).',
   },
   {
     title: 'Job postings other job sites show inside a company’s page',
-    body: 'Many careers pages show their postings from Greenhouse, Lever, Workday, Ashby, BambooHR or Workable. Reading those, and reaching Cover Me’s server and the AI that writes your documents, is why Chrome shows one warning when you install: “Read and change your data on a number of websites.” The only changes Cover Me makes to a page are the text you ask for, typed into the box you chose, and a small Cover Me box beside it that you can close.',
+    body: 'Many careers pages show their postings from Greenhouse, Lever, Workday, Ashby, BambooHR or Workable. Reading those, and reaching Cover Me’s server and the AI that writes your documents, is why Chrome shows one warning when you install: “Read and change your data on a number of websites.” Cover Me types the text you ask for into the box you chose, with a small Cover Me box beside it that you can close. The only other change it makes is on a Lever application page, which leaves out the job description: Cover Me gets the posting from Lever and adds a hidden copy to the page.',
   },
   {
     title: 'Cover Me in your right-click menu',
@@ -74,12 +82,16 @@ const READS = [
 
 const QUESTIONS = [
   {
+    q: 'What is the best Chrome extension to tailor a resume to a job posting?',
+    a: 'It depends on what else you need. Cover Me is built for tailoring: it rewrites your resume for the posting you have open, scores the match and writes the cover letter. If you mainly want forms filled in, use an autofill extension such as Simplify Copilot alongside it. Our guide to the best Chrome extensions for job applications compares nine of them.',
+  },
+  {
     q: 'How do I install the Cover Me extension?',
     a: 'On a computer, click Add to Chrome on this page. The Chrome Web Store opens: click Add to Chrome, then Add extension. To keep the icon in view, click the puzzle piece at the top right of Chrome and pin Cover Me. Then open Cover Me, upload your resume, and either create a free account or add your own Claude or OpenAI key.',
   },
   {
     q: 'Does it work on my phone?',
-    a: 'No. Chrome on phones and tablets doesn’t run extensions, so Cover Me works in Chrome on a Windows, Mac, Linux or Chromebook computer. On a phone, Create a free account lets you send yourself the link to open later.',
+    a: 'No. Chrome on phones and tablets doesn’t run extensions, so Cover Me works in Chrome on a Windows, Mac, Linux or Chromebook computer. On a phone, create a free account and we’ll email you the link to install it on your computer.',
   },
   {
     q: 'Does Cover Me fill in or submit my application?',
@@ -104,13 +116,8 @@ export default async function ChromeExtensionPage() {
             Cover Me: the resume tailor Chrome extension
           </h1>
           <p className="max-w-[640px] text-[18px] leading-[1.55] text-ink-2 max-md:text-[16px]">
-            Cover Me tailors your resume to the job posting you have open in Chrome. Click Tailor Resume to Job and it rewrites your resume for
-            that job and scores the match. Click Generate Cover Letter for a letter to match. Together they take about 30 seconds. It also
-            writes answers to the application&apos;s written questions, and there&apos;s a free plan to start.
-          </p>
-          <p className="max-w-[640px] text-[16px] leading-[1.6] text-ink-2">
-            It&apos;s built for experienced job seekers who already have a resume and send a lot of applications, often months into a search, in
-            roles like marketing, operations, project coordination, finance, HR and sales, or as an executive assistant.
+            Cover Me is a Chrome extension that tailors your resume to the job posting you have open and writes a matching cover letter. It
+            takes about 30 seconds, and a check removes any skill your resume doesn&apos;t support.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <Button asChild size="lg" className="[@media(pointer:coarse)]:hidden">
@@ -127,6 +134,18 @@ export default async function ChromeExtensionPage() {
               {STORE_RATING.value.toFixed(1)} on the Chrome Web Store
             </a>
           </div>
+          <dl className="grid max-w-[860px] gap-x-10 gap-y-5 border-y border-line py-6 sm:grid-cols-2">
+            {FACTS.map((f) => (
+              <div key={f.term} className="flex flex-col gap-1">
+                <dt className="text-[14px] font-medium">{f.term}</dt>
+                <dd className="text-[15px] leading-[1.55] text-ink-2">{f.detail}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="max-w-[640px] text-[16px] leading-[1.6] text-ink-2">
+            It&apos;s built for experienced job seekers who already have a resume and send a lot of applications, often months into a search, in
+            roles like marketing, operations, project coordination, finance, HR and sales, or as an executive assistant.
+          </p>
           <p className="font-mono text-[12px] text-subtle">
             <time dateTime={UPDATED}>Updated {longDate(UPDATED)}</time>
             {version && ` · Extension version ${version}`}
@@ -168,7 +187,7 @@ export default async function ChromeExtensionPage() {
               </li>
             </ul>
             <p>
-              <Link href="/guides/cover-me-vs-chatgpt" className={LINK}>Cover Me vs ChatGPT</Link> compares the two in detail, including when
+              <Link href="/guides/cover-me-vs-chatgpt" className={LINK}>ChatGPT vs Cover Me</Link> compares the two in detail, including when
               ChatGPT is the better choice.
             </p>
           </div>
@@ -183,8 +202,8 @@ export default async function ChromeExtensionPage() {
             </p>
             <p>
               On November 26, 2026, six AI tools tailored up to three resumes that lacked what the job asked for, and a separate AI that
-              didn&apos;t know which tool wrote what checked every claim. Of the tools tried on all three resumes, Cover Me, made by this
-              site&apos;s author, was the only one whose tailored resumes had no false or misleading claim. Three made-up job seekers give
+              didn&apos;t know which tool wrote what checked every claim. Of the tools tried on all three resumes, Cover Me, which runs this
+              site, was the only one whose tailored resumes had no false or misleading claim. Three made-up job seekers give
               examples, not percentages. The{' '}
               <Link href="/guides/best-ai-for-resume-tailoring" className={LINK}>full test</Link> has the resumes, the quotes, and where
               Cover Me fell short, including a made-up detail in one of its cover letters.

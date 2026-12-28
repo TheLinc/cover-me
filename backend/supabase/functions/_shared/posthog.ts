@@ -10,7 +10,7 @@
 // only booleans and fixed values in those properties, never resume, letter,
 // context, job or company text, file names or posting addresses.
 
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 
 const POSTHOG_KEY = Deno.env.get('POSTHOG_KEY') ?? ''
 const POSTHOG_HOST = Deno.env.get('POSTHOG_HOST') ?? 'https://us.i.posthog.com'

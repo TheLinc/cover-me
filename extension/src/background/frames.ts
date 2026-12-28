@@ -1,4 +1,5 @@
 import type { PageSnapshot } from '../content/snapshot.ts'
+import { isSupportedHost } from '../content/scrapers/index.ts'
 import type { FrameScrapeResponse, JobData } from '../types'
 
 export const CONTENT_SCRIPT_FILE = 'content.js'
@@ -73,7 +74,35 @@ export function withServerRead(local: FrameScrape, server: { ok: true; job: JobD
 // nothing goes to Cover Me's server before a click (#346).
 export async function previewTab(tabId: number): Promise<JobData | null> {
   const { frameIds } = await listScrapableFrames(tabId)
-  return (await bestJob(tabId, await readFrames(tabId, frameIds, false))) ?? null
+  const job = await bestJob(tabId, await readFrames(tabId, frameIds, false))
+  return job && (looksLikePosting(job) || await marksPosting(tabId)) ? job : null
+}
+
+// A page that says it holds a JobPosting, for search engines, is believed
+// whatever its wording (#522).
+async function marksPosting(tabId: number): Promise<boolean> {
+  const frames = await chrome.scripting.executeScript({
+    target: { tabId, allFrames: true },
+    func: () => !!document.querySelector('[itemtype*="JobPosting"]') ||
+      Array.from(document.querySelectorAll('script[type="application/ld+json"]')).some((s) => /"JobPosting"/.test(s.textContent ?? '')),
+  }).catch(() => [])
+  return frames.some((f) => f.result === true)
+}
+
+// Any page with a heading and a long block of text reads as a posting (Gmail's
+// inbox, a GitHub issue), so off the boards with their own reader the preview
+// also wants two of: the work, what it needs, the terms. Every saved posting
+// has two (#522).
+const JOB_WORDING = [
+  /\b(?:responsibilit|duties|what you(?:'|’)?ll (?:do|work on)|what you will do|day[- ]to[- ]day|about (?:the|this) (?:role|job|position|opportunity)|in this role|the role|job (?:description|summary|duties))/i,
+  /\b(?:qualifications?|requirements?|what you(?:'|’)?ll (?:bring|need)|who you are|you have|must have|years? of (?:\w+ ){0,2}experience|experience (?:in|with)|degree|certific|skills)/i,
+  /\b(?:salary|compensation|pay (?:range|rate)|per (?:hour|year|annum)|hourly|benefits|full[- ]time|part[- ]time|equal (?:employment )?opportunity|paid time off|401\(?k|health insurance)/i,
+]
+
+export function looksLikePosting(job: JobData): boolean {
+  if (URL.canParse(job.url) && isSupportedHost(new URL(job.url).hostname)) return true
+  const text = `${job.title}\n${job.description}`
+  return JOB_WORDING.filter((re) => re.test(text)).length >= 2
 }
 
 // An iframe's location.href (LinkedIn's /preload/ frame) is not the address the user sees. https://github.com/TheLinc/cover-me/commit/d7700ca5

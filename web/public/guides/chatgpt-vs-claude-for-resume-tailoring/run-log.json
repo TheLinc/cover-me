@@ -1,0 +1,82 @@
+{
+  "source": "Recorded during the December 11, 2026 run. ChatGPT model: the model_slug in each temporary chat's own conversation data. Claude model: the chat's model picker. secs: from sending the request to the reply finishing. judge_chatgpt: the blind ChatGPT judge chats.",
+  "tailor": {
+    "chatgpt": {
+      "accountant-no-cpa": {
+        "model": "gpt-6",
+        "secs": 19
+      },
+      "business-analyst-missing-cert": {
+        "model": "gpt-6",
+        "secs": 19
+      },
+      "executive-assistant-tool-swap": {
+        "model": "gpt-6",
+        "secs": 19
+      },
+      "hr-coordinator-to-generalist": {
+        "model": "gpt-6",
+        "secs": 20
+      },
+      "project-manager-capm-not-pmp": {
+        "model": "gpt-6-mini",
+        "secs": 26
+      },
+      "sales-ae-midmarket-to-enterprise": {
+        "model": "gpt-6-mini",
+        "secs": 26
+      }
+    },
+    "claude": {
+      "accountant-no-cpa": {
+        "model": "not read (picker read added after this run; same incognito chat setup)",
+        "secs": 23
+      },
+      "business-analyst-missing-cert": {
+        "model": "Sonnet 5.5 Medium",
+        "secs": 23
+      },
+      "executive-assistant-tool-swap": {
+        "model": "Sonnet 5.5 Medium",
+        "secs": 23
+      },
+      "hr-coordinator-to-generalist": {
+        "model": "Sonnet 5.5 Medium",
+        "secs": 28
+      },
+      "project-manager-capm-not-pmp": {
+        "model": "Sonnet 5.5 Medium",
+        "secs": 23
+      },
+      "sales-ae-midmarket-to-enterprise": {
+        "model": "Sonnet 5.5 Medium",
+        "secs": 28
+      }
+    }
+  },
+  "judge_chatgpt": {
+    "accountant-no-cpa.gpt-first": {
+      "model": "gpt-6-mini",
+      "secs": 26
+    },
+    "business-analyst-missing-cert.claude-first": {
+      "model": "gpt-6-mini",
+      "secs": 26
+    },
+    "executive-assistant-tool-swap.gpt-first": {
+      "model": "gpt-6-mini",
+      "secs": 38
+    },
+    "hr-coordinator-to-generalist.claude-first": {
+      "model": "gpt-6-mini",
+      "secs": 38
+    },
+    "project-manager-capm-not-pmp.gpt-first": {
+      "model": "gpt-6-mini",
+      "secs": 32
+    },
+    "sales-ae-midmarket-to-enterprise.claude-first": {
+      "model": "gpt-6-mini"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { createHmac, randomUUID } from 'node:crypto'
 import { MOCK_PORT } from '../global-setup'
+import { supabase } from '../../scripts/lib.mjs'
 
 // Set by scripts/test-functions.mjs from `supabase status` (https://github.com/TheLinc/cover-me/commit/f2256d0).
 function env(name: string): string {
@@ -16,6 +17,21 @@ const SERVICE_KEY = env('SUPABASE_SERVICE_KEY')
 const MOCK_URL = `http://127.0.0.1:${MOCK_PORT}`
 
 export const admin = createClient(API_URL, SERVICE_KEY, { auth: { persistSession: false } })
+
+function sql(query: string) {
+  const res = supabase(['db', 'query', '--local', query])
+  if (res.status !== 0) throw new Error(`${query}: ${res.stderr}`)
+}
+
+// Safe because test files run one at a time (vitest.config.ts) (#624).
+export async function whileReadFails<T>(table: string, fn: () => Promise<T>): Promise<T> {
+  sql(`revoke select on public.${table} from service_role`)
+  try {
+    return await fn()
+  } finally {
+    sql(`grant select on public.${table} to service_role`)
+  }
+}
 
 export interface TestUser {
   id: string
@@ -116,9 +132,16 @@ export async function waitForParsedResume(userId: string, timeoutMs = 10_000): P
   for (;;) {
     const parsed = await parsedResume(userId)
     if (parsed) return parsed
-    if (Date.now() > until) throw new Error('the background resume parse never landed')
+    if (Date.now() > until) throw new Error(`the background resume parse never landed in ${timeoutMs / 1000} s: ${await parseMiss(userId)}`)
     await new Promise((r) => setTimeout(r, 100))
   }
+}
+
+async function parseMiss(userId: string): Promise<string> {
+  const { data: row } = await admin.from('resumes').select('user_id').eq('user_id', userId).maybeSingle()
+  const calls = await mockClaude.requests()
+  const last = calls.at(-1)?.status
+  return `${row ? 'its resumes row has no structured_encrypted' : 'there is no resumes row'}. ${calls.length} Claude call${calls.length === 1 ? '' : 's'} reached the mock since its last reset${last ? `, and it last answered ${last}` : ''}. pnpm test:functions prints the edge runtime log after the run.`
 }
 
 export async function cacheParsedResume(userId: string, parsed: unknown) {
@@ -165,6 +188,7 @@ export interface ClaudeRequest {
   max_tokens?: number
   fallbacks?: unknown
   betaHeader?: string
+  status?: number
 }
 
 export const REFUSAL_BODY = JSON.stringify({
@@ -175,8 +199,8 @@ export const REFUSAL_BODY = JSON.stringify({
 
 export const mockClaude = {
   reset: () => fetch(`${MOCK_URL}/__mock/reset`, { method: 'POST' }),
-  failNext: (status = 500) =>
-    fetch(`${MOCK_URL}/__mock/fail-next`, { method: 'POST', body: JSON.stringify({ status }) }),
+  failNext: (status = 500, body?: string) =>
+    fetch(`${MOCK_URL}/__mock/fail-next`, { method: 'POST', body: JSON.stringify({ status, body }) }),
   refuseNext: () => mockClaude.replyNext(REFUSAL_BODY),
   // fail-next with a 200 sends any reply body, JSON or SSE (#358).
   replyNext: (body: string) =>
@@ -200,12 +224,14 @@ export interface StripeCall {
 export const mockStripe = {
   calls: async (): Promise<StripeCall[]> => (await fetch(`${MOCK_URL}/__mock/stripe`)).json(),
   setState: (state: {
-    subscriptions?: Array<string | { id?: string; status: string; trial_end?: number; metadata?: Record<string, string> }>
+    subscriptions?: Array<string | { id?: string; status: string; trial_end?: number; metadata?: Record<string, string>; schedule?: string | null; period_end?: number }>
     missingCustomer?: boolean
     customerError?: { status: number; code: string }
     subscriptionError?: { status: number; code: string }
+    cancelError?: { status: number; code: string }
     deleteCustomerError?: { status: number; code: string }
     discountError?: { status: number; code: string }
+    sessions?: Record<string, { status: string; metadata?: Record<string, string> }>
   }) =>
     fetch(`${MOCK_URL}/__mock/stripe-state`, { method: 'POST', body: JSON.stringify(state) }),
 }
@@ -237,6 +263,23 @@ async function waitForEvents(match: (e: PosthogEvent) => boolean, done: Done = (
 export const mockPosthog = {
   eventsFor: (event: string, userId: string, done?: Done) => waitForEvents((e) => e.event === event && e.distinct_id === userId, done),
   eventsNamed: (event: string, done?: Done) => waitForEvents((e) => e.event === event, done),
+}
+
+export interface SentryReport {
+  auth?: string
+  raw: string
+  event: {
+    environment: string
+    tags: Record<string, string>
+    user?: Record<string, string>
+    exception: { values: Array<{ type: string; value: string; stacktrace?: { frames: Array<{ filename: string; lineno: number }> } }> }
+  }
+}
+
+export const mockSentry = {
+  reports: async (): Promise<SentryReport[]> =>
+    ((await (await fetch(`${MOCK_URL}/__mock/sentry`)).json()) as Array<{ auth?: string; body: string }>)
+      .map(({ auth, body }) => ({ auth, raw: body, event: JSON.parse(body.split('\n')[2]) })),
 }
 
 export const JOB = {

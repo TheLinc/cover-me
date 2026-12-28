@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { accountUpdates, capWarning, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
+import { accountUpdates, capWarning, cardKeyOf, jobMadeLine, madeForPosting, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
 
 const job = (url: string, company = 'Northwind', title = 'Engineer') => ({ title, company, url, description: '' })
 const resume = { name: 'Pat', phone: '', email: '', website: '', experience: [], education: [] }
@@ -22,6 +22,47 @@ describe('groupLocalHistory', () => {
     const source = { filename: 'Pat.pdf', uploadedAt: '2026-09-30T00:00:00Z', fileId: 'f' }
     const [g] = groupLocalHistory([{ id: 'l1', job: job('https://jobs.example/1'), letter: 'x', createdAt: '2026-10-01T00:00:00Z', source }], [])
     expect(g.coverLetters[0].source).toEqual(source)
+  })
+
+  test("a job shows the employer's logo its newest entry was read with (#427)", () => {
+    const logo = (url: string) => ({ ...job('https://jobs.example/1'), logo: url })
+    const [g] = groupLocalHistory(
+      [{ id: 'l1', job: logo('https://img.example/new.png'), letter: 'x', createdAt: '2026-10-03T00:00:00Z' }],
+      [{ id: 't1', job: logo('https://img.example/old.png'), resume, createdAt: '2026-10-01T00:00:00Z' }, { id: 't2', job: job('https://jobs.example/1'), resume, createdAt: '2026-10-05T00:00:00Z' }],
+    )
+    expect(g.logo).toBe('https://img.example/new.png')
+  })
+
+  test.each([
+    ['a Workable posting and its apply page', 'https://apply.workable.com/harborpine/j/0A1B/', 'https://apply.workable.com/harborpine/j/0A1B/apply/'],
+    ['a LinkedIn search page and the job page', 'https://www.linkedin.com/jobs/search/?currentJobId=41', 'https://www.linkedin.com/jobs/view/41/'],
+  ])('%s share one group (#649)', (_, posting, other) => {
+    const groups = groupLocalHistory(
+      [{ id: 'l1', job: job(other), letter: 'Dear…', createdAt: '2026-10-02T00:00:00Z' }],
+      [{ id: 't1', job: job(posting), resume, createdAt: '2026-10-01T00:00:00Z' }],
+    )
+    expect(groups.map((g) => [g.localCoverLetterIds, g.localTailoredIds])).toEqual([[['l1'], ['t1']]])
+  })
+
+  test("a job read from its form and its posting shows the posting's title and link (#649)", () => {
+    const [g] = groupLocalHistory(
+      [{ id: 'l1', job: job('https://jobs.lever.co/quo/1/apply', 'Unknown Company', 'Submit your application'), letter: 'x', createdAt: '2026-10-02T00:00:00Z' }],
+      [{ id: 't1', job: job('https://jobs.lever.co/quo/1', 'Quo', 'Engineer'), resume, createdAt: '2026-10-01T00:00:00Z' }],
+    )
+    expect([g.title, g.company, g.url]).toEqual(['Engineer', 'Quo', 'https://jobs.lever.co/quo/1'])
+  })
+
+  test("a posting that doesn't name its company keeps the one its form named (#649)", () => {
+    const [g] = groupLocalHistory(
+      [{ id: 'l1', job: job('https://jobs.lever.co/quo/1/apply', 'Quo'), letter: 'x', createdAt: '2026-10-02T00:00:00Z' }],
+      [{ id: 't1', job: job('https://jobs.lever.co/quo/1', 'Unknown Company', 'Engineer'), resume, createdAt: '2026-10-01T00:00:00Z' }],
+    )
+    expect([g.title, g.company]).toEqual(['Engineer', 'Quo'])
+  })
+
+  test('two jobs open on one LinkedIn search page stay two groups (#649)', () => {
+    const at = (id: number) => ({ id: `l${id}`, job: job(`https://www.linkedin.com/jobs/search/?currentJobId=${id}`), letter: 'x', createdAt: '2026-10-01T00:00:00Z' })
+    expect(groupLocalHistory([at(41), at(42)], [])).toHaveLength(2)
   })
 
   test('with no URL, company and title decide the group', () => {
@@ -124,9 +165,9 @@ describe('withLocalOnly', () => {
       'me',
     )
     expect(groups.map((g) => [g.key, g.localOnly ?? false])).toEqual([
-      ['local:https://jobs.example/1', true],
+      ['local:jobs.example/1', true],
       ['app1', false],
-      ['local:https://jobs.example/2', true],
+      ['local:jobs.example/2', true],
     ])
   })
 })
@@ -188,6 +229,11 @@ describe('groupsFromApplications', () => {
     expect(groups.map((g) => g.id)).toEqual(['a', 'b'])
   })
 
+  test("carries the employer's logo the account saved (#427)", () => {
+    const [g] = groupsFromApplications([{ id: 'app1', title: 'A', company: 'Acme', url: '', logo: 'https://img.example/a.png', createdAt: '2026-10-01T00:00:00Z', coverLetters: [], tailoredResumes: [] }])
+    expect(g.logo).toBe('https://img.example/a.png')
+  })
+
   test('an application with nothing in it keeps its own date', () => {
     const [g] = groupsFromApplications([{ id: 'app1', title: 'A', company: 'Acme', url: '', createdAt: '2026-10-01T00:00:00Z', coverLetters: [], tailoredResumes: [] }])
     expect(g.latestAt).toBe('2026-10-01T00:00:00Z')
@@ -239,6 +285,31 @@ describe('recentJobs', () => {
   })
 })
 
+test("recentJobs lists a posting once, with the posting's own text over its form's (#649)", () => {
+  const at = (url: string, description: string, createdAt: string) => ({ id: createdAt, job: { title: 'Engineer', company: 'Northwind', url, description }, letter: 'x', createdAt })
+  const jobs = recentJobs([
+    at('https://jobs.lever.co/northwind/123/apply', 'form text', '2026-11-03T00:00:00Z'),
+    at('https://jobs.lever.co/northwind/9', 'another posting', '2026-11-02T00:00:00Z'),
+    at('https://jobs.lever.co/northwind/123', 'the posting', '2026-11-01T00:00:00Z'),
+  ], [])
+  expect(jobs.map((j) => j.description)).toEqual(['the posting', 'another posting'])
+})
+
+test("recentJobs keeps the company the form named when the posting doesn't (#649)", () => {
+  const at = (url: string, company: string, createdAt: string) => ({ id: createdAt, job: { title: 'Engineer', company, url, description: 'text' }, letter: 'x', createdAt })
+  const jobs = recentJobs([at('https://jobs.lever.co/quo/1/apply', 'Quo', '2026-11-02T00:00:00Z'), at('https://jobs.lever.co/quo/1', 'Unknown Company', '2026-11-01T00:00:00Z')], [])
+  expect(jobs.map((j) => [j.company, j.url])).toEqual([['Quo', 'https://jobs.lever.co/quo/1']])
+})
+
+test('a page address full of tracking tags is matched fast against a long history (#649)', () => {
+  const url = `https://jobs.example/1?${Array.from({ length: 250 }, (_, i) => `utm_${i}`).join('&')}`
+  const posting = { title: 'Engineer', company: 'Quo', url, description: '' }
+  const groups = Array.from({ length: 100 }, (_, i) => ({ url: `https://jobs.example/x${i}`, title: 'Clerk', company: 'Other' }) as JobGroup)
+  const start = performance.now()
+  expect(madeForPosting(groups, posting)).toBeNull()
+  expect(performance.now() - start).toBeLessThan(300)
+})
+
 describe('answerJobs', () => {
   const posting = (url: string, title = 'Engineer', company = 'Northwind', description = `Posting for ${title}`) => ({ title, company, url, description })
   const saved = [posting('https://jobs.lever.co/northwind/123', 'Backend Engineer'), posting('https://b', 'Designer')]
@@ -271,6 +342,23 @@ describe('answerJobs', () => {
   test('an application page with tracking in its query still finds its posting', () => {
     const form = posting('https://jobs.lever.co/northwind/123/apply?lever-origin=applied', 'Backend Eng', 'Northwind', 'form text')
     expect(answerJobs(form, saved).jobs[0].description).toBe('Posting for Backend Engineer')
+  })
+
+  test('a form page finds its own posting before a newer job with the same title and company (#649)', () => {
+    const [newer, own] = [posting('https://jobs.lever.co/northwind/2'), posting('https://jobs.lever.co/northwind/1')]
+    const form = posting('https://jobs.lever.co/northwind/1/apply', 'Engineer', 'Northwind', 'form text')
+    expect(answerJobs(form, [newer, own]).jobs).toEqual([own, newer])
+  })
+
+  test("a form page doesn't take another job's posting when the ID is in the query (#649)", () => {
+    const form = posting('https://careers.example/job/apply?id=2', 'Analyst')
+    expect(answerJobs(form, [posting('https://careers.example/job?id=1', 'Clerk')]).jobs[0]).toBe(form)
+  })
+
+  test('the posting page keeps its own text over a copy saved from its form (#649)', () => {
+    const page = posting('https://jobs.lever.co/northwind/123', 'Backend Engineer')
+    const form = posting('https://jobs.lever.co/northwind/123/apply', 'Backend Engineer', 'Northwind', 'form text')
+    expect(answerJobs(page, [form]).jobs).toEqual([page])
   })
 
   test("two unknown companies' jobs with the same title aren't the same job", () => {
@@ -334,4 +422,58 @@ test('ownedBy keeps only entries no other account holds', () => {
   const entries = [{ account: 'u1' }, { account: 'other' }, {}, { saveTo: 'u2' }]
   expect(entries.filter(ownedBy('u1'))).toEqual([{ account: 'u1' }, {}])
   expect(entries.filter(ownedBy(undefined))).toEqual([{}])
+})
+
+describe('recent jobs in the side panel (#522)', () => {
+  const job = { title: 'Office Manager', company: 'Northwind', description: 'Runs the office.', url: 'https://jobs.example/1' }
+  const letter = (id: string, createdAt: string, j = job) => ({ id, job: j, letter: 'Dear Northwind', createdAt })
+  const resume = (id: string, createdAt: string, atsScore?: number) => ({ id, job, resume: { name: 'A', phone: '', email: '', website: '', experience: [], education: [], atsScore }, createdAt })
+
+  test('a row says what was made for the job', () => {
+    expect(jobMadeLine(groupLocalHistory([letter('l', '2026-12-01')], [])[0])).toBe('Letter')
+    expect(jobMadeLine(groupLocalHistory([], [resume('r', '2026-12-01', 86)])[0])).toBe('Resume 86')
+    expect(jobMadeLine(groupLocalHistory([letter('l', '2026-12-01')], [resume('r', '2026-12-02', 86)])[0])).toBe('Letter, resume 86')
+    expect(jobMadeLine(groupLocalHistory([], [resume('r', '2026-12-02')])[0])).toBe('Resume')
+  })
+
+  test('the posting on the tab finds what was already made for it', () => {
+    const groups = groupLocalHistory([letter('l', '2026-12-01')], [])
+    expect(madeForPosting(groups, job)?.coverLetters[0].id).toBe('l')
+    expect(madeForPosting(groups, { ...job, url: 'https://jobs.example/2', title: 'Receptionist' })).toBeNull()
+    expect(madeForPosting(groups, null)).toBeNull()
+  })
+
+  test('the same job on the company\'s own site matches by company and title (#522)', () => {
+    const groups = groupLocalHistory([letter('l', '2026-12-01', { ...job, url: 'https://linkedin.com/jobs/view/1', company: 'Quo, Inc.', title: 'Frontend Engineer' })], [])
+    const own = { ...job, url: 'https://jobs.ashbyhq.com/quo/1', company: 'Quo', title: 'Frontend  Engineer' }
+    expect(madeForPosting(groups, own)?.coverLetters[0].id).toBe('l')
+    expect(madeForPosting(groups, { ...own, title: 'Backend Engineer' })).toBeNull()
+    expect(madeForPosting(groups, { ...own, company: 'Unknown Company' })).toBeNull()
+  })
+
+  test("the posting's other address finds it, whatever the page calls the job (#649)", () => {
+    const groups = groupLocalHistory([letter('l', '2026-12-01', { ...job, url: 'https://www.linkedin.com/jobs/search/?currentJobId=41' })], [])
+    expect(madeForPosting(groups, { ...job, title: 'Office Manager (Portland)', url: 'https://www.linkedin.com/jobs/view/41/' })?.coverLetters[0].id).toBe('l')
+  })
+
+  test('a pasted job, saved with no address, never matches a posting', () => {
+    const groups = groupLocalHistory([letter('l', '2026-12-01', { ...job, url: '' })], [])
+    expect(madeForPosting(groups, { ...job, url: '' })).toBeNull()
+  })
+})
+
+describe('cardKeyOf', () => {
+  const group = (key: string) => ({ key }) as JobGroup
+  test('the asked-for job keeps its first card when the account\'s list replaces the device\'s', () => {
+    const server = [group('srv-1'), group('srv-2')]
+    expect(cardKeyOf(server[0], server, server[0], 'local-1')).toBe('local-1')
+    expect(cardKeyOf(server[1], server, server[0], 'local-1')).toBe('srv-2')
+  })
+  test('falls back to its own key when another card already holds the first one', () => {
+    const server = [group('srv-1'), group('local-1')]
+    expect(cardKeyOf(server[0], server, server[0], 'local-1')).toBe('srv-1')
+  })
+  test('with nothing asked for, every card keeps its own key', () => {
+    expect(cardKeyOf(group('a'), [group('a')], undefined, null)).toBe('a')
+  })
 })

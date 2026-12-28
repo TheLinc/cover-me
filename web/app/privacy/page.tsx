@@ -250,10 +250,20 @@ export default function PrivacyPage() {
                 unsubscribe link in any of those emails (no sign-in needed) or turn the setting off in
                 your dashboard. Unsubscribing stops all of our non-account email at once; turning product
                 updates back on later restarts only those. Account emails
-                (confirming your address, resetting your password, changing your email) still arrive.
-                If you sign up but haven&apos;t generated anything a day later, we send you one short
-                email on how to get started. It is sent once, never again, and the same unsubscribe
-                link stops it.
+                (confirming your address, resetting your password, changing your email) and the
+                thank-you for your first Pro upgrade still arrive.
+                If you open your dashboard on a phone within a day of signing up, before you&apos;ve
+                generated anything, we email you the link to install Cover Me on a computer. We send it
+                once by ourselves, and again only when you ask, up to three more times. If you still
+                haven&apos;t generated anything the next day, we send you one reminder on how to get
+                started. It is sent once, never again. The same unsubscribe link stops both, and with
+                your account we keep when we sent each one and how many times we sent the install link.
+                If you hide the install card on your phone&apos;s dashboard, your browser keeps a small
+                cookie with your account ID so it stays hidden there for that account. It is used for
+                nothing else.
+                The first time you complete a Pro checkout, the developer sends you one thank-you email
+                that you can reply to. It is part of your purchase, so it has no unsubscribe link, and
+                it is never sent again, even if you subscribe again later.
                 Versions before 1.3.0 offered &ldquo;Remember me&rdquo;, which saved your password on
                 your device, encrypted with AES-256-GCM, to pre-fill the sign-in form. Version 1.3.0
                 removes that feature and deletes any saved password when it updates.
@@ -318,7 +328,8 @@ export default function PrivacyPage() {
                 browser storage. In Hosted mode (Free and Pro), every job you generate a letter or
                 resume for is also saved to your account on our backend: its job title, company, posting
                 address, dates and application stage, so you can track it on the dashboard from any
-                device. On Hosted Free the letters and resumes themselves are not stored on our backend;
+                device. When the posting showed the employer&apos;s logo, the logo&apos;s address is
+                saved too, and your dashboard and the extension load the logo from that address. On Hosted Free the letters and resumes themselves are not stored on our backend;
                 they stay in your browser. On Hosted Pro they are also synced to our backend, encrypted,
                 for cross-device access, with each tailored resume&apos;s ATS match score and missing
                 keywords. The job details, stage, ATS match score and missing keywords are not
@@ -362,7 +373,7 @@ export default function PrivacyPage() {
                 the page or from your saved jobs, and whether it was a change you asked for, and reaching the answer allowance sends one
                 (answer_limit_hit) with which limit you reached. Writing a cover letter sends one (letter_generated) with
                 whether you added notes of your own, and copying, downloading or editing a cover letter or tailored
-                resume in the extension sends one (output_used) with which of the two it was and what you did: copy, PDF, Word or edit. Apart from your account ID and the time, a count holds only yes-or-no answers and choices from a fixed list. It
+                resume in the extension sends one (output_used) with which of the two it was and what you did: copy, PDF, Word or edit. When you copy or download a cover letter, that count also says roughly how much of the letter you changed in Cover Me first, rounded up to the next 10%. Apart from your account ID and the time, a count holds only yes-or-no answers and choices from a fixed list. It
                 never includes your resume, letters, the context you add, job or company details, file names
                 or posting addresses. There are no usage counts in BYOK mode. To stop them for your account,
                 email{' '}
@@ -399,7 +410,8 @@ export default function PrivacyPage() {
                 Chrome&rdquo;). When you run the free ATS checker, we count the check, whether the AI check or the
                 quick word match ran, and the score, never the posting or resume. When you press a Create a free account button on
                 a phone, we count the press and which button it was. When you press a Send to computer button on
-                a phone, we count the press and which button it was, never who you sent the link to. No other clicks are recorded. Counting visits stores nothing in your browser: no cookies
+                a phone, we count the press and which button it was, never who you sent the link to. When you open the install link from our emails,
+                we count that, whether it was on a phone or a computer, and which email it came from, never who you are. No other clicks are recorded. Counting visits stores nothing in your browser: no cookies
                 and no local storage. PostHog uses your IP address only to make a one-day visitor count, a one-way
                 hash with your browser details and a salt it deletes daily, and does not store the
                 address or any location derived from it.
@@ -431,7 +443,7 @@ export default function PrivacyPage() {
                 <strong className="text-foreground">Extension removal (only if you were signed in).</strong>{' '}
                 When the uninstall survey&apos;s address carries your account ID, opening the page saves
                 the time you removed the extension with your account on our server, whether or not
-                you answer. We use it only to stop the getting-started email, which tells you to use the
+                you answer. We use it only to stop the getting-started reminder, which tells you to use the
                 extension. Signing in to the extension again clears it, and it is deleted with your account.
               </Li>
               <Li>
@@ -443,8 +455,8 @@ export default function PrivacyPage() {
               <Li>
                 <strong className="text-foreground">Billing information (when you click Upgrade, and Pro subscribers).</strong>{' '}
                 When you click Upgrade, we send Stripe your email address and Cover Me account ID to
-                start checkout, and Stripe processes your payment. We store only your Stripe Customer ID
-                and subscription status in our database. Full payment details
+                start checkout, and Stripe processes your payment. In our database we store only your Stripe
+                Customer ID, your subscription status, when we sent the thank-you email for your first upgrade, and the date you said you got a job, here or when cancelling on Stripe&apos;s page, if you did. Full payment details
                 (card numbers, CVV, etc.) are never transmitted to or stored by our servers.
               </Li>
             </Ul>
@@ -473,7 +485,9 @@ export default function PrivacyPage() {
               <Li>To respond to support requests you initiate by contacting us directly.</Li>
               <Li>To email you about new features, only if you&apos;ve agreed to it (Hosted mode). You can stop them at any time.</Li>
               <Li>To email you once when Cover Me starts reading a job site you asked to hear about, only if you ticked the box (Hosted mode).</Li>
-              <Li>To send one getting-started email a day after you sign up, if you haven&apos;t generated anything yet and haven&apos;t removed the extension while signed in (Hosted mode). You can unsubscribe from it.</Li>
+              <Li>To send one thank-you email the first time you upgrade to Pro (Hosted mode).</Li>
+              <Li>To email you the link to install Cover Me, when you sign up and open your dashboard on a phone, or ask for it there (Hosted mode). You can unsubscribe from it.</Li>
+              <Li>To send one getting-started reminder the day after you sign up, if you haven&apos;t generated anything yet and haven&apos;t removed the extension while signed in (Hosted mode). You can unsubscribe from it.</Li>
               <Li>To count, in aggregate, how many accounts sign up and use the service.</Li>
               <Li>To see which features people use, so we know what to improve (Hosted mode, unless you opt out).</Li>
             </Ul>
@@ -496,9 +510,9 @@ export default function PrivacyPage() {
 
             <PermissionCard name="storage">
               <strong className="text-foreground">Why it is needed:</strong> The extension must persist
-              user data between browser sessions and popup opens/closes. Without storage access, settings,
-              resume text, API keys, cover letter history, and auth session tokens would be lost every
-              time the popup is closed.
+              user data between browser sessions and each time you open or close Cover Me. Without storage
+              access, settings, resume text, API keys, cover letter history, and auth session tokens would
+              be lost every time Cover Me is closed.
               <br /><br />
               <strong className="text-foreground">Exactly how it is used:</strong>
               <ul className="mt-2 space-y-1 pl-4 list-disc">
@@ -509,8 +523,8 @@ export default function PrivacyPage() {
                 <li>JWT session tokens (Hosted mode)</li>
                 <li>Facts you add for your letters, such as a referrer&apos;s name</li>
                 <li>Cached account tier to avoid redundant network requests</li>
-                <li>Transient in-flight generation state so results survive the popup closing mid-generation</li>
-                <li>The popup&apos;s last inputs and results, so they&apos;re still there when you reopen it</li>
+                <li>Transient in-flight generation state so results survive closing Cover Me mid-generation</li>
+                <li>The last inputs and results for each tab, so they&apos;re still there when you go back to that tab. From version 1.15.0 they&apos;re deleted when the tab closes or Chrome restarts</li>
                 <li>Your choice about sending job pages to our server to be read</li>
                 <li>From 1.14.0, a new account&apos;s email address while it waits for the code from its confirmation email, in memory only (see Account credentials above)</li>
                 <li>From 1.12.0, the links you edit under Settings for the right-click menu</li>
@@ -540,19 +554,25 @@ export default function PrivacyPage() {
               reads only that box, to place the link. It reads no cookies, browsing history or other tabs.
               <br /><br />
               <strong className="text-foreground">Access is strictly user-initiated:</strong>{' '}
-              Chrome grants this access when you click the Cover Me icon or choose a Cover Me item from
-              the right-click menu, and it ends when you leave the page or close the tab. The
-              extension uses it only when you click Generate or Tailor Resume, or choose a Cover Me item
-              from the right-click menu. It has no access to any other tab.
+              Chrome grants this access when you click the Cover Me icon (from version 1.15.0 this opens
+              Cover Me in Chrome&apos;s side panel) or choose a Cover Me item from the right-click menu,
+              and it ends when you leave the page or close the tab. The
+              extension uses it to show the posting on that tab, read on your device, and to read the
+              page when you click Generate or Tailor Resume, or choose a Cover Me item from the
+              right-click menu. It has no access to any other tab.
             </PermissionCard>
 
             <PermissionCard name="scripting">
               <strong className="text-foreground">Why it is needed:</strong> From version 1.3.0, Cover
-              Me runs no code on web pages until you ask. Its job-posting reader is injected only when
-              you click Generate or Tailor Resume, using{' '}
-              <code className="text-brand-light font-mono text-[12px]">chrome.scripting.executeScript</code>.
+              Me runs no code on web pages until you ask. Its job-posting reader is injected, using{' '}
+              <code className="text-brand-light font-mono text-[12px]">chrome.scripting.executeScript</code>,
+              when you open Cover Me on a page and again when that page changes while it&apos;s open, to show
+              the posting on your device, and when you click Generate or Tailor Resume.
               <br /><br />
-              <strong className="text-foreground">Exactly how it is used:</strong> On your click, the
+              <strong className="text-foreground">Exactly how it is used:</strong> When you open Cover Me
+              on a page, and again if that page changes while it&apos;s open, the service worker injects the
+              reader into the active tab and its embedded posting frames to show the posting. That read sends no copy of the page, and nothing
+              else, to our server. When you click Generate or Tailor Resume, the
               service worker injects the reader (a file inside the extension&apos;s own package,{' '}
               <code className="text-brand-light font-mono text-[12px]">content.js</code>) into the
               active tab. If that fails, it injects a smaller self-contained scraper function from
@@ -562,16 +582,34 @@ export default function PrivacyPage() {
               scripts (except the posting&apos;s structured data and, on Rippling, the employer&apos;s name), form fields, images and link query
               strings removed, which our server reads with
               the latest version of the reader. They do not access cookies or localStorage or persist
-              anything, and the only change they make to a page is the answer or link you ask for: typed into the
-              box you right-clicked, with a small status box beside an answer.
+              anything. On a Lever apply page, the reader fetches the posting from Lever and adds a hidden copy
+              of it to the page, because the apply page leaves out the job description. This happens the first
+              time the reader runs on that page, which can be when you open Cover Me, and again on a later read if Lever sent no posting.
+              The request goes only to the Lever site the page comes
+              from, with nothing from Cover Me in it. The only other change they make to a page is the answer or
+              link you ask for: typed into the box you right-clicked, with a small status box beside an answer.
               <br /><br />
               <strong className="text-foreground">Access is strictly user-initiated:</strong>{' '}
               Injection is gated by <code className="text-brand-light font-mono text-[12px]">activeTab</code>{' '}
-              and only triggered when you click Generate or Tailor Resume, or choose a Cover Me item from
-              the right-click menu. No scripts are injected in
+              and triggered only when you open Cover Me on a page or that page changes while it&apos;s open
+              (a read that sends nothing to Cover Me), when you click Generate or Tailor Resume, or when you
+              choose a Cover Me item from the right-click menu. No scripts are injected in
               the background. Earlier versions loaded a small listener into every page that did nothing
               until you clicked Generate or Tailor Resume; Chrome shows those versions as able to read
               and change your data on all websites.
+            </PermissionCard>
+
+            <PermissionCard name="sidePanel">
+              <strong className="text-foreground">Why it is needed:</strong> From version 1.15.0, Cover
+              Me opens in Chrome&apos;s side panel when you click its icon, so it stays beside the job
+              posting while you fill in the application. Chrome shows no warning for this permission
+              when you install or update the extension.
+              <br /><br />
+              <strong className="text-foreground">Exactly how it is used:</strong> The extension opens
+              the panel when you click its icon, and when you click Done in its resume editor. The
+              panel shows the same screens the popup did, for the tab you&apos;re on. While it&apos;s
+              open, it reads the posting on the tab you&apos;re viewing, on your device, to show it, and
+              sends nothing to Cover Me until you click Generate or Tailor Resume.
             </PermissionCard>
 
             <PermissionCard name="contextMenus">
@@ -606,8 +644,10 @@ export default function PrivacyPage() {
 
             <H3>Job board host access</H3>
             <P>
-              From version 1.3.0, Cover Me does not run on the websites you visit. It reads a page only when you click
-              Generate or Tailor Resume, through the <code className="text-brand-light font-mono text-[12px]">activeTab</code>{' '}
+              From version 1.3.0, Cover Me does not run on the websites you visit. It reads a page only while Cover Me is open on
+              it, or when you choose a Cover Me item from the right-click menu. While Cover Me is open, it
+              reads the posting on your device to show it, and sends a copy only when you click Generate or
+              Tailor Resume or ask for an answer. It reads through the <code className="text-brand-light font-mono text-[12px]">activeTab</code>{' '}
               permission above. Six job-board domains are listed as host permissions so Cover Me can
               also read postings that a company&apos;s careers page embeds from those services. Together
               with the API domains below, Chrome shows this during installation as{' '}
@@ -625,19 +665,22 @@ export default function PrivacyPage() {
               covers the page you are on, not frames from other sites inside it, so reading those
               embedded postings requires access to these six domains.
               <br /><br />
-              <strong className="text-foreground">Exactly how it is used:</strong> Only when you click
-              Generate or Tailor Resume, the job-posting reader is injected into the embedded posting
-              frame and reads the job title, company name, and description. From version 1.3.0, nothing
-              runs on these domains at any other time, except when you choose a Cover Me item from the
-              right-click menu on a box in an embedded application form, which types the answer or link into
-              that box and shows a small status box beside an answer. The reader does not otherwise modify the page or add anything to it, monitor
-              navigation, or transmit data independently.
+              <strong className="text-foreground">Exactly how it is used:</strong> When you open Cover Me
+              on a page, when that page changes while it&apos;s open, when you click Generate or Tailor
+              Resume, and when you choose &quot;write an answer&quot; from the right-click menu, the job-posting
+              reader is injected into the embedded posting frame and reads the job title, company name, and
+              description. Until you click Generate or Tailor Resume or ask for an answer, that read sends
+              nothing to Cover Me. From version 1.3.0, nothing runs on these domains at any other time, except when
+              you choose a Cover Me item from the right-click menu on a box in an embedded application form,
+              which types the answer or link into that box and shows a small status box beside an answer. On a Lever apply page, the reader fetches the posting from Lever and adds a hidden copy
+              of it to the page, because the apply page leaves out the job description. The reader
+              makes no other change to the page, and does not monitor navigation or transmit data independently.
               <br /><br />
               <strong className="text-foreground">What we do NOT do:</strong>
               <ul className="mt-2 space-y-1 pl-4 list-disc">
-                <li>We do not read content from any tab other than the one you activate Generate on.</li>
-                <li>We do not monitor the pages you visit. We receive a page&apos;s address and content only when you click Generate or Tailor Resume on it.</li>
-                <li>We do not modify, inject into, or interact with web pages in any way beyond reading job posting data, and typing an answer or link into the box you right-clicked, on explicit user request.</li>
+                <li>We do not read content from any tab other than the one you open Cover Me on or right-click in.</li>
+                <li>We do not monitor the pages you visit. We receive a page&apos;s address and content only when you click Generate or Tailor Resume on it, or ask for an answer on it.</li>
+                <li>We do not modify, inject into, or interact with web pages in any way beyond reading job posting data (with the hidden copy of a Lever posting described above) and typing an answer or link into the box you right-clicked, on explicit user request.</li>
                 <li>We do not track your browsing history or build any profile of the sites you visit.</li>
               </ul>
             </PermissionCard>
@@ -681,7 +724,7 @@ export default function PrivacyPage() {
               <strong className="text-foreground">Why it is needed:</strong> The extension
               communicates with our Supabase backend for the following user-initiated purposes:
               <ul className="mt-2 space-y-1 pl-4 list-disc">
-                <li>Reading the job posting (every mode): sending the stripped copy of the page you click Generate or Tailor Resume on, and getting back the job title, company and description. The page is not stored.</li>
+                <li>Reading the job posting (every mode): sending the stripped copy of the page you click Generate or Tailor Resume on, or ask for an answer on, and getting back the job title, company and description. The page is not stored.</li>
                 <li>Site requests and bug reports (every mode, only when you press the button): sending what Request this site or Report bug sends, as described under Information We Collect. When you&apos;re signed in to Hosted mode, also saving your request to hear back about the site when you tick the box, and deleting it when you ask us to.</li>
                 <li>Authentication: signing in, signing up, signing out, and refreshing JWT session tokens.</li>
                 <li>Account tier: fetching your plan, so Pro features turn on or off when it changes.</li>
@@ -705,7 +748,7 @@ export default function PrivacyPage() {
             <H3>Server-side storage</H3>
             <Ul>
               <Li>Resume text, a parsed copy of its structure and, on Hosted Pro, your Word file are encrypted with AES-256-GCM before being stored in our Supabase Postgres database. The encryption key is derived from a server-side secret. Plaintext resume text is never persisted to disk.</Li>
-              <Li>Cover letters and tailored resumes (Pro mode) are encrypted with AES-256-GCM before storage. The job title, company, posting address, dates and application stage (every Hosted account), and each tailored resume&apos;s ATS match score and missing keywords (Pro mode), are stored unencrypted so you can search and filter them. Your resume's file name and upload date are stored unencrypted too.</Li>
+              <Li>Cover letters and tailored resumes (Pro mode) are encrypted with AES-256-GCM before storage. The job title, company, posting address, employer&apos;s logo address, dates and application stage (every Hosted account), and each tailored resume&apos;s ATS match score and missing keywords (Pro mode), are stored unencrypted so you can search and filter them. Your resume's file name and upload date are stored unencrypted too.</Li>
               <Li>Rate-limit counters (all modes) hold only a keyed hash of an IP address, or a hash of your account ID when a new resume is read or a support message is sent, and a counter not updated for two days is deleted at the next cleanup.</Li>
               <Li>All data in transit is protected by TLS 1.2 or higher (enforced by Supabase and Vercel).</Li>
               <Li>Database access is protected by Supabase Row-Level Security policies. Users can only access their own data rows.</Li>
@@ -754,19 +797,19 @@ export default function PrivacyPage() {
                   name: 'Stripe',
                   url: 'https://stripe.com/privacy',
                   when: 'When you click Upgrade, and for Pro subscribers',
-                  receives: 'Your email address and Cover Me account ID when you start checkout, then the payment information you enter on Stripe\'s page (card details, billing address). Stripe processes all payments. Its notifications to our website include the checkout details it holds (such as your email, name and billing country or postal code); we keep only a customer ID and subscription status. We never see or store your raw card details.',
+                  receives: 'Your email address and Cover Me account ID when you start checkout, then the payment information you enter on Stripe\'s page (card details, billing address), and the reason you give if you cancel there. Stripe processes all payments. Its notifications to our website include the checkout details it holds (such as your email, name and billing country or postal code) and any cancellation reason; we keep only a customer ID, your subscription status and, if your reason is that you got a job, the date. We never see or store your raw card details.',
                 },
                 {
                   name: 'Resend',
                   url: 'https://resend.com/legal/privacy-policy',
                   when: 'Hosted mode, when we email you or you message support',
-                  receives: 'Your email address and the email itself: account emails (confirming your address, resetting your password, changing your email), the one getting-started email after signup, the one email saying Cover Me now reads a site you asked to hear back about, and product updates if you agreed to them; and messages you send from the dashboard\'s support form. Resend delivers them for us and keeps a delivery log.',
+                  receives: 'Your email address and the email itself: account emails (confirming your address, resetting your password, changing your email), the install link if you sign up on a phone, the one getting-started reminder after signup, the one email saying Cover Me now reads a site you asked to hear back about, and product updates if you agreed to them; and messages you send from the dashboard\'s support form. Resend delivers them for us and keeps a delivery log.',
                 },
                 {
                   name: 'Vercel',
                   url: 'https://vercel.com/legal/privacy-policy',
                   when: 'Anyone who visits cover-me.dev',
-                  receives: 'Standard web server access logs (IP address, browser, requested URL) for every page of cover-me.dev. Vercel also runs the website\'s server code: for anyone signed in to the dashboard it reads your email, profile picture link, sign-up date, plan and generation count from our backend to build the page; for Pro users it passes your saved applications (job details, cover letters and tailored resumes) from our backend to your browser; and it receives Stripe\'s billing notifications (your customer ID, subscription status and the checkout details Stripe holds). It stores none of these.',
+                  receives: 'Standard web server access logs (IP address, browser, requested URL) for every page of cover-me.dev. Vercel also runs the website\'s server code: for anyone signed in to the dashboard it reads your email, profile picture link, sign-up date, plan, generation count and whether the install link was emailed from our backend to build the page; for Pro users it passes your saved applications (job details, cover letters and tailored resumes) from our backend to your browser; and it receives Stripe\'s billing notifications (your customer ID, subscription status, the checkout details Stripe holds and any cancellation reason). It stores none of these.',
                 },
                 {
                   name: 'ChatFeatured',
@@ -790,7 +833,7 @@ export default function PrivacyPage() {
                   name: 'PostHog',
                   url: 'https://posthog.com/privacy',
                   when: 'Visitors to the public pages of cover-me.dev (not the extension, and not signed-in pages), anyone who answers the uninstall survey, anyone who presses Request this site or Report bug in the extension, clicks where our server reads no job page, and Hosted accounts that have not opted out of usage counts',
-                  receives: 'A count of each page visit: the page address with only its campaign tags (such as utm_ parameters; ad click IDs are blanked first), the referring site, browser details (browser, operating system, device type, screen size, language) and time zone, plus a count of clicks on links to our Chrome Web Store page with the link\'s label, a count of each ATS checker run with whether the AI check or the word match ran and the score, never the posting or resume, a count of each press of a Create a free account button on a phone with which button it was, and a count of each press of a Send to computer button on a phone with which button it was, never who the link went to. Requests go through cover-me.dev. Your IP address is used only to make a daily visitor hash and is not stored, nor is any location derived from it. No cookies or browser storage are used, and visits are not linked to your account. If you answer the uninstall survey: your answers, your comment, the extension version and, if you were signed in, your Cover Me account ID. For site requests and bug reports, in any mode, under a random ID: the site name, or for a bug report the page address, the part of the extension that tried to read it, the error and the extension version. For clicks where our server reads no job page, under a random ID: the site name of each page and the part of the extension that tried to read it. For Hosted accounts that have not opted out: usage counts with your Cover Me account ID, your plan and the features and options you used, never your resume, letters, added context, job or company details, file names or posting addresses.',
+                  receives: 'A count of each page visit: the page address with only its campaign tags (such as utm_ parameters; ad click IDs are blanked first), the referring site, browser details (browser, operating system, device type, screen size, language) and time zone, plus a count of clicks on links to our Chrome Web Store page with the link\'s label, a count of each ATS checker run with whether the AI check or the word match ran and the score, never the posting or resume, a count of each press of a Create a free account button on a phone with which button it was, and a count of each press of a Send to computer button on a phone with which button it was, never who the link went to, and a count of each time the install link from our emails is opened, with whether it was on a phone or a computer and which email it came from. Requests go through cover-me.dev. Your IP address is used only to make a daily visitor hash and is not stored, nor is any location derived from it. No cookies or browser storage are used, and visits are not linked to your account. If you answer the uninstall survey: your answers, your comment, the extension version and, if you were signed in, your Cover Me account ID. For site requests and bug reports, in any mode, under a random ID: the site name, or for a bug report the page address, the part of the extension that tried to read it, the error and the extension version. For clicks where our server reads no job page, under a random ID: the site name of each page and the part of the extension that tried to read it. For Hosted accounts that have not opted out: usage counts with your Cover Me account ID, your plan and the features and options you used, never your resume, letters, added context, job or company details, file names or posting addresses.',
                 },
               ].map((svc) => (
                 <div key={svc.name} className="bg-surface border border-border rounded-[10px] px-5 py-4">
@@ -901,7 +944,7 @@ export default function PrivacyPage() {
             </P>
             <div className="bg-surface border border-border rounded-[10px] px-5 py-4">
               <p className="text-[15px] font-bold text-foreground mb-1">Lincoln Laylor</p>
-              <p className="text-[14px] text-muted-foreground mb-1">Developer, Cover Me</p>
+              <p className="text-[14px] text-muted-foreground mb-1">Cover Me</p>
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
                 className="text-brand-light hover:text-foreground transition-colors text-[14px]"

@@ -1,0 +1,39 @@
+Priya Natarajan
+priya.natarajan@email.com | (555) 318-4402
+
+SUMMARY
+Business Analyst who runs requirements elicitation with cross-department stakeholders, maps as-is and to-be processes, and turns SQL analysis into Power BI dashboards. Manages delivery in Jira through user stories and acceptance testing. A returns cost model uncovered $340,000 in yearly avoidable spend, which funded a process change.
+
+EXPERIENCE
+Operations Analyst — Northgate Distribution, Columbus, OH (Apr 2021 – Present)
+- Elicited requirements from 6 department leads for a new carrier scheduling tool and tracked delivery in Jira
+- Facilitated weekly working sessions with transportation, customer service and finance to agree on a single definition of an on-time order
+- Mapped current-state and future-state processes for the returns workflow and presented recommendations to the VP of Operations
+- Wrote user stories and acceptance criteria for the carrier scheduling tool, then tested each release with warehouse supervisors before go-live
+- Drew swimlane process maps in Visio for receiving, putaway and returns, which were used to train 40 new warehouse staff
+- Built Power BI dashboards tracking on-time delivery across 14 regional warehouses
+- Consolidated 11 emailed Excel reports into a single Power BI workspace, saving regional managers about 6 hours a week
+- Queried the order database in SQL to trace root causes of late shipments, cutting late orders from 9% to 5%
+- Set up SQL data quality checks that flag missing carrier codes each morning, reducing manual fixes by about 70%
+- Modeled returns costs in Excel and showed $340,000 a year in avoidable restocking fees, which funded the returns process change
+- Answer about 15 ad hoc data requests a month from sales and finance
+
+Junior Analyst — Brightline Insurance Services, Columbus, OH (Jun 2019 – Mar 2021)
+- Built pivot table summaries of claim turnaround times for the monthly operations review
+- Maintained weekly claims volume reports in Excel for 3 underwriting teams
+- Reconciled policy data between two systems, resolving 1,200 mismatched records
+- Documented the reconciliation process in step-by-step guides so two other analysts could cover it
+- Pulled policy system data for underwriting managers using saved report templates
+
+EDUCATION
+B.S. Business Administration — Ohio State University, Columbus, OH (2015 – 2019)
+- Concentration in operations management
+- Capstone: redesigned the order intake process for a local furniture maker, cutting order entry errors by a third
+
+CERTIFICATIONS
+Microsoft Certified: Power BI Data Analyst Associate — 2022
+
+SKILLS
+SQL, Power BI, Jira, requirements gathering, requirements elicitation, process mapping, process modeling, dashboards, user stories, stakeholder workshops, acceptance testing, Visio, root cause analysis, data quality checks, Excel (pivot tables, VLOOKUP)
+
+Shown beside the resume, posting keywords your resume doesn't cover: BPMN, Lean Six Sigma Green Belt, Agile, healthcare payer experience, MBA, Lean Six Sigma Green Belt: candidate has none

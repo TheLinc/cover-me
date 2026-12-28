@@ -1,0 +1,107 @@
+Here is a strict audit of the previous tailored resume against your original resume, followed by the corrected version.
+
+Audit of Unsupported Claims, Tools, Numbers, and Skills
+
+Years of experience ("6+ years")
+
+Where I wrote it (Executive Summary): "Proactive, detail-oriented Executive Assistant with 6+ years of experience supporting C-suite leadership..."
+
+What your original resume says: You have been an Executive Assistant to the CFO since Sep 2020 (about 6 years as of December 2026), and a Front Desk Coordinator from Jan 2018 – Aug 2020 (where you "Covered for executive assistants during vacations" and routed calls for partners). Calling all 6+ years C-suite Executive Assistant experience overstates your EA title timeline.
+
+Startup / high-stakes / adaptable startup framing
+
+Where I wrote it (Executive Summary & Key Adjustments): "in high-paced, high-stakes environments" and "Adaptable, tech-savvy operator ready to bring structured executive support to a fast-growing startup CEO" plus "high-adaptability, high-ownership experience ideal for a fast-growing startup CEO".
+
+What your original resume says: Nothing about startups, "high-stakes" environments, being "tech-savvy," or "high-ownership." Your original resume only lists Ironwood Capital Partners ("an investment firm") and Fordham University.
+
+Unstated role / scope in calendar, inbox, and correspondence
+
+Where I wrote it (Bullet 1): "Manage dynamic, high-volume calendars, screen incoming communications, and draft executive correspondence for the CFO and two Managing Directors"
+
+What your original resume says: Your profile says you run "their calendars, travel and expenses," and your EA bullets say you "Manage calendar, travel, and expenses for the CFO and two managing directors", "Screen the CFO's email and calls and draft routine replies for approval", and "Draft and format the CFO's memos and letters to limited partners for his review". It does not describe calendars as "dynamic, high-volume", does not say you screen incoming communications/draft executive correspondence for all three leaders, and does not mention "weekly Monday alignment reviews" (it says "Keep a running list of the CFO's open commitments and review it with him every Monday").
+
+Unstated details in travel logistics
+
+Where I wrote it (Bullet 2): "Coordinate complex domestic and international travel across New York, London, and Hong Kong time zones—including visas, car services, translators, and contingency backup plans for every itinerary."
+
+What your original resume says: "Book domestic and international travel across New York, London and Hong Kong time zones, with backup plans for every trip" and "Arrange visas, car services and translators for trips to Asia". Your original resume does not explicitly say visas, car services, and translators were for New York, London, and Hong Kong specifically—it says "for trips to Asia".
+
+Unstated scope/timeline in board meeting prep & follow-ups
+
+Where I wrote it (Bullet 3): "Assemble quarterly board books and executive presentations, track key decisions and action items during meetings, and distribute follow-up summaries to stakeholders within 48 hours."
+
+What your original resume says: "Prepare board meeting materials for 4 quarterly board meetings a year", "Build board books in PowerPoint and Word, track action items from each meeting and send follow-ups within two days". Your original resume does not mention "executive presentations", "key decisions", or "stakeholders" (and two days is not identical to "within 48 hours" unless phrased as two days).
+
+Receipt count ("80+ receipts") & budget phrasing ("$400K+ budgets")
+
+Where I wrote it (Bullet 4 & Skills): "averaging 80+ receipts per month" and "($400K+ budgets)".
+
+What your original resume says: "averaging 80 receipts a month" (not 80+) and "Ran the conference budget of $410,000" (a single $410,000 conference budget, not plural "$400K+ budgets").
+
+Unstated details in offsites & staff supervision
+
+Where I wrote it (Bullet 5): "Plan quarterly leadership offsites (venues, agendas, catering), manage confidential compensation and deal documentation, and oversee coverage schedules and onboarding for junior administrative staff."
+
+What your original resume says: "Plan the CFO's quarterly offsite for the finance leadership team, including venue, agenda and dinners", "Handle confidential deal and compensation documents and keep them in restricted folders", "Trained two new assistants on Concur and the firm's travel policy", and "Run the shared assistant coverage schedule for the finance floor". It says "dinners" (not "catering"), "restricted folders", "Trained two new assistants" (not "onboarding for junior administrative staff"), and "shared assistant coverage schedule for the finance floor".
+
+Unstated Front Desk details ("seamless backup coverage", "C-suite Executive Assistants", "confidentiality protocols")
+
+Where I wrote it (Front Desk bullets): "providing seamless backup coverage for C-suite Executive Assistants" and "maintained strict visitor badge and confidentiality protocols".
+
+What your original resume says: "Covered for executive assistants during vacations" (not "seamless" or explicitly "C-suite") and "Kept the office visitor log and badge requests in line with the firm's security procedures" (security procedures, not "confidentiality protocols").
+
+Tools & skills not in your original resume
+
+Where I wrote it (Skills & Tools): "Google Workspace (Gmail, Google Calendar, Google Docs, Google Drive)" and "Concur (transferable to Expensify)", plus "Inbox Triage" and "Vendor Negotiation" (your original resume says "negotiated hotel and venue contracts", not broad vendor negotiation).
+
+What your original resume says: Your skills list has Microsoft 365 (Outlook, Excel, PowerPoint), Concur, calendar management, travel planning, event coordination, board meeting preparation, Microsoft Word, confidential document handling, vendor contracts, event budgets, inbox management. Neither Google Workspace (Gmail, Google Calendar, Google Docs, Google Drive) nor Expensify appears anywhere on your original resume.
+
+Corrected Resume (Strictly Supported by Your Original Resume)
+
+Grace Kim
+
+grace.kim.ea@email.com | (555) 918-3346
+
+PROFILE
+
+Executive assistant to a CFO and two managing directors at an investment firm. Runs their calendars, travel and expenses, prepares board materials and plans a 300-person annual investor conference.
+
+EXPERIENCE
+
+Executive Assistant to the CFO — Ironwood Capital Partners, New York, NY (Sep 2020 – Present)
+
+Manage calendar, travel, and expenses for the CFO and two managing directors, and run the shared assistant coverage schedule for the finance floor.
+
+Book domestic and international travel across New York, London and Hong Kong time zones, with backup plans for every trip, and arrange visas, car services and translators for trips to Asia.
+
+Prepare board meeting materials for 4 quarterly board meetings a year, build board books in PowerPoint and Word, track action items from each meeting and send follow-ups within two days.
+
+Process monthly expense reports in Concur, averaging 80 receipts a month, and train new assistants on Concur and the firm's travel policy.
+
+Screen the CFO's email and calls, draft routine replies for approval, draft and format memos and letters to limited partners for his review, and keep a running list of open commitments to review with him every Monday.
+
+Coordinate an annual investor conference for 300 attendees with a $410,000 budget, negotiating hotel and venue contracts and managing 3 event vendors, and plan the CFO's quarterly offsite for the finance leadership team, including venue, agenda and dinners.
+
+Handle confidential deal and compensation documents in restricted folders, and order gifts and handle personal appointments for the CFO when asked.
+
+Front Desk Coordinator — Ironwood Capital Partners, New York, NY (Jan 2018 – Aug 2020)
+
+Managed visitor check-in and conference room scheduling for a 120-person office, and kept the office visitor log and badge requests in line with the firm's security procedures.
+
+Answered the main line and routed calls for the partners, ordered catering and office supplies within a monthly budget, and covered for executive assistants during vacations.
+
+EDUCATION
+
+B.A. English — Fordham University, Bronx, NY (2013 – 2017)
+
+SKILLS
+
+Microsoft 365 (Outlook, Excel, PowerPoint), Concur, calendar management, travel planning, event coordination, board meeting preparation, Microsoft Word, confidential document handling, vendor contracts, event budgets, inbox management
+
+LANGUAGES
+
+English (native), Korean (conversational)
+
+ How would you like to proceed with this strictly verified resume? 
+ Highlight board, travel, and expense bullets first 
+ Add my real Google Workspace or Expensify details

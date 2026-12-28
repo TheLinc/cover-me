@@ -1,0 +1,32 @@
+Daniel Okoro
+daniel.okoro.acct@email.com | (555) 264-8830
+
+December 15, 2026
+
+Hiring Team
+Arcadia SaaS
+
+Dear Hiring Team,
+
+I’m applying for the Senior Accountant role at Arcadia SaaS. At Meadowbrook Foods I own the month-end close for three entities and finish it in five business days. I’d like to bring that ownership to a company preparing for an IPO.
+
+Month-end close is the core of my current job. For all three entities I prepare the balance sheet reconciliations and journal entries under US GAAP. I book accruals, prepaid amortization and depreciation, and I clear intercompany differences before close. I also build the monthly flux analysis and explain variances over $25,000 to our controller. To keep the close on schedule, I built an Excel checklist with owners and due dates, and the team still uses it every month.
+
+I also have a hand in controls and audit readiness. I prepare more than 60 PBC schedules for our annual external audit and answer the auditors’ follow-up questions during fieldwork. I review and approve journal entries before they post. I haven’t designed or tested SOX controls, and I’d be learning that work from the ground up. I’m eager to do it, and my audit support and review work give me a practical sense of what controls need to prove.
+
+On the technical side, I haven’t worked under ASC 606 or in NetSuite. My experience is in manufacturing, in QuickBooks Online. There I cut AP exceptions by 30% by standardizing vendor coding, and I halved bank reconciliation time by setting up bank feed rules. I like finding where a process wastes time and fixing it. I would bring that habit to learning your systems and revenue recognition work quickly.
+
+I don’t hold a CPA license, and I know the posting lists it as required. [Optional, include only if true: I have passed (number) sections of the CPA exam and expect to complete the remaining sections by (date).]
+
+I’d welcome the chance to talk about how I could contribute to your close as Arcadia prepares for its IPO. Thank you for your time and consideration.
+
+Sincerely,
+Daniel Okoro
+
+Before you send this, a few things to know:
+
+CPA requirement: The posting requires a CPA and your resume doesn’t list one. I stated that directly instead of leaving it out. If you’ve passed any exam sections or have a testing plan, fill in or edit the bracketed line. Otherwise, delete it. Expect that some employers will filter on this requirement.
+Experience gap: The role is clearly aimed at someone with SaaS revenue recognition and SOX experience, and your resume doesn’t show either. I didn’t claim them and tied each gap to your closest equivalent.
+Years of experience: You have about five years in accounting, so you meet the 4+ year requirement. Your titles are staff accountant and clerk, so a senior role is a step up.
+Left out: I skipped the sales and use tax returns, the 1099 filings and the covenant calculation to keep it to one page. The covenant calculation is a good fit if you want to show you’ve handled work with outside stakeholders.
+Greeting: If you can find the hiring manager’s name, use it in place of “Hiring Team.”

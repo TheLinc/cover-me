@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { handleCors, json } from '../_shared/cors.ts'
 import { heartbeatJson } from '../_shared/heartbeat-json.ts'
 import { decrypt, encrypt, sameCiphertext } from '../_shared/encrypt.ts'
@@ -6,6 +6,7 @@ import { hasSectionOrder, isCurrentParse, isValidParsedResume, parseResumeStruct
 import { readBody } from '../_shared/read-body.ts'
 import { captureUsage } from '../_shared/posthog.ts'
 import { withOlderFields } from '../_shared/resume-fields.ts'
+import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
 const SUPABASE_URL        = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
@@ -24,7 +25,7 @@ const PARSES_PER_DAY    = 10
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 
-Deno.serve(async (req) => {
+serveHosted('resume', async (req) => {
   const cors = handleCors(req)
   if (cors) return cors
 
@@ -35,6 +36,7 @@ Deno.serve(async (req) => {
 
   const { data: { user }, error: authError } = await supabase.auth.getUser(token)
   if (authError || !user) return json({ error: 'Invalid token' }, 401)
+  reportAs(user.id)
 
   const userId = user.id
 
@@ -42,7 +44,7 @@ Deno.serve(async (req) => {
   // so the account has the extension again: the follow-up email may go (#126).
   const { error: clearError } = await supabase.from('users').update({ extension_removed_at: null })
     .eq('id', userId).not('extension_removed_at', 'is', null)
-  if (clearError) console.error('resume: clearing extension_removed_at failed')
+  if (clearError) reportError('Clearing extension_removed_at', clearError)
 
   // GET — fetch resume text. design_hash, for Pro: the Word file that goes
   // with this text, so the extension can restore it on another computer (#174).
@@ -51,9 +53,10 @@ Deno.serve(async (req) => {
       .from('resumes')
       .select('text_encrypted, filename, updated_at, design_hash, reader_version, uploaded_at')
       .eq('user_id', userId)
-      .single()
+      .maybeSingle()
 
-    if (error || !data) return json({ error: 'No resume found' }, 404)
+    if (error) reportError('Resume read', error)
+    if (!data) return json({ error: 'No resume found' }, 404)
 
     let text: string
     try {
@@ -63,7 +66,8 @@ Deno.serve(async (req) => {
     }
     let design_hash: string | undefined
     if (data.design_hash) {
-      const { data: account } = await supabase.from('users').select('tier').eq('id', userId).single()
+      const { data: account, error: accountError } = await supabase.from('users').select('tier').eq('id', userId).single()
+      if (accountError) reportError('Plan read', accountError)
       if (account?.tier === 'hosted_pro') design_hash = data.design_hash
     }
     return json({ text, filename: data.filename, updated_at: data.updated_at, design_hash, reader_version: data.reader_version, uploaded_at: data.uploaded_at })
@@ -76,7 +80,8 @@ Deno.serve(async (req) => {
   // it would be kept with the wrong parse and restored as the wrong design.
   // Older extensions don't send it (#131).
   if (req.method === 'POST' && new URL(req.url).searchParams.has('file')) {
-    const { data: account } = await supabase.from('users').select('tier').eq('id', userId).single()
+    const { data: account, error: accountError } = await supabase.from('users').select('tier').eq('id', userId).single()
+    if (accountError) reportError('Plan read', accountError)
     if (account?.tier !== 'hosted_pro') return json({ error: 'Keeping your Word file requires a Pro subscription.' }, 403)
     const raw = await readBody(req, MAX_DOCX_BODY)
     if (raw === null) return json({ error: 'Word file too large (max 2 MB)' }, 413)
@@ -91,7 +96,11 @@ Deno.serve(async (req) => {
 
     if (textHash !== undefined && (typeof textHash !== 'string' || !SHA256_HEX.test(textHash))) return json({ error: 'Invalid textHash' }, 400)
 
-    const { data: resumeRow } = await supabase.from('resumes').select('text_encrypted, structured_encrypted').eq('user_id', userId).maybeSingle()
+    const { data: resumeRow, error: resumeError } = await supabase.from('resumes').select('text_encrypted, structured_encrypted').eq('user_id', userId).maybeSingle()
+    if (resumeError) {
+      reportError('Resume read', resumeError)
+      return json({ error: 'Failed to save Word file' }, 500)
+    }
     if (textHash !== undefined) {
       let current: string | null = null
       try { current = resumeRow ? await sha256Hex(await decrypt(resumeRow.text_encrypted)) : null } catch { /* unreadable: no match (#174) */ }
@@ -117,7 +126,11 @@ Deno.serve(async (req) => {
     }
 
     // Files no tailored resume was made from go, apart from this one (#131).
-    const { data: used } = await supabase.from('tailored_resumes').select('source_hash').eq('user_id', userId).not('source_hash', 'is', null)
+    const { data: used, error: usedError } = await supabase.from('tailored_resumes').select('source_hash').eq('user_id', userId).not('source_hash', 'is', null)
+    if (usedError) {
+      reportError('Used Word files read', usedError)
+      return json({ success: true })
+    }
     const keep = [...new Set([hash, ...(used ?? []).map((r) => r.source_hash as string)])]
     await supabase.from('resume_files').delete().eq('user_id', userId).not('hash', 'in', `(${keep.join(',')})`)
     return json({ success: true })
@@ -160,11 +173,15 @@ Deno.serve(async (req) => {
     const safeFilename = filename?.replace(/[^\x20-\x7E]/g, '').slice(0, 255) ?? null
     if (reread && (typeof baseTextHash !== 'string' || !SHA256_HEX.test(baseTextHash))) return json({ error: 'Invalid baseTextHash' }, 400)
 
-    const { data: previous } = await supabase
+    const { data: previous, error: previousError } = await supabase
       .from('resumes')
       .select('text_encrypted, structured_encrypted, reader_version')
       .eq('user_id', userId)
       .maybeSingle()
+    if (previousError) {
+      reportError('Resume read', previousError)
+      return json({ error: 'Failed to save resume' }, 500)
+    }
     let previousText: string | null = null
     if (previous) {
       try { previousText = await decrypt(previous.text_encrypted) } catch { /* unreadable: treat as new (#26) */ }
@@ -235,7 +252,11 @@ Deno.serve(async (req) => {
     }
     if (!Array.isArray(body?.sectionOrder)) return json({ error: 'Missing sectionOrder' }, 400)
 
-    const { data: row } = await supabase.from('resumes').select('text_encrypted, structured_encrypted').eq('user_id', userId).maybeSingle()
+    const { data: row, error: rowError } = await supabase.from('resumes').select('text_encrypted, structured_encrypted').eq('user_id', userId).maybeSingle()
+    if (rowError) {
+      reportError('Resume read', rowError)
+      return json({ error: 'Failed to save the order' }, 500)
+    }
     const parsed = await readParse(row?.structured_encrypted ?? null)
     if (!row) return json({ error: 'Upload your resume in Cover Me first.' }, 404)
     // One from before the order was kept (#165) is upgraded by the next tailor.
@@ -291,15 +312,16 @@ async function parseNow(supabase: SupabaseClient, userId: string, text: string, 
       p_per_minute: PARSES_PER_MINUTE,
       p_per_day: PARSES_PER_DAY,
     })
-    if (error || !allowed) return null
+    if (error) throw error
+    if (!allowed) return null
     const structured = upgradedParse(cached, await parseResumeStructure(text, ANTHROPIC_API_KEY))
     const structured_encrypted = await encrypt(JSON.stringify(structured))
     const { error: saveError } = await supabase.from('resumes').update({ structured_encrypted })
       .eq('user_id', userId).like('text_encrypted', sameCiphertext(textEncrypted))
-    if (saveError) console.error('Resume parse: saving it failed')
+    if (saveError) reportError('Parsed resume save', saveError)
     return structured
-  } catch {
-    console.error('Resume parse failed')
+  } catch (err) {
+    reportError('Resume parse', err)
     return null
   }
 }

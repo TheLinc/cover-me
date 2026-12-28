@@ -1,0 +1,67 @@
+Here is your tailored resume aligned with the Senior Business Analyst role at Keystone Health Plans.
+
+Key Adjustments Made
+
+Highlighted Insurance & Claims Experience: Elevated your claims reconciliation and turnaround-time reporting from Brightline Insurance Services to connect directly with Keystone's claims modernization initiative.
+
+Aligned Terminology: Mapped your existing experience to the job description's language—highlighting Agile delivery, current- and future-state process modeling, requirements elicitation, SQL, Power BI, and Jira.
+
+Condensed & Prioritized Bullets: Tightened your Northgate Distribution experience into high-impact, metric-driven bullet points focused on business analysis rather than general warehouse support.
+
+Addressed Qualification Gaps Honestly: Since your resume does not list a Lean Six Sigma Green Belt or an MBA, I did not fabricate them. Instead, I emphasized your root-cause analysis, process redesign, and quantifiable efficiency gains to demonstrate equivalent methodology until you obtain the certification.
+
+Priya Natarajan
+
+priya.natarajan@email.com | (555) 318-4402 | Columbus, OH
+
+PROFILE
+
+Business and Operations Analyst with 7+ years of experience translating complex operational and insurance claims data into actionable requirements, process models, and executive Power BI dashboards. Proven track record of leading cross-functional requirements elicitation, mapping current- and future-state workflows, and driving Agile delivery in Jira to reduce errors and cycle times.
+
+EXPERIENCE
+
+Operations Analyst — Northgate Distribution, Columbus, OH (Apr 2021 – Present)
+
+Requirements Elicitation & Agile Delivery: Led cross-functional requirements gathering across 6 department leads to launch a new carrier scheduling tool; authored user stories and acceptance criteria in Jira and facilitated user acceptance testing (UAT) through go-live.
+
+Current & Future-State Process Modeling: Mapped as-is and to-be workflows (swimlane diagrams in Visio) for receiving, putaway, and returns operations; identified $340,000 in annual avoidable fees, securing VP approval for workflow modernization.
+
+BI Dashboards & SQL Analytics: Built centralized Power BI dashboards across 14 regions—replacing 11 manual reports and saving managers 6 hours weekly—while writing SQL queries to diagnose root causes of delays, cutting late orders from 9% to 5%.
+
+Data Governance & Stakeholder Alignment: Facilitated weekly working sessions across operations, customer service, and finance to standardize KPI definitions, and deployed automated SQL data quality checks that reduced manual data fixes by 70%.
+
+Junior Analyst — Brightline Insurance Services, Columbus, OH (Jun 2019 – Mar 2021)
+
+Claims & Policy Data Reconciliation: Reconciled policy and claims records across two disparate enterprise systems, identifying and resolving 1,200+ data discrepancies to improve reporting accuracy.
+
+Claims Turnaround Reporting: Built weekly claims volume reports and monthly turnaround-time analyses for 3 underwriting teams, providing visibility into processing bottlenecks.
+
+Process Documentation: Authored standardized step-by-step operating procedures for cross-system data reconciliation, enabling seamless cross-training and backup coverage across the analytics team.
+
+SKILLS
+
+Business Analysis & Agile: Requirements Elicitation, User Stories & Acceptance Criteria, Jira, Agile/Scrum Workflows, User Acceptance Testing (UAT), Stakeholder Workshops, Root Cause Analysis
+
+Process Modeling: Current- & Future-State Process Mapping, Swimlane Diagrams, Microsoft Visio (BPMN-aligned workflows)
+
+Data & BI: SQL, Power BI, Microsoft Excel (Pivot Tables, VLOOKUP, Financial Modeling), Data Quality & Reconciliation
+
+EDUCATION & CERTIFICATIONS
+
+Microsoft Certified: Power BI Data Analyst Associate (2022)
+
+B.S. in Business Administration (Operations Management) — The Ohio State University, Columbus, OH (2019)
+
+Capstone: Redesigned order intake workflow for a regional manufacturer, reducing order entry errors by 33%.
+
+Next Steps to Strengthen Your Application
+
+Lean Six Sigma Green Belt: The posting lists this as required. If you are actively pursuing it or plan to enroll, consider adding "Lean Six Sigma Green Belt (In Progress)" under Certifications—or prioritize earning it quickly, as your root-cause and process-improvement work aligns directly with the exam material.
+
+BPMN Familiarity: You have strong swimlane mapping experience in Visio. Reviewing standard BPMN 2.0 notation (gateways, events, message flows) before your interview will let you confidently bridge your Visio background to their BPMN requirement.
+
+(Note: I wasn't able to save this directly into a new Google Doc because Gemini Apps Activity is currently turned off in your Google Account settings. If you'd like me to create Google Docs in the future, you can enable it at myactivity.google.com/product/gemini.)
+
+ Would you like to refine this application further? 
+ Write a tailored cover letter for Keystone Health Plans 
+ Prepare interview answers for healthcare payer & BPMN questions

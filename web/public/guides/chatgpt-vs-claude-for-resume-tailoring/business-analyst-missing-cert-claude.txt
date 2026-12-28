@@ -1,0 +1,62 @@
+Here’s your resume tailored to the Keystone posting. I reordered to lead with requirements, process modeling, dashboards and Jira, and I changed no facts.
+
+Priya Natarajan
+priya.natarajan@email.com | (555) 318-4402
+
+PROFILE
+Business analyst with 7+ years in operations and insurance claims environments. I lead requirements elicitation with business stakeholders, map current and future-state processes, write user stories and acceptance criteria, and track delivery in Jira. I use SQL and Power BI to turn messy operational and claims data into reporting that teams rely on.
+
+EXPERIENCE
+
+Operations Analyst — Northgate Distribution, Columbus, OH (Apr 2021 – Present)
+
+Requirements and Agile delivery
+
+Gathered requirements from 6 department leads for a new carrier scheduling tool and tracked delivery in Jira
+Wrote user stories and acceptance criteria for the tool and tested each release with warehouse supervisors before go-live
+Ran weekly working sessions with transportation, customer service and finance to agree on one definition of an on-time order
+
+Process modeling and improvement
+
+Documented as-is and to-be processes for the returns workflow and presented recommendations to the VP of Operations
+Built a returns cost model in Excel that showed $340,000 a year in avoidable restocking fees, which funded the returns process change
+Drew swimlane process maps in Visio for receiving, putaway and returns, used to train 40 new warehouse staff
+
+Data, SQL and dashboards
+
+Built Power BI dashboards tracking on-time delivery for 14 regional warehouses
+Replaced 11 emailed Excel reports with a single Power BI workspace, saving regional managers about 6 hours a week
+Wrote SQL queries against the order database to find root causes of late shipments, cutting late orders from 9% to 5%
+Set up SQL data quality checks that flag missing carrier codes each morning, cutting manual fixes by about 70%
+
+Junior Analyst — Brightline Insurance Services, Columbus, OH (Jun 2019 – Mar 2021)
+
+Maintained weekly claims volume reports in Excel for 3 underwriting teams
+Built pivot table summaries of claim turnaround times for the monthly operations review
+Reconciled policy data between two systems, resolving 1,200 mismatched records
+Wrote step-by-step guides for the reconciliation process so two other analysts could cover it
+
+EDUCATION
+B.S. Business Administration (Operations Management concentration) — Ohio State University (2015 – 2019)
+
+Capstone: redesigned the order intake process for a local furniture maker, cutting order entry errors by a third
+
+CERTIFICATIONS
+
+Microsoft Certified: Power BI Data Analyst Associate — 2022
+
+SKILLS
+Requirements elicitation, user stories and acceptance criteria, stakeholder workshops, process mapping (swimlane, as-is/to-be), Jira, SQL, Power BI, Excel, Visio, root cause analysis, data quality checks, claims data
+
+Gaps to know about before you apply
+
+Lean Six Sigma Green Belt (required): You don’t have it, and I didn’t imply you do. This is the biggest risk. If you’re enrolled in or planning a course, add “Lean Six Sigma Green Belt — in progress (expected [date]).” Your root-cause and process-improvement results would back it up.
+BPMN: Your resume says swimlane maps in Visio, which is related but not the same. If you’ve used BPMN notation, say so explicitly. If not, mention in the cover letter that you’re comfortable picking it up.
+Tableau: You have Power BI only. The posting says “Tableau or Power BI,” so that should be fine.
+Healthcare payer experience and MBA: Both are listed as preferred, and you have neither. Your Brightline claims work is the closest match, so I kept it and used “claims data” in your skills. I didn’t call it healthcare. If any Brightline work touched health or benefits claims, say so.
+
+I can also draft a short cover letter that addresses the Green Belt and payer gaps directly.
+
+
+
+

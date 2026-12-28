@@ -3,6 +3,7 @@ import { scrapeAppOne } from './appone.ts'
 import { scrapeBambooHR } from './bamboohr.ts'
 import { scrapeGeneric } from './generic.ts'
 import { scrapeIndeed } from './indeed.ts'
+import { jsonLdFacts } from './jsonld.ts'
 import { scrapeLever } from './lever.ts'
 import { scrapeLinkedIn } from './linkedin.ts'
 import { scrapeRippling } from './rippling.ts'
@@ -53,5 +54,9 @@ export function scraperFor(hostname: string): ScraperName {
 }
 
 export function scrapeJobPage(): JobData {
-  return SCRAPERS[scraperFor(window.location.hostname)]()
+  const name = scraperFor(window.location.hostname)
+  const job = SCRAPERS[name]()
+  // LinkedIn merges its own: its signed-in page has no JSON-LD and the crafted pages in the
+  // read-cost tests sit at the cap, so one more page scan fails them (#541).
+  return name === 'linkedin' ? job : { ...jsonLdFacts(job.title), ...job }
 }

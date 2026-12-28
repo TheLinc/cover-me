@@ -11,6 +11,8 @@ export async function handleInstalled(details: { reason: string; previousVersion
   // The policy promises users who agreed to the old one a notice of the usage counts this build adds (#462).
   if (details.reason === 'install' || details.reason === 'update') await settlePrivacyNews(details.reason)
   if (details.reason === 'update') await clearPendingUpdate()
+  // Only people who knew the popup are told it moved to the side panel (#522).
+  if (details.reason === 'update' && /^1\.(?:\d|1[0-4])\./.test(details.previousVersion ?? '')) await chrome.storage.local.set({ sidePanelNews: 'pending' })
   if (details.reason === 'install') {
     await chrome.tabs.create({ url: chrome.runtime.getURL(WELCOME_PATH) })
   }
