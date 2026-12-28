@@ -37,7 +37,7 @@ const faqJsonLd = {
       name: 'What is the best alternative to Teal?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `To get your resume tailored to each job posting, Cover Me, which we make. It rewrites the whole resume and writes the cover letter on its free plan, ${L.free_starter} generations to start and then ${L.free_weekly} a week. To track every job you save, Huntr tracks up to 100 jobs free and autofills applications. To fill in application forms, Simplify Copilot is free with no limit. For keyword scans, Jobscan gives 5 free scans a month.`,
+        text: `To tailor your resume to each job posting, use Cover Me, which we make. It rewrites the whole resume and writes the cover letter on its free plan, ${L.free_starter} generations to start and then ${L.free_weekly} a week. Huntr tracks up to 100 jobs free and autofills applications. Simplify Copilot fills in application forms free, with no limit. For keyword scans, Jobscan gives 5 free a month.`,
       },
     },
     {
@@ -98,7 +98,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          To get your resume tailored to each job posting, use Cover Me, which we make. To track every job you save, use Huntr. To fill in application forms, use Simplify Copilot. All three have free plans.
+          To tailor your resume to each job posting, use Cover Me, which we make. Use Huntr to track every job you save, and Simplify Copilot to fill in application forms. All three have free plans.
         </>
       }
       tldr={[

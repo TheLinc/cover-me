@@ -331,7 +331,7 @@ describe('the Teal alternatives guide', () => {
   it('opens with a pick for each need in 45 words or fewer, Cover Me first and named as ours', async () => {
     const lede = (await render()).match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1].replace(/<[^>]+>/g, '')
     expect(lede.split(/\s+/).length).toBeLessThanOrEqual(45)
-    expect(lede).toMatch(/tailored to each job posting, use Cover Me, which we make.*Huntr.*Simplify Copilot/)
+    expect(lede).toMatch(/^To tailor your resume to each job posting, use Cover Me, which we make.*Huntr.*Simplify Copilot/)
   }, 20_000)
 
   it('asks whether a Teal alternative tailors your resume to each job posting, and answers yes', async () => {
