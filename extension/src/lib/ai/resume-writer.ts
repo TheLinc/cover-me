@@ -149,7 +149,7 @@ You're revising it, so keep every line and skill as it is there unless the notes
 SUMMARY. ${!includeSummary ? 'Leave "summary" empty.' : `Two to four sentences, ${compact ? '35 to 50' : '45 to 75'} words, never "I" or "my". This is where the recruiter decides.
 - The first sentence says who they are in their own field: their title or a plain name for their work, and their years. Use the posting's title only when their jobs show that work at that level.
 - When this job is a different occupation than their recent work, or the same one in a setting that needs other training (retail pharmacy to hospital), say in a few words what they're moving into. The same work for another kind of company isn't a move, so don't mention it. Someone just graduating is a new graduate.
-- State what this employer screens for and they have: years in this kind of work, a licence or certification, a degree, the setting.
+- State what this employer screens for and they have: years in this kind of work, a licence or certification, a degree, the setting, and what another section says about remote work, travel, shifts or a language when the posting asks for it.
 - For the years, write ${YEARS} where the figure goes ("Buyer with ${YEARS} in food wholesale") and list in "yearsFrom" the numbers of the jobs that count. The figure is filled in from their dates. Count every job where this kind of work was a main part, whatever its title. If their own summary gives a year count for this work, use theirs as written instead. Leave years out when the jobs that count come to under a year.
 - Cover the posting's two or three main needs with their real work, in the posting's words, and give the one or two best results with their numbers.
 - Keep a break from work that their own summary states, and its reason, in their words.`}
@@ -162,8 +162,8 @@ EXPERIENCE. For each job, in order:
 - Each bullet is one piece of work or one result, with its tools and numbers, so it can be read at a glance. Most fit one line and none runs past two. Split a bullet that packs in different work. Join small duties that are parts of the same work: assessments, print audits and site surveys make one bullet, not three.
 - Keep every detail that bears on this job: the tools, the scale, the numbers, the results, who they worked with. Leave out what a hiring manager for this job would skip: other kinds of work, upkeep, repeats. Never leave out the only proof of something the posting asks for.
 - The most recent relevant job gets the most room, up to about 15 bullets, and the one before it up to 7. Older or unrelated jobs get one to three. An unrelated job from school days or more than ten years back can have an empty list: its title, employer and dates still print.${projects.length ? ' Every project keeps at least one.' : ''}
-- A job with eight or more bullets is split into three or four groups by kind of work, the kind this employer needs most first, with at least two bullets in each. Give the first bullet of each group a "heading": two to five plain words for the work in it, in the posting's terms where they're true ("Payroll and compliance"). Shorter jobs have none.
-- The first two bullets of the most recent relevant job are the strongest proof in the whole resume that they can do this one, with the number the resume gives. When that job has three or more measured results that bear on this one, they make its first group, headed "Results". Every other job and group leads with what this employer needs most too.
+- A job with eight or more bullets is split into three or four groups by kind of work, the kind this employer needs most first, with at least two bullets in each. Give the first bullet of each group a "heading": two to five plain words, taken from this posting's main duties where the bullets show them ("Payroll and compliance", "Training and team support"). Shorter jobs have none.
+- The first two bullets of the most recent relevant job are the strongest proof in the whole resume that they can do this one, with the number the resume gives. When that job has three or more measured results that bear on this one, they make its first group, headed "Results". An award named in another section goes in the bullet with the result it was for. Every other job and group leads with what this employer needs most too.
 - Use the posting's exact term at least once, here or in the skills, for everything it asks for that their work shows ("solution selling", "business-to-business"). The rest is plain wording of your own, never a sentence from the posting.
 - Start with a verb. Past jobs in the past tense. In a current job, ongoing work in the present tense and finished results in the past.
 - A bullet that begins "Tech:" stays word for word.
@@ -353,7 +353,7 @@ ${shown.join('\n')}
 ${resume.skills ? `SKILLS: ${resume.skills}\n` : ''}
 THE RULE: ${truth(notes)} A year count must fit the time worked in that kind of work. The summary may use the title of the job they're applying for only when it names work they've done at that level. It may also say what job, field or setting they're moving to: that's their plan, not a claim.
 
-Find every line that says more than the real resume does, even slightly: a bigger verb, a wider scope, a cause or purpose the resume doesn't give, a fact moved from one job to another. Correct only the words that go too far, and keep the line's own order and rhythm. A bullet still starts with a verb, and the summary still reads as finished sentences. Every true fact in the line stays, above all their title, years, a licence, certification or result. Different wording for the same fact is fine, and so are facts joined from the bullets a line is built from. List the skills the resume doesn't show.
+Find every line that claims more than the real resume does, anything the applicant would have to take back in an interview: a bigger verb, a wider scope, a better number, a cause or purpose the resume doesn't give, a fact moved from one job to another. Leave a line alone when it only puts the same fact in fewer or other words. Correct only the words that go too far, and keep the line's own order and rhythm. A bullet still starts with a verb, and the summary still reads as finished sentences. Every true fact in the line stays, above all their title, years, a licence, certification or result. Different wording for the same fact is fine, and so are facts joined from the bullets a line is built from. List the skills the resume doesn't show.
 ${problems?.size ? `
 ALSO FIX, changing nothing else in the line:
 ${[...problems].map(([id, why]) => `${id}: ${why}`).join('\n')}
@@ -578,7 +578,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
 
   const grounded = groundTailored(resume, base, own, job.description, report.checkFailed ? '' : job.title)
   report.removed.push(...grounded.removed)
-  const done = { ...grounded.resume, ...(edited ? {} : movedUp({ ...trimmed.resume, skills: grounded.resume.skills }, draft.moveUp)) } as T & Record<string, unknown>
+  const done = { ...grounded.resume, ...(edited ? {} : movedUp(trimmed.resume, draft.moveUp)) } as T & Record<string, unknown>
   // The PDF prints no gaps or deleted sections (#228).
   const after = candidateText({ ...done, atsGaps: undefined, deletedSections: undefined })
   if (km) {
@@ -611,14 +611,12 @@ export function movedUp(r: Tailorable, headings: unknown): Pick<Tailorable, 'sec
   const others = r.otherSections ?? []
   const named = others.filter((o) => up.includes(o.heading.trim().toLowerCase()))
   const certs = !!r.certifications?.length && up.some((h) => /licen[cs]|certif/.test(h) && !named.some((o) => o.heading.trim().toLowerCase() === h))
-  // Labelled skills answer the recruiter's first search, so they sit above the jobs unless the applicant ordered the sections (R10, A2, #653).
-  const skills = !r.sectionOrder?.length && skillGroups(r.skills).length > 0
-  if (!named.length && !certs && !skills) return {}
+  if (!named.length && !certs) return {}
   let next = 0
-  const rest = (r.sectionOrder?.length ? r.sectionOrder : DEFAULT_SECTIONS).filter((s) => s !== 'summary' && !(skills && s === 'skills') && !(certs && s === 'certifications') && !(s === 'other' && named.includes(others[next++])))
+  const rest = (r.sectionOrder?.length ? r.sectionOrder : DEFAULT_SECTIONS).filter((s) => s !== 'summary' && !(certs && s === 'certifications') && !(s === 'other' && named.includes(others[next++])))
   return {
     otherSections: [...named, ...others.filter((o) => !named.includes(o))],
-    sectionOrder: ['summary', ...(certs ? ['certifications' as const] : []), ...named.map(() => 'other' as const), ...(skills ? ['skills' as const] : []), ...rest],
+    sectionOrder: ['summary', ...(certs ? ['certifications' as const] : []), ...named.map(() => 'other' as const), ...rest],
   }
 }
 
