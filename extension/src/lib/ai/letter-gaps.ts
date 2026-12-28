@@ -83,11 +83,13 @@ const initials = (title: string) => {
 // requirement more often than a plain capitalized word, which is often a place. (#397)
 const named = (term: string) => term.split(/[\s/-]/).some((w) => !/^[A-Za-z][a-z]+('s)?$/.test(w))
 
+const OPENER = /^(?:Work|Relevant|Related|Previous|Prior|Professional|Experience|Education|Knowledge|Skills)$/
 const nameRuns = (text: string) => text.replace(/(?<!\S)[^A-Z\s]+(?!\S)/g, '\n').split('\n')
-  .map((run) => run.trim().replace(/^[^A-Za-z0-9.]+|[^A-Za-z0-9+#]+$/g, '')).filter(Boolean)
+  .map((run) => run.trim().replace(/^[^A-Za-z0-9.]+|[^A-Za-z0-9+#]+$/g, '')).filter((run) => run && !OPENER.test(run))
 const LEAD_IN = /^\W*(?:(?:an?|the|another|other|similar|equivalent)\s+)?(?:(?:experience|knowledge|proficiency|skills?)\s+(?:with|in|of)\s+)?$/
+const LEAD_OUT = /^\W*(?:(?:experience|knowledge|proficiency|skills?|certifications?|licen[cs]e|preferred)\W*)?$/
 const firstName = (text: string) => nameRuns(text).slice(0, 1).filter((n) => LEAD_IN.test(text.slice(0, text.indexOf(n))))
-const lastName = (text: string) => nameRuns(text).slice(-1).filter((n) => text.slice(text.lastIndexOf(n) + n.length).trim().split(/\s+/).length <= 2)
+const lastName = (text: string) => nameRuns(text).slice(-1).filter((n) => LEAD_OUT.test(text.slice(text.lastIndexOf(n) + n.length)))
 
 // "Advanced Excel, SQL or Tableau" can be a skills list that ends in a choice, so
 // the items before the last count only after words like "experience with". (#577)
@@ -108,7 +110,7 @@ function listEnd(items: string[]): string[] {
 const CLAUSE_END = /[;:•()]|[.!?](?=\s|$)|\s[-–—]\s|\s(?:and|plus|&)\s/
 const OR = /\sor\s(?!(?:more|higher|better)\s)/
 const LEAD = /^(?:(?:Strong|Advanced|Proficient|Solid|Proven|Current|Valid|Either|Use|Know|Manage|Handle|Run|Maintain|Support)|(?:Microsoft|MS)(?=\s(?:Excel|PowerPoint|Outlook)))\s+/
-const CATEGORY = /(?<!\bPower\s)\b(ERP|CRM|EHR|EMR|ATS|CMS|HRIS|WMS|LMS|POS|CAD|BI)(?:\s(?:systems?|software|platforms?|tools?|experience|knowledge))?\s*$/
+const CATEGORY = /(?<!\bPower\s)\b(ERP|CRM|EHR|EMR|ATS|HRIS|WMS|LMS|POS|CAD|BI)(?:\s(?:systems?|software|platforms?|tools?|experience|knowledge))?\s*$/
 const EXAMPLES = /^\s*(?:e\.?g|such as|like)\b/i
 const ASKS_MORE = /\b(?:also|required?|must|plus|bonus)\b/i
 
@@ -137,19 +139,24 @@ function withoutMetChoices(description: string, candidate: string): string {
   const categories = new Set<string>()
   const lines = description.split(/\n|(?<=[^.][^.][.!?])\s+(?=[A-Z])/).map((raw) => {
     const line = raw.replace(/and\/or/gi, 'or')
-    const met = [line, line.replace(/\([^()]*\)/g, ' ')].flatMap(choicesIn).filter((names) => names.some(held)).flat()
+    const choices = new Map([line, line.replace(/\([^()]*\)/g, ' ')].flatMap(choicesIn).map((names) => [names.join('/'), names]))
+    const met = [...choices.values()].filter((names) => names.some(held)).flat()
     for (const m of line.matchAll(/\(([^()]*)\)/g)) {
       const examples = m[1].split(/[,/]/).flatMap(nameRuns)
       if (ASKS_MORE.test(m[1]) || !examples.some(held)) continue
       const category = CATEGORY.exec(line.slice(Math.max(0, m.index - 80), m.index))
       if (category) categories.add(category[1])
-      if (EXAMPLES.test(m[1])) met.push(...examples)
+      if (EXAMPLES.test(m[1]) && !/\sand\s|&/.test(m[1])) met.push(...examples)
     }
-    return { raw, met: new Set(tokens(met)) }
+    const mentionsMet = new Map<string, number>()
+    for (const w of tokens(met)) mentionsMet.set(w, (mentionsMet.get(w) ?? 0) + 1)
+    return { raw, mentionsMet }
   })
-  return lines.map(({ raw, met }) => raw.replace(/[A-Za-z0-9][A-Za-z0-9+#&.-]*/g, (word) => {
+  return lines.map(({ raw, mentionsMet }) => raw.replace(/[A-Za-z0-9][A-Za-z0-9+#&.-]*/g, (word) => {
     const w = word.replace(/\.+$/, '')
-    return categories.has(w) || met.delete(w) ? '' : word
+    const left = mentionsMet.get(w) ?? 0
+    if (left) mentionsMet.set(w, left - 1)
+    return left || categories.has(w) ? '' : word
   })).join('\n')
 }
 
