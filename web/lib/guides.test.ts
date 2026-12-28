@@ -194,7 +194,7 @@ const opening = async (slug: string) => {
     ? await (await import('../app/guides/[slug]/page')).default({ params: Promise.resolve({ slug }) })
     : h((await import(`../app/guides/${slug}/page.tsx`)).default)
   const html = renderToStaticMarkup(page)
-  return html.match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/s)![1].replace(/<[^>]+>/g, '').trim()
+  return html.match(/<h1[^>]*>[\s\S]*?<\/h1>\s*<p[^>]*>([\s\S]*?)<\/p>/)![1].replace(/<[^>]+>/g, '').trim()
 }
 
 describe('every guide opening', () => {
