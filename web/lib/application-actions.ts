@@ -47,6 +47,20 @@ export function loadDetail(app: ApplicationSummary): Promise<ApplicationDetail> 
   return promise
 }
 
+const postings = new Map<string, Promise<string>>()
+
+export function loadPosting(id: string): Promise<string> {
+  const cached = postings.get(id)
+  if (cached) return cached
+  const promise = call(`/api/applications?posting=${encodeURIComponent(id)}`).then(async (res) => {
+    if (!res.ok) throw new Error(res.status === 404 ? GONE : String(res.status))
+    return ((await res.json()) as { posting: string }).posting
+  })
+  postings.set(id, promise)
+  promise.catch(() => postings.delete(id))
+  return promise
+}
+
 export async function setStage(id: string, stage: Stage): Promise<StageState> {
   const res = await call(`/api/applications?id=${encodeURIComponent(id)}`, {
     method: 'PATCH',

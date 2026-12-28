@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deleteApplication, downloadResume, GONE, loadDetail } from './application-actions'
+import { deleteApplication, downloadResume, GONE, loadDetail, loadPosting } from './application-actions'
 
 const docxMocks = vi.hoisted(() => ({ design: vi.fn(async () => true), coverMe: vi.fn(async () => {}) }))
 vi.mock('./pdf/docx-design', () => ({ downloadDesignDocx: docxMocks.design }))
@@ -54,6 +54,29 @@ describe('loadDetail', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
     await loadDetail(summary('a3', ['l2', 'l1']))
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('loadPosting (#546)', () => {
+  it('fetches a posting once and keeps it', async () => {
+    const fetchMock = vi.fn(async (_path: string) => new Response(JSON.stringify({ posting: 'Runs the studio.' }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await loadPosting('p1')).toBe('Runs the studio.')
+    expect(await loadPosting('p1')).toBe('Runs the studio.')
+    expect(fetchMock.mock.calls.map(([path]) => path)).toEqual(['/api/applications?posting=p1'])
+  })
+
+  it('tries again after a failure', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(new Response('{"error":"x"}', { status: 502 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ posting: 'Runs the studio.' }), { status: 200 })))
+    await expect(loadPosting('p2')).rejects.toThrow('502')
+    expect(await loadPosting('p2')).toBe('Runs the studio.')
+  })
+
+  it('reports a deleted application as gone', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"Not found"}', { status: 404 })))
+    await expect(loadPosting('p3')).rejects.toThrow(GONE)
   })
 })
 

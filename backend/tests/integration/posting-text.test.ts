@@ -27,7 +27,7 @@ describe('the posting text saved with a job (#546)', () => {
     const [app] = await summaries(u)
     const res = await posting(u, app.id)
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ posting: { text: FIRST, savedAt: app.postingSavedAt } })
+    expect(await res.json()).toEqual({ posting: FIRST })
     expect(Date.now() - Date.parse(app.postingSavedAt!)).toBeLessThan(60_000)
   })
 
@@ -36,7 +36,7 @@ describe('the posting text saved with a job (#546)', () => {
     const res = await callFunction('tailor', { token: u.token, body: { job: { ...JOB, description: FIRST } } })
     await res.text()
     const [app] = await summaries(u)
-    expect((await (await posting(u, app.id)).json()).posting.text).toBe(FIRST)
+    expect(await (await posting(u, app.id)).json()).toEqual({ posting: FIRST })
   })
 
   it('a later generation for the same job keeps the first text and date', async () => {
@@ -46,7 +46,7 @@ describe('the posting text saved with a job (#546)', () => {
     await generate(u, 'The employer rewrote this posting.')
     const after = await summaries(u)
     expect(after).toEqual([before])
-    expect((await (await posting(u, before.id)).json()).posting.text).toBe(FIRST)
+    expect(await (await posting(u, before.id)).json()).toEqual({ posting: FIRST })
   })
 
   it('a job saved before postings were kept gets its text, dated then, on the next generation', async () => {
@@ -56,9 +56,8 @@ describe('the posting text saved with a job (#546)', () => {
     expect((await summaries(u))[0].postingSavedAt).toBeUndefined()
     expect((await posting(u, data!.id)).status).toBe(404)
     await generate(u, FIRST)
-    const { posting: saved } = await (await posting(u, data!.id)).json()
-    expect(saved.text).toBe(FIRST)
-    expect(Date.now() - Date.parse(saved.savedAt)).toBeLessThan(60_000)
+    expect(await (await posting(u, data!.id)).json()).toEqual({ posting: FIRST })
+    expect(Date.now() - Date.parse((await summaries(u))[0].postingSavedAt!)).toBeLessThan(60_000)
   })
 
   it('is stored encrypted, and stays out of the list and the detail', async () => {

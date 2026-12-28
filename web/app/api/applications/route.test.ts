@@ -31,6 +31,13 @@ describe('/api/applications', () => {
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer at')
   })
 
+  it('GET with posting asks the function for that posting (#546)', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ posting: 'Runs the studio.' }), { status: 200 }))
+    const res = await GET(new NextRequest('http://localhost/api/applications?posting=abc'))
+    expect(await res.json()).toEqual({ posting: 'Runs the studio.' })
+    expect(String(call()[0])).toBe('https://x.supabase.co/functions/v1/applications?posting=abc')
+  })
+
   it('GET with file asks the function for that Word file', async () => {
     await GET(new NextRequest(`http://localhost/api/applications?file=${'a'.repeat(64)}`))
     expect(String(call()[0])).toBe(`https://x.supabase.co/functions/v1/applications?file=${'a'.repeat(64)}`)

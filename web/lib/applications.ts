@@ -22,6 +22,7 @@ export interface ApplicationSummary extends StageState {
   url: string
   logo?: string
   createdAt: string
+  postingSavedAt?: string
   coverLetters: { id: string; createdAt: string }[]
   // editedAt: when the user last edited it in the extension's editor (#118),
   // so the score is from before those edits. Null until then.

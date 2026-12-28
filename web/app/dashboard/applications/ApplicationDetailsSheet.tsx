@@ -12,6 +12,7 @@ import { downloadLetter, downloadResume, GONE, loadDetail } from '@/lib/applicat
 import { CopyLetterButton } from '../CopyLetterButton'
 import { LocalDate } from '../LocalDate'
 import { AtsRing } from './AtsRing'
+import { PostingPanel } from './PostingPanel'
 import { ResumePreview } from './ResumePreview'
 import { StageMenu } from './StageMenu'
 
@@ -24,8 +25,8 @@ const UNREADABLE = "Some of these couldn't be opened."
 
 // Everything for one application: the ATS result, then the newest tailored
 // resume drawn like its PDF and every letter, in tabs when there are both.
-// Its detail is fetched on first open. A free account's drawer has the job
-// and its stage, and no documents to fetch.
+// Its detail is fetched on first open. A free account's drawer has the job,
+// its stage and its posting, and no documents to fetch (#546).
 export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed, onGone, busy, onStageChange, onDelete }: {
   app: ApplicationSummary
   pro: boolean
@@ -147,6 +148,12 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   const resumeLabel = resumes === 1 ? 'Tailored resume' : `Tailored resumes (${resumes})`
   const letterLabel = letters === 1 ? 'Cover letter' : `Cover letters (${letters})`
 
+  const parts = [
+    ...(pro && resumes > 0 ? [{ id: 'resume', label: resumeLabel, panel: resumePanel }] : []),
+    ...(pro && letters > 0 ? [{ id: 'letter', label: letterLabel, panel: letterPanel }] : []),
+    ...(app.postingSavedAt ? [{ id: 'posting', label: 'Posting', panel: <PostingPanel id={app.id} savedAt={app.postingSavedAt} url={host && app.url} className={TILE} onGone={onGone} /> }] : []),
+  ]
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -197,23 +204,16 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
             )}
           </div>
 
-          {!pro ? (
-            <p className="text-[13.5px] text-ink-2">{PRO_LINE}</p>
-          ) : resumes > 0 && letters > 0 ? (
-            <Tabs defaultValue="resume" className="flex flex-col gap-4">
-              <TabsList aria-label="Documents" className="h-auto w-fit rounded-full bg-panel p-1">
-                <TabsTrigger value="resume" className={TAB}>{resumeLabel}</TabsTrigger>
-                <TabsTrigger value="letter" className={TAB}>{letterLabel}</TabsTrigger>
+          {!pro && <p className="text-[13.5px] text-ink-2">{PRO_LINE}</p>}
+          {parts.length > 1 ? (
+            <Tabs defaultValue={parts[0].id} className="flex flex-col gap-4">
+              <TabsList aria-label="Documents" className="h-auto w-fit max-w-full flex-wrap justify-start rounded-[20px] bg-panel p-1">
+                {parts.map((p) => <TabsTrigger key={p.id} value={p.id} className={TAB}>{p.label}</TabsTrigger>)}
               </TabsList>
-              {/* Hidden headings keep the outline whole: the preview's section titles are h4s. */}
-              <TabsContent value="resume" className="mt-0"><h3 className="sr-only">{resumeLabel}</h3>{resumePanel}</TabsContent>
-              <TabsContent value="letter" className="mt-0"><h3 className="sr-only">{letterLabel}</h3>{letterPanel}</TabsContent>
+              {/* Hidden headings keep the outline whole: the preview's section titles are h4s (#52). */}
+              {parts.map((p) => <TabsContent key={p.id} value={p.id} className="mt-0"><h3 className="sr-only">{p.label}</h3>{p.panel}</TabsContent>)}
             </Tabs>
-          ) : resumes > 0 ? (
-            <Part id={`resumes-${app.id}`} title={resumeLabel}>{resumePanel}</Part>
-          ) : letters > 0 ? (
-            <Part id={`letters-${app.id}`} title={letterLabel}>{letterPanel}</Part>
-          ) : null}
+          ) : parts.map((p) => <Part key={p.id} id={`${p.id}-${app.id}`} title={p.label}>{p.panel}</Part>)}
         </div>
 
         <footer className="sticky bottom-0 flex items-center gap-2 border-t border-line bg-background px-6 py-4 max-sm:px-4">

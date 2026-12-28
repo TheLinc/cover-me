@@ -177,7 +177,7 @@ serveHosted('applications', async (req) => {
       if (!isUuid(postingId)) return json({ error: 'Invalid id' }, 400)
       const { data: row, error } = await supabase
         .from('job_applications')
-        .select('description_encrypted, description_saved_at')
+        .select('description_encrypted')
         .eq('id', postingId)
         .eq('user_id', userId)
         .maybeSingle()
@@ -187,7 +187,7 @@ serveHosted('applications', async (req) => {
       }
       if (!row?.description_encrypted) return json({ error: 'Not found' }, 404)
       try {
-        return json({ posting: { text: await decrypt(row.description_encrypted), savedAt: row.description_saved_at } })
+        return json({ posting: await decrypt(row.description_encrypted) })
       } catch (err) {
         reportError('Posting read', err)
         return json({ error: 'Failed to read posting' }, 500)
