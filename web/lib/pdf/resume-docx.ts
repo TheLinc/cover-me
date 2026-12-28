@@ -9,6 +9,7 @@ import {
   AlignmentType, BorderStyle, Document, HeadingLevel, LevelFormat, LineRuleType,
   Packer, Paragraph, SectionType, Tab, TabStopType, TextRun,
 } from 'docx'
+import JSZip from 'jszip'
 import { resumeFileName, saveFile } from './file-name'
 import { GPA_LINE, SKILL_GROUP } from './layout-rules'
 import { contactLines, fitsBeside, nameSize, noteRoom, resumeStyle, type RGB } from './resume'
@@ -29,7 +30,7 @@ const SINGLE_DOWN = 0.21
 
 const BULLETS = 'bullets'
 
-export function buildResumeDocx(resume: TailoredResume): Promise<Blob> {
+export async function buildResumeDocx(resume: TailoredResume): Promise<Blob> {
   const st = resumeStyle(resume)
   const font = FONTS[st.font]
   const align = st.align === 'center' ? AlignmentType.CENTER : AlignmentType.LEFT
@@ -247,7 +248,13 @@ export function buildResumeDocx(resume: TailoredResume): Promise<Blob> {
       { children: body, properties: { type: SectionType.CONTINUOUS, page: page(st.top - EXACT_UP * LH) } },
     ],
   })
-  return Packer.toBlob(doc)
+  // docx restarts every list at 1, bullets too, with no option to turn it off, and Workday then
+  // shows each bullet as "1." (#364).
+  const packed = await Packer.toBlob(doc)
+  const zip = await JSZip.loadAsync(await packed.arrayBuffer())
+  const numbering = await zip.file('word/numbering.xml')!.async('string')
+  zip.file('word/numbering.xml', numbering.replace(/<w:lvlOverride [\s\S]*?<\/w:lvlOverride>/g, ''), { createFolders: false })
+  return zip.generateAsync({ type: 'blob', mimeType: packed.type, compression: 'DEFLATE' })
 }
 
 export async function downloadTailoredResumeDocx(resume: TailoredResume, jobTitle?: string): Promise<void> {
