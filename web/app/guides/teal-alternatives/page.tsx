@@ -154,7 +154,7 @@ export default function Page() {
                 Cover Me&rsquo;s free plan gives {L.free_starter} generations to start, then {L.free_weekly} a week, with no credit card. Each tailored resume uses one, and so does each cover letter. If the new version lists a skill your original resume doesn&rsquo;t support, a check takes it out.
               </p>
               <p>
-                Huntr suggests edits for the posting, and you pick which to apply. Its free plan includes 2 tailored resumes, and in our <Link href="/guides/best-ai-for-resume-tailoring">December 2026 test</Link> it showed 5 suggestions and blurred the rest. More resumes need Pro, at $40 a month. Jobright&rsquo;s free plan gives 2 AI resumes a day. Jobscan and Simplify tailor resumes only on their paid plans.
+                Huntr suggests edits for the posting, and you pick which to apply. Its free plan includes 2 tailored resumes, and in our <Link href="/guides/best-ai-for-resume-tailoring">December 2026 test</Link> it showed 5 suggestions and blurred the rest. More resumes need Pro, at $40 a month. Jobright&rsquo;s free plan gave 2 AI resumes a day on December 7, and Careerflow gives you 1 to try. Jobscan tailors resumes only on Premium or its free trial, and Simplify only on Simplify+.
               </p>
             </>
           ),
