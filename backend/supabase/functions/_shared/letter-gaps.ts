@@ -1,5 +1,5 @@
 import { fullResume } from './letter-lint.ts'
-import { candidateText, escapeRe, jobOnlyTerms, mentions, namesTerm } from './resume-grounding.ts'
+import { candidateText, escapeRe, jobOnlyTerms, mentions } from './resume-grounding.ts'
 
 // ponytail: US states, Canadian provinces and regions only; a city ("Spokane")
 // still passes, ranked after named requirements. Add a place list if users report one.
@@ -83,10 +83,10 @@ const initials = (title: string) => {
 // requirement more often than a plain capitalized word, which is often a place. (#397)
 const named = (term: string) => term.split(/[\s/-]/).some((w) => !/^[A-Za-z][a-z]+('s)?$/.test(w))
 
-const OPENER = /^(?:Work|Relevant|Related|Previous|Prior|Professional|Experience|Education|Knowledge|Skills)$/
+const OPENER = /^(?:Work|Relevant|Related|Previous|Prior|Professional|Experience|Education|Knowledge|Skills|Training|Coursework|Certifications?|Licen[cs]e)$/
 const nameRuns = (text: string) => text.replace(/(?<!\S)(?!\d)[^A-Z\s]+(?!\S)/g, '\n').split('\n')
   .map((run) => run.trim().replace(/^[^A-Za-z0-9.]+|[^A-Za-z0-9+#]+$/g, '')).filter((run) => /[A-Z]/.test(run) && !OPENER.test(run))
-const LEAD_IN = /^\W*(?:(?:an?|the|another|other|similar|equivalent)\s+)?(?:(?:experience|knowledge|proficiency|skills?)\s+(?:with|in|of)\s+)?$/
+const LEAD_IN = /^\W*(?:(?:an?|the|another|other|similar|equivalent)\s+|(?:experience|knowledge|proficiency|skills?)\s+(?:with|in|of)\s+)?$/
 const LEAD_OUT = /^\W*(?:(?:experience|knowledge|proficiency|skills?|certifications?|licen[cs]e|preferred)\W*)?$/
 const SUBJECT = /\b(?:degree|diploma|bachelor|master|associate|science|arts)\S*\s+in\s+$/i
 const firstName = (text: string) => nameRuns(text).slice(0, 1).filter((n) => LEAD_IN.test(text.slice(0, text.indexOf(n))))
@@ -115,7 +115,7 @@ const CLAUSE_END = /[;:•()]|[.!?](?=\s|$)|\s[-–—]\s|\s(?:and|plus|&)\s/
 const OR = /\sor\s(?!(?:more|higher|better)\b)/
 const OR_SIMILAR = /^\s*(?:an?\s+)?(?:other|similar|equivalent|comparable)\b/
 const LEAD = /^(?:(?:Strong|Advanced|Proficient|Solid|Proven|Current|Valid|Either|Use|Know|Manage|Handle|Run|Maintain|Support)|(?:Microsoft|MS)(?=\s(?:Excel|PowerPoint|Outlook)))\s+/
-const CATEGORY = /(?<!\bPower\s)\b(ERP|CRM|EHR|EMR|ATS|HRIS|WMS|LMS|POS|CAD|BI)(?:\s(?:systems?|software|platforms?|tools?|experience|knowledge))?\s*$/
+const CATEGORY = /(?<![A-Z]\S*\s)\b(ERP|CRM|EHR|EMR|ATS|HRIS|WMS|LMS|POS|CAD|BI)(?:\s(?:systems?|software|platforms?|tools?|experience|knowledge))?\s*$/
 const EXAMPLES = /^\s*(?:e\.?g|such as|like)\b/i
 const ASKS_MORE = /\b(?:also|required?|must|plus|bonus)\b/i
 
@@ -135,13 +135,29 @@ function choicesIn(text: string): string[][] {
   })
 }
 
-// "VLOOKUP or XLOOKUP" and "an ERP system (NetSuite preferred)" ask for one of
-// the things named. A term named again outside the choice is still asked for, and
-// so is a slash pair: "BLS/ACLS" asks for both. (#577)
+// These credentials (CA, MA, PA) are also a state in the resume's address. (#577)
+const STATE = /^(?:CA|CT|MA|MD|MS|MT|PA|VA)$/
+
+// "Google Workspace" on a resume isn't Google Ads, and "it" isn't IT, so neither the start
+// of a longer name nor the word in lowercase counts. (#577)
+function has(candidate: string, name: string): boolean {
+  const re = new RegExp(`(?<![A-Za-z0-9])${escapeRe(name)}(?![A-Za-z0-9])`, 'gi')
+  return name.length > 1 && [...candidate.matchAll(re)].some((m) => {
+    const after = candidate.slice(m.index + name.length, m.index + name.length + 30)
+    return (/^[A-Z]+$/.test(name) ? m[0] === name : m[0] !== m[0].toLowerCase()) &&
+      !/^[ \t]+(?!Certifi|Licen|Admin|Developer|Skills|Experience)[A-Z][a-z]/.test(after) &&
+      !(STATE.test(name) && /,\s*$/.test(candidate.slice(Math.max(0, m.index - 3), m.index)))
+  })
+}
+
+// "BLS/ACLS" asks for both, so a slash pair isn't a choice. A met category goes from
+// every line: a resume with NetSuite has an ERP wherever the posting says ERP. (#577)
 function withoutMetChoices(description: string, candidate: string): string {
-  // Nearly every resume has the words "it" and "us", so an acronym counts only in capitals. (#577)
-  const held = (name: string) => [name, name.replace(LEAD, '')].some((n) => n.length > 1 && namesTerm(candidate, n) &&
-    (!/^[A-Z]+$/.test(n) || new RegExp(`\\b${n}\\b`).test(candidate)))
+  const known = new Map<string, boolean>()
+  const held = (name: string) => {
+    if (!known.has(name)) known.set(name, has(candidate, name) || has(candidate, name.replace(LEAD, '')))
+    return known.get(name)!
+  }
   const tokens = (names: string[]) => names.flatMap((n) => n.split(/[^A-Za-z0-9+#&.-]+/)).map((w) => w.replace(/^\.+/, ''))
   const categories = new Set<string>()
   const lines = description.split(/\n|(?<=[^.][^.][.!?])\s+(?=[A-Z])/).map((raw) => {
@@ -153,17 +169,17 @@ function withoutMetChoices(description: string, candidate: string): string {
       const category = CATEGORY.exec(line.slice(Math.max(0, m.index - 80), m.index))
       if (category && m[1].split(/[,/]/).flatMap(nameRuns).some(held)) categories.add(category[1])
       const examples = m[1].split(',').flatMap(nameRuns)
-      if (EXAMPLES.test(m[1]) && !/\sand\s|&/.test(m[1]) && examples.some(held)) met.push(...examples)
+      if ((category || EXAMPLES.test(m[1])) && !/\sand\s|&/.test(m[1]) && examples.some(held)) met.push(...examples)
     }
     const mentionsMet = new Map<string, number>()
     for (const w of tokens(met)) mentionsMet.set(w, (mentionsMet.get(w) ?? 0) + 1)
     return { raw, mentionsMet }
   })
-  return lines.map(({ raw, mentionsMet }) => raw.replace(/[A-Za-z0-9][A-Za-z0-9+#&.-]*/g, (word) => {
+  return lines.map(({ raw, mentionsMet }) => raw.replace(/[A-Za-z0-9][A-Za-z0-9+#&.-]*/g, (word, at: number) => {
     const w = word.replace(/\.+$/, '')
     const left = mentionsMet.get(w) ?? 0
     if (left) mentionsMet.set(w, left - 1)
-    return left || categories.has(w) ? '' : word
+    return left || (categories.has(w) && !/[A-Z]\S*\s$/.test(raw.slice(Math.max(0, at - 30), at))) ? '' : word
   })).join('\n')
 }
 
