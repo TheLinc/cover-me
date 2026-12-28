@@ -43,6 +43,7 @@ Extension features under the names a user would use, with where each lives and h
 ## Editor tab
 
 - Edit a tailored resume: the popup's result or History, "Edit". Opens `src/editor/index.html?id=<entry id>` in a tab. `openEditor` in the driver seeds a tailored resume and opens it.
+- Headings and jobs left off: a job with eight or more bullets is split under small headings, each its own "Heading" field over its bullets (`src/lib/pdf/groups.ts`), printed in the PDF, Word and dashboard but not in "Your design". A school or summer job with nothing for the posting shows as one row, "Left off this resume. It has nothing for this job.", and "Put back" prints it again without bullets (#653). `pnpm e2e:resume-writer` covers both.
 - Resume templates in the editor: the "Template" row above the PDF preview. Picking one redraws the preview and saves it on this resume and for the resume it was made from; Modern also has an accent colour. Free can click a locked template to preview it, with Download off and nothing saved.
 
 ## Right-click menu
