@@ -4,7 +4,7 @@ Newest first. Each entry says what was looked at, what was found, and what chang
 
 ## 2026-12-28: the letter check passes work the applicant would bring a habit to (L9, #594)
 
-"That is the habit I'd carry into grievance work" names a missing skill as the employer's work and claims no experience with it, but the eval failed the letter. L9 has the letter lead with what the applicant brings, so the check now counts that sentence as a want: a warning, once per term. The term has to be the work the habit goes into. "I'd bring my grievance work to your plant" and "I'd bring to your plant strong grievance handling" still fail.
+"That is the habit I'd carry into grievance work" names a missing skill as the employer's work and claims no experience with it, but the eval failed the letter. L9 has the letter lead with what the applicant brings, so the check now counts that sentence as a want: a warning, once per term. Two shapes pass: "the habit I'd bring to X" and "I'd bring that habit to X". Every other "I'd bring ..." still fails, because "I'd bring experience moving teams to X" claims X.
 
 - **Result:** the old and new checks ran over 2,230 letters saved from past eval runs. One verdict changed, the letter in #594. Two other letters use the phrasing and still fail, because each names the term again in a sentence the check doesn't pass.
 - **Decision:** kept. No prompt changed, so no letters were written for this.

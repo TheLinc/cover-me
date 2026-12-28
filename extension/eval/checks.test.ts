@@ -214,7 +214,7 @@ describe('something the applicant would bring to work they haven\'t done (#594)'
     "That is the habit I'd carry into grievance work: the file has to be complete before anyone else picks it up.",
     "That's the habit I'd bring to the grievance steps and employee relations investigations at Pinnacle Manufacturing.",
     "That's the habit I'd bring to the employee relations investigations and grievance steps in this role.",
-    "I'd apply my intake habits to your grievance steps.",
+    "I'd apply the same care to your grievance steps.",
     "I ran onboarding there, and I'd bring that habit to your grievance steps.",
   ])('warns, and does not fail: %s', (line) => {
     const { failures, warnings } = check(line)
@@ -231,6 +231,13 @@ describe('something the applicant would bring to work they haven\'t done (#594)'
   test.each([
     'I handled union grievance steps.',
     "I'd bring my grievance work to your plant.",
+    "I'd bring experience moving a plant to grievance arbitration.",
+    "I'd bring hands-on experience to the grievance steps.",
+    "I'd bring that care to your plant as a grievance officer.",
+    "I'd bring that care to your team through grievance work.",
+    "I'd bring that habit to your plant and solid grievance handling.",
+    "I'd bring that habit to your grievance steps, and I've handled those steps before.",
+    "I'd bring that habit to your grievance steps; I ran union steps at Summit.",
     "I'd bring my grievance record to your grievance steps.",
     "I'd bring the skills to run grievance steps.",
     "I'd bring the care I've put into grievance work.",
