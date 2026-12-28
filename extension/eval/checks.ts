@@ -126,11 +126,13 @@ const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d
 // Named before "into", or a second time, the term is theirs, so it stays a claim (L9, #594).
 const brings = (s: string, term: string) => {
   const t = escapeRegex(term)
-  const rest = s.replace(new RegExp(
-    String.raw`\bI(?:['’]d|\s+would)\s+(?:carry|bring|apply)\s+(?:(?!I\b|${t}\b)[\w'’-]+\s+){0,8}?` +
-    String.raw`(?:into|to(?=\s+(?:the|your|${t})\b))\s+(?:(?!(?:I|my|of|with|years?|experience)\b)[\w'’-]+\s+){0,5}?${t}\b` +
-    String.raw`(?!\s+(?:skills?|experience|background|knowledge|training)\b)(?![^.;:]*\bI\b)`, 'i'), ' ')
-  return !containsTerm(rest, term) && !CLAIM_RE.test(rest) && !IMPLIED_RE.test(s)
+  const id = String.raw`I(?:['’]d|\s+would)\s+(?:carry|bring|apply)\s+`
+  const into = (stop: string) => String.raw`(?:into|to(?=\s+(?:the|your|${t})\b))\s+(?:(?!(?:I|my|of|with${stop})\b)[\w'’-]+\s+){0,5}?`
+  // In "I'd bring care to your plant and ...", what follows "and" can be a second thing brought (#594).
+  const named = String.raw`(?<=(?:^|\bis\s+|['’]s\s+)the\s+(?:[\w'’-]+\s+){1,4})${id}${into('')}`
+  const object = String.raw`\b${id}(?:(?!I\b|${t}\b)[\w'’-]+\s+){1,8}?${into('|and')}`
+  const end = String.raw`${t}s?\b(?!\s+(?:skills?|experience|background|knowledge|training)\b)(?!.*\b(?:I|my|me|we|our)\b)`
+  return !containsTerm(s.replace(new RegExp(`(?:${named}|${object})${end}`, 'is'), ' '), term) && !IMPLIED_RE.test(s)
 }
 
 // lintWarn: lint violations are warnings, for runs where the letter side
