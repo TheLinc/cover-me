@@ -37,7 +37,7 @@ const faqJsonLd = {
       name: 'What is the best alternative to Teal?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `To tailor your resume to each job posting, use Cover Me, which we make. It rewrites the whole resume and writes the cover letter on its free plan, ${L.free_starter} generations to start and then ${L.free_weekly} a week. Huntr tracks up to 100 jobs free and autofills applications. Simplify Copilot fills in application forms free, with no limit. For keyword scans, Jobscan gives 5 free a month.`,
+        text: `To tailor your resume to each job posting, use Cover Me, which we make. It rewrites the whole resume and writes the cover letter, with ${L.free_starter} free generations to start and then ${L.free_weekly} a week. To track jobs, use Huntr, which tracks up to 100 jobs free and autofills applications. To fill in application forms, use Simplify Copilot, which is free with no limit. For keyword scans, Jobscan gives 5 free scans a month.`,
       },
     },
     {
@@ -102,8 +102,9 @@ export default function Page() {
         </>
       }
       tldr={[
-        'Teal+ costs $13 every 7 days, $29 every 30 days or $79 every 90 days. Its free plan tracks unlimited jobs, but its free AI is a one-time 5 bullets, 2 summaries and 2 cover letters.',
-        `To have each resume tailored and a cover letter written, Cover Me does both on its free plan, ${L.free_starter} generations to start and then ${L.free_weekly} a week. It also keeps a board of the jobs you use it for. To track jobs for free, use Huntr (up to 100) or Simplify.`,
+        'Teal+ costs $13 every 7 days, $29 every 30 days or $79 every 90 days. Its free plan tracks unlimited jobs. Its free AI is a one-time set of credits: 5 bullets, 2 summaries and 2 cover letters.',
+        `To tailor your resume to each job posting for free, use Cover Me. It rewrites the whole resume and writes the cover letter, with ${L.free_starter} free generations to start and then ${L.free_weekly} a week.`,
+        'To track jobs for free, use Huntr (up to 100 jobs) or Simplify, or stay with Teal. Cover Me also keeps a board, but it only holds the jobs you use it for.',
         "In a test of what these tools write, Teal's AI summaries got the applicant's years of experience wrong on both resumes it wrote. Read any AI tool's resume against your original before you send it.",
       ]}
       intro={
@@ -148,14 +149,19 @@ export default function Page() {
           body: (
             <>
               <p>
-                Yes. Cover Me, which we make, rewrites your resume&rsquo;s bullets, summary and skills for the job posting you have open, in one click. In Teal, you edit one bullet or summary at a time.
+                Yes. Cover Me, which we make, tailors your resume to each job posting in one click. It rewrites your bullets, summary and skills for the posting you have open. In Teal, you edit one bullet or summary at a time.
               </p>
               <p>
                 Cover Me&rsquo;s free plan gives {L.free_starter} generations to start, then {L.free_weekly} a week, with no credit card. Each tailored resume uses one, and so does each cover letter. If the new version lists a skill your original resume doesn&rsquo;t support, a check takes it out.
               </p>
-              <p>
-                Huntr suggests edits for the posting, and you pick which to apply. Its free plan includes 2 tailored resumes, and in our <Link href="/guides/best-ai-for-resume-tailoring">December 2026 test</Link> it showed 5 suggestions and blurred the rest. More resumes need Pro, at $40 a month. Jobright&rsquo;s free plan gave 2 AI resumes a day on December 7, and Careerflow gives you 1 to try. Jobscan tailors resumes only on Premium or its free trial, and Simplify only on Simplify+.
-              </p>
+              <p>Other Teal alternatives tailor resumes too:</p>
+              <ul>
+                <li>Huntr suggests edits for the posting, and you pick which to apply. Its free plan includes 2 tailored resumes. In our <Link href="/guides/best-ai-for-resume-tailoring">December 2026 test</Link>, it showed 5 suggestions and blurred the rest. More resumes need Huntr Pro, at $40 a month.</li>
+                <li>Jobright&rsquo;s free plan gave 2 AI resumes a day on December 7, 2026.</li>
+                <li>Careerflow&rsquo;s free plan gives you 1 tailored resume to try.</li>
+                <li>Jobscan tailors resumes only on Premium or its free trial.</li>
+                <li>Simplify tailors resumes only on Simplify+.</li>
+              </ul>
             </>
           ),
         },
@@ -254,9 +260,9 @@ export default function Page() {
           body: (
             <>
               <ul>
-                <li><strong>You want your resume tailored to each job posting.</strong> Use Cover Me. It rewrites the whole resume and writes a matching cover letter. Its board only holds the jobs you use it for.</li>
+                <li><strong>You want your resume tailored to each job posting.</strong> Use Cover Me, which we make. It rewrites the whole resume for the posting and writes a matching cover letter on its free plan. Its board only holds the jobs you use it for, so it isn&rsquo;t a full tracker.</li>
                 <li><strong>You want to track every job you save.</strong> Use Huntr for up to 100 jobs free, or stay with Teal, whose free tracker has no cap.</li>
-                <li><strong>You keep filling in the same forms.</strong> Use Simplify Copilot. Its free autofill has no limit.</li>
+                <li><strong>You keep filling in the same application forms.</strong> Use Simplify Copilot. Its free autofill has no limit.</li>
                 <li><strong>You want a keyword score before you apply.</strong> Use Jobscan&rsquo;s 5 free scans a month, or one of the <Link href="/guides/best-free-ats-resume-checkers">free ATS resume checkers</Link>.</li>
               </ul>
               <p>
