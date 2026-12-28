@@ -3,7 +3,7 @@ import type { ParsedResume, TailoredResume } from '../../types'
 import type { KeywordMatch } from './ats-score'
 import { buildCheckPrompt, buildPrompt, finishTailored, matchKeywords, movedUp, ordered, PAGE_ROOM, pageLimit, parseCheck, parseDraft, printedLines, type TailorInput } from './resume-writer'
 
-const reply = (summary: string) => JSON.stringify({ summary, experience: [{ bullets: [{ text: 'Led {setup} of 3 sites', from: [0] }] }] }, null, 2)
+const reply = (summary: string) => JSON.stringify({ summary, experience: [{ job: 0, text: 'Led {setup} of 3 sites', from: [0] }] }, null, 2)
 
 describe('parseDraft', () => {
   test('reads fenced JSON and JSON wrapped in prose', () => {
@@ -17,7 +17,7 @@ describe('parseDraft', () => {
   })
 
   test('ignores braces inside strings', () => {
-    expect(parseDraft(reply('uses } and { in text')).experience[0].bullets).toEqual([{ text: 'Led {setup} of 3 sites', from: [0] }])
+    expect(parseDraft(reply('uses } and { in text')).experience).toEqual([{ job: 0, text: 'Led {setup} of 3 sites', from: [0] }])
   })
 
   test('falls back to the last complete object when a later one is cut off', () => {
@@ -27,6 +27,11 @@ describe('parseDraft', () => {
   test('keeps its two error messages', () => {
     expect(() => parseDraft('not json at all')).toThrow('AI returned invalid JSON')
     expect(() => parseDraft('{"summary": "no experience"}')).toThrow('AI returned incomplete response')
+  })
+
+  test("refuses lines that don't name their job, so one employer's work never prints under another (#653)", () => {
+    const closedEarly = '{"summary": "", "experience": [{"bullets": [{"text": "Ran payroll", "from": [0]}]}, {"bullets": [{"text": "Booked travel", "from": [1]}]}]}, {"bullets": []}], "skills": []}'
+    expect(() => parseDraft(closedEarly)).toThrow('AI returned incomplete response')
   })
 })
 
@@ -54,11 +59,14 @@ const BULLETS = ['Ran the grill station on weekend nights', 'Prepped sauces for 
 const resumeOf = (r: Partial<ParsedResume> = {}) => ({ name: 'Ana Ruiz', email: 'ana@example.com', phone: '', website: '', experience: [{ ...COOK, bullets: BULLETS }], education: [], ...r }) as ParsedResume
 const same = (bullets: string[]): Line[] => bullets.map((text, i) => ({ text, from: [i] }))
 
-async function run(draft: { summary?: string; experience?: Array<{ bullets: Line[] }>; [k: string]: unknown }, o: Run = {}) {
+const flat = (entry: 'job' | 'project', list: Array<{ bullets: Line[] }> = []) =>
+  list.flatMap(({ bullets }, i) => bullets.map((b) => ({ [entry]: i, ...(typeof b === 'string' ? { text: b } : b) })))
+
+async function run(draft: { summary?: string; experience?: Array<{ bullets: Line[] }>; projects?: Array<{ bullets: Line[] }>; [k: string]: unknown }, o: Run = {}) {
   const upload = resumeOf(o.upload)
   const prompts: string[] = []
   const input: TailorInput<ParsedResume> = { job: { title: o.title ?? 'Cook', company: 'Acme', description: o.posting ?? 'Line cook for a busy kitchen.' }, resumeText: o.text ?? '', upload, ...o.input }
-  const { resume, report } = await finishTailored(input, JSON.stringify({ experience: upload.experience.map((e) => ({ bullets: same(e.bullets) })), ...draft }), {
+  const { resume, report } = await finishTailored(input, JSON.stringify({ ...draft, experience: flat('job', draft.experience ?? upload.experience.map((e) => ({ bullets: same(e.bullets) }))), ...(draft.projects && { projects: flat('project', draft.projects) }) }), {
     ask: async (p) => {
       prompts.push(p)
       if (o.check instanceof Error) throw o.check
@@ -252,9 +260,9 @@ describe('how many bullets are kept (R7, #653)', () => {
     expect(await groups({ 0: 'Grill', 3: 'Prep and HACCP' }, 'Runs our HACCP plan.')).toEqual([{ heading: 'Grill', at: 0 }, { heading: 'Prep', at: 3 }])
   })
 
-  test('an entry that comes back empty or broken keeps its own bullets', async () => {
+  test('a recent job with no lines, and projects the reply left out, keep their own bullets', async () => {
     const projects = [{ name: 'Menu app', tech: '', dates: '', bullets: ['Built a menu app', 'Shared it with 4 cooks'] }] as unknown as ParsedResume['projects']
-    const { resume } = await run({ experience: [{ bullets: [] }], projects: [{ bullets: 'none' }] } as never, { upload: { projects } })
+    const { resume } = await run({ experience: [{ bullets: [] }] }, { upload: { projects } })
     expect(resume.experience[0].bullets).toEqual(BULLETS)
     expect(resume.projects![0].bullets).toEqual(['Built a menu app', 'Shared it with 4 cooks'])
   })

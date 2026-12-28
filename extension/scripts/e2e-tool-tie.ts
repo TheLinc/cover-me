@@ -54,7 +54,7 @@ function answer(prompt: string): object {
   }
   if (!prompt.includes('keywordMatch')) return { flags: [], summary: null }
   return {
-    summary: '', experience: current.parsed.experience.map((e) => ({ bullets: e.bullets })),
+    summary: '', experience: current.parsed.experience.flatMap((e, job) => e.bullets.map((text) => ({ job, text }))),
     skills: current.skills.map((skill) => ({ skill })),
     keywordMatch: { tier1Covered: current.covered, tier1Missing: current.missing, tier2Covered: [], tier2Missing: [], gatingGaps: [] },
   }

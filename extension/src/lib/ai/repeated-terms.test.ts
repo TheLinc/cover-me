@@ -51,9 +51,9 @@ describe('a posting term used more than 3 times (R9)', () => {
 
   const TAUGHT = 'Surveyed 200 students and analyzed answers in Python'
   const run = async (summary: string, second: string, fixes: object[] | Error, upload: object = own) => {
-    const bullets = own.experience[0].bullets.map((text, i) => ({ text: i === 1 ? second : text, from: [i] }))
+    const bullets = own.experience[0].bullets.map((text, i) => ({ job: 0, text: i === 1 ? second : text, from: [i] }))
     const prompts: string[] = []
-    const { resume } = await finishTailored({ job: { title: 'Analyst', company: 'Acme', description: 'Python' }, resumeText: '', upload: upload as typeof own }, JSON.stringify({ summary, experience: [{ bullets }] }), {
+    const { resume } = await finishTailored({ job: { title: 'Analyst', company: 'Acme', description: 'Python' }, resumeText: '', upload: upload as typeof own }, JSON.stringify({ summary, experience: bullets }), {
       match: Promise.resolve({ tier1Covered: ['Python'], tier1Missing: [], tier2Covered: [], tier2Missing: [], gatingGaps: [] }),
       ask: async (p) => {
         prompts.push(p)

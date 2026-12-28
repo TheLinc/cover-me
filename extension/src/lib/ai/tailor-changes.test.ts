@@ -149,7 +149,7 @@ describe('the tailored resume carries its changes (#461)', () => {
   } as unknown as ParsedResume
   const raw = JSON.stringify({
     summary: 'Payroll specialist for small offices.',
-    experience: [{ bullets: ['Processed biweekly payroll for 40 staff', 'Answered phones at the front desk'] }],
+    experience: ['Processed biweekly payroll for 40 staff', 'Answered phones at the front desk'].map((text) => ({ job: 0, text })),
   })
 
   test('own-key tailoring stores what changed and the keywords it now mentions', async () => {
@@ -192,7 +192,7 @@ describe('size (#461)', () => {
     const roles = Array.from({ length: 11 }, (_, r) => ({ title: 'Bookkeeper', company: `Company ${r}`, location: '', dates: '2020', bullets: Array.from({ length: 10 }, (_, i) => bullet(r * 10 + i)) }))
     const parsed = { name: 'Pat Lee', email: 'pat@example.com', phone: '', website: '', experience: roles, education: [] } as unknown as ParsedResume
     expect(JSON.stringify(parsed).length).toBeGreaterThan(MAX_RESUME_CHARS)
-    const raw = JSON.stringify({ experience: roles.map((r) => ({ bullets: r.bullets.map((b) => `Checked receipts and approvals: ${b}`) })) })
+    const raw = JSON.stringify({ experience: roles.flatMap((r, job) => r.bullets.map((b) => ({ job, text: `Checked receipts and approvals: ${b}` }))) })
     const resume = await assemble(parsed, raw, 'Bookkeeper')
     expect(resume.changes).toMatchObject({ reworded: 47 })
     expect(JSON.stringify(resume).length, 'Tailored resume JSON passes MAX_RESUME_JSON (backend/supabase/functions/_shared/history-upload.ts), past which Regenerate, history upload and editor save refuse it. Shrink what changes stores (DETAIL_BUDGET in resume-writer.ts), never the limit.').toBeLessThan(50_000)

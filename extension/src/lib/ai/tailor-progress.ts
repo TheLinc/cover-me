@@ -5,9 +5,9 @@ export function deriveTailorProgress(buffer: string, roleCount: number): string 
   if (buffer.includes('"projects"')) return 'Tailoring projects…'
   const ex = buffer.indexOf('"experience"')
   if (ex !== -1) {
-    const started = (buffer.slice(ex).match(/"bullets"/g) ?? []).length
+    const started = Number(buffer.slice(ex).match(/"job":\s*\d+/g)?.pop()?.replace(/\D/g, '') ?? 0) + 1
     if (roleCount > 1) {
-      const current = Math.max(1, Math.min(started, roleCount))
+      const current = Math.min(started, roleCount)
       return `Rewriting experience (${current} of ${roleCount})…`
     }
     return 'Rewriting experience…'

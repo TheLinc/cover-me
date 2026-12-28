@@ -63,8 +63,9 @@ export const MOCK_PARSED_RESUME = {
 export const MOCK_TAILOR_DELTA = {
   summary: 'Software engineer with four years building data services in TypeScript and Postgres.',
   experience: [
-    { bullets: ['Rebuilt the billing export pipeline in TypeScript, cutting run time from 4 hours to 40 minutes', 'Owned Postgres-backed customer dashboard services'] },
-    { bullets: ['Fixed production bugs across the React web app'] },
+    { job: 0, text: 'Rebuilt the billing export pipeline in TypeScript, cutting run time from 4 hours to 40 minutes' },
+    { job: 0, text: 'Owned Postgres-backed customer dashboard services' },
+    { job: 1, text: 'Fixed production bugs across the React web app' },
   ],
   // "Data Pipelines" is backed by a real bullet; "Kafka" cites evidence the
   // resume lacks (https://github.com/TheLinc/cover-me/commit/0e9a09cd).

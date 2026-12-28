@@ -50,7 +50,7 @@ describe('tailor', () => {
     expect(resume.experience[0].dates).toBe(MOCK_PARSED_RESUME.experience[0].dates)
     // The line check flags the invented "4 hours to 40 minutes"; only that
     // bullet is rewritten, the rest of the role is untouched (https://github.com/TheLinc/cover-me/commit/48b8913).
-    expect(resume.experience[0].bullets).toEqual([MOCK_REWRITTEN_BULLET, MOCK_TAILOR_DELTA.experience[0].bullets[1]])
+    expect(resume.experience[0].bullets).toEqual([MOCK_REWRITTEN_BULLET, MOCK_TAILOR_DELTA.experience[1].text])
     expect(resume.summary).toBe(MOCK_TAILOR_DELTA.summary)
     expect(resume.otherSections).toEqual(MOCK_PARSED_RESUME.otherSections)
     // They print in the uploaded resume's order (#165), taken from its text
@@ -86,7 +86,7 @@ describe('tailor', () => {
   // adds Kafka with evidence the resume lacks, and the line check flags its
   // "4 hours to 40 minutes" bullet; an edited previous that has both keeps them.
   describe('regenerating', () => {
-    const typed = MOCK_TAILOR_DELTA.experience[0].bullets[0]
+    const typed = MOCK_TAILOR_DELTA.experience[0].text
     const experience = [{ ...MOCK_PARSED_RESUME.experience[0], bullets: [typed, 'Maintained customer dashboard'] }, MOCK_PARSED_RESUME.experience[1]]
     const previous = { ...MOCK_PARSED_RESUME, experience, skills: 'TypeScript, Postgres, React, Kafka', atsGaps: [] }
     const revisionPrompt = async () => (await mockClaude.requests()).map((r) => r.messages[0].content).find((p) => p.includes('THE LAST VERSION YOU WROTE'))
@@ -809,7 +809,7 @@ describe('long master resumes', () => {
   }
   const NEW_FIELDS = { 'X-Resume-Fields': '2' }
   // The model's ranking: 9 rewritten bullets for the latest role, its measured result not among them (#190).
-  const ranked = { ...MOCK_TAILOR_DELTA, headline: 'Site Reliability Engineer', experience: [{ bullets: Array.from({ length: 9 }, (_, i) => `Ranked bullet ${i + 1} about services`) }] }
+  const ranked = { ...MOCK_TAILOR_DELTA, headline: 'Site Reliability Engineer', experience: Array.from({ length: 9 }, (_, i) => ({ job: 0, text: `Ranked bullet ${i + 1} about services` })) }
   const tailor = async (body: Record<string, unknown>, headers: Record<string, string> = NEW_FIELDS) => {
     await mockClaude.tailorDelta(ranked)
     const res = await callFunction('tailor', { token: user!.token, headers, body: { job: JOB, ...body } })
@@ -838,7 +838,7 @@ describe('long master resumes', () => {
   })
 
   it('a result the check brings back joins the job it came from', async () => {
-    const few = { ...ranked, experience: [{ bullets: [{ text: 'Batched export work', from: [1] }] }] }
+    const few = { ...ranked, experience: [{ job: 0, text: 'Batched export work', from: [1] }] }
     await mockClaude.tailorDelta(few)
     await mockClaude.checkReply({ fixes: [], dropSkills: [], restore: [{ line: 'e0x0', text: RESULT }] })
     const { resume } = await (await callFunction('tailor', { token: user!.token, headers: NEW_FIELDS, body: { job: JOB } })).json()

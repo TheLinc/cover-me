@@ -39,8 +39,8 @@ export interface BulletGroup { heading: string; at: number }
 export interface TailorDraft {
   summary?: string
   headline?: string
-  experience: Array<{ bullets?: unknown }>
-  projects?: Array<{ bullets?: unknown }>
+  experience: unknown[]
+  projects?: unknown
   skills?: unknown
   yearsFrom?: unknown
   moveUp?: unknown
@@ -171,7 +171,7 @@ LENGTH. ${pages === 1 ? 'It has to fit one page, which leaves' : underTen ? 'One
 EXPERIENCE. For each job, in order:
 - Each bullet is one complete point, readable at a glance: the work or result with its tools, scale and numbers. Most fill one line and none runs past two. Details of the same work share a bullet ("Run 8-12 Zoom demos a week, bringing in an engineer on larger deals"; assessments, print audits and site surveys). Different work gets its own bullet, never joined on with "and" or a semicolon.
 - Keep every detail that bears on this job: the tools, the scale, the numbers, the results, who they worked with, and what matches this employer's own setting (its industry, its customers, a union workforce). Leave out what a hiring manager for this job would skip: other kinds of work, upkeep, repeats. Never leave out the only proof of something the posting asks for.
-- The most recent relevant job gets the most room, up to about ${underTen ? '12 bullets, and the one before it up to 6' : '16 bullets, and the one before it up to 8'}. Older or unrelated jobs get one to three. Only an unrelated job from school days or more than ten years back can have an empty list: its title, employer and dates still print.${underTen ? ' List in "studentJobs" the numbers of jobs held in school or as a student in another kind of work (babysitting, summer lawn care): the oldest of those with an empty list are left off, and they don\'t count as years of work.' : ''}${projects.length ? ' Every project that shows something for this job keeps at least one, and one with an empty list is left off.' : ''}
+- The most recent relevant job gets the most room, up to about ${underTen ? '12 bullets, and the one before it up to 6' : '16 bullets, and the one before it up to 8'}. Older or unrelated jobs get one to three. Only an unrelated job from school days or more than ten years back can have no bullets: its title, employer and dates still print.${underTen ? ' List in "studentJobs" the numbers of jobs held in school or as a student in another kind of work (babysitting, summer lawn care): the oldest of those with no bullets are left off, and they don\'t count as years of work.' : ''}${projects.length ? ' Every project that shows something for this job keeps at least one, and one with no bullets is left off.' : ''}
 - A job with eight or more bullets is split into three to five groups by kind of work, the kind this employer needs most first, with two to five bullets in each. Give the first bullet of each group a "heading": two to five plain words. Each main duty area of the posting that this job covers gets its own heading, in the posting's words ("Payroll and compliance", "Training and team support"), never a catch-all of several. Shorter jobs have none.
 - The first two bullets of the most recent relevant job are the strongest proof in the whole resume that they can do the main work of this one, with its scope (people, volume, budget) and the number the resume gives. When three or more measured results prove that main work, they make its first group, headed "Results". Results of another kind go in the group they belong to. When running a team, a site or a budget is what the posting stresses most and theirs did too, that comes first instead: how many people and sites, and the best result of leading them. Otherwise the first group is the duty the posting puts first. An award named in another section goes in the bullet with the result it was for. Every other job and group leads with what this employer needs most too.
 - Use the posting's exact term at least once, here or in the skills, for everything it asks for that their work shows ("solution selling", "business-to-business"). The rest is plain wording of your own, never a sentence from the posting.
@@ -185,8 +185,8 @@ TRUTH. ${truth(notes)}
 
 STYLE. The way a careful person writes about their own work. No stock phrases (results-driven, detail-oriented, proven track record, passionate, leveraged, spearheaded), no em dashes, no line that explains why something is relevant, no full stop at the end of a bullet, no "I", "my", "we", "our", "his" or "her" about the applicant. Say each thing once. No posting term more than three times, headings aside.
 
-Reply with JSON only. "from" lists the numbers of the bullets a line is built from. One "experience" entry per job, in the resume's order, with "heading" only where a group starts and "spare" only on a spare one${projects.length ? ', and one "projects" entry per project' : ''}.${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: the licence or certification the posting requires or the nearest one they hold in that trade, and for someone just graduating, the rotations, placements or internships that match this job. Add "skills" for a technical job (IT, software, data, engineering), where the tools are checked first. Leave it empty otherwise. "next" lists the headings of sections to put right after the jobs: volunteer, side or unpaid work that is closer to this job than some of their paid work.'}
-{"summary": "",${base.headline ? ' "headline": "",' : ''} "experience": [{"bullets": [{"heading": "", "text": "", "from": [0], "spare": true}]}],${projects.length ? ' "projects": [{"bullets": [{"text": "", "from": [0], "spare": true}]}],' : ''}${base.skills ? ` "skills": [{"skill": "", "category": ""}],` : ''} "yearsFrom": [0]${edited ? '' : `, "moveUp": []${rest.length ? ', "next": [], "cut": [], "cutNext": []' : ''}${underTen ? ', "studentJobs": []' : ''}`}}`
+Reply with JSON only. "experience" is one flat list of bullets, job by job in the resume's order. Each names its job by number in "job", and "from" lists the numbers of that job's bullets it is built from, with "heading" only where a group starts and "spare" only on a spare one.${projects.length ? ' "projects" is the same, with "project" for the number.' : ''}${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: the licence or certification the posting requires or the nearest one they hold in that trade, and for someone just graduating, the rotations, placements or internships that match this job. Add "skills" for a technical job (IT, software, data, engineering), where the tools are checked first. Leave it empty otherwise. "next" lists the headings of sections to put right after the jobs: volunteer, side or unpaid work that is closer to this job than some of their paid work.'}
+{"summary": "",${base.headline ? ' "headline": "",' : ''} "experience": [{"job": 0, "heading": "", "text": "", "from": [0], "spare": true}],${projects.length ? ' "projects": [{"project": 0, "text": "", "from": [0], "spare": true}],' : ''}${base.skills ? ` "skills": [{"skill": "", "category": ""}],` : ''} "yearsFrom": [0]${edited ? '' : `, "moveUp": []${rest.length ? ', "next": [], "cut": [], "cutNext": []' : ''}${underTen ? ', "studentJobs": []' : ''}`}}`
 }
 
 export function parseDraft(raw: string): TailorDraft {
@@ -201,7 +201,8 @@ export function parseDraft(raw: string): TailorDraft {
     } catch {
       continue
     }
-    if (Array.isArray(d.experience)) return d as unknown as TailorDraft
+    // Nested by job, 2 of 166 replies closed a job early, and its bullets printed under the next employer (#653).
+    if (Array.isArray(d.experience) && (!d.experience.length || d.experience.some((l) => Number.isInteger(l?.job)))) return d as unknown as TailorDraft
     incomplete = true
   }
   throw new Error(incomplete ? 'AI returned incomplete response. Please try again.' : 'AI returned invalid JSON. Please try again.')
@@ -230,12 +231,14 @@ function topLevelObjects(text: string): string[] {
   return out
 }
 
+const linesOf = (written: unknown, entry: 'job' | 'project', i: number) => list(written).filter((l) => (l as Record<string, unknown> | null)?.[entry] === i)
+
 // Bad bullet output keeps the original bullets, never a broken resume: https://github.com/TheLinc/cover-me/commit/30cd16dbed180782529d87cec6a47ec67f76a7b8
-function linesFor(written: unknown, own: string[], exact: boolean, mayBeEmpty = false): Line[] {
-  if (mayBeEmpty && Array.isArray(written) && !written.length) return []
+function linesFor(written: unknown[], own: string[], exact: boolean, mayBeEmpty = false): Line[] {
+  if (mayBeEmpty && !written.length) return []
   let group: string | undefined
-  const lines = (Array.isArray(written) ? written : []).flatMap((b): Line[] => {
-    const text = (typeof b === 'string' ? b : typeof b?.text === 'string' ? b.text : '').trim()
+  const lines = (written as Array<Partial<Record<string, unknown>> | null>).flatMap((b): Line[] => {
+    const text = typeof b?.text === 'string' ? b.text.trim() : ''
     const from = (Array.isArray(b?.from) ? b.from : []).filter((n: unknown): n is number => Number.isInteger(n) && own[n as number] !== undefined)
     const heading = typeof b?.heading === 'string' ? b.heading.replace(/[:\s]+$/, '').trim() : ''
     if (heading && heading.length <= 60) group = heading
@@ -506,8 +509,8 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   // The parse leaves out their own summary, so what it says is only in the text (#653).
   const own = `${text}\n${candidate}`
   const lines: Lines = {
-    experience: base.experience.map((e, i) => linesFor(draft.experience[i]?.bullets, e.bullets, edited && !input.compact, !edited && i > 1)),
-    projects: (base.projects ?? []).map((p, i) => linesFor(draft.projects?.[i]?.bullets, p.bullets, edited && !input.compact, !edited)),
+    experience: base.experience.map((e, i) => linesFor(linesOf(draft.experience, 'job', i), e.bullets, edited && !input.compact, !edited && i > 1)),
+    projects: (base.projects ?? []).map((p, i) => linesFor(linesOf(draft.projects, 'project', i), p.bullets, edited && !input.compact, !edited && Array.isArray(draft.projects))),
   }
 
   const claimed = groundSkills(draft.skills, own, base.skills, job.description, edited)

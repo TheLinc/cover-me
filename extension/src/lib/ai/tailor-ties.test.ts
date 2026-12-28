@@ -13,7 +13,7 @@ const ask = async (prompt: string) => (prompt.startsWith('TOOL TIES') ? '{"ties"
 const tailor = async (skills: string[], previous?: TailoredResume) => {
   const input: TailorInput<ParsedResume> = { job: JOB, resumeText: '', upload: parsed, previous }
   const match = Promise.resolve(MISSING)
-  const raw = JSON.stringify({ summary: '', experience: [{ bullets: ['Built OpenShelf on Supabase'] }], skills: skills.map((skill) => ({ skill })) })
+  const raw = JSON.stringify({ summary: '', experience: [{ job: 0, text: 'Built OpenShelf on Supabase' }], skills: skills.map((skill) => ({ skill })) })
   return (await finishTailored(input, raw, { ask, match, ties: tiesFor(input, match, ask) })).resume as unknown as TailoredResume
 }
 

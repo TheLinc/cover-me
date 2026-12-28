@@ -16,7 +16,7 @@ function version(v: { title: string; employer: string; dates: string; bullets: s
     delta: {
       ...MOCK_TAILOR_DELTA,
       summary: `${v.title} at ${v.employer}.`,
-      experience: [{ bullets: v.tailored }],
+      experience: v.tailored.map((text) => ({ job: 0, text })),
       skills: v.skills.split(', ').map((skill) => ({ skill })),
       keywordMatch: { tier1Covered: v.skills.split(', ').slice(0, 2), tier1Missing: [], tier2Covered: [], tier2Missing: [], gatingGaps: [] },
     },
