@@ -258,6 +258,7 @@ export const GUIDES: Guide[] = [
     title: 'Simplify Copilot alternatives: 7 job application tools compared',
     description: "Simplify's autofill is free, but AI answers, tailored resumes and cover letters need Simplify+ at $39.99 a month. Seven alternatives compared on which hiring sites they fill, free AI, price and whether they submit for you, checked December 11, 2026.",
     date: '2026-12-11',
+    updated: '2026-12-28',
     image: '/guides/simplify-copilot-alternatives.png',
     imageAlt:
       "Simplify Copilot alternatives, from each company's own site on December 11, 2026. Simplify: unlimited free autofill, AI writing paid; submitting for you is an optional setting, and Autopilot is paid. JobWizard: 30 autofills and 30 letters a week free, never submits. Huntr: unlimited autofill and 100 tracked jobs free; whether it submits isn't stated. Cover Me: resume, letter and answers, no autofill, never submits. AIApply: no free Auto Apply, submits for you.",

@@ -208,6 +208,9 @@ export default function Page() {
               <p>
                 The free plan gives {L.free_starter} resumes or cover letters to start, then {L.free_weekly} a week, and {L.answer_starter} answers to start, then {L.answer_weekly} a week, counted apart. Pro is $15 a month for up to {L.pro_daily} resumes or letters and {L.answer_pro_daily} answers a day. Keeping Simplify&rsquo;s free autofill for the forms and using Cover Me for the writing costs less than Simplify+. In a <Link href="/guides/best-ai-for-resume-tailoring">test of eight AI resume tools</Link>, Cover Me was the only one tested on all three resumes that added no false or misleading claim.
               </p>
+              <p>
+                In our <Link href="/guides/ai-cover-letter-tools-judged-by-ai">December cover letter study</Link>, AI judges picked Cover Me&rsquo;s letter over JobWizard&rsquo;s in 11 of 12 comparisons, after we improved Cover Me between rounds. JobWizard gives more free letters, 30 a week against Cover Me&rsquo;s {L.free_weekly} resumes or letters.
+              </p>
             </>
           ),
         },
