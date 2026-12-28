@@ -202,7 +202,7 @@ describe('every guide opening', () => {
     const text = await opening(slug)
     const words = text.split(/\s+/).length
     expect(words, `/guides/${slug} opens with ${words} words: "${text}". Cut it to 45 or fewer and answer the title's question in the first sentence.`).toBeLessThanOrEqual(45)
-    if (text.includes('Cover Me')) expect(text, `/guides/${slug} names Cover Me in its opening without saying we make it.`).toMatch(/we make/i)
+    if (text.includes('Cover Me')) expect(text, `/guides/${slug} names Cover Me in its opening without saying we make it.`).toMatch(/Cover Me, which we make|We make Cover Me/)
   }, 20_000)
 })
 
