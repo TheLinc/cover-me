@@ -48,18 +48,19 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
   onGone: () => void
 }) {
   const [all, setAll] = useState(false)
-  const [downloading, setDownloading] = useState<string | null>(null)
+  const [downloading, setDownloading] = useState<string[]>([])
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const readable = (d: Doc) => !detail || !!d.saved
   const kinds = [merge('resume', app.tailoredResumes, detail?.tailoredResumes), merge('letter', app.coverLetters, detail?.coverLetters)]
   const docs = kinds.flat()
-  const shown = all ? docs : kinds.flatMap((list) => list.slice(0, Math.max(list.findIndex(readable), 0) + 1))
+  const inUse = (d: Doc) => d.id in toggled || downloading.includes(d.id)
+  const shown = all ? docs : kinds.flatMap((list) => list.filter((d, i) => i <= Math.max(list.findIndex(readable), 0) || inUse(d)))
   const hidden = docs.filter((d) => !shown.includes(d))
   const opensItself = app.postingSavedAt ? undefined : shown.find(readable)?.id
 
   async function download(doc: Doc) {
-    if (downloading) return
-    setDownloading(doc.id)
+    if (downloading.includes(doc.id)) return
+    setDownloading((ids) => [...ids, doc.id])
     try {
       const full = await loadDetail(app)
       if (failed) onRetry()
@@ -72,7 +73,7 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
       if (e instanceof Error && e.message === GONE) onGone()
       else toast.error(DOWNLOAD_FAILED)
     } finally {
-      setDownloading(null)
+      setDownloading((ids) => ids.filter((id) => id !== doc.id))
     }
   }
 
@@ -85,7 +86,7 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
     <ul className={`${LIST} divide-y divide-line`}>
       {shown.map((d) => (
         <Row
-          key={d.id} doc={d} date={docs.some((o) => o !== d && o.kind === d.kind && day(o) === day(d)) ? DATE_TIME : DATE} busy={downloading === d.id} unreadable={!readable(d)}
+          key={d.id} doc={d} date={docs.some((o) => o !== d && o.kind === d.kind && day(o) === day(d)) ? DATE_TIME : DATE} busy={downloading.includes(d.id)} unreadable={!readable(d)}
           open={readable(d) && (toggled[d.id] ?? d.id === opensItself)}
           onOpenChange={(open) => setToggled((t) => ({ ...t, [d.id]: open }))}
           onDownload={() => download(d)}

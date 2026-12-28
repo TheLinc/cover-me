@@ -131,7 +131,7 @@ async function rereadPosting(plan: 'Free' | 'Pro', a: Account) {
 
     if (plan === 'Pro') {
       step('Pro: the letter is attached above the posting, and opens there')
-      check(!(await drawer.getByText('Dear Acme Team').isVisible()), 'Pro: the letter stays closed until it is clicked')
+      check(await drawer.getByRole('button', { name: /^Cover letter/ }).getAttribute('aria-expanded') === 'false', 'Pro: the letter stays closed until it is clicked')
       const [file] = await Promise.all([site.waitForEvent('download'), drawer.getByRole('button', { name: 'Download cover letter' }).click()])
       check(file.suggestedFilename().endsWith('.pdf'), `Pro: the attached letter downloads (${file.suggestedFilename()})`)
       await drawer.getByRole('button', { name: /^Cover letter/ }).click()

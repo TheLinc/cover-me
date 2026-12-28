@@ -79,7 +79,7 @@ test('a letter written while the page was open is in the sheet, and the one befo
   expect((await file).suggestedFilename()).toMatch(/\.pdf$/)
 })
 
-test('a download clicked twice while loading saves one file, and its text is not read out unasked', async ({ page }) => {
+test('downloads clicked while loading save one of each file, and their text is not read out unasked', async ({ page }) => {
   let answer = () => {}
   const waiting = new Promise<void>((resolve) => { answer = resolve })
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt }, async () => { await waiting; return found })
@@ -88,12 +88,12 @@ test('a download clicked twice while loading saves one file, and its text is not
   const resume = sheet.getByRole('button', { name: /^Download tailored resume/ })
   await resume.click()
   await resume.click()
-  const file = page.waitForEvent('download')
+  await sheet.getByRole('button', { name: /^Download cover letter/ }).click()
   answer()
-  await file
+  await expect.poll(() => files).toBe(2)
   await sheet.getByRole('button', { name: /^Tailored resume/ }).click()
   await expect(sheet.locator('[aria-live]').filter({ hasText: /Fernhill Dental|hiring an office manager/ })).toHaveCount(0)
-  expect(files).toBe(1)
+  expect(files).toBe(2)
 })
 
 test('a file found to be damaged on download says so', async ({ page }) => {
@@ -122,6 +122,8 @@ test('when the files cannot load, the sheet keeps the score and offers another t
   const sheet = await openSheet(page, 'hosted_pro', JOB, () => reply)
   await expect(sheet.getByText("Couldn't load this file.")).toBeVisible()
   await expect(sheet.getByText('Vendor contracts')).toBeVisible()
+  await sheet.getByRole('button', { name: /^Download tailored resume/ }).click()
+  await expect(page.getByText("Couldn't download it. Try again.")).toBeVisible()
   reply = found
   await sheet.getByRole('button', { name: 'Try again' }).click()
   await expect(sheet.getByText('Fernhill Dental')).toBeVisible()
