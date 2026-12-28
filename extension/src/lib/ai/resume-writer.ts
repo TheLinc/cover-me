@@ -67,7 +67,7 @@ export function bulletCaps(r: { experience: Array<{ bullets?: string[] }>; proje
 function facts<T extends Tailorable>(input: TailorInput<T>) {
   const base = seenVersion(input.upload, input.previous)
   const edited = base !== input.upload
-  const text = (edited || !input.resumeText.trim() ? candidateText(base) : input.resumeText).slice(0, MAX_RESUME_CHARS)
+  const text = (edited || !input.resumeText.trim() ? candidateText({ ...base, deletedSections: undefined }) : input.resumeText).slice(0, MAX_RESUME_CHARS)
   return { base, edited, text, notes: input.supplemental?.trim() }
 }
 
@@ -409,14 +409,15 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   const checked = await steps.ask(buildCheckPrompt(resume, lines, base, { text, notes, job, problems, out })).then(parseCheck, () => null)
   report.checkFailed = !checked
   if (checked) {
-    const fix = (id: LineId, was: string) => {
+    // Their own line, kept as they wrote it, can't say more than they did (#653).
+    const fix = (id: LineId, was: string, own?: string[]) => {
       const now = checked.fixes.get(id)
-      if (!now || now === was) return was
+      if (!now || now === was || (own?.includes(was) && !problems.has(id))) return was
       report.fixed.push(`${was} => ${now}`)
       return now
     }
-    if (summary) resume.summary = fix('summary', summary)
-    eachLine(lines, (l, id) => { l.text = fix(id, l.text) })
+    if (summary) resume.summary = fix('summary', summary, [base.summary ?? ''])
+    eachLine(lines, (l, id, kind, i) => { l.text = fix(id, l.text, base[kind]![i].bullets) })
     for (const { id, kind, entry, n } of out.filter((b) => checked.restore.has(b.id)).slice(0, 3)) {
       const list = lines[kind][entry]
       if (list.length >= (kind === 'experience' ? caps.experience[entry] : caps.projects)) continue

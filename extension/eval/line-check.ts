@@ -1,3 +1,4 @@
+import { numbersIn } from '../src/lib/ai/resume-grounding'
 import { buildCheckPrompt, parseCheck, CHECK_EFFORT } from '../src/lib/ai/resume-writer'
 import type { CheckResult } from './checks'
 import { LINE_CHECK_MIN, LINE_ROLES } from './line-pairs'

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import type { ParsedResume } from '../../types'
-import { assembleTailored, buildPrompt } from './resume-tailor'
+import type { ParsedResume, TailoredResume } from '../../types'
+import { finishTailored, tiesFor, type TailorInput } from './resume-writer'
 
 const JOB = { title: 'Developer', company: 'Acme', url: 'https://example.com', description: 'We run PostgreSQL, TypeScript and AWS.' }
 const parsed: ParsedResume = {
@@ -8,13 +8,18 @@ const parsed: ParsedResume = {
   experience: [{ title: 'Developer', company: 'OpenShelf', location: '', dates: '2022 - now', bullets: ['Built OpenShelf on Supabase'] }],
   skills: 'TypeScript, Supabase, Vercel',
 }
-const raw = (skills: string[], match: object) => JSON.stringify({ summary: '', experience: [{ bullets: ['Built OpenShelf on Supabase'] }], skills: skills.map((skill) => ({ skill })), keywordMatch: match })
 const MISSING = { tier1Covered: ['TypeScript'], tier1Missing: ['PostgreSQL'], tier2Covered: [], tier2Missing: ['AWS'], gatingGaps: [] }
-const ask = async (prompt: string) => (prompt.startsWith('TOOL TIES') ? '{"ties": [{"i": 0, "skill": "PostgreSQL", "via": "Supabase"}]}' : '{"flags": [], "summary": null}')
+const ask = async (prompt: string) => (prompt.startsWith('TOOL TIES') ? '{"ties": [{"i": 0, "skill": "PostgreSQL", "via": "Supabase"}]}' : '{"fixes": []}')
+const tailor = async (skills: string[], previous?: TailoredResume) => {
+  const input: TailorInput<ParsedResume> = { job: JOB, resumeText: '', upload: parsed, previous }
+  const match = Promise.resolve(MISSING)
+  const raw = JSON.stringify({ summary: '', experience: [{ bullets: ['Built OpenShelf on Supabase'] }], skills: skills.map((skill) => ({ skill })) })
+  return (await finishTailored(input, raw, { ask, match, ties: tiesFor(input, match, ask) })).resume as unknown as TailoredResume
+}
 
 describe('a tailored resume and tool ties', () => {
   test('the tailor returns a suggested tie with its points and leaves adding it to the extension', async () => {
-    const resume = await assembleTailored(parsed, raw(['TypeScript', 'Supabase', 'Vercel'], MISSING), { jobDescription: JOB.description, ask })
+    const resume = await tailor(['TypeScript', 'Supabase', 'Vercel'])
     expect(resume.toolTies).toEqual([{ skill: 'PostgreSQL', via: 'Supabase', points: 35 }])
     expect(resume.atsGaps).toEqual(['PostgreSQL', 'AWS'])
     expect(resume.atsScore).toBe(35)
@@ -22,11 +27,10 @@ describe('a tailored resume and tool ties', () => {
   })
 
   test('a tie in the last version is not read as something the candidate has', async () => {
-    const first = await assembleTailored(parsed, raw(['TypeScript', 'Supabase'], MISSING), { jobDescription: JOB.description, ask })
+    const first = await tailor(['TypeScript', 'Supabase'])
     const previous = { ...first, editedAt: '2026-12-16' }
-    const again = await assembleTailored(parsed, raw(['PostgreSQL', 'TypeScript', 'Supabase'], MISSING), { jobDescription: JOB.description, previous, ask })
+    const again = await tailor(['PostgreSQL', 'TypeScript', 'Supabase'], previous)
     expect(again.skills).toBe('TypeScript, Supabase')
-    expect(buildPrompt(JOB, parsed, false, undefined, false, true, previous)).not.toContain('toolTies')
   })
 
 })

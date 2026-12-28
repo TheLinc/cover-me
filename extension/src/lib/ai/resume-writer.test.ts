@@ -1,0 +1,327 @@
+import { describe, expect, test } from 'vitest'
+import type { ParsedResume, TailoredResume } from '../../types'
+import type { KeywordMatch } from './ats-score'
+import { buildCheckPrompt, buildPrompt, bulletCaps, finishTailored, matchKeywords, movedUp, parseCheck, parseDraft, type TailorInput } from './resume-writer'
+
+const reply = (summary: string) => JSON.stringify({ summary, experience: [{ bullets: [{ text: 'Led {setup} of 3 sites', from: [0] }] }] }, null, 2)
+
+describe('parseDraft', () => {
+  test('reads fenced JSON and JSON wrapped in prose', () => {
+    expect(parseDraft('```json\n' + reply('a') + '\n```').summary).toBe('a')
+    expect(parseDraft('Here is the resume:\n' + reply('a') + '\nHope that helps.').summary).toBe('a')
+  })
+
+  // Seen in the 2026-10-09 full eval: the model emits the JSON, then corrects itself (#9).
+  test('takes the corrected object when the model revises its own output', () => {
+    expect(parseDraft(reply('first') + '\n\nWait, the evidence for {Accessibility} must be verbatim.\n\n' + reply('corrected')).summary).toBe('corrected')
+  })
+
+  test('ignores braces inside strings', () => {
+    expect(parseDraft(reply('uses } and { in text')).experience[0].bullets).toEqual([{ text: 'Led {setup} of 3 sites', from: [0] }])
+  })
+
+  test('falls back to the last complete object when a later one is cut off', () => {
+    expect(parseDraft(reply('complete') + '\n\nWait, fixing:\n{"summary": "cut off", "experience": [').summary).toBe('complete')
+  })
+
+  test('keeps its two error messages', () => {
+    expect(() => parseDraft('not json at all')).toThrow('AI returned invalid JSON')
+    expect(() => parseDraft('{"summary": "no experience"}')).toThrow('AI returned incomplete response')
+  })
+})
+
+test('parseCheck reads fixes and skips broken ones; anything else is unreadable', () => {
+  const c = parseCheck('```json\n{"fixes": [{"line": "e0b0", "text": " Ran it "}, {"line": "e0b1"}, null], "dropSkills": ["AI", ""]}\n```')!
+  expect([...c.fixes]).toEqual([['e0b0', 'Ran it']])
+  expect(c.dropSkills).toEqual(['AI'])
+  expect(c.restore.size).toBe(0)
+  expect(parseCheck("Sorry, I can't help with that.")).toBeNull()
+  expect(parseCheck('{"flags": []}')).toBeNull()
+})
+
+type Line = string | { text: string; from: number[] }
+interface Run {
+  upload?: Partial<ParsedResume>
+  posting?: string
+  title?: string
+  text?: string
+  check?: object | Error | ((prompt: string) => object)
+  match?: Partial<KeywordMatch>
+  input?: Partial<TailorInput<ParsedResume>>
+}
+const COOK = { title: 'Line Cook', company: 'Fonda', location: 'Austin, TX', dates: 'Jan 2020 – Dec 2022' }
+const BULLETS = ['Ran the grill station on weekend nights', 'Prepped sauces for a 40-item menu', 'Closed the line and logged waste', 'Trained new cooks on plating']
+const resumeOf = (r: Partial<ParsedResume> = {}) => ({ name: 'Ana Ruiz', email: 'ana@example.com', phone: '', website: '', experience: [{ ...COOK, bullets: BULLETS }], education: [], ...r }) as ParsedResume
+const same = (bullets: string[]): Line[] => bullets.map((text, i) => ({ text, from: [i] }))
+
+async function run(draft: { summary?: string; experience?: Array<{ bullets: Line[] }>; [k: string]: unknown }, o: Run = {}) {
+  const upload = resumeOf(o.upload)
+  const prompts: string[] = []
+  const input: TailorInput<ParsedResume> = { job: { title: o.title ?? 'Cook', company: 'Acme', description: o.posting ?? 'Line cook for a busy kitchen.' }, resumeText: o.text ?? '', upload, ...o.input }
+  const { resume, report } = await finishTailored(input, JSON.stringify({ experience: upload.experience.map((e) => ({ bullets: same(e.bullets) })), ...draft }), {
+    ask: async (p) => {
+      prompts.push(p)
+      if (o.check instanceof Error) throw o.check
+      return JSON.stringify(typeof o.check === 'function' ? o.check(p) : { fixes: [], ...o.check })
+    },
+    ...(o.match ? { match: Promise.resolve(o.match as KeywordMatch) } : {}),
+  })
+  return { resume: resume as unknown as TailoredResume, report, prompt: prompts[0], calls: prompts.length }
+}
+
+describe('years of experience, counted from the dates (R3, #653)', () => {
+  const summary = 'Cook with [years] in restaurants. Runs the grill.'
+  const years = async (dates: string[], yearsFrom: unknown, posting?: string) =>
+    (await run({ summary, yearsFrom }, { posting, upload: { experience: dates.map((d) => ({ ...COOK, dates: d, bullets: BULLETS })) } })).resume.summary
+
+  test('fills the figure from the jobs named, rounded down', async () => {
+    expect(await years(['Jan 2020 – Dec 2022'], [0])).toBe('Cook with 3 years in restaurants. Runs the grill.')
+    expect(await years(['Jan 2020 – Jun 2023', 'Jan 2015 – Dec 2016'], [0])).toBe('Cook with 3+ years in restaurants. Runs the grill.')
+    expect(await years(['Jan 2020 – Jun 2023', 'Jan 2015 – Dec 2016'], [0, 1, 7])).toBe('Cook with 5+ years in restaurants. Runs the grill.')
+  })
+
+  test('jobs held at the same time count once', async () => {
+    expect(await years(['Jan 2020 – Dec 2022', 'Jan 2021 – Dec 2022'], [0, 1])).toContain('with 3 years in')
+  })
+
+  test('stops at 15+, unless the posting asks for more', async () => {
+    expect(await years(['Jan 1996 – Dec 2022'], [0])).toContain('with 15+ years in')
+    expect(await years(['Jan 1996 – Dec 2022'], [0], 'Needs 20 years of experience.')).toContain('with 20+ years in')
+  })
+
+  test('says "experience" when there is no year to state, or it falls short of the posting', async () => {
+    expect(await years(['Jan 2022 – Jun 2022'], [0])).toBe('Cook with experience in restaurants. Runs the grill.')
+    expect(await years(['Jan 2020 – Dec 2022'], [])).toBe('Cook with experience in restaurants. Runs the grill.')
+    expect(await years(['Jan 2020 – Dec 2022'], [0], 'At least 5 years of kitchen experience.')).toBe('Cook with experience in restaurants. Runs the grill.')
+    expect(await years(['Jan 2020 – Dec 2022'], [0], 'At least 2 years of kitchen experience.')).toContain('with 3 years in')
+  })
+
+  test("a count the model wrote itself is cut unless the dates or the applicant's own summary hold it", async () => {
+    const wrote = { summary: 'Cook with 12 years in restaurants. Runs the grill.' }
+    expect((await run(wrote)).resume.summary).toBe('Runs the grill.')
+    expect((await run(wrote, { text: 'Ana Ruiz\nCook with 12 years in restaurants.' })).resume.summary).toBe(wrote.summary)
+  })
+})
+
+describe('the resume check (#653)', () => {
+  const over = [{ text: 'Led the grill team on weekend nights', from: [0] }, ...same(BULLETS).slice(1)]
+
+  test('is one call, shows each line with its source, and its corrections are used', async () => {
+    const { resume, report, prompt, calls } = await run({ experience: [{ bullets: over }] }, { check: { fixes: [{ line: 'e0b0', text: BULLETS[0] }] } })
+    expect(calls).toBe(1)
+    expect(prompt).toMatch(/^RESUME CHECK\./)
+    expect(prompt).toContain(`e0b0: Led the grill team on weekend nights\n   built from Line Cook, Fonda: ${BULLETS[0]}`)
+    expect(resume.experience[0].bullets[0]).toBe(BULLETS[0])
+    expect(report.fixed).toHaveLength(1)
+  })
+
+  test("a line kept in the applicant's own words is not the check's to change", async () => {
+    const { resume } = await run({}, { check: { fixes: [{ line: 'e0b1', text: 'Prepped sauces' }] } })
+    expect(resume.experience[0].bullets).toEqual(BULLETS)
+  })
+
+  test('drops a skill the resume does not show, never one it names', async () => {
+    const { resume } = await run({ skills: [{ skill: 'menu costing', evidence: 'Closed the line and logged waste' }, { skill: 'grill' }] },
+      { upload: { skills: 'grill, sauces' }, check: { dropSkills: ['menu costing', 'grill'] } })
+    expect(resume.skills).toBe('grill')
+  })
+
+  test("brings back a bullet that proves what the posting asks for, at most three and none that wasn't left out", async () => {
+    const { resume, report, prompt } = await run({ experience: [{ bullets: same(BULLETS).slice(0, 2) }] },
+      { check: { restore: [{ line: 'e0x3', text: 'Trained new cooks' }, { line: 'e0x0', text: 'Ran the grill twice' }] } })
+    expect(prompt).toContain(`e0x3: ${BULLETS[3]}`)
+    expect(resume.experience[0].bullets).toEqual([BULLETS[0], BULLETS[1], 'Trained new cooks'])
+    expect(report.restored).toEqual(['Trained new cooks'])
+  })
+
+  test('when it fails, the resume still comes back, without the unproven skills', async () => {
+    const { resume, report } = await run({ summary: 'Cook who runs the grill.', skills: [{ skill: 'menu costing', evidence: 'logged waste' }, { skill: 'grill' }] }, { upload: { skills: 'grill, sauces' }, check: new Error('529') })
+    expect(report.checkFailed).toBe(true)
+    expect(resume.summary).toBe('Cook who runs the grill.')
+    expect(resume.skills).toBe('grill')
+  })
+
+  test('a figure from nowhere goes to the check, and the line goes back to theirs if it stays', async () => {
+    const bullets = [{ text: 'Ran the grill station for 300 covers', from: [0] }, ...same(BULLETS).slice(1)]
+    const { resume, report, prompt } = await run({ experience: [{ bullets }] })
+    expect(prompt).toContain("e0b0: has a figure the resume doesn't")
+    expect(resume.experience[0].bullets[0]).toBe(BULLETS[0])
+    expect(report.reverted).toEqual(['Ran the grill station for 300 covers'])
+  })
+
+  test('a joined line that has to go back gives back every bullet it was built from', async () => {
+    const bullets = [{ text: 'Ran the grill for 300 covers and prepped sauces', from: [0, 1] }, ...same(BULLETS).slice(2)]
+    expect((await run({ experience: [{ bullets }] })).resume.experience[0].bullets).toEqual(BULLETS)
+  })
+
+  test('a requirement only the posting names is sent to the check, then reverted', async () => {
+    const bullets = [{ text: 'Ran the grill station to HACCP standards', from: [0] }, ...same(BULLETS).slice(1)]
+    const o = { posting: 'Cook for a kitchen that follows HACCP daily.' }
+    const { resume, prompt } = await run({ experience: [{ bullets }] }, o)
+    expect(prompt).toContain('names "HACCP", which the resume doesn\'t')
+    expect(resume.experience[0].bullets[0]).toBe(BULLETS[0])
+  })
+
+  test('the notes are a source for both calls', () => {
+    const input = { job: { title: 'Cook', company: 'Acme', description: 'Cook' }, resumeText: 'Ana Ruiz', upload: resumeOf(), supplemental: 'Holds a ServSafe card.' }
+    expect(buildPrompt(input)).toContain('Holds a ServSafe card.')
+    expect(buildCheckPrompt(resumeOf(), { experience: [[]], projects: [] }, resumeOf(), { text: 'Ana Ruiz', notes: 'Holds a ServSafe card.', job: input.job })).toContain('Holds a ServSafe card.')
+  })
+})
+
+describe("the applicant's own words outside the parse (#653)", () => {
+  // The parse has no field for their summary, so only the resume's text holds it.
+  test('a summary sentence built on their own summary survives the guards', async () => {
+    const posting = 'HVACR Technician. Our HVACR team serves grocery stores.'
+    const summary = 'HVACR cook with twelve years in kitchens. Runs the grill.'
+    expect((await run({ summary }, { posting })).resume.summary).not.toContain('HVACR')
+    expect((await run({ summary }, { posting, text: 'Ana Ruiz\nHVACR cook with twelve years in kitchens.' })).resume.summary).toBe(summary)
+  })
+
+  test("the posting's title stays in the summary once the check passed it, and goes when the check is down (#218)", async () => {
+    const o = { title: 'Pastry Chef', posting: 'We are hiring a Pastry Chef.' }
+    const summary = 'Pastry Chef who runs the grill.'
+    expect((await run({ summary }, o)).resume.summary).toBe(summary)
+    expect((await run({ summary }, { ...o, check: new Error('529') })).resume.summary).toBe('')
+  })
+})
+
+describe('skills (R10, #653)', () => {
+  const skills = async (list: unknown[], own: string, posting: string) => (await run({ skills: list }, { upload: { skills: own }, posting })).resume.skills
+
+  test('a skill the posting names comes back when the draft left it out', async () => {
+    expect(await skills([{ skill: 'Toast' }], 'Toast, Excel, Photoshop', 'Toast and Excel')).toBe('Toast, Excel')
+  })
+
+  test("the posting's longer name for their tool gives back their own", async () => {
+    expect(await skills([{ skill: 'AutoCAD Civil 3D' }, { skill: 'HydroCAD' }], 'Civil 3D, HydroCAD', 'You will use AutoCAD Civil 3D daily.')).toBe('Civil 3D, HydroCAD')
+  })
+
+  test('an acronym the posting spells out keeps both forms', async () => {
+    expect(await skills([{ skill: 'Emergency Severity Index (ESI) triage', evidence: 'ESI triage' }, { skill: 'Epic' }], 'ESI triage, Epic', 'Uses the Emergency Severity Index (ESI) at triage.'))
+      .toBe('Emergency Severity Index (ESI) triage, Epic')
+  })
+
+  test('a lowercase list has no capital left over from its first item', async () => {
+    expect(await skills([{ skill: 'cash handling' }, { skill: 'Staff scheduling' }, { skill: 'cycle counts' }], 'Staff scheduling, cash handling, cycle counts, safety checks', 'Our staff handle cash and cycle counts.'))
+      .toBe('cash handling, staff scheduling, cycle counts')
+  })
+})
+
+describe('how many bullets are kept (R7, #653)', () => {
+  const jobs = (...n: number[]) => n.map((k, j) => ({ ...COOK, bullets: Array.from({ length: k }, (_, i) => `Cooked dish ${j} ${i}`) }))
+
+  test('up to 36 bullets have no cap; a longer resume gives recent jobs the most room; one page is tight', () => {
+    expect(bulletCaps({ experience: jobs(17, 10, 9) })).toEqual({ experience: [Infinity, Infinity, Infinity], projects: Infinity })
+    expect(bulletCaps({ experience: jobs(15, 15, 15, 2) })).toEqual({ experience: [6, 4, 4, 3], projects: 3 })
+    expect(bulletCaps({ experience: jobs(5, 5) }, true)).toEqual({ experience: [3, 3], projects: 2 })
+  })
+
+  test('the caps hold when the model keeps more', async () => {
+    const experience = jobs(15, 15, 15)
+    expect((await run({}, { upload: { experience } })).resume.experience.map((e) => e.bullets.length)).toEqual([6, 4, 4])
+    expect((await run({}, { input: { compact: true } })).resume.experience[0].bullets).toEqual(BULLETS.slice(0, 3))
+  })
+
+  test('an entry that comes back empty or broken keeps its own bullets', async () => {
+    const projects = [{ name: 'Menu app', tech: '', dates: '', bullets: ['Built a menu app', 'Shared it with 4 cooks'] }] as unknown as ParsedResume['projects']
+    const { resume } = await run({ experience: [{ bullets: [] }], projects: [{ bullets: [] }] }, { upload: { projects } })
+    expect(resume.experience[0].bullets).toEqual(BULLETS)
+    expect(resume.projects![0].bullets).toEqual(['Built a menu app', 'Shared it with 4 cooks'])
+  })
+
+  test('names, dates and sections the model has no say in stay theirs', async () => {
+    const otherSections = [{ heading: 'AWARDS', lines: ['Best grill cook 2021'] }]
+    const { resume } = await run({ name: 'Someone Else', otherSections: [{ heading: 'AWARDS', lines: ['Nobel Prize'] }], experience: [{ title: 'Head Chef', bullets: same(BULLETS) }] } as never, { upload: { otherSections } })
+    expect(resume.name).toBe('Ana Ruiz')
+    expect(resume.otherSections).toEqual(otherSections)
+    expect(resume.experience[0]).toMatchObject(COOK)
+  })
+})
+
+describe('the headline', () => {
+  const headline = async (own: string | undefined, written?: string) => (await run({ headline: written }, { upload: { headline: own }, posting: 'Grill cook' })).resume.headline
+
+  test("a short one is used; a missing or long one keeps the resume's; no headline gets none", async () => {
+    expect(await headline('Line Cook', 'Line Cook, Grill')).toBe('Line Cook, Grill')
+    expect(await headline('Line Cook')).toBe('Line Cook')
+    expect(await headline('Line Cook', 'A line cook who does a great many different things for you')).toBe('Line Cook')
+    expect(await headline(undefined, 'Grill Cook')).toBeUndefined()
+    expect(await headline('', 'Grill Cook')).toBe('')
+  })
+})
+
+describe('sections moved up (R16, #653)', () => {
+  const r = resumeOf({ certifications: ['EPA 608'], otherSections: [{ heading: 'Clinical Rotations', lines: ['ICU'] }, { heading: 'Awards', lines: ['A'] }], sectionOrder: ['summary', 'experience', 'certifications', 'other', 'skills', 'other'] })
+
+  test('certifications or a named section go right after the summary, the rest keep their order', () => {
+    expect(movedUp(r, ['Certifications']).sectionOrder).toEqual(['summary', 'certifications', 'experience', 'other', 'skills', 'other'])
+    const up = movedUp(r, ['clinical rotations'])
+    expect(up.sectionOrder).toEqual(['summary', 'other', 'experience', 'certifications', 'skills', 'other'])
+    expect(up.otherSections!.map((o) => o.heading)).toEqual(['Clinical Rotations', 'Awards'])
+    expect(movedUp(r, ['Awards']).otherSections!.map((o) => o.heading)).toEqual(['Awards', 'Clinical Rotations'])
+  })
+
+  test('nothing named, or a section the resume lacks, changes nothing', () => {
+    for (const headings of [undefined, [], ['Publications'], 'Awards']) expect(movedUp(r, headings)).toEqual({})
+  })
+})
+
+// #197, #171: Regenerate keeps what the applicant changed.
+describe('Regenerate after edits', () => {
+  const mine = [...BULLETS.slice(0, 3), 'Built the weekly prep sheet for HACCP checks']
+  const parsed = resumeOf({ skills: 'grill', certifications: ['ServSafe'], otherSections: [{ heading: 'Talks', lines: ['Spoke at a meetup'] }, { heading: 'Awards', lines: ['Best cook'] }], sectionOrder: ['summary', 'experience', 'education', 'certifications', 'skills', 'other', 'other'] })
+  const previous = {
+    ...parsed, summary: 'Grill cook.', certifications: undefined, experience: [{ ...COOK, bullets: mine }],
+    otherSections: [...parsed.otherSections!].reverse(), sectionOrder: ['other', 'skills', 'summary', 'experience', 'education', 'other'],
+    deletedSections: [{ key: 'certifications', index: 4, certifications: ['Deleted cert text'] }],
+    editedAt: '2026-11-12T00:00:00Z', atsScore: 74, atsScoreBefore: 61,
+  } as unknown as TailoredResume
+  const input = { previous } as Partial<TailorInput<ParsedResume>>
+
+  test('keeps the order, extra sections included, and what was deleted', async () => {
+    const { resume } = await run({ experience: [{ bullets: same(mine) }], moveUp: ['Awards'] }, { upload: parsed, input })
+    expect(resume.sectionOrder).toEqual(previous.sectionOrder)
+    expect(resume.otherSections).toEqual(previous.otherSections)
+    expect(resume.deletedSections).toEqual(previous.deletedSections)
+    expect(resume.certifications).toBeUndefined()
+    expect(resume.hasEdits).toBe(true)
+  })
+
+  test("a bullet they typed stays, its posting terms included, and one they deleted doesn't come back", async () => {
+    const o = { upload: parsed, input, posting: 'Kitchen follows HACCP.' }
+    expect((await run({ experience: [{ bullets: same(mine) }] }, o)).resume.experience[0].bullets).toEqual(mine)
+    expect((await run({ experience: [{ bullets: [...same(mine), { text: BULLETS[3], from: [] }] }] }, o)).resume.experience[0].bullets).toEqual(mine)
+  })
+
+  test('the prompt has their version, not the deleted section, the old scores or the change list', () => {
+    const prompt = buildPrompt({ job: { title: 'Cook', company: 'Acme', description: 'Cook' }, resumeText: `Ana Ruiz\n${BULLETS.join('\n')}`, upload: parsed, previous: { ...previous, changes: { mentions: ['Kubernetes'] }, toolTies: [{ skill: 'Postgres' }] } as unknown as TailoredResume })
+    expect(prompt).toContain('THE LAST VERSION YOU WROTE')
+    expect(prompt).toContain('Built the weekly prep sheet')
+    for (const gone of [BULLETS[3], 'Deleted cert text', 'deletedSections', 'atsScore', 'Kubernetes', 'toolTies']) expect(prompt).not.toContain(gone)
+  })
+})
+
+describe('the score', () => {
+  const upload = resumeOf({ experience: [{ ...COOK, title: 'Engineer', company: 'Northwind', bullets: ['Built the billing service in TypeScript'] }] })
+
+  test('before equals after when the wording added no keyword, gap list aside (#228)', async () => {
+    const { resume } = await run({}, { upload, match: { tier1Covered: ['TypeScript', 'Postgres'], tier1Missing: ['Kubernetes'] } })
+    expect(resume.atsGaps).toContain('Kubernetes')
+    expect(resume.atsScoreBefore).toBe(resume.atsScore)
+  })
+
+  test('before drops by what the wording added', async () => {
+    const { resume } = await run({ experience: [{ bullets: [{ text: 'Built the billing and payment systems in TypeScript', from: [0] }] }] }, { upload, match: { tier1Covered: ['TypeScript', 'Payment systems'], tier1Missing: ['Kubernetes'] } })
+    // 70 * 2/3 + 30 = 77 after; word match says the original had one of the two, 24 points less (#228).
+    expect(resume.atsScore).toBe(77)
+    expect(resume.atsScoreBefore).toBe(53)
+  })
+
+  test('a match call that fails or finds nothing leaves the score out, not the resume', async () => {
+    const input = { job: { title: 'Cook', company: 'Acme', description: 'Cook' }, resumeText: '', upload: resumeOf() }
+    expect(await matchKeywords(input, async () => { throw new Error('529') })).toBeUndefined()
+    expect(await matchKeywords(input, async () => '{"tier1Covered": []}')).toBeUndefined()
+    expect((await run({})).resume).not.toHaveProperty('atsScore')
+  })
+})

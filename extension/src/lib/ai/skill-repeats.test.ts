@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { groundSkills } from './resume-grounding'
+import { finishTailored } from './resume-writer'
 
 const tailored = async (own: string, skills: string[], posting = '', keepAll = true, resume = '') => {
   const claims = skills.map((s) => s.split(' < ')).map(([skill, evidence = skill]) => ({ skill, evidence }))
@@ -51,11 +52,8 @@ describe('a skill is listed once (R10)', () => {
 })
 
 test('a rejected rewording gives back the skill it replaced (#558)', async () => {
-  const own = 'Concur, travel planning'
-  const claims = [{ skill: 'travel management', evidence: 'travel planning' }, { skill: 'budget oversight', evidence: 'Booked travel' }, { skill: 'Concur' }]
-  const reject = async () => '{"verdicts": [{"i": 0, "ok": false}, {"i": 1, "ok": false}]}'
-  const { skills } = await groundSkills(claims, `${own}\nBooked travel`, reject, own, '', false)
-  expect(skills).toBe('travel planning, Concur')
-  const cited = [{ skill: 'travel management', evidence: 'Booked travel' }, { skill: 'Concur' }]
-  expect((await groundSkills(cited, `${own}\nBooked travel`, reject, own, '', false)).skills).toBe('travel planning, Concur')
+  const upload = { experience: [{ title: 'Assistant', company: 'Acme', bullets: ['Booked travel'] }], skills: 'Concur, travel planning' }
+  const run = async (...skills: object[]) => (await finishTailored({ job: { title: '', company: '', description: '' }, resumeText: '', upload }, JSON.stringify({ experience: [], skills }), { ask: async () => '{"fixes": [], "dropSkills": ["travel management", "budget oversight"]}' })).resume.skills
+  expect(await run({ skill: 'travel management', evidence: 'travel planning' }, { skill: 'budget oversight', evidence: 'Booked travel' }, { skill: 'Concur' })).toBe('travel planning, Concur')
+  expect(await run({ skill: 'travel management', evidence: 'Booked travel' }, { skill: 'Concur' })).toBe('travel planning, Concur')
 })
