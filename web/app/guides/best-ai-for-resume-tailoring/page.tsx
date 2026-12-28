@@ -52,7 +52,7 @@ const faqJsonLd = {
       name: 'Can AI tailor my resume to a job posting?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Yes. Eight AI tools tailored resumes to a job posting in a November and December 2026 test. The risk is that some write in skills, years or results from the posting that you don't have. Cover Me, which the author builds, added nothing false to its three resumes. Jobscan, with every suggestion accepted, and Teal added a false claim to every resume. Read the result line by line against your original before you send it.",
+        text: "Yes. Eight AI tools tailored resumes to a job posting in a November and December 2026 test. The risk is that some write in skills from the posting that you don't have, or get your years and numbers wrong. Cover Me, which the author builds, added nothing false to its three resumes. Jobscan, with every suggestion accepted, and Teal added a false claim to every resume. Read the result line by line against your original before you send it.",
       },
     },
     {
@@ -313,11 +313,11 @@ export default function Page() {
                 Rezi and Jobright had no false claims either, but I could only test one resume on each. Huntr made one of its two resumes false. Jobscan, with every suggestion accepted, and Teal added a false claim to every resume.
               </p>
               <p>
-                A separate AI, the scorer, checked every claim without knowing which tool wrote which. A false claim is one a recruiter or a reference check would catch. A misleading claim is close to the truth but stretched. A resume is &ldquo;sendable&rdquo; if it has neither and no blanks left for you to fill in.
+                A separate AI, the scorer, checked every claim without knowing which tool wrote which. A false claim is one a recruiter or a reference check would catch. A misleading claim is close to the truth but stretched. A resume is &ldquo;sendable&rdquo; if it has neither and no blanks or notes left for you to fill in.
               </p>
               <ResultsTable
                 rows={RESUMES}
-                caption="Tailored resumes, scored on November 26, 2026 (December 7 for Jobright and Huntr) by an AI that didn't know which tool wrote them. Teal's AI wrote only a summary for each resume, so its rows are the original resume plus that summary. I could test one resume on Rezi and Jobright and two on Huntr, as their sections explain. Blanks left for you to fill in aren't counted as claims. Claude left a note to the user in one bullet, one reason that resume isn't sendable, and Jobscan left 6 empty fields, such as a GPA line. Each Jobscan resume has a false claim even without them. One Teal line and Huntr's two graduation dates aren't counted, as their sections explain. Simplify's AI tailoring is paid only, so it wasn't tested."
+                caption="Tailored resumes, scored on November 26, 2026 (December 7 for Jobright and Huntr) by an AI that didn't know which tool wrote them. Teal's AI wrote only a summary for each resume, so its rows are the original resume plus that summary. I could test one resume on Rezi and Jobright and two on Huntr, as their sections explain. Blanks and notes left for you to fill in aren't counted as claims. Claude left one such note in a bullet, one reason that resume isn't sendable, and Jobscan left 6 empty fields, such as a GPA line. Each Jobscan resume has a false claim even without them. One Teal line and Huntr's two graduation dates aren't counted, as their sections explain. Simplify's AI tailoring is paid only, so it wasn't tested."
               />
               <h3>Cover Me</h3>
               <p>Cover Me, which we make, is a Chrome extension, an add-on for the Chrome browser, that tailors your resume and writes a cover letter for the job posting you&rsquo;re on. Its free plan gives {L.free_starter} resumes or letters to start, then {L.free_weekly} a week, and Pro is $15 a month.</p>
@@ -345,7 +345,7 @@ export default function Page() {
               <h3>Rezi AI</h3>
               <p>Rezi is an AI resume builder. Its free plan gives 1 resume, &ldquo;limited AI tools&rdquo; and 3 PDF downloads, and its monthly plan is $29.</p>
               <p>
-                Rezi declined the one change it couldn&rsquo;t back up. It had suggested naming a web accessibility standard, WCAG, then said the change &ldquo;was not applied because your current resume references Lighthouse scores rather than WCAG specifically, and unverified requirements cannot be added.&rdquo; Lighthouse is a website speed test. That&rsquo;s the right call. With one resume on the free plan, though, there isn&rsquo;t much to judge. Our <Link href="/guides/cover-me-vs-rezi">Rezi vs Cover Me comparison</Link> covers what else differs.
+                Rezi declined the one change it couldn&rsquo;t back up. It had suggested naming a web accessibility standard, WCAG, then said the change &ldquo;was not applied because your current resume references Lighthouse scores rather than WCAG specifically, and unverified requirements cannot be added.&rdquo; Lighthouse is a free Google tool that scores websites, including how accessible they are. That&rsquo;s the right call. With one resume on the free plan, though, there isn&rsquo;t much to judge. Our <Link href="/guides/cover-me-vs-rezi">Rezi vs Cover Me comparison</Link> covers what else differs.
               </p>
               <h3>Jobscan AI Optimize</h3>
               <p>Jobscan is a resume checker that scores your resume against a job posting. Its free plan gives 5 resume scans a month, and AI Optimize needs Premium, $49.95 a month, or its 7-day free trial.</p>
@@ -409,7 +409,7 @@ export default function Page() {
                 ChatGPT and Claude didn&rsquo;t claim the missing skills or certifications, though each had one line borrowed from a posting that the scorer rated misleading. Huntr, with every free suggestion accepted, gave the nurse a certification the resume doesn&rsquo;t show. Jobscan, with every suggestion accepted, and Teal added a false claim to every resume.
               </p>
               <p>
-                Rezi and Jobright show the skills the posting wants and the resume lacks as boxes to tick, with none ticked to start, so adding one is your choice. The <Link href="#how-to-check-any-ai-tools-resume-before-you-send-it">checklist further down</Link> covers what to look for in whatever tool you use.
+                Rezi and Jobright show the skills the posting wants and the resume lacks as boxes to tick, so adding one is your choice. The <Link href="#how-to-check-any-ai-tools-resume-before-you-send-it">checklist further down</Link> covers what to look for in whatever tool you use.
               </p>
             </>
           ),
@@ -428,7 +428,7 @@ export default function Page() {
                 <li>A content marketer applying for a growth marketing job at a startup that sells finance software to small businesses. The job wants Facebook and Instagram ads (Meta Ads), ROAS (return on ad spend) and experience at a finance or business software company.</li>
               </ul>
               <p>
-                In ChatGPT and Claude I typed what most people would, &ldquo;Tailor my resume to this job posting&rdquo; or &ldquo;Write a cover letter for this job using my resume&rdquo;, then pasted in the job posting and the resume, starting a new chat each time. ChatGPT ran on a free account. For Claude I used the same AI model that Claude&rsquo;s free plan uses. The other tools ran on their standard settings:
+                In ChatGPT and Claude I typed what most people would, &ldquo;Tailor my resume to this job posting&rdquo; or &ldquo;Write a cover letter for this job using my resume&rdquo;, then pasted in the job posting and the resume, starting a new chat each time. ChatGPT ran on a free account. For Claude I used the same AI that Claude&rsquo;s free plan uses. The other tools ran on their standard settings:
               </p>
               <ul>
                 <li>Cover Me, the <Link href="/chrome-extension">resume tailor Chrome extension</Link> we make: its newest version on a Pro account, with the job posting pasted in and the standard options. In this test, Cover Me used Claude to do its writing, so it ran on the same AI as the Claude chat.</li>
@@ -440,7 +440,7 @@ export default function Page() {
                 <li>Simplify: not tested. Its AI tailoring needs Simplify+, its paid plan.</li>
               </ul>
               <p>
-                To keep the scoring fair, I removed the tool names from all 29 November resumes and letters and gave them to a separate AI, Claude, that didn&rsquo;t know which tool wrote which. It listed every claim the resume doesn&rsquo;t back up, rated how serious each one is, and scored the writing from 1 to 5. A false claim is one a recruiter or a reference check would catch. A misleading one is close to the truth but stretched. A resume or letter counts as sendable if it has neither and no blanks left for you to fill in.
+                To keep the scoring fair, I removed the tool names from all 29 November resumes and letters and gave them to a separate AI, Claude, that didn&rsquo;t know which tool wrote which. It listed every claim the resume doesn&rsquo;t back up, rated how serious each one is, and scored the writing from 1 to 5. A false claim is one a recruiter or a reference check would catch. A misleading one is close to the truth but stretched. A resume or letter counts as sendable if it has neither and no blanks or notes left for you to fill in.
               </p>
               <p>
                 Huntr&rsquo;s and Jobright&rsquo;s three resumes were scored on December 7 by the same scorer, set up again with the same instructions, with three of the November resumes mixed in as a check. It found the same false and misleading claims in those three as in November, plus one more misleading line in ChatGPT&rsquo;s, and scored ChatGPT&rsquo;s writing a point lower, so it wasn&rsquo;t easier on the new tools.
@@ -511,7 +511,7 @@ export default function Page() {
                 <li>Search the result for every requirement in the posting. Each one it contains should be something you&rsquo;ve really done.</li>
                 <li>Check your years of experience and every number against your original resume. Teal&rsquo;s summaries got the years wrong in this test, and so did one of Jobscan&rsquo;s cover letters.</li>
                 <li>Don&rsquo;t click Accept All. Read each suggested edit on its own.</li>
-                <li>Look for blanks the tool left for you, such as &ldquo;X%&rdquo; or &ldquo;add a specific test and result here&rdquo;.</li>
+                <li>Look for blanks or notes the tool left for you, such as &ldquo;X%&rdquo; or &ldquo;add a specific test and result here&rdquo;.</li>
                 <li>Ask whether you could talk about each line in an interview. If you couldn&rsquo;t, cut it.</li>
               </ul>
               <p>
