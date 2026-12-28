@@ -286,7 +286,7 @@ export default function Page() {
         "ChatGPT and Claude didn't add the big skills or certifications the applicants lacked, and both pointed out the gaps. Each still made one of three resumes misleading.",
         'Jobscan\'s AI Optimize, with every suggestion accepted, added a false claim to all three resumes. Teal\'s AI summaries misstated the years of experience.',
         "For cover letters, Claude wrote the best ones but implied technical experience the applicant doesn't have. Cover Me's letters were plain, and one had a small made-up detail.",
-        "How it was tested: three made-up resumes that lacked what the posting asked for, and a scorer that didn't know which tool wrote what checked every claim.",
+        "I gave each tool up to three made-up resumes that lacked what the posting asked for, and a scorer that didn't know which tool wrote what checked every claim.",
       ]}
       intro={
         <p>
