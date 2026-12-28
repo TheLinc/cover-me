@@ -125,7 +125,7 @@ export default function Page() {
       tldr={[
         'Put in every role, every bullet you have ever written for it, projects, certifications and every skill, with the numbers.',
         'It has no page limit. Cover Me reads the first 20,000 characters, about 4,000 words.',
-        "Upload it to Cover Me and turn on \"Cut what doesn't fit this job\" so each tailored copy keeps only what that job needs.",
+        "Upload it to Cover Me once, and each tailored copy keeps only what that job needs.",
       ]}
       intro={
         <p>
@@ -233,15 +233,14 @@ export default function Page() {
               </p>
               <p>In Cover Me, upload the master resume once on the Resume tab. Then, on each posting:</p>
               <ol>
-                <li>Open the tailoring options and turn on &ldquo;Cut what doesn&rsquo;t fit this job&rdquo;. It&rsquo;s off by default, and with it off, tailoring keeps every bullet and every skill.</li>
                 <li>Click Tailor Resume to Job.</li>
                 <li>Check the missing keywords. If one names something you&rsquo;ve really done, click the line ending in &ldquo;Add it&rdquo; below the score, describe it and tailor again. Then add it to your master resume too.</li>
               </ol>
               <p>
-                With the option on, Cover Me checks each bullet against the posting and cuts the ones that don&rsquo;t help with the job. It also cuts the skills list to about 15 to 18. There&rsquo;s no set number of bullets, so a role where everything fits keeps everything. A master resume with more than 36 bullets across your jobs would still be too long, so it&rsquo;s cut harder, most of all in the oldest roles. Cover Me keeps at most 6 bullets for your latest role, 4 for each of the next two and 3 for older roles, plus 3 for each project. In each role it keeps up to two bullets with measured results.
+                Cover Me leaves out the bullets this job has no use for and joins bullets that tell one story. It keeps 8 to 18 skills. There&rsquo;s no set number of bullets, and every job keeps at least two if it has them. A master resume with more than 36 bullets across your jobs would still be too long, so it&rsquo;s cut harder, most of all in the oldest roles. Cover Me keeps at most 6 bullets for your latest role, 4 for each of the next two and 3 for older roles, plus 3 for each project.
               </p>
               <p>
-                &ldquo;Compact to one page&rdquo; cuts further, to 3 bullets per role and the 10 most relevant skills. It shows only for the Cover Me layout, not for your own Word design.
+                &ldquo;Compact to one page&rdquo; cuts further, to 3 bullets per role and 8 to 10 skills. It shows only for the Cover Me layout, not for your own Word design.
               </p>
             </>
           ),
@@ -251,7 +250,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                The sample master resume belongs to Alex Rivera, a marketing lead with two jobs: 14 bullets at Brightline, 8 at Juniper Labs, and 21 skills. I tailored it to a sample Marketing Manager, Demand Generation posting at a company called Northwind, with &ldquo;Cut what doesn&rsquo;t fit this job&rdquo; on, running Cover Me&rsquo;s own tailoring prompt and code through Claude Code on Claude Sonnet 5.5, the model Cover Me uses with a Claude key. Here is the Brightline role, as written in the master:
+                The sample master resume belongs to Alex Rivera, a marketing lead with two jobs: 14 bullets at Brightline, 8 at Juniper Labs, and 21 skills. I tailored it to a sample Marketing Manager, Demand Generation posting at a company called Northwind, running Cover Me&rsquo;s own tailoring prompt and code as they were on November 30, 2026, through Claude Code on Claude Sonnet 5.5. Cutting was an option you turned on then, and it was on. Cover Me rewrites more of the wording now. Here is the Brightline role, as written in the master:
               </p>
               <GuideFigure caption="The Brightline role in the master resume. Six of the 14 bullets were kept for the Northwind posting. Run on November 30, 2026.">
                 <ol className="!my-0 !pl-0 list-none space-y-2.5 text-[14.5px] leading-[1.5]">

@@ -220,7 +220,7 @@ type Tile = {
 
 const MASTER: Tile = {
   title: 'Upload everything you’ve done',
-  body: 'Cover Me never makes up experience, so give it every role, project and skill you have. Turn on “Cut what doesn’t fit this job” and each copy keeps what that job needs.',
+  body: 'Cover Me never makes up experience, so give it every role, project and skill you have. Each copy keeps what that job needs.',
   visual: (on) => <MasterVisual on={on} />,
   lead: true,
   link: { href: '/guides/master-resume', label: 'How to build a master resume' },
@@ -248,7 +248,7 @@ const ANSWERS: Tile = {
 }
 
 const MORE: { icon: Icon; title: string; body: string; option?: boolean }[] = [
-  { icon: ScissorsIcon, title: 'Cut what doesn’t fit, or keep it all', body: 'Off by default. Turn it on to drop bullets and skills the posting never asks about.', option: true },
+  { icon: ScissorsIcon, title: 'Leaves out what doesn’t fit', body: 'Bullets and skills this job has no use for stay in your master resume.' },
   { icon: ArrowsDownUpIcon, title: 'Puts the best bullets first', body: 'Bullets that match the posting move to the top of each role.' },
   { icon: ArrowsInLineVerticalIcon, title: 'One page, or full length', body: 'Off by default. Keeps up to 3 bullets per role and the top 10 skills. Cover Me template only.', option: true },
   { icon: LayoutIcon, title: 'An ATS-ready template, or your own design', body: 'Use the clean one-column Cover Me template as PDF or Word, or upload a Word file to keep your fonts and layout (beta).' },

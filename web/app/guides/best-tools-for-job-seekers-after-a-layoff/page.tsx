@@ -250,7 +250,7 @@ export default function Page() {
               </p>
               <ol className="list-decimal pl-6 space-y-2">
                 <li>
-                  <strong className="text-foreground">Build a master resume once.</strong> Put every role, tool and result you could use in one long document that you never send. A tailoring tool can only use what&rsquo;s there, so give it the real detail. In Cover Me, turn on &ldquo;Cut what doesn&rsquo;t fit this job&rdquo; so each tailored resume keeps only what fits the posting. The <Link href="/guides/master-resume">master resume guide</Link> shows how.
+                  <strong className="text-foreground">Build a master resume once.</strong> Put every role, tool and result you could use in one long document that you never send. A tailoring tool can only use what&rsquo;s there, so give it the real detail. In Cover Me, each tailored resume keeps only what fits the posting. The <Link href="/guides/master-resume">master resume guide</Link> shows how.
                 </li>
                 <li>
                   <strong className="text-foreground">Find jobs in one sitting.</strong> Go through your job alerts and save the postings where you meet the must-have requirements. Skip the rest.

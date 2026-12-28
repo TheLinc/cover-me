@@ -55,7 +55,7 @@ const faqJsonLd = {
       name: 'Should I use Claude or OpenAI for cover letters in Cover Me?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Both work. With Claude, Cover Me uses Claude Sonnet 5.5 for letters, tailoring and its accuracy checks, and Cover Me's automated output tests run on Claude, so that path is the one measured most. With OpenAI, it uses GPT-6.1 Sol at medium reasoning effort, which wrote a full letter in about 20 seconds in testing. Pick the provider you already have an account with.",
+        text: "Both work. With Claude, Cover Me writes letters with Claude Opus 5.5 and tailors resumes with Claude Sonnet 5.6, and Cover Me's automated output tests run on Claude, so that path is the one measured most. With OpenAI, it uses GPT-6.1 Sol at medium reasoning effort, which wrote a full letter in about 20 seconds in testing. Pick the provider you already have an account with.",
       },
     },
     {
@@ -182,7 +182,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                With a Claude key, Cover Me writes letters, tailors resumes and runs its accuracy checks with Claude Sonnet 5.5, and reads your resume&rsquo;s structure with Claude Haiku 5.5. With an OpenAI key, it uses GPT-6.1 Sol for letters, tailoring and checks, and GPT-6 Luna to read your resume. OpenAI requests are sent with storage turned off, so OpenAI doesn&rsquo;t save them to your account&rsquo;s logs. OpenAI may still keep API data for abuse monitoring under its terms.
+                With a Claude key, Cover Me writes letters with Claude Opus 5.5 and checks them with Claude Sonnet 5.5, tailors and checks resumes with Claude Sonnet 5.6, and reads your resume&rsquo;s structure with Claude Haiku 5.5. With an OpenAI key, it uses GPT-6.1 Sol for letters, tailoring and checks, and GPT-6 Luna to read your resume. OpenAI requests are sent with storage turned off, so OpenAI doesn&rsquo;t save them to your account&rsquo;s logs. OpenAI may still keep API data for abuse monitoring under its terms.
               </p>
               <p>
                 Measured in October 2026, a cover letter takes about 20 seconds, and a letter plus a tailored resume about 30 seconds.
