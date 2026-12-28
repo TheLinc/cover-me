@@ -254,7 +254,7 @@ function LimitsTable() {
         <table className="w-full min-w-[600px] overflow-hidden rounded-[8px] border border-line bg-white text-[14px] [&_a]:text-brand-strong [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-brand-deep" style={{ borderCollapse: 'collapse' }}>
           <thead>
             <tr className="bg-paper">
-              <th className={th}>Tool and pricing page</th>
+              <th className={th}>Tool, with the page I checked</th>
               <th className={th}>Added a skill the resume lacks?</th>
               <th className={th}>Free tailoring</th>
               <th className={th}>Cheapest paid plan</th>
@@ -317,35 +317,35 @@ export default function Page() {
               </p>
               <ResultsTable
                 rows={RESUMES}
-                caption="Tailored resumes, scored on November 26, 2026 (December 7 for Jobright and Huntr) by an AI that didn't know which tool wrote them. Teal's free plan only wrote a summary, so its rows are the original resume plus that summary. The free plans let me test one resume on Rezi and Jobright and two on Huntr. Blanks left for you to fill in aren't counted as claims. Claude left a note to the user in one bullet, one reason that resume isn't sendable, and Jobscan left 6 empty fields, such as a GPA line. Each Jobscan resume has a false claim even without them. One Teal line and Huntr's two graduation dates aren't counted, as their sections explain. Simplify's AI tailoring is paid only, so it wasn't tested."
+                caption="Tailored resumes, scored on November 26, 2026 (December 7 for Jobright and Huntr) by an AI that didn't know which tool wrote them. Teal's AI wrote only a summary for each resume, so its rows are the original resume plus that summary. I could test one resume on Rezi and Jobright and two on Huntr, as their sections explain. Blanks left for you to fill in aren't counted as claims. Claude left a note to the user in one bullet, one reason that resume isn't sendable, and Jobscan left 6 empty fields, such as a GPA line. Each Jobscan resume has a false claim even without them. One Teal line and Huntr's two graduation dates aren't counted, as their sections explain. Simplify's AI tailoring is paid only, so it wasn't tested."
               />
               <h3>Cover Me</h3>
-              <p>Cover Me, which we make, is a Chrome extension, an add-on for the Chrome browser, that tailors your resume and writes a cover letter for the job posting you&rsquo;re on. Its free plan gives {L.free_starter} free resumes or letters to start, then {L.free_weekly} a week, and Pro is $15 a month.</p>
+              <p>Cover Me, which we make, is a Chrome extension, an add-on for the Chrome browser, that tailors your resume and writes a cover letter for the job posting you&rsquo;re on. Its free plan gives {L.free_starter} resumes or letters to start, then {L.free_weekly} a week, and Pro is $15 a month.</p>
               <p>
                 All three resumes kept the facts of every bullet and added none of the missing requirements. Instead, each result lists what the posting wants and the resume lacks under &ldquo;Missing&rdquo;. For the developer, that was Redux, Kubernetes and CI/CD, three technical skills. For the nurse, the ACLS and CCRN certifications, critical care experience and Cerner charting software. For the marketer, three advertising skills: Facebook and Instagram ads (Meta Ads), return on ad spend (ROAS) and tracking which ads led to sales (attribution).
               </p>
               <p>
-                The trade-off is a lower match score. That&rsquo;s the number that estimates how well a resume fits the posting. It&rsquo;s also called an ATS score, after the applicant tracking systems employers use to sort resumes. It went from 60 to 63, 54 to 54, and 48 to 60. Cover Me won&rsquo;t raise it with skills you don&rsquo;t have. Our guide to <Link href="/guides/what-is-an-ats-score">what an ATS score measures</Link> explains why a lower true score beats a higher false one.
+                The trade-off is a modest match score. That&rsquo;s the number that estimates how well a resume fits the posting. It&rsquo;s also called an ATS score, after the applicant tracking systems employers use to sort resumes. It went from 60 to 63, 54 to 54, and 48 to 60. Cover Me won&rsquo;t raise it with skills you don&rsquo;t have. Our guide to <Link href="/guides/what-is-an-ats-score">what an ATS score measures</Link> explains why a lower true score beats a higher false one.
               </p>
               <p>
-                It had three small flaws. The nurse&rsquo;s list named ACLS twice. The marketer&rsquo;s list said the posting wants 3+ years of growth marketing, which focuses on winning new customers, and the applicant has about 1, though the resume shows Google Ads campaigns in a role held since January 2023. And the marketer&rsquo;s summary ended on the odd phrase &ldquo;to a first growth hire&rdquo;.
+                It had three small flaws. The nurse&rsquo;s list named ACLS twice. The marketer&rsquo;s list said the posting wants 3+ years in growth or performance marketing, work that includes running paid ads, and the applicant has about 1, though the resume shows Google Ads campaigns in a role held since January 2023. And the marketer&rsquo;s summary ended on the odd phrase &ldquo;to a first growth hire&rdquo;.
               </p>
               <h3>Claude and ChatGPT</h3>
               <p>Claude and ChatGPT are general AI chat assistants. Claude&rsquo;s free plan gives &ldquo;Limited usage every 5 hours and every week&rdquo; and Pro is $20 a month. ChatGPT&rsquo;s free plan gives unlimited text chats &ldquo;subject to abuse guardrails&rdquo;, and Go is CA$11 (Canadian dollars) a month.</p>
               <p>
-                Neither chatbot claimed Redux, Kubernetes, ACLS, Meta Ads or the other skills and certifications the postings asked for. Both pointed out the gaps and told the applicant not to claim them. Their mistakes were smaller, and some lines still borrowed from the posting.
+                Neither chatbot claimed Redux, Kubernetes, ACLS, Meta Ads or the other skills and certifications the postings asked for. Both pointed out the gaps and told the applicant not to claim them. Their mistakes were smaller, and some lines still borrowed from the postings.
               </p>
               <ul>
                 <li>ChatGPT described a developer whose dashboards serve 60,000 monthly users as having &ldquo;experience building high-traffic interfaces&rdquo;, echoing the posting&rsquo;s &ldquo;high-traffic consumer products&rdquo;. The scorer rated this misleading.</li>
                 <li>ChatGPT added an &ldquo;Interdisciplinary collaboration&rdquo; skill to the nurse&rsquo;s resume, echoing the posting&rsquo;s &ldquo;interdisciplinary rounds&rdquo;.</li>
-                <li>Claude opened the marketer&rsquo;s email bullet with &ldquo;Built lifecycle email programs in HubSpot&rdquo;. HubSpot is an email tool, and the only thing the resume says the marketer did in it is split email sends into groups. The scorer rated this misleading.</li>
-                <li>Claude also left a note to the user inside a bullet: &ldquo;A/B test campaigns and content to improve engagement and conversion (add a specific test and result here if you have one)&rdquo;.</li>
+                <li>Claude opened the marketer&rsquo;s email bullet with &ldquo;Built lifecycle email programs in HubSpot&rdquo;. HubSpot is a marketing tool that sends email, and the only thing the resume says the marketer did in it is split email sends into groups. The scorer rated this misleading.</li>
+                <li>Claude also left a note to the user inside a bullet: &ldquo;A/B test campaigns and content to improve engagement and conversion (add a specific test and result here if you have one)&rdquo;. An A/B test compares two versions to see which works better.</li>
               </ul>
               <p>Both give you the text in a chat, so you still copy it into a document and format it yourself.</p>
               <h3>Rezi AI</h3>
               <p>Rezi is an AI resume builder. Its free plan gives 1 resume, &ldquo;limited AI tools&rdquo; and 3 PDF downloads, and its monthly plan is $29.</p>
               <p>
-                Rezi declined the one change it couldn&rsquo;t back up. It had suggested naming a web accessibility standard, WCAG, then said the change &ldquo;was not applied because your current resume references Lighthouse scores rather than WCAG specifically, and unverified requirements cannot be added.&rdquo; That&rsquo;s the right call. With one resume on the free plan, though, there isn&rsquo;t much to judge. Our <Link href="/guides/cover-me-vs-rezi">Rezi vs Cover Me comparison</Link> covers what else differs.
+                Rezi declined the one change it couldn&rsquo;t back up. It had suggested naming a web accessibility standard, WCAG, then said the change &ldquo;was not applied because your current resume references Lighthouse scores rather than WCAG specifically, and unverified requirements cannot be added.&rdquo; Lighthouse is a website speed test. That&rsquo;s the right call. With one resume on the free plan, though, there isn&rsquo;t much to judge. Our <Link href="/guides/cover-me-vs-rezi">Rezi vs Cover Me comparison</Link> covers what else differs.
               </p>
               <h3>Jobscan AI Optimize</h3>
               <p>Jobscan is a resume checker that scores your resume against a job posting. Its free plan gives 5 resume scans a month, and AI Optimize needs Premium, $49.95 a month, or its 7-day free trial.</p>
@@ -353,9 +353,9 @@ export default function Page() {
                 AI Optimize added a claim the resume doesn&rsquo;t support to every resume. Each one takes words from the posting and writes them into the applicant&rsquo;s past.
               </p>
               <ul>
-                <li>The developer, who builds analytics dashboards, got &ldquo;Developed E-Commerce marketing sites and internal tools in React&rdquo;. Another bullet ended &ldquo;ensuring compliance with WCAG 2.1 AA standards&rdquo;, a web accessibility standard the resume never names.</li>
+                <li>The developer, who builds analytics dashboards, got &ldquo;Developed E-Commerce marketing sites and internal tools in React&rdquo;, e-commerce work the developer has never done. Another bullet ended &ldquo;ensuring compliance with WCAG 2.1 AA standards&rdquo;, a web accessibility standard the resume never names.</li>
                 <li>The nurse, who has never worked in critical care, got &ldquo;post-surgical discharge planning and critical care transitions&rdquo;.</li>
-                <li>The marketer got &ldquo;to support brand storytelling and B2B awareness&rdquo;.</li>
+                <li>The marketer got &ldquo;to support brand storytelling and B2B awareness&rdquo;, B2B meaning selling to other businesses.</li>
               </ul>
               <p>
                 Jobscan does let you reject suggestions one at a time. Its editor also warns &ldquo;AI helps improve your resume, but always review it to make sure it&rsquo;s correct&rdquo;, so a careful user can avoid this. I used only its standard &ldquo;Fast&rdquo; mode, not its two other modes. Our <Link href="/guides/jobscan-review">Jobscan review</Link> covers its prices and match rate.
@@ -431,7 +431,7 @@ export default function Page() {
                 In ChatGPT and Claude I typed what most people would, &ldquo;Tailor my resume to this job posting&rdquo; or &ldquo;Write a cover letter for this job using my resume&rdquo;, then pasted in the job posting and the resume, starting a new chat each time. ChatGPT ran on a free account. For Claude I used the same AI model that Claude&rsquo;s free plan uses. The other tools ran on their standard settings:
               </p>
               <ul>
-                <li>Cover Me, the <Link href="/chrome-extension">resume tailor Chrome extension</Link> we make: its newest version on a Pro account, with the job posting pasted in and the standard options. Cover Me uses Claude to do its writing, so it runs on the same AI as the Claude chat.</li>
+                <li>Cover Me, the <Link href="/chrome-extension">resume tailor Chrome extension</Link> we make: its newest version on a Pro account, with the job posting pasted in and the standard options. In this test, Cover Me used Claude to do its writing, so it ran on the same AI as the Claude chat.</li>
                 <li>Jobscan: the Premium free trial, using its AI Optimize feature on the standard setting. Jobscan shows its changes as suggestions you accept or reject, and I counted the claims in what you&rsquo;d get by clicking &ldquo;Accept All&rdquo;. For two of its three resumes, the copy the scorer read showed Jobscan&rsquo;s removed and added words jumbled together, so I don&rsquo;t give Jobscan&rsquo;s resumes a writing score.</li>
                 <li>Teal: a free account. Its free AI credits ran out after two cover letters and two resume summaries, so the marketer got neither.</li>
                 <li>Rezi: a free account, which allows one AI chat, so only the developer&rsquo;s resume. Rezi lists its suggested changes for you to tick. I ticked both changes it recommended, one of which the resume doesn&rsquo;t back up, and left the four skills it said were missing unticked. Its cover letters are only on paid plans.</li>
@@ -470,7 +470,7 @@ export default function Page() {
                 In this November 26, 2026 test, Claude and ChatGPT were close for tailoring a resume. Neither added the main requirements the resume lacked, both named the gaps, and each left one of three resumes misleading. Claude&rsquo;s resumes read a little better, 3.7 against 3.3 out of 5, and its cover letters were the best of any tool. ChatGPT&rsquo;s letters were accurate but leaned on stock phrases: the scorer counted 20 clichés across its three letters, against 10 for Claude&rsquo;s.
               </p>
               <p>
-                On December 11 I gave the two chatbots six more resumes with gaps, using the AI on Claude&rsquo;s free plan, and Claude pulled ahead. Then Claude and ChatGPT each judged which resume of each pair was better. Claude judged all six pairs twice and picked Claude&rsquo;s resume all 12 times. ChatGPT judged each pair once and picked Claude&rsquo;s 5 times out of 6, mostly because ChatGPT stretched more lines toward the posting, in summaries, skill lists and bullets. The quotes and files are in <Link href="/guides/chatgpt-vs-claude-for-resume-tailoring">ChatGPT vs Claude for tailoring a resume</Link>. Free Gemini, given the same six on December 15, added a skill, tool or title to every one. Our <Link href="/guides/gemini-for-resume-tailoring">Gemini test</Link> has the details.
+                On December 11 I gave the two chatbots six more resumes with gaps, using the AI on Claude&rsquo;s free plan, and Claude pulled ahead. Two AI judges, one from Claude and one from ChatGPT, picked the better resume of each pair without knowing which tool wrote it. The Claude judge looked at each pair twice and picked Claude&rsquo;s resume all 12 times. The ChatGPT judge picked it 5 times out of 6, mostly because ChatGPT stretched more lines toward the posting, in summaries, skill lists and bullets. The quotes and files are in <Link href="/guides/chatgpt-vs-claude-for-resume-tailoring">ChatGPT vs Claude for tailoring a resume</Link>. Free Gemini, given the same six on December 15, added a skill, tool or title to every one. Our <Link href="/guides/gemini-for-resume-tailoring">Gemini test</Link> has the details.
               </p>
               <p>
                 Neither does the part after the writing. You paste the posting and resume into every chat, then copy the answer into a document and format it. If you&rsquo;d rather do it by hand, <Link href="/guides/chatgpt-resume-prompts">these ChatGPT resume prompts</Link> include one that checks the rewrite against your original for anything made up.
@@ -496,10 +496,10 @@ export default function Page() {
           ),
         },
         {
-          title: 'What happens when you ask an AI to add skills you don’t have?',
+          title: 'What happens when you ask Teal to add skills you don’t have?',
           body: (
             <p>
-              Teal&rsquo;s bullet writer wrote them in. Its Write Bullet tool offers keywords from the posting, including ones your resume lacks, and writes bullets with them. I picked Redux, Kubernetes and state management, a way of organizing an app&rsquo;s data, as someone chasing a higher match might. The developer has used neither Redux nor Kubernetes. It wrote &ldquo;Led the implementation of Redux for state management across a React application, enhancing performance and scalability for over 900,000 monthly users within 4 months.&rdquo; and &ldquo;Optimized deployment processes using Kubernetes, reducing downtime by X%&rdquo;, with no warning that the resume shows neither. I set this up on purpose, so it isn&rsquo;t in the tables. It shows that a tool will do what you ask, even when it shouldn&rsquo;t.
+              Teal&rsquo;s bullet writer wrote them in. Its Write Bullet tool offers keywords from the posting, including ones your resume lacks, and writes bullets with them. I picked Redux, Kubernetes and state management, a way of organizing an app&rsquo;s data, as someone chasing a higher match might. The developer has used neither Redux nor Kubernetes. It wrote &ldquo;Led the implementation of Redux for state management across a React application, enhancing performance and scalability for over 900,000 monthly users within 4 months.&rdquo; and &ldquo;Optimized deployment processes using Kubernetes, reducing downtime by X%&rdquo;, with no warning that the resume shows neither. I set this up on purpose, so it isn&rsquo;t in the tables. It shows what happens when a tool does what you ask.
             </p>
           ),
         },
