@@ -132,7 +132,8 @@ serveHosted('resume', async (req) => {
       return json({ success: true })
     }
     const keep = [...new Set([hash, ...(used ?? []).map((r) => r.source_hash as string)])]
-    await supabase.from('resume_files').delete().eq('user_id', userId).not('hash', 'in', `(${keep.join(',')})`)
+    const { error: pruneError } = await supabase.from('resume_files').delete().eq('user_id', userId).not('hash', 'in', `(${keep.join(',')})`)
+    if (pruneError) reportError('Unused Word files delete', pruneError)
     return json({ success: true })
   }
 
