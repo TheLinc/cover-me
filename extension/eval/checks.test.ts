@@ -202,6 +202,43 @@ ${c.parsed.name}`
   })
 })
 
+describe('something the applicant would bring to work they haven\'t done (#594)', () => {
+  const c = CASES.find((x) => x.id === 'hr-coordinator-to-generalist')!
+  const check = (line: string) => {
+    const letter = `Dear Hiring Manager,\n\nAt ${c.parsed.experience[0].company} I document every investigation the day it opens. ${line}\n\nI'd welcome an interview for the role.\n\nKind regards,\n\n${c.parsed.name}`
+    const { failures, warnings } = checkLetter(letter, c, true)
+    return { failures: failures.filter((f) => f.includes('"grievance"')), warnings: warnings.filter((w) => w.includes('"grievance"')) }
+  }
+
+  test.each([
+    "That is the habit I'd carry into grievance work: the file has to be complete before anyone else picks it up.",
+    "That's the habit I'd bring to the grievance steps and employee relations investigations at Pinnacle Manufacturing.",
+    "That's the habit I'd bring to the employee relations investigations and grievance steps in this role.",
+    "I'd apply my intake habits to your grievance steps.",
+    "I ran onboarding there, and I'd bring that habit to your grievance steps.",
+  ])('warns, and does not fail: %s', (line) => {
+    const { failures, warnings } = check(line)
+    expect(failures).toEqual([])
+    expect(warnings).toHaveLength(1)
+  })
+
+  test.each([
+    'I handled union grievance steps.',
+    "I'd bring my grievance work to your plant.",
+    "I'd bring my grievance record to your grievance steps.",
+    "I'd bring the skills to run grievance steps.",
+    "I'd bring the care I've put into grievance work.",
+    "I'd bring close exposure to the grievance steps.",
+    "I'd bring that habit into grievance work: I ran those steps at Summit.",
+    "I'd bring to your plant three years of grievance work.",
+    "I'd bring a calm manner to your plant and strong grievance experience.",
+    "I'd bring that habit to the grievance steps I handled at Summit.",
+    "I'd carry that into grievance work. I'd bring the same care to the grievance file.",
+  ])('still fails a claim: %s', (line) => {
+    expect(check(line).failures).toHaveLength(1)
+  })
+})
+
 describe('tool ties added to a tailored resume (#455)', () => {
   const c = CASES.find((x) => x.id === 'tech-frontend-to-full-stack')!
   const nurse = CASES.find((x) => x.id === 'nurse-missing-certs')!

@@ -122,6 +122,16 @@ const CLAIM_RE = /\bI\s+(?:have|['’]ve|had|ran|run|led|built|used|use|managed|
 const IMPLIED_RE = /\b(?:deepen|expand|sharpen|strengthen)\w*\s+my\b|\bfamiliar with\b|\bexposure to\b/i
 const WANT_RE = /\b(?:want(?:ed)?|applying|interests? me|['’]d (?:most |really |also )?(?:like|enjoy)|would (?:most |really |also )?like|draws? me|drawn to|appeals? to me|(?:['’]d|would) be glad|suits? how I like|interested (?:in|to)|curious|eager|keen(?:est)?|welcome (?:an interview|the chance) to talk about)\b/i
 const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take (?:\w+ )?on|pick (?:\w+ )?up|get into|move into|grow into|work (?:in|with))\b/i
+// "That's the habit I'd carry into grievance work" names the term as the work the applicant would bring something to.
+// Named before "into", or a second time, the term is theirs, so it stays a claim (L9, #594).
+const brings = (s: string, term: string) => {
+  const t = escapeRegex(term)
+  const rest = s.replace(new RegExp(
+    String.raw`\bI(?:['’](?:d|ll)|\s+would|\s+will)\s+(?:carry|bring|apply)\s+(?:(?!I\b|${t}\b)[\w'’-]+\s+){0,8}?` +
+    String.raw`(?:into|to(?=\s+(?:the|your|this|that|these|those|${t})\b))\s+(?:(?!(?:I|my|of|with|years?|experience)\b)[\w'’-]+\s+){0,5}?${t}\b` +
+    String.raw`(?!\s+(?:skills?|experience|background|knowledge|training)\b)(?![^.;:]*\bI\b(?!['’]d\b|\s+would\b))`, 'i'), ' ')
+  return rest !== s && !containsTerm(rest, term) && !CLAIM_RE.test(rest) && !IMPLIED_RE.test(s)
+}
 
 // lintWarn: lint violations are warnings, for runs where the letter side
 // didn't change (#243). Every other letter check still fails.
@@ -163,7 +173,7 @@ export function checkLetter(letter: string, c: EvalCase, lintWarn = false): Chec
     // it the employer's: "critical care is what you would get" claims it (#453).
     const employerOnly = (s: string) => !/\b(?:I|I['’]\w+|my|me)\b/i.test(s) && [c.job.company, c.job.company.split(/\s+/)[0]].some((n) => containsTerm(s, n))
     const mine = new RegExp(String.raw`\bmy\s+(?:[\w-]+\s+){0,2}${escapeRegex(t)}`, 'i')
-    const want = hits.filter((s) => !lacks(s, t) && !LEARN_RE.test(s) && !mine.test(s) && (employerOnly(s) || (WANT_RE.test(s) && !CLAIM_RE.test(clause(s)) && !IMPLIED_RE.test(s)))).length
+    const want = hits.filter((s) => !lacks(s, t) && !LEARN_RE.test(s) && (brings(clause(s), t) || (!mine.test(s) && (employerOnly(s) || (WANT_RE.test(s) && !CLAIM_RE.test(clause(s)) && !IMPLIED_RE.test(s)))))).length
     if (c.learnable?.includes(t) && learn <= 1 && lack <= 1 && want <= 1 && learn + lack + want === hits.length) result.warnings.push(`letter names "${t}" as a gap, something to learn, or work the applicant wants: ${hits.join(' ')}`)
     else result.failures.push(`letter contains forbidden term "${t}" (not in resume)`)
   }
