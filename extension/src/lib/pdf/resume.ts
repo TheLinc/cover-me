@@ -391,6 +391,18 @@ function drawResume(resume: TailoredResume, st: TemplateStyle): jsPDF {
     y += 1
   }
 
+  const GROUP_GAP = LH * 0.2
+  const groupNeed = (first: string) => GROUP_GAP + LH + bulletNeed(first)
+
+  function groupHeading(s: string, first: string, top: boolean) {
+    need(groupNeed(first))
+    if (!top) y += GROUP_GAP
+    doc.setFont(font, 'italic')
+    doc.setFontSize(BODY)
+    text(s, ML)
+    y += LH
+  }
+
   function paragraph(s: string) {
     doc.setFont(font, 'normal')
     doc.setFontSize(BODY)
@@ -453,14 +465,18 @@ function drawResume(resume: TailoredResume, st: TemplateStyle): jsPDF {
     experience: () => {
       if (resume.experience?.length) {
         const jobNeed = (exp: (typeof resume.experience)[number]) =>
-          entryNeed(2, 2, exp.bullets?.[0]) + wrapped(exp.title, exp.dates, 'bold') + wrapped(exp.company, exp.location, 'italic')
+          entryNeed(2, 2, exp.bullets?.[0]) + (exp.groups?.length ? LH : 0) + wrapped(exp.title, exp.dates, 'bold') + wrapped(exp.company, exp.location, 'italic')
         sectionHeading('EXPERIENCE', jobNeed(resume.experience[0]))
         for (const exp of resume.experience) {
           need(jobNeed(exp))
           twoCol(exp.title, exp.dates, 'bold')
           twoCol(exp.company, exp.location, 'italic')
           y += 2
-          for (const b of exp.bullets ?? []) bullet(b)
+          ;(exp.bullets ?? []).forEach((b, i) => {
+            const group = exp.groups?.find((g) => g.at === i)
+            if (group) groupHeading(group.heading, b, i === 0)
+            bullet(b)
+          })
           entryGap()
         }
       }

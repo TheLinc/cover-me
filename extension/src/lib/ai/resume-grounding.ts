@@ -23,7 +23,7 @@
 // doesn't name as a phrase must be backed by resume text, and the resume
 // check in resume-writer.ts judges whether that text shows it (#285, #653).
 
-interface GroundEntry { bullets: string[]; title?: string; company?: string; name?: string; tech?: string; dates?: string }
+interface GroundEntry { bullets: string[]; groups?: Array<{ heading: string; at: number }>; title?: string; company?: string; name?: string; tech?: string; dates?: string }
 export interface Groundable {
   headline?: string
   summary?: string
@@ -281,7 +281,9 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
       ?? own.find((s) => tokens(s)[0] === tokens(claim.skill)[0]) ?? own.find((s) => mentions(claim.evidence, bareSkill(s)))
     return [{ ...claim, ...(was && { was }) }]
   })
-  const groups = skillGroups(originalSkills)
+  const labels = [...new Set(items.flatMap((i) => (i.category && i.category.length <= 40 && !/[:,]/.test(i.category) ? [i.category] : [])))]
+  // A flat list gets the writer's own labels, which claim nothing the skills under them don't (R10, #653).
+  const groups = skillGroups(originalSkills).length || keepAll || items.length < 8 || labels.length < 2 ? skillGroups(originalSkills) : labels.map((label) => ({ label, items: '' }))
   if (originalSkills) items.push(...missingOwnSkills(items, originalSkills, groups.length > 0).flatMap((i) => {
     if (keepAll) return [i]
     const name = bareSkill(i.skill)
