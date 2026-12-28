@@ -616,6 +616,8 @@ serveHosted('tailor', async (req) => {
   let localId: string | undefined
   let layout: 'yours' | 'cover-me' = 'cover-me'
   let fellBack = false
+  // Sent for a Word design with no line of its own for the title, which prints the resume's own (#608).
+  let keepHeadline = false
   let sourceHash: string | undefined
   let template: string | undefined
   let accent: string | undefined
@@ -638,6 +640,7 @@ serveHosted('tailor', async (req) => {
     localId = isUuid(body.localId) ? body.localId : undefined
     layout = body.layout === 'yours' ? 'yours' : 'cover-me'
     fellBack = body.fellBack === true
+    keepHeadline = layout === 'yours' && !fellBack && body.keepHeadline === true
     if (layout === 'yours' && !fellBack && typeof body.sourceHash === 'string' && /^[0-9a-f]{64}$/.test(body.sourceHash)) sourceHash = body.sourceHash
     // The PDF template and accent the user last picked, a Pro feature (#119).
     if (tier === 'hosted_pro' && PRO_TEMPLATES.includes(body.template)) template = body.template
@@ -833,6 +836,7 @@ serveHosted('tailor', async (req) => {
     if (DEBUG) console.log('[CoverMe debug] raw model response:\n', raw)
 
     const delta = parseDelta(raw)
+    if (keepHeadline) delete delta.headline
     // An ATS sees only the uploaded resume (#228), not the notes.
     const before = candidateText(structuredResume)
     // The user's edited version (#171) is trusted like the note and is the base checks run against.

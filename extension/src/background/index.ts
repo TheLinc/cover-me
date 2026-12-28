@@ -421,9 +421,8 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
         ...(savedId === localId ? { account: session.user.id } : {}),
         ...(pro ? { saveTo: session.user.id } : {}),
       }, source)
-      // The account saved the ties the tailor suggested, before the extension added or skipped them (#455),
-      // and a new title the Word design can't take (#608).
-      if (pro && (tailored.toolTies || resume.changes?.headline !== tailored.changes?.headline)) await saveResumeEditToBackend(session.access_token, localId, source ? { ...resume, source } : resume).catch(() => {})
+      // The account saved the ties the tailor suggested, before the extension added or skipped them (#455).
+      if (pro && tailored.toolTies) await saveResumeEditToBackend(session.access_token, localId, source ? { ...resume, source } : resume).catch(() => {})
       await setTailorJob(tabId, { id, status: 'done', job, resume, startedAt, entryId: localId, note })
       return { success: true, resume, job }
     }
@@ -453,7 +452,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       bulletsPerRole: parsed.experience?.map((e) => ({ role: e.title, bullets: e.bullets?.length })),
     })
 
-    const tailored = addTies(await finishDesign(await tailorResume(job, withStatedYears(parsed, resumeData.text, lastResult && previous), settings.provider, apiKey, compact, merged, trim, includeSummary, lastResult && previous, onProgress, signal), design), await getDeclinedTies())
+    const tailored = addTies(await finishDesign(await tailorResume(job, withStatedYears(parsed, resumeData.text, lastResult && previous), settings.provider, apiKey, compact, merged, trim, includeSummary, lastResult && previous, onProgress, signal, design.design.keepHeadline), design), await getDeclinedTies())
     signal.throwIfAborted()
     await applySavedLook(tailored)
     if (note) tailored.hasEdits = true
