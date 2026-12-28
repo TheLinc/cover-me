@@ -88,6 +88,7 @@ const selected = async (popup: Page) => (await popup.locator('section.resume-car
 const sees = (popup: Page, words: string | RegExp, timeout = 15_000) => popup.getByText(words).first().waitFor({ timeout }).then(() => true, () => false)
 
 const template = (popup: Page, name: string) => card(popup, name).locator('.layout-bar strong')
+const ticked = (popup: Page, name: string) => card(popup, name).locator('.layout-details input[type=radio]:checked').evaluateAll((all) => all.map((i) => (i as HTMLInputElement).value).join())
 async function use(popup: Page, name: string) {
   await card(popup, name).locator('.resume-name').click()
   await popup.locator('section.resume-card.selected', { hasText: name }).waitFor()
@@ -248,6 +249,14 @@ try {
   await use(popup, 'front-desk.docx')
   check(await template(popup, 'front-desk.docx').textContent() === 'Your design', 'front-desk.docx still uses its own design')
   await look(popup)
+  await pickTemplate(popup, 'front-desk.docx', 'Compact')
+  check(await ticked(popup, 'front-desk.docx') === 'compact', 'picking Compact unticks Your design')
+  await card(popup, 'front-desk.docx').locator('.design-option').click()
+  await template(popup, 'front-desk.docx').getByText('Your design').waitFor()
+  check(await ticked(popup, 'front-desk.docx') === 'yours', 'picking Your design unticks Compact')
+  await card(popup, 'front-desk.docx').getByRole('radio', { name: /^Your design/ }).press('ArrowUp')
+  await template(popup, 'front-desk.docx').getByText('Minimal').waitFor()
+  check(await ticked(popup, 'front-desk.docx') === 'minimal', 'the arrow keys move the tick between them')
   await pickTemplate(popup, 'front-desk.docx', 'Compact')
   await use(popup, 'office-manager.docx')
   check(await template(popup, 'office-manager.docx').textContent() === 'Modern', 'back on office-manager.docx, Modern is still picked')

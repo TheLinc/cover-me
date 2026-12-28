@@ -1239,7 +1239,6 @@ img.posting-logo, img.recent-logo, img.result-logo { object-fit: contain; backgr
 /* Free account near the local history cap: warning, then the upgrade button */
 .cap-prompt { margin-bottom: 14px; }
 
-/* UpgradePrompt: the two Pro plans side by side; monthly fills the row, quarterly fits its label */
 .upgrade-prompt { display: flex; flex-direction: column; gap: 6px; }
 .upgrade-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .upgrade-actions .btn { width: auto; }
