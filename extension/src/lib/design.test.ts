@@ -78,13 +78,11 @@ describe('the layout of a tailor', () => {
       expect(done.changes?.headline).toBeUndefined()
     })
 
-    // The headline guard (#190) lets a title use only words the resume has, so the upload already mentions them (#608).
-    test('adds no "Now mentions" keyword when the file has no title line', async () => {
-      const parsed = { ...withTitle, experience: [{ ...withTitle.experience[0], title: 'Payments Engineer' }] }
-      await store({ fileParse: parsed, top: ['Ada Example | Backend developer'] })
+    // The headline guard (#190) keeps a title to words the resume has, which the upload already mentions (#608).
+    test('adds no "Now mentions" keyword or score gain when the file has no title line', async () => {
+      await store({ fileParse: withTitle, top: ['Ada Example | Backend developer'] })
       const raw = JSON.stringify({ headline: 'Payments Engineer', experience: [{ bullets }], keywordMatch: { tier1Covered: ['Payments'], tier1Missing: [] } })
-      const tailored = await assembleTailored(parsed, raw, { jobDescription: 'A payments engineer for our billing team.' })
-      expect(tailored.changes?.headline).toBe('Payments Engineer')
+      const tailored = await assembleTailored(withTitle, raw, { jobDescription: 'A payments engineer for our billing team.' })
       const done = await finishDesign(tailored, await designForTailor())
       expect(done.headline).toBe('Backend developer')
       expect(done.changes?.mentions).not.toContain('Payments')

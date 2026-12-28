@@ -383,8 +383,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
     const merged = [candidateContext, supplemental?.trim()].filter(Boolean).join('\n\n') || undefined
     // A result made with a one-off note holds the user's own input, like an
     // editor edit: marked so the next Regenerate keeps what the note added,
-    // even once the note box holds something else (#171). The hosted Pro
-    // copy on the server doesn't carry the mark.
+    // even once the note box holds something else (#171).
     const note = supplemental?.trim() || undefined
 
     await debugGroup('Tailor — scraped job + flags', {

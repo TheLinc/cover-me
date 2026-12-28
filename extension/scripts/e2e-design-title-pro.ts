@@ -67,7 +67,9 @@ try {
   await popup.screenshot({ path: join(out, '1-result.png') })
 
   step('History shows the entry without a "Title under your name" row')
+  const synced = popup.waitForResponse((r) => r.url().includes('/functions/v1/applications') && r.request().method() === 'GET')
   await popup.getByRole('button', { name: 'History' }).click()
+  await synced
   await popup.getByText('Syncing…').waitFor({ state: 'hidden', timeout: 30_000 })
   const card = popup.locator('.job-card', { hasText: JOB.title }).first()
   const titleRow = card.locator('.wc-row', { hasText: 'Title under your name' })
