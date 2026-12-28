@@ -65,7 +65,7 @@ describe('the posting text saved with a job (#546)', () => {
     await generate(u, FIRST)
     const { data } = await admin.from('job_applications').select('id, description_encrypted').eq('user_id', u.id).single()
     expect(data!.description_encrypted).toMatch(/^[A-Za-z0-9+/=]{100,}$/)
-    for (const query of [{ summary: '1' }, { detail: data!.id }]) {
+    for (const query of [{ summary: '1' }, { detail: data!.id as string }] as Record<string, string>[]) {
       const body = await (await callFunction('applications', { token: u.token, query })).text()
       expect(body).not.toContain('Portland')
       expect(body).not.toContain(data!.description_encrypted.slice(0, 16))
