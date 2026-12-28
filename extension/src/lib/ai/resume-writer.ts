@@ -43,7 +43,7 @@ export interface TailorDraft {
   moveUp?: unknown
 }
 
-const TRUTH = `Every skill, tool, credential, title, setting, number and result comes from the resume{NOTES}. Never raise the level of anything: helped is not led, one project is not a specialty, a listed skill is not work they did. Never claim a tool, licence, field or method only the posting names, and never mention what they lack or hope to learn. A named tool may be called the kind of tool it is, beside its name: "FEA (SolidWorks Simulation)". Write figures the way the resume writes them.`
+const TRUTH = `Every skill, tool, credential, title, setting, number and result comes from the resume{NOTES}. Never raise the level of anything: helped is not led, one project is not a specialty, a listed skill is not work they did. Never claim a tool, licence, field or method only the posting names, and never mention what they lack or hope to learn. Write figures the way the resume writes them.`
 const truth = (notes?: string) => TRUTH.replace('{NOTES}', notes ? " or the applicant's notes" : '')
 
 const YEARS = '[years]'
@@ -119,7 +119,7 @@ You're revising it, so keep every line and skill as it is there unless the notes
 ` : ''}
 SUMMARY. ${!includeSummary ? 'Leave "summary" empty.' : `Two to four sentences, ${compact ? '35 to 50' : '45 to 75'} words, never "I" or "my". This is where the recruiter decides.
 - Say who they are in their own field: their title or a plain name for their work. Use the posting's title only when their jobs show that work at that level.
-- When this job is in another field or setting than their recent work, or they're just graduating, say what they're moving from and to, in a few words.
+- When this job is a different occupation than their recent work, or the same one in a setting that needs other training (retail pharmacy to hospital), say in a few words what they're moving into. The same work for another kind of company isn't a move, so don't mention it. Someone just graduating is a new graduate.
 - State what this employer screens for and they have: years in this kind of work, a licence or certification, a degree, the setting.
 - For the years, write ${YEARS} where the figure goes ("Buyer with ${YEARS} in food wholesale") and list in "yearsFrom" the numbers of the jobs that count. The figure is filled in from their dates. Count every job where this kind of work was a main part, whatever its title. If their own summary gives a year count for this work, use theirs as written instead. Leave years out when the jobs that count come to under a year.
 - Cover the posting's two or three main needs with their real work, in the posting's words, and the best result.
