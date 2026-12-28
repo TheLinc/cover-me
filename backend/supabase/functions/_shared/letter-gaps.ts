@@ -97,7 +97,7 @@ const lastName = (text: string) => nameRuns(text).slice(-1).filter((n) => {
 
 // "Advanced Excel, SQL or Tableau" can be a skills list that ends in a choice, so
 // the items before the last count only after words like "experience with". (#577)
-const LIST_LEAD_IN = /\b(?:(?:experience|knowledge|proficiency|proficient|skilled)\s+(?:with|in|of)|such as|like)\s+$/i
+const LIST_LEAD_IN = /\b(?:(?:experience|knowledge|proficiency|proficient|skilled|familiarity|familiar|expertise)\s+(?:with|in|of)|such as|like)\s+$/i
 function listEnd(items: string[]): string[] {
   const names: string[] = []
   for (const item of items.filter((i) => i.trim()).reverse()) {
@@ -113,11 +113,12 @@ function listEnd(items: string[]): string[] {
 
 const CLAUSE_END = /[;:•()]|[.!?](?=\s|$)|\s[-–—]\s|\s(?:and|plus|&)\s/
 const OR = /\sor\s(?!(?:more|higher|better)\b)/
-const OR_SIMILAR = /^\s*(?:an?\s+)?(?:other|similar|equivalent|comparable)\b/
+const OR_SIMILAR = /^\s*(?:an?\s+)?(?:other|another|similar|equivalent|comparable)\b/
 const LEAD = /^(?:(?:Strong|Advanced|Proficient|Solid|Proven|Current|Valid|Either|Use|Know|Manage|Handle|Run|Maintain|Support)|(?:Microsoft|MS)(?=\s(?:Excel|PowerPoint|Outlook)))\s+/
-const CATEGORY = /(?<![A-Z]\S*\s)\b(ERP|CRM|EHR|EMR|ATS|HRIS|WMS|LMS|POS|CAD|BI)(?:\s(?:systems?|software|platforms?|tools?|experience|knowledge))?\s*$/
+const CATEGORY = /\b((?:(?:ERP|CRM|EHR|EMR|ATS|HRIS|WMS|LMS|POS|CAD|BI)\/?)+)(?:\s(?:systems?|software|platforms?|tools?|experience|knowledge|skills))?\s*$/
+const PRODUCT_START = /(?:\bPower|[\w,]\s+[A-Z]\S*)\s$/
 const EXAMPLES = /^\s*(?:e\.?g|such as|like)\b/i
-const ASKS_MORE = /\b(?:also|required?|must|plus|bonus)\b/i
+const ASKS_MORE = /\b(?:also|required?|must|(?<!\ba\s)plus|bonus)\b/i
 
 function choicesIn(text: string): string[][] {
   return text.split(CLAUSE_END).flatMap((clause) => {
@@ -128,7 +129,10 @@ function choicesIn(text: string): string[][] {
       const chained = i > 0 && before.length === 1 && nameRuns(before[0])[0] === before[0].trim()
       const name = firstName(next)
       if (!name.length && !OR_SIMILAR.test(next)) either.push([])
-      else if (!chained) either.push(listEnd(i > 0 && before.length > 1 ? before.slice(1) : before))
+      else if (!chained) {
+        const list = listEnd(i > 0 && before.length > 1 ? before.slice(1) : before)
+        either.push(OR_SIMILAR.test(next) && /\w\s+\w/.test(next) ? list.slice(0, 1) : list)
+      }
       either[either.length - 1].push(...name)
     })
     return either
@@ -151,7 +155,7 @@ function has(candidate: string, name: string): boolean {
 }
 
 // "BLS/ACLS" asks for both, so a slash pair isn't a choice. A met category goes from
-// every line: a resume with NetSuite has an ERP wherever the posting says ERP. (#577)
+// every line but product names ("Power BI"): with NetSuite, "ERP records" is met too. (#577)
 function withoutMetChoices(description: string, candidate: string): string {
   const known = new Map<string, boolean>()
   const held = (name: string) => {
@@ -166,8 +170,10 @@ function withoutMetChoices(description: string, candidate: string): string {
     const met = [...choices.values()].filter((names) => names.some(held)).flat()
     for (const m of line.matchAll(/\(([^()]*)\)/g)) {
       if (ASKS_MORE.test(m[1])) continue
-      const category = CATEGORY.exec(line.slice(Math.max(0, m.index - 80), m.index))
-      if (category && m[1].split(/[,/]/).flatMap(nameRuns).some(held)) categories.add(category[1])
+      const before = line.slice(Math.max(0, m.index - 80), m.index)
+      const match = CATEGORY.exec(before)
+      const category = match && !PRODUCT_START.test(before.slice(0, match.index)) ? match[1].split('/') : undefined
+      if (category && m[1].split(/[,/]/).flatMap(nameRuns).some(held)) category.forEach((c) => categories.add(c))
       const examples = m[1].split(',').flatMap(nameRuns)
       if ((category || EXAMPLES.test(m[1])) && !/\sand\s|&/.test(m[1]) && examples.some(held)) met.push(...examples)
     }
@@ -179,7 +185,7 @@ function withoutMetChoices(description: string, candidate: string): string {
     const w = word.replace(/\.+$/, '')
     const left = mentionsMet.get(w) ?? 0
     if (left) mentionsMet.set(w, left - 1)
-    return left || (categories.has(w) && !/[A-Z]\S*\s$/.test(raw.slice(Math.max(0, at - 30), at))) ? '' : word
+    return left || (categories.has(w) && !PRODUCT_START.test(raw.slice(Math.max(0, at - 30), at))) ? '' : word
   })).join('\n')
 }
 
