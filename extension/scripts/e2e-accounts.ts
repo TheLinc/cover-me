@@ -63,3 +63,22 @@ export async function generationCount(userId: string): Promise<number> {
 export async function savedResumes(userId: string): Promise<string> {
   return (await fetch(`${API}/rest/v1/resumes?user_id=eq.${userId}&select=id,text_encrypted&order=id`, { headers: admin })).text()
 }
+
+type SavedJob = Record<string, unknown> & { id: string; title: string | null }
+export async function savedJobs(userId: string): Promise<SavedJob[]> {
+  return (await fetch(`${API}/rest/v1/job_applications?user_id=eq.${userId}&select=*&order=created_at`, { headers: admin })).json()
+}
+
+export async function addSavedJob(userId: string, job: { title: string; company: string; url: string }) {
+  const res = await fetch(`${API}/rest/v1/job_applications`, { method: 'POST', headers: admin, body: JSON.stringify({ user_id: userId, ...job }) })
+  if (!res.ok) throw new Error(`job not saved: ${res.status} ${await res.text()}`)
+}
+
+export async function uploadResume(a: Account, text: string) {
+  const res = await fetch(`${API}/functions/v1/resume`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${a.session.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, filename: 'resume.pdf', parse: true }),
+  })
+  if (!res.ok) throw new Error(`resume upload failed: ${res.status} ${await res.text()}`)
+}
