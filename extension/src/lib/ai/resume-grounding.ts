@@ -261,8 +261,10 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
     const rec = item && typeof item === 'object' ? (item as Record<string, unknown>) : {}
     const named = (typeof item === 'string' ? item : typeof rec.skill === 'string' ? rec.skill : '').trim()
     // The posting's "AutoCAD Civil 3D" is the resume's "Civil 3D" (#653).
-    const skill = (jobOnly.some((t) => namesTerm(named, t)) && own.find((s) => mentions(named, bareSkill(s)))) || named
     const evidence = typeof rec.evidence === 'string' ? rec.evidence.trim() : ''
+    // "EHR (Epic)" names the posting's kind of tool beside theirs, and the check decides whether it is one (R1, #653).
+    const kind = !!evidence && named.endsWith(`(${evidence})`)
+    const skill = (!kind && jobOnly.some((t) => namesTerm(named, t)) && own.find((s) => mentions(named, bareSkill(s)))) || named
     const category = typeof rec.category === 'string' ? rec.category.trim() : undefined
     if (!skill) continue
     if (mentions(candidate, skill)) items.push({ skill, category, evidence })
