@@ -661,7 +661,7 @@ export async function fetchFirstMonthOffer(accessToken: string): Promise<FirstMo
   }
 }
 
-// The layout of a hosted tailor (#131): counted in the tailor_run event, and
+// The layout of a tailor (#131): counted in the hosted tailor_run event, and
 // sourceHash is saved on a Pro account's copy for the dashboard's download.
 export interface TailorDesign { layout: 'yours' | 'cover-me'; fellBack: boolean; sourceHash?: string; keepHeadline?: boolean }
 

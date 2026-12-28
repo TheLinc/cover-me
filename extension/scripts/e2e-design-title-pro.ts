@@ -7,9 +7,9 @@
 import { copyFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { MOCK_TAILOR_DELTA, startMockAnthropic } from '../../backend/tests/mock-anthropic'
+import { startMockAnthropic } from '../../backend/tests/mock-anthropic'
 import { freePort, serveTestFunctions } from '../../backend/scripts/serve-test-functions.mjs'
-import { DESIGN_PARSE, DESIGN_TITLE as OLD_TITLE, designWordFile, launchExtension, seedHostedSession, useDesign } from './e2e'
+import { DATA_DELTA, DESIGN_PARSE, DESIGN_TITLE as OLD_TITLE, designWordFile, launchExtension, seedHostedSession, useDesign } from './e2e'
 import { API, account, cacheParse, deleteAccounts } from './e2e-accounts'
 
 const args = process.argv.slice(2)
@@ -26,12 +26,6 @@ function check(ok: boolean, what: string) {
 }
 const step = (name: string) => console.log(`Step: ${name}`)
 
-// "Data" passes the headline guard on "database" (#190), and only the new title says it.
-const NEW_TITLE = 'Software Engineer, Data'
-const [first, second] = DESIGN_PARSE.experience
-const SERVER_PARSE = { ...DESIGN_PARSE, experience: [{ ...first, bullets: ['Built the billing database', ...first.bullets.slice(1)] }, second] }
-const km = MOCK_TAILOR_DELTA.keywordMatch
-const DELTA = { ...MOCK_TAILOR_DELTA, summary: 'Software engineer building billing services in TypeScript and Postgres.', skills: ['TypeScript', 'Postgres', 'React'], headline: NEW_TITLE, keywordMatch: { ...km, tier1Covered: [...km.tier1Covered, 'Data'] } }
 const RESUME = `Test Person | ${OLD_TITLE}\nSoftware Engineer, Initech`
 const JOB = { title: 'Software Engineer', company: 'Harbor & Pine', description: 'Harbor & Pine is hiring a software engineer to build TypeScript and Postgres services for its billing team. '.repeat(5) }
 
@@ -46,7 +40,7 @@ try {
   if (!uploaded.ok) throw new Error(`resume upload failed: ${uploaded.status} ${await uploaded.text()}`)
   // The parse is saved when the heartbeat stream ends, so it would overwrite one cached sooner (#608).
   await uploaded.text()
-  await cacheParse(pro.id, SERVER_PARSE, secrets.ENCRYPTION_KEY)
+  await cacheParse(pro.id, DESIGN_PARSE, secrets.ENCRYPTION_KEY)
 
   const popup = await x.ctx.newPage()
   await popup.setViewportSize({ width: 380, height: 640 })
@@ -55,7 +49,7 @@ try {
   await useDesign(popup, await designWordFile([`Test Person | ${OLD_TITLE}`]))
 
   step("A Pro user whose Word design has the title on the name's line tailors a resume, and the model writes a new title")
-  const set = await fetch(`http://127.0.0.1:${mockPort}/__mock/tailor-delta`, { method: 'POST', body: JSON.stringify(DELTA) })
+  const set = await fetch(`http://127.0.0.1:${mockPort}/__mock/tailor-delta`, { method: 'POST', body: JSON.stringify(DATA_DELTA) })
   if (!set.ok) throw new Error(`mock delta failed: ${set.status}`)
   await popup.goto(x.popupUrl)
   await popup.getByRole('button', { name: /^(Wrong job\? Paste it|Paste a job description instead)$/ }).click()

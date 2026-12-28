@@ -9,8 +9,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import JSZip from 'jszip'
 import type { Page } from 'playwright'
-import { MOCK_TAILOR_DELTA, startMockAnthropic } from '../../backend/tests/mock-anthropic'
-import { DESIGN_TITLE as OLD_TITLE, designWordFile, launchExtension, seedOwnKey, useDesign } from './e2e'
+import { startMockAnthropic } from '../../backend/tests/mock-anthropic'
+import { DATA_DELTA, DATA_TITLE as NEW_TITLE, DESIGN_TITLE as OLD_TITLE, designWordFile, launchExtension, seedOwnKey, useDesign } from './e2e'
 
 const args = process.argv.slice(2)
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'cover-me-e2e-design-title')
@@ -24,7 +24,6 @@ function check(ok: boolean, what: string) {
   if (!ok) failed++
 }
 
-const NEW_TITLE = 'Software Engineer'
 const JOB = { title: 'Software Engineer', company: 'Harbor & Pine', description: 'Harbor & Pine is hiring a software engineer to build TypeScript and Postgres services for its billing team. '.repeat(5) }
 
 async function wordText(path: string): Promise<string[]> {
@@ -39,7 +38,7 @@ const mock = await startMockAnthropic(port)
 const MOCK = `http://127.0.0.1:${port}`
 
 async function tailor(page: Page) {
-  await fetch(`${MOCK}/__mock/tailor-delta`, { method: 'POST', body: JSON.stringify({ ...MOCK_TAILOR_DELTA, headline: NEW_TITLE }) })
+  await fetch(`${MOCK}/__mock/tailor-delta`, { method: 'POST', body: JSON.stringify(DATA_DELTA) })
   await page.evaluate(async () => {
     const keys = Object.keys(await chrome.storage.local.get(null)).filter((k) => /^(generatePage|tailorJob)/.test(k))
     await chrome.storage.local.remove(keys)
@@ -86,6 +85,7 @@ try {
   check(await titleRow(popup).isVisible(), '"What changed" shows the new line under your name')
   check((await titleRow(popup).textContent())?.includes(NEW_TITLE) ?? false, `the row shows "${NEW_TITLE}"`)
   const withRow = await changeCount(popup)
+  check(await popup.locator('.ats-up').isVisible(), 'the job match rises with the "Data" only the new title has')
   await popup.screenshot({ path: join(out, '1-title-listed.png') })
   const own = await downloadWord(popup, 'title-line.docx')
   check(own[1] === NEW_TITLE, `the Word file has the new title under the name (got ${JSON.stringify(own[1])})`)
@@ -97,6 +97,8 @@ try {
   check(!(await titleRow(popup).isVisible()), '"What changed" has no row for the line under your name')
   const withoutRow = await changeCount(popup)
   check(withoutRow === withRow - 1, `the change count leaves the title out (${withoutRow}, was ${withRow} with it)`)
+  const rise = popup.locator('.ats-up')
+  check(!(await rise.isVisible()), `the job match shows no rise from the dropped title${await rise.isVisible() ? ` (shows ${JSON.stringify(await rise.textContent())})` : ''}`)
   await popup.screenshot({ path: join(out, '2-title-not-listed.png') })
   const merged = await downloadWord(popup, 'name-line.docx')
   check(merged[0] === `Test Person | ${OLD_TITLE}`, 'the Word file keeps its name line as written')

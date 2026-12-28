@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import JSZip from 'jszip'
 import { chromium, type Page } from 'playwright'
-import { MOCK_PARSED_RESUME } from '../../backend/tests/mock-anthropic'
+import { MOCK_PARSED_RESUME, MOCK_TAILOR_DELTA } from '../../backend/tests/mock-anthropic'
 import type { TailoredResume } from '../src/lib/pdf/types'
 import type { AuthSession, ScrapeResponse, TailoredHistoryEntry } from '../src/types'
 
@@ -134,7 +134,12 @@ export async function showTailoredResult(popup: Page, tailoredResume: TailoredRe
 }
 
 export const DESIGN_TITLE = 'Web developer'
-export const DESIGN_PARSE = { ...MOCK_PARSED_RESUME, headline: DESIGN_TITLE, linksKept: true, parseVersion: 1 }
+const [first, second] = MOCK_PARSED_RESUME.experience
+export const DESIGN_PARSE = { ...MOCK_PARSED_RESUME, headline: DESIGN_TITLE, experience: [{ ...first, bullets: ['Built the billing database', ...first.bullets.slice(1)] }, second], linksKept: true, parseVersion: 1 }
+// "Data" passes the headline guard on "database" (#190), and only the new title says it (#608).
+export const DATA_TITLE = 'Software Engineer, Data'
+const km = MOCK_TAILOR_DELTA.keywordMatch
+export const DATA_DELTA = { ...MOCK_TAILOR_DELTA, summary: 'Software engineer building billing services in TypeScript and Postgres.', skills: ['TypeScript', 'Postgres', 'React'], headline: DATA_TITLE, keywordMatch: { ...km, tier1Covered: [...km.tier1Covered, 'Data'] } }
 
 export async function designWordFile(top: string[]): Promise<Buffer> {
   const lines = [
@@ -142,9 +147,9 @@ export async function designWordFile(top: string[]): Promise<Buffer> {
     'test@example.com | 555-0100',
     'Experience',
     'Software Engineer, Initech, Austin, TX, Jan 2022 – Present',
-    ...MOCK_PARSED_RESUME.experience[0].bullets,
+    ...DESIGN_PARSE.experience[0].bullets,
     'Junior Developer, Globex, Remote, Jun 2020 – Dec 2021',
-    ...MOCK_PARSED_RESUME.experience[1].bullets,
+    ...DESIGN_PARSE.experience[1].bullets,
     'Skills',
     MOCK_PARSED_RESUME.skills,
   ]

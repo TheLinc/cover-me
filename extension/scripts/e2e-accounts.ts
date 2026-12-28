@@ -55,7 +55,7 @@ export async function openSiteFrom(ctx: BrowserContext, page: Page, link: RegExp
   return site
 }
 
-// The resume's parse as the server keeps it, sealed like _shared/encrypt.ts, so a test can give it lines the mock parse lacks (#608).
+// Sealed like _shared/encrypt.ts, so a test can give the server a parse with lines the mock parse lacks (#608).
 export async function cacheParse(userId: string, parsed: unknown, encryptionKey: string) {
   const key = await crypto.subtle.importKey('raw', Buffer.from(encryptionKey, 'hex'), 'AES-GCM', false, ['encrypt'])
   const iv = crypto.getRandomValues(new Uint8Array(12))
