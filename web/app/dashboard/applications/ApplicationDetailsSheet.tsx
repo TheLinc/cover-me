@@ -29,7 +29,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   const [detail, setDetail] = useState<ApplicationDetail | null>(null)
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
   const host = postingHost(app.url)
-  const documents = app.coverLetters.length + app.tailoredResumes.length
+  const documents = Math.max(app.coverLetters.length + app.tailoredResumes.length, detail ? detail.coverLetters.length + detail.tailoredResumes.length : 0)
 
   const current = useRef(0)
   const load = useCallback(() => {
@@ -48,8 +48,8 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   useEffect(() => { current.current++; setDetail(null); setState('idle') }, [app.coverLetters, app.tailoredResumes])
 
   useEffect(() => {
-    if (pro && documents > 0 && open && !detail && state === 'idle') load()
-  }, [pro, documents, open, detail, state, load])
+    if (pro && open && !detail && state === 'idle') load()
+  }, [pro, open, detail, state, load])
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -72,20 +72,11 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
         </SheetHeader>
 
         <div className="flex flex-1 flex-col gap-6 px-6 pb-8 max-sm:px-4">
-          <div aria-live="polite" className="empty:hidden">
-            {state === 'error' && (
-              <p className="text-[13px] text-ink-2">
-                Couldn&apos;t load this application.{' '}
-                <Button variant="link" size="sm" className="h-auto p-0 text-[13px]" onClick={load}>Try again</Button>
-              </p>
-            )}
-          </div>
-
-          {documents > 0 || !pro ? (
+          {(documents > 0 || !pro) && (
             <Part id={`documents-${app.id}`} title="Letters and resumes">
-              {pro ? <Documents app={app} detail={detail} failed={state === 'error'} openFirst={!app.postingSavedAt} /> : <FreeDocuments app={app} />}
+              {pro ? <Documents app={app} detail={detail} failed={state === 'error'} onRetry={load} onGone={onGone} /> : <FreeDocuments app={app} />}
             </Part>
-          ) : null}
+          )}
           {app.postingSavedAt && (
             <Part id={`posting-${app.id}`} title="Job posting">
               <PostingPanel id={app.id} savedAt={app.postingSavedAt} url={host && app.url} className={TILE} onGone={onGone} />

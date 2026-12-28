@@ -139,8 +139,8 @@ async function rereadPosting(plan: 'Free' | 'Pro', a: Account) {
       check(await drawer.getByText('Dear Acme Team').isVisible() && await drawer.getByText(FIRST).isVisible(), 'Pro: clicking the letter opens it, with the posting still below')
     } else {
       step('Free: a placeholder says where the letters and resumes are')
-      const place = drawer.getByText('Saved in the extension on your computer')
-      check(await place.isVisible(), 'Free: the placeholder says the documents are in the extension')
+      const place = drawer.getByText('Free plan files stay in your browser')
+      check(await place.isVisible(), 'Free: the placeholder says free plan files stay in the browser')
       check(await drawer.getByRole('link', { name: 'About Pro' }).getAttribute('href') === '/dashboard?upgrade=1#upgrade', 'Free: the placeholder links to the Pro offer')
     }
     await site.goto(`${WEB}/dashboard/applications`)
