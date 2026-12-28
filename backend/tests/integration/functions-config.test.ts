@@ -70,14 +70,25 @@ describe('Edge Function lockfile', () => {
   })
 })
 
-// A read whose error goes unread looks the same as one that found no rows (#624).
-describe('Edge Function reads', () => {
+describe('Edge Function database calls', () => {
+  const files = readdirSync(join(SUPABASE_DIR, 'functions'), { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.ts'))
+    .map((f) => ({ f, text: readFileSync(join(SUPABASE_DIR, 'functions', f), 'utf8') }))
+
+  // A read whose error goes unread looks the same as one that found no rows (#624).
   it('read the error with every data', () => {
-    const unchecked = readdirSync(join(SUPABASE_DIR, 'functions'), { recursive: true, encoding: 'utf8' })
-      .filter((f) => f.endsWith('.ts'))
-      .flatMap((f) => [...readFileSync(join(SUPABASE_DIR, 'functions', f), 'utf8').matchAll(/const\s*(\{\s*data\b(?:[^{}]|\{[^{}]*\})*\})\s*=\s*await\b/g)]
+    const unchecked = files
+      .flatMap(({ f, text }) => [...text.matchAll(/const\s*(\{\s*data\b(?:[^{}]|\{[^{}]*\})*\})\s*=\s*await\b/g)]
         .filter(([, names]) => !/\berror\b/.test(names))
         .map(([line]) => `${f}: ${line.replace(/\s+/g, ' ')}`))
     expect(unchecked).toEqual([])
+  })
+
+  // A failed write that nobody reads never reaches Sentry (#629).
+  it('keep the result of every awaited call', () => {
+    const discarded = files
+      .flatMap(({ f, text }) => [...text.matchAll(/(?:^|[;{})]|\belse)\s*(await\s+\w+\s*\.(?:from|rpc)\([^)]*\))/gm)]
+        .map(([, call]) => `${f}: ${call}`))
+    expect(discarded).toEqual([])
   })
 })

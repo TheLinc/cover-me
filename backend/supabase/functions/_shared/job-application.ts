@@ -59,7 +59,10 @@ export async function findOrCreateJobApplication(
   if (found?.id) {
     // Signed-in LinkedIn logo addresses expire within weeks, so a new read's address replaces the
     // old one. An upload carries an older read (createdAt), which only fills a missing logo (#427).
-    if (logo && logo !== found.logo && (!createdAt || !found.logo)) await supabase.from('job_applications').update({ logo }).eq('id', found.id)
+    if (logo && logo !== found.logo && (!createdAt || !found.logo)) {
+      const { error } = await supabase.from('job_applications').update({ logo }).eq('id', found.id)
+      if (error) reportError('Job application logo', error)
+    }
     // A form page can read as "Submit your application" at no company (#649).
     if (found.url && url && title && isFormPage(found.url) && !isFormPage(url)) {
       const { error } = await supabase.from('job_applications').update({ title, ...(company && company !== 'Unknown Company' ? { company } : {}) }).eq('id', found.id)
