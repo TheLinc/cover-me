@@ -163,7 +163,7 @@ export default function Editor() {
     return () => clearTimeout(t)
   }, [current, previewing])
 
-  // Free and own-key users can see a Pro template but not download it or keep it. The resume's
+  // Free users can see a Pro template but not download it or keep it. The resume's
   // own template stays theirs, even after Pro lapses (#119).
   function endPreview() {
     setPreviewing(null)

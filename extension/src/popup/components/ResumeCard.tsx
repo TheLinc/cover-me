@@ -63,7 +63,7 @@ export default function ResumeCard({ resume, selected, only, saved, accountMode,
     <section className={`resume-card${only ? '' : ' resume-pick'}${selected && !only ? ' selected' : ''}${slot}`} aria-label={label}>
       <div className="resume-head">
         <Row className="resume-row">
-          {!only && <input type="radio" name="resume" aria-label={label} checked={selected} onChange={onSelect} />}
+          {!only && <input type="radio" name="resume" checked={selected} onChange={onSelect} />}
           <FileTypeIcon filename={resume.filename} />
           <div className="resume-info">
             <div className="resume-name" title={label}>{label}</div>

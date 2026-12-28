@@ -311,15 +311,17 @@ export async function ensureValidSession(): Promise<AuthSession | null> {
     return session
   }
 
+  let fresh: AuthSession | null = null
   try {
-    const fresh = await refreshSession(session.refresh_token)
-    await saveSession(fresh)
-    return fresh
+    fresh = await refreshSession(session.refresh_token)
   } catch (err) {
     if (!(err instanceof SessionRejectedError)) return session
-    await endSession()
-    return null
   }
+  // Signed out, someone else in, or already refreshed by another panel meanwhile (#650).
+  const now = await getSession()
+  if (now?.refresh_token !== session.refresh_token) return now?.user.id === session.user.id ? now : null
+  await (fresh ? saveSession(fresh) : endSession())
+  return fresh
 }
 
 // null when the lookup fails (offline, an expired token): callers keep the

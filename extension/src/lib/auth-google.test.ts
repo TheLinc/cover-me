@@ -491,6 +491,23 @@ describe('ensureValidSession', () => {
     expect(await ensureValidSession()).toBeNull()
     expect(storage.data.session).toBeUndefined()
   })
+
+  test.each([
+    ['signing out', undefined, 200, null],
+    ['someone else signing in', { ...session, refresh_token: 'theirs', user: { id: 'u2', email: 'c@d.co' } }, 200, null],
+    ['another panel refreshing first', { ...session, refresh_token: 'newer' }, 400, { ...session, refresh_token: 'newer' }],
+  ])('%s during a refresh wins over it (#650)', async (_, now, status, expected) => {
+    const storage = fakeStorage({ session: expired })
+    vi.stubGlobal('chrome', { storage })
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      if (now) storage.data.session = now
+      else delete storage.data.session
+      return new Response(JSON.stringify({ access_token: 'late', refresh_token: 'late', expires_in: 3600, user: session.user }), { status })
+    }))
+
+    expect(await ensureValidSession()).toEqual(expected)
+    expect(storage.data.session).toEqual(now)
+  })
 })
 
 describe('signUp', () => {

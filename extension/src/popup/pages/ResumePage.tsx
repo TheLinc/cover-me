@@ -38,6 +38,8 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   const [noteSeen, setNoteSeen] = useState(true)
   const [layoutOpen, setLayoutOpen] = useState(false)
   const unlocked = useTemplatesUnlocked()
+  const [lastLook, setLastLook] = useState<ResumeLook>({})
+  useEffect(() => { void getResumeLook().then(setLastLook) }, [resumes])
 
   useEffect(() => {
     // The welcome tab mounts this before step 1 is done, and a sign-in with no resume on
@@ -53,7 +55,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
       setNoteSeen(r.readerNote === 'seen')
       const asked = r[LAYOUT_OPEN_KEY] === 'once'
       setLayoutOpen(asked || (r[LAYOUT_OPEN_KEY] === true && all.length === 1))
-      if (asked) void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: false })
+      if (asked) void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: all.length === 1 })
     })
     const unwatchResume = watchResumes(setResumes)
     const unwatchSetup = watchSetup(() => void readAccount())
@@ -282,6 +284,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
                 />
                 <LayoutDrawer
                   resume={r}
+                  look={r.look ?? lastLook}
                   unlocked={unlocked}
                   open={layoutOpen}
                   onToggle={toggleLayout}
@@ -311,8 +314,9 @@ export const LAYOUT_OPEN_KEY = 'layoutOptionsOpen'
 
 // Shut by default so a first upload isn't met with choices. With one resume it stays the way it
 // was left (#522). With more it starts shut, so the list stays in view, unless Generate asked for it (#650).
-function LayoutDrawer({ resume, unlocked, open, onToggle, onPick, onUpload, dashboardFallback }: {
+function LayoutDrawer({ resume, look, unlocked, open, onToggle, onPick, onUpload, dashboardFallback }: {
   resume: ResumeData
+  look: ResumeLook
   unlocked: boolean | undefined
   open: boolean
   onToggle: (open: boolean) => void
@@ -326,8 +330,6 @@ function LayoutDrawer({ resume, unlocked, open, onToggle, onPick, onUpload, dash
   // Stays true after, so they're still there while the drawer shrinks shut (#119, #213).
   const [opened, setOpened] = useState(false)
   if (open && !yours && !opened) setOpened(true)
-  const [last, setLast] = useState<ResumeLook>({})
-  useEffect(() => { void getResumeLook().then(setLast) }, [resume])
   useEffect(() => {
     const card = drawer.current?.closest('.resume-card')
     if (!open || !card) return
@@ -336,7 +338,6 @@ function LayoutDrawer({ resume, unlocked, open, onToggle, onPick, onUpload, dash
     return () => follow.disconnect()
   }, [open])
 
-  const look = resume.look ?? last
   const template = nextTemplate(look.template, unlocked)
   const pick = (patch: ResumeLook) => void saveResumeLook(patch, resumeSource(resume))
   return (

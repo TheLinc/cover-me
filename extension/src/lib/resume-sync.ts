@@ -45,7 +45,10 @@ async function sync(sess: AuthSession, force: boolean): Promise<void> {
   const theirs = (r: ResumeData) => !!r.accountId && r.accountId !== userId
   // Removed before the fetch, so a failed fetch can't leave them showing as this account's (#16).
   if ((await getResumes()).some(theirs)) {
-    await changeResumes((all) => without(all, theirs))
+    await changeResumes(async (all) => {
+      await checkSignedIn()
+      return without(all, theirs)
+    })
     await resetProfileLinks()
   }
   const remote = await fetchResumesFromBackend(token)

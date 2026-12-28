@@ -340,6 +340,16 @@ describe('syncResume with several resumes (#650)', () => {
     expect(data.resume).toMatchObject({ text: 'mine' })
   })
 
+  test("a sync for one person leaves alone what the next person signed in with", async () => {
+    const next = { ...session, user: { id: 'u2', email: 'c@d.co' } }
+    const theirs = here('b', { accountId: 'u2', unsent: true })
+    const { calls, data } = fakeAccount([there('a')], { resume: theirs })
+    data.session = next
+    await expect(syncResume(session)).rejects.toThrow('Signed out')
+    expect(await getResumes()).toEqual([theirs])
+    expect(calls).toEqual([])
+  })
+
   test("a template someone else picked while signed out doesn't stay on the account's resume", async () => {
     fakeAccount([there('a')], { resume: here('a', { text: 'theirs', signedOutUpload: true, look: { template: 'modern' } }), session })
     await syncResume(session)

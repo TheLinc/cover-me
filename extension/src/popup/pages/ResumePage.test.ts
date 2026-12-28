@@ -194,6 +194,13 @@ describe('ResumePage with several resumes (#650)', () => {
     expect(state.stored.layoutOptionsOpen).toBe(false)
   })
 
+  it('with one resume, they stay open after Generate asked for them', async () => {
+    state.resumes = several(1)
+    state.stored = { layoutOptionsOpen: 'once' }
+    await render()
+    expect(state.stored.layoutOptionsOpen).toBe(true)
+  })
+
   it('past 5, asks which to keep and starts with the most recently used', async () => {
     state.resumes = several(7).map((r, i) => ({ ...r, lastUsedAt: `2026-12-${10 + i}T00:00:00Z` }))
     const el = await render()

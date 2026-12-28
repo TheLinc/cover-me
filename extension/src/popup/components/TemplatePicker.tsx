@@ -105,7 +105,7 @@ export default function TemplatePicker(props: PickerProps) {
       <summary className="template-bar">
         <Sketch template={current} mini accent={accent} />
         <span className="template-current"><span className="form-label">Template</span><span className="template-current-name">{templateName(current)}</span></span>
-        {!unlocked && <span className="template-more">3 more with Pro</span>}
+        {unlocked === false && <span className="template-more">3 more with Pro</span>}
         <span className="template-toggle">Change <ChevronIcon /></span>
       </summary>
       <TemplateChoices {...props} opened={opened} />
