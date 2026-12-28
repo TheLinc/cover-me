@@ -130,7 +130,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          To tailor your resume to a job description, find the posting&rsquo;s 4 to 6 must-have keywords, use its exact wording wherever it truthfully describes your experience, rewrite your most relevant bullets to lead with those skills, and cut what doesn&rsquo;t serve the role. Never add a skill you don&rsquo;t have.
+          To tailor your resume to a job description, find the posting&rsquo;s 4 to 6 must-have keywords and use its exact wording where it&rsquo;s true. Rewrite your most relevant bullets to lead with those skills. Never add a skill you don&rsquo;t have.
         </>
       }
       tldr={[

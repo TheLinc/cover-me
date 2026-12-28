@@ -120,7 +120,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Cover Me (cover-me.dev) is an open-source Chrome extension that writes cover letters and tailors your resume with your own OpenAI or Claude API key. You get unlimited generations with no account and no monthly fee, you pay your AI provider for what you use, and your resume and key go only to that provider.
+          To write cover letters and tailor your resume with your own OpenAI or Claude API key, use Cover Me, which we make. It&rsquo;s unlimited, with no account and no monthly fee. You pay your AI provider for what you use.
         </>
       }
       tldr={[

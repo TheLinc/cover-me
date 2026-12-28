@@ -186,7 +186,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          An AI cover letter usually sounds robotic because of its shape, not its words. In eight letters I got from free ChatGPT, Claude and Gemini on December 15, 2026, &ldquo;delve&rdquo; and words like it appeared zero times. What gave them away was sentences any applicant could send, and each of those takes a few minutes to fix.
+          An AI cover letter usually sounds robotic because of its shape, not its words. In eight letters from free ChatGPT, Claude and Gemini, &ldquo;delve&rdquo; never appeared. What gave them away were sentences any applicant could send. Replace each with something only you did.
         </>
       }
       tldr={[
