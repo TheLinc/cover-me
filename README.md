@@ -435,7 +435,7 @@ Alternatively, run each `.sql` file manually in the Supabase SQL editor.
 
 ### 4. Generate an encryption key
 
-The backend uses AES-256-GCM to encrypt resumes and cover letters at rest. Generate a 32-byte key:
+The backend uses AES-256-GCM to encrypt resumes, cover letters and posting descriptions at rest. Generate a 32-byte key:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"

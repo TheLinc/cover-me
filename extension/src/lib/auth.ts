@@ -721,9 +721,7 @@ export class UploadError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
 
-// Saves local history to the account (applications POST), or with check only
-// asks which entries the account already holds. Job descriptions aren't sent:
-// 70 of them could pass the 1 MB cap (#24).
+// Job descriptions aren't sent: 70 of them could pass the 1 MB cap (#24).
 export async function uploadLocalHistory(accessToken: string, letters: CoverLetter[], tailored: TailoredHistoryEntry[], check = false): Promise<UploadResult> {
   // Trimmed to the server's per-field limit: scrapers keep the full page URL,
   // and one long one must not make the whole batch fail (#24).
