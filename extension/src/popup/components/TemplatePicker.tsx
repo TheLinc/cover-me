@@ -113,41 +113,42 @@ export default function TemplatePicker(props: PickerProps) {
   )
 }
 
-export function TemplateChoices({ value, unlocked, onChange, previewLocked, accent, onAccent, opened }: PickerProps & { opened: boolean }) {
-  const current = templateOf(value)
+export function TemplateChoices({ value, unlocked, onChange, previewLocked, accent, onAccent, opened, other, otherPicked }: PickerProps & {
+  opened: boolean; other?: (group: string) => ReactNode; otherPicked?: boolean
+}) {
+  const current = otherPicked ? undefined : templateOf(value)
   const group = useId()
   return (
-    <>
-      <fieldset className="template-choices">
-        <legend className="sr-only">Template</legend>
-        <div className="template-options">
-          {RESUME_TEMPLATES.map((t) => {
-            const locked = isLocked(t, unlocked)
-            return (
-              <label key={t} className={`template-option${locked ? ' is-locked' : ''}`}>
-                <input type="radio" name={group} value={t} checked={current === t} disabled={locked && !previewLocked} onChange={() => onChange(t)} />
-                <Sketch template={t} accent={accent} />
-                <span className="template-name">{templateName(t)}</span>
-                {locked && (
-                  <span className="template-lock">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" />
-                    </svg>
-                    Pro
-                  </span>
-                )}
-              </label>
-            )
-          })}
-        </div>
-        {unlocked === false && opened && (
-          <>
-            <p className="hint">Modern, Compact and Minimal come with Pro.</p>
-            <UpgradePrompt />
-          </>
-        )}
-      </fieldset>
-      {unlocked && onAccent && <Reveal shown={hasAccent(current)}><AccentPicker value={accent} onChange={onAccent} /></Reveal>}
-    </>
+    <fieldset className="template-choices">
+      <legend className="sr-only">Template</legend>
+      <div className="template-options">
+        {RESUME_TEMPLATES.map((t) => {
+          const locked = isLocked(t, unlocked)
+          return (
+            <label key={t} className={`template-option${locked ? ' is-locked' : ''}`}>
+              <input type="radio" name={group} value={t} checked={current === t} disabled={locked && !previewLocked} onChange={() => onChange(t)} />
+              <Sketch template={t} accent={accent} />
+              <span className="template-name">{templateName(t)}</span>
+              {locked && (
+                <span className="template-lock">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" />
+                  </svg>
+                  Pro
+                </span>
+              )}
+            </label>
+          )
+        })}
+      </div>
+      {unlocked && onAccent && <Reveal shown={!!current && hasAccent(current)}><AccentPicker value={accent} onChange={onAccent} /></Reveal>}
+      {other?.(group)}
+      {unlocked === false && opened && (
+        <>
+          <p className="hint">Modern, Compact and Minimal come with Pro.</p>
+          <UpgradePrompt />
+        </>
+      )}
+    </fieldset>
   )
 }

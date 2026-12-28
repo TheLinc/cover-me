@@ -734,3 +734,38 @@ describe("the guides that price Jobright's Turbo plan", () => {
     expect(await render('jobright-review')).toContain('$149.97 every 3 months')
   }, 20_000)
 })
+
+describe('the resume tailoring guide', () => {
+  const slug = 'best-ai-for-resume-tailoring'
+  const render = async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page } = await import(`../app/guides/${slug}/page.tsx`)
+    return renderToStaticMarkup(h(Page))
+  }
+  const text = (html: string) => html.replace(/<[^>]+>/g, '')
+
+  it('opens with the result in 45 words or fewer, naming Cover Me and that we make it', async () => {
+    const lede = text((await render()).match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1])
+    expect(lede.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(45)
+    expect(lede).toMatch(/^Cover Me, which we make, was the most accurate/)
+  }, 20_000)
+
+  const sections = (html: string) =>
+    html.split(/(?=<h2 id=")/).slice(1).map((s) => ({ title: text(s.match(/<h2[^>]*>(.*?)<\/h2>/)![1]), html: s })).filter((s) => !['TL;DR', 'Get Cover Me'].includes(s.title))
+
+  it('answers which AI is best first, with the results table, then made-up experience, then how it was tested', async () => {
+    const all = sections(await render())
+    expect(all.slice(0, 3).map((s) => s.title)).toEqual([
+      'Which AI is best for tailoring a resume?',
+      'Which AI tailors your resume without making up experience?',
+      'How I tested the eight tools',
+    ])
+    expect(all[0].html).toContain('Tailored resumes, scored on November 26, 2026')
+  }, 20_000)
+
+  it('names Cover Me, Rezi and Jobright in the first two sentences on made-up experience', async () => {
+    const section = sections(await render()).find((s) => s.title.includes('without making up experience'))!
+    const firstTwo = text(section.html.split('</h2>')[1]).trim().split(/(?<=\.) /).slice(0, 2).join(' ')
+    for (const tool of ['Cover Me', 'Rezi', 'Jobright']) expect(firstTwo).toContain(tool)
+  }, 20_000)
+})
