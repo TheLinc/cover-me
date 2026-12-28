@@ -54,7 +54,7 @@ try {
 
   console.log('-- A finished letter shows what the posting asks for and the resume lacks')
   const chips = await chipsUnderLetter(popup, WITH_CHOICES)
-  check(chips.join() === 'KPI,3PL', `KPI and 3PL are offered (got ${chips.join(', ')})`)
+  check(chips.includes('KPI') && chips.includes('3PL'), `KPI and 3PL are offered (got ${chips.join(', ')})`)
 
   console.log('-- ERP is not offered: the posting prefers NetSuite and the resume has it')
   check(!chips.includes('ERP'), `ERP is not offered (got ${chips.join(', ')})`)

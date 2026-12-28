@@ -110,17 +110,11 @@ function metByOtherChoice(description: string, candidate: string): Set<string> {
   const met: string[] = []
   for (const raw of description.split('\n')) {
     const line = raw.replace(/and\/or/gi, 'or').replace(/\s\/\s/g, '/')
-    const groups: string[][] = []
     for (const m of line.matchAll(/\(([^()]*)\)/g)) {
       const category = lastName(line.slice(Math.max(0, m.index - 80), m.index).split(CLAUSE_END).pop()!.split(',').pop()!)
-      if (!/\b(?:also|plus|bonus)\b/i.test(m[1]) && m[1].split(/[,/]|\sor\s/).flatMap(nameRuns).some(held)) met.push(...category)
-      groups.push(...choicesIn(m[1]))
+      if (!/\b(?:also|plus|bonus)\b/i.test(m[1]) && m[1].split(/[,/]/).flatMap(nameRuns).some(held)) met.push(...category)
     }
-    groups.push(...choicesIn(line.replace(/\([^()]*\)/g, ' ')))
-    for (const group of groups) {
-      const has = new Set(group.filter(held))
-      met.push(...group.filter((name) => has.size > Number(has.has(name))))
-    }
+    met.push(...[line, line.replace(/\([^()]*\)/g, ' ')].flatMap(choicesIn).filter((names) => names.some(held)).flat())
   }
   return new Set(met.flatMap((name) => name.split(/[^A-Za-z0-9+#&.-]+/)))
 }

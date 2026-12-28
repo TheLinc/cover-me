@@ -157,9 +157,9 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 
 | Rule | Where | Source | Reason |
 |---|---|---|---|
-| The top three posting-only terms (requirements first, then named tools) are shown to the user under the letter, not in it | letter-gaps.ts:140-160 | #397, PR #456 | Users couldn't tell a thin letter came from a thin resume. #558 item 9 says the chips tell the user so the letter never has to |
-| A term isn't shown when the posting accepts something else in its place and the resume has that ("VLOOKUP or XLOOKUP", "HubSpot/Salesforce", "an ERP system (NetSuite preferred)") | letter-gaps.ts:106-138 | #577 | The posting itself says either will do, so the applicant lacks nothing |
-| A thin resume (under 250 words) is flagged to the user | letter-gaps.ts:159 | #397 | Same |
+| The top three posting-only terms (requirements first, then named tools) are shown to the user under the letter, not in it | letter-gaps.ts:134-154 | #397, PR #456 | Users couldn't tell a thin letter came from a thin resume. #558 item 9 says the chips tell the user so the letter never has to |
+| A term isn't shown when the posting accepts something else in its place and the resume has that ("VLOOKUP or XLOOKUP", "HubSpot/Salesforce", "an ERP system (NetSuite preferred)") | letter-gaps.ts:106-132 | #577 | The posting itself says either will do, so the applicant lacks nothing |
+| A thin resume (under 250 words) is flagged to the user | letter-gaps.ts:153 | #397 | Same |
 
 ### Eval and benchmark rules for letters
 
