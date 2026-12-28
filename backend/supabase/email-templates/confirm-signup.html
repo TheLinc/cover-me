@@ -44,23 +44,8 @@
                 {{ .Token }}
               </p>
 
-              <p style="margin:0 0 16px;color:#94a3b8;font-size:14px;line-height:1.75;">
-                Or confirm with this button instead:
-              </p>
-
-              <!-- CTA -->
-              <table cellpadding="0" cellspacing="0" border="0" role="presentation">
-                <tr>
-                  <td style="background-color:#6366f1;border-radius:8px;">
-                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 26px;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;letter-spacing:-0.1px;white-space:nowrap;">
-                      Confirm email address &rarr;
-                    </a>
-                  </td>
-                </tr>
-              </table>
-
-              <p style="margin:24px 0 0;color:#64748b;font-size:13px;line-height:1.65;">
-                The code and the button expire in 1&nbsp;hour. If you didn&rsquo;t create a Cover Me account, you can safely ignore this email.
+              <p style="margin:0;color:#64748b;font-size:13px;line-height:1.65;">
+                The code expires in 1&nbsp;hour. If you didn&rsquo;t create a Cover Me account, you can safely ignore this email.
               </p>
 
             </td>
@@ -78,18 +63,6 @@
             </td>
           </tr>
 
-        </table>
-
-        <!-- Fallback URL -->
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="max-width:520px;">
-          <tr>
-            <td style="padding:18px 0 0;">
-              <p style="margin:0;color:#475569;font-size:11px;line-height:1.65;text-align:center;">
-                Button not working? Paste this link into your browser:<br />
-                <a href="{{ .ConfirmationURL }}" style="color:#6366f1;text-decoration:none;word-break:break-all;font-size:11px;">{{ .ConfirmationURL }}</a>
-              </p>
-            </td>
-          </tr>
         </table>
 
       </td>
