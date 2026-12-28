@@ -221,6 +221,7 @@ test('a long title and job board address wrap on a small phone', async ({ page }
 })
 
 const scrolled = (sheet: Locator) => sheet.evaluate((el) => el.scrollTop)
+const headerBottom = (sheet: Locator) => sheet.evaluate((el) => el.firstElementChild!.getBoundingClientRect().bottom)
 const leftToScroll = (sheet: Locator) => sheet.evaluate((el) => Math.round(el.scrollHeight - el.clientHeight - el.scrollTop))
 
 for (const [width, height] of [[1280, 720], [320, 568]]) test(`a long posting scrolls under the title and stage at ${width}x${height}`, async ({ page }) => {
@@ -238,30 +239,34 @@ for (const [width, height] of [[1280, 720], [320, 568]]) test(`a long posting sc
     await expect(sheet.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 })
   })
 
-  await test.step('The stage menu opens from there, and the keyboard still scrolls after it', async () => {
+  await test.step('The stage menu opens from there without losing the place, and the keyboard still scrolls after it', async () => {
+    const place = await scrolled(sheet)
     await sheet.getByRole('button', { name: /^Stage for/ }).click()
     await expect(page.getByRole('menuitemradio', { name: 'Interviewing' })).toBeInViewport()
     await page.keyboard.press('Escape')
     await expect(sheet.getByRole('button', { name: /^Stage for/ })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(sheet.getByRole('button', { name: /^Actions for/ })).toBeFocused()
+    expect(await scrolled(sheet)).toBe(place)
     await page.keyboard.press('Home')
     await expect.poll(() => scrolled(sheet)).toBe(0)
   })
-
-  await test.step('A file reached with the keyboard is not hidden behind the header', async () => {
-    await page.keyboard.press('End')
-    await expect.poll(() => leftToScroll(sheet)).toBeLessThanOrEqual(1)
-    const file = sheet.getByRole('button', { name: /^Tailored resume/ })
-    await file.focus()
-    const stage = await sheet.getByRole('button', { name: /^Stage for/ }).boundingBox()
-    await expect.poll(async () => (await file.boundingBox())!.y).toBeGreaterThan(stage!.y + stage!.height)
-  })
 })
 
-test('a very long title leaves half a small phone for the posting', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 })
-  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, title: 'Office Manager and Executive Assistant '.repeat(6), postingSavedAt: JOB.createdAt })
-  const stage = await sheet.getByRole('button', { name: /^Stage for/ }).boundingBox()
-  expect(stage!.y + stage!.height).toBeLessThan(284)
+for (const [width, height] of [[1280, 720], [640, 700], [320, 568]]) test(`going back through the files with Shift+Tab never hides one behind a tall header at ${width}x${height}`, async ({ page }) => {
+  await page.setViewportSize({ width, height })
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, title: 'Office Manager and Executive Assistant '.repeat(8), company: 'Harbor & Pine Interiors and Architecture Holdings', url: 'https://harborpineholdings.wd5.myworkdayjobs.com/1', postingSavedAt: JOB.createdAt })
+  await expect(sheet.getByText(POSTING)).toBeAttached()
+  expect(await headerBottom(sheet)).toBeLessThanOrEqual(height / 2 + 1)
+  await sheet.getByRole('button', { name: /^Tailored resume/ }).click()
+  await expect(sheet.getByText('Fernhill Dental')).toBeVisible()
+  await sheet.getByRole('link', { name: 'live posting' }).focus()
+  for (const name of [/^Show 1 older/, /^Download cover letter/, /^Cover letter/, 'Download Word', 'Download PDF', /^Download tailored resume/, /^Tailored resume/]) {
+    await page.keyboard.press('Shift+Tab')
+    const control = sheet.getByRole('button', { name })
+    await expect(control).toBeFocused()
+    expect((await control.boundingBox())!.y).toBeGreaterThanOrEqual(await headerBottom(sheet))
+  }
 })
 
 test('on a phone held sideways the title shows first, then scrolls away with the rest', async ({ page }) => {

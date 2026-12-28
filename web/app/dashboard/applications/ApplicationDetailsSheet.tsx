@@ -59,16 +59,18 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="flex w-full flex-col gap-0 overflow-y-auto p-0 focus:outline-none sm:max-w-[760px] [@media(min-height:500px)]:scroll-pt-56"
+        className="flex w-full flex-col gap-0 overflow-y-auto p-0 focus:outline-none sm:max-w-[760px] [@media(min-height:500px)]:scroll-pt-72 sm:[@media(min-height:500px)]:scroll-pt-52"
         onCloseAutoFocus={onClosed}
         // Focus starts on the drawer itself, not its first button, so a stray
         // Enter on opening changes nothing (#82).
         onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }}
       >
-        <SheetHeader className="relative z-10 shrink-0 flex-row items-start gap-3 space-y-0 border-b border-line bg-background px-6 pb-5 pr-20 pt-6 text-left max-sm:pb-4 max-sm:pl-4 max-sm:pt-4 [@media(min-height:500px)]:sticky [@media(min-height:500px)]:top-0">
+        {/* The negative scroll margin cancels the sheet's scroll padding for the header's own
+            buttons. Without it, focusing one scrolls the posting back up (#546). */}
+        <SheetHeader className="relative z-10 shrink-0 flex-row items-start gap-3 space-y-0 border-b border-line bg-background px-6 pb-5 pr-20 pt-6 text-left max-sm:pb-4 max-sm:pl-4 max-sm:pt-4 [@media(min-height:500px)]:sticky [@media(min-height:500px)]:top-0 [&_:is(a,button)]:-scroll-mt-72">
           <CompanyLogo app={app} />
           <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-            <SheetTitle className="max-w-full break-words text-[20px] leading-snug max-sm:line-clamp-4 max-sm:text-[17px] tracking-[-0.02em] text-ink">{title}</SheetTitle>
+            <SheetTitle className="line-clamp-2 max-w-full break-words text-[20px] leading-snug tracking-[-0.02em] text-ink max-sm:line-clamp-4 max-sm:text-[17px]">{title}</SheetTitle>
             <SheetDescription className="text-[13.5px] text-ink-2">
               {app.company || 'Unknown company'} · Applied <LocalDate iso={app.createdAt} options={DATE} />
               {host && (
