@@ -83,6 +83,112 @@ const initials = (title: string) => {
 // requirement more often than a plain capitalized word, which is often a place. (#397)
 const named = (term: string) => term.split(/[\s/-]/).some((w) => !/^[A-Za-z][a-z]+('s)?$/.test(w))
 
+const OPENER = /^(?:Work|Relevant|Related|Previous|Prior|Professional|Experience|Education|Knowledge|Skills|Training|Coursework|Certifications?|Licen[cs]e)$/
+const nameRuns = (text: string) => text.replace(/(?<!\S)(?!\d)[^A-Z\s]+(?!\S)/g, '\n').split('\n')
+  .map((run) => run.trim().replace(/^[^A-Za-z0-9.]+|[^A-Za-z0-9+#]+$/g, '')).filter((run) => /[A-Z]/.test(run) && !OPENER.test(run))
+const LEAD_IN = /^\W*(?:(?:an?|the|another|other|similar|equivalent)\s+|(?:experience|knowledge|proficiency|skills?)\s+(?:with|in|of)\s+)?$/
+const LEAD_OUT = /^\W*(?:(?:experience|knowledge|proficiency|skills?|certifications?|licen[cs]e|preferred)\W*)?$/
+const SUBJECT = /\b(?:degree|diploma|bachelor|master|associate|science|arts)\S*\s+in\s+$/i
+const firstName = (text: string) => nameRuns(text).slice(0, 1).filter((n) => LEAD_IN.test(text.slice(0, text.indexOf(n))))
+const lastName = (text: string) => nameRuns(text).slice(-1).filter((n) => {
+  const at = text.lastIndexOf(n)
+  return LEAD_OUT.test(text.slice(at + n.length)) && !SUBJECT.test(text.slice(0, at))
+})
+
+// "Advanced Excel, SQL or Tableau" can be a skills list that ends in a choice, so
+// the items before the last count only after words like "experience with". (#577)
+const LIST_LEAD_IN = /\b(?:(?:experience|knowledge|proficiency|proficient|skilled|familiarity|familiar|expertise)\s+(?:with|in|of)|such as|like)\s+$/i
+function listEnd(items: string[]): string[] {
+  const names: string[] = []
+  for (const item of items.filter((i) => i.trim()).reverse()) {
+    const [name] = lastName(item)
+    if (!name) break
+    names.push(name)
+    const before = item.slice(0, item.lastIndexOf(name))
+    if (LIST_LEAD_IN.test(before)) return names
+    if (/\w/.test(before)) break
+  }
+  return names.slice(0, 1)
+}
+
+const CLAUSE_END = /[;:•()]|[.!?](?=\s|$)|\s[-–—]\s|\s(?:and|plus|&)\s/
+const OR = /\sor\s(?!(?:more|higher|better)\b)/
+const OR_SIMILAR = /^\s*(?:an?\s+)?(?:other|another|similar|equivalent|comparable)\b/
+const LEAD = /^(?:(?:Strong|Advanced|Proficient|Solid|Proven|Current|Valid|Either|Use|Know|Manage|Handle|Run|Maintain|Support)|(?:Microsoft|MS)(?=\s(?:Excel|PowerPoint|Outlook)))\s+/
+const CATEGORY = /\b((?:(?:ERP|CRM|EHR|EMR|ATS|HRIS|WMS|LMS|POS|CAD|BI)\/?)+)(?:\s(?:systems?|software|platforms?|tools?|experience|knowledge|skills))?\s*$/
+const PRODUCT_START = /(?:\bPower|[\w,]\s+[A-Z]\S*)\s$/
+const EXAMPLES = /^\s*(?:e\.?g|such as|like)\b/i
+const ASKS_MORE = /\b(?:also|required?|must|(?<!\ba\s)plus|bonus)\b/i
+
+function choicesIn(text: string): string[][] {
+  return text.split(CLAUSE_END).flatMap((clause) => {
+    const parts = clause.split(OR).map((part) => part.split(','))
+    const either: string[][] = []
+    parts.slice(1).forEach(([next], i) => {
+      const before = parts[i]
+      const chained = i > 0 && before.length === 1 && nameRuns(before[0])[0] === before[0].trim()
+      const name = firstName(next)
+      if (!name.length && !OR_SIMILAR.test(next)) either.push([])
+      else if (!chained) {
+        const list = listEnd(i > 0 && before.length > 1 ? before.slice(1) : before)
+        either.push(OR_SIMILAR.test(next) && /\w\s+\w/.test(next) ? list.slice(0, 1) : list)
+      }
+      either[either.length - 1].push(...name)
+    })
+    return either
+  })
+}
+
+// These credentials (CA, MA, PA) are also a state in the resume's address. (#577)
+const STATE = /^(?:CA|CT|MA|MD|MS|MT|PA|VA)$/
+
+// "Google Workspace" on a resume isn't Google Ads, and "it" isn't IT, so neither the start
+// of a longer name nor the word in lowercase counts. (#577)
+function has(candidate: string, name: string): boolean {
+  const re = new RegExp(`(?<![A-Za-z0-9])${escapeRe(name)}(?![A-Za-z0-9])`, 'gi')
+  return name.length > 1 && [...candidate.matchAll(re)].some((m) => {
+    const after = candidate.slice(m.index + name.length, m.index + name.length + 30)
+    return (/^[A-Z]+$/.test(name) ? m[0] === name : m[0] !== m[0].toLowerCase()) &&
+      !/^[ \t]+(?!Certifi|Licen|Admin|Developer|Skills|Experience)[A-Z][a-z]/.test(after) &&
+      !(STATE.test(name) && /,\s*$/.test(candidate.slice(Math.max(0, m.index - 3), m.index)))
+  })
+}
+
+// "BLS/ACLS" asks for both, so a slash pair isn't a choice. A met category goes from
+// every line but product names ("Power BI"): with NetSuite, "ERP records" is met too. (#577)
+function withoutMetChoices(description: string, candidate: string): string {
+  const known = new Map<string, boolean>()
+  const held = (name: string) => {
+    if (!known.has(name)) known.set(name, has(candidate, name) || has(candidate, name.replace(LEAD, '')))
+    return known.get(name)!
+  }
+  const tokens = (names: string[]) => names.flatMap((n) => n.split(/[^A-Za-z0-9+#&.-]+/)).map((w) => w.replace(/^\.+/, ''))
+  const categories = new Set<string>()
+  const lines = description.split(/\n|(?<=[^.][^.][.!?])\s+(?=[A-Z])/).map((raw) => {
+    const line = raw.replace(/and\/or/gi, 'or')
+    const choices = new Map([line, line.replace(/\([^()]*\)/g, ' ')].flatMap(choicesIn).map((names) => [names.join('/'), names]))
+    const met = [...choices.values()].filter((names) => names.some(held)).flat()
+    for (const m of line.matchAll(/\(([^()]*)\)/g)) {
+      if (ASKS_MORE.test(m[1])) continue
+      const before = line.slice(Math.max(0, m.index - 80), m.index)
+      const match = CATEGORY.exec(before)
+      const category = match && !PRODUCT_START.test(before.slice(0, match.index)) ? match[1].split('/') : undefined
+      if (category && m[1].split(/[,/]/).flatMap(nameRuns).some(held)) category.forEach((c) => categories.add(c))
+      const examples = m[1].split(',').flatMap(nameRuns)
+      if ((category || EXAMPLES.test(m[1])) && !/\sand\s|&/.test(m[1]) && examples.some(held)) met.push(...examples)
+    }
+    const mentionsMet = new Map<string, number>()
+    for (const w of tokens(met)) mentionsMet.set(w, (mentionsMet.get(w) ?? 0) + 1)
+    return { raw, mentionsMet }
+  })
+  return lines.map(({ raw, mentionsMet }) => raw.replace(/[A-Za-z0-9][A-Za-z0-9+#&.-]*/g, (word, at: number) => {
+    const w = word.replace(/\.+$/, '')
+    const left = mentionsMet.get(w) ?? 0
+    if (left) mentionsMet.set(w, left - 1)
+    return left || (categories.has(w) && !PRODUCT_START.test(raw.slice(Math.max(0, at - 30), at))) ? '' : word
+  })).join('\n')
+}
+
 export function letterGaps(resumeText: string, job: { title: string; company: string; description: string }, supplemental?: string): { thinResume: boolean; gaps: string[] } {
   const description = job.description.split('\n').filter((line) => !BOILERPLATE.test(line)).join('\n')
   // An all-caps heading comes back title-cased ("Minimum") or stays one word
@@ -91,8 +197,9 @@ export function letterGaps(resumeText: string, job: { title: string; company: st
     ?.map((run) => run.split(/[ \t]+/)).filter((run) => run.some((w) => COMMON.has(w.toLowerCase()))).flat())
   const heading = (t: string) => /^[A-Z]{6,}$/.test(t) && new RegExp(`^[ \\t]*${t}[ \\t]*:?[ \\t]*$`, 'm').test(description)
   const candidate = candidateText(resumeText, supplemental)
+  const asked = withoutMetChoices(description, candidate)
   const found = jobOnlyTerms(description, candidate).filter((t) =>
-    description.includes(t) && !shouted.has(t) && !COMMON.has(t.toLowerCase()) && !heading(t) && !NOISE.some((re) => re.test(t)))
+    description.includes(t) && mentions(asked, t) && !shouted.has(t) && !COMMON.has(t.toLowerCase()) && !heading(t) && !NOISE.some((re) => re.test(t)))
   const company = new Set(words(job.company))
   const skip = new Set([...company, ...words(job.title), ...initials(job.title), ...PLACES, ...DATES])
   const skipped = (w: string) => skip.has(w) || skip.has(w.replace(/s$/, ''))
