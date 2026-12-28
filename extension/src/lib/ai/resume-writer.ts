@@ -159,12 +159,12 @@ HEADLINE. The line under their name reads "${base.headline}". Rewrite it for thi
 LENGTH. ${pages === 1 ? 'It has to fit one page' : 'Two pages at most'}, which leaves about ${room} lines for the bullets${rest.length ? ' and what you keep of the rest' : ''}, at ${LINE_CHARS} characters a line.${pages === 1 && !compact ? ' They are early in their career, and a longer resume reads as not knowing what matters.' : ''} Fill it only with what helps with this job.${rest.length && !edited ? ` "cut" lists the ids of lines and sections in the rest of it to leave out: interests, references, old coursework and anything else with nothing for this job${pages === 1 ? ', and more if the page is short' : ''}. Keep languages, awards and training that would count here.` : ''}
 
 EXPERIENCE. For each job, in order:
-- One fact, duty or result a bullet, so each can be read at a glance. Most fit one line, and none runs past two. Split a bullet that packs in several, and join two only when they're one story.
+- Each bullet is one piece of work or one result, with its tools and numbers, so it can be read at a glance. Most fit one line and none runs past two. Split a bullet that packs in different work. Join small duties that are parts of the same work: assessments, print audits and site surveys make one bullet, not three.
 - Keep every detail that bears on this job: the tools, the scale, the numbers, the results, who they worked with. Leave out what a hiring manager for this job would skip: other kinds of work, upkeep, repeats. Never leave out the only proof of something the posting asks for.
-- The recent and relevant jobs get most of the room. An old or unrelated one gets one to three bullets.${projects.length ? ' Every project keeps at least one.' : ''}
-- A job with seven or more bullets is split into two to five groups by kind of work, the kind this employer needs most first, with at least two bullets in each. Give the first bullet of each group a "heading": two to five plain words for the work in it, in the posting's terms where they're true ("Payroll and compliance"). Shorter jobs have no headings.
+- The most recent relevant job gets the most room, up to about 15 bullets, and the one before it up to 7. Older or unrelated jobs get one to three. An unrelated job from school days or more than ten years back can have an empty list: its title, employer and dates still print.${projects.length ? ' Every project keeps at least one.' : ''}
+- A job with eight or more bullets is split into three or four groups by kind of work, the kind this employer needs most first, with at least two bullets in each. Give the first bullet of each group a "heading": two to five plain words for the work in it, in the posting's terms where they're true ("Payroll and compliance"). Shorter jobs have none.
 - The first two bullets of the most recent relevant job are the strongest proof in the whole resume that they can do this one, with the number the resume gives. When that job has three or more measured results that bear on this one, they make its first group, headed "Results". Every other job and group leads with what this employer needs most too.
-- Use the posting's word when it names the same work. The rest is plain wording of your own, never a sentence from the posting.
+- Use the posting's exact term at least once, here or in the skills, for everything it asks for that their work shows ("solution selling", "business-to-business"). The rest is plain wording of your own, never a sentence from the posting.
 - Start with a verb. Past jobs in the past tense. In a current job, ongoing work in the present tense and finished results in the past.
 - A bullet that begins "Tech:" stays word for word.
 ${base.skills ? `
@@ -174,7 +174,7 @@ TRUTH. ${truth(notes)}
 
 STYLE. The way a careful person writes about their own work. No stock phrases (results-driven, detail-oriented, proven track record, passionate, leveraged, spearheaded), no em dashes, no line that explains why something is relevant, no full stop at the end of a bullet, no "I", "my", "his" or "her" about the applicant. Say each thing once. No posting term more than three times, headings aside.
 
-Reply with JSON only. "from" lists the numbers of the bullets a line is built from. One "experience" entry per job, in the resume's order, with "heading" only where a group starts${projects.length ? ', and one "projects" entry per project' : ''}.${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: a licence or certification the posting requires, for someone just graduating, the rotations, placements or internships that match this job, and "skills" when most must-haves in the posting are named tools or technical skills. Leave it empty otherwise.'}
+Reply with JSON only. "from" lists the numbers of the bullets a line is built from. One "experience" entry per job, in the resume's order, with "heading" only where a group starts${projects.length ? ', and one "projects" entry per project' : ''}.${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: a licence or certification the posting requires, and for someone just graduating, the rotations, placements or internships that match this job. Leave it empty otherwise.'}
 {"summary": "",${base.headline ? ' "headline": "",' : ''} "experience": [{"bullets": [{"heading": "", "text": "", "from": [0]}]}],${projects.length ? ' "projects": [{"bullets": [{"text": "", "from": [0]}]}],' : ''}${base.skills ? ` "skills": [{"skill": "", "category": ""}],` : ''} "yearsFrom": [0]${edited ? '' : `, "moveUp": []${rest.length ? ', "cut": []' : ''}`}}`
 }
 
@@ -220,7 +220,8 @@ function topLevelObjects(text: string): string[] {
 }
 
 // Bad bullet output keeps the original bullets, never a broken resume: https://github.com/TheLinc/cover-me/commit/30cd16dbed180782529d87cec6a47ec67f76a7b8
-function linesFor(written: unknown, own: string[], exact: boolean): Line[] {
+function linesFor(written: unknown, own: string[], exact: boolean, mayBeEmpty = false): Line[] {
+  if (mayBeEmpty && Array.isArray(written) && !written.length) return []
   let group: string | undefined
   const lines = (Array.isArray(written) ? written : []).flatMap((b): Line[] => {
     const text = (typeof b === 'string' ? b : typeof b?.text === 'string' ? b.text : '').trim()
@@ -352,7 +353,7 @@ ${shown.join('\n')}
 ${resume.skills ? `SKILLS: ${resume.skills}\n` : ''}
 THE RULE: ${truth(notes)} A year count must fit the time worked in that kind of work. The summary may use the title of the job they're applying for only when it names work they've done at that level. It may also say what job, field or setting they're moving to: that's their plan, not a claim.
 
-Find every line that says more than the real resume does, even slightly: a bigger verb, a wider scope, a cause or purpose the resume doesn't give, a fact moved from one job to another. Correct only the words that go too far. The line still starts with a verb and reads as one finished line. Every true fact in the line stays, above all their title, years, a licence, certification or result. Different wording for the same fact is fine, and so are facts joined from the bullets a line is built from. List the skills the resume doesn't show.
+Find every line that says more than the real resume does, even slightly: a bigger verb, a wider scope, a cause or purpose the resume doesn't give, a fact moved from one job to another. Correct only the words that go too far, and keep the line's own order and rhythm. A bullet still starts with a verb, and the summary still reads as finished sentences. Every true fact in the line stays, above all their title, years, a licence, certification or result. Different wording for the same fact is fine, and so are facts joined from the bullets a line is built from. List the skills the resume doesn't show.
 ${problems?.size ? `
 ALSO FIX, changing nothing else in the line:
 ${[...problems].map(([id, why]) => `${id}: ${why}`).join('\n')}
@@ -462,7 +463,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   // The parse leaves out their own summary, so what it says is only in the text (#653).
   const own = `${text}\n${candidate}`
   const lines: Lines = {
-    experience: base.experience.map((e, i) => linesFor(draft.experience[i]?.bullets, e.bullets, edited && !input.compact)),
+    experience: base.experience.map((e, i) => linesFor(draft.experience[i]?.bullets, e.bullets, edited && !input.compact, !edited && i > 1)),
     projects: (base.projects ?? []).map((p, i) => linesFor(draft.projects?.[i]?.bullets, p.bullets, edited && !input.compact)),
   }
 
@@ -577,7 +578,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
 
   const grounded = groundTailored(resume, base, own, job.description, report.checkFailed ? '' : job.title)
   report.removed.push(...grounded.removed)
-  const done = { ...grounded.resume, ...(edited ? {} : movedUp(trimmed.resume, draft.moveUp)) } as T & Record<string, unknown>
+  const done = { ...grounded.resume, ...(edited ? {} : movedUp({ ...trimmed.resume, skills: grounded.resume.skills }, draft.moveUp)) } as T & Record<string, unknown>
   // The PDF prints no gaps or deleted sections (#228).
   const after = candidateText({ ...done, atsGaps: undefined, deletedSections: undefined })
   if (km) {
@@ -610,7 +611,8 @@ export function movedUp(r: Tailorable, headings: unknown): Pick<Tailorable, 'sec
   const others = r.otherSections ?? []
   const named = others.filter((o) => up.includes(o.heading.trim().toLowerCase()))
   const certs = !!r.certifications?.length && up.some((h) => /licen[cs]|certif/.test(h) && !named.some((o) => o.heading.trim().toLowerCase() === h))
-  const skills = up.includes('skills')
+  // Labelled skills answer the recruiter's first search, so they sit above the jobs unless the applicant ordered the sections (R10, A2, #653).
+  const skills = !r.sectionOrder?.length && skillGroups(r.skills).length > 0
   if (!named.length && !certs && !skills) return {}
   let next = 0
   const rest = (r.sectionOrder?.length ? r.sectionOrder : DEFAULT_SECTIONS).filter((s) => s !== 'summary' && !(skills && s === 'skills') && !(certs && s === 'certifications') && !(s === 'other' && named.includes(others[next++])))
