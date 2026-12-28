@@ -1,6 +1,4 @@
-// The chips under a finished letter (#577), in a visible Chrome with the built extension.
-// The Claude API is stubbed, so no key is used.
-// Usage, from extension/ after `vite build --mode localdb`:
+// #577. Usage, from extension/ after `vite build --mode localdb`:
 //   pnpm e2e:letter-gaps
 import type { Page } from 'playwright'
 import { generateFromPastedJob, launchExtension, seedOwnKey } from './e2e'

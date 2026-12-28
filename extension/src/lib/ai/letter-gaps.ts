@@ -101,34 +101,55 @@ function listEnd(items: string[]): string[] {
 }
 
 const CLAUSE_END = /[;:•()]|[.!?](?=\s|$)|\s[-–—]\s|\s(?:and|plus|&)\s/
-const LEVEL = /^(?:Strong|Advanced|Proficient|Solid|Proven|Current|Valid|Either)\s+/
+const OR = /\sor\s(?!(?:more|higher|better)\s)/
+const LEAD = /^(?:(?:Strong|Advanced|Proficient|Solid|Proven|Current|Valid|Either|Use|Know|Manage|Handle|Run|Maintain|Support)|(?:Microsoft|MS)(?=\s(?:Excel|PowerPoint|Outlook)))\s+/
+const CATEGORY_NOUN = /\s(?:system|software|platform|tool|suite)s?\s*$/
+const EXAMPLES = /^\s*(?:e\.?g|such as|like)\b/i
+const EXAMPLE = /\b(?:e\.?g|such as|like|or|preferred|ideally|similar)\b/i
 
-// "VLOOKUP or XLOOKUP" and "an ERP system (NetSuite preferred)" ask for one of
-// the things named, so a resume with one lacks nothing on that line. (#577)
-function metByOtherChoice(description: string, candidate: string): Set<string> {
-  const held = (name: string) => [name, name.replace(LEVEL, '')].some((n) => n.length > 1 && namesTerm(candidate, n))
-  const met: string[] = []
-  for (const raw of description.split('\n')) {
-    const line = raw.replace(/and\/or/gi, 'or').replace(/\s\/\s/g, '/')
-    for (const m of line.matchAll(/\(([^()]*)\)/g)) {
-      const category = lastName(line.slice(Math.max(0, m.index - 80), m.index).split(CLAUSE_END).pop()!.split(',').pop()!)
-      if (!/\b(?:also|plus|bonus)\b/i.test(m[1]) && m[1].split(/[,/]/).flatMap(nameRuns).some(held)) met.push(...category)
-    }
-    met.push(...[line, line.replace(/\([^()]*\)/g, ' ')].flatMap(choicesIn).filter((names) => names.some(held)).flat())
-  }
-  return new Set(met.flatMap((name) => name.split(/[^A-Za-z0-9+#&.-]+/)))
+// One slashed word is a choice; "Jenkins CI/CD" names two tools, and CI/CD is one. (#577)
+const eachSide = (name: string) => {
+  const slashed = name.replace(LEAD, '')
+  return /\s|^(?:CI\/CD|PL\/SQL|TCP\/IP)$/.test(slashed) ? [name] : slashed.split('/')
 }
 
 function choicesIn(text: string): string[][] {
   return text.split(CLAUSE_END).flatMap((clause) => {
     const slashed = clause.split(',').flatMap(nameRuns).filter((run) => run.includes('/'))
-    const parts = clause.replace(/\sor\s(?=[^\s,]+\sor\s)/g, ', ').split(/\sor\s/).map((part) => part.split(','))
+    const parts = clause.replace(/\sor\s(?=[^\s,]+\sor\s)/g, ', ').split(OR).map((part) => part.split(','))
     const either = parts.slice(1).map(([next], i) => {
       const before = parts[i]
       return [...listEnd(i > 0 && before.length > 1 ? before.slice(1) : before), ...firstName(next)]
     })
-    return [...slashed.map((run) => [run]), ...either].map((names) => names.flatMap((n) => n.split('/')))
+    return [...slashed.map((run) => [run]), ...either].map((names) => names.flatMap(eachSide))
   })
+}
+
+// "VLOOKUP or XLOOKUP" and "an ERP system (NetSuite preferred)" ask for one of
+// the things named, so a resume with one of them has met that line. (#577)
+function withoutMetChoices(description: string, candidate: string): string {
+  // Nearly every resume has the words "it" and "us", so an acronym counts only in capitals. (#577)
+  const held = (name: string) => [name, name.replace(LEAD, '')].some((n) => n.length > 1 && namesTerm(candidate, n) &&
+    (!/^[A-Z]+$/.test(n) || new RegExp(`\\b${n}\\b`).test(candidate)))
+  const tokens = (names: string[]) => names.flatMap((n) => n.split(/[^A-Za-z0-9+#&.-]+/)).map((w) => w.replace(/^\.+/, ''))
+  const categories: string[] = []
+  const lines = description.split('\n').map((raw) => {
+    const line = raw.replace(/and\/or/gi, 'or').replace(/\s\/\s/g, '/')
+    const met = [line, line.replace(/\([^()]*\)/g, ' ')].flatMap(choicesIn).filter((names) => names.some(held)).flat()
+    for (const m of line.matchAll(/\(([^()]*)\)/g)) {
+      const before = line.slice(Math.max(0, m.index - 80), m.index).split(CLAUSE_END).pop()!.split(',').pop()!
+      const examples = m[1].split(/[,/]/).flatMap(nameRuns)
+      if (!(CATEGORY_NOUN.test(before) || EXAMPLE.test(m[1])) || !examples.some(held)) continue
+      categories.push(...lastName(before))
+      if (EXAMPLES.test(m[1])) met.push(...examples)
+    }
+    return { raw, met: new Set(tokens(met)) }
+  })
+  const everywhere = new Set(tokens(categories))
+  return lines.map(({ raw, met }) => raw.replace(/[A-Za-z0-9][A-Za-z0-9+#&.-]*/g, (word) => {
+    const w = word.replace(/\.+$/, '')
+    return met.has(w) || everywhere.has(w) ? '' : word
+  })).join('\n')
 }
 
 export function letterGaps(resumeText: string, job: { title: string; company: string; description: string }, supplemental?: string): { thinResume: boolean; gaps: string[] } {
@@ -139,9 +160,9 @@ export function letterGaps(resumeText: string, job: { title: string; company: st
     ?.map((run) => run.split(/[ \t]+/)).filter((run) => run.some((w) => COMMON.has(w.toLowerCase()))).flat())
   const heading = (t: string) => /^[A-Z]{6,}$/.test(t) && new RegExp(`^[ \\t]*${t}[ \\t]*:?[ \\t]*$`, 'm').test(description)
   const candidate = candidateText(resumeText, supplemental)
-  const met = metByOtherChoice(description, candidate)
+  const asked = withoutMetChoices(description, candidate)
   const found = jobOnlyTerms(description, candidate).filter((t) =>
-    description.includes(t) && !met.has(t) && !shouted.has(t) && !COMMON.has(t.toLowerCase()) && !heading(t) && !NOISE.some((re) => re.test(t)))
+    description.includes(t) && mentions(asked, t) && !shouted.has(t) && !COMMON.has(t.toLowerCase()) && !heading(t) && !NOISE.some((re) => re.test(t)))
   const company = new Set(words(job.company))
   const skip = new Set([...company, ...words(job.title), ...initials(job.title), ...PLACES, ...DATES])
   const skipped = (w: string) => skip.has(w) || skip.has(w.replace(/s$/, ''))
