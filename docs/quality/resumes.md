@@ -33,7 +33,7 @@ These are product choices, not research findings. They hold until the owner chan
   It rests on R10 (the skills list is the quick check, the bullet is the proof), R17 (the first scan lands on titles, recent roles and their top bullets), R1 (every summary claim traces to a bullet), R9 (no stuffing) and ats.md A3, A4 and A6. No study tested two placements against three on human readers.
 - **2026-12-11.** An implied skill always appears paired with the item the resume names, as in "Supabase (PostgreSQL)" or "a Supabase backend built on PostgreSQL". It never appears alone, because the user may not know where it came from (R11).
 - **2026-12-11.** Tailored resumes must read as written by a person, not as keyword lists (R9, R12, and ai-tells.md).
-- **2026-12-11.** A year count the resume's own summary states is kept as written. Cover Me never computes one (R3).
+- **2026-12-11, changed 2026-12-28.** A year count the resume's own summary states is kept as written. When it states none, Cover Me's code may count the years from the dates of the jobs that show this kind of work. A model never does the arithmetic (R3, #653).
 - **2026-12-17.** The two main keywords appear once each in the summary, inside a fact rather than a list, when the applicant's own lines show them. This holds even when the resume already uses them 3 or more times, so either may go one over the cap above. Cover Me never swaps in a vague phrase to avoid naming a keyword. Keeping them out read as AI-written: one summary turned TypeScript into "typed foundations" (R12, R17, ai-tells.md V1).
 - **2026-12-14.** The summary opens with the posting's title, and the title line under the name uses it, whenever the candidate's own work supports it at the same level (R2). The owner keeps this because job seekers report it working and it reads as aimed at the job. The research is split on it (R2), so it rests on this decision, not on a source. Job titles in the experience section are never changed (R18).
 
@@ -76,7 +76,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 ## R3. Years of experience in the summary
 
-**Rule.** If the original resume states a year count, keep it as written. Never compute a career total. When the resume states no count, leave it out, unless the user supplies one.
+**Rule.** If the original resume states a year count, keep it as written. When it states none, count only the jobs that show this kind of work, in code, from their dates, and round down ("5+ years"). Write "15+" for anything longer unless the posting asks for more. Leave the count out when it comes to under a year, or to less than the posting asks for. Never state a career total.
 
 **Consensus:** contested on whether to state years at all. Strong that a computed total is risky.
 
@@ -91,7 +91,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Conflicts and resolution:** two B sources say state relevant years, and one says avoid them. The A source gives a reason for caution with long totals: age bias. A count the candidate wrote is their own claim and their choice to make, so keep it. A count the model computes counts internships, school and unrelated roles (Ask a Manager 2013), so don't compute one. This supports #558 standard rule 4 and the eval check. When the posting names a minimum ("5+ years"), the user could be asked to confirm a count. That is a product decision, not something the sources settle.
 
-**For the prompt:** keep a year count the original summary states, word for word, tied to the field it names. Never add or compute one.
+**For the prompt:** keep a year count the original summary states, word for word, tied to the field it names. Otherwise the model names the jobs that count and code fills in the figure. The developer chose this on 2026-12-28 (#653): the University of Kentucky and UC Berkeley advice above leads with relevant years, and the two risks have a guard each. Age bias against long totals is met by the 15-year cap (Neumark; Ask a Manager, 2019), and overcounting by leaving out internships and other kinds of work (Ask a Manager, 2013).
 
 **In the app (#455):** when the posting asks for more years than the resume shows, the result says so ("They ask for 5+ years of office management. Your resume shows about 4.") and adds one line: "Some employers still interview people short on years. Your cover letter can make the case." The line says "some" because that is all the sources support:
 - [SHRM, "Matching Applicants & Roles"](https://shrm.org/content/dam/en/shrm/research/Over-and-Underqualified-Hiring-Research-Report.pdf). B, survey and experiment with 1,037 recruiters, December 2022, published November 2023. 84% of recruiters look at years of experience in the first review, and 45% of organizations at least sometimes hire an underqualified candidate. It advises a second look at people "close to the minimum required experience".
@@ -166,9 +166,9 @@ These are product choices, not research findings. They hold until the owner chan
 - [Alberta alis](https://alis.alberta.ca/look-for-work/resumes-and-references/tips-for-writing-a-great-resume/). B. List your strongest qualifications for the job "near the top so employers see them first".
 - [Pina et al., eye-tracking of recruiters](https://www.mdpi.com/2504-4990/5/3/38). A, *Machine Learning and Knowledge Extraction*, 2023. 221 recruiters screened 2,043 resumes. Longer dwell time on the Experience section went with passing the screen.
 
-**Conflicts:** the extension's default mode keeps every bullet 1:1. The sources favour cutting irrelevant bullets, but that is a product choice (the user's own bullet list) and trim mode already does it. No source gives a per-role maximum beyond Job Bank's 5 to 7. Trim mode has no per-role maximum on a resume of up to 36 bullets, because limits of 7 and 5 cut relevant results (log, 2026-12-23, #653).
+**Conflicts:** none on cutting. Until 2026-12-28 the extension kept every bullet unless the user turned cutting on; now every tailored resume is cut and joined (developer decision, #653). No source gives a per-role maximum beyond Job Bank's 5 to 7. A resume of up to 36 bullets has no per-role maximum, because limits of 7 and 5 cut relevant results (log, 2026-12-23, #653).
 
-**For the prompt:** order bullets by relevance to the posting. When trimming, cut unrelated bullets first. Never cut the only evidence for a requirement.
+**For the prompt:** order bullets by relevance to the posting. Cut unrelated bullets, and join bullets that tell one story. Never cut the only evidence for a requirement, or a result that bears on the job.
 
 ## R8. Use the posting's terms for skills you really have, in your own sentences
 
@@ -323,7 +323,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Conflicts:** none of substance.
 
-**For the prompt:** don't reorder sections. The candidate's order is a choice the sources allow either way.
+**For the prompt:** keep the candidate's order, with one exception: a licence or certification the posting requires, or a new graduate's matching placements, goes right after the summary (Yale; R20; #653).
 
 ## R17. What recruiters look at, and for how long
 
@@ -371,7 +371,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Conflicts:** none.
 
-**For the prompt:** in trim mode, older unrelated roles keep the fewest bullets (roles are never removed, per the product rule). Never compute a total that reaches back across a long career (R3).
+**For the prompt:** older unrelated roles keep the fewest bullets (roles are never removed, per the product rule). Never state a total over 15 years unless the posting asks for one (R3).
 
 ## R20. Field differences
 
@@ -436,6 +436,6 @@ These are product choices, not research findings. They hold until the owner chan
 1. **Standard rule 1 (terms in skills and a bullet, max 3).** The direction is confirmed (R8, R9). The "max 3" figure has no surviving source: Nebraska is 404, and Denver is vendor content. Keep the cap as an owner style rule and drop the claim that ATSs flag more uses. In non-technical fields, Ask a Manager says the bullet matters more than the skills list (R10).
 2. **Standard rule 2 (specific and plain).** Confirmed, but Gem and Resume Genius should be replaced with Ask a Manager 2016 and 2018 and Galdin and Silbert 2025 (R12).
 3. **Standard rule 3 (implied skills as pairs).** Not contradicted, but unsourced as a specific rule (R11). It rests on the exact-term guidance (R8) and the honesty sources (R18).
-4. **Standard rule 4 (keep stated year count, no repeated skills).** Supported. Keeping a stated count and never computing one is the best reading of contested sources (R3). Deduplicating skills follows from "pare it down" (R10).
+4. **Standard rule 4 (keep stated year count, no repeated skills).** Supported. Counting from dates in code was added on 2026-12-28 (R3). Deduplicating skills follows from "pare it down" (R10).
 5. **Prompt line 437 (open with the target role's title).** Partly at odds with Ask a Manager 2016 (R2). Kept by owner decision (2026-12-14), with its guardrails. The reason it gives ("recruiters search on the posting's exact title") is unsourced and should be dropped from the prompt.
 6. **Prompt line 441 (never state a count of years).** Too strict when the original states one. This matches what #558 already says.
