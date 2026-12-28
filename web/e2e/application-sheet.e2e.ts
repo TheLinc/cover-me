@@ -1,10 +1,9 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { ApplicationDetail } from '../lib/applications'
 import { fakeProAccount, type FakeAccount } from './fixtures/account'
 import { addSessionCookie } from './fixtures/session'
 
 const POSTING = 'Harbor & Pine is hiring an office manager for a team of 30.'
-const LAST_LINE = 'Reports to the studio director.'
 const resume = {
   name: 'Pat Example', phone: '(503) 555-0142', email: 'pat@example.com', website: '',
   experience: [{ title: 'Office Manager', company: 'Fernhill Dental', location: 'Portland, OR', dates: '2019 - Present', bullets: ['Cut supply costs 15%.'] }],
@@ -28,7 +27,7 @@ async function openSheet(page: Page, plan: 'hosted_pro' | 'hosted_free', job: ob
   await addSessionCookie(page.context(), test.info().project.use.baseURL!)
   await page.route('**/api/applications?*', async (route) => {
     const params = new URL(route.request().url()).searchParams
-    return route.fulfill(params.has('posting') ? { json: { posting: `${POSTING}\n${'\nKeeps vendor contracts and the supply budget up to date.'.repeat(60)}\n\n${LAST_LINE}` } } : params.has('detail') ? await detail() : { json: { applications: [job], hasMore: false } })
+    return route.fulfill(params.has('posting') ? { json: { posting: `${POSTING}\n${'\nKeeps vendor contracts and the supply budget up to date.'.repeat(60)}` } } : params.has('detail') ? await detail() : { json: { applications: [job], hasMore: false } })
   })
   await page.goto(from)
   await page.getByRole('button', { name: 'Office Manager' }).first().click()
@@ -221,38 +220,57 @@ test('a long title and job board address wrap on a small phone', async ({ page }
   expect(title!.x + title!.width).toBeLessThanOrEqual(menu!.x)
 })
 
+const scrolled = (sheet: Locator) => sheet.evaluate((el) => el.scrollTop)
+const leftToScroll = (sheet: Locator) => sheet.evaluate((el) => Math.round(el.scrollHeight - el.clientHeight - el.scrollTop))
+
 for (const [width, height] of [[1280, 720], [320, 568]]) test(`a long posting scrolls under the title and stage at ${width}x${height}`, async ({ page }) => {
   await page.setViewportSize({ width, height })
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt })
-  await expect(sheet.getByText(LAST_LINE)).toBeAttached()
-  await page.keyboard.press('End')
-  await expect(sheet.getByText(LAST_LINE)).toBeInViewport()
-  await expect(sheet.getByRole('heading', { name: 'Office Manager' })).toBeInViewport({ ratio: 1 })
-  await expect(sheet.getByText('Harbor & Pine ·')).toBeInViewport({ ratio: 1 })
-  await expect(sheet.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 })
-  await sheet.getByRole('button', { name: /^Stage for/ }).click()
-  await expect(page.getByRole('menuitemradio', { name: 'Interviewing' })).toBeInViewport()
+  await expect(sheet.getByText(POSTING)).toBeAttached()
+  expect(await scrolled(sheet)).toBe(0)
+
+  await test.step('End goes to the last line, and the header stays', async () => {
+    await page.keyboard.press('End')
+    await expect.poll(() => leftToScroll(sheet)).toBeLessThanOrEqual(1)
+    expect(await scrolled(sheet)).toBeGreaterThan(500)
+    await expect(sheet.getByRole('heading', { name: 'Office Manager' })).toBeInViewport({ ratio: 1 })
+    await expect(sheet.getByText('Harbor & Pine ·')).toBeInViewport({ ratio: 1 })
+    await expect(sheet.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 })
+  })
+
+  await test.step('The stage menu opens from there, and the keyboard still scrolls after it', async () => {
+    await sheet.getByRole('button', { name: /^Stage for/ }).click()
+    await expect(page.getByRole('menuitemradio', { name: 'Interviewing' })).toBeInViewport()
+    await page.keyboard.press('Escape')
+    await expect(sheet.getByRole('button', { name: /^Stage for/ })).toBeFocused()
+    await page.keyboard.press('Home')
+    await expect.poll(() => scrolled(sheet)).toBe(0)
+  })
+
+  await test.step('A file reached with the keyboard is not hidden behind the header', async () => {
+    await page.keyboard.press('End')
+    await expect.poll(() => leftToScroll(sheet)).toBeLessThanOrEqual(1)
+    const file = sheet.getByRole('button', { name: /^Tailored resume/ })
+    await file.focus()
+    const stage = await sheet.getByRole('button', { name: /^Stage for/ }).boundingBox()
+    await expect.poll(async () => (await file.boundingBox())!.y).toBeGreaterThan(stage!.y + stage!.height)
+  })
 })
 
-test('a very long title still leaves half a small phone for the posting', async ({ page }) => {
+test('a very long title leaves half a small phone for the posting', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, title: 'Office Manager and Executive Assistant '.repeat(6), postingSavedAt: JOB.createdAt })
-  await expect(sheet.getByText(LAST_LINE)).toBeAttached()
-  await page.mouse.move(160, 540)
-  await expect(async () => {
-    await page.mouse.wheel(0, 5000)
-    await expect(sheet.getByText(LAST_LINE)).toBeInViewport({ timeout: 500 })
-  }).toPass({ timeout: 10_000 })
-  const posting = await sheet.getByRole('region', { name: 'Job posting' }).evaluate((el) => el.parentElement!.clientHeight)
-  expect(posting).toBeGreaterThanOrEqual(284)
+  const stage = await sheet.getByRole('button', { name: /^Stage for/ }).boundingBox()
+  expect(stage!.y + stage!.height).toBeLessThan(284)
 })
 
-test('on a phone held sideways the title scrolls away and leaves room for the posting', async ({ page }) => {
+test('on a phone held sideways the title shows first, then scrolls away with the rest', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt })
-  await expect(sheet.getByText(LAST_LINE)).toBeAttached()
+  await expect(sheet.getByText(POSTING)).toBeAttached()
+  await expect(sheet.getByRole('heading', { name: 'Office Manager' })).toBeInViewport({ ratio: 1 })
   await page.keyboard.press('End')
-  await expect(sheet.getByText(LAST_LINE)).toBeInViewport()
+  await expect.poll(() => leftToScroll(sheet)).toBeLessThanOrEqual(1)
   await expect(sheet.getByRole('heading', { name: 'Office Manager' })).not.toBeInViewport()
 })
 
