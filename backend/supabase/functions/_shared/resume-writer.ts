@@ -313,12 +313,13 @@ function joinExtras(lines: Line[], count: number): Line[] {
   return out
 }
 
-// Leaves out the bullets the writer marked as spare, oldest job first, when that saves the last page (R14, #653).
+const RESULT = /[$£€]\s?\d|\d\s?%/
+// Leaves out the bullets the writer marked as spare, oldest job first, when that saves the last page. A saving or a percentage stays (R4, R14, #653).
 function dropSpares(lines: Lines, height: () => number, target: number): void {
   for (const kind of ['projects', 'experience'] as const) {
     for (let i = lines[kind].length - 1; i >= 0; i--) {
       for (let k = lines[kind][i].length - 1; k >= 0 && height() > target; k--) {
-        if (lines[kind][i][k].spare && (kind === 'projects' || lines[kind][i].length > 1)) lines[kind][i].splice(k, 1)
+        if (lines[kind][i][k].spare && !RESULT.test(lines[kind][i][k].text) && (kind === 'projects' || lines[kind][i].length > 1)) lines[kind][i].splice(k, 1)
       }
     }
   }

@@ -244,6 +244,11 @@ describe('how many bullets are kept (R7, #653)', () => {
     expect(printedLines(near)).toBeLessThanOrEqual(PAGE_ROOM)
     expect(near.experience.every((e) => e.bullets.length)).toBe(true)
     expect((await count(5)).experience.map((e) => e.bullets.length)).toEqual([5, 5, 4])
+
+    const jobs = long(years(2024, 13, 13, 4))
+    jobs[2].bullets[3] = 'Cut food waste 20%'
+    const { resume } = await run({ experience: jobs.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], spare: i > 0 })) })) }, { upload: { experience: jobs } })
+    expect(resume.experience[2].bullets).toContain('Cut food waste 20%')
   })
 
   test('a bullet split past the count their resume has goes back together', async () => {
