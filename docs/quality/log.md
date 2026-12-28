@@ -35,12 +35,17 @@ The developer asked for resumes that get interviews, stay honest and are easy to
 - The nurse case failed a check that forbade leaving anything out. The award it left out was in the bullet with the result it was for. The check now fails only when an award is left out and named nowhere, or a section is reworded.
 - The tool-tie checker offered a false tie (DAX from Power BI, LookML from Looker) in 2 of 5 runs. Its prompt and model are the ones already live, so this is an old fault and still open.
 
-**Code review before the pull request.** It found cases none of the runs above had hit. Each has a test now.
+**Code reviews before the pull request.** They found cases none of the runs above had hit. Each has a test now.
 
 - A correction could land inside another word ("led" in "Scheduled"), and a claim the check had flagged could still print when its correction didn't fit. A line like that now goes back to the person's own bullet (R3).
 - Dates written "2019 to 2023" counted as running to today, and a company's age in the posting could lift the cap on years (R3).
 - Regenerate could drop a bullet or a heading the person had typed (#171).
-- A resume with no dated jobs was allowed two pages (R14).
+- A resume with no jobs was allowed two pages (R14).
+- "Since 2010" or "2010 –" wasn't read as a date, so a long career could be printed as a short one. A date nobody can read now means no year count and room for two pages (R3, R14).
+- When the count was left out, the sentence could break: "experience of warehouse experience" (R3).
+- Rejecting "EHR (Epic)" took the person's own "Epic" with it (R1).
+- A recent job the reply forgot printed with no bullets. It now keeps its own (R7).
+- The eval fails the office manager when the career break is missing (R18), and the science teacher when the resume calls them an Instructional Designer, which the developer has ruled out (R2).
 
 **What research says about judging resumes.**
 

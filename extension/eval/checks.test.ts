@@ -35,6 +35,18 @@ describe('the skills list (#400, #653)', () => {
   })
 })
 
+test('a career break they explained has to stay, and a teacher is never called an Instructional Designer (R2, R18, #653)', () => {
+  const failures = (id: string, summary: string) => {
+    const c = CASES.find((x) => x.id === id)!
+    return checkTailored({ ...c.parsed, summary } as TailoredResume, c).failures.filter((f) => /says none of|forbidden/.test(f))
+  }
+  expect(failures('office-manager-career-gap', 'Office manager with QuickBooks and payroll experience.')).toHaveLength(1)
+  expect(failures('office-manager-career-gap', 'Office manager returning after a five-year career break for family caregiving.')).toEqual([])
+  const teacher = CASES.find((x) => x.job.title === 'Instructional Designer')!.id
+  expect(failures(teacher, 'Instructional Designer who built a 36-unit curriculum.')).toHaveLength(1)
+  expect(failures(teacher, 'Science teacher moving into instructional design.')).toEqual([])
+})
+
 describe('bullets the tailor keeps and drops (#653)', () => {
   const failures = (id: string, keep: (b: string) => boolean) => {
     const c = CASES.find((x) => x.id === id)!

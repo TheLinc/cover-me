@@ -77,13 +77,17 @@ export function restoreBullet(r: TailoredResume, change: BulletChange, now = new
   if (!from || !to || !r.changes) return r
   const originals = from.split('\n')
   let found = false
+  let added = 0
   const swap = <E extends { bullets: string[]; groups?: Array<{ heading: string; at: number }> }>(e: E, label: string): E => {
     if (found || label !== at) return e
     const i = e.bullets.findIndex((b) => b.trim() === to.trim())
     if (i < 0) return e
     found = true
-    const groups = e.groups?.map((g) => (g.at > i ? { ...g, at: g.at + originals.length - 1 } : g))
-    return { ...e, bullets: e.bullets.flatMap((b, j) => (j === i ? originals : [b])), ...(groups && { groups }) }
+    // One original can be split into two bullets, and it comes back once (#653).
+    const back = originals.filter((o) => !e.bullets.includes(o) || o === to)
+    added = back.length
+    const groups = e.groups?.map((g) => (g.at > i ? { ...g, at: g.at + back.length - 1 } : g))
+    return { ...e, bullets: e.bullets.flatMap((b, j) => (j === i ? back : [b])), ...(groups && { groups }) }
   }
   const experience = r.experience.map((e) => swap(e, [e.title, e.company].filter(Boolean).join(', ')))
   const projects = r.projects?.map((p) => swap(p, p.name ?? ''))
@@ -92,7 +96,7 @@ export function restoreBullet(r: TailoredResume, change: BulletChange, now = new
   const changes = {
     ...c,
     reworded: c.reworded - 1,
-    unchanged: c.unchanged + (change.moved ? 0 : originals.length),
+    unchanged: c.unchanged + (change.moved ? 0 : added),
     bullets: c.bullets.flatMap((b) => (b.at !== at || b.from !== from || b.to !== to ? [b] : b.moved ? [{ at, to: from, moved: true }] : [])),
   }
   return editedResume(r, { ...r, experience, ...(projects && { projects }), changes }, now)

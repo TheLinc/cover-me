@@ -14,6 +14,7 @@ import type { AnswerRevision } from './ai/answer'
 // headline, project links and tech, section entries, grouped skills); without
 // it they come folded into the old ones (backend/.../_shared/resume-fields.ts) (#190).
 // From 3, a tailor also suggests tool ties, which the extension adds (#455).
+// From 4, a job can have headings inside it, and one left off is marked hidden (#653).
 const RESUME_FIELDS = { 'X-Resume-Fields': '4' }
 
 export class EmailConfirmationRequiredError extends Error {}

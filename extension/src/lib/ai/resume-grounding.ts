@@ -5,7 +5,7 @@
 // The tailor prompt forbids naming anything the candidate lacks, yet the model
 // still copies job-posting requirements into the output ("ACLS" in a nurse's
 // skills, "TIG (GTAW)" for a stick welder, "Hazmat Tanker Driver" for a tanker
-// driver). This removes them in code, after the merge.
+// driver). This removes them in code, once the resume check has run.
 //
 // A term is "job-only" when it looks like a named requirement (an acronym, a
 // token mixing letters and digits, internal capitals like NetSuite, or a
@@ -116,7 +116,7 @@ const CONTENT_KEYS = ['name', 'phone', 'email', 'website', 'links', 'location', 
  * What Regenerate revises (#171): when the version the candidate saw holds
  * their edits, its content, so what they changed in the editor (a bullet added
  * or deleted, a title, a certification, a deleted section) carries over: the
- * merge builds on it, and the line check and grounding compare to it and
+ * writer builds on it, and the resume check and grounding compare to it and
  * revert to it. Otherwise, or when it isn't shaped like a resume, the upload.
  * Roles line up by index (the editor can't add or remove one), so a version
  * whose roles or projects no longer match the upload's count (a different
@@ -135,12 +135,8 @@ export function seenVersion<T extends Groundable>(upload: T, previous: unknown):
 }
 
 /**
- * After the merge on Regenerate from edits (#171), what it can't know about
- * the version the user saw: a role or project never comes back with more
- * bullets than they left it (compact takes any count; a deleted bullet
- * swapped in within the count is left to the line check, which compares to
- * the seen version), a summary they deleted stays deleted, and one they kept
- * stays when the run returns none.
+ * On Regenerate, what the user deleted in the editor stays deleted, a bullet or
+ * the whole summary, and a summary they kept stays when the run returns none (#171).
  */
 export function keepSeen<T extends Groundable>(merged: T, upload: Groundable, seen: Groundable): T {
   if (seen === upload) return merged
@@ -222,7 +218,7 @@ export function jobOnlyTerms(jobDescription: string, candidate: string): string[
   }
   // A plain word the posting also writes in lowercase ("Frontend Web Developer
   // ... build web apps") is an everyday word there, not a named requirement. (https://github.com/TheLinc/cover-me/commit/cb47a02)
-  // ponytail: "React" next to "react quickly" goes unchecked too; the line check covers it.
+  // ponytail: "React" next to "react quickly" goes unchecked too; the resume check covers it.
   return [...terms].filter((t) => !(plainWord(t) && new RegExp(`(^|[^A-Za-z0-9])${escapeRe(t.toLowerCase())}($|[^A-Za-z0-9])`).test(jobDescription)))
 }
 
@@ -239,11 +235,6 @@ export type AskModel = (prompt: string) => Promise<string>
 // "Friendly" in a skills list is a claim nobody can check, so it's left to the bullets (R10, #653).
 const TRAIT = /^((very |highly )?(organi[sz]ed|friendly|positive|patient|reliable|dependable|punctual|motivated|self[- ]motivated|self[- ]starter|hard[- ]?work(ing|er)|quick learner|fast learner|team[- ]player|detail[- ]oriented|attention to detail|people person|good listener|work ethic|strong work ethic|multitask(ing|er)|communication|communicator|teamwork|interpersonal)( skills)?)$/i
 
-/**
- * The tailor returns skills as [{ skill, evidence? }]. A skill the resume doesn't
- * name as a phrase needs evidence that is really there, or every one of its words
- * on the resume; the resume check then judges whether that shows the skill (#285, #653).
- */
 export function groundSkills(skills: unknown, candidate: string, originalSkills?: string, jobDescription = '', keepAll = false, oneParagraph = false): { skills?: string; dropped: string[]; claims: SkillClaim[] } {
   if (!Array.isArray(skills)) return { dropped: [], claims: [] }
   const flat = (s: string) => s.toLowerCase().replace(/[‐-―−]/g, '-').replace(/\s+/g, ' ').trim()
@@ -660,7 +651,6 @@ export function repeatedTerms(out: Groundable, original: Groundable, terms: stri
   return flags
 }
 
-// What the check left over the cap: a later summary sentence can go, as the bullets already say it (#558).
 export function trimRepeats(r: Groundable, original: Groundable, terms: string[], main: string[]): void {
   for (const term of terms) {
     const sentences = (r.summary ?? '').split(/(?<=[.!?])\s+/)

@@ -60,7 +60,20 @@ const YEARS = '[years]'
 const entryLabel = (e: { title?: string; company?: string; name?: string; tech?: string }) =>
   [e.title, e.company].filter(Boolean).join(', ') || [e.name, e.tech].filter(Boolean).join(', built with ')
 
-const worked = (jobs: Array<{ dates?: string }>) => yearsOfWork(jobs.map((j) => j.dates ?? '').join('\n'))
+// "Since 2010" and "Sep-2010 – ongoing" are real (#374), and skipped they'd turn a long career into a short one. A year alone counts from its last month, so the total is never more than they can show (R3, #653).
+function rangeOf(dates = ''): string | undefined {
+  if (!dates.trim() || yearsOfWork(dates)) return dates
+  const years = dates.match(/\b(?:19|20)\d\d\b/g) ?? []
+  if (years.length > 1) return `Dec ${years[0]} – ${years[years.length - 1]}`
+  if (years.length && /\b(?:since|from|present|current|now|today|ongoing|date)\b|[-–—]\s*$/i.test(dates)) return `Dec ${years[0]} – Present`
+  if (/[-–—]|\b(?:to|since|from|present|current|ongoing)\b/i.test(dates)) return undefined
+  return years.length && /[a-z]/i.test(dates) ? `Dec ${years[0]} – Dec ${years[0]}` : ''
+}
+
+function worked(jobs: Array<{ dates?: string }>) {
+  const ranges = jobs.map((j) => rangeOf(j.dates))
+  return ranges.includes(undefined) ? undefined : yearsOfWork(ranges.join('\n'))
+}
 
 const monthsWorked = (jobs: Array<{ dates?: string }>) => (jobs.length ? worked(jobs)?.months : 0)
 
@@ -300,8 +313,10 @@ function withoutCut<T extends Tailorable>(r: T, cut: unknown): { resume: T; gone
   const kept = others.map((o) => !!(o.lines?.length || o.entries?.length))
   let next = 0
   const order = r.sectionOrder?.filter((k) => k !== 'other' || (kept[next++] ?? true))
-  // The editor's "restore" list, so a section the applicant wants back is one tap away (#197).
-  const deleted = (r.otherSections ?? []).flatMap((section, i) => (kept[i] ? [] : [{ key: 'other' as const, index: (r.sectionOrder?.length ?? 6) + i, section }]))
+  const held: Partial<Record<Section, boolean>> = { summary: true, other: true, experience: r.experience.length > 0, projects: !!r.projects?.length, education: !!education?.length, certifications: !!certifications, skills: r.skills !== undefined }
+  const places = (r.sectionOrder?.length ? r.sectionOrder : [...DEFAULT_SECTIONS, ...others.map((): Section => 'other')]).filter((k) => held[k]).flatMap((k, at) => (k === 'other' ? [at] : []))
+  // The editor's "restore" list, so a section the applicant wants back is one tap away, in its old place once the ones above it are gone (#197).
+  const deleted = (r.otherSections ?? []).flatMap((section, i) => (kept[i] ? [] : [{ key: 'other' as const, index: (places[i] ?? 99) - kept.slice(0, i).filter((k) => !k).length, section }]))
   return {
     gone,
     resume: {
@@ -327,8 +342,12 @@ function joinExtras(lines: Line[], count: number): Line[] {
   return out
 }
 
+const longOver = (dates = '') => {
+  const last = dates.match(/\b(?:19|20)\d\d\b/g)?.pop()
+  return !!last && Number(last) < new Date().getFullYear() - 10 && !!worked([{ dates }]) && !/present|current|now|today|ongoing|since|date|[-–—]\s*$/i.test(dates)
+}
+
 const RESULT = /[$£€]\s?\d|\d\s?%/
-// Leaves out the bullets the writer marked as spare, oldest job first, when that saves the last page. A saving or a percentage stays (R4, R14, #653).
 function dropSpares(lines: Lines, height: () => number, target: number): void {
   for (const kind of ['projects', 'experience'] as const) {
     for (let i = lines[kind].length - 1; i >= 0; i--) {
@@ -444,31 +463,47 @@ export function applyFixes(fixes: Checked['fixes'], id: string, was: string): st
     now = next
   }
   if (!own.length) return was
-  const tidy = now.replace(/\s+([,.;])/g, '$1').replace(/\s{2,}/g, ' ').replace(/^[\s,;]+|[\s,;]+$/g, '')
+  const tidy = now.replace(/\s+([,.;])(?=\s|$)/g, '$1').replace(/\s{2,}/g, ' ').replace(/^[\s,;]+|[\s,;]+$/g, '')
   return (/^[A-Z]/.test(was) ? tidy.replace(/^[a-z]/, (c) => c.toUpperCase()) : tidy) || undefined
 }
 
+const YEARS_AT = /(?:\b(?:over|more than|at least|nearly|almost|about|around|roughly|some) )?\[years\](?:['’]s?)?( of\b)?/i
+// "with [years] of warehouse experience" already names the experience; "[years] in kitchens" needs the word (#653).
+function withoutYears(sentence: string): string {
+  let s = sentence
+  for (let m = YEARS_AT.exec(s); m; m = YEARS_AT.exec(s)) {
+    const after = s.slice(m.index + m[0].length)
+    const named = /^ (?:(?!(?:in|with|as|at|on|across|for|from|to)\b)[^\s,.;]+ ){0,6}experience\b/i.test(after)
+    s = s.slice(0, m.index) + (named ? after.trimStart() : `experience${m[1] ? ' in' : ''}${after}`)
+  }
+  return s[0] === sentence[0] ? s : s.replace(/^[a-z]/, (c) => c.toUpperCase())
+}
+
 function fillYears(summary: string, yearsFrom: unknown, jobs: Array<{ dates?: string }>, posting: string): string {
-  if (!summary.includes(YEARS)) return summary
+  if (!YEARS_AT.test(summary)) return summary
   const counted = (Array.isArray(yearsFrom) ? yearsFrom : []).flatMap((n) => {
-    const since = typeof n?.since === 'string' ? n.since.match(/^(?:[A-Z][a-z]{2,8} )?(?:19|20)\d\d$/)?.[0] : undefined
     const job = jobs[(typeof n === 'number' ? n : n?.job) as number]
-    // A bare year counts from its last month, so the figure is never more than they can show (R3, #653).
-    if (!job || !since) return job ? [job] : []
-    const later = { dates: job.dates?.replace(/^.*?(?=\s*(?:[-–—]|\bto\b))/i, since.length === 4 ? `Dec ${since}` : since) }
-    return (worked([later])?.months ?? Infinity) < (worked([job])?.months ?? 0) ? [later] : [job]
+    const range = rangeOf(job?.dates)
+    if (!job || !range || !n?.since) return job ? [job] : []
+    const since = /^[A-Z][a-z]{2,8} (?:19|20)\d\d$/.exec(n.since)?.[0] ?? `Dec ${/(?:19|20)\d\d/.exec(n.since)?.[0]}`
+    const later = { dates: range.replace(/^.*(?:[-–—]|\bto\b)\s*/i, `${since} – `) }
+    const months = yearsOfWork(later.dates)?.months
+    // A start nobody can read leaves the job out: the whole job would be more than they can show (R3, #653).
+    return months === undefined ? [] : [months < (worked([job])?.months ?? 0) ? later : job]
   })
   const months = worked(counted)?.months ?? 0
   const years = Math.floor(months / 12)
   // A longer count invites age bias and tells the reader nothing more, unless the posting asks for it (R3, R19, #653).
   const about = posting.split(/\n|(?<=[.;])\s/).filter((l) => /experience/i.test(l)).join('\n')
   const most = Math.max(15, ...yearCounts(about))
-  if (years > most) return summary.replaceAll(YEARS, `${most}+ years`)
+  // The count covers one kind of work, so a second marker can't have it too (R3, #653).
+  const fill = (count?: string) => sentences(count ? summary.replace(YEARS_AT, `${count}$1`) : summary).map((s) => (YEARS_AT.test(s) ? withoutYears(s) : s)).join(' ')
+  if (years > most) return fill(`${most}+ years`)
   // A count below what the posting asks for only points at the gap, and "2 - 3 years" asks for two (R3, #653).
   const asked = about.replace(/\b(\w+)\s*(?:[-–—]|to)\s*\w+(?=\+?\s+(?:years?|yrs?)\b)/gi, '$1').split('\n').flatMap(yearCounts)
   const short = asked.length > 0 && years < Math.min(...asked)
-  if (years < 1 || short) return summary.replaceAll(YEARS, 'experience').replace(/\bexperience of experience\b/g, 'experience')
-  return summary.replaceAll(YEARS, `${years}${months % 12 ? '+' : ''} year${years === 1 && !(months % 12) ? '' : 's'}`)
+  if (years < 1 || short) return fill()
+  return fill(`${years}${months % 12 ? '+' : ''} year${years === 1 && !(months % 12) ? '' : 's'}`)
 }
 
 const sentences = (s: string) => s.split(/(?<=[.!?])\s+/)
@@ -540,10 +575,12 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   const { base, edited, text, notes } = facts(input)
   if (!draft.experience.length && base.experience.some((e) => e.bullets.length)) throw new Error('AI returned incomplete response. Please try again.')
   const { before, candidate } = matchSources(input)
+  const early = !edited && (monthsWorked(base.experience) ?? 120) < 120
+  const student = new Set(early && !input.ownDesign ? list(draft.studentJobs) : [])
   // The parse leaves out their own summary, so what it says is only in the text (#653).
   const own = `${text}\n${candidate}`
   const lines: Lines = {
-    experience: base.experience.map((e, i) => linesFor(linesOf(draft.experience, 'job', i), e.bullets, edited && !input.compact, !edited && i > 1)),
+    experience: base.experience.map((e, i) => linesFor(linesOf(draft.experience, 'job', i), e.bullets, edited && !input.compact, i > 1 && (student.has(i) || (!edited && longOver(e.dates))))),
     projects: (base.projects ?? []).map((p, i) => linesFor(linesOf(draft.projects, 'project', i), p.bullets, edited && !input.compact, !edited && Array.isArray(draft.projects))),
   }
 
@@ -554,8 +591,6 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   const claimed = groundSkills(draft.skills, own, base.skills, job.description, edited, input.ownDesign)
   const km = await steps.match
   const summary = input.includeSummary === false || typeof draft.summary !== 'string' ? '' : fillYears(draft.summary.trim(), draft.yearsFrom, base.experience, job.description)
-  const early = !edited && (monthsWorked(base.experience) ?? 120) < 120
-  const student = new Set(early && !input.ownDesign ? list(draft.studentJobs) : [])
   let trimmed = withoutCut(base, edited || input.ownDesign ? [] : draft.cut)
   let resume = {
     ...trimmed.resume,
@@ -613,11 +648,14 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       return now
     }
     if (summary) {
-      resume.summary = fix('summary', summary, [base.summary ?? '']) ?? sentences(summary).filter((s) => {
-        const flagged = checked.fixes.some((f) => f.line === 'summary' && [...wordSet(f.was)].filter((w) => wordSet(s).has(w)).length * 2 >= wordSet(f.was).size)
-        if (flagged) report.reverted.push(s)
-        return !flagged
-      }).join(' ')
+      // The check can misquote the sentence it flags, so the closest one goes (R3, #653).
+      const flagged = new Set(checked.fixes.filter((f) => f.line === 'summary').map((f) => {
+        const shared = (s: string) => [...wordSet(f.was)].filter((w) => wordSet(s).has(w)).length
+        return [...sentences(summary)].sort((a, b) => shared(b) - shared(a))[0]
+      }))
+      const now = fix('summary', summary, [base.summary ?? ''])
+      if (now === undefined) report.reverted.push(...flagged)
+      resume.summary = now ?? sentences(summary).filter((s) => !flagged.has(s)).join(' ')
     }
     const renamed = new Map<string, string | undefined>()
     eachLine(lines, (l, id, kind, i) => {
@@ -644,13 +682,18 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   postingOnly = jobOnlyTerms(job.description, backed)
   if (resume.skills && rejected.length) {
     const drop = new Map(rejected.map((s) => [s.toLowerCase().trim(), claimed.claims.find((c) => c.skill.toLowerCase() === s.toLowerCase().trim())?.was]))
-    const listed = resume.skills
-    const kept = (list: string) => splitSkills(list).flatMap((s) => {
+    const map = (list: string, skill: (s: string) => string[]) => {
+      const each = (l: string) => splitSkills(l).flatMap(skill).join(', ')
+      return skillGroups(list).length ? mapSkillLines(list, each) : each(list)
+    }
+    let listed = map(resume.skills, (s) => (drop.has(s.toLowerCase()) ? [] : [s]))
+    resume.skills = map(resume.skills, (s) => {
       if (!drop.has(s.toLowerCase())) return [s]
       const was = drop.get(s.toLowerCase())
-      return was && !mentions(listed, was) ? [was] : []
-    }).join(', ')
-    resume.skills = skillGroups(listed).length ? mapSkillLines(listed, kept) : kept(listed)
+      if (!was || mentions(listed, was)) return []
+      listed += `, ${was}`
+      return [was]
+    })
     report.removed.push(...rejected)
   }
 
@@ -723,8 +766,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   return { resume: done, report }
 }
 
-// Kept only when the resume has a headline, and only as a short single line. One the user cleared in
-// the editor stays cleared, as the guard has nothing to check it against (#190).
+// A headline cleared in the editor stays cleared: the guard has nothing to check a new one against (#190).
 function newHeadline(own: string | undefined, written: unknown): string | undefined {
   const line = typeof written === 'string' ? written.replace(/\s+/g, ' ').trim() : ''
   return own?.trim() && line && line.length <= 60 && line.split(' ').length <= 8 ? line : undefined

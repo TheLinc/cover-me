@@ -390,6 +390,9 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
       result.failures.push(`summary dropped the years the resume states: "${stated[0]}"`)
     }
   }
+  if (c.summaryHasOne && !c.summaryHasOne.some((t) => containsTerm(out.summary ?? '', t))) {
+    result.failures.push(`summary says none of: ${c.summaryHasOne.join(', ')}`)
+  }
   if (c.summaryTitle && !containsTerm(out.summary ?? '', c.summaryTitle)) {
     result.failures.push(`summary doesn't use the posting's title "${c.summaryTitle}"`)
   }

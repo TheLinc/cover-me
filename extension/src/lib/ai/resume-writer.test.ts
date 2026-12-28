@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { ParsedResume, TailoredResume } from '../../types'
 import type { KeywordMatch } from './ats-score'
+import { chosenOrder } from '../resume-edit'
 import { applyFixes, buildCheckPrompt, buildPrompt, finishTailored, matchKeywords, movedUp, ordered, PAGE_ROOM, pageLimit, parseCheck, parseDraft, printedLines, type TailorInput } from './resume-writer'
 
 const reply = (summary: string) => JSON.stringify({ summary, experience: [{ job: 0, text: 'Led {setup} of 3 sites', from: [0] }] }, null, 2)
@@ -92,6 +93,17 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
     expect(await years(['Jan 2020 – Dec 2022', 'Jan 2021 – Dec 2022'], [0, 1])).toContain('with 3 years in')
   })
 
+  test('a date the reader can\'t place never turns a long career into a short one', async () => {
+    const from = new Date().getFullYear() - 12
+    for (const dates of [`Since ${from}`, `${from} –`, `Sep-${from} – Present`, `${from} – Till date`, `${from} – Ongoing`]) {
+      expect(await years([dates], [0])).toMatch(/with 1[12]\+? years in/)
+      expect(pageLimit([{ dates }, { dates: 'Jan 2008 – Dec 2009' }])).toBe(2)
+    }
+    expect(await years(['01/10 – Present', 'Jan 2008 – Dec 2009'], [0, 1])).toContain('with experience in')
+    expect(pageLimit([{ dates: '01/10 – Present' }, { dates: 'Jan 2008 – Dec 2009' }])).toBe(2)
+    expect(pageLimit([{ dates: 'Summer 2023' }])).toBe(1)
+  })
+
   test('stops at 15+, unless the posting asks for more', async () => {
     expect(await years(['Jan 1996 – Dec 2022'], [0])).toContain('with 15+ years in')
     expect(await years(['Jan 1996 – Dec 2022'], [0], 'Needs 20 years of experience.')).toContain('with 20+ years in')
@@ -106,6 +118,22 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
       expect(await years([dates], [{ job: 0, since: 'Jan 2018' }])).toContain('with 3 years in')
       expect(await years([dates], [{ job: 0, since: 'Jan 2001' }])).toContain('with 11 years in')
     }
+  })
+
+  test("a start in any form counts, and one nobody can read counts nothing", async () => {
+    for (const since of [2018, '2018', '2018-03', '03/2018', 'mid-2018', 'Sept. 2018']) expect(await years(['Jan 2010 – Dec 2020'], [{ job: 0, since }])).toContain('with 2+ years in')
+    expect(await years(['Sep-2010 - May 2020'], [{ job: 0, since: '2018' }])).toContain('with 1+ years in')
+    expect(await years(['Jan 2010 – Dec 2020'], [{ job: 0, since: 'later on' }])).toContain('with experience in')
+  })
+
+  test('the sentence still reads when the count is left out, and a second marker never gets the same count', async () => {
+    const short = async (summary: string) => (await run({ summary, yearsFrom: [] })).resume.summary
+    expect(await short('Warehouse lead with [years] of warehouse experience.')).toBe('Warehouse lead with warehouse experience.')
+    expect(await short('Cook with [years] of hands-on kitchen experience.')).toBe('Cook with hands-on kitchen experience.')
+    expect(await short('Cook with over [years] in restaurants.')).toBe('Cook with experience in restaurants.')
+    expect(await short('[years] of kitchen work.')).toBe('Experience in kitchen work.')
+    expect(await short('Cook with [years] of experience in kitchens.')).toBe('Cook with experience in kitchens.')
+    expect((await run({ summary: 'Cook with over [years] in kitchens and [years] managing teams.', yearsFrom: [0] })).resume.summary).toBe('Cook with 3 years in kitchens and experience managing teams.')
   })
 
   test('says "experience" when there is no year to state, or it falls short of the posting', async () => {
@@ -139,6 +167,7 @@ describe('the resume check (#653)', () => {
     const fix = (was: string, now: string, line: string) => applyFixes([{ line: 'e0b0', was, now }], 'e0b0', line)
     expect(fix('led', 'helped with', 'Scheduled 12 cooks and led training')).toBe('Scheduled 12 cooks and helped with training')
     expect(fix(' and won an award', '', 'Ran the grill and won an award')).toBe('Ran the grill')
+    expect(fix('Led', 'Built', 'Led payroll services in .NET Core , Azure')).toBe('Built payroll services in .NET Core, Azure')
     expect(fix('$2M (net)', '$2M', 'Saved $2M (net) a year')).toBe('Saved $2M a year')
     expect(fix('owned', 'ran', 'Scheduled 12 cooks')).toBeUndefined()
   })
@@ -151,6 +180,11 @@ describe('the resume check (#653)', () => {
       expect(resume.summary).toBe('Line cook.')
       expect(report.reverted).toContain('Won the regional chef award')
     }
+  })
+
+  test('a summary claim the check misquotes still goes', async () => {
+    const { resume } = await run({ summary: 'Line cook. Directed kitchen operations company-wide.' }, { check: { fixes: [{ line: 'summary', was: 'led operations for every company site', now: 'ran one kitchen' }] } })
+    expect(resume.summary).toBe('Line cook.')
   })
 
   test("a line kept in the applicant's own words is not the check's to change", async () => {
@@ -234,6 +268,13 @@ describe('skills (R10, #653)', () => {
     expect(await skills([{ skill: 'AutoCAD Civil 3D' }, { skill: 'HydroCAD' }], 'Civil 3D, HydroCAD', 'You will use AutoCAD Civil 3D daily.')).toBe('Civil 3D, HydroCAD')
   })
 
+  test('their own tool stays when the longer name for it is rejected, or nothing checked it', async () => {
+    const list = [{ skill: 'EHR (Epic)', evidence: 'Epic' }, { skill: 'triage' }]
+    const o = { upload: { skills: 'Epic, triage, phlebotomy' }, posting: 'EHR experience, Epic preferred. Triage.' }
+    expect((await run({ skills: list }, { ...o, check: { dropSkills: ['EHR (Epic)'] } })).resume.skills).toBe('Epic, triage')
+    expect((await run({ skills: list }, { ...o, check: new Error('timed out') })).resume.skills).toBe('Epic, triage')
+  })
+
   test('an acronym the posting spells out keeps both forms', async () => {
     expect(await skills([{ skill: 'Emergency Severity Index (ESI) triage', evidence: 'ESI triage' }, { skill: 'Epic' }], 'ESI triage, Epic', 'Uses the Emergency Severity Index (ESI) at triage.'))
       .toBe('Emergency Severity Index (ESI) triage, Epic')
@@ -303,6 +344,22 @@ describe('how many bullets are kept (R7, #653)', () => {
     const { resume } = await run({ experience: [{ bullets: same(BULLETS) }, { bullets: [] }] }, { upload: { experience: [{ ...COOK, bullets: BULLETS }, { ...COOK, bullets: BULLETS }], projects } })
     expect(resume.experience[1].bullets).toEqual(BULLETS)
     expect(resume.projects![0].bullets).toEqual(['Built a menu app', 'Shared it with 4 cooks'])
+  })
+
+  test('a job the reply forgot keeps its bullets unless it ended over ten years ago', async () => {
+    const now = new Date().getFullYear()
+    const job = (from: number, to: number) => ({ ...COOK, dates: `Jan ${from} – Dec ${to}`, bullets: BULLETS })
+    const experience = [job(now - 3, now - 1), job(now - 6, now - 4), job(now - 9, now - 7), job(now - 20, now - 14)]
+    const { resume } = await run({ experience: [{ bullets: same(BULLETS) }, { bullets: same(BULLETS) }] }, { upload: { experience } })
+    expect(resume.experience.map((e) => e.bullets.length)).toEqual([4, 4, 4, 0])
+  })
+
+  test('a section left off goes back where it was', async () => {
+    const otherSections = [{ heading: 'AWARDS', lines: ['Best grill cook 2021'] }, { heading: 'LANGUAGES', lines: ['Spanish'] }]
+    const upload = { otherSections, skills: 'grill', sectionOrder: ['summary', 'other', 'experience', 'other', 'skills'] } as Partial<ParsedResume>
+    const { resume } = await run({ summary: 'Cook.', cut: ['x0', 'x1'], skills: [{ skill: 'grill' }] }, { upload })
+    expect(resume.otherSections).toEqual([])
+    expect(chosenOrder(resume)).toEqual({ sectionOrder: ['summary', 'other', 'experience', 'other', 'skills'], headings: ['AWARDS', 'LANGUAGES'] })
   })
 
   test('names, dates and sections the model has no say in stay theirs', async () => {

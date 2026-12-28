@@ -432,6 +432,15 @@ describe('Use my original on a reworded bullet (#455)', () => {
     expect(back.experience[0].groups).toEqual([{ heading: 'Dashboards', at: 0 }, { heading: 'Support', at: 2 }])
   })
 
+  test('an original split into two bullets comes back once (#653)', () => {
+    const split = resume(to)
+    split.experience[0].bullets[1] = 'Wired it to the ticket queue'
+    split.changes!.bullets[1] = { at: 'Developer, Northbeam', from, to: 'Wired it to the ticket queue' }
+    const once = restoreBullet(split, split.changes!.bullets[0], now)
+    expect(once.experience[0].bullets).toEqual([from, 'Wired it to the ticket queue'])
+    expect(restoreBullet(once, once.changes!.bullets[0], now).experience[0].bullets).toEqual([from])
+  })
+
   test('marks the score as from before the edit, as an edit in the editor does', () => {
     const back = restoreBullet(resume(to), resume(to).changes!.bullets[0], now)
     expect(back).toMatchObject({ atsScore: 79, atsGaps: ['RAG'], editedAt: now.toISOString() })

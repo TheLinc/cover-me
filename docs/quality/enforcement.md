@@ -238,7 +238,7 @@ Current as of 2026-12-28 (#653), without line numbers. The prompt, the check, th
 | Open with who they are in their own field. The posting's title only when their jobs show that work at that level | `buildPrompt`; resume-grounding.ts `groundTailored` (code); checks.ts `summaryTitle` (eval) | R2, #218 | Recruiters search on the posting's exact title |
 | Say what they're moving into only when the occupation, or the training the setting needs, changes | `buildPrompt` | R2, #653 | A career changer's resume left out the goal |
 | Years are counted in code from the dates of the jobs the model names. A count their own summary states is used as written. Over 15 reads "15+" unless the posting asks for more, and a count under a year or below the posting's is left out. A range in the posting ("2 - 3 years") counts from its low end | `fillYears`, `timeWorked` | R3, #653 | A model's own arithmetic was wrong |
-| A break from work their own summary states is kept, with its reason | `buildPrompt` | R18, #653 | |
+| A break from work their own summary states is kept, with its reason | `buildPrompt`; checks.ts `summaryHasOne` (eval) | R18, #653 | |
 | Headline: 2 to 6 words, the posting's title only if a held title shows it, no added level, rank or licence | `buildPrompt`, `newHeadline`; resume-grounding.ts (code reverts one with an unbacked level or word) | d75efb8d, #190 | A CNA who "assisted registered nurses" is not a "Registered Nurse" |
 
 ### Bullets and voice

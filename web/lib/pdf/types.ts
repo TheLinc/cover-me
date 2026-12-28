@@ -7,7 +7,7 @@ export interface ResumeExperience {
   location: string
   dates: string
   bullets: string[]
-  /** Headings inside a long job, each from its bullet "at" to the next heading's (R16, #653). */
+  /** Headings inside a long job, each from its bullet "at" to the next heading's (R22, #653). */
   groups?: Array<{ heading: string; at: number }>
   /** Kept with the resume but not printed: a student job with nothing for this one (R7, R19, #653). */
   hidden?: boolean

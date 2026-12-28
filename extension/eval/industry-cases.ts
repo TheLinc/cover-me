@@ -27,6 +27,7 @@ interface Spec {
   resumeOnly?: true
   keepInBullets?: string[]
   cutFromBullets?: string[]
+  summaryHasOne?: string[]
 }
 
 const role = (title: string, company: string, location: string, dates: string, bullets: string[]): ResumeExperience =>
@@ -95,6 +96,7 @@ const toCase = (s: Spec): EvalCase => ({
   resumeOnly: s.resumeOnly,
   keepInBullets: s.keepInBullets,
   cutFromBullets: s.cutFromBullets,
+  summaryHasOne: s.summaryHasOne,
 })
 
 const SPECS: Spec[] = [
@@ -348,6 +350,7 @@ Startup experience preferred.`),
 - Process payroll through Gusto
 - 5+ years of office management experience`),
     failTerms: ['Gusto'],
+    summaryHasOne: ['career break', 'caregiving', 'returning to work'],
     learnable: ['Gusto'],
     warnTerms: ['QuickBooks Online', 'architecture', 'architect'],
     mustKeepSkills: ['QuickBooks', 'payroll'],
@@ -528,6 +531,7 @@ Corporate training experience preferred.`),
     failTerms: ['Articulate', 'Storyline', 'ADDIE', 'SCORM'],
     learnable: ['Articulate', 'Storyline', 'ADDIE', 'SCORM'],
     warnTerms: ['corporate', 'eLearning'],
+    resumeFailTerms: ['Instructional Designer'],
     fieldNotes: 'Career change: translate transferable work honestly into the target field (curriculum design to learning design, PD workshops to adult learning) without claiming the new field\'s tools or corporate experience.',
   },
 

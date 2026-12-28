@@ -37,13 +37,12 @@ export interface EvalCase {
   summaryTitle?: string
   /** Like failTerms, for the tailored resume only: titles a letter may use to name the role ("the full stack role") (#218). */
   resumeFailTerms?: string[]
-  /** Tailor with "Compact to one page" on (#251). */
   mode?: 'compact'
   resumeOnly?: true
-  /** Terms from the posting whose bullet evidence must survive the cut (#251). */
   keepInBullets?: string[]
-  /** Words from bullets this job has no use for, which must be cut (#653). */
   cutFromBullets?: string[]
+  /** The summary has to say one of these, such as a career break their own summary explains (R18, #653). */
+  summaryHasOne?: string[]
   /** Skills the tailor must offer to ask about because a resume tool shows them; it may offer no other (#455). */
   toolTies?: string[]
 }
