@@ -67,11 +67,11 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
         <SheetHeader className="flex-row items-start gap-3 space-y-0 px-6 pb-6 pr-20 pt-6 text-left max-sm:pl-4">
           <CompanyLogo app={app} />
           <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-            <SheetTitle className="text-[20px] leading-snug tracking-[-0.02em] text-ink">{title}</SheetTitle>
+            <SheetTitle className="max-w-full break-words text-[20px] leading-snug tracking-[-0.02em] text-ink">{title}</SheetTitle>
             <SheetDescription className="text-[13.5px] text-ink-2">
               {app.company || 'Unknown company'} · Applied <LocalDate iso={app.createdAt} options={DATE} />
               {host && (
-                <> · <a href={app.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-strong underline-offset-4 hover:underline">{host}<ArrowSquareOutIcon size={12} aria-hidden /></a></>
+                <> · <a href={app.url} target="_blank" rel="noreferrer" className="break-all font-medium text-brand-strong underline-offset-4 hover:underline">{host}<ArrowSquareOutIcon size={12} className="ml-1 inline" aria-hidden /></a></>
               )}
             </SheetDescription>
             <div className="mt-2">

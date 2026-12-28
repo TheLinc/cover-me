@@ -159,7 +159,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
       />
 
       <AlertDialog open={confirming} onOpenChange={(open) => { if (busy !== 'delete') { setConfirming(open); setDeleteError('') } }}>
-        {/* Radix returns focus to the menu item that opened this, which is gone by then (#546). */}
+        {/* Radix returns focus to a dialog's own trigger, and this one has none (#546). */}
         <AlertDialogContent onCloseAutoFocus={(e) => { e.preventDefault(); deletedFrom.current?.focus() }}>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this application?</AlertDialogTitle>

@@ -197,6 +197,25 @@ test("the job's logo and stage head the sheet, and Delete is in its menu", async
     await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
     await expect(sheet.getByRole('button', { name: 'Actions for Office Manager' })).toBeFocused()
   })
+
+  await test.step('Confirming the delete closes the sheet and takes the job off the page', async () => {
+    await page.route('**/api/applications?id=job', (route) => route.request().method() === 'DELETE' ? route.fulfill({ json: {} }) : route.fallback())
+    await page.keyboard.press('Enter')
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+    await expect(page.getByText('Application deleted')).toBeVisible()
+    await expect(sheet).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Office Manager' })).toHaveCount(0)
+  })
+})
+
+test('a long title and job board address wrap on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, title: 'Office Manager, Telecommunicationsinfrastructure', url: 'https://harborpineholdings.wd5.myworkdayjobs.com/1', postingSavedAt: JOB.createdAt })
+  await expect(sheet.getByRole('link', { name: /myworkdayjobs/ })).toBeVisible()
+  expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  const [title, menu] = [await sheet.getByRole('heading', { name: /^Office Manager/ }).boundingBox(), await sheet.getByRole('button', { name: /^Actions for/ }).boundingBox()]
+  expect(title!.x + title!.width).toBeLessThanOrEqual(menu!.x)
 })
 
 test("a job whose logo is gone shows the company's first letter", async ({ page }) => {
@@ -207,8 +226,10 @@ test("a job whose logo is gone shows the company's first letter", async ({ page 
 })
 
 test("cancelling a delete from a dashboard card's menu goes back to that menu", async ({ page }) => {
-  await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt }, undefined, '/dashboard')
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt }, undefined, '/dashboard')
+  await expect(sheet).toBeVisible()
   await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
   const menu = page.getByRole('button', { name: 'Actions for Office Manager' })
   await menu.click()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
