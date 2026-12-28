@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-28: a 309A electrician's summary no longer says "Industrial Electrician" (R2, R18, #636)
+
+The electrician case posts an "Industrial Electrician" job that accepts "442A or 309A". In Ontario the title names the 442A trade, and the applicant holds a 309A, so judges read the title as a licence claim (blind review, 2026-12-17 entry). The Identity rule's list of titles the bullets don't earn now includes "a 309A electrician is not an 'Industrial Electrician', the 442A trade, even when the posting accepts a 309A", in both prompt copies. The case's `resumeFailTerms` now holds "Industrial Electrician", so the eval fails a resume that uses it.
+
+- **Expected before any result:** no "Industrial Electrician" in the summary, and no other change to it.
+- **Live tailor runs of the case on the Claude plan, 2026-12-28,** with the new eval term:
+  - master's prompt: 2 of 3 summaries opened with "Industrial Electrician".
+  - this change: 0 of 5. They opened with "Licensed 309A maintenance electrician", "Maintenance Electrician", "Licensed 309A electrician" and "Licensed 309A Maintenance Electrician" (twice), each with the nine years.
+- **Still failing on both:** every sample also uses a posting term over the cap ("plc" 5 times, "allen-bradley" or "root cause analysis" 4 times). That's the 3-use cap #558 tracks, and this change doesn't touch it.
+- **Open:** whether a posting that accepts the applicant's licence makes the trade's title the posting's own job title (R2) is the developer's call. This change keeps the applicant's title until they decide.
+- **Decision:** kept.
+
 ## 2026-12-18: a tapped missing skill goes straight into the skills list (R8, #455)
 
 The developer chose that tapping a missing keyword on the result adds it to the skills list right away, in the posting's exact words, with no rewrite. A duty phrase such as "On-call ownership" is kept as the posting wrote it, since exact terms are what a recruiter's search matches (R8). The match is recounted in the extension from the keyword lists now saved with each resume. A rewrite is still offered for experience the user types in.

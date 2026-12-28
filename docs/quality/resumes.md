@@ -357,6 +357,8 @@ These are product choices, not research findings. They hold until the owner chan
 
 **For the prompt:** keep the Integrity rules. Add the cases that tailoring tends to stretch: a project role promoted into a job title, a tenure extended across roles, and "worked with X team" turned into "did X".
 
+A licensed trade's title is a licence claim, even when the posting lists the applicant's licence as an alternative. In Ontario "Industrial Electrician" is the 442A trade, so a 309A electrician's summary keeps "Maintenance Electrician" or "309A electrician" for a posting that asks for "442A or 309A Industrial Electrician". Source: our eval only. Claude and Gemini both flagged the title in a blind review on 2026-12-17 (#636). Whether a posting that accepts the licence makes the title the posting's own job title (R2) is open for the developer.
+
 ## R19. Recency
 
 **Rule.** Cover roughly the last 10 to 15 years in detail. Older roles shrink to a line or come off, unless they are the only relevant experience.
