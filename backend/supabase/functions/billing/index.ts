@@ -276,7 +276,8 @@ serveHosted('billing', async (req) => {
     // code (one stray free week at worst); keep the claim on unclear errors if
     // that ever matters.
     if (claimed && !trialStarted) {
-      await supabase.from('trial_codes').update({ redeemed_by: null, redeemed_at: null }).eq('code', code).eq('redeemed_by', user.id)
+      const { error } = await supabase.from('trial_codes').update({ redeemed_by: null, redeemed_at: null }).eq('code', code).eq('redeemed_by', user.id)
+      if (error) reportError('Gift link release', error)
     }
   }
 })
