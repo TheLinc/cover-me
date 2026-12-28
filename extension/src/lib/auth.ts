@@ -312,14 +312,16 @@ export async function ensureValidSession(): Promise<AuthSession | null> {
   }
 
   let fresh: AuthSession | null = null
+  let offline = false
   try {
     fresh = await refreshSession(session.refresh_token)
   } catch (err) {
-    if (!(err instanceof SessionRejectedError)) return session
+    offline = !(err instanceof SessionRejectedError)
   }
   // Signed out, someone else in, or already refreshed by another panel meanwhile (#650).
   const now = await getSession()
   if (now?.refresh_token !== session.refresh_token) return now?.user.id === session.user.id ? now : null
+  if (offline) return session
   await (fresh ? saveSession(fresh) : endSession())
   return fresh
 }

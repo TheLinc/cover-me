@@ -495,6 +495,7 @@ describe('ensureValidSession', () => {
   test.each([
     ['signing out', undefined, 200, null],
     ['someone else signing in', { ...session, refresh_token: 'theirs', user: { id: 'u2', email: 'c@d.co' } }, 200, null],
+    ['signing out before the server fails', undefined, 503, null],
     ['another panel refreshing first', { ...session, refresh_token: 'newer' }, 400, { ...session, refresh_token: 'newer' }],
   ])('%s during a refresh wins over it (#650)', async (_, now, status, expected) => {
     const storage = fakeStorage({ session: expired })
