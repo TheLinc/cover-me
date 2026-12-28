@@ -84,12 +84,16 @@ const initials = (title: string) => {
 const named = (term: string) => term.split(/[\s/-]/).some((w) => !/^[A-Za-z][a-z]+('s)?$/.test(w))
 
 const OPENER = /^(?:Work|Relevant|Related|Previous|Prior|Professional|Experience|Education|Knowledge|Skills)$/
-const nameRuns = (text: string) => text.replace(/(?<!\S)[^A-Z\s]+(?!\S)/g, '\n').split('\n')
-  .map((run) => run.trim().replace(/^[^A-Za-z0-9.]+|[^A-Za-z0-9+#]+$/g, '')).filter((run) => run && !OPENER.test(run))
+const nameRuns = (text: string) => text.replace(/(?<!\S)(?!\d)[^A-Z\s]+(?!\S)/g, '\n').split('\n')
+  .map((run) => run.trim().replace(/^[^A-Za-z0-9.]+|[^A-Za-z0-9+#]+$/g, '')).filter((run) => /[A-Z]/.test(run) && !OPENER.test(run))
 const LEAD_IN = /^\W*(?:(?:an?|the|another|other|similar|equivalent)\s+)?(?:(?:experience|knowledge|proficiency|skills?)\s+(?:with|in|of)\s+)?$/
 const LEAD_OUT = /^\W*(?:(?:experience|knowledge|proficiency|skills?|certifications?|licen[cs]e|preferred)\W*)?$/
+const SUBJECT = /\b(?:degree|diploma|bachelor|master|associate|science|arts)\S*\s+in\s+$/i
 const firstName = (text: string) => nameRuns(text).slice(0, 1).filter((n) => LEAD_IN.test(text.slice(0, text.indexOf(n))))
-const lastName = (text: string) => nameRuns(text).slice(-1).filter((n) => LEAD_OUT.test(text.slice(text.lastIndexOf(n) + n.length)))
+const lastName = (text: string) => nameRuns(text).slice(-1).filter((n) => {
+  const at = text.lastIndexOf(n)
+  return LEAD_OUT.test(text.slice(at + n.length)) && !SUBJECT.test(text.slice(0, at))
+})
 
 // "Advanced Excel, SQL or Tableau" can be a skills list that ends in a choice, so
 // the items before the last count only after words like "experience with". (#577)
@@ -108,7 +112,8 @@ function listEnd(items: string[]): string[] {
 }
 
 const CLAUSE_END = /[;:•()]|[.!?](?=\s|$)|\s[-–—]\s|\s(?:and|plus|&)\s/
-const OR = /\sor\s(?!(?:more|higher|better)\s)/
+const OR = /\sor\s(?!(?:more|higher|better)\b)/
+const OR_SIMILAR = /^\s*(?:an?\s+)?(?:other|similar|equivalent|comparable)\b/
 const LEAD = /^(?:(?:Strong|Advanced|Proficient|Solid|Proven|Current|Valid|Either|Use|Know|Manage|Handle|Run|Maintain|Support)|(?:Microsoft|MS)(?=\s(?:Excel|PowerPoint|Outlook)))\s+/
 const CATEGORY = /(?<!\bPower\s)\b(ERP|CRM|EHR|EMR|ATS|HRIS|WMS|LMS|POS|CAD|BI)(?:\s(?:systems?|software|platforms?|tools?|experience|knowledge))?\s*$/
 const EXAMPLES = /^\s*(?:e\.?g|such as|like)\b/i
@@ -121,8 +126,10 @@ function choicesIn(text: string): string[][] {
     parts.slice(1).forEach(([next], i) => {
       const before = parts[i]
       const chained = i > 0 && before.length === 1 && nameRuns(before[0])[0] === before[0].trim()
-      if (!chained) either.push(listEnd(i > 0 && before.length > 1 ? before.slice(1) : before))
-      either[either.length - 1].push(...firstName(next))
+      const name = firstName(next)
+      if (!name.length && !OR_SIMILAR.test(next)) either.push([])
+      else if (!chained) either.push(listEnd(i > 0 && before.length > 1 ? before.slice(1) : before))
+      either[either.length - 1].push(...name)
     })
     return either
   })
@@ -142,11 +149,11 @@ function withoutMetChoices(description: string, candidate: string): string {
     const choices = new Map([line, line.replace(/\([^()]*\)/g, ' ')].flatMap(choicesIn).map((names) => [names.join('/'), names]))
     const met = [...choices.values()].filter((names) => names.some(held)).flat()
     for (const m of line.matchAll(/\(([^()]*)\)/g)) {
-      const examples = m[1].split(/[,/]/).flatMap(nameRuns)
-      if (ASKS_MORE.test(m[1]) || !examples.some(held)) continue
+      if (ASKS_MORE.test(m[1])) continue
       const category = CATEGORY.exec(line.slice(Math.max(0, m.index - 80), m.index))
-      if (category) categories.add(category[1])
-      if (EXAMPLES.test(m[1]) && !/\sand\s|&/.test(m[1])) met.push(...examples)
+      if (category && m[1].split(/[,/]/).flatMap(nameRuns).some(held)) categories.add(category[1])
+      const examples = m[1].split(',').flatMap(nameRuns)
+      if (EXAMPLES.test(m[1]) && !/\sand\s|&/.test(m[1]) && examples.some(held)) met.push(...examples)
     }
     const mentionsMet = new Map<string, number>()
     for (const w of tokens(met)) mentionsMet.set(w, (mentionsMet.get(w) ?? 0) + 1)
