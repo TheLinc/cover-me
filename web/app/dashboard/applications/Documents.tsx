@@ -7,6 +7,7 @@ import { CaretDownIcon, DownloadSimpleIcon, FileTextIcon } from '@phosphor-icons
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { SheetClose } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
 import type { ApplicationDetail, ApplicationSummary } from '@/lib/applications'
 import { downloadLetter, downloadResume, GONE, loadDetail } from '@/lib/application-actions'
@@ -16,6 +17,8 @@ import { AtsRing } from './AtsRing'
 import { ResumePreview } from './ResumePreview'
 
 const DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const
+const DATE_TIME = { ...DATE, hour: 'numeric', minute: '2-digit' } as const
+const day = (d: { createdAt: string }) => new Date(d.createdAt).toDateString()
 const PILL = 'h-8 gap-1.5 rounded-full px-3.5 text-[13px]'
 const LIST = 'overflow-hidden rounded-[20px] bg-surface shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]'
 
@@ -26,8 +29,8 @@ type Letter = ApplicationDetail['coverLetters'][number]
 type Summary = Partial<ApplicationSummary['tailoredResumes'][number]>
 interface Doc { id: string; createdAt: string; kind: 'resume' | 'letter'; summary: Summary; saved?: Resume | Letter }
 
-// The list loads once and the detail on opening, so a letter written in between is only in the
-// detail, and one that can't be decrypted is only in the list (#546).
+// The list can be older than the detail, so a letter written since is only in the detail. One
+// that can't be decrypted is only in the list (#546).
 function merge(kind: Doc['kind'], listed: ({ id: string; createdAt: string } & Summary)[], saved: (Resume | Letter)[] = []): Doc[] {
   const ids = new Set([...listed, ...saved].map((d) => d.id))
   return [...ids].map((id) => {
@@ -45,6 +48,7 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
   onGone: () => void
 }) {
   const [all, setAll] = useState(false)
+  const [downloading, setDownloading] = useState<string | null>(null)
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const readable = (d: Doc) => !detail || !!d.saved
   const kinds = [merge('resume', app.tailoredResumes, detail?.tailoredResumes), merge('letter', app.coverLetters, detail?.coverLetters)]
@@ -54,8 +58,11 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
   const opensItself = app.postingSavedAt ? undefined : shown.find(readable)?.id
 
   async function download(doc: Doc) {
+    if (downloading) return
+    setDownloading(doc.id)
     try {
       const full = await loadDetail(app)
+      if (failed) onRetry()
       const resume = full.tailoredResumes.find((d) => d.id === doc.id)
       const letter = full.coverLetters.find((d) => d.id === doc.id)
       if (resume) await downloadResume(full.title, resume.resume, resume.design ? 'design' : 'pdf')
@@ -64,6 +71,8 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
     } catch (e) {
       if (e instanceof Error && e.message === GONE) onGone()
       else toast.error(DOWNLOAD_FAILED)
+    } finally {
+      setDownloading(null)
     }
   }
 
@@ -72,27 +81,26 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
     document.getElementById(`file-${hidden[0].id}`)?.focus()
   }
 
-  if (docs.length === 0) return null
   return (
     <ul className={`${LIST} divide-y divide-line`}>
       {shown.map((d) => (
         <Row
-          key={d.id} doc={d} unreadable={!readable(d)}
+          key={d.id} doc={d} date={docs.some((o) => o !== d && o.kind === d.kind && day(o) === day(d)) ? DATE_TIME : DATE} busy={downloading === d.id} unreadable={!readable(d)}
           open={readable(d) && (toggled[d.id] ?? d.id === opensItself)}
           onOpenChange={(open) => setToggled((t) => ({ ...t, [d.id]: open }))}
           onDownload={() => download(d)}
         >
           {d.kind === 'resume' && <Score summary={d.summary} />}
-          {detail && d.saved ? (
-            'resume' in d.saved ? <ResumePanel title={detail.title} saved={d.saved} /> : <LetterPanel saved={d.saved} />
-          ) : failed ? (
-            <p className="text-[13px] text-ink-2">
-              Couldn&apos;t load this file.{' '}
-              <Button variant="link" size="sm" className="h-auto p-0 text-[13px]" onClick={onRetry}>Try again</Button>
-            </p>
-          ) : (
-            <p className="flex items-center gap-2 text-[13px] text-ink-2"><Spinner className="size-3.5" />Loading</p>
-          )}
+          <div aria-live="polite" className="empty:hidden">
+            {!detail && failed && (
+              <p className="text-[13px] text-ink-2">
+                Couldn&apos;t load this file.{' '}
+                <Button variant="link" size="sm" className="h-auto p-0 text-[13px]" onClick={onRetry}>Try again</Button>
+              </p>
+            )}
+            {!detail && !failed && <p className="flex items-center gap-2 text-[13px] text-ink-2"><Spinner className="size-3.5" />Loading</p>}
+          </div>
+          {detail && d.saved && ('resume' in d.saved ? <ResumePanel title={detail.title} saved={d.saved} /> : <LetterPanel saved={d.saved} />)}
         </Row>
       ))}
       {hidden.length > 0 && (
@@ -106,8 +114,10 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
   )
 }
 
-function Row({ doc, unreadable, open, onOpenChange, onDownload, children }: {
+function Row({ doc, date, busy, unreadable, open, onOpenChange, onDownload, children }: {
   doc: Doc
+  date: Intl.DateTimeFormatOptions
+  busy: boolean
   unreadable: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -118,27 +128,27 @@ function Row({ doc, unreadable, open, onOpenChange, onDownload, children }: {
   const { atsScore, editedAt } = doc.summary
   return (
     <li>
-      <Collapsible open={open} onOpenChange={onOpenChange} disabled={unreadable}>
+      <Collapsible open={open} onOpenChange={onOpenChange}>
         <div className="flex items-center gap-2 pr-4">
-          <CollapsibleTrigger id={`file-${doc.id}`} className="group flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
+          <CollapsibleTrigger id={`file-${doc.id}`} aria-disabled={unreadable || undefined} className="group flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
             <FileIcon />
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-semibold leading-snug text-ink underline-offset-4 group-enabled:group-hover:underline">{name}</span>
+              <span className="block text-[14px] font-semibold leading-snug text-ink underline-offset-4 group-hover:group-[:not([aria-disabled])]:underline">{name}</span>
               <span className="block text-[12.5px] leading-snug text-ink-2">
-                <LocalDate iso={doc.createdAt} options={DATE} />
+                <LocalDate key={String('hour' in date)} iso={doc.createdAt} options={date} />
                 {unreadable ? " · Can't open this file" : atsScore != null && ` · ATS score ${atsScore}${editedAt ? ', scored before your edits' : ''}`}
               </span>
             </span>
             {!unreadable && <CaretDownIcon size={14} aria-hidden className="shrink-0 text-ink-2 transition-transform group-data-[state=open]:rotate-180" />}
           </CollapsibleTrigger>
           {!unreadable && (
-            <Button variant="outline" size="sm" className={PILL} aria-label={`Download ${name.toLowerCase()}, ${new Date(doc.createdAt).toLocaleDateString('en-US', DATE)}`} onClick={onDownload}>
-              <DownloadSimpleIcon size={14} aria-hidden /><span className="max-sm:sr-only">Download</span>
+            <Button variant="outline" size="sm" className={PILL} aria-label={`Download ${name.toLowerCase()}, ${new Date(doc.createdAt).toLocaleDateString('en-US', date)}`} aria-busy={busy} onClick={onDownload}>
+              {busy ? <Spinner className="size-3.5" /> : <DownloadSimpleIcon size={14} aria-hidden />}<span className="max-sm:sr-only">Download</span>
             </Button>
           )}
         </div>
         <CollapsibleContent className="border-t border-line bg-background p-4">
-          <div aria-live="polite" className="flex flex-col gap-4">{children}</div>
+          <div className="flex flex-col gap-4">{children}</div>
         </CollapsibleContent>
       </Collapsible>
     </li>
@@ -205,7 +215,7 @@ export function FreeDocuments({ app }: { app: ApplicationSummary }) {
   const kept = app.coverLetters.length + app.tailoredResumes.length
   const copy = kept > 0
     ? { title: `${kept} ${kept === 1 ? 'file' : 'files'} saved to your account with Pro`, text: "These open here again when Pro is back on. Files made on the free plan aren't saved here.", link: 'See your plan' }
-    : { title: 'Free plan files stay in your browser', text: 'The extension keeps your last 50 letters and 20 resumes in the browser you made them in, and Pro saves new ones here.', link: 'About Pro' }
+    : { title: 'Free plan files stay in your browser', text: 'Your last 50 letters and 20 resumes stay in the browser you made them in, and Pro can save those and new ones here.', link: 'About Pro' }
   return (
     <div className="flex items-start gap-3 rounded-[20px] border border-dashed border-[color-mix(in_srgb,var(--subtle)_65%,transparent)] px-4 py-3">
       <FileIcon muted />
@@ -213,7 +223,9 @@ export function FreeDocuments({ app }: { app: ApplicationSummary }) {
         <p className="text-[14px] font-semibold leading-snug text-ink">{copy.title}</p>
         <p className="mt-0.5 text-[13px] leading-snug text-ink-2">
           {copy.text}{' '}
-          <Link href="/dashboard?upgrade=1#upgrade" className="whitespace-nowrap font-medium text-brand-strong underline-offset-4 hover:underline">{copy.link}</Link>
+          <SheetClose asChild>
+            <Link href="/dashboard?upgrade=1#upgrade" className="whitespace-nowrap font-medium text-brand-strong underline-offset-4 hover:underline">{copy.link}</Link>
+          </SheetClose>
         </p>
       </div>
     </div>

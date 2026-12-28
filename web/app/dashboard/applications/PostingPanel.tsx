@@ -32,18 +32,16 @@ export function PostingPanel({ id, savedAt, url, className, onGone }: {
       <p className="mt-1 text-[13px] text-ink-2">
         The {url ? <a href={url} target="_blank" rel="noreferrer" className="font-medium text-brand-strong underline-offset-4 hover:underline">live posting</a> : 'live posting'} may have changed or been taken down.
       </p>
-      <div aria-live="polite">
-        {text !== null ? (
-          <pre className="mt-4 whitespace-pre-wrap break-words font-sans text-[13.5px] leading-[1.65] text-ink">{text}</pre>
-        ) : state === 'error' ? (
+      <div aria-live="polite" className="empty:hidden">
+        {text === null && state === 'error' && (
           <p className="mt-4 text-[13px] text-ink-2">
             Couldn&apos;t load the posting.{' '}
             <Button variant="link" size="sm" className="h-auto p-0 text-[13px]" onClick={load}>Try again</Button>
           </p>
-        ) : (
-          <p className="mt-4 flex items-center gap-2 text-[13px] text-ink-2"><Spinner className="size-3.5" />Loading</p>
         )}
+        {text === null && state !== 'error' && <p className="mt-4 flex items-center gap-2 text-[13px] text-ink-2"><Spinner className="size-3.5" />Loading</p>}
       </div>
+      {text !== null && <pre className="mt-4 whitespace-pre-wrap break-words font-sans text-[13.5px] leading-[1.65] text-ink">{text}</pre>}
     </article>
   )
 }

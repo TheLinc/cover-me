@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import type { ApplicationDetail } from '../lib/applications'
 import { fakeProAccount, type FakeAccount } from './fixtures/account'
 import { addSessionCookie } from './fixtures/session'
 
@@ -21,14 +22,14 @@ test.afterEach(() => account.close())
 type Reply = { status?: number; json: object }
 const found: Reply = { json: { application: DETAIL } }
 
-async function openSheet(page: Page, plan: 'hosted_pro' | 'hosted_free', job: object, detail: () => Reply | Promise<Reply> = () => found) {
-  account = await fakeProAccount('2027-01-16T15:00:00Z', undefined, plan)
+async function openSheet(page: Page, plan: 'hosted_pro' | 'hosted_free', job: object, detail: () => Reply | Promise<Reply> = () => found, from = '/dashboard/applications') {
+  account = await fakeProAccount('2027-01-16T15:00:00Z', job as ApplicationDetail, plan)
   await addSessionCookie(page.context(), test.info().project.use.baseURL!)
   await page.route('**/api/applications?*', async (route) => {
     const params = new URL(route.request().url()).searchParams
     return route.fulfill(params.has('posting') ? { json: { posting: POSTING } } : params.has('detail') ? await detail() : { json: { applications: [job], hasMore: false } })
   })
-  await page.goto('/dashboard/applications')
+  await page.goto(from)
   await page.getByRole('button', { name: 'Office Manager' }).first().click()
   return page.getByRole('dialog')
 }
@@ -57,7 +58,7 @@ test("a Pro job reads like a ticket: its files attached, then the posting's text
 
   await test.step('The older letter waits behind a button, and one that cannot be read says so', async () => {
     await files.getByRole('button', { name: 'Show 1 older' }).press('Enter')
-    await expect(files.getByRole('listitem').filter({ hasText: "Can't open this file" })).toHaveCount(1)
+    await expect(files.getByRole('listitem').filter({ hasText: "Can't open this file" }).getByRole('button')).toBeFocused()
   })
 })
 
@@ -76,6 +77,38 @@ test('a letter written while the page was open is in the sheet, and the one befo
   const file = page.waitForEvent('download')
   await sheet.getByRole('button', { name: 'Download cover letter, Dec 22, 2026' }).click()
   expect((await file).suggestedFilename()).toMatch(/\.pdf$/)
+})
+
+test('a download clicked twice while loading saves one file, and its text is not read out unasked', async ({ page }) => {
+  let answer = () => {}
+  const waiting = new Promise<void>((resolve) => { answer = resolve })
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt }, async () => { await waiting; return found })
+  let files = 0
+  page.on('download', () => files++)
+  const resume = sheet.getByRole('button', { name: /^Download tailored resume/ })
+  await resume.click()
+  await resume.click()
+  const file = page.waitForEvent('download')
+  answer()
+  await file
+  await sheet.getByRole('button', { name: /^Tailored resume/ }).click()
+  await expect(sheet.locator('[aria-live]').filter({ hasText: /Fernhill Dental|hiring an office manager/ })).toHaveCount(0)
+  expect(files).toBe(1)
+})
+
+test('a file found to be damaged on download says so', async ({ page }) => {
+  let answer = () => {}
+  const waiting = new Promise<void>((resolve) => { answer = resolve })
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, coverLetters: [JOB.coverLetters[1]], postingSavedAt: JOB.createdAt }, async () => { await waiting; return { json: { application: { ...DETAIL, coverLetters: [] } } } })
+  await sheet.getByRole('button', { name: /^Download cover letter/ }).click()
+  answer()
+  await expect(page.getByText("This file is damaged and can't be downloaded.")).toBeVisible()
+})
+
+test('two letters from one day show their times', async ({ page }) => {
+  const letters = [{ id: 'l2', createdAt: '2026-12-20T19:30:00Z' }, JOB.coverLetters[1]]
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, coverLetters: letters, postingSavedAt: JOB.createdAt }, () => ({ json: { application: { ...DETAIL, coverLetters: letters.map((l) => ({ ...l, letter: 'Dear team,' })) } } }))
+  await expect(sheet.getByRole('listitem').filter({ hasText: 'Cover letter' })).toContainText(/Dec 20, 2026, \d+:30/)
 })
 
 test('when the newest resume cannot be read, the one before it opens', async ({ page }) => {
@@ -117,12 +150,13 @@ test("a resume tailored in the user's own Word file offers that design first", a
   }
 })
 
-test('a Free job says where its letters and resumes are, then shows the posting', async ({ page }) => {
-  const sheet = await openSheet(page, 'hosted_free', { ...JOB, coverLetters: [], tailoredResumes: [], postingSavedAt: JOB.createdAt })
+for (const from of ['/dashboard/applications', '/dashboard']) test(`a Free job opened from ${from} says where its files are, and About Pro leads to the plans`, async ({ page }) => {
+  const sheet = await openSheet(page, 'hosted_free', { ...JOB, coverLetters: [], tailoredResumes: [], postingSavedAt: JOB.createdAt }, undefined, from)
   await expect(sheet.getByText('Free plan files stay in your browser')).toBeVisible()
   await expect(sheet.getByText(POSTING)).toBeVisible()
   await sheet.getByRole('link', { name: 'About Pro' }).click()
   await expect(page).toHaveURL(/\/dashboard\?upgrade=1#upgrade$/)
+  await expect(sheet).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Upgrade/ })).toBeVisible()
 })
 
