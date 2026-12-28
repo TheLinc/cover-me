@@ -10,7 +10,7 @@ The electrician case posts an "Industrial Electrician" job that accepts "442A or
 - **Live tailor runs of the case on the Claude plan, 2026-12-28,** with the new eval term:
   - master's prompt: 2 of 3 summaries opened with "Industrial Electrician".
   - this change: 0 of 5. They opened with "Licensed 309A maintenance electrician", "Maintenance Electrician", "Licensed 309A electrician" and "Licensed 309A Maintenance Electrician" (twice), each with the nine years.
-- **Still failing on both:** every sample also uses a posting term over the cap ("plc" 5 times, "allen-bradley" or "root cause analysis" 4 times). That's the 3-use cap #558 tracks, and this change doesn't touch it.
+- **Still failing on both:** every sample also uses posting terms over the cap, so the case fails every sample either way. Master had 8 over-cap terms in 3 runs, this change 20 in 5 (about 2.7 and 4 a run), mostly "plc" 5 times and "allen-bradley", "root cause analysis", "conveyors", "servo drives" or "vfds" 4 times. The samples are too few to call that a change. The cap is #558's work.
 - **Open:** whether a posting that accepts the applicant's licence makes the trade's title the posting's own job title (R2) is the developer's call. This change keeps the applicant's title until they decide.
 - **Decision:** kept.
 
