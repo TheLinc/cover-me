@@ -1,5 +1,5 @@
 import { fullResume } from './letter-lint.ts'
-import { candidateText, escapeRe, jobOnlyTerms, mentions } from './resume-grounding.ts'
+import { candidateText, escapeRe, jobOnlyTerms, mentions, namesTerm } from './resume-grounding.ts'
 
 // ponytail: US states, Canadian provinces and regions only; a city ("Spokane")
 // still passes, ranked after named requirements. Add a place list if users report one.
@@ -83,6 +83,60 @@ const initials = (title: string) => {
 // requirement more often than a plain capitalized word, which is often a place. (#397)
 const named = (term: string) => term.split(/[\s/-]/).some((w) => !/^[A-Za-z][a-z]+('s)?$/.test(w))
 
+const nameRuns = (text: string) => text.replace(/(?<!\S)[^A-Z\s]+(?!\S)/g, '\n').split('\n')
+  .map((run) => run.trim().replace(/^[^A-Za-z0-9.]+|[^A-Za-z0-9+#]+$/g, '')).filter(Boolean)
+const near = (between: string) => between.trim().split(/\s+/).length <= 2
+const firstName = (text: string) => nameRuns(text).slice(0, 1).filter((n) => near(text.slice(0, text.indexOf(n))))
+const lastName = (text: string) => nameRuns(text).slice(-1).filter((n) => near(text.slice(text.lastIndexOf(n) + n.length)))
+
+function listEnd(items: string[]): string[] {
+  const names: string[] = []
+  for (const item of items.filter((i) => i.trim()).reverse()) {
+    const [name] = lastName(item)
+    if (!name) break
+    names.push(name)
+    if (!item.trim().startsWith(name)) break
+  }
+  return names
+}
+
+const CLAUSE_END = /[;:•()]|[.!?](?=\s|$)|\s[-–—]\s|\s(?:and|plus|&)\s/
+const LEVEL = /^(?:Strong|Advanced|Proficient|Solid|Proven|Current|Valid|Either)\s+/
+
+// "VLOOKUP or XLOOKUP" and "an ERP system (NetSuite preferred)" ask for one of
+// the things named, so a resume with one lacks nothing on that line. (#577)
+function metByOtherChoice(description: string, candidate: string): Set<string> {
+  const held = (name: string) => [name, name.replace(LEVEL, '')].some((n) => n.length > 1 && namesTerm(candidate, n))
+  const met: string[] = []
+  for (const raw of description.split('\n')) {
+    const line = raw.replace(/and\/or/gi, 'or').replace(/\s\/\s/g, '/')
+    const groups: string[][] = []
+    for (const m of line.matchAll(/\(([^()]*)\)/g)) {
+      const category = lastName(line.slice(Math.max(0, m.index - 80), m.index).split(CLAUSE_END).pop()!.split(',').pop()!)
+      if (!/\b(?:also|plus|bonus)\b/i.test(m[1]) && m[1].split(/[,/]|\sor\s/).flatMap(nameRuns).some(held)) met.push(...category)
+      groups.push(...choicesIn(m[1]))
+    }
+    groups.push(...choicesIn(line.replace(/\([^()]*\)/g, ' ')))
+    for (const group of groups) {
+      const has = new Set(group.filter(held))
+      met.push(...group.filter((name) => has.size > Number(has.has(name))))
+    }
+  }
+  return new Set(met.flatMap((name) => name.split(/[^A-Za-z0-9+#&.-]+/)))
+}
+
+function choicesIn(text: string): string[][] {
+  return text.split(CLAUSE_END).flatMap((clause) => {
+    const slashed = clause.split(',').flatMap(nameRuns).filter((run) => run.includes('/'))
+    const parts = clause.replace(/\sor\s(?=[^\s,]+\sor\s)/g, ', ').split(/\sor\s/).map((part) => part.split(','))
+    const either = parts.slice(1).map(([next], i) => {
+      const before = parts[i]
+      return [...listEnd(i > 0 && before.length > 1 ? before.slice(1) : before), ...firstName(next)]
+    })
+    return [...slashed.map((run) => [run]), ...either].map((names) => names.flatMap((n) => n.split('/')))
+  })
+}
+
 export function letterGaps(resumeText: string, job: { title: string; company: string; description: string }, supplemental?: string): { thinResume: boolean; gaps: string[] } {
   const description = job.description.split('\n').filter((line) => !BOILERPLATE.test(line)).join('\n')
   // An all-caps heading comes back title-cased ("Minimum") or stays one word
@@ -91,8 +145,9 @@ export function letterGaps(resumeText: string, job: { title: string; company: st
     ?.map((run) => run.split(/[ \t]+/)).filter((run) => run.some((w) => COMMON.has(w.toLowerCase()))).flat())
   const heading = (t: string) => /^[A-Z]{6,}$/.test(t) && new RegExp(`^[ \\t]*${t}[ \\t]*:?[ \\t]*$`, 'm').test(description)
   const candidate = candidateText(resumeText, supplemental)
+  const met = metByOtherChoice(description, candidate)
   const found = jobOnlyTerms(description, candidate).filter((t) =>
-    description.includes(t) && !shouted.has(t) && !COMMON.has(t.toLowerCase()) && !heading(t) && !NOISE.some((re) => re.test(t)))
+    description.includes(t) && !met.has(t) && !shouted.has(t) && !COMMON.has(t.toLowerCase()) && !heading(t) && !NOISE.some((re) => re.test(t)))
   const company = new Set(words(job.company))
   const skip = new Set([...company, ...words(job.title), ...initials(job.title), ...PLACES, ...DATES])
   const skipped = (w: string) => skip.has(w) || skip.has(w.replace(/s$/, ''))

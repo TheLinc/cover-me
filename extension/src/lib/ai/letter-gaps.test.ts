@@ -110,4 +110,42 @@ describe('letterGaps', () => {
   test('a term the supplemental context covers is not a gap', () => {
     expect(letterGaps(fullResume, nurseJob, 'ACLS certified since 2024').gaps).not.toContain('ACLS')
   })
+
+  describe('a posting that takes either of two things (#577)', () => {
+    const gapsFor = (resume: string, description: string) => letterGaps(resume, { title: 'Operations Coordinator', company: 'Harbor & Pine', description }).gaps
+
+    test('neither choice is a gap when the resume has the other one', () => {
+      const posting = 'Build KPI reports in Excel\n- Experience with an ERP system (NetSuite preferred)\n- Advanced Excel: pivot tables, VLOOKUP or XLOOKUP'
+      expect(gapsFor('Skills: NetSuite, Excel (pivot tables, VLOOKUP), QuickBooks, Google Workspace, Asana', posting)).toEqual(['KPI'])
+    })
+
+    test.each([
+      ['a slash', 'You keep records in HubSpot/Salesforce.', 'HubSpot'],
+      ['a spaced slash', 'You keep records in HubSpot / Salesforce daily.', 'Salesforce'],
+      ['and/or', 'You keep records in HubSpot and/or Salesforce.', 'HubSpot'],
+      ['a list ending in or', 'Experience with NetSuite, SAP or Oracle.', 'NetSuite'],
+      ['a list with a comma before or', 'Experience with NetSuite, SAP, or Oracle.', 'SAP'],
+      ['a chain of or', 'Experience with NetSuite or SAP or Oracle.', 'Oracle'],
+      ['names of two words', 'You run reports in Google Analytics or Adobe Analytics.', 'Google Analytics'],
+      ['a second noun', 'You have Epic experience or experience with Cerner.', 'Epic'],
+      ['a choice after a level', '- Strong Excel or Google Sheets skills', 'Excel'],
+      ['a choice before a note in parentheses', 'You know NetSuite (preferred) or SAP.', 'NetSuite'],
+    ])('reads %s as a choice', (_, posting, has) => {
+      expect(gapsFor(`Skills: ${has}`, posting)).toEqual([])
+    })
+
+    test.each([
+      ['neither choice is on the resume', 'You know HubSpot or Salesforce.', 'Excel', ['HubSpot', 'Salesforce']],
+      ['the resume has something else from the line', 'You know Excel, plus HubSpot or Salesforce.', 'Excel', ['HubSpot', 'Salesforce']],
+      ['the resume has another item of a slash list', 'Skills: Excel, HubSpot/Salesforce.', 'Excel', ['HubSpot/Salesforce']],
+      ['the line has a second choice', 'You use Excel or Sheets to build reports in HubSpot or Salesforce.', 'Excel', ['HubSpot', 'Salesforce']],
+      ['the example belongs to another tool', 'You know Tableau, and an ERP system (NetSuite preferred).', 'NetSuite', ['Tableau']],
+      ['the parentheses ask for more', 'You hold ACLS (BLS also required).', 'BLS', ['ACLS']],
+      ['the resume only has the category', 'Advanced Excel (XLOOKUP).', 'Excel', ['XLOOKUP']],
+      ['the names share a word', 'You run reports in Google Analytics or Adobe Analytics.', 'Google Sheets, Analytics', ['Adobe']],
+      ['the resume has the word but not the name', 'You write Go or Rust.', 'You can go anywhere', ['Rust']],
+    ])('keeps a gap when %s', (_, posting, has, gaps) => {
+      expect(gapsFor(`Skills: ${has}`, posting)).toEqual(gaps)
+    })
+  })
 })
