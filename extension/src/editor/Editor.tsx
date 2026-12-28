@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ensureValidSession, fetchApplicationsFromBackend, recordUse, saveResumeEditToBackend, saveSectionOrderToBackend } from '../lib/auth'
 import { skillGroups, splitSkills } from '../lib/ai/resume-grounding'
 import { hasSectionOrder, withChosenOrder } from '../lib/ai/resume-parse'
+import { bulletParts, joinParts, tidyParts } from '../lib/pdf/groups'
 import { downloadTailoredResumePdf, tailoredResumePdf, templateOf } from '../lib/pdf/resume'
 import type { PlacedSection } from '../lib/pdf/sections'
 import type { DeletedSection, ResumeTemplate } from '../lib/pdf/types'
@@ -55,7 +56,7 @@ function resumeFromForm(draft: TailoredResume, skills: string[]): TailoredResume
   const lines = (l: string[] | undefined) => l?.filter((s) => s.trim())
   return {
     ...draft,
-    experience: draft.experience.map((e) => ({ ...e, bullets: lines(e.bullets) ?? [] })),
+    experience: draft.experience.map((e) => ({ ...e, ...joinParts(tidyParts(bulletParts(e))) })),
     projects: draft.projects?.map((p) => ({ ...p, bullets: lines(p.bullets) ?? [] })),
     education: draft.education.map((e) => ({ ...e, bullets: lines(e.bullets) ?? [] })),
     certifications: lines(draft.certifications),
@@ -410,8 +411,15 @@ export default function Editor() {
               <Field label="Company" value={e.company} onChange={(v) => edit((r) => { r.experience[i].company = v })} />
               <Field label="Location" value={e.location} onChange={(v) => edit((r) => { r.experience[i].location = v })} />
             </div>
-            <Lines label={`Bullets for ${e.title || `job ${i + 1}`}`} noun="bullet" items={e.bullets ?? []}
-              onChange={(l) => edit((r) => { r.experience[i].bullets = l })} />
+            {bulletParts(e).map((part, k, parts) => {
+              const change = (now: Partial<typeof part>) => edit((r) => { Object.assign(r.experience[i], joinParts(parts.map((p, j) => (j === k ? { ...p, ...now } : p)))) })
+              return (
+                <Fragment key={k}>
+                  {!!e.groups?.length && <Field label="Heading" value={part.heading} onChange={(heading) => change({ heading })} />}
+                  <Lines label={`Bullets for ${part.heading || e.title || `job ${i + 1}`}`} noun="bullet" items={part.bullets} onChange={(bullets) => change({ bullets })} />
+                </Fragment>
+              )
+            })}
           </div>
         ))
       case 'projects':

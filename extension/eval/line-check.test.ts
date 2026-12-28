@@ -7,7 +7,7 @@ const SORRY = "Sorry, I can't help with that."
 const target = LINE_ROLES[0]
 const roleOf = (prompt: string) => LINE_ROLES.find((r) => prompt.includes(r.company))!
 const perfect = (prompt: string) =>
-  JSON.stringify({ fixes: roleOf(prompt).flag.map((k) => ({ line: `e0b${k}`, text: 'Did the work' })) })
+  JSON.stringify({ fixes: roleOf(prompt).flag.map((k) => ({ line: `e0b${k}`, was: roleOf(prompt).rewritten[k], now: 'Did the work' })) })
 
 it('keeps a skill unless the check drops it, and keeps none when the reply can\'t be read (#653)', async () => {
   const pairs = [{ skill: 'Excel', evidence: 'Excel reports' }, { skill: 'Meta Ads', evidence: 'Google Ads' }]
@@ -32,7 +32,7 @@ describe('checkLines', () => {
     const { result, correct, total } = await checkLines(async (prompt) => {
       const { fixes } = JSON.parse(perfect(prompt))
       const r = roleOf(prompt)
-      return JSON.stringify({ fixes: [...fixes, ...r.ok.map((k) => ({ line: `e0b${k}`, text: `Short: ${numbersIn(r.rewritten[k]).join(' ')}` }))] })
+      return JSON.stringify({ fixes: [...fixes, ...r.ok.map((k) => ({ line: `e0b${k}`, was: r.rewritten[k], now: `Short: ${numbersIn(r.rewritten[k]).join(' ')}` }))] })
     }, 6)
     expect(result).toEqual({ failures: [], warnings: [] })
     expect(correct).toBe(total)

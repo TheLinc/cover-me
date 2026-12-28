@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { contactParts } from '@/lib/pdf/contact'
+import { bulletParts } from '@/lib/pdf/groups'
 import { SKILL_GROUP } from '@/lib/pdf/layout-rules'
-import type { TailoredResume } from '@/lib/pdf/types'
+import type { ResumeExperience, TailoredResume } from '@/lib/pdf/types'
 
 // The tailored resume as the PDF prints it (lib/pdf/resume.ts): Times, centred
 // name and contact line, ruled section titles in the same order. Fields can be
@@ -17,7 +18,7 @@ export function ResumePreview({ resume }: { resume: TailoredResume }) {
       {!!resume.experience?.length && (
         <Section title="Experience">
           {resume.experience.map((e, i) => (
-            <Entry key={i} left={e.title} right={e.dates} sub={e.company} subRight={e.location} bullets={e.bullets} />
+            <Entry key={i} left={e.title} right={e.dates} sub={e.company} subRight={e.location} bullets={e.bullets} groups={e.groups} />
           ))}
         </Section>
       )}
@@ -69,13 +70,18 @@ function Skills({ skills }: { skills: string }) {
 }
 
 // leftSub: a project's tech line or an entry's role, in italics after the name (#190).
-function Entry({ left, leftSub, right, sub, subRight, bullets }: { left?: string; leftSub?: string; right?: string; sub?: string; subRight?: string; bullets?: string[] }) {
+function Entry({ left, leftSub, right, sub, subRight, bullets, groups }: { left?: string; leftSub?: string; right?: string; sub?: string; subRight?: string; bullets?: string[]; groups?: ResumeExperience['groups'] }) {
   return (
     <div className="mb-2 last:mb-0">
       <div className="flex justify-between gap-3"><b className="min-w-0 break-words">{left}</b><span className="shrink-0">{right}</span></div>
       {leftSub && <div className="break-words"><i>{leftSub}</i></div>}
       {(sub || subRight) && <div className="flex justify-between gap-3"><i>{sub}</i><span className="shrink-0">{subRight}</span></div>}
-      {!!bullets?.length && <Bullets items={bullets} />}
+      {!!bullets?.length && bulletParts({ bullets, groups }).map((p, i) => (
+        <div key={i}>
+          {p.heading && <div className="mt-0.5 break-words"><i>{p.heading}</i></div>}
+          <Bullets items={p.bullets} />
+        </div>
+      ))}
     </div>
   )
 }

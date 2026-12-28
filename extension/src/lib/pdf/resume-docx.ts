@@ -11,6 +11,7 @@ import {
 } from 'docx'
 import JSZip from 'jszip'
 import { resumeFileName, saveFile } from './file-name'
+import { bulletParts } from './groups'
 import { GPA_LINE, SKILL_GROUP } from './layout-rules'
 import { contactLines, fitsBeside, nameSize, noteRoom, resumeStyle, type RGB } from './resume'
 import { orderedSections, type StandardSection } from './sections'
@@ -133,7 +134,10 @@ export async function buildResumeDocx(resume: TailoredResume): Promise<Blob> {
         body.push(
           twoCol(exp.title, exp.dates, 'bold', st.entryStep, true),
           twoCol(exp.company, exp.location, 'italic', st.entryStep + 2, !!exp.bullets?.length),
-          ...(exp.bullets ?? []).map(bullet),
+          ...bulletParts(exp).flatMap((part) => [
+            ...(part.heading ? [new Paragraph({ keepNext: true, spacing: place(LH, LH), children: [new TextRun({ text: part.heading, italics: true })] })] : []),
+            ...part.bullets.map(bullet),
+          ]),
         )
         entryGap()
       }

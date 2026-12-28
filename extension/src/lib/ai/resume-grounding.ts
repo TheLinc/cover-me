@@ -145,7 +145,7 @@ export function seenVersion<T extends Groundable>(upload: T, previous: unknown):
 export function keepSeen<T extends Groundable>(merged: T, upload: Groundable, seen: Groundable): T {
   if (seen === upload) return merged
   const cap = (out: GroundEntry[] | undefined, own: GroundEntry[] | undefined) =>
-    out?.map((e, i) => (own?.[i] && e.bullets.length > own[i].bullets.length ? { ...e, bullets: own[i].bullets } : e))
+    out?.map((e, i) => (own?.[i] && e.bullets.length > own[i].bullets.length ? { ...e, bullets: own[i].bullets, groups: own[i].groups } : e))
   const { summary, ...rest } = merged
   const kept = summary?.trim() ? summary : seen.summary
   return {
@@ -761,8 +761,9 @@ export function groundTailored<T extends Groundable>(
     out?.map((entry, i) => {
       if (!entry.bullets.some((b) => terms.some((t) => namesTerm(b, t)))) return entry
       const origins = originalsFor(entry.bullets, input?.[i]?.bullets ?? [])
-      const bullets = entry.bullets.flatMap((b, k) => (hits(b).length === 0 ? [b] : origins[k] ? [origins[k]!] : []))
-      return { ...entry, bullets }
+      const fixed = entry.bullets.map((b, k) => (hits(b).length === 0 ? b : origins[k]))
+      const groups = entry.groups?.map((g) => ({ ...g, at: fixed.slice(0, g.at).filter((b) => b !== undefined).length }))
+      return { ...entry, bullets: fixed.filter((b) => b !== undefined), ...(groups && { groups }) }
     })
 
   const resume = { ...headlineFixed }

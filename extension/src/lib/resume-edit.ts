@@ -12,7 +12,7 @@ import { openPanel } from './tab-state'
 function resumeText(r: TailoredResume): string {
   return [
     r.name, r.headline, ...contactParts(r), r.summary, r.skills,
-    ...(r.experience ?? []).flatMap((e) => [e.title, e.company, e.location, e.dates, ...(e.bullets ?? [])]),
+    ...(r.experience ?? []).flatMap((e) => [e.title, e.company, e.location, e.dates, ...(e.groups ?? []).map((g) => g.heading), ...(e.bullets ?? [])]),
     ...(r.projects ?? []).flatMap((p) => [p.name, p.tech, p.link, ...(p.bullets ?? [])]),
     ...(r.education ?? []).flatMap((e) => [e.institution, e.degree, e.location, e.dates, ...(e.bullets ?? [])]),
     ...(r.certifications ?? []),
@@ -75,12 +75,13 @@ export function restoreBullet(r: TailoredResume, change: BulletChange, now = new
   if (!from || !to || !r.changes) return r
   const originals = from.split('\n')
   let found = false
-  const swap = <E extends { bullets: string[] }>(e: E, label: string): E => {
+  const swap = <E extends { bullets: string[]; groups?: Array<{ heading: string; at: number }> }>(e: E, label: string): E => {
     if (found || label !== at) return e
     const i = e.bullets.findIndex((b) => b.trim() === to.trim())
     if (i < 0) return e
     found = true
-    return { ...e, bullets: e.bullets.flatMap((b, j) => (j === i ? originals : [b])) }
+    const groups = e.groups?.map((g) => (g.at > i ? { ...g, at: g.at + originals.length - 1 } : g))
+    return { ...e, bullets: e.bullets.flatMap((b, j) => (j === i ? originals : [b])), ...(groups && { groups }) }
   }
   const experience = r.experience.map((e) => swap(e, [e.title, e.company].filter(Boolean).join(', ')))
   const projects = r.projects?.map((p) => swap(p, p.name ?? ''))

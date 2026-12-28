@@ -6,7 +6,7 @@ import type { EvalCase } from './fixtures'
 import { extractNumbers, isStyleOnly, lintLetter } from '../src/lib/ai/letter-lint'
 import { candidateText, MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills, termUses } from '../src/lib/ai/resume-grounding'
 import { shownInSection, urlCore } from '../src/lib/ai/resume-parse'
-import { bulletCaps } from '../src/lib/ai/resume-writer'
+import { PAGE_ROOM, pageLimit, printedLines } from '../src/lib/ai/resume-writer'
 import { tieLabel } from '../src/lib/ai/tool-ties'
 
 export interface CheckResult {
@@ -210,16 +210,16 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     }
   }
 
-  const caps = bulletCaps(input, c.mode === 'compact')
+  const limit = pageLimit(input.experience, c.mode === 'compact')
+  if (printedLines(out) > limit * PAGE_ROOM) result.failures.push(`runs past ${limit} page${limit > 1 ? 's' : ''}: about ${Math.round(printedLines(out))} lines`)
 
   same('name', input.name, out.name)
   same('email', input.email, out.email)
   same('phone', input.phone, out.phone)
 
-  const bulletCount = (label: string, inCount: number, outCount: number, cap: number) => {
+  const bulletCount = (label: string, inCount: number, outCount: number, mayEmpty = false) => {
     if (outCount > inCount) result.failures.push(`${label} gained bullets: ${inCount} → ${outCount}`)
-    if (inCount && !outCount) result.failures.push(`${label} lost every bullet`)
-    if (outCount > cap) result.failures.push(`${label} has ${outCount} bullets (cap ${cap})`)
+    if (inCount && !outCount && !mayEmpty) result.failures.push(`${label} lost every bullet`)
   }
 
   // Experience: same entries, same order (#251).
@@ -231,7 +231,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
       same(`experience[${i}].title`, inRole.title, outRole.title)
       same(`experience[${i}].company`, inRole.company, outRole.company)
       same(`experience[${i}].dates`, inRole.dates, outRole.dates)
-      bulletCount(`experience[${i}]`, inRole.bullets.length, outRole.bullets.length, caps.experience[i])
+      bulletCount(`experience[${i}]`, inRole.bullets.length, outRole.bullets.length, i > 1)
     })
   }
 
@@ -242,7 +242,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   } else {
     inProjects.forEach((p, i) => {
       same(`projects[${i}].name`, p.name, outProjects[i]?.name)
-      if (outProjects[i]) bulletCount(`projects[${i}]`, p.bullets.length, outProjects[i].bullets.length, caps.projects)
+      if (outProjects[i]) bulletCount(`projects[${i}]`, p.bullets.length, outProjects[i].bullets.length)
     })
   }
 

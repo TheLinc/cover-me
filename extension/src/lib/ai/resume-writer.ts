@@ -63,6 +63,7 @@ const LINE_CHARS = 106
 const SQUEEZE = 1.08
 // A second page with less than this on it reads as a spill, not a page (R14, #653).
 const SPILL = 1.35
+export const PAGE_ROOM = PAGE_LINES * SQUEEZE
 const rows = (s: string) => Math.max(1, Math.ceil(s.length / LINE_CHARS))
 const sum = (ns: number[]) => ns.reduce((n, x) => n + x, 0)
 
@@ -72,7 +73,6 @@ export function pageLimit(jobs: Array<{ dates?: string }>, compact?: boolean): 1
   return compact || (months !== undefined && months < 60) ? 1 : 2
 }
 
-/** About how many lines the resume prints on, in the Classic layout. */
 export function printedLines(r: Tailorable): number {
   const section = (ns: number[]) => (ns.length ? 2.2 + sum(ns) : 0)
   const list = (bullets: string[] = []) => sum(bullets.map((t) => rows(t) + 0.1))
@@ -241,7 +241,6 @@ function linesFor(written: unknown, own: string[], exact: boolean, mayBeEmpty = 
 type Lines = Record<Kind, Line[][]>
 const bulletsOf = (lines: Line[]) => lines.map((l) => l.text)
 
-// Headings show only where they help: every bullet under one, and two or more of them.
 function groupsOf(lines: Line[]): BulletGroup[] {
   const starts = lines.flatMap((l, at) => (at === 0 || l.group !== lines[at - 1].group ? [{ heading: l.group ?? '', at }] : []))
   return lines.length >= 6 && starts.length > 1 && starts.every((g) => g.heading) ? starts : []
@@ -287,6 +286,18 @@ function withoutCut<T extends Tailorable>(r: T, cut: unknown): { resume: T; gone
       ...(deleted.length && { deletedSections: [...(r.deletedSections ?? []), ...deleted] }),
     },
   }
+}
+
+// The user's own Word file has one place per original bullet, so a bullet split past that count goes back together (#131, #653).
+function joinExtras(lines: Line[], count: number): Line[] {
+  const out = [...lines]
+  while (out.length > count) {
+    const k = out.findIndex((l, i) => i > 0 && l.group === out[i - 1].group && l.from.some((n) => out[i - 1].from.includes(n)))
+    const [at, rest] = k > 0 ? [k - 1, out[k]] : [out.length - 2, out[out.length - 1]]
+    if (at < 0) return out
+    out.splice(at, 2, { ...out[at], text: `${out[at].text}; ${rest.text.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`, from: [...new Set([...out[at].from, ...rest.from])] })
+  }
+  return out
 }
 
 // Leaves out the bullets the writer marked as spare, oldest job first, when that saves the last page (R14, #653).
@@ -604,11 +615,11 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   // Only the words the resume doesn't back come out of a heading, so one of them can't cost the job all its headings (#653).
   const heading = (g: string) => (wrongFacts(g, foreign).length ? g.split(/,? and |, /).filter((p) => !wrongFacts(p, foreign).length).join(' and ').replace(/^[a-z]/, (c) => c.toUpperCase()) : g)
   eachLine(lines, (l, _, kind, i) => { if (l.group) l.group = heading(l.group) || lines[kind][i][lines[kind][i].indexOf(l) - 1]?.group })
+  for (const kind of ['experience', 'projects'] as const) lines[kind] = lines[kind].map((list, i) => joinExtras(list, Math.max(1, base[kind]![i].bullets.length)))
   if (!edited) {
-    const page = PAGE_LINES * SQUEEZE
     const height = () => printedLines(withLines(resume, lines))
-    if (height() <= page * SPILL) dropSpares(lines, height, page)
-    fitPages(lines, height, pageLimit(base.experience, input.compact) * page)
+    if (height() <= PAGE_ROOM * SPILL) dropSpares(lines, height, PAGE_ROOM)
+    fitPages(lines, height, pageLimit(base.experience, input.compact) * PAGE_ROOM)
   }
   resume = keepSeen(withLines(resume, lines), upload, base)
   trimRepeats(resume, base, terms, main)

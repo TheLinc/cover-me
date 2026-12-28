@@ -7,6 +7,8 @@ export interface ResumeExperience {
   location: string
   dates: string
   bullets: string[]
+  /** Headings inside a long job, each from its bullet "at" to the next heading's (R16, #653). */
+  groups?: Array<{ heading: string; at: number }>
 }
 
 export interface ResumeProject {

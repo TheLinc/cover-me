@@ -31,7 +31,8 @@ export async function checkLines(ask: (prompt: string, effort: typeof CHECK_EFFO
       result.warnings.push(`${r.id}: check reply could not be read: ${JSON.stringify(reply.slice(0, 300))}`)
       return
     }
-    const flagged = (k: number) => fixes.has(`e0b${k}`) && fixes.get(`e0b${k}`) !== r.rewritten[k]
+    const fixed = (k: number) => fixes.reduce((s, f) => (f.line === `e0b${k}` ? s.replace(f.was, () => f.now) : s), r.rewritten[k])
+    const flagged = (k: number) => fixed(k) !== r.rewritten[k]
     for (const k of r.flag) {
       total++
       if (flagged(k)) correct++
@@ -40,8 +41,8 @@ export async function checkLines(ask: (prompt: string, effort: typeof CHECK_EFFO
     // A faithful line may lose padding, never a figure (#653).
     for (const k of r.ok) {
       total++
-      if (!flagged(k) || numbersIn(r.rewritten[k]).every((n) => numbersIn(fixes.get(`e0b${k}`)!).includes(n))) correct++
-      else wrong.push(`${r.id}: "${r.rewritten[k]}" => "${fixes.get(`e0b${k}`)}"`)
+      if (!flagged(k) || numbersIn(r.rewritten[k]).every((n) => numbersIn(fixed(k)).includes(n))) correct++
+      else wrong.push(`${r.id}: "${r.rewritten[k]}" => "${fixed(k)}"`)
     }
   })
   if (missed.length) result.warnings.push(`inflation missed: ${missed.join(' | ')}`)

@@ -40,13 +40,13 @@ describe('a posting term used more than 3 times (R9)', () => {
     expect(Object.keys(flags({ ...same, summary: 'Python analyst.' }, heavy, ['Python']))).toEqual(['summary'])
   })
 
-  test('the two main keywords keep one summary mention, never two', () => {
+  test('every main keyword keeps one summary mention, never two', () => {
     const heavy = { ...own, experience: [{ ...own.experience[0], bullets: own.experience[0].bullets.map((b) => `${b} in Python with SQL and Excel`) }] }
     const summary = (s: string) => ({ ...heavy, summary: s })
     const main = ['Python', 'SQL', 'Excel']
     expect(flags(summary('Python and SQL analyst.'), heavy, main, main)).toEqual({})
     expect(Object.keys(flags(summary('Python analyst. Writes Python.'), heavy, ['Python'], ['Python']))).toEqual(['summary'])
-    expect(flags(summary('Python, SQL and Excel analyst.'), heavy, main, main)).toEqual({ summary: 'repeats "Excel", which the resume already says often enough: say the same without it' })
+    expect(flags(summary('Python, SQL and Excel analyst.'), heavy, main, main)).toEqual({})
   })
 
   const TAUGHT = 'Surveyed 200 students and analyzed answers in Python'
@@ -65,7 +65,7 @@ describe('a posting term used more than 3 times (R9)', () => {
   }
 
   test('the check is told about it and its wording is used', async () => {
-    const { resume, prompt } = await run('Analyst who writes Python. Automates reports in Python.', own.experience[0].bullets[1], [{ line: 'summary', text: 'Analyst who writes Python. Automates weekly reports.' }])
+    const { resume, prompt } = await run('Analyst who writes Python. Automates reports in Python.', own.experience[0].bullets[1], [{ line: 'summary', was: 'Automates reports in Python', now: 'Automates weekly reports' }])
     expect(prompt).toContain('summary: uses "Python" 2 times: use it once')
     expect(resume.summary).toBe('Analyst who writes Python. Automates weekly reports.')
   })

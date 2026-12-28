@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { ParsedResume, TailoredResume } from '../../types'
 import type { KeywordMatch } from './ats-score'
-import { buildCheckPrompt, buildPrompt, bulletCaps, finishTailored, matchKeywords, movedUp, parseCheck, parseDraft, type TailorInput } from './resume-writer'
+import { buildCheckPrompt, buildPrompt, finishTailored, matchKeywords, movedUp, PAGE_ROOM, pageLimit, parseCheck, parseDraft, printedLines, type TailorInput } from './resume-writer'
 
 const reply = (summary: string) => JSON.stringify({ summary, experience: [{ bullets: [{ text: 'Led {setup} of 3 sites', from: [0] }] }] }, null, 2)
 
@@ -31,8 +31,8 @@ describe('parseDraft', () => {
 })
 
 test('parseCheck reads fixes and skips broken ones; anything else is unreadable', () => {
-  const c = parseCheck('```json\n{"fixes": [{"line": "e0b0", "text": " Ran it "}, {"line": "e0b1"}, null], "dropSkills": ["AI", ""]}\n```')!
-  expect([...c.fixes]).toEqual([['e0b0', 'Ran it']])
+  const c = parseCheck('```json\n{"fixes": [{"line": "e0b0", "was": "Led", "now": "Helped run"}, {"line": "e0b1"}, null], "dropSkills": ["AI", ""]}\n```')!
+  expect(c.fixes).toEqual([{ line: 'e0b0', was: 'Led', now: 'Helped run' }])
   expect(c.dropSkills).toEqual(['AI'])
   expect(c.restore.size).toBe(0)
   expect(parseCheck("Sorry, I can't help with that.")).toBeNull()
@@ -107,7 +107,7 @@ describe('the resume check (#653)', () => {
   const over = [{ text: 'Led the grill team on weekend nights', from: [0] }, ...same(BULLETS).slice(1)]
 
   test('is one call, shows each line with its source, and its corrections are used', async () => {
-    const { resume, report, prompt, calls } = await run({ experience: [{ bullets: over }] }, { check: { fixes: [{ line: 'e0b0', text: BULLETS[0] }] } })
+    const { resume, report, prompt, calls } = await run({ experience: [{ bullets: over }] }, { check: { fixes: [{ line: 'e0b0', was: 'Led the grill team', now: 'Ran the grill station' }, { line: 'e0b0', was: 'Prepped sauces', now: 'Made up' }] } })
     expect(calls).toBe(1)
     expect(prompt).toMatch(/^RESUME CHECK\./)
     expect(prompt).toContain(`e0b0: Led the grill team on weekend nights\n   built from Line Cook, Fonda: ${BULLETS[0]}`)
@@ -116,7 +116,7 @@ describe('the resume check (#653)', () => {
   })
 
   test("a line kept in the applicant's own words is not the check's to change", async () => {
-    const { resume } = await run({}, { check: { fixes: [{ line: 'e0b1', text: 'Prepped sauces' }] } })
+    const { resume } = await run({}, { check: { fixes: [{ line: 'e0b1', was: ' for a 40-item menu', now: '' }] } })
     expect(resume.experience[0].bullets).toEqual(BULLETS)
   })
 
@@ -210,16 +210,45 @@ describe('skills (R10, #653)', () => {
 describe('how many bullets are kept (R7, #653)', () => {
   const jobs = (...n: number[]) => n.map((k, j) => ({ ...COOK, bullets: Array.from({ length: k }, (_, i) => `Cooked dish ${j} ${i}`) }))
 
-  test('up to 36 bullets have no cap; a longer resume gives recent jobs the most room; one page is tight', () => {
-    expect(bulletCaps({ experience: jobs(17, 10, 9) })).toEqual({ experience: [Infinity, Infinity, Infinity], projects: Infinity })
-    expect(bulletCaps({ experience: jobs(15, 15, 15, 2) })).toEqual({ experience: [6, 4, 4, 3], projects: 3 })
-    expect(bulletCaps({ experience: jobs(5, 5) }, true)).toEqual({ experience: [3, 3], projects: 2 })
+  const years = (from: number, ...n: number[]) => jobs(...n).map((j, i) => ({ ...j, dates: `Jan ${from - i * 2} – Dec ${from - i * 2 + 1}` }))
+  const long = (jobsOf: ReturnType<typeof jobs>) => jobsOf.map((j) => ({ ...j, bullets: j.bullets.map((b) => `${b} ${'for the evening menu '.repeat(8)}`.trim()) }))
+
+  test('one page under five years of work or on request, two at most (R14)', () => {
+    expect(pageLimit(years(2024, 3, 3))).toBe(1)
+    expect(pageLimit(years(2024, 3, 3, 3))).toBe(2)
+    expect(pageLimit(years(2024, 3, 3, 3), true)).toBe(1)
+    expect(pageLimit([{ dates: '' }])).toBe(2)
   })
 
-  test('the caps hold when the model keeps more', async () => {
-    const experience = jobs(15, 15, 15)
-    expect((await run({}, { upload: { experience } })).resume.experience.map((e) => e.bullets.length)).toEqual([6, 4, 4])
-    expect((await run({}, { input: { compact: true } })).resume.experience[0].bullets).toEqual(BULLETS.slice(0, 3))
+  test('a draft that overruns its pages loses bullets from the oldest jobs first', async () => {
+    const experience = long(years(2024, 24, 24, 24))
+    const { resume } = await run({}, { upload: { experience } })
+    const kept = resume.experience.map((e) => e.bullets.length)
+    expect(printedLines(resume)).toBeLessThanOrEqual(2 * PAGE_ROOM)
+    expect(kept[0]).toBeGreaterThan(kept[2])
+  })
+
+  test('spare bullets go only when that saves the page, and every job keeps one', async () => {
+    const draft = (n: number) => ({ experience: long(years(2024, n, n, 4)).map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], spare: i > 0 })) })) })
+    const count = async (n: number) => (await run(draft(n), { upload: { experience: long(years(2024, n, n, 4)) } })).resume
+    const near = await count(13)
+    expect(printedLines(near)).toBeLessThanOrEqual(PAGE_ROOM)
+    expect(near.experience.every((e) => e.bullets.length)).toBe(true)
+    expect((await count(5)).experience.map((e) => e.bullets.length)).toEqual([5, 5, 4])
+  })
+
+  test('a bullet split past the count their resume has goes back together', async () => {
+    const { resume } = await run({ experience: [{ bullets: [...same(BULLETS), { text: 'Ordered the sauce base', from: [1] }].sort((x, y) => (x as { from: number[] }).from[0] - (y as { from: number[] }).from[0]) }] })
+    expect(resume.experience[0].bullets).toEqual([BULLETS[0], `${BULLETS[1]}; ordered the sauce base`, BULLETS[2], BULLETS[3]])
+  })
+
+  test('headings print only over a long job, and one foreign word never costs a job all its headings', async () => {
+    const upload = { experience: jobs(6) }
+    const under = (heads: Record<number, string>) => [{ bullets: upload.experience[0].bullets.map((text, i) => ({ text, from: [i], ...(heads[i] && { heading: heads[i] }) })) }] as never
+    const groups = async (heads: Record<number, string>, posting?: string) => (await run({ experience: under(heads) }, { upload, posting })).resume.experience[0].groups
+    expect(await groups({ 0: 'Grill', 3: 'Prep' })).toEqual([{ heading: 'Grill', at: 0 }, { heading: 'Prep', at: 3 }])
+    expect(await groups({ 3: 'Prep' })).toBeUndefined()
+    expect(await groups({ 0: 'Grill', 3: 'Prep and HACCP' }, 'Runs our HACCP plan.')).toEqual([{ heading: 'Grill', at: 0 }, { heading: 'Prep', at: 3 }])
   })
 
   test('an entry that comes back empty or broken keeps its own bullets', async () => {

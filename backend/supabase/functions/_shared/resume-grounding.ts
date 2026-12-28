@@ -23,7 +23,7 @@
 // doesn't name as a phrase must be backed by resume text, and the resume
 // check in resume-writer.ts judges whether that text shows it (#285, #653).
 
-interface GroundEntry { bullets: string[]; title?: string; company?: string; name?: string; tech?: string; dates?: string }
+interface GroundEntry { bullets: string[]; groups?: Array<{ heading: string; at: number }>; title?: string; company?: string; name?: string; tech?: string; dates?: string }
 export interface Groundable {
   headline?: string
   summary?: string
@@ -145,7 +145,7 @@ export function seenVersion<T extends Groundable>(upload: T, previous: unknown):
 export function keepSeen<T extends Groundable>(merged: T, upload: Groundable, seen: Groundable): T {
   if (seen === upload) return merged
   const cap = (out: GroundEntry[] | undefined, own: GroundEntry[] | undefined) =>
-    out?.map((e, i) => (own?.[i] && e.bullets.length > own[i].bullets.length ? { ...e, bullets: own[i].bullets } : e))
+    out?.map((e, i) => (own?.[i] && e.bullets.length > own[i].bullets.length ? { ...e, bullets: own[i].bullets, groups: own[i].groups } : e))
   const { summary, ...rest } = merged
   const kept = summary?.trim() ? summary : seen.summary
   return {
@@ -261,8 +261,10 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
     const rec = item && typeof item === 'object' ? (item as Record<string, unknown>) : {}
     const named = (typeof item === 'string' ? item : typeof rec.skill === 'string' ? rec.skill : '').trim()
     // The posting's "AutoCAD Civil 3D" is the resume's "Civil 3D" (#653).
-    const skill = (jobOnly.some((t) => namesTerm(named, t)) && own.find((s) => mentions(named, bareSkill(s)))) || named
     const evidence = typeof rec.evidence === 'string' ? rec.evidence.trim() : ''
+    // "EHR (Epic)" names the posting's kind of tool beside theirs, and the check decides whether it is one (R1, #653).
+    const kind = !!evidence && named.endsWith(`(${evidence})`)
+    const skill = (!kind && jobOnly.some((t) => namesTerm(named, t)) && own.find((s) => mentions(named, bareSkill(s)))) || named
     const category = typeof rec.category === 'string' ? rec.category.trim() : undefined
     if (!skill) continue
     if (mentions(candidate, skill)) items.push({ skill, category, evidence })
@@ -281,10 +283,13 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
       ?? own.find((s) => tokens(s)[0] === tokens(claim.skill)[0]) ?? own.find((s) => mentions(claim.evidence, bareSkill(s)))
     return [{ ...claim, ...(was && { was }) }]
   })
-  const groups = skillGroups(originalSkills)
+  const labels = [...new Set(items.flatMap((i) => (i.category && i.category.length <= 40 && !/[:,]/.test(i.category) ? [i.category] : [])))]
+  // A flat list gets the writer's own labels, which claim nothing the skills under them don't (R10, #653).
+  const groups = skillGroups(originalSkills).length || keepAll || items.length < 8 || labels.length < 2 ? skillGroups(originalSkills) : labels.map((label) => ({ label, items: '' }))
   if (originalSkills) items.push(...missingOwnSkills(items, originalSkills, groups.length > 0).flatMap((i) => {
     if (keepAll) return [i]
     const name = bareSkill(i.skill)
+    if (items.some((k) => / and /i.test(k.skill) && k.skill.split(/ and /i).some((p) => skillName(p) === skillName(name)))) return []
     if (!namesTerm(jobDescription, name)) return []
     return [{ ...i, skill: items.some((k) => mentions(i.skill, k.skill)) ? name : i.skill }]
   }))
@@ -614,13 +619,13 @@ const MAX_TERM_USES = 3
 
 // The prompt's cap alone didn't hold: the model adds terms to the summary and to bullets that never had them.
 // The applicant's own uses stay; one summary mention and the first bullet to gain the term go last (#558).
-// The two main job keywords keep one summary mention when the applicant's lines show them: avoiding them read as AI-written (#558).
+// The main job keywords keep one summary mention when the applicant's lines show them: avoiding them read as AI-written (#558).
 export function repeatedTerms(out: Groundable, original: Groundable, terms: string[], main: string[] = []): Map<LineId, string> {
   const flags = new Map<LineId, string>()
   const printed = (r: Groundable) => candidateText({ ...r, deletedSections: undefined })
   const own = printed(original)
   const all = printed(out)
-  const named = main.filter((t) => termUses(out.summary ?? '', t) && termUses(own, t)).slice(0, 2).map((t) => t.toLowerCase())
+  const named = main.filter((t) => termUses(out.summary ?? '', t) && termUses(own, t)).map((t) => t.toLowerCase())
   const bullets = (['experience', 'projects'] as const).flatMap((key) => (out[key] ?? []).flatMap((entry, i) => {
     const sources = originalsFor(entry.bullets, original[key]?.[i]?.bullets ?? [])
     return entry.bullets.map((text, k) => ({ id: `${key[0]}${i}b${k}`, text, source: sources[k] ?? '' }))
@@ -756,8 +761,9 @@ export function groundTailored<T extends Groundable>(
     out?.map((entry, i) => {
       if (!entry.bullets.some((b) => terms.some((t) => namesTerm(b, t)))) return entry
       const origins = originalsFor(entry.bullets, input?.[i]?.bullets ?? [])
-      const bullets = entry.bullets.flatMap((b, k) => (hits(b).length === 0 ? [b] : origins[k] ? [origins[k]!] : []))
-      return { ...entry, bullets }
+      const fixed = entry.bullets.map((b, k) => (hits(b).length === 0 ? b : origins[k]))
+      const groups = entry.groups?.map((g) => ({ ...g, at: fixed.slice(0, g.at).filter((b) => b !== undefined).length }))
+      return { ...entry, bullets: fixed.filter((b) => b !== undefined), ...(groups && { groups }) }
     })
 
   const resume = { ...headlineFixed }
