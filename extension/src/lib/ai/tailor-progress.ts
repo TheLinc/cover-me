@@ -1,10 +1,10 @@
 // Derives a human-readable progress label from the model's accumulating JSON
 // output during a tailor generation. The delta schema emits its keys in a fixed
-// order (summary → experience → projects → skills → keywordMatch), so the last
+// order (summary → experience → projects → skills), and a "keywordMatch" follows once the writing ends, so the last
 // key seen tells us which stage the model is in. Used by both the BYOK path
 // (raw model stream) and the hosted path (NDJSON deltas from the Edge Function).
 export function deriveTailorProgress(buffer: string, roleCount: number): string {
-  if (buffer.includes('"keywordMatch"')) return 'Scoring ATS match…'
+  if (buffer.includes('"keywordMatch"')) return 'Checking it against your resume…'
   if (buffer.includes('"skills"')) return 'Optimizing skills…'
   if (buffer.includes('"projects"')) return 'Tailoring projects…'
   const ex = buffer.indexOf('"experience"')

@@ -325,7 +325,7 @@ const yearsText = (months: number, exact: boolean) => {
  * an education, certification or project heading don't count.
  * ponytail: line-based; a resume whose dates sit apart from any heading counts every range.
  */
-export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array<{ label: string; years: string; ended?: boolean }>; total: string } | undefined {
+export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array<{ label: string; years: string; ended?: boolean }>; total: string; months: number } | undefined {
   const lines = resumeText.split('\n')
   const ranges: Array<{ label: string; start: number; end: number; current: boolean; exact: boolean }> = []
   let skip = false
@@ -352,9 +352,11 @@ export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array
     else acc.push([r.start, r.end])
     return acc
   }, [])
+  const months = merged.reduce((n, [s, e]) => n + e - s, 0)
   return {
     jobs: ranges.map((r) => ({ label: r.label, years: yearsText(r.end - r.start, r.exact), ...(r.current ? {} : { ended: true }) })),
-    total: yearsText(merged.reduce((n, [s, e]) => n + e - s, 0), ranges.every((r) => r.exact)),
+    total: yearsText(months, ranges.every((r) => r.exact)),
+    months,
   }
 }
 

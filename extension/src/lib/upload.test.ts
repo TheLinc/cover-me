@@ -56,14 +56,14 @@ describe('uploadLocalHistory', () => {
 describe('tailorViaBackend', () => {
   test('sends the local ID and returns the saved ID', async () => {
     const fetchMock = answer(200, { resume, savedId: 'abc' })
-    const out = await tailorViaBackend(job, 'at', false, undefined, false, true, undefined, undefined, 'abc')
+    const out = await tailorViaBackend(job, 'at', false, undefined, true, undefined, undefined, 'abc')
     expect(out).toEqual({ resume, savedId: 'abc' })
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(JSON.parse(init.body as string).localId).toBe('abc')
   })
   test('sends the template and accent the user last picked, for the backend to apply on Pro (#119)', async () => {
     const fetchMock = answer(200, { resume })
-    await tailorViaBackend(job, 'at', false, undefined, false, true, undefined, undefined, 'abc', undefined, { template: 'modern', accent: '#0F766E' })
+    await tailorViaBackend(job, 'at', false, undefined, true, undefined, undefined, 'abc', undefined, { template: 'modern', accent: '#0F766E' })
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(JSON.parse(init.body as string)).toMatchObject({ template: 'modern', accent: '#0F766E' })
   })

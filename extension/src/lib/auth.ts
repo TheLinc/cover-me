@@ -665,7 +665,7 @@ export async function fetchFirstMonthOffer(accessToken: string): Promise<FirstMo
 // sourceHash is saved on a Pro account's copy for the dashboard's download.
 export interface TailorDesign { layout: 'yours' | 'cover-me'; fellBack: boolean; sourceHash?: string }
 
-export async function tailorViaBackend(job: JobData, accessToken: string, compact = false, supplemental?: string, trim = false, includeSummary = true, previous?: TailoredResume, onProgress?: (label: string) => void, localId?: string, design?: TailorDesign, look?: ResumeLook, signal?: AbortSignal): Promise<{ resume: TailoredResume; savedId?: string }> {
+export async function tailorViaBackend(job: JobData, accessToken: string, compact = false, supplemental?: string, includeSummary = true, previous?: TailoredResume, onProgress?: (label: string) => void, localId?: string, design?: TailorDesign, look?: ResumeLook, signal?: AbortSignal): Promise<{ resume: TailoredResume; savedId?: string }> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/tailor`, {
     method: 'POST',
     headers: {
@@ -676,7 +676,7 @@ export async function tailorViaBackend(job: JobData, accessToken: string, compac
       Accept: 'application/x-ndjson',
       ...RESUME_FIELDS,
     },
-    body: JSON.stringify({ job, compact, supplemental: supplemental?.trim() || undefined, trim, includeSummary, previous, localId, ...design, ...look }),
+    body: JSON.stringify({ job, compact, supplemental: supplemental?.trim() || undefined, includeSummary, previous, localId, ...design, ...look }),
     signal,
   }, 30_000)
 

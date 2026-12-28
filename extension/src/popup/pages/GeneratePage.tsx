@@ -123,8 +123,6 @@ interface TailorOptionsProps {
   onTailor: () => void
   compact: boolean
   setCompact: (v: boolean) => void
-  trim: boolean
-  setTrim: (v: boolean) => void
   includeSummary: boolean
   setIncludeSummary: (v: boolean) => void
   design: { yours: boolean; summary: boolean } | null
@@ -132,7 +130,7 @@ interface TailorOptionsProps {
   label?: string
 }
 
-function TailorOptions({ inputMode, manualReady, onTailor, compact, setCompact, trim, setTrim, includeSummary, setIncludeSummary, design, onChangeLayout, label = 'Tailor Resume to Job' }: TailorOptionsProps) {
+function TailorOptions({ inputMode, manualReady, onTailor, compact, setCompact, includeSummary, setIncludeSummary, design, onChangeLayout, label = 'Tailor Resume to Job' }: TailorOptionsProps) {
   const yours = !!design?.yours
   return (
     <div className="tailor-section">
@@ -148,7 +146,7 @@ function TailorOptions({ inputMode, manualReady, onTailor, compact, setCompact, 
       </button>
       <details className="tailor-details">
       <summary className="tailor-summary">
-        Options: {tailorSummary({ compact, trim, includeSummary, yours, designSummary: !!design?.summary })}
+        Options: {tailorSummary({ compact, includeSummary, yours, designSummary: !!design?.summary })}
         <ChevronIcon />
       </summary>
       <div className="tailor-options">
@@ -163,18 +161,6 @@ function TailorOptions({ inputMode, manualReady, onTailor, compact, setCompact, 
             Compact to one page
           </label>
         )}
-        <div className="toggle-row">
-          <label className="compact-toggle">
-            <input type="checkbox" checked={trim} onChange={e => setTrim(e.target.checked)} />
-            Cut what doesn't fit this job
-          </label>
-          <button
-            type="button"
-            className="tooltip-icon"
-            aria-label="Best for long master resumes with all your experience — the AI keeps only the bullets and skills most relevant to this role."
-            data-tooltip="Best for long master resumes with all your experience — the AI keeps only the bullets and skills most relevant to this role."
-          >?</button>
-        </div>
         {(!yours || design?.summary) && <div className="toggle-row">
           <label className="compact-toggle">
             <input type="checkbox" checked={includeSummary} onChange={e => setIncludeSummary(e.target.checked)} />
@@ -339,7 +325,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   const [letterSupplemental, setLetterSupplemental] = useState('')
   const [initialContext, setInitialContext] = useState('')
   const [compact, setCompact] = useState(false)
-  const [trim, setTrim] = useState(false)
   const [includeSummary, setIncludeSummary] = useState(true)
   const [loadingJob, setLoadingJob] = useState<JobData | null>(null)
   const [scrapeFailure, setScrapeFailure] = useState<ShownFailure | null>(null)
@@ -410,7 +395,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
         if (s.manualCompany) setManualCompany(s.manualCompany as string)
         if (s.manualDescription) setManualDescription(s.manualDescription as string)
         if (typeof s.compact === 'boolean') setCompact(s.compact)
-        if (typeof s.trim === 'boolean') setTrim(s.trim)
         if (typeof s.includeSummary === 'boolean') setIncludeSummary(s.includeSummary)
         if (s.waiting === 'letter' || s.waiting === 'tailor') setWaiting(s.waiting)
         if (s.activeResultTab) setActiveResultTab(s.activeResultTab as 'letter' | 'resume')
@@ -561,7 +545,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
     chrome.storage.local.set({
       [pk]: {
         state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, ...letterGaps, job, createdAt,
-        compact, trim, includeSummary,
+        compact, includeSummary,
         tailorState: tailorState === 'done' ? 'done' : 'idle',
         tailoredResume: tailorState === 'done' ? tailoredResume : null,
         tailoredJob: tailorState === 'done' ? tailoredJob : null,
@@ -574,7 +558,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
         waiting,
       },
     })
-  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, letterGaps, job, createdAt, compact, trim, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab, waiting])
+  }, [state, inputMode, scrapeFailure, manualTitle, manualCompany, manualDescription, letter, letterGaps, job, createdAt, compact, includeSummary, tailorState, tailoredResume, tailoredJob, tailoredEntryId, supplemental, letterSupplemental, activeResultTab, waiting])
 
   useEffect(() => setPasteTip(false), [createdAt])
 
@@ -832,7 +816,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
       return
     }
     try {
-      await chrome.runtime.sendMessage({ type: 'TAILOR_FROM_MANUAL', tabId, jobId, job: scrapedJob, compact, trim, includeSummary }) as TailorResponse
+      await chrome.runtime.sendMessage({ type: 'TAILOR_FROM_MANUAL', tabId, jobId, job: scrapedJob, compact, includeSummary }) as TailorResponse
     } catch (err) {
       if (tailorJobId.current === jobId && tailorDismissedId.current !== jobId) {
         setTailorError(err instanceof Error ? err.message : 'Something went wrong')
@@ -864,7 +848,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
         jobId,
         job: jobData,
         compact,
-        trim,
         includeSummary,
       }) as TailorResponse
     } catch (err) {
@@ -925,7 +908,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
         jobId,
         job: tailoredJob,
         compact,
-        trim,
         includeSummary,
         supplemental: note.trim() || undefined,
         previous: previous ?? undefined,
@@ -1199,8 +1181,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                     onTailor={tailor}
                     compact={compact}
                     setCompact={setCompact}
-                    trim={trim}
-                    setTrim={setTrim}
                     includeSummary={includeSummary}
                     setIncludeSummary={setIncludeSummary}
                     design={designOption}
@@ -1268,8 +1248,6 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                       onTailor={tailorManual}
                       compact={compact}
                       setCompact={setCompact}
-                      trim={trim}
-                      setTrim={setTrim}
                       includeSummary={includeSummary}
                       setIncludeSummary={setIncludeSummary}
                       design={designOption}

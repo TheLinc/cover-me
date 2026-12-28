@@ -73,13 +73,14 @@ type BulletChange = NonNullable<TailoredResume['changes']>['bullets'][number]
 export function restoreBullet(r: TailoredResume, change: BulletChange, now = new Date()): TailoredResume {
   const { from, to, at } = change
   if (!from || !to || !r.changes) return r
+  const originals = from.split('\n')
   let found = false
   const swap = <E extends { bullets: string[] }>(e: E, label: string): E => {
     if (found || label !== at) return e
     const i = e.bullets.findIndex((b) => b.trim() === to.trim())
     if (i < 0) return e
     found = true
-    return { ...e, bullets: e.bullets.map((b, j) => (j === i ? from : b)) }
+    return { ...e, bullets: e.bullets.flatMap((b, j) => (j === i ? originals : [b])) }
   }
   const experience = r.experience.map((e) => swap(e, [e.title, e.company].filter(Boolean).join(', ')))
   const projects = r.projects?.map((p) => swap(p, p.name ?? ''))
@@ -88,7 +89,7 @@ export function restoreBullet(r: TailoredResume, change: BulletChange, now = new
   const changes = {
     ...c,
     reworded: c.reworded - 1,
-    unchanged: c.unchanged + (change.moved ? 0 : 1),
+    unchanged: c.unchanged + (change.moved ? 0 : originals.length),
     bullets: c.bullets.flatMap((b) => (b.at !== at || b.from !== from || b.to !== to ? [b] : b.moved ? [{ at, to: from, moved: true }] : [])),
   }
   return editedResume(r, { ...r, experience, ...(projects && { projects }), changes }, now)
