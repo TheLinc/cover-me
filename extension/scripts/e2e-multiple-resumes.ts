@@ -94,7 +94,6 @@ async function use(popup: Page, name: string) {
 }
 async function pickTemplate(popup: Page, resume: string, name: string) {
   if (!await card(popup, resume).locator('.layout-details').getAttribute('open').then((o) => o !== null)) await card(popup, resume).locator('.layout-bar').click()
-  await card(popup, resume).getByRole('radio', { name: /^Cover Me layout/ }).click()
   await card(popup, resume).locator('.template-option', { hasText: name }).click()
   await template(popup, resume).getByText(name).waitFor()
 }

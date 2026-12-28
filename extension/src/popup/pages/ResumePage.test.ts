@@ -1,5 +1,5 @@
 import { parseHTML } from 'linkedom'
-import { act, createElement, type ReactNode } from 'react'
+import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthSession, ResumeData } from '../../types'
@@ -24,13 +24,9 @@ vi.mock('../../lib/storage', () => ({
   watchResumes: (cb: (all: ResumeData[]) => void) => { state.onResumes = cb; return () => {} },
   watchSetup: (cb: () => void) => { state.onSetup = cb; return () => {} },
 }))
-vi.mock('../components/TemplatePicker', () => ({
-  Reveal: ({ shown, children }: { shown: boolean; children: ReactNode }) => createElement('div', shown ? {} : { inert: '' }, children),
-  Sketch: () => null,
-  TemplateChoices: () => 'Template picker',
+vi.mock('../components/TemplatePicker', async (actual) => ({
+  ...await actual<typeof import('../components/TemplatePicker')>(),
   useTemplatesUnlocked: () => true,
-  nextTemplate: (t?: string) => t ?? 'classic',
-  templateName: (t: string) => t[0]!.toUpperCase() + t.slice(1),
 }))
 
 const { default: ResumePage } = await import('./ResumePage')
@@ -108,8 +104,9 @@ describe('ResumePage layout choice', () => {
     signIn()
     state.resumes = [resume]
     const el = await render()
-    expect(el.textContent).toContain('Tailored resumes use')
-    expect(el.textContent).toContain('Template picker')
+    expect(el.querySelectorAll('.template-option')).toHaveLength(4)
+    expect(el.querySelector('.design-card')?.textContent).toContain('Needs your resume as a Word file')
+    expect(el.querySelector('.design-card input')?.hasAttribute('disabled')).toBe(true)
   })
 
   it('starts shut with the current choice in its summary', async () => {
@@ -139,6 +136,18 @@ describe('ResumePage layout choice', () => {
     expect(alert?.querySelector('button')?.textContent).toBe('Upload it again')
   })
 
+  it('ticks either a template or Your design, never both', async () => {
+    const check = { matched: 5, total: 5, unmatched: [], textBoxBullets: 0, summary: true, skills: 'reordered' as const }
+    state.resumes = [{ ...resume, filename: 'resume.docx', design: { hash: 'h', size: 1, status: 'done', checkedAt: new Date().toISOString(), check } }]
+    const el = await render()
+    const ticked = () => [...el.querySelectorAll<HTMLInputElement>('.layout-details input[type=radio]')].filter((i) => i.checked).map((i) => i.value)
+    expect(ticked()).toEqual(['yours'])
+    expect(el.querySelector('.layout-bar strong')?.textContent).toBe('Your design')
+    await act(async () => { state.onResumes([{ ...state.resumes[0]!, layout: 'cover-me', look: { template: 'modern' } }]) })
+    expect(ticked()).toEqual(['modern'])
+    expect(el.querySelector('.layout-bar strong')?.textContent).toBe('Modern')
+  })
+
   it('shows no alert when nothing needs attention', async () => {
     signIn()
     state.resumes = [resume]
@@ -150,7 +159,7 @@ describe('ResumePage layout choice', () => {
     signIn()
     state.resumes = [{ ...resume, filename: 'resume.docx' }]
     const el = await render()
-    expect(el.textContent).toContain('Tailored resumes use')
+    expect(el.querySelectorAll('.template-option')).toHaveLength(4)
     expect(el.textContent).toContain("This browser doesn't have your Word file")
   })
 })
@@ -183,10 +192,10 @@ describe('ResumePage with several resumes (#650)', () => {
     expect(cards(el).map((c) => !!c.querySelector('.layout-details')?.closest('[inert]'))).toEqual([true, false])
   })
 
-  it("gives each card its own layout radios, so one card's choice can't untick another's", async () => {
+  it("gives each card its own radio group, so one card's choice can't untick another's", async () => {
     state.resumes = several(3)
     const el = await render()
-    const groups = cards(el).map((c) => new Set([...c.querySelectorAll('.design-choice input[type=radio]')].map((i) => i.getAttribute('name'))))
+    const groups = cards(el).map((c) => new Set([...c.querySelectorAll('.layout-details input[type=radio]')].map((i) => i.getAttribute('name'))))
     expect(groups.map((g) => g.size)).toEqual([1, 1, 1])
     expect(new Set(groups.flatMap((g) => [...g])).size).toBe(3)
   })
