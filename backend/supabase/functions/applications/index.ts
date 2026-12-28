@@ -186,12 +186,7 @@ serveHosted('applications', async (req) => {
         return json({ error: 'Failed to read posting' }, 500)
       }
       if (!row?.description_encrypted) return json({ error: 'Not found' }, 404)
-      try {
-        return json({ posting: await decrypt(row.description_encrypted) })
-      } catch (err) {
-        reportError('Posting read', err)
-        return json({ error: 'Failed to read posting' }, 500)
-      }
+      return json({ posting: await decrypt(row.description_encrypted) })
     }
 
     const search = parseSearch(params)
