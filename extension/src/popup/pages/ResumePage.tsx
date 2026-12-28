@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { WEB_URL } from '../../lib/config'
 import { DESIGN_CHECK_STALE_MS, DESIGN_UPLOAD_MAX, usesDesign } from '../../lib/design'
 import { designUsable } from '../../lib/pdf/docx-design'
@@ -168,7 +168,6 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
     if (file) void handleFile(file)
   }
 
-  const wordUpload = !!resume?.filename.toLowerCase().endsWith('.docx')
   const readerNote = needsUploadNote(resume, noteSeen)
   const tooMany = resumes.length > MAX_RESUMES
   // The reading card stands in for the one being replaced, or above the list for a new one (#650).
@@ -176,6 +175,31 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   // One card at a time may resize into another (#522).
   const slot = list.length + (status === 'parsing' ? 1 : 0) <= 1 ? ' resume-slot' : ''
   const multiple = resumes.length > 1
+
+  const layoutOptions = (r: ResumeData) => {
+    const wordUpload = r.filename.toLowerCase().endsWith('.docx')
+    return (
+      <>
+        <LayoutAlert
+          design={r.design}
+          wordUpload={wordUpload}
+          yours={usesDesign(r)}
+          onRetry={() => r.design && checkDesign(r.design.hash)}
+          onUpload={() => chooseFile(r)}
+        />
+        <LayoutDrawer
+          resume={r}
+          look={r.look ?? lastLook}
+          unlocked={unlocked}
+          open={layoutOpen && r === resume}
+          onToggle={toggleLayout}
+          onPick={(l) => void pickLayout(l)}
+          onUpload={() => chooseFile(r)}
+          dashboardFallback={accountMode && pro && !!r.design && r.design.size > DESIGN_UPLOAD_MAX}
+        />
+      </>
+    )
+  }
 
   return (
     <div
@@ -273,27 +297,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
             onRename={(name) => void renameResume(r, name).then(sendChanges)}
             onRemove={() => remove([r])}
           >
-            {r === resume && (
-              <>
-                <LayoutAlert
-                  design={r.design}
-                  wordUpload={wordUpload}
-                  yours={usesDesign(r)}
-                  onRetry={() => r.design && checkDesign(r.design.hash)}
-                  onUpload={() => chooseFile(r)}
-                />
-                <LayoutDrawer
-                  resume={r}
-                  look={r.look ?? lastLook}
-                  unlocked={unlocked}
-                  open={layoutOpen}
-                  onToggle={toggleLayout}
-                  onPick={(l) => void pickLayout(l)}
-                  onUpload={() => chooseFile(r)}
-                  dashboardFallback={accountMode && pro && !!r.design && r.design.size > DESIGN_UPLOAD_MAX}
-                />
-              </>
-            )}
+            {multiple ? <Reveal shown={r === resume}>{layoutOptions(r)}</Reveal> : layoutOptions(r)}
           </ResumeCard>
         ))}
 
@@ -443,11 +447,12 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onUpload, dashboardFa
   dashboardFallback: boolean
   children: ReactNode
 }) {
+  const group = useId()
   const stale = useCheckStale(design)
   const coverMe = (
     <div className="design-card">
       <label className="design-option">
-        <input type="radio" name="layout" checked={!yours} onChange={() => onPick('cover-me')} />
+        <input type="radio" name={group} checked={!yours} onChange={() => onPick('cover-me')} />
         <span>
           <span className="design-option-title">Cover Me layout</span>
           <span className="design-option-desc">Clean ATS layout. Adds a summary, compact to one page, Word or PDF.</span>
@@ -470,7 +475,7 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onUpload, dashboardFa
         {coverMe}
         <div className="design-card disabled">
           <div className="design-option">
-            <input type="radio" name="layout" disabled />
+            <input type="radio" name={group} disabled />
             <span>
               <span className="design-option-title">Your design (Beta)</span>
               {/* A .docx name with no file here (synced from another computer, or uploaded before #131) is explained by LayoutAlert. */}
@@ -501,7 +506,7 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onUpload, dashboardFa
       <legend className="sr-only">Tailored resumes use</legend>
       <div className={`design-card${usable ? '' : ' disabled'}`}>
         <label className="design-option">
-          <input type="radio" name="layout" checked={yours} disabled={!usable} onChange={() => onPick('yours')} />
+          <input type="radio" name={group} checked={yours} disabled={!usable} onChange={() => onPick('yours')} />
           <span>
             <span className="design-option-title">
               {!usable && <WarnIcon />}

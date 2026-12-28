@@ -1,5 +1,5 @@
 import { parseHTML } from 'linkedom'
-import { act, createElement } from 'react'
+import { act, createElement, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthSession, ResumeData } from '../../types'
@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   resumes: [] as ResumeData[],
   stored: {} as Record<string, unknown>,
   onSetup: () => {},
+  onResumes: (_: ResumeData[]) => {},
 }))
 
 vi.mock('../../lib/auth', () => ({ uploadResumeToBackend: vi.fn() }))
@@ -20,11 +21,11 @@ vi.mock('../../lib/storage', () => ({
   getResumes: () => Promise.resolve(state.resumes),
   getSession: () => Promise.resolve(state.session),
   MAX_RESUMES: 5,
-  watchResumes: () => () => {},
+  watchResumes: (cb: (all: ResumeData[]) => void) => { state.onResumes = cb; return () => {} },
   watchSetup: (cb: () => void) => { state.onSetup = cb; return () => {} },
 }))
 vi.mock('../components/TemplatePicker', () => ({
-  Reveal: ({ children }: { children: unknown }) => children,
+  Reveal: ({ shown, children }: { shown: boolean; children: ReactNode }) => createElement('div', shown ? {} : { inert: '' }, children),
   Sketch: () => null,
   TemplateChoices: () => 'Template picker',
   useTemplatesUnlocked: () => true,
@@ -178,19 +179,39 @@ describe('ResumePage with several resumes (#650)', () => {
     state.resumes[0]!.look = { template: 'compact' }
     state.resumes[1]!.look = { template: 'modern' }
     const el = await render()
-    expect(cards(el).map((c) => c.querySelector('.layout-details summary')?.textContent)).toEqual([undefined, 'TemplateCompactChange'])
+    expect(cards(el).map((c) => c.querySelector('.layout-details summary')?.textContent)).toEqual(['TemplateModernChange', 'TemplateCompactChange'])
+    expect(cards(el).map((c) => !!c.querySelector('.layout-details')?.closest('[inert]'))).toEqual([true, false])
+  })
+
+  it("gives each card its own layout radios, so one card's choice can't untick another's", async () => {
+    state.resumes = several(3)
+    const el = await render()
+    const groups = cards(el).map((c) => new Set([...c.querySelectorAll('.design-choice input[type=radio]')].map((i) => i.getAttribute('name'))))
+    expect(groups.map((g) => g.size)).toEqual([1, 1, 1])
+    expect(new Set(groups.flatMap((g) => [...g])).size).toBe(3)
+  })
+
+  it('keeps both cards mounted when the pick changes, so one shrinks as the other grows', async () => {
+    state.resumes = several(2)
+    state.stored = { layoutOptionsOpen: 'once' }
+    const el = await render()
+    const before = [...el.querySelectorAll('.layout-details')]
+    await act(async () => { state.onResumes([...state.resumes].reverse()) })
+    expect([...el.querySelectorAll('.layout-details')]).toEqual(before)
+    expect(before.map((d) => !!d.closest('[inert]'))).toEqual([false, true])
+    expect(before.map((d) => d.hasAttribute('open'))).toEqual([true, false])
   })
 
   it('with several, the template choices are shut, however one resume left them', async () => {
     state.resumes = several(2)
     state.stored = { layoutOptionsOpen: true }
-    expect((await render()).querySelector('details.layout-details')?.hasAttribute('open')).toBe(false)
+    expect((await render()).querySelectorAll('details.layout-details[open]')).toHaveLength(0)
   })
 
   it('opens the template choices once when Generate asks for them', async () => {
     state.resumes = several(2)
     state.stored = { layoutOptionsOpen: 'once' }
-    expect((await render()).querySelector('details.layout-details')?.hasAttribute('open')).toBe(true)
+    expect([...(await render()).querySelectorAll('details.layout-details')].map((d) => d.hasAttribute('open'))).toEqual([false, true])
     expect(state.stored.layoutOptionsOpen).toBe(false)
   })
 
