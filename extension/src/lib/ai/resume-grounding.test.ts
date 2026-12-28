@@ -202,6 +202,52 @@ describe('an edited previous version', () => {
   })
 })
 
+describe('checkAndRewriteLines failed check and invented numbers (#557)', () => {
+  const none = '{"flags": [], "summary": null}'
+  const own = original.experience[0].bullets
+  const withBullet = (b: string) => ({ ...original, experience: [{ ...original.experience[0], bullets: [b, ...own.slice(1)] }] })
+  const run = async (out: typeof original, replies: Array<string | Error>, notes?: string) => {
+    const prompts: string[] = []
+    const result = await checkAndRewriteLines(out, original, posting, async (p) => {
+      prompts.push(p)
+      const reply = replies.shift() ?? new Error('down')
+      if (reply instanceof Error) throw reply
+      return reply
+    }, notes)
+    return { ...result, prompts }
+  }
+
+  test('a failed or unreadable check runs once more, and the second answer counts', async () => {
+    for (const first of [new Error('529'), 'not json']) {
+      const { resume, repair } = await run(withBullet(`${own[0]} Led the whole team.`), [first, '{"flags": [{"id": "e0b0", "reason": "adds leading a team"}], "summary": null}', '{}'])
+      expect(repair.checkFailed).toBeUndefined()
+      expect(resume.experience[0].bullets).toEqual(own)
+    }
+  })
+
+  test('two failures stop there, and an invented number still goes', async () => {
+    const plain = await run(original, [])
+    expect(plain.prompts).toHaveLength(2)
+    expect(plain.repair.checkFailed).toBe(true)
+    const { resume, repair } = await run(withBullet(`${own[0]} Saved $450K.`), [])
+    expect(repair.checkFailed).toBe(true)
+    expect(resume.experience[0].bullets).toEqual(own)
+  })
+
+  test('a number the resume lacks is sent to the rewrite when the check misses it', async () => {
+    const { resume, prompts } = await run(withBullet(`${own[0]} Cut costs 45%.`), [none, JSON.stringify({ rewrites: [{ id: 'e0b0', text: own[0] }] })])
+    expect(prompts[1]).toContain('states "45%", which the resume doesn\'t')
+    expect(resume.experience[0].bullets).toEqual(own)
+  })
+
+  test('a number from the resume in another form, or from the notes, stays', async () => {
+    const summary = { ...original, summary: 'Builds React screens for 25,000 clients.' }
+    expect((await run(summary, [none])).resume.summary).toBe(summary.summary)
+    const noted = withBullet(`${own[0]} Saved $450K.`)
+    expect((await run(noted, [none], 'I saved $450,000 there.')).resume.experience[0].bullets).toEqual(noted.experience[0].bullets)
+  })
+})
+
 describe('checkAndRewriteLines summary', () => {
   // The check flags only the summary; the rewrite reply is the given text. (#63)
   const run = (summary: string, rewrite: string | null, input: { summary?: string } = original) => {

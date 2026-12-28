@@ -43,6 +43,8 @@ export interface EvalCase {
   keepInBullets?: string[]
   /** Skills the tailor must offer to ask about because a resume tool shows them; it may offer no other (#455). */
   toolTies?: string[]
+  /** Ties that are true but not required: the tailor may count the skill as covered already and add none (R11, #557). */
+  allowedTies?: string[]
 }
 
 const TECH_NOTES = 'Software engineering: concrete stack names, scale (users, latency, coverage), ownership and code review. Frontend work must not be inflated into infrastructure or e-commerce domain claims.'

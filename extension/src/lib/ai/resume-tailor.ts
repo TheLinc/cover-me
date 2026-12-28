@@ -8,6 +8,8 @@ import { offerTies } from './tool-ties'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules'
 import { callOpenAI, OPENAI_MODEL } from './openai'
 
+// The accuracy checks after it stay at SONNET_FIELDS' high effort (#557).
+export const TAILOR_EFFORT = 'medium'
 
 // Key order matters: tailor-progress.ts reads the progress label from the key being streamed: https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016
 function buildTailorSchema(parsed: ParsedResume): string {
@@ -620,7 +622,7 @@ export async function tailorResume(
   let raw: string
   if (provider === 'claude') {
     // Smaller models compress or merge bullets: https://github.com/TheLinc/cover-me/commit/9f4ea308d03f2c9ca2a38a38b6e1aeb9b0305051
-    raw = await streamSonnet([{ role: 'user', content: prompt }], apiKey, onText, onProgress && onThinking, signal)
+    raw = await streamSonnet([{ role: 'user', content: prompt }], apiKey, onText, onProgress && onThinking, signal, TAILOR_EFFORT)
   } else {
     raw = await callOpenAI([{ role: 'user', content: prompt }], apiKey, onText, signal)
   }
