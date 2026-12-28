@@ -105,7 +105,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Simplify Copilot&rsquo;s autofill is free and hard to beat, so most people look elsewhere for what it charges for: AI answers to custom questions, tailored resumes and cover letters, which need Simplify+ at $39.99 a month. You don&rsquo;t have to pay for those. Keep Simplify&rsquo;s free autofill for the forms and use Cover Me (cover-me.dev), which writes the tailored resume, cover letter and answers from the posting on its free plan. If you&rsquo;d rather have one extension that does both, JobWizard is the closest swap, with free autofill and 30 AI cover letters a week. Huntr adds a free job tracker.
+          Keep Simplify Copilot&rsquo;s free autofill and use Cover Me, which we make, for the writing. Cover Me writes tailored resumes, cover letters and application answers on its free plan, where Simplify+ costs $39.99 a month. For one extension that does both, try JobWizard.
         </>
       }
       tldr={[

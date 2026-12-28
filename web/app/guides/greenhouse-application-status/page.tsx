@@ -149,7 +149,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          A Greenhouse application can show Active or Inactive in your MyGreenhouse account, and some companies also show a stage such as In review or Interviewing. The company chooses what you see. Inactive usually means you weren&rsquo;t selected. If the company sends no rejection email, Greenhouse marks the application Inactive 4 days after the rejection and doesn&rsquo;t notify you. Here is what each status and stage means, and what to do next.
+          A Greenhouse application status of Active means the company hasn&rsquo;t closed it, and Inactive usually means you weren&rsquo;t selected. With no rejection email, Greenhouse marks the application Inactive 4 days after the rejection and doesn&rsquo;t tell you. Each company chooses which statuses you see.
         </>
       }
       tldr={[

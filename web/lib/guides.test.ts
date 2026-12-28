@@ -188,6 +188,24 @@ describe('internal links', () => {
   )
 })
 
+describe('every guide opening', () => {
+  const opening = async (slug: string) => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const page = MARKDOWN_GUIDES.some((g) => g.guide.slug === slug)
+      ? await (await import('../app/guides/[slug]/page')).default({ params: Promise.resolve({ slug }) })
+      : h((await import(`../app/guides/${slug}/page.tsx`)).default)
+    const html = renderToStaticMarkup(page)
+    return html.match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1].replace(/<[^>]+>/g, '').trim()
+  }
+
+  it.each(ALL_GUIDES.map((g) => g.slug))('%s is 45 words or fewer and says we make Cover Me when it names it', async (slug) => {
+    const text = await opening(slug)
+    const words = text.split(/\s+/).length
+    expect(words, `/guides/${slug} opens with ${words} words: "${text}". Cut it to 45 or fewer and answer the title's question in the first sentence.`).toBeLessThanOrEqual(45)
+    if (text.includes('Cover Me')) expect(text, `/guides/${slug} names Cover Me in its opening without saying we make it.`).toMatch(/we make/i)
+  }, 20_000)
+})
+
 describe('the application questions guide', () => {
   const slug = 'how-to-answer-job-application-questions'
 
@@ -328,9 +346,8 @@ describe('the Teal alternatives guide', () => {
   }
   const section = (html: string, id: string) => html.split(`<h2 id="${id}"`)[1].split('<h2')[0]
 
-  it('opens with a pick for each need in 45 words or fewer, Cover Me first and named as ours', async () => {
+  it('opens with a pick for each need, Cover Me first and named as ours', async () => {
     const lede = (await render()).match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1].replace(/<[^>]+>/g, '')
-    expect(lede.split(/\s+/).length).toBeLessThanOrEqual(45)
     expect(lede).toMatch(/^To tailor your resume to each job posting, use Cover Me, which we make.*Huntr.*Simplify Copilot/)
   }, 20_000)
 

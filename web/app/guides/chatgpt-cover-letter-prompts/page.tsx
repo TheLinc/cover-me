@@ -171,7 +171,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          These four ChatGPT cover letter prompts write a letter from your resume and the job posting, then strip the phrases that make it sound AI-written and check every claim. They work the same in Claude. I ran each one in both, and the answers below are what came back.
+          These four ChatGPT cover letter prompts write a letter from your resume and the job posting, then cut the phrases that sound AI-written and check every claim. They work the same in Claude. I ran each in both and show what came back.
         </>
       }
       tldr={[

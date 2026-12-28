@@ -120,7 +120,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Claude is better than ChatGPT for tailoring a resume, going by a test I ran on December 11, 2026. I gave both six resumes that lacked what the job posting asked for. A Claude judge preferred Claude&rsquo;s tailored resume in all 12 blind comparisons, and a ChatGPT judge in 5 of 6. Neither claimed a certification the applicant didn&rsquo;t have. By the Claude judge&rsquo;s count, ChatGPT&rsquo;s resumes had three times as many misleading lines, and more than twice as many by the ChatGPT judge&rsquo;s. I also ran the six through Cover Me, our Chrome extension, which runs on the same Claude model. Both judges preferred its resumes to Claude&rsquo;s, in 9 of 12 and 5 of 6 comparisons, because they had the fewest misleading lines, though both scored Claude&rsquo;s writing higher.
+          Claude is better than ChatGPT for tailoring a resume. In my test on six resumes, a Claude judge preferred Claude&rsquo;s in all 12 blind comparisons, and a ChatGPT judge in 5 of 6. Cover Me, which we make, had the fewest misleading lines.
         </>
       }
       tldr={[

@@ -353,7 +353,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          To write from the job page you have open, use Cover Me, our Chrome extension. In our December 2026 study, AI judges picked its letter in 72 of 78 comparisons, after we improved it between rounds. With no account, use Enhancv. In a chatbot, use Claude.
+          To write a cover letter on the job page, use Cover Me, which we make. AI judges picked its letter in 72 of 78 comparisons in our December 2026 study, after we improved it. With no account, use Enhancv. In a chatbot, use Claude.
         </>
       }
       tldr={[

@@ -92,7 +92,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Jobright is legit: a Santa Clara company backed by $7.7 million in funding, including from Indeed&rsquo;s venture arm. Its job board, match scores and autofill are free. Turbo, the paid plan, was $49.99 a month when I signed in on December 7, 2026. Whether it&rsquo;s worth paying for depends on how many of its matches turn into interviews for you.
+          Jobright is legit, a Santa Clara company backed by $7.7 million. Its job board, match scores and autofill are free. Turbo, the paid plan, was $49.99 a month on December 7, 2026. Pay for it only once the free matches are good for your field.
         </>
       }
       tldr={[

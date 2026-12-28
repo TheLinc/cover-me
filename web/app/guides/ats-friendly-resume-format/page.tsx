@@ -124,7 +124,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          An ATS-friendly resume is one the hiring software can read correctly. I took one resume, saved it in six different layouts, and uploaded each one to four of the systems companies use to collect applications: Lever, Workday, Ashby and SmartRecruiters. The plain one-column versions worked in all four. Three of the fancier layouts each broke one system.
+          To make your resume ATS friendly, use one plain column that reads top to bottom. I uploaded one resume in six layouts to Lever, Workday, Ashby and SmartRecruiters. The one-column versions worked in all four, and three fancier layouts each broke one system.
         </>
       }
       tldr={
