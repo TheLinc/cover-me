@@ -33,7 +33,7 @@ describe('grouped skills', () => {
   test('kept skills go back under their own labels, in ranked order', async () => {
     const { skills } = await groundSkills(
       [{ skill: 'LangGraph', category: 'Applied AI and Agents' }, { skill: 'Python' }, { skill: 'Docker' }, { skill: 'agent orchestration' }],
-      GROUPED, undefined, GROUPED,
+      GROUPED, GROUPED,
     )
     expect(skills).toBe('Applied AI and Agents: LangGraph, agent orchestration\nLanguages: Python\nDeployment and Operations: Docker')
   })
@@ -43,7 +43,7 @@ describe('grouped skills', () => {
   const items = (skills?: string) => skills!.split('\n').flatMap((l) => l.split(': ')[1].split(', '))
 
   test('a model that returns the whole master list is cut to 18 skills in 6 groups, top-ranked first', async () => {
-    const { skills } = await groundSkills(ranked, master, undefined, master)
+    const { skills } = await groundSkills(ranked, master, master)
     const lines = skills!.split('\n')
     expect(lines).toHaveLength(6)
     expect(items(skills)).toHaveLength(18)
@@ -52,10 +52,10 @@ describe('grouped skills', () => {
 
   test('skills the posting names pass the cap only when they alone fill it', async () => {
     const posting = Array.from({ length: 20 }, (_, i) => `skill${i % 4}x${Math.floor(i / 4)}`).join(', ')
-    const { skills } = await groundSkills(ranked, master, undefined, master, posting)
+    const { skills } = await groundSkills(ranked, master, master, posting)
     expect(items(skills)).toHaveLength(20)
     expect(items(skills).every((s) => posting.includes(s))).toBe(true)
-    const few = await groundSkills(ranked, master, undefined, master, 'We use skill5x8 and skill0x0')
+    const few = await groundSkills(ranked, master, master, 'We use skill5x8 and skill0x0')
     expect(items(few.skills)).toHaveLength(18)
     expect(items(few.skills)).toContain('skill5x8')
   })

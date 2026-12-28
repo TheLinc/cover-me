@@ -3,7 +3,7 @@ import { debugGroup, debugLog } from '../debug'
 import { streamSonnet } from './claude'
 import { callOpenAI, OPENAI_MODEL } from './openai'
 import type { AskModel } from './resume-grounding'
-import { buildPrompt, finishTailored, MATCH_EFFORT, matchKeywords, TAILOR_EFFORT, TAILOR_MODEL, tiesFor, type TailorInput } from './resume-writer'
+import { buildPrompt, CHECK_EFFORT, finishTailored, MATCH_EFFORT, matchKeywords, TAILOR_EFFORT, TAILOR_MODEL, tiesFor, type TailorInput } from './resume-writer'
 import { derivePlanningProgress, deriveTailorProgress } from './tailor-progress'
 
 export function isValidResume(r: unknown): r is TailoredResume {
@@ -63,7 +63,7 @@ export async function tailorResume(options: TailorOptions, provider: AIProvider,
 
   await debugLog('Tailor — raw model response', raw)
   onProgress?.(deriveTailorProgress('"keywordMatch"', roleCount))
-  const { resume, report } = await finishTailored(input, raw, { ask: ask(TAILOR_EFFORT, TAILOR_MODEL), match, ties })
+  const { resume, report } = await finishTailored(input, raw, { ask: ask(CHECK_EFFORT, TAILOR_MODEL), match, ties })
   signal?.throwIfAborted()
   await debugLog('Tailor — resume check', report)
   return resume as unknown as TailoredResume

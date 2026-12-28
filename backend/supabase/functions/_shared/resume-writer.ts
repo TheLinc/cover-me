@@ -11,6 +11,7 @@ import { offerTies, type OfferedTie } from './tool-ties.ts'
 
 export const TAILOR_MODEL = 'claude-sonnet-5-6'
 export const TAILOR_EFFORT = 'medium'
+export const CHECK_EFFORT = 'low'
 export const MATCH_EFFORT = 'low'
 
 type Section = 'summary' | 'experience' | 'projects' | 'education' | 'certifications' | 'skills' | 'other'
@@ -135,14 +136,14 @@ EXPERIENCE. For each job, in order:
 - ${compact ? 'The resume has to fit one page: one line a bullet, under 100 characters' : 'One or two lines a bullet'}, starting with a verb. Past jobs in the past tense. In a current job, ongoing work in the present tense and finished results in the past.
 - A bullet that begins "Tech:" stays word for word.
 ${base.skills ? `
-SKILLS. Hard skills from the resume only, once each, ${compact ? '8 to 10' : '8 to 18'} of them, the posting's first and in its wording. Keep every one the posting asks for, even when a bullet names it too, and their own tool of a kind it asks for (HubSpot when it wants a CRM). Leave out a skill from another kind of work that this job never uses. "evidence" is only for a skill the resume names in other words ("travel planning" for "travel management"), and holds those words, copied exactly. A broader label is not that: one Kafka service doesn't show "distributed systems".${groups.length ? ` This resume groups its skills under ${groups.map((g) => `"${g.label}"`).join(', ')}: give each skill its group in "category", copied exactly, and drop a group with nothing for this job.` : ''}
+SKILLS. Hard skills from the resume only, once each, ${compact ? '8 to 10' : '8 to 18'} of them, the posting's first and in its wording. Keep every one the posting asks for, even when a bullet names it too, and their own tool of a kind it asks for (HubSpot when it wants a CRM). Leave out a skill from another kind of work that this job never uses. Add "evidence" only to a skill the resume names in other words, holding those words, copied exactly: {"skill": "travel management", "evidence": "travel planning"}. A broader label is not that: one Kafka service doesn't show "distributed systems".${groups.length ? ` This resume groups its skills under ${groups.map((g) => `"${g.label}"`).join(', ')}: give each skill its group in "category", copied exactly, and drop a group with nothing for this job.` : ''}
 ` : ''}
 TRUTH. ${truth(notes)}
 
 STYLE. The way a careful person writes about their own work. No stock phrases (results-driven, detail-oriented, proven track record, passionate, leveraged, spearheaded), no em dashes, no line that explains why something is relevant, no full stop at the end of a bullet, no "I", "my", "his" or "her" about the applicant. Say each thing once. No posting term more than three times.
 
 Reply with JSON only. "from" lists the numbers of the bullets a line is built from. One "experience" entry per job, in the resume's order${projects.length ? ', and one "projects" entry per project' : ''}.${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: a licence or certification the posting requires, and for someone just graduating, the rotations, placements or internships that match this job. Leave it empty otherwise.'}
-{"summary": "",${base.headline ? ' "headline": "",' : ''} "experience": [{"bullets": [{"text": "", "from": [0]}]}],${projects.length ? ' "projects": [{"bullets": [{"text": "", "from": [0]}]}],' : ''}${base.skills ? ` "skills": [{"skill": "", "evidence": ""${groups.length ? ', "category": ""' : ''}}],` : ''} "yearsFrom": [0]${edited ? '' : ', "moveUp": []'}}`
+{"summary": "",${base.headline ? ' "headline": "",' : ''} "experience": [{"bullets": [{"text": "", "from": [0]}]}],${projects.length ? ' "projects": [{"bullets": [{"text": "", "from": [0]}]}],' : ''}${base.skills ? ` "skills": [{"skill": ""${groups.length ? ', "category": ""' : ''}}],` : ''} "yearsFrom": [0]${edited ? '' : ', "moveUp": []'}}`
 }
 
 export function parseDraft(raw: string): TailorDraft {
@@ -273,7 +274,7 @@ export function parseCheck(raw: string): Checked | null {
   }
 }
 
-function fillYears(summary: string, yearsFrom: unknown, jobs: Array<{ dates?: string }>, posting: string, gaps: string[]): string {
+function fillYears(summary: string, yearsFrom: unknown, jobs: Array<{ dates?: string }>, posting: string): string {
   if (!summary.includes(YEARS)) return summary
   const counted = (Array.isArray(yearsFrom) ? yearsFrom : []).flatMap((n) => jobs[n as number] ?? [])
   const months = worked(counted)?.months ?? 0
@@ -282,7 +283,8 @@ function fillYears(summary: string, yearsFrom: unknown, jobs: Array<{ dates?: st
   const most = Math.max(15, ...yearCounts(posting))
   if (years > most) return summary.replaceAll(YEARS, `${most}+ years`)
   // A count below what the posting asks for only points at the gap (R3, #653).
-  const short = gaps.some((g) => Number(/requires?\s*(\d+)[^,;]*?(?:yrs?|years?)\b/i.exec(g)?.[1]) > years)
+  const asked = posting.split(/\n|(?<=[.;])\s/).filter((l) => /experience/i.test(l)).flatMap(yearCounts)
+  const short = asked.length > 0 && years < Math.min(...asked)
   if (years < 1 || short) return summary.replaceAll(YEARS, 'experience').replace(/\bexperience of experience\b/g, 'experience')
   return summary.replaceAll(YEARS, `${years}${months % 12 ? '+' : ''} year${years === 1 && !(months % 12) ? '' : 's'}`)
 }
@@ -365,7 +367,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
 
   const claimed = groundSkills(draft.skills, own, base.skills, job.description, edited)
   const km = await steps.match
-  const summary = input.includeSummary === false || typeof draft.summary !== 'string' ? '' : fillYears(draft.summary.trim(), draft.yearsFrom, base.experience, job.description, km ? matchLists(km).gatingGaps : [])
+  const summary = input.includeSummary === false || typeof draft.summary !== 'string' ? '' : fillYears(draft.summary.trim(), draft.yearsFrom, base.experience, job.description)
   let resume = {
     ...base,
     ...(newHeadline(base.headline, draft.headline) ? { headline: newHeadline(base.headline, draft.headline) } : {}),

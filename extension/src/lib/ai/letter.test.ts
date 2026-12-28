@@ -301,6 +301,7 @@ describe('yearsOfWork', () => {
         { label: 'Junior Developer, Globex', years: 'one and a half years', ended: true },
       ],
       total: 'seven and a half years',
+      months: 90,
     })
   })
 
@@ -339,6 +340,7 @@ describe('yearsOfWork', () => {
         { label: 'Clerk, Globex', years: 'almost a year', ended: true },
       ],
       total: 'ten and a half years',
+      months: 130,
     })
   })
 
@@ -352,6 +354,7 @@ describe('yearsOfWork', () => {
     expect(yearsOfWork('Line Cook\nHolloway Bistro\n03/2025 - 11/2025', now)).toEqual({
       jobs: [{ label: 'Holloway Bistro', years: 'under a year', ended: true }],
       total: 'under a year',
+      months: 9,
     })
   })
 
@@ -368,6 +371,7 @@ American Heart Association, 2022 – 2026`
     expect(yearsOfWork(resume, now)).toEqual({
       jobs: [{ label: 'Registered Nurse, Mercy General', years: 'four and a half years' }],
       total: 'four and a half years',
+      months: 54,
     })
   })
 

@@ -3,7 +3,7 @@ import { groundSkills } from './resume-grounding'
 
 const tailored = async (own: string, skills: string[], posting = '', keepAll = true, resume = '') => {
   const claims = skills.map((s) => s.split(' < ')).map(([skill, evidence = skill]) => ({ skill, evidence }))
-  return (await groundSkills(claims, `${own}\n${resume}`, undefined, own, posting, keepAll)).skills
+  return (await groundSkills(claims, `${own}\n${resume}`, own, posting, keepAll)).skills
 }
 
 describe('a skill is listed once (R10)', () => {

@@ -66,11 +66,11 @@ describe('tailorSteps', () => {
 describe('deriveTailorProgress', () => {
   const full = '{"summary":"x","experience":[{"bullets":["a"]}],"skills":"y","keywordMatch":{"tier1Covered":[]}}'
 
-  test('follows the keys as they stream, staying on scoring to the end', () => {
+  test('follows the keys as they stream, staying on the check to the end', () => {
     expect(deriveTailorProgress('', 2)).toBe('Analyzing the job posting…')
     expect(deriveTailorProgress('{"summary":"x","experience":[{"bullets":["a"]},{"bullets":[', 2)).toBe('Rewriting experience (2 of 2)…')
-    expect(deriveTailorProgress(full.slice(0, -2), 2)).toBe('Scoring ATS match…')
-    expect(deriveTailorProgress(full, 2)).toBe('Scoring ATS match…')
+    expect(deriveTailorProgress(full.slice(0, -2), 2)).toBe('Checking it against your resume…')
+    expect(deriveTailorProgress(full, 2)).toBe('Checking it against your resume…')
   })
 })
 

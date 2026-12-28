@@ -189,9 +189,19 @@ function grounded(token: string, candidate: string): boolean {
   return token.includes('-') && token.split('-').some((p) => /[A-Za-z]{2,}/.test(p) && mentions(candidate, p))
 }
 
+// "Emergency Severity Index (ESI)" in the posting is the resume's own "ESI" spelled out (R8, #653).
+function withoutSpelledOut(jobDescription: string, candidate: string): string {
+  let out = jobDescription
+  for (const [, words, short] of jobDescription.matchAll(/((?:[A-Z][A-Za-z]*[ -]){2,8})\(([A-Z]{2,8})\)/g)) {
+    const full = words.trim().split(/[ -]/).slice(-short.length)
+    if (full.map((w) => w[0]).join('') === short && mentions(candidate, short)) out = out.replace(new RegExp(full.join('[ -]'), 'g'), short)
+  }
+  return out
+}
+
 export function jobOnlyTerms(jobDescription: string, candidate: string): string[] {
   const terms = new Set<string>()
-  for (const line of jobDescription.split('\n')) {
+  for (const line of withoutSpelledOut(jobDescription, candidate).split('\n')) {
     // An all-caps line ("SENIOR WEB DEVELOPER") makes every word look like an
     // acronym; its letter-only words are kept as plain words ("Web") instead. (#60)
     const shouted = !/[a-z]/.test(line) && (line.match(/[A-Za-z]{2,}/g)?.length ?? 0) >= 2
@@ -476,9 +486,11 @@ export function matchSkillCase(skills: string | undefined, ownSkills: string | u
   const restStyle = firstStyle === 'low' ? 'low' : style(restUp, restLow)
   const recase = (w: string, to: 'up' | 'low' | undefined) => (to === 'up' ? w[0].toUpperCase() + w.slice(1) : to === 'low' ? w.toLowerCase() : w)
   return splitSkills(skills)
-    .map((item) => {
+    .map((item, at) => {
       const listed = own.findIndex((s) => s.toLowerCase() === item.toLowerCase())
       if (listed > 0) return own[listed]
+      const lower = item && item[0].toLowerCase() + item.slice(1)
+      if (firstStyle === 'low' && lower !== item && (inSources(lower) || (at > 0 && listed === 0 && / [a-z]/.test(item) && has(`(?<![A-Za-z0-9])${word(lower.split(' ')[0])}`)))) return lower
       if (own.includes(item) || inSources(item)) return item
       const ws = wordsOf(item)
       const pairWritten = (a?: (typeof ws)[number], b?: (typeof ws)[number]) => !!a && !!b && inSources(item.slice(a.m.index, b.m.index! + b.m[0].length))
