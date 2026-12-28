@@ -47,7 +47,7 @@ export interface TailorDraft {
   cut?: unknown
 }
 
-const TRUTH = `Every skill, tool, credential, title, setting, number and result comes from the resume{NOTES}. Never raise the level of anything: helped is not led, one project is not a specialty, a listed skill is not work they did. Never claim a tool, licence or field only the posting names. A standard term for work the resume describes is fine beside that work: matching invoices to purchase orders and receipts is three-way matching. Never mention what they lack or hope to learn. Write figures the way the resume writes them.`
+const TRUTH = `Every skill, tool, credential, title, setting, number and result comes from the resume{NOTES}. Never raise the level of anything: helped is not led, one project is not a specialty, a listed skill is not work they did, and a change the resume only reports ("time to fill went from 58 days to 41") is not one they made. Never claim a tool, licence or field only the posting names. A standard term for work the resume describes is fine beside that work: matching invoices to purchase orders and receipts is three-way matching. Never mention what they lack or hope to learn. Write figures the way the resume writes them.`
 const truth = (notes?: string) => TRUTH.replace('{NOTES}', notes ? " or the applicant's notes" : '')
 
 const YEARS = '[years]'
@@ -325,7 +325,7 @@ function withLines<T extends Tailorable>(r: T, lines: Lines): T {
 const eachLine = (lines: Lines, fn: (line: Line, id: LineId, kind: Kind, entry: number) => void) =>
   (['experience', 'projects'] as const).forEach((kind) => lines[kind].forEach((list, i) => list.forEach((l, k) => fn(l, `${kind[0]}${i}b${k}`, kind, i))))
 
-export interface Checked { fixes: Map<LineId, string>; dropSkills: string[]; restore: Map<string, string> }
+export interface Checked { fixes: Array<{ line: string; was: string; now: string }>; dropSkills: string[]; restore: Map<string, string> }
 
 type LeftOut = Array<{ id: string; kind: Kind; entry: number; n: number; text: string }>
 function leftOut(base: Tailorable, lines: Lines): LeftOut {
@@ -367,7 +367,7 @@ ${shown.join('\n')}
 ${resume.skills ? `SKILLS: ${resume.skills}\n` : ''}
 THE RULE: ${truth(notes)} A year count must fit the time worked in that kind of work. The summary may use the title of the job they're applying for only when it names work they've done at that level. It may also say what job, field or setting they're moving to: that's their plan, not a claim.
 
-Find every line that claims more than the real resume does, anything the applicant would have to take back in an interview: a bigger verb, a wider scope, a better number, a cause or purpose the resume doesn't give, a fact moved from one job to another. Leave a line alone when it only puts the same fact in fewer or other words. Correct only the words that go too far, and keep the line's own order and rhythm. A bullet still starts with a verb and never says "we", and the summary still reads as finished sentences. Every true fact in the line stays, above all their title, years, a licence, certification or result. Different wording for the same fact is fine, and so are facts joined from the bullets a line is built from. List the skills the resume doesn't show.
+Find every line that claims more than the real resume does, anything the applicant would have to take back in an interview: a bigger verb, a wider scope, a better number, an absolute it doesn't state (never, always, every), credit for a change it only reports, a cause or purpose it doesn't give, years stretched over work that began later, the posting's name for a formal process it doesn't show ("source selection" for comparing quotes), a fact moved from one job to another. Leave a line alone when it only puts the same fact in fewer or other words. For each, give the exact words that go too far, copied from the line, and what to put in their place, as few words as will do. The line has to read as a finished sentence with the new words in it. A bullet still starts with a verb and never says "we", and the summary still reads as finished sentences. Every true fact in the line stays, above all their title, years, a licence, certification or result. Different wording for the same fact is fine, and so are facts joined from the bullets a line is built from. List the skills the resume doesn't show.
 ${problems?.size ? `
 ALSO FIX, changing nothing else in the line:
 ${[...problems].map(([id, why]) => `${id}: ${why}`).join('\n')}
@@ -376,7 +376,7 @@ LEFT OUT of the tailored resume:
 ${out.map((b) => `${b.id}: ${b.text}`).join('\n')}
 Bring one back only when it's the one proof of something the posting asks for that no line above shows. At most three, usually none. Write it like the lines around it.
 ` : ''}
-Reply with JSON only, with nothing in a list when there's nothing to fix: {"fixes": [{"line": "e0b0", "text": "the corrected line"}], "dropSkills": [""]${out.length ? ', "restore": [{"line": "e0x5", "text": ""}]' : ''}}`
+Reply with JSON only, with nothing in a list when there's nothing to fix: {"fixes": [{"line": "e0b0", "was": "exact words from that line", "now": "the words to put there"}], "dropSkills": [""]${out.length ? ', "restore": [{"line": "e0x5", "text": ""}]' : ''}}`
 }
 
 export function parseCheck(raw: string): Checked | null {
@@ -385,7 +385,8 @@ export function parseCheck(raw: string): Checked | null {
     if (!Array.isArray(j.fixes)) return null
     const byLine = (list: unknown) => new Map((Array.isArray(list) ? list : []).flatMap((f): Array<[string, string]> =>
       typeof f?.line === 'string' && typeof f.text === 'string' && f.text.trim() ? [[f.line, f.text.trim()]] : []))
-    return { fixes: byLine(j.fixes), restore: byLine(j.restore), dropSkills: (Array.isArray(j.dropSkills) ? j.dropSkills : []).filter((s): s is string => typeof s === 'string' && !!s.trim()) }
+    const fixes = j.fixes.flatMap((f) => (typeof f?.line === 'string' && typeof f.was === 'string' && f.was.trim() && typeof f.now === 'string' ? [{ line: f.line, was: f.was, now: f.now }] : []))
+    return { fixes, restore: byLine(j.restore), dropSkills: (Array.isArray(j.dropSkills) ? j.dropSkills : []).filter((s): s is string => typeof s === 'string' && !!s.trim()) }
   } catch {
     return null
   }
@@ -535,10 +536,16 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   report.checkFailed = !checked
   if (checked) {
     // Their own line, kept as they wrote it, can't say more than they did (#653).
+    // Swapping only words the line holds leaves the rest as written; whole rewrites garbled a summary and put one job's facts in another (#653).
+    const swap = (id: string, was: string) => {
+      const now = checked.fixes.reduce((s, f) => (f.line === id ? s.replace(f.was, () => f.now) : s), was)
+      if (now === was) return was
+      const tidy = now.replace(/\s+([,.;])/g, '$1').replace(/\s{2,}/g, ' ').replace(/^[\s,;]+|[\s,;]+$/g, '')
+      return /^[A-Z]/.test(was) ? tidy.replace(/^[a-z]/, (c) => c.toUpperCase()) : tidy
+    }
     const fix = (id: LineId, was: string, own?: string[]) => {
-      const now = checked.fixes.get(id)
+      const now = swap(id, was)
       if (!now || now === was || (own?.includes(was) && !problems.has(id))) return was
-      // The check once answered with other lines' ids and moved one job's facts into another (#653).
       if (overlap(wordSet(now), wordSet(was)) < 0.4) return was
       report.fixed.push(`${was} => ${now}`)
       return now
@@ -547,7 +554,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     const renamed = new Map<string, string>()
     eachLine(lines, (l, id, kind, i) => {
       l.text = fix(id, l.text, base[kind]![i].bullets)
-      const heading = checked.fixes.get(`${id}h`)
+      const heading = l.group && swap(`${id}h`, l.group)
       if (l.group && heading) renamed.set(`${kind}${i}${l.group}`, heading)
     })
     eachLine(lines, (l, _, kind, i) => { if (l.group) l.group = renamed.get(`${kind}${i}${l.group}`) ?? l.group })
