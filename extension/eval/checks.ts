@@ -122,12 +122,11 @@ const CLAIM_RE = /\bI\s+(?:have|['’]ve|had|ran|run|led|built|used|use|managed|
 const IMPLIED_RE = /\b(?:deepen|expand|sharpen|strengthen)\w*\s+my\b|\bfamiliar with\b|\bexposure to\b/i
 const WANT_RE = /\b(?:want(?:ed)?|applying|interests? me|['’]d (?:most |really |also )?(?:like|enjoy)|would (?:most |really |also )?like|draws? me|drawn to|appeals? to me|(?:['’]d|would) be glad|suits? how I like|interested (?:in|to)|curious|eager|keen(?:est)?|welcome (?:an interview|the chance) to talk about)\b/i
 const LEARN_RE = /\b(?:want|hope|plan|eager|keen|['’]d like|would like|['’]d love|would love)\s+to\s+(?:learn|take (?:\w+ )?on|pick (?:\w+ )?up|get into|move into|grow into|work (?:in|with))\b/i
-// Passes "the habit I'd carry into grievance work" and "I'd bring that habit to your grievance steps". The thing brought
-// must be named before or be "that ..." or "the same ...", since "I'd bring experience moving teams to X" claims X (L9, #594).
+// "I'd bring experience moving teams to X" claims X, so a thing first named after "bring" doesn't pass (L9, #594).
 const brings = (s: string, term: string) => {
   const t = escapeRegex(term)
   const id = String.raw`\bI(?:['’]d|\s+would)\s+(?:carry|bring|apply)\s+`
-  const work = (stop: string) => String.raw`(?:into|to(?=\s+(?:the|your|${t})))\s+(?:(?!(?:I|my|we|our|of|with|in|on|at|by|as|for|from|after|using|through|via|plus|having${stop})\b)[\w'’-]+\s+){0,5}?${t}`
+  const work = (stop: string) => String.raw`(?:into|to(?=\s+(?:the|your|${t})))\s+(?:(?!(?:I|my|we|our|of|with|in|on|at|by|as|for|from|after|using|through|via|plus|having|alongside|including${stop})\b)[\w'’-]+\s+){0,5}?${t}`
   const named = String.raw`(?<=(?:^|\bis\s+|['’]s\s+)the\s+(?:[\w'’-]+\s+){1,3})${id}${work('')}`
   const that = String.raw`${id}(?:that|this|the\s+same)\s+(?:[\w'’-]+\s+)?${work('|and')}`
   const rest = s.replace(new RegExp(String.raw`(?:${named}|${that})s?\b(?!.*\b(?:I|my|me|we|our)\b)`, 'is'), ' ')

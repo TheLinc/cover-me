@@ -222,6 +222,10 @@ describe('something the applicant would bring to work they haven\'t done (#594)'
     expect(warnings).toHaveLength(1)
   })
 
+  test('fails when it is said twice', () => {
+    expect(check("I'd carry that into grievance work. I'd bring the same care to the grievance file.").failures).toHaveLength(1)
+  })
+
   test('warns for every learnable term in every case', () => {
     const failed = CASES.flatMap((k) => (k.learnable ?? []).filter((t) =>
       checkLetter(`That's the habit I'd carry into ${t}.\n\n${k.parsed.name}`, k, true).failures.some((f) => f.includes('forbidden term'))).map((t) => `${k.id}: ${t}`))
@@ -254,7 +258,7 @@ describe('something the applicant would bring to work they haven\'t done (#594)'
     "I'd bring that habit to the grievance steps, which were my daily work at Summit.",
     "I'd bring that habit to the grievance steps we ran at Summit.",
     "I'd bring that habit to the grievance steps, as grievance files are my daily work.",
-    "I'd carry that into grievance work. I'd bring the same care to the grievance file.",
+    "I'd bring that care to your plant alongside solid grievance handling.",
   ])('still fails a claim: %s', (line) => {
     expect(check(line).failures).toHaveLength(1)
   })
