@@ -457,7 +457,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       bulletsPerRole: parsed.experience?.map((e) => ({ role: e.title, bullets: e.bullets?.length })),
     })
 
-    const tailored = addTies(await finishDesign(await tailorResume({ job, resumeText: resumeData.text, parsed, supplemental: merged, previous: lastResult && previous, compact, includeSummary }, settings.provider, apiKey, onProgress, signal), design), await getDeclinedTies())
+    const tailored = addTies(await finishDesign(await tailorResume({ job, resumeText: resumeData.text, parsed, supplemental: merged, previous: lastResult && previous, compact, includeSummary, ownDesign: design.design.layout === 'yours' && !design.design.fellBack }, settings.provider, apiKey, onProgress, signal), design), await getDeclinedTies())
     signal.throwIfAborted()
     await applySavedLook(tailored, source)
     if (note) tailored.hasEdits = true

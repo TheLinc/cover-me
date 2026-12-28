@@ -137,7 +137,7 @@ export function seenVersion<T extends Groundable>(upload: T, previous: unknown):
 /**
  * After the merge on Regenerate from edits (#171), what it can't know about
  * the version the user saw: a role or project never comes back with more
- * bullets than they left it (trim and compact take any count; a deleted bullet
+ * bullets than they left it (compact takes any count; a deleted bullet
  * swapped in within the count is left to the line check, which compares to
  * the seen version), a summary they deleted stays deleted, and one they kept
  * stays when the run returns none.
@@ -244,7 +244,7 @@ const TRAIT = /^((very |highly )?(organi[sz]ed|friendly|positive|patient|reliabl
  * name as a phrase needs evidence that is really there, or every one of its words
  * on the resume; the resume check then judges whether that shows the skill (#285, #653).
  */
-export function groundSkills(skills: unknown, candidate: string, originalSkills?: string, jobDescription = '', keepAll = false): { skills?: string; dropped: string[]; claims: SkillClaim[] } {
+export function groundSkills(skills: unknown, candidate: string, originalSkills?: string, jobDescription = '', keepAll = false, oneParagraph = false): { skills?: string; dropped: string[]; claims: SkillClaim[] } {
   if (!Array.isArray(skills)) return { dropped: [], claims: [] }
   const flat = (s: string) => s.toLowerCase().replace(/[‐-―−]/g, '-').replace(/\s+/g, ' ').trim()
   const source = flat(candidate)
@@ -288,7 +288,7 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
   })
   const labels = [...new Set(items.flatMap((i) => (i.category && i.category.length <= 40 && !/[:,]/.test(i.category) ? [i.category] : [])))]
   // A flat list gets the writer's own labels, which claim nothing the skills under them don't (R10, #653).
-  const groups = skillGroups(originalSkills).length || keepAll || items.length < 8 || labels.length < 2 ? skillGroups(originalSkills) : labels.map((label) => ({ label, items: '' }))
+  const groups = skillGroups(originalSkills).length || keepAll || oneParagraph || items.length < 8 || labels.length < 2 ? skillGroups(originalSkills) : labels.map((label) => ({ label, items: '' }))
   if (originalSkills) items.push(...missingOwnSkills(items, originalSkills, groups.length > 0).flatMap((i) => {
     if (keepAll) return [i]
     const name = bareSkill(i.skill)
@@ -345,8 +345,7 @@ function withoutRepeats<T extends { skill: string; claim?: SkillClaim }>(items: 
   return out
 }
 
-// With no cutting option on, every skill the resume lists stays: one the model
-// left out goes back at the end, under its own group's label. "PostgreSQL (SQL)"
+// The resume's own skills the model left out, each under its own group's label. "PostgreSQL (SQL)"
 // and "Message queues (PostgreSQL)" keep "PostgreSQL"; "Excel (pivot tables)"
 // doesn't keep "Excel (pivot tables, VLOOKUP)"; a synonym ("JS" for
 // "JavaScript") doesn't count (#400).
@@ -381,7 +380,7 @@ export function skillGroups(skills?: string): SkillGroup[] {
 // 8 to 18 and none allows more for groups. Skills the posting names pass it only
 // when they alone fill it, as an ATS matches the posting's terms. The prompt asks
 // for it, but a model that copies the whole master list back (73 skills in 8
-// groups) is cut here, in trim and compact mode only (#190, #400).
+// groups) is cut here, except on Regenerate from edits (#190, #400).
 export const MAX_GROUPED_SKILLS = 18
 export const MAX_SKILL_GROUPS = 6
 
@@ -673,7 +672,6 @@ export function trimRepeats(r: Groundable, original: Groundable, terms: string[]
   }
 }
 
-// The levels the tailor prompt's Identity rule drops from a posting's title. (#220)
 const LEVEL_WORD = /^(senior|sr\.?|lead|staff|principal|i{1,3}|iv)$/i
 
 // The posting's title as the summary may use it (#218): a scraped suffix

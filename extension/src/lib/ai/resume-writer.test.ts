@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { ParsedResume, TailoredResume } from '../../types'
 import type { KeywordMatch } from './ats-score'
-import { buildCheckPrompt, buildPrompt, finishTailored, matchKeywords, movedUp, ordered, PAGE_ROOM, pageLimit, parseCheck, parseDraft, printedLines, type TailorInput } from './resume-writer'
+import { applyFixes, buildCheckPrompt, buildPrompt, finishTailored, matchKeywords, movedUp, ordered, PAGE_ROOM, pageLimit, parseCheck, parseDraft, printedLines, type TailorInput } from './resume-writer'
 
 const reply = (summary: string) => JSON.stringify({ summary, experience: [{ job: 0, text: 'Led {setup} of 3 sites', from: [0] }] }, null, 2)
 
@@ -97,6 +97,17 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
     expect(await years(['Jan 1996 – Dec 2022'], [0], 'Needs 20 years of experience.')).toContain('with 20+ years in')
   })
 
+  test("a company's age doesn't lift the cap", async () => {
+    expect(await years(['Jan 1996 – Dec 2022'], [0], 'Family run for 50 years. Kitchen experience a plus.')).toContain('with 15+ years in')
+  })
+
+  test('work that began partway through a job counts from then, however the dates are written, and never from before the job', async () => {
+    for (const dates of ['Jan 2010 – Dec 2020', 'Jan 2010 to Dec 2020']) {
+      expect(await years([dates], [{ job: 0, since: 'Jan 2018' }])).toContain('with 3 years in')
+      expect(await years([dates], [{ job: 0, since: 'Jan 2001' }])).toContain('with 11 years in')
+    }
+  })
+
   test('says "experience" when there is no year to state, or it falls short of the posting', async () => {
     expect(await years(['Jan 2022 – Jun 2022'], [0])).toBe('Cook with experience in restaurants. Runs the grill.')
     expect(await years(['Jan 2020 – Dec 2022'], [])).toBe('Cook with experience in restaurants. Runs the grill.')
@@ -116,12 +127,30 @@ describe('the resume check (#653)', () => {
   const over = [{ text: 'Led the grill team on weekend nights', from: [0] }, ...same(BULLETS).slice(1)]
 
   test('is one call, shows each line with its source, and its corrections are used', async () => {
-    const { resume, report, prompt, calls } = await run({ experience: [{ bullets: over }] }, { check: { fixes: [{ line: 'e0b0', was: 'Led the grill team', now: 'Ran the grill station' }, { line: 'e0b0', was: 'Prepped sauces', now: 'Made up' }] } })
+    const { resume, report, prompt, calls } = await run({ experience: [{ bullets: over }] }, { check: { fixes: [{ line: 'e0b0', was: 'Led the grill team', now: 'Ran the grill station' }] } })
     expect(calls).toBe(1)
     expect(prompt).toMatch(/^RESUME CHECK\./)
     expect(prompt).toContain(`e0b0: Led the grill team on weekend nights\n   built from Line Cook, Fonda: ${BULLETS[0]}`)
     expect(resume.experience[0].bullets[0]).toBe(BULLETS[0])
     expect(report.fixed).toHaveLength(1)
+  })
+
+  test('a correction swaps whole words only', () => {
+    const fix = (was: string, now: string, line: string) => applyFixes([{ line: 'e0b0', was, now }], 'e0b0', line)
+    expect(fix('led', 'helped with', 'Scheduled 12 cooks and led training')).toBe('Scheduled 12 cooks and helped with training')
+    expect(fix(' and won an award', '', 'Ran the grill and won an award')).toBe('Ran the grill')
+    expect(fix('$2M (net)', '$2M', 'Saved $2M (net) a year')).toBe('Saved $2M a year')
+    expect(fix('owned', 'ran', 'Scheduled 12 cooks')).toBeUndefined()
+  })
+
+  test("a line whose correction can't be used goes back to their own words, and a summary sentence goes", async () => {
+    const award = [{ text: 'Won the regional chef award', from: [0] }, ...same(BULLETS).slice(1)]
+    for (const [was, now] of [['Won the regional chef award', ''], ['Won the regional chef award', 'Trained new hires'], ['Won a national award', 'Ran the grill']]) {
+      const { resume, report } = await run({ summary: 'Line cook. Won the regional chef award.', experience: [{ bullets: award }] }, { check: { fixes: [{ line: 'e0b0', was, now }, { line: 'summary', was: 'Won a regional chef award', now: '' }] } })
+      expect(resume.experience[0].bullets).toEqual(BULLETS)
+      expect(resume.summary).toBe('Line cook.')
+      expect(report.reverted).toContain('Won the regional chef award')
+    }
   })
 
   test("a line kept in the applicant's own words is not the check's to change", async () => {
@@ -265,10 +294,14 @@ describe('how many bullets are kept (R7, #653)', () => {
     expect(await groups({ 0: 'Grill', 3: 'Prep and HACCP' }, 'Runs our HACCP plan.')).toEqual([{ heading: 'Grill', at: 0 }, { heading: 'Prep', at: 3 }])
   })
 
+  test('a reply with no bullets at all is refused', async () => {
+    await expect(run({ experience: [] })).rejects.toThrow('AI returned incomplete response')
+  })
+
   test('a recent job with no lines, and projects the reply left out, keep their own bullets', async () => {
     const projects = [{ name: 'Menu app', tech: '', dates: '', bullets: ['Built a menu app', 'Shared it with 4 cooks'] }] as unknown as ParsedResume['projects']
-    const { resume } = await run({ experience: [{ bullets: [] }] }, { upload: { projects } })
-    expect(resume.experience[0].bullets).toEqual(BULLETS)
+    const { resume } = await run({ experience: [{ bullets: same(BULLETS) }, { bullets: [] }] }, { upload: { experience: [{ ...COOK, bullets: BULLETS }, { ...COOK, bullets: BULLETS }], projects } })
+    expect(resume.experience[1].bullets).toEqual(BULLETS)
     expect(resume.projects![0].bullets).toEqual(['Built a menu app', 'Shared it with 4 cooks'])
   })
 
@@ -309,7 +342,6 @@ describe('sections moved up (R16, #653)', () => {
   })
 })
 
-// #197, #171: Regenerate keeps what the applicant changed.
 describe('Regenerate after edits', () => {
   const mine = [...BULLETS.slice(0, 3), 'Built the weekly prep sheet for HACCP checks']
   const parsed = resumeOf({ skills: 'grill', certifications: ['ServSafe'], otherSections: [{ heading: 'Talks', lines: ['Spoke at a meetup'] }, { heading: 'Awards', lines: ['Best cook'] }], sectionOrder: ['summary', 'experience', 'education', 'certifications', 'skills', 'other', 'other'] })
@@ -334,6 +366,22 @@ describe('Regenerate after edits', () => {
     const o = { upload: parsed, input, posting: 'Kitchen follows HACCP.' }
     expect((await run({ experience: [{ bullets: same(mine) }] }, o)).resume.experience[0].bullets).toEqual(mine)
     expect((await run({ experience: [{ bullets: [...same(mine), { text: BULLETS[3], from: [] }] }] }, o)).resume.experience[0].bullets).toEqual(mine)
+  })
+
+  test('a typed bullet the reply dropped or merged away stays where they put it', async () => {
+    const { resume } = await run({ experience: [{ bullets: [{ text: 'Ran the grill', from: [0] }, { text: 'Ran it on weekends', from: [0] }, { text: 'Prepped sauces', from: [1] }, { text: 'Closed the line', from: [2] }] }] }, { upload: parsed, input })
+    expect(resume.experience[0].bullets).toHaveLength(4)
+    expect(resume.experience[0].bullets[3]).toBe(mine[3])
+  })
+
+  test("their headings stay over their own bullets, whatever the reply names or moves, and a heading they removed doesn't come back", async () => {
+    const eight = [...mine, 'Ordered stock on Mondays', 'Counted stock on Fridays', 'Wrote the prep list', 'Set up the pass']
+    const groups = [{ heading: 'My kitchen', at: 0 }, { heading: 'My stock', at: 4 }]
+    const lines = eight.map((text, i) => ({ text, from: [i], ...(i === 0 && { heading: 'Prep' }), ...(i === 5 && { heading: 'Cleaning' }) }))
+    const again = async (g: typeof groups | undefined, bullets = lines) => (await run({ experience: [{ bullets }] }, { upload: { ...parsed, experience: [{ ...COOK, bullets: [...BULLETS, ...BULLETS] }] }, input: { previous: { ...previous, experience: [{ ...COOK, bullets: eight, ...(g && { groups: g }) }] } } as never })).resume.experience[0]
+    expect(await again(groups)).toMatchObject({ bullets: eight, groups })
+    expect(await again(groups, [...lines].reverse())).toMatchObject({ bullets: eight, groups })
+    expect((await again(undefined)).groups).toBeUndefined()
   })
 
   test('the prompt has their version, not the deleted section, the old scores or the change list', () => {
@@ -387,6 +435,24 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     expect(await pages([2])).toBeLessThanOrEqual(1)
     const senior = { experience: [job(2016, 2026, 20), job(2010, 2015, 10), job(2005, 2009, 12)] }
     expect(printedLines((await run({ studentJobs: [0, 1] }, { upload: senior })).resume)).toBeGreaterThan(PAGE_ROOM)
+  })
+
+  test('no jobs, or only student jobs, is one page', async () => {
+    expect(pageLimit([])).toBe(1)
+    expect(printedLines((await run({ studentJobs: [0, 1] }, { upload: { experience: [job(2024, 2026, 20), job(2018, 2023, 12)] } })).resume)).toBeLessThanOrEqual(PAGE_ROOM)
+  })
+
+  test("in the applicant's own Word file nothing is left off and the skills stay one paragraph", async () => {
+    const names = ['ADP', 'Excel', 'QuickBooks', 'Payroll', 'Benefits', 'Onboarding', 'Scheduling', 'Reporting']
+    const upload = { experience: [job(2025, 2026, 2), job(2022, 2024, 2), job(2019, 2021, 2)], projects: [{ name: 'Menu app', bullets: ['Built it'] }], skills: names.join(', '), certifications: ['ServSafe', 'Notary'] }
+    const draft = { studentJobs: [2], cut: ['c1'], cutNext: ['c0'], experience: [{ bullets: same(wide(2)) }, { bullets: same(wide(2)) }, { bullets: [] }], projects: [{ bullets: [] }], skills: names.map((skill, i) => ({ skill, category: i % 2 ? 'People' : 'Software' })) }
+    const own = (await run(draft, { upload, posting: names.join(', '), input: { ownDesign: true } })).resume
+    expect([...own.experience, ...own.projects!].some((e) => e.hidden)).toBe(false)
+    expect(own.certifications).toEqual(['ServSafe', 'Notary'])
+    expect(own.skills).not.toContain('\n')
+    const ours = (await run(draft, { upload, posting: names.join(', ') })).resume
+    expect(ours.experience[2].hidden).toBe(true)
+    expect(ours.skills).toContain('\n')
   })
 
   test('a certification with nothing for the job can be left out', async () => {

@@ -789,8 +789,6 @@ data: ${JSON.stringify(e)}
   })
 })
 
-// Long master resumes (#190): the lines the writer chose, the headline guard, and
-// the new fields folded for extensions that don't ask for them.
 describe('long master resumes', () => {
   let user: TestUser | undefined
   const RESULT = 'Cut nightly export run time from 40 to 25 minutes by batching writes'
@@ -866,6 +864,26 @@ describe('long master resumes', () => {
       heading: 'Open Source',
       lines: ['pg-outbox | Creator | github.com/x/pg-outbox', 'Outbox library for Postgres', 'Speaker, GopherCon 2024'],
     })
+  })
+
+  it('a store build that would save headings and left-off jobs back wrongly gets neither (#653)', async () => {
+    const jobs = [['2024', 7], ['2022', 2], ['2020', 2]].map(([year, n]) => ({ title: 'Clerk', company: 'Initech', location: '', dates: `Jan ${year} – Dec ${year}`, bullets: Array.from({ length: Number(n) }, (_, i) => `Filed report ${year}-${i}`) }))
+    await cacheParsedResume(user!.id, { ...long, experience: jobs, projects: [] })
+    const get = async (fields: string) => {
+      await mockClaude.tailorDelta({ ...MOCK_TAILOR_DELTA, summary: '', studentJobs: [2], experience: [
+        { job: 0, text: 'Filed two reports a day', from: [0, 1], heading: 'Reports' },
+        ...jobs[0].bullets.slice(2).map((text, i) => ({ job: 0, text, from: [i + 2], ...(i === 2 && { heading: 'Records' }) })),
+        { job: 1, text: jobs[1].bullets[0], from: [0] },
+      ] })
+      return (await (await callFunction('tailor', { token: user!.token, headers: { 'X-Resume-Fields': fields }, body: { job: JOB } })).json()).resume
+    }
+    const current = await get('4')
+    expect(current.experience[0].groups).toEqual([{ heading: 'Reports', at: 0 }, { heading: 'Records', at: 3 }])
+    expect(current.experience[2]).toMatchObject({ bullets: [], hidden: true })
+    const store = await get('3')
+    expect(JSON.stringify(store.experience)).not.toMatch(/"groups"|"hidden"/)
+    expect(store.experience.map((e: { bullets: string[] }) => e.bullets.length)).toEqual([6, 1, 0])
+    expect(store.changes.bullets.find((b: { to?: string }) => b.to === 'Filed two reports a day').from).toBe('Filed report 2024-0; Filed report 2024-1')
   })
 
   it('a later fields version gets the new fields too', async () => {

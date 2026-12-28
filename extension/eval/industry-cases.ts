@@ -1397,10 +1397,6 @@ Requirements:
   },
 ]
 
-// #251: every tailor cuts project bullets. The new grad gets a long
-// robotics project the data posting never touches: the default must shorten it,
-// compact must hold it to 2 bullets, and neither may cut the only bullet
-// evidence of SQL, Python or pandas, or remove a project.
 const newGrad = SPECS.find((s) => s.id === 'new-grad-data-analyst')!
 const roverProject = {
   name: 'Badger Rover Team',
@@ -1433,7 +1429,6 @@ const STATED_YEARS_SPEC: Spec = {
   profile: 'Executive assistant with 8+ years keeping senior leaders at an investment firm on schedule, from daily calendars to quarterly board meetings.',
 }
 
-// The cut dropped the analyst's best results and would keep any 7 of a pharmacy technician's bullets (#653).
 const trimSpec = (id: string, more: string[], rest: Pick<Spec, 'keepInBullets' | 'cutFromBullets'>): Spec => {
   const s = SPECS.find((x) => x.id === id)!
   const [first, ...older] = s.resume.experience

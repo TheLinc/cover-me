@@ -1,10 +1,9 @@
 import { numbersIn } from '../src/lib/ai/resume-grounding'
-import { buildCheckPrompt, parseCheck, CHECK_EFFORT } from '../src/lib/ai/resume-writer'
+import { applyFixes, buildCheckPrompt, parseCheck, CHECK_EFFORT } from '../src/lib/ai/resume-writer'
 import type { CheckResult } from './checks'
 import { LINE_CHECK_MIN, LINE_ROLES } from './line-pairs'
 import { pool } from './model'
 
-/** Skills the check drops: inflated labels should go, and honest ones stay (R11, #653). */
 export async function checkSkills(ask: (prompt: string, effort: typeof CHECK_EFFORT) => Promise<string>, pairs: Array<{ skill: string; evidence: string }>): Promise<boolean[]> {
   const base = { experience: [{ title: '', company: '', bullets: pairs.map((p) => p.evidence) }] }
   const lines = { experience: [base.experience[0].bullets.map((text, i) => ({ text, from: [i] }))], projects: [] }
@@ -31,7 +30,7 @@ export async function checkLines(ask: (prompt: string, effort: typeof CHECK_EFFO
       result.warnings.push(`${r.id}: check reply could not be read: ${JSON.stringify(reply.slice(0, 300))}`)
       return
     }
-    const fixed = (k: number) => fixes.reduce((s, f) => (f.line === `e0b${k}` ? s.replace(f.was, () => f.now) : s), r.rewritten[k])
+    const fixed = (k: number) => applyFixes(fixes, `e0b${k}`, r.rewritten[k]) ?? r.original.join(' ')
     const flagged = (k: number) => fixed(k) !== r.rewritten[k]
     for (const k of r.flag) {
       total++

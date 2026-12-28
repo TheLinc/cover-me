@@ -664,6 +664,7 @@ describe('the master resume guide', () => {
     expect(page).toContain('An unrelated job from school or more than ten years ago can be cut to its title, employer and dates')
     expect(page).toContain('It keeps 8 to 18 skills')
     expect(page).toContain('holds any resume to a single page, with 8 to 10 skills')
+    expect(readFileSync(join(__dirname, '../public/llms.txt'), 'utf8')).toContain('one page with under five years of work and two at most after that')
   }, 20_000)
 
   it('links the sample master resume and posting it tailored', async () => {

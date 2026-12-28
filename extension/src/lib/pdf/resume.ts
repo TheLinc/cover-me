@@ -476,7 +476,7 @@ function drawResume(resume: TailoredResume, st: TemplateStyle): jsPDF {
           y += 2
           ;(exp.bullets ?? []).forEach((b, i) => {
             const group = exp.groups?.find((g) => g.at === i)
-            if (group) groupHeading(group.heading, b, i === 0)
+            if (group?.heading) groupHeading(group.heading, b, i === 0)
             bullet(b)
           })
           entryGap()

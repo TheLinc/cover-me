@@ -26,6 +26,12 @@ describe('a tailored resume and tool ties', () => {
     expect(resume.skills).toBe('TypeScript, Supabase, Vercel')
   })
 
+  test('a tie names a product or language, never a kind of work (#653)', async () => {
+    const input: TailorInput<ParsedResume> = { job: { ...JOB, description: 'We ship AI-powered features.' }, resumeText: '', upload: parsed }
+    const match = Promise.resolve({ ...MISSING, tier1Missing: ['AI-powered features'], tier2Missing: [] })
+    expect(await tiesFor(input, match, async () => '{"ties": [{"i": 0, "skill": "AI-powered features", "via": "Supabase"}]}')).toEqual([])
+  })
+
   test('a tie in the last version is not read as something the candidate has', async () => {
     const first = await tailor(['TypeScript', 'Supabase'])
     const previous = { ...first, editedAt: '2026-12-16' }

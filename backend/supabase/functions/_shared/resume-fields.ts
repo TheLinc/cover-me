@@ -15,9 +15,26 @@ export function wantsNewFields(req: Request): boolean {
 // A version that can't add a tie and offer to remove it doesn't pay for the call that finds one (#455).
 export const wantsToolTies = (req: Request) => Number(req.headers.get(RESUME_FIELDS_HEADER)) >= 3
 
+// 1.17 saves an edited resume with every field it doesn't know, so a moved heading or a refilled job would stay wrong for good (#653).
+const wantsHeadings = (req: Request) => Number(req.headers.get(RESUME_FIELDS_HEADER)) >= 4
+
 type Rec = Record<string, unknown>
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && s.trim().length > 0) : [])
+
+function withoutHeadings(r: Rec): Rec {
+  const plain = (entries: unknown) => (entries as Rec[]).map((e) => {
+    const { groups: _g, hidden: _h, ...rest } = e ?? {}
+    return rest
+  })
+  const changes = r.changes as { bullets?: Rec[] } | undefined
+  return {
+    ...r,
+    ...(Array.isArray(r.experience) && { experience: plain(r.experience) }),
+    ...(Array.isArray(r.projects) && { projects: plain(r.projects) }),
+    ...(Array.isArray(changes?.bullets) && { changes: { ...changes, bullets: changes.bullets.map((b) => (typeof b?.from === 'string' ? { ...b, from: b.from.replaceAll('\n', '; ') } : b)) } }),
+  }
+}
 
 /**
  * The resume in the shape an older client prints in full: each project's tech
@@ -33,8 +50,9 @@ const strings = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string =>
  * folded form for good (#190).
  */
 export function withOlderFields<T>(resume: T, req: Request): T {
-  if (wantsNewFields(req) || !resume || typeof resume !== 'object') return resume
-  const r = { ...(resume as Rec) }
+  if (wantsHeadings(req) || !resume || typeof resume !== 'object') return resume
+  const r = withoutHeadings(resume as Rec)
+  if (wantsNewFields(req)) return r as T
   if (Array.isArray(r.projects)) {
     r.projects = r.projects.map((p: Rec) => {
       if (!p || typeof p !== 'object' || (!str(p.tech) && !str(p.link))) return p
