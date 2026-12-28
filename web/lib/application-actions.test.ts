@@ -8,7 +8,6 @@ vi.mock('./pdf/resume-docx', () => ({ downloadTailoredResumeDocx: docxMocks.cove
 afterEach(() => vi.unstubAllGlobals())
 
 const detail = { id: 'a1', title: 'T', company: 'C', url: '', createdAt: '2026-10-01T00:00:00Z', stage: 'applied' as const, stageChangedAt: null, coverLetters: [], tailoredResumes: [] }
-// The card's summary of an application: loadDetail keys its cache on it.
 const summary = (id: string, letters: string[] = []) => ({ ...detail, id, coverLetters: letters.map((l) => ({ id: l, createdAt: '2026-10-01T00:00:00Z' })), tailoredResumes: [] })
 
 describe('loadDetail', () => {
@@ -31,8 +30,6 @@ describe('loadDetail', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
-  // The extension can add a letter while the page is open; a new search then
-  // brings a summary with more letters than the kept detail.
   it('reports a deleted application as gone', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"Not found"}', { status: 404 })))
     await expect(loadDetail(summary('a5'))).rejects.toThrow(GONE)
@@ -81,7 +78,6 @@ describe('loadPosting (#546)', () => {
 })
 
 describe('deleteApplication', () => {
-  // Already deleted (another device, another tab): the card can go.
   it('treats 404 as deleted, and other failures as errors', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"Not found"}', { status: 404 })))
     await expect(deleteApplication('a1')).resolves.toBeUndefined()

@@ -170,6 +170,7 @@ async function rereadPosting(plan: 'Free' | 'Pro', a: Account) {
     check((await savedJobs(a.id)).length === before, 'With your own API key, the letter saves no job to the server')
     await openHistory(popup)
     const own = popup.locator('.job-card', { hasText: 'Studio Coordinator' })
+    await own.waitFor()
     check(await own.getByRole('button', { name: 'Posting' }).isVisible(), 'With your own API key, History still shows the posting from this browser')
   } catch (err) {
     for (const [i, p] of x.ctx.pages().entries()) await p.screenshot({ path: join(out, `failed-${plan}-${i}.png`) }).catch(() => {})

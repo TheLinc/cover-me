@@ -20,20 +20,15 @@ const DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const
 const TILE = 'rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]'
 const PILL = 'h-8 gap-1.5 rounded-full px-3.5 text-[13px]'
 const TAB = 'rounded-full px-3.5 py-1.5 text-[13px] data-[state=active]:bg-surface data-[state=active]:font-semibold data-[state=active]:text-ink'
-// The detail leaves out anything that can't be decrypted.
 const UNREADABLE = "Some of these couldn't be opened."
 
-// Everything for one application: the ATS result, then the newest tailored
-// resume drawn like its PDF and every letter, in tabs when there are both.
-// Its detail is fetched on first open. A free account's drawer has the job,
-// its stage and its posting, and no documents to fetch (#546).
 export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed, onGone, busy, onStageChange, onDelete }: {
   app: ApplicationSummary
   pro: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
-  onClosed: () => void // after the close animation
-  onGone: () => void // the application was deleted elsewhere
+  onClosed: () => void
+  onGone: () => void
   busy: string | null
   onStageChange: (stage: Stage) => void
   onDelete: () => void
@@ -41,11 +36,10 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   const [detail, setDetail] = useState<ApplicationDetail | null>(null)
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
   const host = postingHost(app.url)
-  const result = app.tailoredResumes[0] // newest first, from the summary
+  const result = app.tailoredResumes[0]
   const letters = app.coverLetters.length
   const resumes = app.tailoredResumes.length
 
-  // Only the latest fetch may fill the drawer; one for an older summary is ignored.
   const current = useRef(0)
   const load = useCallback(() => {
     const call = ++current.current
@@ -60,7 +54,6 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
     )
   }, [app, onGone])
 
-  // A newer summary (more letters or resumes) drops what was shown, so the next open fetches again.
   useEffect(() => { current.current++; setDetail(null); setState('idle') }, [app.coverLetters, app.tailoredResumes])
 
   useEffect(() => {
@@ -71,11 +64,8 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
     try { await run() } catch { toast.error("Couldn't download it. Try again.") }
   }
 
-  // The newest readable resume (the detail comes newest first) gets the
-  // preview; older ones stay a dated download.
   const [latest, ...older] = detail?.tailoredResumes ?? []
-  // The score is the newest resume's. Once the detail shows that the newest
-  // couldn't be opened, it would sit above a different resume's text: hide it.
+  // When the newest resume can't be opened, its score would sit above an older one's text (#52).
   const ats = !detail || latest?.id === result?.id ? result : undefined
 
   const resumePanel = (
@@ -83,7 +73,6 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
       {detail && detail.tailoredResumes.length < resumes && <p className="text-[13px] text-ink-2">{UNREADABLE}</p>}
       {latest && (
         <>
-          {/* On a phone the date gets its own line, with the buttons under it. */}
           <div className="flex items-center justify-between gap-3 max-sm:flex-col max-sm:items-start">
             <p className="text-[13px] text-ink-2">Tailored <LocalDate iso={latest.createdAt} options={DATE} /></p>
             {/* Tailored in the user's own Word file (#131): that file leads. */}
@@ -210,7 +199,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
               <TabsList aria-label="Documents" className="h-auto w-fit max-w-full flex-wrap justify-start rounded-[20px] bg-panel p-1">
                 {parts.map((p) => <TabsTrigger key={p.id} value={p.id} className={TAB}>{p.label}</TabsTrigger>)}
               </TabsList>
-              {/* Hidden headings keep the outline whole: the preview's section titles are h4s (#52). */}
+              {/* The preview's section titles are h4s, so without an h3 the outline skips a level (#52). */}
               {parts.map((p) => <TabsContent key={p.id} value={p.id} className="mt-0"><h3 className="sr-only">{p.label}</h3>{p.panel}</TabsContent>)}
             </Tabs>
           ) : parts.map((p) => <Part key={p.id} id={`${p.id}-${app.id}`} title={p.label}>{p.panel}</Part>)}
