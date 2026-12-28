@@ -2,6 +2,48 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-28: the resume writer was rebuilt (R1, R3, R4, R7, R10, R14, R16, R18, R20, R22, #653)
+
+The developer asked for resumes that get interviews, stay honest and are easy to read, at a length that fits the person's years of work. This replaces the light cut of 2026-12-23, whose limits and option are gone.
+
+**What changed.**
+
+- One call writes the whole resume. A second checks each line against the real one and names the words that go too far, and code swaps only those. The keyword match runs beside the writing.
+- The page decides how much stays: one page under five years of work, two at most (R14). A long job is split under small headings (R22).
+- Years of work are counted in code from the dates (R3).
+- An unrelated student job can come off an early resume (R7, R19). The editor puts it back.
+
+**How it was judged.** Three judge families (Claude Opus 5.5, GPT-6.2 Sol, Gemini 3.8 Flash) read the posting and two resumes in both orders, with a brief on how recruiters and hiring software read a resume (R17, ats.md). A vote counted only when it held in both orders. The rules were committed before each run. On resumes with one planted fault, or with false claims added, the judges picked the right one every time.
+
+**The deciding run.** 20 resumes nobody had read, half early in a career and half with 8 to 25 years. The new writer beat the version users have now 19 to 1, and all three families agreed on that score. It was level with a one-line request to the same model, 8 to 9 and 8 to 10 against two tries of it.
+
+| Claims on those 20 | Supported | Fair rewording | Stretched | Invented |
+|---|---|---|---|---|
+| Version users have now | 1,139 | 5 | 13 | 2 |
+| New writer, first run | 777 | 12 | 4 | 3 |
+| New writer, after the fix below | 789 | 10 | 4 | 0 |
+
+- **What the claims check caught.** All three invented claims were in one resume, the one job lost. The model closed a bracket early, and the code took the fragment as the whole reply, so one employer's duties printed under two others. It happened in 2 of 166 replies. Each line now names its job in a flat list, and any other shape is refused. 80 new replies all parsed. On the same 20 jobs the fixed writer beat the first one 13 to 6, so the fix cost nothing. Those jobs had been used by then, so this is a check and not a new result.
+- **One try is no baseline.** The same request sent twice to the same model scored 12 to 7 against itself on 20 jobs, and 7 to 1 on another 10. A gap that size between two writers means nothing.
+- **Judges' reasons are unreliable.** They praised a skills list near the top. The same text with only the skills moved up lost 10 of 12 non-technical jobs. Picks are evidence and the written reasons aren't.
+- **Shorter prompts did worse.** Two short prompts lost 8 to 10 of 10 jobs in three comparisons, so the long one stays.
+- **Tried and dropped.** Volunteer roles placed among the jobs by date. It moved something in 2 of 263 sections, so nothing showed that it helped, and R20 leans to keeping them apart.
+
+**What research says about judging resumes.**
+
+- Models favour resumes they wrote themselves over ones written by people or other models ([Xu et al.](https://arxiv.org/abs/2509.00462)). Hence three families.
+- The order they're shown in sways them. When both options are strong they lean to the first, and when both are weak to the later one ([Yin et al.](https://arxiv.org/abs/2506.14092); [Zheng et al.](https://arxiv.org/abs/2306.05685) report a position bias too). Hence both orders.
+- Recruiters disagree with each other too. A company study of 76 technical recruiters had them guess from a resume who passed a mock interview. They were right 55% of the time, and two of them agreed 64% of the time ([interviewing.io](https://interviewing.io/blog/are-recruiters-better-than-a-coin-flip-at-judging-resumes), support only).
+- No AI judge here has been checked against real interview invitations.
+
+**Limits.**
+
+- One output for each job, and made-up people.
+- A tailored resume took 29 to 57 seconds with 12 or more calls running at once, plus 11 to 13 the first time an upload is read. The 30 second goal (#557) isn't met.
+- In the person's own Word file, the small headings don't show.
+
+**Decision:** kept on the branch, waiting for the developer.
+
 ## 2026-12-28: the letter check passes work the applicant would bring a habit to (L9, #594)
 
 "That is the habit I'd carry into grievance work" names a missing skill as the employer's work and claims no experience with it, but the eval failed the letter. L9 has the letter lead with what the applicant brings, so the check now counts that sentence as a want: a warning, once per term. Two shapes pass: "the habit I'd bring to X" and "I'd bring that habit to X". Every other "I'd bring ..." still fails, because "I'd bring experience moving teams to X" claims X.

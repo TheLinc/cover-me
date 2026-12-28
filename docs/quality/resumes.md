@@ -227,7 +227,7 @@ These are product choices, not research findings. They hold until the owner chan
 - [Kessler, Low and Sullivan, "Incentivized Resume Rating"](https://users.nber.org/~kesslerj/papers/KesslerLowSullivan_IncentivizedResumeRating_2019.pdf). A, 2019. Employers who were matched with real candidates rated good internships and work experience up. Listed technical skills moved their ratings little.
 - [Carnegie Mellon graduate student resume guide](https://www.cmu.edu/career/documents/sample-resumes-cover-letters/graduate_student_resume_guide_2026.pdf). B, 2026. "Sub-categorize skills whenever possible."
 
-**Conflicts:** Ask a Manager (skills last, often unneeded) differs from Orosz (page one, for tech). Grand Valley allows it under the summary. Resolve by field: keep the candidate's existing placement, and put the posting's matched technologies first in tech roles. Moving skills above experience was tried on 2026-12-28 and dropped: two of three judge families preferred experience first, and the sources lean the same way.
+**Conflicts:** Ask a Manager (skills last, often unneeded) differs from Orosz (page one, for tech). Grand Valley allows it under the summary. Resolve by field: keep the candidate's existing placement, and put the posting's matched technologies first in tech roles. For other fields, moving skills above experience was tested on 2026-12-28 with nothing else changed. It lost 10 of 12 jobs and won none, so only technical jobs get it.
 
 **For the prompt:** hard skills only, each listed once, posting-matched items first. Merge "VFDs (PowerFlex), VFDs" into one entry. Every listed skill is backed by the resume. This supports #558 standard rule 4 on repeats.
 
@@ -341,7 +341,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Conflicts:** none of substance.
 
-**For the prompt:** keep the candidate's order, with one exception: a licence or certification the posting requires, or a new graduate's matching placements, goes right after the summary (Yale; R20; #653).
+**For the prompt:** keep the candidate's order, with three exceptions (#653). A licence or certification the posting requires, or a new graduate's matching placements, goes right after the summary (Yale; R20). So does the skills list for a technical job (R10, R20). Unpaid work closer to this job than some of the paid work goes right after the jobs, under its own heading (R20).
 
 ## R17. What recruiters look at, and for how long
 
@@ -389,7 +389,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Conflicts:** none.
 
-**For the prompt:** older unrelated roles keep the fewest bullets (roles are never removed, per the product rule). Never state a total over 15 years unless the posting asks for one (R3).
+**For the prompt:** older unrelated roles keep the fewest bullets. A role isn't removed for its age. The one exception to that is an unrelated job held as a student, early in a career: the oldest of those come off, and the editor can put them back (#653). Never state a total over 15 years unless the posting asks for one (R3).
 
 ## R20. Field differences
 
@@ -413,7 +413,9 @@ These are product choices, not research findings. They hold until the owner chan
 - [Berkeley People & Culture](https://hr.berkeley.edu/talent-acquisition/transition-services/transition-services-resume). B. Hybrid preferred. Profile claims each need an example.
 - [Ask a Manager, "resume 'tricks'"](https://www.askamanager.org/2015/01/resume-tricks-that-will-backfire-on-you.html). B. Functional format reads as hiding something.
 
-**Conflicts:** some career-centre pages for career changers favour "functional or hybrid". Ask a Manager rejects functional outright, and Berkeley HR says hybrid is preferred. Use hybrid or chronological.
+- [Santa Monica College](https://www.smc.edu/student-support/career-services/resume-writing/highlighting-your-experience-on-your-resume.php), [Santa Ana College](https://www.sac.edu/StudentServices/Counseling/CareerCenter/Documents/Fundamentals%20of%20Turning%20Volunteering%20into%20R%C3%A9sum%C3%A9%20Experience.pdf), [University of Minnesota CLA](https://cla.umn.edu/undergraduate-students/career-services/getting-job-or-internship/resume/resume-content), [University of Virginia Economics](https://economics.virginia.edu/node/2246) and [Willamette University](https://willamette.edu/dept/careers/resume/index.html). B, read 2026-12-28. Relevant unpaid roles may sit among the jobs in the same format, labelled as volunteer.
+
+**Conflicts:** Ask a Manager keeps unpaid projects apart from paid work, and the five career offices above let relevant volunteer roles sit among the jobs. Cover Me keeps them under their own heading right after the jobs, so nobody mistakes one for a paid job. Some career-centre pages for career changers favour "functional or hybrid". Ask a Manager rejects functional outright, and Berkeley HR says hybrid is preferred. Use hybrid or chronological.
 
 **For the prompt:** detect licensed fields and keep license lines prominent and exact. The "Changing fields" vocabulary rule matches the career-changer guidance.
 
