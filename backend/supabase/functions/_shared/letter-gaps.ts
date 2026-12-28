@@ -85,27 +85,28 @@ const named = (term: string) => term.split(/[\s/-]/).some((w) => !/^[A-Za-z][a-z
 
 const nameRuns = (text: string) => text.replace(/(?<!\S)[^A-Z\s]+(?!\S)/g, '\n').split('\n')
   .map((run) => run.trim().replace(/^[^A-Za-z0-9.]+|[^A-Za-z0-9+#]+$/g, '')).filter(Boolean)
-const near = (between: string) => between.trim().split(/\s+/).length <= 2
-const firstName = (text: string) => nameRuns(text).slice(0, 1).filter((n) => near(text.slice(0, text.indexOf(n))))
-const lastName = (text: string) => nameRuns(text).slice(-1).filter((n) => near(text.slice(text.lastIndexOf(n) + n.length)))
+const LEAD_IN = /^\W*(?:(?:an?|the|another|other|similar|equivalent)\s+)?(?:(?:experience|knowledge|proficiency|skills?)\s+(?:with|in|of)\s+)?$/
+const firstName = (text: string) => nameRuns(text).slice(0, 1).filter((n) => LEAD_IN.test(text.slice(0, text.indexOf(n))))
+const lastName = (text: string) => nameRuns(text).slice(-1).filter((n) => text.slice(text.lastIndexOf(n) + n.length).trim().split(/\s+/).length <= 2)
 
+// "Excel, SQL or Tableau" can be a skills list that ends in a choice. It's one
+// choice only with a comma before "or" or a lead-in ("experience with"). (#577)
 function listEnd(items: string[]): string[] {
   const names: string[] = []
   for (const item of items.filter((i) => i.trim()).reverse()) {
     const [name] = lastName(item)
     if (!name) break
     names.push(name)
-    if (!item.trim().startsWith(name)) break
+    if (!item.replace(/^[^\w.]+/, '').startsWith(name)) return names
   }
-  return names
+  return items[items.length - 1].trim() ? names.slice(0, 1) : names
 }
 
 const CLAUSE_END = /[;:•()]|[.!?](?=\s|$)|\s[-–—]\s|\s(?:and|plus|&)\s/
 const OR = /\sor\s(?!(?:more|higher|better)\s)/
 const LEAD = /^(?:(?:Strong|Advanced|Proficient|Solid|Proven|Current|Valid|Either|Use|Know|Manage|Handle|Run|Maintain|Support)|(?:Microsoft|MS)(?=\s(?:Excel|PowerPoint|Outlook)))\s+/
-const CATEGORY_NOUN = /\s(?:system|software|platform|tool|suite)s?\s*$/
+const CATEGORY = /(?:\s(?:system|software|platform|tool|suite)s?|\b(?:ERP|CRM|EHR|EMR|ATS|CMS|HRIS|WMS|LMS|POS)(?:\s(?:experience|knowledge))?)\s*$/
 const EXAMPLES = /^\s*(?:e\.?g|such as|like)\b/i
-const EXAMPLE = /\b(?:e\.?g|such as|like|or|preferred|ideally|similar)\b/i
 
 // One slashed word is a choice; "Jenkins CI/CD" names two tools, and CI/CD is one. (#577)
 const eachSide = (name: string) => {
@@ -116,7 +117,7 @@ const eachSide = (name: string) => {
 function choicesIn(text: string): string[][] {
   return text.split(CLAUSE_END).flatMap((clause) => {
     const slashed = clause.split(',').flatMap(nameRuns).filter((run) => run.includes('/'))
-    const parts = clause.replace(/\sor\s(?=[^\s,]+\sor\s)/g, ', ').split(OR).map((part) => part.split(','))
+    const parts = clause.replace(/\sor\s([^\s,]+)(?=\sor\s)/g, ', $1,').split(OR).map((part) => part.split(','))
     const either = parts.slice(1).map(([next], i) => {
       const before = parts[i]
       return [...listEnd(i > 0 && before.length > 1 ? before.slice(1) : before), ...firstName(next)]
@@ -133,13 +134,13 @@ function withoutMetChoices(description: string, candidate: string): string {
     (!/^[A-Z]+$/.test(n) || new RegExp(`\\b${n}\\b`).test(candidate)))
   const tokens = (names: string[]) => names.flatMap((n) => n.split(/[^A-Za-z0-9+#&.-]+/)).map((w) => w.replace(/^\.+/, ''))
   const categories: string[] = []
-  const lines = description.split('\n').map((raw) => {
+  const lines = description.split(/\n|(?<=[^.][^.][.!?])\s+(?=[A-Z])/).map((raw) => {
     const line = raw.replace(/and\/or/gi, 'or').replace(/\s\/\s/g, '/')
     const met = [line, line.replace(/\([^()]*\)/g, ' ')].flatMap(choicesIn).filter((names) => names.some(held)).flat()
     for (const m of line.matchAll(/\(([^()]*)\)/g)) {
       const before = line.slice(Math.max(0, m.index - 80), m.index).split(CLAUSE_END).pop()!.split(',').pop()!
       const examples = m[1].split(/[,/]/).flatMap(nameRuns)
-      if (!(CATEGORY_NOUN.test(before) || EXAMPLE.test(m[1])) || !examples.some(held)) continue
+      if (!(CATEGORY.test(before) || EXAMPLES.test(m[1])) || !examples.some(held)) continue
       categories.push(...lastName(before))
       if (EXAMPLES.test(m[1])) met.push(...examples)
     }
