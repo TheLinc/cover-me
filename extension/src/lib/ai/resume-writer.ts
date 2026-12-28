@@ -151,7 +151,7 @@ SUMMARY. ${!includeSummary ? 'Leave "summary" empty.' : `Two to four sentences, 
 - When this job is a different occupation than their recent work, or the same one in a setting that needs other training (retail pharmacy to hospital), say in a few words what they're moving into. The same work for another kind of company isn't a move, so don't mention it. Someone just graduating is a new graduate.
 - State what this employer screens for and they have: years in this kind of work, a licence or certification, a degree, the setting.
 - For the years, write ${YEARS} where the figure goes ("Buyer with ${YEARS} in food wholesale") and list in "yearsFrom" the numbers of the jobs that count. The figure is filled in from their dates. Count every job where this kind of work was a main part, whatever its title. If their own summary gives a year count for this work, use theirs as written instead. Leave years out when the jobs that count come to under a year.
-- Cover the posting's two or three main needs with their real work, in the posting's words, and the best result.
+- Cover the posting's two or three main needs with their real work, in the posting's words, and give the one or two best results with their numbers.
 - Keep a break from work that their own summary states, and its reason, in their words.`}
 ${base.headline ? `
 HEADLINE. The line under their name reads "${base.headline}". Rewrite it for this job in 2 to 6 words. Use the posting's title only if their headline or a job title shows they've held that role; otherwise keep their own. After a comma you may add a specialty their bullets show. Never add a level, rank or licence.
@@ -163,7 +163,7 @@ EXPERIENCE. For each job, in order:
 - Keep every detail that bears on this job: the tools, the scale, the numbers, the results, who they worked with. Leave out what a hiring manager for this job would skip: other kinds of work, upkeep, repeats. Never leave out the only proof of something the posting asks for.
 - The recent and relevant jobs get most of the room. An old or unrelated one gets one to three bullets.${projects.length ? ' Every project keeps at least one.' : ''}
 - A job with seven or more bullets is split into two to five groups by kind of work, the kind this employer needs most first, with at least two bullets in each. Give the first bullet of each group a "heading": two to five plain words for the work in it, in the posting's terms where they're true ("Payroll and compliance"). Shorter jobs have no headings.
-- Lead every job and every group with what this employer needs most, and with its result.
+- The first two bullets of the most recent relevant job are the strongest proof in the whole resume that they can do this one, with the number the resume gives. When that job has three or more measured results that bear on this one, they make its first group, headed "Results". Every other job and group leads with what this employer needs most too.
 - Use the posting's word when it names the same work. The rest is plain wording of your own, never a sentence from the posting.
 - Start with a verb. Past jobs in the past tense. In a current job, ongoing work in the present tense and finished results in the past.
 - A bullet that begins "Tech:" stays word for word.
@@ -564,7 +564,10 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   if (resume.summary) {
     resume.summary = sentences(resume.summary).filter((s) => !invented(s)).join(' ').replace(/(?<=[^.!?])$/, '.')
   }
-  eachLine(lines, (l) => { if (l.group && wrongFacts(l.group, postingOnly).length) l.group = undefined })
+  // "Canada" over the applicant's "Canadian payroll" is their own fact in a heading (#653).
+  const near = own.toLowerCase()
+  const foreign = postingOnly.filter((t) => !near.includes(t.toLowerCase().slice(0, 5)))
+  eachLine(lines, (l) => { if (l.group && wrongFacts(l.group, foreign).length) l.group = undefined })
   if (!edited) {
     const limit = pageLimit(base.experience, input.compact) * PAGE_LINES * SQUEEZE
     fitPages(lines, () => printedLines(withLines(resume, lines)), limit)

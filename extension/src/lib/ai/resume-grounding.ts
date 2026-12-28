@@ -287,6 +287,7 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
   if (originalSkills) items.push(...missingOwnSkills(items, originalSkills, groups.length > 0).flatMap((i) => {
     if (keepAll) return [i]
     const name = bareSkill(i.skill)
+    if (items.some((k) => / and /i.test(k.skill) && k.skill.split(/ and /i).some((p) => skillName(p) === skillName(name)))) return []
     if (!namesTerm(jobDescription, name)) return []
     return [{ ...i, skill: items.some((k) => mentions(i.skill, k.skill)) ? name : i.skill }]
   }))
