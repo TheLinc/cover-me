@@ -4,15 +4,18 @@ Newest first. Each entry says what was looked at, what was found, and what chang
 
 ## 2026-12-28: a 309A electrician's summary no longer says "Industrial Electrician" (R2, R18, #636)
 
-The electrician case posts an "Industrial Electrician" job that accepts "442A or 309A". In Ontario the title names the 442A trade, and the applicant holds a 309A, so judges read the title as a licence claim (blind review, 2026-12-17 entry). The Identity rule's list of titles the bullets don't earn now includes "a 309A electrician is not an 'Industrial Electrician', the 442A trade, even when the posting accepts a 309A", in both prompt copies. The case's `resumeFailTerms` now holds "Industrial Electrician", so the eval fails a resume that uses it.
+The electrician case posts an "Industrial Electrician" job that accepts "442A or 309A". In Ontario the title names the 442A trade, and the applicant holds a 309A, so judges read the title as a licence claim (blind review, 2026-12-17 entry). The Identity rule's list of titles the bullets don't earn now includes "a 309A electrician is not an 'Industrial Electrician', the 442A trade, even when the posting accepts a 309A, unless a past job had that title", in both prompt copies. The case's `resumeFailTerms` now holds "Industrial Electrician", so the eval fails a resume that uses it.
 
 - **Expected before any result:** no "Industrial Electrician" in the summary, and no other change to it.
 - **Live tailor runs of the case on the Claude plan, 2026-12-28,** with the new eval term:
   - master's prompt: 2 of 3 summaries opened with "Industrial Electrician".
-  - this change: 0 of 5. They opened with "Licensed 309A maintenance electrician", "Maintenance Electrician", "Licensed 309A electrician" and "Licensed 309A Maintenance Electrician" (twice), each with the nine years.
-- **Still failing on both:** every sample also uses posting terms over the cap, so the case fails every sample either way. Master had 8 over-cap terms in 3 runs, this change 20 in 5 (about 2.7 and 4 a run), mostly "plc" 5 times and "allen-bradley", "root cause analysis", "conveyors", "servo drives" or "vfds" 4 times. The samples are too few to call that a change. The cap is #558's work.
-- **Open:** whether a posting that accepts the applicant's licence makes the trade's title the posting's own job title (R2) is the developer's call. This change keeps the applicant's title until they decide.
-- **Decision:** kept.
+  - this change, before the past-job exception: 0 of 5. They opened with "Licensed 309A maintenance electrician", "Maintenance Electrician", "Licensed 309A electrician" and "Licensed 309A Maintenance Electrician" (twice), each with the nine years.
+  - this change, with the exception: 0 of 6.
+- **The exception, on a temporary copy of the case** whose current job is titled "Industrial Electrician" (not committed):
+  - without "unless a past job had that title": 0 of 3 summaries used the title he held. All 3 opened with "Licensed 309A electrician".
+  - with it: 6 of 6 opened with "Industrial Electrician" and named the 309A licence.
+- **Still failing on both:** every sample also uses posting terms over the cap, so the case fails every sample either way. Master had 8 over-cap terms in 3 runs, this change 20 in the first 5 (about 2.7 and 4 a run), mostly "plc" 5 times and "allen-bradley", "root cause analysis", "conveyors", "servo drives" or "vfds" 4 times. The samples are too few to call that a change. The cap is #558's work.
+- **Decision:** kept. The owner decided on 2026-12-28 that a posting accepting the applicant's licence doesn't earn the trade's title, and that a past job with that title does.
 
 ## 2026-12-18: a tapped missing skill goes straight into the skills list (R8, #455)
 

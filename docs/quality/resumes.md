@@ -36,6 +36,7 @@ These are product choices, not research findings. They hold until the owner chan
 - **2026-12-11.** A year count the resume's own summary states is kept as written. Cover Me never computes one (R3).
 - **2026-12-17.** The two main keywords appear once each in the summary, inside a fact rather than a list, when the applicant's own lines show them. This holds even when the resume already uses them 3 or more times, so either may go one over the cap above. Cover Me never swaps in a vague phrase to avoid naming a keyword. Keeping them out read as AI-written: one summary turned TypeScript into "typed foundations" (R12, R17, ai-tells.md V1).
 - **2026-12-14.** The summary opens with the posting's title, and the title line under the name uses it, whenever the candidate's own work supports it at the same level (R2). The owner keeps this because job seekers report it working and it reads as aimed at the job. The research is split on it (R2), so it rests on this decision, not on a source. Job titles in the experience section are never changed (R18).
+- **2026-12-28.** A licensed trade's title is used only when the applicant holds that trade's licence or a past job had that title. A posting that accepts the applicant's licence as an alternative doesn't earn the title (R2, R18, #636).
 
 ---
 
@@ -357,7 +358,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **For the prompt:** keep the Integrity rules. Add the cases that tailoring tends to stretch: a project role promoted into a job title, a tenure extended across roles, and "worked with X team" turned into "did X".
 
-A licensed trade's title is a licence claim, even when the posting lists the applicant's licence as an alternative. In Ontario "Industrial Electrician" is the 442A trade, so a 309A electrician's summary keeps "Maintenance Electrician" or "309A electrician" for a posting that asks for "442A or 309A Industrial Electrician". Source: our eval only. Claude and Gemini both flagged the title in a blind review on 2026-12-17 (#636). Whether a posting that accepts the licence makes the title the posting's own job title (R2) is open for the developer.
+A licensed trade's title is a licence claim, even when the posting lists the applicant's licence as an alternative. In Ontario "Industrial Electrician" is the 442A trade, so a 309A electrician's summary keeps "Maintenance Electrician" or "309A electrician" for a posting that asks for "442A or 309A Industrial Electrician". Source: our eval only. Claude and Gemini both flagged the title in a blind review on 2026-12-17 (#636). The one exception is an applicant whose past job had that title: the summary may use it (owner decision, 2026-12-28). The rule rests on how readers take the title, not on a law we found. Sections 1 to 27 of [Bill 288](https://www.ola.org/en/legislative-business/bills/parliament-42/session-1/bill-288), Ontario's skilled trades act, limit who may practise a compulsory trade and don't mention titles. The later sections and the regulations weren't checked (2026-12-28).
 
 ## R19. Recency
 
