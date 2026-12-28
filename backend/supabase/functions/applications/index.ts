@@ -24,7 +24,7 @@ const FULL_SELECT = `
   tailored_resumes(id, resume_json_encrypted, created_at, source_hash)
 `
 const SUMMARY_SELECT = `
-  id, title, company, url, logo, created_at, stage, stage_changed_at,
+  id, title, company, url, logo, created_at, stage, stage_changed_at, description_saved_at,
   cover_letters(id, created_at),
   tailored_resumes(id, created_at, ats_score, ats_gaps, edited_at)
 `
@@ -38,6 +38,7 @@ type Row = {
   created_at: string
   stage: Stage
   stage_changed_at: string | null
+  description_saved_at?: string | null
   cover_letters: Record<string, unknown>[] | null
   tailored_resumes: Record<string, unknown>[] | null
 }
@@ -82,6 +83,7 @@ async function fullApplication(row: Row, req: Request, files = new Set<string>()
 function summaryApplication(row: Row) {
   return {
     ...base(row),
+    postingSavedAt: row.description_saved_at ?? undefined,
     coverLetters: (row.cover_letters ?? [])
       .map((cl) => ({ id: cl.id as string, createdAt: cl.created_at as string }))
       .sort(newestFirst),
@@ -168,6 +170,28 @@ serveHosted('applications', async (req) => {
         return json({ error: 'Failed to fetch application' }, 500)
       }
       return json({ application: await fullApplication(row as unknown as Row, req, new Set((files ?? []).map((f) => f.hash as string))) })
+    }
+
+    const postingId = params.get('posting')
+    if (postingId !== null) {
+      if (!isUuid(postingId)) return json({ error: 'Invalid id' }, 400)
+      const { data: row, error } = await supabase
+        .from('job_applications')
+        .select('description_encrypted, description_saved_at')
+        .eq('id', postingId)
+        .eq('user_id', userId)
+        .maybeSingle()
+      if (error) {
+        reportError('Posting read', error)
+        return json({ error: 'Failed to read posting' }, 500)
+      }
+      if (!row?.description_encrypted) return json({ error: 'Not found' }, 404)
+      try {
+        return json({ posting: { text: await decrypt(row.description_encrypted), savedAt: row.description_saved_at } })
+      } catch (err) {
+        reportError('Posting read', err)
+        return json({ error: 'Failed to read posting' }, 500)
+      }
     }
 
     const search = parseSearch(params)
