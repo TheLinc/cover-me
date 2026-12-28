@@ -10,7 +10,7 @@ const CHECKED = 'December 28, 2026'
 
 export const metadata: Metadata = {
   title: { absolute: 'Best Teal Alternatives (2026): 8 Tools Compared on Free Plans and Price' },
-  description: 'Eight Teal alternatives compared on job tracking, resume tailoring, cover letters and autofill, with free plans and prices checked December 28, 2026.',
+  description: `Eight Teal alternatives compared on job tracking, resume tailoring, cover letters and autofill, with free plans and prices checked ${CHECKED}.`,
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
     title: 'Best Teal alternatives | Cover Me',
@@ -53,7 +53,7 @@ const faqJsonLd = {
       name: 'What is cheaper than Teal+?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Teal+ costs $13 every 7 days, $29 every 30 days or $79 every 90 days. Cover Me Pro is $15 a month or $35 every 3 months. Careerflow Premium is $23.99 a month and Kickresume $24 a month. Simplify+ ($39.99 a month), Huntr Pro ($40 a month) and Jobscan ($49.95 a month) cost more. Prices checked December 28, 2026.',
+        text: `Teal+ costs $13 every 7 days, $29 every 30 days or $79 every 90 days. Cover Me Pro is $15 a month or $35 every 3 months. Careerflow Premium is $23.99 a month and Kickresume $24 a month. Simplify+ ($39.99 a month), Huntr Pro ($40 a month) and Jobscan ($49.95 a month) cost more. Prices checked ${CHECKED}.`,
       },
     },
     {
