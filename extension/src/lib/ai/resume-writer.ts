@@ -162,9 +162,9 @@ HEADLINE. The line under their name reads "${base.headline}". Rewrite it for thi
 LENGTH. ${pages === 1 ? 'It has to fit one page, which leaves' : underTen ? 'One page, which leaves' : 'Two pages at most, which leaves'} about ${room} lines for the bullets${rest.length ? ' and what you keep of the rest' : ''}, at ${LINE_CHARS} characters a line.${pages === 1 && !compact ? ' They are early in their career, and a longer resume reads as not knowing what matters.' : pages === 1 ? '' : ` ${underTen ? 'Go to a second only when proof this job asks for would be lost' : 'Stop at one when the rest adds little'}: a few lines on a second page look unfinished.`} Fill it only with what helps with this job.${rest.length && !edited ? ` "cut" lists the ids of lines and sections in the rest of it to leave out: interests, references, old coursework and anything else with nothing for this job${pages === 1 ? ', and more if the page is short' : ''}. Keep languages, awards and training that would count here.` : ''} Mark about one bullet in four "spare": true, the ones that could go first if it runs over, never the only proof of something the posting asks for.
 
 EXPERIENCE. For each job, in order:
-- Each bullet is one complete point, readable at a glance: the work or result with its tools, scale and numbers. Most fill one line and none runs past two. Details of the same work share a bullet ("Run 8-12 Zoom demos a week, bringing in an engineer on larger deals"; assessments, print audits and site surveys), and different work gets its own.
+- Each bullet is one complete point, readable at a glance: the work or result with its tools, scale and numbers. Most fill one line and none runs past two. Details of the same work share a bullet ("Run 8-12 Zoom demos a week, bringing in an engineer on larger deals"; assessments, print audits and site surveys). Different work gets its own bullet, never joined on with "and" or a semicolon.
 - Keep every detail that bears on this job: the tools, the scale, the numbers, the results, who they worked with. Leave out what a hiring manager for this job would skip: other kinds of work, upkeep, repeats. Never leave out the only proof of something the posting asks for.
-- The most recent relevant job gets the most room, up to about 12 bullets, and the one before it up to 6. Older or unrelated jobs get one to three. An unrelated job from school days or more than ten years back can have an empty list: its title, employer and dates still print.${projects.length ? ' Every project keeps at least one.' : ''}
+- The most recent relevant job gets the most room, up to about 12 bullets, and the one before it up to 6. Older or unrelated jobs get one to three. Only an unrelated job from school days or more than ten years back can have an empty list: its title, employer and dates still print.${projects.length ? ' Every project keeps at least one.' : ''}
 - A job with eight or more bullets is split into three to five groups by kind of work, the kind this employer needs most first, with two to five bullets in each. Give the first bullet of each group a "heading": two to five plain words. Each main duty area of the posting that this job covers gets its own heading, in the posting's words ("Payroll and compliance", "Training and team support"), never a catch-all of several. Shorter jobs have none.
 - The first two bullets of the most recent relevant job are the strongest proof in the whole resume that they can do the main work of this one, with its scope (people, volume, budget) and the number the resume gives. When three or more measured results prove that main work, they make its first group, headed "Results". Results of another kind go in the group they belong to. When this job runs a team, a site or a budget and theirs did too, that comes first instead: how many people and sites, and the best result of leading them. An award named in another section goes in the bullet with the result it was for. Every other job and group leads with what this employer needs most too.
 - Use the posting's exact term at least once, here or in the skills, for everything it asks for that their work shows ("solution selling", "business-to-business"). The rest is plain wording of your own, never a sentence from the posting.
@@ -294,7 +294,7 @@ function dropSpares(lines: Lines, height: () => number, target: number): void {
   const before = { ...lines, experience: lines.experience.map((l) => [...l]) }
   for (let i = lines.experience.length - 1; i >= 0; i--) {
     for (let k = lines.experience[i].length - 1; k >= 0 && height() > target; k--) {
-      if (lines.experience[i][k].spare && (lines.experience[i].length > 1 || i > 1)) lines.experience[i].splice(k, 1)
+      if (lines.experience[i][k].spare && lines.experience[i].length > 1) lines.experience[i].splice(k, 1)
     }
   }
   if (height() > target) lines.experience = before.experience
@@ -499,8 +499,11 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
 
   const terms = coveredKeywords(km)
   const main = coveredKeywords({ tier1Covered: km?.tier1Covered })
-  const postingOnly = jobOnlyTerms(job.description, own)
-  const summaryOnly = summaryJobTerms(job.description, own, job.title)
+  // "EHR (Epic)": the posting's name for a kind of tool they use stands once the check accepts it (R1, #653).
+  const kinds = claimed.claims.filter((c) => c.skill.endsWith(`(${c.evidence})`)).map((c) => c.skill)
+  let backed = [own, ...kinds].join('\n')
+  let postingOnly = jobOnlyTerms(job.description, backed)
+  const summaryOnly = summaryJobTerms(job.description, backed, job.title)
   const known = new Set([...numbersIn(own), ...wordNumbers(own)])
   const longest = Math.floor((worked(base.experience)?.months ?? 0) / 12)
   const invented = (s: string) => {
@@ -558,6 +561,8 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   }
   // Unchecked, only skills the resume names itself are safe to print (#285).
   const rejected = (checked ? checked.dropSkills : claimed.claims.map((c) => c.skill)).filter((s) => !mentions(own, s))
+  backed = [own, ...kinds.filter((k) => !rejected.some((r) => r.toLowerCase() === k.toLowerCase()))].join('\n')
+  postingOnly = jobOnlyTerms(job.description, backed)
   if (resume.skills && rejected.length) {
     const drop = new Map(rejected.map((s) => [s.toLowerCase().trim(), claimed.claims.find((c) => c.skill.toLowerCase() === s.toLowerCase().trim())?.was]))
     const listed = resume.skills
@@ -601,7 +606,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   resume = keepSeen(withLines(resume, lines), upload, base)
   trimRepeats(resume, base, terms, main)
 
-  const grounded = groundTailored(resume, base, own, job.description, report.checkFailed ? '' : job.title)
+  const grounded = groundTailored(resume, base, backed, job.description, report.checkFailed ? '' : job.title)
   report.removed.push(...grounded.removed)
   const done = { ...grounded.resume, ...(edited ? {} : movedUp(trimmed.resume, draft.moveUp)) } as T & Record<string, unknown>
   // The PDF prints no gaps or deleted sections (#228).
