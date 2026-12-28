@@ -29,7 +29,7 @@ The extension reads the job description from the page and combines it with your 
 | API key required | Yes (yours) | No | No |
 | Generations | Unlimited | 10 to start, then 5/week | Up to 25/day |
 | Resume storage | Local only | Encrypted cloud | Encrypted cloud |
-| Application board (job title, company, link, stage) | None | On your account | On your account |
+| Application board (job title, company, link, posting text, stage) | None | On your account | On your account |
 | Letters + tailored resumes | Kept in your browser | Kept in your browser | Synced across devices |
 | Privacy | Resume goes only to your AI provider | Resume encrypted at rest | Resume encrypted at rest |
 

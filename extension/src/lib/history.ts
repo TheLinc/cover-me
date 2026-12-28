@@ -52,7 +52,7 @@ export function newestSource(group: JobGroup | null): ResumeSource | undefined {
   return (letter?.createdAt ?? '') > (tailored?.createdAt ?? '') ? letter?.source : tailored?.resume.source
 }
 
-// The server keeps the first version too, so History and the dashboard show the same text (#546).
+// The first one, as on the server, though this browser may have dropped its oldest entries (#546).
 const firstPosting = (kept: SavedPosting | undefined, { job, createdAt }: { job: JobData; createdAt: string }) =>
   job.description?.trim() && !(kept && kept.savedAt <= createdAt) ? { text: job.description, savedAt: createdAt } : kept
 
