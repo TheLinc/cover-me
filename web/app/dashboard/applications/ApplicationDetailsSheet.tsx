@@ -1,19 +1,20 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowSquareOutIcon } from '@phosphor-icons/react/dist/ssr'
+import { ArrowSquareOutIcon, DotsThreeVerticalIcon } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { postingHost, type ApplicationDetail, type ApplicationSummary, type Stage } from '@/lib/applications'
 import { GONE, loadDetail } from '@/lib/application-actions'
 import { LocalDate } from '../LocalDate'
+import { CompanyLogo } from './CompanyLogo'
 import { Documents, FreeDocuments } from './Documents'
 import { PostingPanel } from './PostingPanel'
 import { StageMenu } from './StageMenu'
 
 const DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const
 const TILE = 'rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]'
-const PILL = 'h-8 gap-1.5 rounded-full px-3.5 text-[13px]'
 
 export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed, onGone, busy, onStageChange, onDelete }: {
   app: ApplicationSummary
@@ -24,11 +25,13 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   onGone: () => void
   busy: string | null
   onStageChange: (stage: Stage) => void
-  onDelete: () => void
+  onDelete: (from: HTMLButtonElement | null) => void
 }) {
   const [detail, setDetail] = useState<ApplicationDetail | null>(null)
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
   const host = postingHost(app.url)
+  const title = app.title || 'Untitled role'
+  const menu = useRef<HTMLButtonElement>(null)
   const documents = Math.max(app.coverLetters.length + app.tailoredResumes.length, detail ? detail.coverLetters.length + detail.tailoredResumes.length : 0)
 
   const current = useRef(0)
@@ -61,14 +64,30 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
         // Enter on opening changes nothing (#82).
         onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }}
       >
-        <SheetHeader className="space-y-1.5 px-6 pb-6 pr-12 pt-6 text-left max-sm:px-4 max-sm:pr-12">
-          <SheetTitle className="text-[20px] leading-snug tracking-[-0.02em] text-ink">{app.title || 'Untitled role'}</SheetTitle>
-          <SheetDescription className="text-[13.5px] text-ink-2">
-            {app.company || 'Unknown company'} · Applied <LocalDate iso={app.createdAt} options={DATE} />
-            {host && (
-              <> · <a href={app.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-strong underline-offset-4 hover:underline">{host}<ArrowSquareOutIcon size={12} aria-hidden /></a></>
-            )}
-          </SheetDescription>
+        <SheetHeader className="flex-row items-start gap-3 space-y-0 px-6 pb-6 pr-20 pt-6 text-left max-sm:pl-4">
+          <CompanyLogo app={app} />
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+            <SheetTitle className="text-[20px] leading-snug tracking-[-0.02em] text-ink">{title}</SheetTitle>
+            <SheetDescription className="text-[13.5px] text-ink-2">
+              {app.company || 'Unknown company'} · Applied <LocalDate iso={app.createdAt} options={DATE} />
+              {host && (
+                <> · <a href={app.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-strong underline-offset-4 hover:underline">{host}<ArrowSquareOutIcon size={12} aria-hidden /></a></>
+              )}
+            </SheetDescription>
+            <div className="mt-2">
+              <StageMenu title={title} stage={app.stage} onChange={onStageChange} busy={busy !== null} saving={busy === 'stage'} align="start" />
+            </div>
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button ref={menu} variant="ghost" size="icon" className="absolute right-10 top-2 h-8 w-8 text-ink-2" aria-label={`Actions for ${title}`}>
+                <DotsThreeVerticalIcon size={18} weight="bold" aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busy !== null} onSelect={() => onDelete(menu.current)}>Delete</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </SheetHeader>
 
         <div className="flex flex-1 flex-col gap-6 px-6 pb-8 max-sm:px-4">
@@ -83,11 +102,6 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
             </Part>
           )}
         </div>
-
-        <footer className="sticky bottom-0 flex items-center gap-2 border-t border-line bg-background px-6 py-4 max-sm:px-4">
-          <StageMenu title={app.title || 'Untitled role'} stage={app.stage} onChange={onStageChange} busy={busy !== null} saving={busy === 'stage'} align="start" />
-          <Button variant="ghost" size="sm" className={`${PILL} ml-auto text-destructive hover:text-destructive`} onClick={onDelete} disabled={busy !== null}>Delete</Button>
-        </footer>
       </SheetContent>
     </Sheet>
   )

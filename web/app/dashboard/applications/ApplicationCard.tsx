@@ -13,6 +13,7 @@ import { deleteApplication, downloadLetter, downloadResume, GONE, GONE_MESSAGE, 
 import { LocalDate } from '../LocalDate'
 import { ApplicationDetailsSheet } from './ApplicationDetailsSheet'
 import { AtsRing } from './AtsRing'
+import { CompanyLogo } from './CompanyLogo'
 import { StageMenu } from './StageMenu'
 
 type Busy = 'letter' | 'resume' | 'stage' | 'delete' | null
@@ -39,9 +40,10 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
   const openNow = useRef(false)
   const setDetailsOpen = (open: boolean) => { openNow.current = open; setDetailsOpenState(open) }
   const [confirming, setConfirming] = useState(false)
+  const menu = useRef<HTMLButtonElement>(null)
+  const deletedFrom = useRef<HTMLButtonElement | null>(null)
   const [deleteError, setDeleteError] = useState('')
   const [busy, setBusy] = useState<Busy>(null)
-  const [failedLogo, setFailedLogo] = useState<string>()
   useEffect(() => {
     setApp(staged.current ? { ...initial, ...staged.current } : initial)
   }, [initial])
@@ -116,6 +118,11 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
     }
   }
 
+  function confirmDelete(from: HTMLButtonElement | null) {
+    deletedFrom.current = from
+    setConfirming(true)
+  }
+
   async function remove() {
     if (busy) return
     setBusy('delete')
@@ -131,7 +138,6 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
   }
 
   const company = app.company || 'Unknown company'
-  const monogram = (app.company || app.title || '?').trim().charAt(0).toUpperCase()
   const score = app.tailoredResumes[0]?.atsScore ?? null
 
   const dialogs = (
@@ -149,11 +155,12 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
         onGone={() => leave(GONE_MESSAGE)}
         busy={busy}
         onStageChange={changeStage}
-        onDelete={() => setConfirming(true)}
+        onDelete={confirmDelete}
       />
 
       <AlertDialog open={confirming} onOpenChange={(open) => { if (busy !== 'delete') { setConfirming(open); setDeleteError('') } }}>
-        <AlertDialogContent>
+        {/* Radix returns focus to the menu item that opened this, which is gone by then (#546). */}
+        <AlertDialogContent onCloseAutoFocus={(e) => { e.preventDefault(); deletedFrom.current?.focus() }}>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this application?</AlertDialogTitle>
             {/* A free account can still have documents on the server, kept from when it was Pro (#101). */}
@@ -199,14 +206,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
   return (
     <article className="group/tile flex flex-col justify-between gap-4 rounded-[20px] border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)] transition-[box-shadow,transform] duration-200 ease-out hover:-translate-y-px hover:shadow-[0_1px_2px_rgba(30,27,75,0.06),0_16px_36px_-16px_rgba(30,27,75,0.32)]">
       <header className="flex items-start gap-3">
-        {app.logo && failedLogo !== app.logo ? (
-          // A server-rendered image can fail before hydration attaches onError (#427).
-          <img ref={(img) => { img?.decode().catch(() => setFailedLogo(app.logo)) }} src={app.logo} alt="" referrerPolicy="no-referrer" onError={() => setFailedLogo(app.logo)} className="size-10 shrink-0 rounded-[12px] border border-line bg-white object-contain p-1" />
-        ) : (
-          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-tint text-[15px] font-semibold text-brand-ink">
-            {monogram}
-          </span>
-        )}
+        <CompanyLogo app={app} />
         <div className="min-w-0 flex-1 pt-px">
           <h3 className="truncate text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink">
             <button type="button" onClick={() => setDetailsOpen(true)} className="max-w-full truncate rounded-sm text-left underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
@@ -242,7 +242,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="-mr-1.5 h-8 w-8 text-ink-2" aria-label={`Actions for ${title}`}>
+              <Button ref={menu} variant="ghost" size="icon" className="-mr-1.5 h-8 w-8 text-ink-2" aria-label={`Actions for ${title}`}>
                 <DotsThreeVerticalIcon size={18} weight="bold" aria-hidden />
               </Button>
             </DropdownMenuTrigger>
@@ -256,7 +256,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busy !== null} onSelect={() => setConfirming(true)}>Delete</DropdownMenuItem>
+              <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busy !== null} onSelect={() => confirmDelete(menu.current)}>Delete</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

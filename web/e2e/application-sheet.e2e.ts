@@ -167,3 +167,51 @@ test('someone back on Free sees how many files Pro kept', async ({ page }) => {
   await expect(sheet.getByText('3 files saved to your account with Pro')).toBeVisible()
   await expect(sheet.getByRole('button', { name: /Download/ })).toHaveCount(0)
 })
+
+test("the job's logo and stage head the sheet, and Delete is in its menu", async ({ page }) => {
+  const logo = 'https://logo.example/harbor.svg'
+  await page.route(logo, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"/>' }))
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, logo, postingSavedAt: JOB.createdAt })
+
+  await test.step('The logo is beside the title', async () => {
+    await expect(sheet.locator(`img[src="${logo}"]`)).toBeVisible({ timeout: 5000 })
+  })
+
+  await test.step('The stage comes before the files, and changes from there', async () => {
+    await expect(sheet).toMatchAriaSnapshot(`
+      - dialog:
+        - heading "Office Manager"
+        - button /Stage for Office Manager. Applied/
+        - button "Actions for Office Manager"
+        - region "Letters and resumes"
+    `)
+    await page.route('**/api/applications?id=job', (route) => route.request().method() === 'PATCH' ? route.fulfill({ json: { stage: 'interviewing', stageChangedAt: JOB.createdAt } }) : route.fallback())
+    await sheet.getByRole('button', { name: /^Stage for/ }).click()
+    await page.getByRole('menuitemradio', { name: 'Interviewing' }).click()
+    await expect(sheet.getByRole('button', { name: /^Stage for/ })).toContainText('Interviewing')
+  })
+
+  await test.step('Delete asks first, and Cancel goes back to the sheet', async () => {
+    await sheet.getByRole('button', { name: 'Actions for Office Manager' }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
+    await expect(sheet.getByRole('button', { name: 'Actions for Office Manager' })).toBeFocused()
+  })
+})
+
+test("a job whose logo is gone shows the company's first letter", async ({ page }) => {
+  await page.route('https://logo.example/**', (route) => route.abort())
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, logo: 'https://logo.example/gone.svg', postingSavedAt: JOB.createdAt })
+  await expect(sheet.getByText('H', { exact: true })).toBeVisible({ timeout: 5000 })
+  await expect(sheet.locator('img')).toHaveCount(0)
+})
+
+test("cancelling a delete from a dashboard card's menu goes back to that menu", async ({ page }) => {
+  await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt }, undefined, '/dashboard')
+  await page.keyboard.press('Escape')
+  const menu = page.getByRole('button', { name: 'Actions for Office Manager' })
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(menu).toBeFocused({ timeout: 5000 })
+})
