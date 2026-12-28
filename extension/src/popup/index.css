@@ -878,6 +878,16 @@ img.posting-logo, img.recent-logo, img.result-logo { object-fit: contain; backgr
 .resume-actions { display: flex; gap: 6px; margin-top: 12px; }
 .resume-actions > * { flex: 1; }
 .resume-card + .resume-card { margin-top: 8px; }
+.resume-pick { padding: 0; transition: border-color 0.15s; }
+.resume-pick:not(.selected):hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.resume-pick:has(input[name="resume"]:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.resume-pick .resume-head { display: flex; align-items: center; padding-right: 6px; }
+.resume-pick .resume-row { flex: 1; min-width: 0; align-items: center; padding: 9px 4px 9px 12px; cursor: pointer; }
+.resume-pick .resume-row input { flex-shrink: 0; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: inherit; outline: none; }
+.resume-more { width: auto; padding: 6px 8px; }
+.resume-more .chevron { display: none; }
+.resume-pick .download-menu-list { left: auto; right: 0; min-width: 120px; }
+.resume-pick .resume-ask, .resume-pick .layout-alert { margin: 0 12px 12px; }
 .resume-card.selected { border-color: var(--accent); background: var(--accent-dim); }
 .resume-file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .resume-ask { margin-top: 12px; font-size: 12px; line-height: 1.5; color: var(--text-2); }
@@ -1856,19 +1866,31 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .design-checking { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--text-2); }
 .design-spinner { display: inline-block; flex-shrink: 0; width: 12px; height: 12px; }
 .design-choice { border: none; margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-.layout-details { margin-top: 14px; }
+.layout-details { margin: 12px -14px -12px; padding: 0 14px; border-top: 1px solid var(--border); }
+.resume-pick .layout-details { margin: 0; padding: 0 12px; }
+.selected .layout-details { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.layout-bar { display: flex; align-items: center; gap: 8px; padding: 9px 0; font-size: 12px; color: var(--text); cursor: pointer; list-style: none; }
+.layout-bar::-webkit-details-marker { display: none; }
+.layout-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+.layout-bar-label { color: var(--text-3); }
+.tailor-details[open] > .layout-bar .chevron { transform: rotate(180deg); }
 .layout-alert { display: flex; gap: 8px; margin: 12px 0 0; }
 .layout-alert .design-warn { margin-top: 3px; }
 .layout-alert p + p { margin-top: 4px; }
 .layout-alert .upload-link { margin: 0; }
-.layout-details .design-choice { margin-top: 8px; }
+.layout-details .design-choice { margin: 0 0 12px; }
 .design-option { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
 .design-option input { accent-color: var(--accent); margin-top: 2px; cursor: pointer; }
 .design-legend { padding: 0; margin-bottom: 0; font-size: 11px; font-weight: 600; color: var(--text-3); }
 .design-card { padding: 10px 11px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); transition: border-color 0.22s ease, background-color 0.22s ease; }
 .design-card:has(> .design-option > input:checked) { border-color: var(--accent); background: var(--accent-dim); }
 .design-card:has(> .design-option > input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.design-card .template-picker { margin: 10px 0 0; }
+.design-card .template-choices { padding: 10px 0 0; }
+.design-card .template-options { gap: 6px; }
+.design-card .template-option { padding: 8px 2px; }
+.design-card .template-name { font-size: 11px; }
+.design-card .template-accent { margin: 10px 0 0; }
+.design-card .template-choices > .hint { margin: 8px 0; }
 .design-card.disabled { border-style: dashed; background: transparent; }
 .design-card.disabled .design-option { cursor: default; }
 .design-card.disabled .design-option-title { color: var(--text-3); }

@@ -25,10 +25,11 @@ vi.mock('../../lib/storage', () => ({
 }))
 vi.mock('../components/TemplatePicker', () => ({
   Reveal: ({ children }: { children: unknown }) => children,
-  TemplateSetting: () => 'Template picker',
-  useTemplatesUnlocked: () => false,
-  nextTemplate: () => 'classic',
-  templateName: () => 'Classic',
+  Sketch: () => null,
+  TemplateChoices: () => 'Template picker',
+  useTemplatesUnlocked: () => true,
+  nextTemplate: (t?: string) => t ?? 'classic',
+  templateName: (t: string) => t[0]!.toUpperCase() + t.slice(1),
 }))
 
 const { default: ResumePage } = await import('./ResumePage')
@@ -40,6 +41,7 @@ beforeEach(() => {
   const { window, document } = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>')
   Object.assign(globalThis, {
     window, document, IS_REACT_ACT_ENVIRONMENT: true,
+    ResizeObserver: class { observe() {} disconnect() {} },
     chrome: { storage: {
       local: { get: () => Promise.resolve(state.stored), set: (v: Record<string, unknown>) => { Object.assign(state.stored, v); return Promise.resolve() } },
       onChanged: { addListener: () => {}, removeListener: () => {} },
@@ -114,7 +116,7 @@ describe('ResumePage layout choice', () => {
     state.resumes = [resume]
     const el = await render()
     expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(false)
-    expect(el.querySelector('.layout-details summary')?.textContent).toBe('Tailored resumes: Cover Me layout · Classic')
+    expect(el.querySelector('.layout-details summary')?.textContent).toBe('TemplateClassicChange')
   })
 
   it('stays open once left open', async () => {
@@ -161,13 +163,30 @@ describe('ResumePage with several resumes (#650)', () => {
     state.resumes[0]!.name = 'Office jobs'
     const el = await render()
     expect(cards(el).map((c) => c.getAttribute('aria-label'))).toEqual(['2.pdf', '1.pdf', 'Office jobs'])
-    expect(cards(el).map((c) => c.querySelector('.success-badge')?.textContent)).toEqual([undefined, undefined, 'Selected'])
-    expect(cards(el)[0]!.textContent).toContain('Use this one')
+    expect(cards(el).map((c) => !!c.querySelector('input[name="resume"]') && c.classList.contains('selected'))).toEqual([false, false, true])
   })
 
-  it('one resume needs no badge', async () => {
+  it('one resume has nothing to choose', async () => {
     state.resumes = several(1)
-    expect(cards(await render())[0]!.querySelector('.success-badge')).toBeNull()
+    const [card] = cards(await render())
+    expect(card!.querySelector('input[name="resume"]')).toBeNull()
+    expect(card!.textContent).toContain('Replace')
+  })
+
+  it("shows the template inside the selected resume's card, with that resume's own pick", async () => {
+    state.resumes = several(2)
+    state.resumes[0]!.look = { template: 'compact' }
+    state.resumes[1]!.look = { template: 'modern' }
+    const el = await render()
+    expect(cards(el).map((c) => c.querySelector('.layout-details summary')?.textContent)).toEqual([undefined, 'TemplateCompactChange'])
+  })
+
+  it('with several, the template choices open once for Generate and are shut on the next visit', async () => {
+    state.resumes = several(2)
+    state.stored = { layoutOptionsOpen: true }
+    const el = await render()
+    expect(el.querySelector('details.layout-details')?.hasAttribute('open')).toBe(true)
+    expect(state.stored.layoutOptionsOpen).toBe(false)
   })
 
   it('past 5, asks which to keep and starts with the most recently used', async () => {

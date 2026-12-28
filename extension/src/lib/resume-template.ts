@@ -1,5 +1,7 @@
 import type { TailoredResume } from './pdf/types'
-import { getCachedTier, getMode } from './storage'
+import { sourceResume } from './resumes'
+import { changeResumes, getCachedTier, getMode } from './storage'
+import type { ResumeData, ResumeSource } from '../types'
 
 export type ResumeLook = Pick<TailoredResume, 'template' | 'accent'>
 
@@ -12,19 +14,28 @@ export async function templatesUnlocked(): Promise<boolean> {
   return (await getMode()) === 'byok' || isCachedPro()
 }
 
-// The default for the next tailored resume (#119). The tailor function applies it for Pro, applySavedLook for an own key.
-export async function getResumeLook(): Promise<ResumeLook> {
+// The tailor function applies it for Pro, applySavedLook for an own key (#119).
+export async function getResumeLook(resume?: ResumeData | null): Promise<ResumeLook> {
+  if (resume?.look) return resume.look
   const { resumeTemplate, resumeAccent } = await chrome.storage.local.get(['resumeTemplate', 'resumeAccent'])
-  return { template: resumeTemplate as ResumeLook['template'], accent: resumeAccent as string | undefined }
+  return { template: (resumeTemplate ?? undefined) as ResumeLook['template'], accent: (resumeAccent ?? undefined) as string | undefined }
 }
 
 // Own-key tailoring runs in the extension, so the server never applies the saved look to it (#119).
-export async function applySavedLook(resume: TailoredResume): Promise<void> {
-  const { template, accent } = await getResumeLook()
+export async function applySavedLook(resume: TailoredResume, madeFrom?: ResumeData | null): Promise<void> {
+  const { template, accent } = await getResumeLook(madeFrom)
   if (template) resume.template = template
   if (accent) resume.accent = accent
 }
 
-export async function saveResumeLook(look: ResumeLook): Promise<void> {
-  await chrome.storage.local.set({ ...(look.template && { resumeTemplate: look.template }), ...(look.accent && { resumeAccent: look.accent }) })
+// The last pick is what a new upload starts with, so each saved resume without its own
+// look takes the one it was showing before that changes (#650).
+export async function saveResumeLook(pick: ResumeLook, source?: ResumeSource): Promise<void> {
+  await changeResumes(async (all) => {
+    const last = await getResumeLook()
+    const resume = sourceResume(all, source)
+    const look = { ...(resume?.look ?? last), ...pick }
+    await chrome.storage.local.set({ resumeTemplate: look.template ?? null, resumeAccent: look.accent ?? null })
+    return all.map((r) => ({ ...r, look: r === resume ? look : r.look ?? last }))
+  })
 }

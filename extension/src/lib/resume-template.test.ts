@@ -1,13 +1,20 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { RESUME_TEMPLATES } from './pdf/resume'
 import type { TailoredResume } from './pdf/types'
-import { applySavedLook, isCachedPro, templatesUnlocked } from './resume-template'
+import { saveUpload } from './resume-file'
+import { applySavedLook, getResumeLook, isCachedPro, saveResumeLook, templatesUnlocked } from './resume-template'
+import { getResumes } from './storage'
+import type { ResumeData } from '../types'
 import { isLocked, lowContrast, nextTemplate } from '../popup/components/TemplatePicker'
 
 afterEach(() => vi.unstubAllGlobals())
 
 function fakeLocal(data: Record<string, unknown>) {
-  vi.stubGlobal('chrome', { storage: { local: { get: async (k: string | string[]) => Object.fromEntries([k].flat().filter((key) => key in data).map((key) => [key, data[key]])) } } })
+  vi.stubGlobal('chrome', { storage: { local: {
+    get: async (k: string | string[]) => Object.fromEntries([k].flat().filter((key) => key in data).map((key) => [key, data[key]])),
+    set: async (o: Record<string, unknown>) => { Object.assign(data, o) },
+    remove: async (k: string | string[]) => { for (const key of [k].flat()) delete data[key] },
+  } } })
 }
 
 describe('the template Settings shows for the next resume (#119)', () => {
@@ -50,6 +57,14 @@ describe('an own-key tailored resume (#119)', () => {
     expect(r).toMatchObject({ template: 'modern', accent: '#0F766E' })
   })
 
+  test("comes out in its own resume's template, not the last one picked (#650)", async () => {
+    fakeLocal({ resumeTemplate: 'modern', resumeAccent: '#0F766E' })
+    const r = resume()
+    await applySavedLook(r, { text: 't', filename: 'a.pdf', updatedAt: '', look: { template: 'compact' } })
+    expect(r.template).toBe('compact')
+    expect(r.accent).toBeUndefined()
+  })
+
   test('stays on the default look when nothing was saved', async () => {
     fakeLocal({})
     const r = resume()
@@ -66,5 +81,58 @@ describe('the warning under the accent picker (#119)', () => {
     expect(lowContrast('#3B82F6')).toBe(true)
     expect(lowContrast('#4F46E5')).toBe(false)
     expect(lowContrast('#0F766E')).toBe(false)
+  })
+})
+
+describe('a template for each resume (#650)', () => {
+  const saved = (n: number): ResumeData[] => Array.from({ length: n }, (_, i) => ({ id: `r${i}`, text: `text ${i}`, filename: `${i}.pdf`, updatedAt: `2026-11-0${i + 1}T00:00:00Z` }))
+  const seed = (list: ResumeData[]) => fakeLocal({ settings: { provider: 'claude', apiKey: 'k', mode: 'byok' }, resumeTemplate: 'modern', resumeAccent: '#0F766E', resume: list[0], otherResumes: list.slice(1) })
+  const looks = async () => Promise.all((await getResumes()).map(getResumeLook))
+  const source = (id: string) => ({ filename: 'x.pdf', uploadedAt: '', resumeId: id })
+
+  test('picking one changes that resume only, and the others keep the one they had', async () => {
+    seed(saved(3))
+    await saveResumeLook({ template: 'compact' }, source('r1'))
+    expect(await looks()).toEqual([
+      { template: 'modern', accent: '#0F766E' },
+      { template: 'compact', accent: '#0F766E' },
+      { template: 'modern', accent: '#0F766E' },
+    ])
+  })
+
+  test('each keeps its own template and accent through later picks', async () => {
+    seed(saved(2))
+    await saveResumeLook({ accent: '#BE123C' }, source('r0'))
+    await saveResumeLook({ template: 'minimal' }, source('r1'))
+    expect(await looks()).toEqual([{ template: 'modern', accent: '#BE123C' }, { template: 'minimal', accent: '#0F766E' }])
+  })
+
+  test('a new upload starts with the last one picked', async () => {
+    seed(saved(2))
+    await saveResumeLook({ accent: '#BE123C' }, source('r0'))
+    await saveResumeLook({ template: 'minimal' }, source('r1'))
+    await saveUpload(new File(['new'], 'new.txt'), 'new')
+    expect((await looks())[0]).toEqual({ template: 'minimal', accent: '#0F766E' })
+  })
+
+  test("a new file in a resume's place keeps its template and layout", async () => {
+    const list = saved(2)
+    list[1] = { ...list[1]!, layout: 'cover-me', look: { template: 'compact' } }
+    seed(list)
+    await saveUpload(new File(['new'], 'new.txt'), 'new', { replace: list[1] })
+    expect((await getResumes())[1]).toMatchObject({ filename: 'new.txt', layout: 'cover-me', look: { template: 'compact' } })
+  })
+
+  test('a pick on a result whose resume was removed only sets what the next upload starts with', async () => {
+    seed(saved(2))
+    await saveResumeLook({ template: 'compact' }, source('gone'))
+    expect((await looks()).map((l) => l.template)).toEqual(['modern', 'modern'])
+    expect((await getResumeLook()).template).toBe('compact')
+  })
+
+  test('with no resume saved, the pick is still remembered', async () => {
+    fakeLocal({})
+    await saveResumeLook({ template: 'compact' })
+    expect((await getResumeLook()).template).toBe('compact')
   })
 })

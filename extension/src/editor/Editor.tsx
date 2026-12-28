@@ -176,13 +176,13 @@ export default function Editor() {
     setPreviewing(null)
     setTemplate(t)
     setPicked(true)
-    void saveResumeLook({ template: t })
+    void saveResumeLook({ template: t }, scored?.source)
   }
 
   function pickAccent(hex: string) {
     setAccent(hex)
     setPicked(true)
-    void saveResumeLook({ accent: hex })
+    void saveResumeLook({ accent: hex }, scored?.source)
   }
 
   function saveToAccount(): Promise<void> {

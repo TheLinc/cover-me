@@ -342,6 +342,12 @@ describe('syncResume with several resumes (#650)', () => {
     expect(await getResumes()).toMatchObject([{ id: 'a', text: 'newer a' }])
   })
 
+  test('one replaced on another computer keeps the template and layout picked here', async () => {
+    fakeAccount([there('a', { text: 'newer a' })], { resume: here('a', { layout: 'cover-me', look: { template: 'compact' } }) })
+    await syncResume(session)
+    expect(await getResumes()).toMatchObject([{ text: 'newer a', layout: 'cover-me', look: { template: 'compact' } }])
+  })
+
   test('a replacement and a name made here go up to that resume only', async () => {
     const { rows, calls } = fakeAccount([there('a'), there('b'), there('c')], { resume: here('a'), otherResumes: [here('b', { text: 'version 2', unsent: true }), here('c', { name: 'Events', unsentName: true })] })
     await syncResume(session)

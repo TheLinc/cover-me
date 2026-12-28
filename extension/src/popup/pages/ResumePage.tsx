@@ -3,17 +3,17 @@ import { WEB_URL } from '../../lib/config'
 import { DESIGN_CHECK_STALE_MS, DESIGN_UPLOAD_MAX, usesDesign } from '../../lib/design'
 import { designUsable } from '../../lib/pdf/docx-design'
 import { needsUploadNote } from '../../lib/reread'
-import { resumeLabel, saveUpload } from '../../lib/resume-file'
+import { resumeSource, saveUpload } from '../../lib/resume-file'
 import { parseResume } from '../../lib/resume-parser'
 import { syncResume } from '../../lib/resume-sync'
+import { getResumeLook, saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { inListOrder, removeResume, renameResume, sameResume, selectResume, sendChanges } from '../../lib/resumes'
 import { getCachedTier, getMode, getResumes, getSession, MAX_RESUMES, updateResume, watchResumes, watchSetup } from '../../lib/storage'
-import type { ResumeTemplate } from '../../lib/pdf/types'
 import type { AppMode, DesignCheck, ResumeData } from '../../types'
 import { ChevronIcon, FileTypeIcon, LockIcon, PlusIcon } from '../components/icons'
 import ResumeCard from '../components/ResumeCard'
 import { KeepChooser, ReplaceChooser } from '../components/ResumeChoosers'
-import { nextTemplate, Reveal, templateName, TemplateSetting, useTemplatesUnlocked } from '../components/TemplatePicker'
+import { nextTemplate, Reveal, Sketch, TemplateChoices, templateName, useTemplatesUnlocked } from '../components/TemplatePicker'
 import { swapScreen } from '../swapScreen'
 
 type Status = 'idle' | 'parsing' | 'saved' | 'error'
@@ -36,6 +36,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   const [mode, setMode] = useState<AppMode | null>(null)
   const [pro, setPro] = useState(false)
   const [noteSeen, setNoteSeen] = useState(true)
+  const [layoutOpen, setLayoutOpen] = useState(false)
 
   useEffect(() => {
     // The welcome tab mounts this before step 1 is done, and a sign-in with no resume on
@@ -45,9 +46,13 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
       setAccountMode(m === 'hosted' && !!s)
       setPro(t === 'hosted_pro')
     })
-    getResumes().then(setResumes)
     void readAccount()
-    chrome.storage.local.get('readerNote').then((r) => setNoteSeen(r.readerNote === 'seen'))
+    void Promise.all([getResumes(), chrome.storage.local.get(['readerNote', LAYOUT_OPEN_KEY])]).then(([all, r]) => {
+      setResumes(all)
+      setNoteSeen(r.readerNote === 'seen')
+      setLayoutOpen(r[LAYOUT_OPEN_KEY] === true)
+      if (all.length > 1) void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: false })
+    })
     const unwatchResume = watchResumes(setResumes)
     const unwatchSetup = watchSetup(() => void readAccount())
     return () => { unwatchResume(); unwatchSetup() }
@@ -60,6 +65,11 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
 
   async function pickLayout(layout: 'yours' | 'cover-me') {
     if (resume) await updateResume((r) => sameResume(r, resume), (r) => ({ ...r, layout }))
+  }
+
+  function toggleLayout(open: boolean) {
+    setLayoutOpen(open)
+    if (!multiple) void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: open })
   }
 
   function chooseFile(replace?: ResumeData) {
@@ -258,30 +268,33 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
             onReplace={() => chooseFile(r)}
             onRename={(name) => void renameResume(r, name).then(sendChanges)}
             onRemove={() => remove([r])}
-          />
+          >
+            {r === resume && (
+              <>
+                <LayoutAlert
+                  design={r.design}
+                  wordUpload={wordUpload}
+                  yours={usesDesign(r)}
+                  onRetry={() => r.design && checkDesign(r.design.hash)}
+                  onUpload={() => chooseFile(r)}
+                />
+                <LayoutDrawer
+                  resume={r}
+                  open={layoutOpen}
+                  onToggle={toggleLayout}
+                  onPick={(l) => void pickLayout(l)}
+                  onUpload={() => chooseFile(r)}
+                  dashboardFallback={accountMode && pro && !!r.design && r.design.size > DESIGN_UPLOAD_MAX}
+                />
+              </>
+            )}
+          </ResumeCard>
         ))}
 
       {resume && status !== 'parsing' && !tooMany && !waitingUpload && (
-        <>
-          <button type="button" className="btn btn-secondary btn-sm resume-add" onClick={() => chooseFile()}>
-            <PlusIcon />Add another resume
-          </button>
-          <LayoutAlert
-            design={resume.design}
-            wordUpload={wordUpload}
-            yours={usesDesign(resume)}
-            onRetry={() => resume.design && checkDesign(resume.design.hash)}
-            onUpload={() => chooseFile(resume)}
-          />
-          <LayoutDrawer yours={usesDesign(resume)} name={multiple ? resumeLabel(resume) : undefined}><LayoutChoice
-            design={resume.design}
-            wordUpload={wordUpload}
-            yours={usesDesign(resume)}
-            onPick={(l) => void pickLayout(l)}
-            onUpload={() => chooseFile(resume)}
-            dashboardFallback={accountMode && pro && !!resume.design && resume.design.size > DESIGN_UPLOAD_MAX}
-          /></LayoutDrawer>
-        </>
+        <button type="button" className="btn btn-secondary btn-sm resume-add" onClick={() => chooseFile()}>
+          <PlusIcon />Add another resume
+        </button>
       )}
 
       {error && (
@@ -293,34 +306,55 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
 
 export const LAYOUT_OPEN_KEY = 'layoutOptionsOpen'
 
-// Shut by default so a first upload isn't met with choices; once opened it stays open (#522).
-function LayoutDrawer({ yours, name, children }: { yours: boolean; name?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const [template, setTemplate] = useState<ResumeTemplate>()
+// Shut by default so a first upload isn't met with choices. With one resume it stays the way it
+// was left (#522). With more it starts shut, so the list stays in view, unless Generate asked for it (#650).
+function LayoutDrawer({ resume, open, onToggle, onPick, onUpload, dashboardFallback }: {
+  resume: ResumeData
+  open: boolean
+  onToggle: (open: boolean) => void
+  onPick: (layout: 'yours' | 'cover-me') => void
+  onUpload: () => void
+  dashboardFallback: boolean
+}) {
   const unlocked = useTemplatesUnlocked()
+  const drawer = useRef<HTMLDetailsElement>(null)
+  // Stays true once opened, so the upgrade buttons are still there while the drawer shrinks shut (#119).
+  const [opened, setOpened] = useState(open)
+  if (open && !opened) setOpened(true)
+  const [last, setLast] = useState<ResumeLook>({})
+  useEffect(() => { void getResumeLook().then(setLast) }, [resume])
   useEffect(() => {
-    chrome.storage.local.get([LAYOUT_OPEN_KEY, 'resumeTemplate']).then((r) => {
-      setOpen(r[LAYOUT_OPEN_KEY] === true)
-      setTemplate(r.resumeTemplate)
-    })
-    const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-      if (area === 'local' && 'resumeTemplate' in changes) setTemplate(changes.resumeTemplate.newValue)
-    }
-    chrome.storage.onChanged.addListener(listener)
-    return () => chrome.storage.onChanged.removeListener(listener)
-  }, [])
+    const card = drawer.current?.closest('.resume-card')
+    if (!open || !card) return
+    const follow = new ResizeObserver(() => card.scrollIntoView({ block: 'nearest' }))
+    follow.observe(card)
+    return () => follow.disconnect()
+  }, [open])
+
+  const look = resume.look ?? last
+  const template = nextTemplate(look.template, unlocked)
+  const yours = usesDesign(resume)
+  const pick = (patch: ResumeLook) => void saveResumeLook(patch, resumeSource(resume))
   return (
-    <details className="tailor-details layout-details" open={open} onToggle={(e) => {
-      const now = e.currentTarget.open
-      if (now === open) return
-      setOpen(now)
-      void chrome.storage.local.set({ [LAYOUT_OPEN_KEY]: now })
+    <details ref={drawer} className="tailor-details layout-details" open={open} onToggle={(e) => {
+      if (e.currentTarget.open !== open) onToggle(e.currentTarget.open)
     }}>
-      <summary className="tailor-summary">
-        <span className="layout-summary">{name ? `Layout for ${name}` : 'Tailored resumes'}: {yours ? 'Your design' : `Cover Me layout · ${templateName(nextTemplate(template, unlocked))}`}</span>
-        <ChevronIcon />
+      <summary className="layout-bar">
+        <Sketch template={yours ? 'classic' : template} mini accent={look.accent} />
+        <span className="layout-bar-label">Template</span>
+        <strong>{yours ? 'Your design' : templateName(template)}</strong>
+        <span className="template-toggle">Change<ChevronIcon /></span>
       </summary>
-      {children}
+      <LayoutChoice
+        design={resume.design}
+        wordUpload={resume.filename.toLowerCase().endsWith('.docx')}
+        yours={yours}
+        onPick={onPick}
+        onUpload={onUpload}
+        dashboardFallback={dashboardFallback}
+      >
+        <TemplateChoices value={template} unlocked={unlocked} onChange={(t) => pick({ template: t })} accent={look.accent} onAccent={(accent) => pick({ accent })} opened={opened} />
+      </LayoutChoice>
     </details>
   )
 }
@@ -395,13 +429,14 @@ function designReasons(c: DesignCheck): string[] {
   return reasons
 }
 
-function LayoutChoice({ design, wordUpload, yours, onPick, onUpload, dashboardFallback }: {
+function LayoutChoice({ design, wordUpload, yours, onPick, onUpload, dashboardFallback, children }: {
   design: ResumeData['design']
   wordUpload: boolean
   yours: boolean
   onPick: (layout: 'yours' | 'cover-me') => void
   onUpload: () => void
   dashboardFallback: boolean
+  children: ReactNode
 }) {
   const stale = useCheckStale(design)
   const coverMe = (
@@ -413,7 +448,7 @@ function LayoutChoice({ design, wordUpload, yours, onPick, onUpload, dashboardFa
           <span className="design-option-desc">Clean ATS layout. Adds a summary, compact to one page, Word or PDF.</span>
         </span>
       </label>
-      <Reveal shown={!yours}><TemplateSetting /></Reveal>
+      <Reveal shown={!yours}>{children}</Reveal>
     </div>
   )
   const waiting = (status: ReactNode) => (

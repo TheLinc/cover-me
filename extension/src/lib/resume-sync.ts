@@ -161,13 +161,14 @@ function copyOf({ selected: _s, designHash: _d, ...r }: SavedResume, userId: str
 
 function mine(l: ResumeData, r: SavedResume, remoteHash: string, userId: string): ResumeData {
   const same = l.text === r.text
+  const theirCopy = { ...copyOf(r, userId), ...(l.layout ? { layout: l.layout } : {}), ...(l.look ? { look: l.look } : {}) }
   // Put in this one's place while signed out, maybe by someone else on a shared browser (#16, #650).
-  if (l.signedOutUpload && !same) return copyOf(r, userId)
+  if (l.signedOutUpload && !same) return theirCopy
   // The account's copy can't be read, so this one goes up in its place (#650).
   if (!r.text) return { ...l, id: r.id, accountId: userId, unsent: true }
   // A re-read the account never got replaces the account's text only while that
   // is still the text it was read from, whatever the dates (#401).
-  if (!same && (l.rereadFrom ? l.rereadFrom !== remoteHash : !l.unsent)) return copyOf(r, userId)
+  if (!same && (l.rereadFrom ? l.rereadFrom !== remoteHash : !l.unsent)) return theirCopy
   // Matching the account's copy, a signed-out copy is in the account after all (#16).
   const { signedOutUpload: _s, unsent, name, ...rest } = l
   const readerVersion = same ? Math.max(l.readerVersion ?? 0, r.readerVersion ?? 0) || undefined : l.readerVersion

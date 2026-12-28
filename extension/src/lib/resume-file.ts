@@ -76,6 +76,7 @@ export async function saveUpload(file: File, text: string, { replace, select = !
     const resume: ResumeData = {
       id: old?.id ?? crypto.randomUUID(), text, filename: file.name, updatedAt: uploadedAt, uploadedAt, readerVersion: READER_VERSION, unsent: true,
       ...(old?.name ? { name: old.name, unsentName: old.unsentName } : {}),
+      ...(old ? { layout: old.layout, look: old.look } : {}),
       ...(session ? { accountId: session.user.id } : inherited ? { accountId: inherited, signedOutUpload: true } : {}),
       ...stored,
       ...(replacedUnsynced ? { rereadFrom: replacedUnsynced } : {}),

@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { accentOf, DEFAULT_ACCENT, hasAccent, RESUME_TEMPLATES, templateOf } from '../../lib/pdf/resume'
 import type { ResumeTemplate } from '../../lib/pdf/types'
-import { getResumeLook, isCachedPro, saveResumeLook, templatesUnlocked, type ResumeLook } from '../../lib/resume-template'
+import { isCachedPro, templatesUnlocked } from '../../lib/resume-template'
 import { ChevronIcon } from './icons'
 import UpgradePrompt from './UpgradePrompt'
 
@@ -80,7 +80,7 @@ export function Reveal({ shown, children }: { shown: boolean; children: ReactNod
   return <div ref={ref} className={`template-reveal${shown ? ' is-shown' : ''}`}><div>{children}</div></div>
 }
 
-function Sketch({ template, mini, accent }: { template: ResumeTemplate; mini?: boolean; accent?: string }) {
+export function Sketch({ template, mini, accent }: { template: ResumeTemplate; mini?: boolean; accent?: string }) {
   const tint = accentOf(accent)
   return (
     <span className={`template-thumb template-thumb-${template}${mini ? ' template-thumb-mini' : ''}`} aria-hidden="true" style={tint ? { '--tt-accent': tint } as React.CSSProperties : undefined}>
@@ -90,12 +90,14 @@ function Sketch({ template, mini, accent }: { template: ResumeTemplate; mini?: b
   )
 }
 
-export default function TemplatePicker({ value, unlocked, onChange, previewLocked, accent, onAccent }: {
+interface PickerProps {
   value: ResumeTemplate | undefined; unlocked: boolean; onChange: (t: ResumeTemplate) => void; previewLocked?: boolean
   accent?: string; onAccent?: (hex: string) => void
-}) {
+}
+
+export default function TemplatePicker(props: PickerProps) {
+  const { value, unlocked, accent } = props
   const current = templateOf(value)
-  const group = useId()
   // Stays true once opened, so the upgrade prompt is still there while the picker shrinks shut (#119).
   const [opened, setOpened] = useState(false)
   return (
@@ -106,6 +108,16 @@ export default function TemplatePicker({ value, unlocked, onChange, previewLocke
         {!unlocked && <span className="template-more">3 more with Pro</span>}
         <span className="template-toggle">Change <ChevronIcon /></span>
       </summary>
+      <TemplateChoices {...props} opened={opened} />
+    </details>
+  )
+}
+
+export function TemplateChoices({ value, unlocked, onChange, previewLocked, accent, onAccent, opened }: PickerProps & { opened: boolean }) {
+  const current = templateOf(value)
+  const group = useId()
+  return (
+    <>
       <fieldset className="template-choices">
         <legend className="sr-only">Template</legend>
         <div className="template-options">
@@ -136,14 +148,6 @@ export default function TemplatePicker({ value, unlocked, onChange, previewLocke
         )}
       </fieldset>
       {unlocked && onAccent && <Reveal shown={hasAccent(current)}><AccentPicker value={accent} onChange={onAccent} /></Reveal>}
-    </details>
+    </>
   )
-}
-
-export function TemplateSetting() {
-  const unlocked = useTemplatesUnlocked()
-  const [look, setLook] = useState<ResumeLook>({})
-  useEffect(() => { void getResumeLook().then(setLook) }, [])
-  const change = (patch: ResumeLook) => { setLook((l) => ({ ...l, ...patch })); void saveResumeLook(patch) }
-  return <TemplatePicker value={nextTemplate(look.template, unlocked)} unlocked={unlocked} onChange={(template) => change({ template })} accent={look.accent} onAccent={(accent) => change({ accent })} />
 }

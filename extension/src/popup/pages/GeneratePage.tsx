@@ -716,7 +716,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
   async function pickLook(look: ResumeLook) {
     if (!tailoredResume || !tailoredEntryId) return
-    void saveResumeLook(look)
+    void saveResumeLook(look, tailoredResume.source)
     await updateResume((r) => ({ ...r, ...look }))
   }
 
