@@ -188,16 +188,16 @@ describe('internal links', () => {
   )
 })
 
-describe('every guide opening', () => {
-  const opening = async (slug: string) => {
-    const { renderToStaticMarkup } = await import('react-dom/server')
-    const page = MARKDOWN_GUIDES.some((g) => g.guide.slug === slug)
-      ? await (await import('../app/guides/[slug]/page')).default({ params: Promise.resolve({ slug }) })
-      : h((await import(`../app/guides/${slug}/page.tsx`)).default)
-    const html = renderToStaticMarkup(page)
-    return html.match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1].replace(/<[^>]+>/g, '').trim()
-  }
+const opening = async (slug: string) => {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const page = MARKDOWN_GUIDES.some((g) => g.guide.slug === slug)
+    ? await (await import('../app/guides/[slug]/page')).default({ params: Promise.resolve({ slug }) })
+    : h((await import(`../app/guides/${slug}/page.tsx`)).default)
+  const html = renderToStaticMarkup(page)
+  return html.match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1].replace(/<[^>]+>/g, '').trim()
+}
 
+describe('every guide opening', () => {
   it.each(ALL_GUIDES.map((g) => g.slug))('%s is 45 words or fewer and says we make Cover Me when it names it', async (slug) => {
     const text = await opening(slug)
     const words = text.split(/\s+/).length
@@ -347,8 +347,7 @@ describe('the Teal alternatives guide', () => {
   const section = (html: string, id: string) => html.split(`<h2 id="${id}"`)[1].split('<h2')[0]
 
   it('opens with a pick for each need, Cover Me first and named as ours', async () => {
-    const lede = (await render()).match(/<h1[^>]*>.*?<\/h1>\s*<p[^>]*>(.*?)<\/p>/)![1].replace(/<[^>]+>/g, '')
-    expect(lede).toMatch(/^To tailor your resume to each job posting, use Cover Me, which we make.*Huntr.*Simplify Copilot/)
+    expect(await opening(slug)).toMatch(/^To tailor your resume to each job posting, use Cover Me, which we make.*Huntr.*Simplify Copilot/)
   }, 20_000)
 
   it('asks whether a Teal alternative tailors your resume to each job posting, and answers yes', async () => {
