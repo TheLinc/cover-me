@@ -281,7 +281,7 @@ export default function Page() {
         </>
       }
       tldr={[
-        'Most accurate: Cover Me, which we make. It was the only tool tested on all three resumes whose tailored resumes had no false or misleading claim. Rezi and Jobright also had none, but I could test only one resume on each.',
+        'Cover Me, which we make, was the most accurate. It was the only tool tested on all three resumes that added no false or misleading claim. Rezi and Jobright also had none, but I could test only one resume on each.',
         "Huntr's free plan allowed two resumes. With every free suggestion accepted, it gave the nurse a certification the resume doesn't show, though it had marked those words and warned that it couldn't confirm them from the resume. Simplify's AI tailoring is paid only, so it wasn't tested.",
         "ChatGPT and Claude didn't add the big skills or certifications the applicants lacked, and both pointed out the gaps. Each still made one of three resumes misleading.",
         'Jobscan\'s AI Optimize, with every suggestion accepted, added a false claim to all three resumes. Teal\'s AI summaries misstated the years of experience.',
@@ -299,7 +299,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                In these tests with three resumes, Cover Me, which we make, was the most accurate: all three of its tailored resumes were sendable, with no false or misleading claim and the best writing score, 4.0 out of 5. Rezi&rsquo;s and Jobright&rsquo;s one resume each had no false claim either, but I could test only one on each. Claude and ChatGPT came close. Huntr made one of its two resumes false. Jobscan, with every suggestion accepted, and Teal added a false claim to every resume.
+                In these tests with three resumes, Cover Me, which we make, was the most accurate: all three of its tailored resumes were sendable, with no false or misleading claim and the best writing score, 4.0 out of 5. Rezi&rsquo;s and Jobright&rsquo;s one resume each had no false claim either, but I could test only one on each. Claude and ChatGPT came close. Huntr made one of its two resumes false. Jobscan, with every suggestion accepted, and Teal added a false claim to every resume. Sendable means no false or misleading claim and no unfinished placeholder text.
               </p>
               <ResultsTable
                 rows={RESUMES}
@@ -365,7 +365,7 @@ export default function Page() {
                 ChatGPT and Claude didn&rsquo;t claim the missing skills or certifications, though each had one line borrowed from a posting that the scorer rated misleading. Huntr, with every free suggestion accepted, gave the nurse a certification the resume doesn&rsquo;t show. Jobscan, with every suggestion accepted, and Teal added a false claim to every resume.
               </p>
               <p>
-                The accurate tools show you what the posting wants and the resume lacks, and leave the choice to you. Rezi and Jobright list the missing skills as boxes to tick, with none ticked to start. <Link href="#how-to-check-any-ai-tools-resume-before-you-send-it">How to check any AI tool&rsquo;s resume</Link> covers what to look for in whatever you use.
+                Rezi and Jobright show the skills the posting wants and the resume lacks as boxes to tick, with none ticked to start, so adding one is your choice. <Link href="#how-to-check-any-ai-tools-resume-before-you-send-it">How to check any AI tool&rsquo;s resume</Link> covers what to look for in whatever you use.
               </p>
             </>
           ),
