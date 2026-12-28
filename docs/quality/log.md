@@ -29,6 +29,12 @@ The developer asked for resumes that get interviews, stay honest and are easy to
 - **Shorter prompts did worse.** Two short prompts lost 8 to 10 of 10 jobs in three comparisons, so the long one stays.
 - **Tried and dropped.** Volunteer roles placed among the jobs by date. It moved something in 2 of 263 sections, so nothing showed that it helped, and R20 leans to keeping them apart.
 
+**Live eval.** 15 cases on the Claude plan. 13 passed at once.
+
+- The injection case named "testing" four times. The rebuild had let every main keyword go one over the cap, against the developer's decision of 2026-12-17 (R9). The limit is back to two, and the case passed 4 of 4 after.
+- The nurse case failed a check that forbade leaving anything out. The award it left out was in the bullet with the result it was for. The check now fails only when an award is left out and named nowhere, or a section is reworded.
+- The tool-tie checker offered a false tie (DAX from Power BI, LookML from Looker) in 2 of 5 runs. Its prompt and model are the ones already live, so this is an old fault and still open.
+
 **What research says about judging resumes.**
 
 - Models favour resumes they wrote themselves over ones written by people or other models ([Xu et al.](https://arxiv.org/abs/2509.00462)). Hence three families.

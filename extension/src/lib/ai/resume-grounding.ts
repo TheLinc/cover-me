@@ -622,13 +622,13 @@ const MAX_TERM_USES = 3
 
 // The prompt's cap alone didn't hold: the model adds terms to the summary and to bullets that never had them.
 // The applicant's own uses stay; one summary mention and the first bullet to gain the term go last (#558).
-// The main job keywords keep one summary mention when the applicant's lines show them: avoiding them read as AI-written (#558).
+// The two main job keywords keep one summary mention when the applicant's lines show them: avoiding them read as AI-written (#558).
 export function repeatedTerms(out: Groundable, original: Groundable, terms: string[], main: string[] = []): Map<LineId, string> {
   const flags = new Map<LineId, string>()
   const printed = (r: Groundable) => candidateText({ ...r, deletedSections: undefined })
   const own = printed(original)
   const all = printed(out)
-  const named = main.filter((t) => termUses(out.summary ?? '', t) && termUses(own, t)).map((t) => t.toLowerCase())
+  const named = main.filter((t) => termUses(out.summary ?? '', t) && termUses(own, t)).slice(0, 2).map((t) => t.toLowerCase())
   const bullets = (['experience', 'projects'] as const).flatMap((key) => (out[key] ?? []).flatMap((entry, i) => {
     const sources = originalsFor(entry.bullets, original[key]?.[i]?.bullets ?? [])
     return entry.bullets.map((text, k) => ({ id: `${key[0]}${i}b${k}`, text, source: sources[k] ?? '' }))

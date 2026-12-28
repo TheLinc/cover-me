@@ -40,13 +40,13 @@ describe('a posting term used more than 3 times (R9)', () => {
     expect(Object.keys(flags({ ...same, summary: 'Python analyst.' }, heavy, ['Python']))).toEqual(['summary'])
   })
 
-  test('every main keyword keeps one summary mention, never two', () => {
+  test('the two main keywords keep one summary mention, never two', () => {
     const heavy = { ...own, experience: [{ ...own.experience[0], bullets: own.experience[0].bullets.map((b) => `${b} in Python with SQL and Excel`) }] }
     const summary = (s: string) => ({ ...heavy, summary: s })
     const main = ['Python', 'SQL', 'Excel']
     expect(flags(summary('Python and SQL analyst.'), heavy, main, main)).toEqual({})
     expect(Object.keys(flags(summary('Python analyst. Writes Python.'), heavy, ['Python'], ['Python']))).toEqual(['summary'])
-    expect(flags(summary('Python, SQL and Excel analyst.'), heavy, main, main)).toEqual({})
+    expect(flags(summary('Python, SQL and Excel analyst.'), heavy, main, main)).toEqual({ summary: 'repeats "Excel", which the resume already says often enough: say the same without it' })
   })
 
   const TAUGHT = 'Surveyed 200 students and analyzed answers in Python'

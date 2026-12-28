@@ -264,9 +264,18 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     }
   }
 
-  // Sections outside the six are never the model's to write (#54).
-  if (JSON.stringify(out.otherSections ?? []) !== JSON.stringify(input.otherSections ?? [])) {
-    result.failures.push('otherSections dropped or altered')
+  // Sections outside the six are never the model's to write (#54). It may leave some out, but an award only once a line names it (R7, #653).
+  const parts = (r: { otherSections?: ParsedResume['otherSections'] }) => (r.otherSections ?? []).flatMap((o) => [...(o.lines ?? []), ...(o.entries ?? [])].map((x) => ({ at: o.heading, x, key: JSON.stringify(x) })))
+  const printed = new Set(parts(out).map((p) => p.key))
+  const asWritten = new Set(parts(input).map((p) => p.key))
+  if ([...printed].some((k) => !asWritten.has(k))) result.failures.push('otherSections altered')
+  const told = [out.summary ?? '', ...out.experience.flatMap((r) => r.bullets)].join('\n').toLowerCase()
+  for (const { at, x, key } of parts(input)) {
+    if (printed.has(key)) continue
+    const name = typeof x === 'string' ? x : x.name
+    const named = told.includes(name.split(/,| for /)[0].trim().toLowerCase())
+    if (/award|honou?r|recognition/i.test(at) && !named) result.failures.push(`award left out and named nowhere: "${name}"`)
+    else result.warnings.push(`left out of ${at}: "${name}"`)
   }
 
   // Content bans over the rewritten prose (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
