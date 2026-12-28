@@ -83,7 +83,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          AIApply is legit: a registered UK company with a Trustpilot rating of 4.3 from more than 2,000 reviews. Its auto-apply sends applications in your name, as many as 100 a day, and it&rsquo;s a separate subscription, $49 a month for 100 of them. Whether that&rsquo;s worth it depends on how much you trust it to pick the right jobs.
+          AIApply is legit, a registered UK company rated 4.3 on Trustpilot. Its auto-apply sends applications in your name, and costs $49 a month for 100 of them. It suits people applying broadly, not to a few chosen employers.
         </>
       }
       tldr={[

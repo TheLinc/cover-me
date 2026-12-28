@@ -100,7 +100,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          A free one-column Word resume template you can download without signing up. It&rsquo;s the layout Cover Me downloads when it tailors a resume, and Lever, Workday, Ashby and SmartRecruiters all read it correctly when I uploaded it to real job postings.
+          A free one-column Word resume template you can download without signing up. Lever, Workday, Ashby and SmartRecruiters all read it correctly when I uploaded it to real job postings. Cover Me, which we make, downloads tailored resumes in this layout.
         </>
       }
       tldr={

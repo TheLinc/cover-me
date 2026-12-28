@@ -207,7 +207,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          For most people, the best setup is two free Chrome extensions: Simplify Copilot to fill in application forms, and Cover Me, which we make, to tailor your resume, write the cover letter and track the jobs you use it for. To save jobs for later too, add Huntr or Teal.
+          For most people, two free Chrome extensions cover job applications: Simplify Copilot to fill in forms, and Cover Me, which we make, to tailor your resume, write the cover letter and track the jobs you use it for.
         </>
       }
       tldr={[

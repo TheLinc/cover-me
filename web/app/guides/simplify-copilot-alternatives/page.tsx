@@ -105,7 +105,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Simplify Copilot&rsquo;s autofill is free and hard to beat, so most people look elsewhere for what it charges for: AI answers to custom questions, tailored resumes and cover letters, which need Simplify+ at $39.99 a month. You don&rsquo;t have to pay for those. Keep Simplify&rsquo;s free autofill for the forms and use Cover Me (cover-me.dev), which writes the tailored resume, cover letter and answers from the posting on its free plan. If you&rsquo;d rather have one extension that does both, JobWizard is the closest swap, with free autofill and 30 AI cover letters a week. Huntr adds a free job tracker.
+          Keep Simplify Copilot&rsquo;s free autofill, and use Cover Me, which we make, for tailored resumes, cover letters and application answers on its free plan. Simplify+ charges $39.99 a month for those. JobWizard fills forms and writes 30 free cover letters a week.
         </>
       }
       tldr={[
@@ -208,6 +208,9 @@ export default function Page() {
               <p>
                 The free plan gives {L.free_starter} resumes or cover letters to start, then {L.free_weekly} a week, and {L.answer_starter} answers to start, then {L.answer_weekly} a week, counted apart. Pro is $15 a month for up to {L.pro_daily} resumes or letters and {L.answer_pro_daily} answers a day. Keeping Simplify&rsquo;s free autofill for the forms and using Cover Me for the writing costs less than Simplify+. In a <Link href="/guides/best-ai-for-resume-tailoring">test of eight AI resume tools</Link>, Cover Me was the only one tested on all three resumes that added no false or misleading claim.
               </p>
+              <p>
+                In our <Link href="/guides/ai-cover-letter-tools-judged-by-ai">December cover letter study</Link>, AI judges picked Cover Me&rsquo;s letter over JobWizard&rsquo;s in 11 of 12 comparisons, after we improved Cover Me between rounds. JobWizard gives more free letters, 30 a week against Cover Me&rsquo;s {L.free_weekly} resumes or letters.
+              </p>
             </>
           ),
         },
@@ -223,7 +226,7 @@ export default function Page() {
           title: 'Which one should you use?',
           body: (
             <p>
-              If Simplify&rsquo;s autofill works for you and you only want the writing for free, keep it and add Cover Me for the resume, letter and answers. If you&rsquo;d rather have one extension that fills forms and writes, JobWizard gives the most free AI each week. If you track a lot of applications, Huntr pairs free autofill with a tracker. If you mostly apply on Workday, check that the tool names it: JobWizard, Jobright and Simplify do, and Careerflow&rsquo;s own pages disagree. For more extensions, including keyword checkers, see the <Link href="/guides/best-chrome-extensions-for-job-applications">best Chrome extensions for job applications</Link>, and if you&rsquo;re leaving Teal too, the <Link href="/guides/teal-alternatives">Teal alternatives</Link>.
+              If Simplify&rsquo;s autofill works for you and you only want the writing for free, keep it and add Cover Me for the resume, letter and answers. If you&rsquo;d rather have one extension that fills forms and writes, JobWizard gives the most free AI, 30 letters a week, which suits sending a lot of applications. For the jobs you care most about, Cover Me tailors the resume and writes the letter for the same posting, and its letters did better in <Link href="/guides/ai-cover-letter-tools-judged-by-ai">our study</Link>. If you track a lot of applications, Huntr pairs free autofill with a tracker. If you mostly apply on Workday, check that the tool names it: JobWizard, Jobright and Simplify do, and Careerflow&rsquo;s own pages disagree. For more extensions, including keyword checkers, see the <Link href="/guides/best-chrome-extensions-for-job-applications">best Chrome extensions for job applications</Link>, and if you&rsquo;re leaving Teal too, the <Link href="/guides/teal-alternatives">Teal alternatives</Link>.
             </p>
           ),
         },

@@ -135,7 +135,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          The best free ATS resume checkers in our test were Resume Worded, Rezi and Cover Me. Each found all 4 keywords we had left out of a resume on purpose, without paying. Cover Me, which we make, was the only one of the three that needed no account.
+          The best free ATS resume checkers in our test were Resume Worded, Rezi and Cover Me. Each found all 4 keywords we left out of a resume on purpose. Cover Me, which we make, was the only one of the three that needed no account.
         </>
       }
       tldr={[
