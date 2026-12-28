@@ -53,7 +53,7 @@ const faqJsonLd = {
       name: 'Should I send the template as a Word file or a PDF?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Either one. In the test, all four systems filled in the same details from the Word file and from a PDF saved from it in Word. The one difference: Workday showed the Word file’s bullets as “1.” in the job descriptions, and kept the PDF’s as bullets. Send whichever the job posting asks for. To make a PDF, use File, then Save As, and pick PDF.',
+        text: 'Either one. In the test, all four systems filled in the same details from the Word file and from a PDF saved from it in Word. Send whichever the job posting asks for. To make a PDF, use File, then Save As, and pick PDF.',
       },
     },
     {
@@ -89,7 +89,7 @@ const TD = 'px-3 py-3 border-b border-border'
 
 const RESULTS: { ats: string; where: string; filled: string; misread: string }[] = [
   { ats: 'Lever', where: "Employ's careers page", filled: 'Name, email, phone, city, current company, LinkedIn link', misread: 'Nothing' },
-  { ats: 'Workday', where: "NVIDIA's careers site", filled: 'Name, phone, city, every job title, company, location and start and end month, the school', misread: 'Left the degree empty, showed the Word file’s bullets as “1.” in the job descriptions' },
+  { ats: 'Workday', where: "NVIDIA's careers site", filled: 'Name, phone, city, every job title, company, location and start and end month, the school', misread: 'Left the degree empty' },
   { ats: 'Ashby', where: "Ashby's own careers page", filled: 'Name, email, city, LinkedIn link', misread: 'Nothing' },
   { ats: 'SmartRecruiters', where: 'A Bosch job posting', filled: 'Name, email, phone, city, every job title, company and bullet, the degree', misread: 'Shortened the school name, dropped the months from the dates, skipped the LinkedIn link' },
 ]
@@ -139,7 +139,7 @@ export default function Page() {
             <>
               <p>
                 On November 24, 2026, I filled this template in for the same made-up marketing manager as in my{' '}
-                <Link href="/guides/ats-friendly-resume-format">test of six resume formats</Link> from October 31, 2026. I uploaded it to the &ldquo;autofill from resume&rdquo; button on live job postings, then a PDF saved from it in Word, and wrote down what each system filled in. All four filled in the form correctly. The PDF got the same results as the Word file, except for one Workday detail in the table.
+                <Link href="/guides/ats-friendly-resume-format">test of six resume formats</Link> from October 31, 2026. I uploaded it to the &ldquo;autofill from resume&rdquo; button on live job postings, then a PDF saved from it in Word, and wrote down what each system filled in. All four filled in the form correctly. The PDF filled in the same details as the Word file.
               </p>
               <div className="overflow-x-auto !mt-6">
                 <table className="w-full min-w-[640px] text-[13.5px] border border-border rounded-[8px] overflow-hidden" style={{ borderCollapse: 'collapse' }}>
@@ -164,7 +164,7 @@ export default function Page() {
                 </table>
               </div>
               <p className="text-[13px]">
-                Tested November 24, 2026. This layout fixed both of Workday&rsquo;s mistakes with the plain file in October: it filled in the latest company and kept the job title out of the address. SmartRecruiters made the same small errors with both files, so no layout fixes those. Check the form before you submit. <Link href="/guides/ats-friendly-resume-format">Read the October test</Link>.
+                Tested November 24, 2026. On December 28, 2026, after a small fix to the template&rsquo;s bullet list, I uploaded the Word file to all four again and they filled in the same details. This layout fixed both of Workday&rsquo;s mistakes with the plain file in October: it filled in the latest company and kept the job title out of the address. SmartRecruiters made the same small errors with both files, so no layout fixes those. Check the form before you submit. <Link href="/guides/ats-friendly-resume-format">Read the October test</Link>.
               </p>
               <GuideImage
                 src="/guides/ats-resume-template/smartrecruiters-filled.png"

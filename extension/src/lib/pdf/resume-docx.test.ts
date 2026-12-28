@@ -39,6 +39,13 @@ describe('buildResumeDocx', () => {
     expect(html).toContain('<li>Sketch of the Analytical Engine</li>')
   })
 
+  it('never restarts the bullet list at 1, which Workday shows as "1." on every bullet (#364)', async () => {
+    const zip = await JSZip.loadAsync(await (await buildResumeDocx(resume)).arrayBuffer())
+    const numbering = await zip.file('word/numbering.xml')!.async('string')
+    expect(numbering).toContain('<w:lvlText w:val="•"/>')
+    expect(numbering).not.toContain('w:startOverride')
+  })
+
   it('prints the sections in the order set in the editor, leaving out deleted ones', async () => {
     const html = await read({ ...resume, summary: undefined, sectionOrder: ['other', 'skills', 'experience', 'projects', 'education', 'certifications'] })
     const headings = [...html.matchAll(/<h1>([^<]+)<\/h1>/g)].map((m) => m[1])
