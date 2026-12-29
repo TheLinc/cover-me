@@ -22,6 +22,7 @@ export interface ApplicationSummary extends StageState {
   url: string
   logo?: string
   createdAt: string
+  postingSavedAt?: string
   coverLetters: { id: string; createdAt: string }[]
   // editedAt: when the user last edited it in the extension's editor (#118),
   // so the score is from before those edits. Null until then.
@@ -38,6 +39,8 @@ export interface ApplicationDetail extends StageState {
   // design: tailored in a Word file the account keeps, so it downloads in the user's own design (#131).
   tailoredResumes: { id: string; resume: TailoredResume; createdAt: string; design?: boolean }[]
 }
+
+export type FileKind = 'letter' | 'resume'
 
 export interface ApplicationsQuery {
   q?: string

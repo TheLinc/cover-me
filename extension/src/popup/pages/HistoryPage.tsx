@@ -4,7 +4,7 @@ import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { openResumeEditor } from '../../lib/resume-edit'
 import { downloadStoredFile, fromLine } from '../../lib/resume-file'
-import { accountUpdates, capWarning, cardKeyOf, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from '../../lib/history'
+import { accountUpdates, capWarning, cardKeyOf, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup, type SavedPosting } from '../../lib/history'
 import { getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts } from '../../lib/storage'
 import type { AuthSession, CoverLetter, CoverLetterEntry, ResumeSource, TailoredHistoryEntry } from '../../types'
 import DashboardLink from '../components/DashboardLink'
@@ -21,6 +21,7 @@ import { DELETE_PORT, UNDO_MS, type DeletePortMessage, type DeleteResult } from 
 export default function HistoryPage({ openJob }: { openJob?: string }) {
   const [groups, setGroups] = useState<JobGroup[]>([])
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  const [postingShown, setPostingShown] = useState<Record<string, boolean>>({})
   const toggled = useRef(false)
   const firstCard = useRef<string | null>(null)
   const asked = openJob ? groups.find((g) => jobKey(g) === openJob) : undefined
@@ -241,6 +242,12 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     setReviewFor(id)
   }
 
+  function toggleCard(card: string, posting: boolean) {
+    toggled.current = true
+    setExpandedKey(expandedKey === card && !!postingShown[card] === posting ? null : card)
+    setPostingShown((shown) => ({ ...shown, [card]: posting }))
+  }
+
   function formatHostname(url: string) {
     try { return new URL(url).hostname.replace(/^www\./, '') }
     catch { return url }
@@ -346,6 +353,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
           {shown.map((group) => {
             const card = cardKey(group)
             const isExpanded = expandedKey === card
+            const showsPosting = !!group.posting && !!postingShown[card]
             if (isExpanded) opened.add(card)
             const pending = deleting.find((x) => x.key === group.key)
             if (pending) return (
@@ -384,11 +392,20 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
                   <div className="job-card-actions">
                     <button
                       className="btn btn-secondary btn-sm"
-                      aria-expanded={isExpanded}
-                      onClick={() => { toggled.current = true; setExpandedKey(isExpanded ? null : card) }}
+                      aria-expanded={isExpanded && !showsPosting}
+                      onClick={() => toggleCard(card, false)}
                     >
-                      {isExpanded ? 'Collapse' : 'View'}
+                      {isExpanded && !showsPosting ? 'Collapse' : 'View'}
                     </button>
+                    {group.posting && (
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        aria-expanded={isExpanded && showsPosting}
+                        onClick={() => toggleCard(card, true)}
+                      >
+                        {isExpanded && showsPosting ? 'Hide posting' : 'Posting'}
+                      </button>
+                    )}
                     <button className="btn btn-ghost btn-sm job-card-delete" onClick={() => startDelete(group)}>
                       Delete
                     </button>
@@ -398,6 +415,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
                 {opened.has(card) && (
                   <div className={`job-card-reveal${isExpanded ? ' open' : ''}`} {...(!isExpanded && { inert: '' })}>
                   <div>
+                  {showsPosting ? <PostingView posting={group.posting!} url={group.url} /> : (
                   <div className="job-card-body">
                     {group.coverLetters.map((cl, i) => (
                       <div key={cl.id} className="artifact">
@@ -460,6 +478,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
                       </div>
                     ))}
                   </div>
+                  )}
                   </div>
                   </div>
                 )}
@@ -468,6 +487,25 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
           })}
         </div>
       )}
+    </div>
+  )
+}
+
+function PostingView({ posting, url }: { posting: SavedPosting; url: string }) {
+  return (
+    <div className="job-card-body">
+      <div className="artifact">
+        <div className="artifact-header">
+          <span className="artifact-label">Job posting</span>
+          <span className="artifact-date">Saved {new Date(posting.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+        </div>
+        <p className="artifact-meta">
+          The {url ? <a className="text-link" href={url} target="_blank" rel="noreferrer">live posting</a> : 'live posting'} may have changed or been taken down.
+        </p>
+        <div className="letter-box">
+          <pre className="letter-text">{posting.text}</pre>
+        </div>
+      </div>
     </div>
   )
 }

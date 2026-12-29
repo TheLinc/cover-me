@@ -9,8 +9,8 @@ const seconds = (iso: string) => Date.parse(iso) / 1000
 
 export type FakeAccount = Awaited<ReturnType<typeof fakeProAccount>>
 
-export async function fakeProAccount(renewsAt: string, application?: ApplicationDetail) {
-  let tier = 'hosted_pro'
+export async function fakeProAccount(renewsAt: string, application?: ApplicationDetail, plan: 'hosted_pro' | 'hosted_free' = 'hosted_pro') {
+  let tier: string = plan
   let cancelFails = false
   let customer: string | null = CUSTOMER
   let schedule: { id: string } & Record<string, unknown> | null = null

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { firstMonthOffer, openBilling, type FirstMonthOffer } from "@/lib/billing";
 import { PLAN_LIMITS, describeAllowance, describeAnswers, type Allowance } from "@/lib/limits";
 import { DaysLeft, LocalDate } from "./LocalDate";
+import type { Notice } from "@/lib/notices";
 import type { PlanState } from "@/lib/stripe-tier";
 import { storeUrl, cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ interface Props {
   // Answers to application questions, counted apart (#232).
   answers: Allowance | null;
   history: ReactNode;
+  notice: Notice | null;
   installEmail: { sent: boolean; account: string } | null;
   hideUpgradeOnPhone: boolean;
 }
@@ -50,6 +52,7 @@ export default function DashboardClient({
   allowance,
   answers,
   history,
+  notice,
   installEmail,
   hideUpgradeOnPhone,
 }: Props) {
@@ -99,7 +102,7 @@ export default function DashboardClient({
 
           {installEmail && <NextComputer email={email} emailed={installEmail.sent} account={installEmail.account} />}
 
-          <DashboardNotice />
+          {notice && <DashboardNotice notice={notice} />}
 
           <section aria-label="Plan and usage" className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className={cn(TILE, "gap-2.5")}>

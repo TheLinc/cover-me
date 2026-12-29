@@ -69,12 +69,12 @@ const config: Config = {
         mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
       },
       keyframes: {
-        'accordion-down': {
+        'collapsible-down': {
           from: { height: '0' },
-          to:   { height: 'var(--radix-accordion-content-height)' },
+          to:   { height: 'var(--radix-collapsible-content-height)' },
         },
-        'accordion-up': {
-          from: { height: 'var(--radix-accordion-content-height)' },
+        'collapsible-up': {
+          from: { height: 'var(--radix-collapsible-content-height)' },
           to:   { height: '0' },
         },
         'fade-up': {
@@ -91,8 +91,8 @@ const config: Config = {
         },
       },
       animation: {
-        'accordion-down': 'accordion-down 0.2s ease-out',
-        'accordion-up':   'accordion-up 0.2s ease-out',
+        'collapsible-down': 'collapsible-down 0.2s ease-out',
+        'collapsible-up':   'collapsible-up 0.2s ease-out',
         'fade-up':        'fade-up 0.65s ease both',
         'fade-in':        'fade-in 0.4s ease both',
         'caret-blink':    'caret-blink 1.25s ease-out infinite',

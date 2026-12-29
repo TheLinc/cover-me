@@ -29,7 +29,7 @@ The extension reads the job description from the page and combines it with your 
 | API key required | Yes (yours) | No | No |
 | Generations | Unlimited | 10 to start, then 5/week | Up to 25/day |
 | Resume storage | Local only | Encrypted cloud | Encrypted cloud |
-| Application board (job title, company, link, stage) | None | On your account | On your account |
+| Application board (job title, company, link, posting text, stage) | None | On your account | On your account |
 | Letters + tailored resumes | Kept in your browser | Kept in your browser | Synced across devices |
 | Privacy | Resume goes only to your AI provider | Resume encrypted at rest | Resume encrypted at rest |
 
@@ -329,7 +329,7 @@ cover-me/
         │   ├── tailor/       # Resume tailoring: same flow → Claude (Sonnet) → tailored resume + ATS score
         │   ├── resume/       # GET / POST / DELETE encrypted resume
         │   ├── letters/      # GET / POST / DELETE cover letter history (Pro)
-        │   ├── applications/ # GET / DELETE job applications w/ nested letters + tailored resumes (Pro)
+        │   ├── applications/ # GET / DELETE job applications w/ nested letters + tailored resumes, or one of those files (Pro)
         │   ├── billing/      # Stripe Checkout, billing portal, ending a plan, and gift trial redemption for the extension and dashboard
         │   ├── scrape/       # Reads the job from page HTML; no account, rate-limited per IP (HMAC, never the IP)
         │   └── _shared/      # CORS helpers, AES-GCM encrypt/decrypt, scrapers/ (copy of the extension's)
@@ -435,7 +435,7 @@ Alternatively, run each `.sql` file manually in the Supabase SQL editor.
 
 ### 4. Generate an encryption key
 
-The backend uses AES-256-GCM to encrypt resumes and cover letters at rest. Generate a 32-byte key:
+The backend uses AES-256-GCM to encrypt resumes, cover letters and posting descriptions at rest. Generate a 32-byte key:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
