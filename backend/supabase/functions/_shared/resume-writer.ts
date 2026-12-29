@@ -5,7 +5,7 @@
 import { coveredKeywords, matchLists, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules.ts'
 import { yearsOfWork } from './letter.ts'
-import { bareSkill, buildsOnEdits, candidateText, escapeRe, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
+import { bareSkill, buildsOnEdits, candidateText, escapeRe, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, OTHER_SKILLS, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
 import { MAX_RESUME_CHARS } from './resume-parse.ts'
 import { offerTies, type OfferedTie } from './tool-ties.ts'
 
@@ -72,7 +72,7 @@ function rangeOf(raw = ''): string | undefined {
   const year = String.raw`(?=(?:19|20)\d\d\b)`
   // "15 Jan 2024", "Jan 15, 2024", "15.01.2024", "2024-01" and "Sep-2024" are all a month and a year. On its own, "2010-12" isn't (#653).
   const yearFirst = /\b((?:19|20)\d\d)[-/.](0[1-9]|1[0-2])(?:[-/.]\d\d)?\b/g
-  const dated = (raw.match(yearFirst) ?? []).length > (/\b(?:since|from|present|current|now|today|ongoing)\b/i.test(raw) ? 0 : 1)
+  const dated = (raw.match(/\b(?:19|20)\d\d\b/g) ?? []).length > 1 || /\b(?:since|from|present|current|now|today|ongoing)\b/i.test(raw)
   const dates = (dated ? raw.replace(yearFirst, '$2/$1') : raw)
     .replace(new RegExp(String.raw`\b${day}\s+(?=[A-Za-z]{3,9}\.?\s+${year})`, 'g'), '')
     .replace(new RegExp(String.raw`\b([A-Za-z]{3,9}\.?)\s+${day},?\s+${year}`, 'g'), '$1 ')
@@ -311,17 +311,18 @@ function groupsOf(lines: Line[], theirs: boolean): BulletGroup[] {
 // A ticket or a career break filed under another heading is still one the applicant needs (R7, R18, #653).
 const KEEP_HEADING = /certif|licen[cs]|\btickets?\b|career break|\bleave\b|^(?:(?:professional|trade|other) )?qualifications$/i
 const KEEP_LINE = /certif|licen[cs]|\b(?:WHMIS|TDG|CPR|BLS|ACLS|PALS|OSHA|ServSafe|forklift)\b|first aid|food handl|\bCDL\b|red seal|HAZWOPER|\bCSCS\b|working at heights|fall (?:arrest|protection)|confined space|clearance|career break|caregiv|(?:parental|maternity|paternity|family) leave/i
-const LAPSED = /\b(?:expired|lapsed)\b/i
+// A line that lists more than the expired card, or explains a break, is kept (R7, R18, #653).
+const lapsed = (s: string) => /\b(?:expired|lapsed)\b/i.test(s) && !/[,;]|\bbreak\b|\bleave\b/i.test(s)
 const DRIVING = /driver['’]?s?['’]? licen[cs]e/gi
 
 interface Rest { id: string; at: string; text?: string; section: number; entry?: number; line?: number; school?: number; cert?: number }
-// Not a certificate: in live runs the writer cut WHMIS from an electrician's resume and First Aid from a site manager's, and each is one line (R7, #653).
+// Not a current certificate: in live runs the writer cut WHMIS from an electrician's resume and First Aid from a site manager's, and each is one line (R7, #653).
 export function cuttable(r: Tailorable, posting: string): Rest[] {
   // An expired card, and a driver's licence this job has no use for, pushed job bullets off the page (R7, R14, #653).
-  const keep = (s: string) => !LAPSED.test(s) && KEEP_LINE.test(/driv|licen[cs]|travel|vehicle/i.test(posting) ? s : s.replace(DRIVING, ''))
+  const keep = (s: string) => !lapsed(s) && KEEP_LINE.test(/driv|licen[cs]|travel|vehicle|transport|\bcar\b/i.test(posting) ? s : s.replace(DRIVING, ''))
   const schools = (r as { education?: Array<{ institution?: string; bullets?: string[] }> }).education ?? []
   return [
-    ...(r.certifications ?? []).flatMap((text, cert) => (LAPSED.test(text) ? [{ id: `c${cert}`, at: 'Certifications', text, section: -1, cert }] : [])),
+    ...(r.certifications ?? []).flatMap((text, cert) => (lapsed(text) ? [{ id: `c${cert}`, at: 'Certifications', text, section: -1, cert }] : [])),
     ...schools.flatMap((e, school) => (e.bullets ?? []).map((text, line) => ({ id: `s${school}b${line}`, at: e.institution ?? 'Education', text, section: -1, school, line }))),
     ...(r.otherSections ?? []).flatMap((o, section) => KEEP_HEADING.test(o.heading) ? [] : [
       ...([...(o.lines ?? []), ...(o.entries ?? []).map((e) => [e.name, ...e.bullets].join('; '))].some(keep) ? [] : [{ id: `x${section}`, at: o.heading, section }]),
@@ -346,7 +347,7 @@ function withoutCut<T extends Tailorable>(r: T, cut: unknown, posting: string): 
   const kept = others.map((o) => !!(o.lines?.length || o.entries?.length))
   let next = 0
   const order = r.sectionOrder?.filter((k) => (k === 'certifications' ? !certs || certs.length > 0 : k !== 'other' || (kept[next++] ?? true)))
-  const held: Partial<Record<Section, boolean>> = { summary: true, other: true, experience: r.experience.length > 0, projects: !!r.projects?.length, education: !!education?.length, certifications: !!certifications, skills: r.skills !== undefined }
+  const held: Partial<Record<Section, boolean>> = { summary: true, other: true, experience: r.experience.length > 0, projects: !!r.projects?.length, education: !!education?.length, certifications: !!certifications?.length, skills: r.skills !== undefined }
   const listed = (r.sectionOrder?.length ? r.sectionOrder : DEFAULT_SECTIONS).filter((k) => held[k])
   const places = [...listed, ...others.slice(listed.filter((k) => k === 'other').length).map((): Section => 'other')]
   let other = 0
@@ -362,7 +363,7 @@ function withoutCut<T extends Tailorable>(r: T, cut: unknown, posting: string): 
     resume: {
       ...r,
       ...(education && { education: education.map((e, school) => ({ ...e, ...(e.bullets && { bullets: e.bullets.filter((_, line) => !out({ school, line })) }) })) }),
-      ...(certs && { certifications: certs }),
+      ...(certs && { certifications: certs.length ? certs : undefined }),
       ...(r.otherSections && { otherSections: others.filter((_, i) => kept[i]) }),
       ...(order && { sectionOrder: order }),
       ...(deleted.length && { deletedSections: [...(r.deletedSections ?? []), ...deleted] }),
@@ -541,7 +542,8 @@ function fillYears(summary: string, noYears: unknown, yearsFrom: unknown, jobs: 
   const about = posting.split(/\n|(?<=[.;])\s/).filter((l) => /experience/i.test(l)).join('\n')
   const most = Math.max(15, ...yearCounts(about))
   // The writer words the sentence without the count too: every rule for cutting it out of a finished sentence broke another one (R3, #653).
-  const plain = typeof noYears === 'string' && !YEARS_AT.test(noYears) ? sentences(noYears.trim())[0] : ''
+  const first = typeof noYears === 'string' && !YEARS_AT.test(noYears) ? sentences(noYears.trim())[0].replace(/(?<![.!?])$/, '.') : ''
+  const plain = first === '.' || sentences(summary).includes(first) ? '' : first
   const fill = (count?: string) => {
     const marked = sentences(summary).filter((s) => YEARS_AT.test(s))
     const once = marked[0].split(YEARS).length === 2
@@ -753,10 +755,12 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       listed += `, ${was}`
       return [was]
     })
-    if (!skillGroups(base.skills).length) resume.skills = resume.skills.split('\n').reduce((all, line) => {
-      const [, label, items] = /^([^:,\n]{2,48}):\s*(.+)$/.exec(line) ?? []
-      return label && isRefused(label) ? `${all}${all && ', '}${items}` : `${all}${all && '\n'}${line}`
-    }, '')
+    if (!skillGroups(base.skills).length) {
+      const rows = resume.skills.split('\n').map((line) => /^([^:,\n]{2,48}):\s*(.+)$/.exec(line) ?? [line])
+      const loose = rows.filter(([, label]) => label && (isRefused(label) || label === OTHER_SKILLS))
+      const kept = rows.filter((r) => !loose.includes(r)).map(([line]) => line)
+      if (loose.length) resume.skills = [...kept, (kept.length ? `${OTHER_SKILLS}: ` : '') + loose.map(([, , items]) => items).join(', ')].join('\n')
+    }
     report.removed.push(...rejected)
   }
 
@@ -794,7 +798,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       for (let n = 1; n <= ids.length && height() > target; n++) {
         trimmed = withoutCut(base, [...first, ...ids.slice(0, n)], job.description)
         const { otherSections, sectionOrder, deletedSections, education, certifications } = trimmed.resume as T & { education?: unknown }
-        resume = { ...resume, otherSections, sectionOrder, deletedSections, ...(education ? { education } : {}), ...(certifications ? { certifications } : {}) }
+        resume = { ...resume, otherSections, sectionOrder, deletedSections, certifications, ...(education ? { education } : {}) }
       }
     }
     const shorten = (target: number) => {

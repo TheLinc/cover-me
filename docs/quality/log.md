@@ -2,6 +2,21 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-29: the rebuilt writer was judged again after its code reviews, and had got worse (R1, R2, R3, R7, R10, R14, #653)
+
+Six rounds of review fixes had changed some instructions, the page fitting and the skills handling since the writer beat the live version 19 to 1. The same 20 jobs were written again. They've been used before, so this looks for a loss and proves nothing new. Claude Opus 5.5 was the only judge, both orders, with the pass mark set first.
+
+| Version | Against the one that won 19 to 1 | Supported | Fair rewording | Stretched | Invented |
+|---|---|---|---|---|---|
+| After six review rounds | 4 won, 12 lost, 4 unclear | 760 (19 resumes) | 13 | 6 | 0 |
+| After the two fixes below | 8 won, 8 lost, 4 unclear | 825 | 10 | 1 | 1 |
+
+- **Borrowed titles.** An instruction added for one eval case made the summary open with the posting's title when the person had never held it. Five resumes did, and four of those lost. The summary now opens with their own title. The posting's is used only when they've held it or it's a broader name for one they've held (R2).
+- **Expired certificates.** A certificate or licence always printed, expired or not, and pushed job bullets off the page. An expired one can go now, and so can a driver's licence for a job that never mentions driving. The editor can put either back (R7, R14).
+- **The invented claim.** The tool-tie checker added "SaaS (via Salesforce)". It is the checker users already have, and the same open fault as the DAX one below. So the mark of no invented claims was missed by one.
+- **Skills under the wrong label.** The judge kept marking down Excel under "Regulations". When a posting said "Compliance Management Systems", code took the label "Systems" for something the person doesn't have and moved its skills into the first group. Replaying the 20 saved drafts through the fixed code changed 8 lists and left 12 as they were. The judge hasn't seen the new lists.
+- **Lesson.** Reviews and tests passed all six rounds and none of them saw the loss. Judge the resumes again after review fixes that change an instruction or what prints.
+
 ## 2026-12-28: the resume writer was rebuilt (R1, R3, R4, R7, R10, R14, R16, R18, R20, R22, #653)
 
 The developer asked for resumes that get interviews, stay honest and are easy to read, at a length that fits the person's years of work. This replaces the light cut of 2026-12-23, whose limits and option are gone.

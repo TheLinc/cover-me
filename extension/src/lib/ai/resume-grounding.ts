@@ -149,7 +149,7 @@ export function keepSeen<T extends Groundable>(merged: T, upload: Groundable, se
 }
 
 // "St. Luke's" and "Harbor Foods Inc. who led" don't end a sentence, and removing half of one prints a fragment (#653).
-export const sentences = (s: string) => s.split(/(?<=[.!?])(?<!\b(?:St|Mt|Ft|Dr|Mr|Mrs|Ms|No|vs|approx|e\.g|i\.e|[A-Z]\.[A-Z]|(?:at|for|with|by) [A-Z])\.)\s+(?![a-z])/)
+export const sentences = (s: string) => s.split(/(?<=[.!?])(?<!\b(?:St|Mt|Ft|Dr|Mr|Mrs|Ms|No|vs|approx|e\.g|i\.e|(?<!\.)(?!(?:[ABM]\.[ASD]|J\.D|L\.A)\.)[A-Z]\.[A-Z]|(?:at|for|with|by) [A-Z])\.)\s+(?![a-z])/)
 
 const UNITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
 const TENS = ['twenty', 'thirty', 'forty']
@@ -227,14 +227,15 @@ function tokens(s: string): string[] {
   return (s.toLowerCase().match(/[a-z0-9+#]+/g) ?? []).filter((w) => w.length >= 2 && !SKILL_STOP.has(w))
 }
 
-const TOOL_KIND = /^(?:CRM|ERP|POS|EHR|EMR|ATS|HRIS|CMS|LMS|WMS|PMS|TMS|BI)$/
+const TOOL_KIND = /^(?:CRM|ERP|POS|EHR|EMR|ATS|HRIS|CMS|LMS|WMS|PMS|TMS|BI|Systems?|Software|Tools?|Platforms?|Technology|Applications)$/
+export const OTHER_SKILLS = 'Other skills'
 
 export interface SkillClaim { skill: string; evidence: string; was?: string }
 
 export type AskModel = (prompt: string) => Promise<string>
 
 // "Friendly" in a skills list is a claim nobody can check, so it's left to the bullets (R10, #653).
-const TRAIT = /^((very |highly )?(organi[sz]ed|friendly|positive|patient|reliable|dependable|punctual|motivated|self[- ]motivated|self[- ]starter|hard[- ]?work(ing|er)|quick learner|fast learner|team[- ]player|detail[- ]oriented|attention to detail|people person|good listener|work ethic|strong work ethic|multitask(ing|er)|communication|communicator|teamwork|interpersonal)( skills)?)$/i
+const TRAIT = /^((very |highly )?(organi[sz]ed|friendly|positive|patient|reliable|dependable|punctual|motivated|self[- ]motivated|self[- ]starter|hard[- ]?work(ing|er)|quick learner|fast learner|team[- ]player|detail[- ]oriented|attention to detail|people person|good listener|work ethic|strong work ethic|multitask(ing|er)|communication|communicator|teamwork|collaboration|interpersonal)( skills)?)$/i
 
 export function groundSkills(skills: unknown, candidate: string, originalSkills?: string, jobDescription = '', keepAll = false, oneParagraph = false): { skills?: string; dropped: string[]; claims: SkillClaim[] } {
   if (!Array.isArray(skills)) return { dropped: [], claims: [] }
@@ -288,14 +289,16 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
     return [{ ...claim, ...(was && { was }) }]
   })
   // "NetSuite ERP" over QuickBooks claims a tool; "CRM" over Salesforce only says what it is (R1, R10, #653).
-  const namesUnheld = (label: string) => [...jobOnly.filter((t) => namesTerm(label, t)), ...jobOnlyTerms(`x ${label}`, candidate).filter((t) => !plainWord(t))].some((t) => !TOOL_KIND.test(t))
+  const officeApps = ['Excel', 'Word', 'PowerPoint', 'Outlook'].some((app) => mentions(candidate, app))
+  const namesUnheld = (label: string) => !(officeApps && /^Microsoft (?:Office|365)$/i.test(label)) && [...jobOnly.filter((t) => namesTerm(label, t)), ...jobOnlyTerms(`x ${label}`, candidate).filter((t) => !plainWord(t))].some((t) => !TOOL_KIND.test(t))
   const labels = [...new Set(items.flatMap((i) => (i.category && i.category.length <= 40 && !/[:,]/.test(i.category) && !namesUnheld(i.category) ? [i.category] : [])))]
-  const groups = skillGroups(originalSkills).length || keepAll || oneParagraph || items.length < 8 || labels.length < 2 ? skillGroups(originalSkills) : labels.map((label) => ({ label, items: '' }))
+  const groups = skillGroups(originalSkills).length || keepAll || oneParagraph || items.length < 8 || labels.length < 2 ? skillGroups(originalSkills) : [...new Set([...labels, OTHER_SKILLS])].map((label) => ({ label, items: '' }))
   if (originalSkills) items.push(...missingOwnSkills(items, originalSkills, groups.length > 0).flatMap((i) => {
     if (keepAll) return [i]
     const name = bareSkill(i.skill)
     if (items.some((k) => / and /i.test(k.skill) && k.skill.split(/ and /i).some((p) => skillName(p) === skillName(name)))) return []
     if (!mentions(jobDescription, name)) return []
+    if (items.some((k) => (skillName(k.skill) === skillName(name) ? details(k.skill).some((d) => !says(i.skill, d)) : says(k.skill, name)))) return []
     return [{ ...i, skill: items.some((k) => mentions(i.skill, k.skill)) ? name : i.skill }]
   }))
   const listed = withoutRepeats(keepAll ? items : items.filter((i) => !TRAIT.test(bareSkill(i.skill))), originalSkills ?? '', jobDescription)
@@ -309,6 +312,8 @@ const ownSkillItems = (own: string) => own.split(/[\n|•·;]+/).flatMap((line) 
 export const bareSkill = (s: string) => s.replace(/\s*\([^()]*\)/g, '').trim()
 const skillWords = (s: string) => (s.toLowerCase().match(/[a-z0-9+#]+/g) ?? []).map((w) => w.replace(/(?<=..)s$/, '').replace(/ative$/, 'ive')).join(' ')
 const skillName = (s: string) => skillWords(s.replace(/\([^()]*\)/g, ' '))
+const says = (s: string, part: string) => ` ${skillWords(s)} `.includes(` ${skillName(part)} `)
+const details = (s: string) => [...s.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1].split(','))
 
 // "VFDs" beside "VFDs (PowerFlex)", "Redux" beside "Redux Toolkit": one stays, in the earlier one's place (R10, #558).
 // Two items the resume lists itself both stay, and so does one whose parentheses say something the other doesn't.
@@ -316,8 +321,6 @@ const skillName = (s: string) => skillWords(s.replace(/\([^()]*\)/g, ' '))
 function withoutRepeats<T extends { skill: string; claim?: SkillClaim }>(items: T[], own: string, jobDescription: string): T[] {
   const ownNames = ownSkillItems(own)
   const isOwn = (s: string) => ownNames.some((o) => o.toLowerCase() === s.toLowerCase())
-  const says = (s: string, part: string) => ` ${skillWords(s)} `.includes(` ${skillName(part)} `)
-  const details = (s: string) => [...s.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1].split(','))
   // "schematics" beside "electrical schematics and ladder diagrams" (#558)
   const joined = items.filter((i) => / and /i.test(i.skill)).map((i) => ({ item: i, parts: i.skill.split(/ and /i).map(skillName) }))
   const inJoined = (i: T) => skillName(i.skill) && joined.some((j) => j.item !== i && j.parts.some((p) => p === skillName(i.skill) || p.endsWith(` ${skillName(i.skill)}`)) && details(i.skill).every((d) => says(j.item.skill, d)) && (!isOwn(i.skill) || (!!j.item.claim && !isOwn(j.item.skill))))
@@ -395,6 +398,7 @@ function groupSkills(items: Array<{ skill: string; category?: string; evidence?:
     const label = (item.category && byLabel.get(lower(item.category)))
       ?? groups.find((g) => mentions(g.items, item.skill))?.label
       ?? (item.evidence ? groups.find((g) => lower(g.items).includes(lower(item.evidence!)))?.label : undefined)
+      ?? groups.find((g) => g.label === OTHER_SKILLS)?.label
       ?? groups[0].label
     const list = out.get(label)
     // Past the group cap, only lower-ranked skills are left: they go (#190).
@@ -408,7 +412,7 @@ function groupSkills(items: Array<{ skill: string; category?: string; evidence?:
   for (let i = ranked.length - 1; i >= 0 && ranked.length > limit; i--) {
     if (!named(ranked[i].skill)) ranked.splice(i, 1)
   }
-  return [...out.keys()]
+  return [...out.keys()].sort((a, b) => Number(a === OTHER_SKILLS) - Number(b === OTHER_SKILLS))
     .map((label) => [label, ranked.filter((r) => r.label === label).map((r) => r.skill)] as const)
     .filter(([, list]) => list.length)
     .map(([label, list]) => `${label}: ${list.join(', ')}`).join('\n')

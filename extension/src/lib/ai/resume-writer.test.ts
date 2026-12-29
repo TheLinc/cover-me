@@ -114,6 +114,7 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
       expect(pageLimit(dates.map((d) => ({ dates: d }))), dates[0]).toBe(2)
       expect(await years(dates, [0, 1]), dates[0]).toContain('with 5+ years in')
     }
+    for (const dates of ['2020-01 – Mar 2025', '2020/01 – 03/2025']) expect(await years([dates], [0]), dates).toContain('with 5+ years in')
     expect(await years(['2010-12'], [0])).toContain('with experience in')
     for (const dates of ['2010-12', '2010-12 (contract)']) expect(pageLimit([{ dates }, { dates: 'Jan 2021 – Dec 2023' }]), dates).toBe(2)
   })
@@ -145,6 +146,8 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
     expect(await short('Bookkeeper who has run payroll for [years] at a 40-person firm. Knows QuickBooks.', 'Bookkeeper who has run payroll at a 40-person firm.')).toBe('Bookkeeper who has run payroll at a 40-person firm. Knows QuickBooks.')
     expect(await short('Office manager returning after a career break, with [years] at a dental office. Knows Dentrix.', 'Office manager returning after a career break, with dental office experience.')).toBe('Office manager returning after a career break, with dental office experience. Knows Dentrix.')
     expect(await short('Cook with [years] in kitchens. Runs the grill.', 'Cook in kitchens. Runs the grill.')).toBe('Cook in kitchens. Runs the grill.')
+    expect(await short('Cook with [years] in kitchens. Runs the grill.', 'Cook in kitchens')).toBe('Cook in kitchens. Runs the grill.')
+    expect(await short('Runs the grill. Brings [years] of it.', 'Runs the grill.')).toBe('Runs the grill.')
     for (const none of [undefined, '', 'Cook with [years].', 7]) expect(await short('Cook with [years] in kitchens. Runs the grill.', none)).toBe('Runs the grill.')
   })
 
@@ -317,7 +320,25 @@ describe('skills (R10, #653)', () => {
     expect(await labels('CRM')).toContain('CRM: ')
     const dropped = await labels('Audit', { dropSkills: ['Audit'] })
     expect(dropped).not.toContain('Audit')
+    expect(dropped).toBe('Office: Outlook, Filing, Travel, Onboarding\nOther skills: Payroll, Scheduling, QuickBooks, Excel')
     for (const name of names) expect(dropped).toContain(name)
+  })
+
+  test("software isn't filed under another group when the posting's own systems share its label", async () => {
+    const names = ['HMDA', 'Reg Z', 'FCRA', 'monitoring', 'policy writing', 'Excel', 'SharePoint', 'Outlook']
+    const listed = async (label: string, posting: string) => (await run({ skills: names.map((skill, i) => ({ skill, category: i < 3 ? 'Regulations' : i < 5 ? 'Program' : label })) }, { upload: { skills: names.join(', ') }, posting: `${posting} ${names.join(', ')}` })).resume.skills
+    expect(await listed('Systems', 'You know Compliance Management Systems.')).toContain('Systems: Excel, SharePoint, Outlook')
+    expect(await listed('Microsoft Office', 'You use Microsoft Teams.')).toContain('Microsoft Office: Excel, SharePoint, Outlook')
+    expect(await listed('NetSuite tools', 'You know NetSuite.')).toBe('Regulations: HMDA, Reg Z, FCRA\nProgram: monitoring, policy writing\nOther skills: Excel, SharePoint, Outlook')
+  })
+
+  test('a skill the writer listed with other details is not added back beside it', async () => {
+    const posting = 'Advanced Excel and payroll.'
+    const listed = async (skill: string) => (await run({ skills: [{ skill, evidence: 'Excel (VLOOKUP, charts)' }, { skill: 'payroll' }] }, { upload: { skills: 'Excel (VLOOKUP, charts), payroll', experience: [{ ...COOK, bullets: ['Wrote macros'] }] }, posting })).resume.skills
+    expect(await listed('Excel (VLOOKUP, macros)')).toBe('Excel (VLOOKUP, macros), payroll')
+    expect(await listed('Excel (VLOOKUP)')).toBe('Excel (VLOOKUP, charts), payroll')
+    const handbook = [{ skill: 'employee handbook' }, { skill: 'payroll' }]
+    expect((await run({ skills: handbook }, { upload: { skills: 'payroll, handbook, employee handbook' }, posting: 'Payroll. Own the handbook.' })).resume.skills).toBe('employee handbook, payroll')
   })
 
   test('a skill turned down goes in every form it was listed in', async () => {
@@ -578,6 +599,10 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     const otherSections = [{ heading: 'Talks', lines: ['Spoke at a meetup'] }, { heading: 'Awards', lines: ['Best cook'] }]
     const { resume } = await run({ cut: ['c0', 'x0'] }, { upload: { certifications: ['Food card (expired)'], otherSections, sectionOrder: ['summary', 'certifications', 'experience', 'other', 'other'] } })
     expect(resume.sectionOrder).toEqual(['summary', 'experience', 'other'])
+    expect(resume.certifications).toBeUndefined()
+    const mixed = ['Food card (expired), ServSafe', 'Teaching card lapsed during a career break']
+    expect((await run({ cut: ['c0', 'c1'] }, { upload: { certifications: mixed } })).resume.certifications).toEqual(mixed)
+    expect((await run({ cut: ['x0'] }, { upload: { certifications: [], otherSections } })).resume.deletedSections).toEqual([{ key: 'other', index: 2, section: otherSections[0] }])
     expect(resume.deletedSections).toEqual([{ key: 'certifications', index: 1, certifications: ['Food card (expired)'] }, { key: 'other', index: 2, section: otherSections[0] }])
   })
 
@@ -655,6 +680,7 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     const summary = async (s: string) => (await run({ summary: s })).resume.summary
     expect(await summary("Cook at St. Luke's Hospital with a 30-bed unit. Holds ServSafe.")).toBe('Holds ServSafe.')
     expect(await summary('Buyer at Harbor Foods Inc. who led 12 teams. Keeps vendors on time.')).toBe('Keeps vendors on time.')
+    expect(await summary('Buyer with a B.S. Led 12 teams. Keeps vendors on time.')).toBe('Buyer with a B.S. Keeps vendors on time.')
     expect(await summary('Freight broker from C.H. Robinson who booked 48 loads a day. Runs nights.')).toBe('Runs nights.')
   })
 
