@@ -1,7 +1,7 @@
 import { ensureValidSession } from '../lib/auth'
 import { WEB_URL } from '../lib/config'
 import { uploadDesignIfPro } from '../lib/design'
-import { clearSavedLogin, getMode, saveWhatsNew, settlePrivacyNews, updateResume } from '../lib/storage'
+import { clearSavedLogin, getMode, saveWhatsNew, settleNews, updateResume } from '../lib/storage'
 import { clearPendingUpdate } from '../lib/update'
 
 export const WELCOME_PATH = 'src/welcome/index.html'
@@ -9,7 +9,7 @@ export const WELCOME_PATH = 'src/welcome/index.html'
 export async function handleInstalled(details: { reason: string; previousVersion?: string }): Promise<void> {
   await clearSavedLogin()
   // The policy promises users who agreed to the old one a notice of the usage counts this build adds (#462).
-  if (details.reason === 'install' || details.reason === 'update') await settlePrivacyNews(details.reason)
+  if (details.reason === 'install' || details.reason === 'update') await settleNews(details.reason)
   if (details.reason === 'update') await clearPendingUpdate()
   // Only people who knew the popup are told it moved to the side panel (#522).
   if (details.reason === 'update' && /^1\.(?:\d|1[0-4])\./.test(details.previousVersion ?? '')) await chrome.storage.local.set({ sidePanelNews: 'pending' })
