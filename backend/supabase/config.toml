@@ -494,6 +494,9 @@ verify_jwt = false
 [functions.email-preferences]
 verify_jwt = false
 
+[functions.experience]
+verify_jwt = false
+
 [functions.generate]
 verify_jwt = false
 
