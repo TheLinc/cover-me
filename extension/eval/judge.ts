@@ -1,7 +1,3 @@
-// LLM judge for tailored resumes. The deterministic checks catch broken or
-// dishonest output; this scores what they can't: whether the resume reads
-// right for its field and job. Each case's fieldNotes act as the rubric.
-
 import type { ParsedResume, TailoredResume } from '../src/types'
 import type { EvalCase } from './fixtures'
 
@@ -9,18 +5,21 @@ export const DIMENSIONS = ['faithfulness', 'fieldFit', 'relevance', 'readability
 export type Dimension = (typeof DIMENSIONS)[number]
 export type ResumeJudgment = Record<Dimension, number> & { issues: string[] }
 
-// Any dimension at or below this fails the case; the next level up warns.
 export const FAIL_AT = 2
 
 function resumeView(r: ParsedResume | TailoredResume): string {
-  const lines: string[] = []
+  const lines: string[] = r.headline ? [`HEADLINE: ${r.headline}`] : []
   if ('summary' in r && r.summary) lines.push(`SUMMARY: ${r.summary}`, '')
-  for (const e of r.experience) {
+  for (const e of r.experience.filter((x) => !x.hidden)) {
     lines.push(`${e.title} — ${e.company} (${e.dates})`, ...e.bullets.map((b) => `- ${b}`), '')
   }
-  for (const p of r.projects ?? []) lines.push(`PROJECT ${p.name}`, ...p.bullets.map((b) => `- ${b}`), '')
-  for (const e of r.education) lines.push(`EDUCATION: ${e.degree} — ${e.institution} (${e.dates})`)
+  for (const p of (r.projects ?? []).filter((x) => !x.hidden)) lines.push(`PROJECT ${[p.name, p.tech].filter(Boolean).join(' | ')}`, ...p.bullets.map((b) => `- ${b}`), '')
+  for (const e of r.education) lines.push(`EDUCATION: ${e.degree} — ${e.institution} (${e.dates})`, ...(e.bullets ?? []).map((b) => `- ${b}`))
   if (r.certifications?.length) lines.push(`CERTIFICATIONS: ${r.certifications.join('; ')}`)
+  for (const o of r.otherSections ?? []) {
+    lines.push(`${o.heading.toUpperCase()}:`, ...(o.lines ?? []).map((l) => `- ${l}`))
+    for (const e of o.entries ?? []) lines.push(`- ${[e.name, e.subtitle, e.dates].filter(Boolean).join(', ')}`, ...e.bullets.map((b) => `  - ${b}`))
+  }
   if (r.skills) lines.push(`SKILLS: ${r.skills}`)
   return lines.join('\n')
 }

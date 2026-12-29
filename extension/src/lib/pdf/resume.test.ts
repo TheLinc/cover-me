@@ -164,6 +164,15 @@ describe('page breaks and long lines (#119)', () => {
     }
   })
 
+  test('a long bullet heading wraps inside the margins (#653)', async () => {
+    const heading = 'Scheduling, payroll, vendor contracts and everything else this office ever asked for '.repeat(2).trim()
+    for (const template of RESUME_TEMPLATES) {
+      const { lines } = await read(withTemplate({ ...SHORT, experience: [{ ...SHORT.experience[0], bullets: ['Ran payroll', 'Booked travel'], groups: [{ heading, at: 0 }] }] }, template))
+      for (const l of lines) expect(l.x + l.width, `${template}: ${l.text}`).toBeLessThanOrEqual(612 - MARGIN[template] + 0.5)
+      expect(lines.map((l) => l.text).join(' ')).toContain('ever asked for')
+    }
+  })
+
   test('a skills section is never split across two pages', async () => {
     for (const template of RESUME_TEMPLATES) {
       for (let n = 20; n <= 44; n++) {

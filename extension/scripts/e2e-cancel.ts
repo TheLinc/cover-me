@@ -37,6 +37,15 @@ const admin = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Ty
 const modelCalls = async () => ((await (await fetch(`${MOCK}/__mock/requests`)).json()) as unknown[]).length
 const mockNext = (path: string, ms: number) => fetch(`${MOCK}/__mock/${path}`, { method: 'POST', body: JSON.stringify({ ms }) })
 
+async function settled(count: () => Promise<number>): Promise<number> {
+  for (let last = await count(); ;) {
+    await new Promise((r) => setTimeout(r, 1000))
+    const now = await count()
+    if (now === last) return now
+    last = now
+  }
+}
+
 async function until(what: string, ok: () => Promise<boolean>, ms = 20_000) {
   const deadline = Date.now() + ms
   while (!(await ok())) {
@@ -85,7 +94,8 @@ try {
   console.log('— Tailor a resume, then cancel it while the model is writing')
   await mockNext('stream-pause', HOLD_MS)
   await popup.getByRole('button', { name: 'Tailor Resume to Job' }).click()
-  await until('the tailor call', async () => (await modelCalls()) === 1)
+  await until('the tailor call', async () => (await modelCalls()) > 0)
+  const tailorCalls = await settled(modelCalls)
   check(await popup.getByText('Cancel stops it and nothing is saved, but it still counts as a generation.').isVisible(),
     'The hint under Cancel says it stops the run and still counts')
   await popup.screenshot({ path: join(out, '1-tailor-running.png') })
@@ -93,7 +103,7 @@ try {
   await popup.getByRole('button', { name: 'Tailor Resume to Job' }).waitFor()
   await popup.waitForTimeout(HOLD_MS + 3000)
   await popup.screenshot({ path: join(out, '2-tailor-cancelled.png') })
-  check(await modelCalls() === 1, 'A cancelled resume makes no more model calls')
+  check(await modelCalls() === tailorCalls, 'A cancelled resume makes no more model calls')
   check(await historyCount(popup, 'tailoredHistory') === 0, 'A cancelled resume is not in History')
   check(await generationsToday(user.id) === 1, 'A cancelled resume still counts as a generation')
 
@@ -125,12 +135,13 @@ try {
     const before = providerCalls
     const historyBefore = await historyCount(popup, key)
     await popup.getByRole('button', { name: start }).click()
-    await until(`the own-key ${what} call`, async () => providerCalls === before + 1)
+    await until(`the own-key ${what} call`, async () => providerCalls > before)
+    const open = await settled(async () => providerCalls)
     await popup.getByRole('button', { name: 'Cancel' }).click()
     await popup.getByRole('button', { name: start }).waitFor()
     await popup.waitForTimeout(2000)
-    check(closedCalls === before + 1, `Cancel closes the own-key ${what}'s provider call`)
-    check(providerCalls === before + 1, `A cancelled own-key ${what} makes no more provider calls`)
+    check(closedCalls === open, `Cancel closes the own-key ${what}'s provider calls`)
+    check(providerCalls === open, `A cancelled own-key ${what} makes no more provider calls`)
     check(await historyCount(popup, key) === historyBefore, `A cancelled own-key ${what} is not in History`)
   }
   await popup.getByRole('button', { name: 'History' }).click()

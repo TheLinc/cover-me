@@ -1,5 +1,5 @@
 // Shared with the website. Edit here, then run `node scripts/sync-pdf.mjs`,
-// which copies this folder to web/lib/pdf/ (both builds fail on a stale copy).
+// which copies it to web/lib/pdf/ and the backend (both builds fail on a stale copy) (#27).
 import type { TailoredResume } from './types'
 
 // The resume header's contact line, in the order the PDF, the Word file and

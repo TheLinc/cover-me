@@ -1,6 +1,6 @@
 # Tailored resume standard
 
-Date checked: 2026-12-11. Every source below was fetched on this date and the paraphrase checked against the page, except where a note says otherwise.
+Date checked: 2026-12-11. R7, R10, R14 and R22 were researched again on 2026-12-28 for #653. Every source below was fetched on one of those dates and the paraphrase checked against the page, except where a note says otherwise.
 
 Source tiers:
 - A: peer-reviewed paper, large field experiment, or audit study.
@@ -33,10 +33,11 @@ These are product choices, not research findings. They hold until the owner chan
   It rests on R10 (the skills list is the quick check, the bullet is the proof), R17 (the first scan lands on titles, recent roles and their top bullets), R1 (every summary claim traces to a bullet), R9 (no stuffing) and ats.md A3, A4 and A6. No study tested two placements against three on human readers.
 - **2026-12-11.** An implied skill always appears paired with the item the resume names, as in "Supabase (PostgreSQL)" or "a Supabase backend built on PostgreSQL". It never appears alone, because the user may not know where it came from (R11).
 - **2026-12-11.** Tailored resumes must read as written by a person, not as keyword lists (R9, R12, and ai-tells.md).
-- **2026-12-11.** A year count the resume's own summary states is kept as written. Cover Me never computes one (R3).
+- **2026-12-11, changed 2026-12-28.** A year count the resume's own summary states is kept as written. When it states none, Cover Me's code may count the years from the dates of the jobs that show this kind of work. A model never does the arithmetic (R3, #653).
 - **2026-12-17.** The two main keywords appear once each in the summary, inside a fact rather than a list, when the applicant's own lines show them. This holds even when the resume already uses them 3 or more times, so either may go one over the cap above. Cover Me never swaps in a vague phrase to avoid naming a keyword. Keeping them out read as AI-written: one summary turned TypeScript into "typed foundations" (R12, R17, ai-tells.md V1).
 - **2026-12-14.** The summary opens with the posting's title, and the title line under the name uses it, whenever the candidate's own work supports it at the same level (R2). The owner keeps this because job seekers report it working and it reads as aimed at the job. The research is split on it (R2), so it rests on this decision, not on a source. Job titles in the experience section are never changed (R18).
 - **2026-12-28.** A licensed trade's title is used only when the applicant holds that trade's licence or a past job had that title. A posting that accepts the applicant's licence as an alternative doesn't earn the title (R2, R18, #636).
+- **2026-12-29.** A current certificate with nothing to do with the job may be left out (R7, R14, #653).
 
 ---
 
@@ -56,7 +57,7 @@ These are product choices, not research findings. They hold until the owner chan
 - [Gergely Orosz on the Stack Overflow blog](https://stackoverflow.blog/2020/11/25/how-to-write-an-effective-developer-resume-advice-from-a-hiring-manager/). B, named hiring manager and author of *The Tech Resume Inside Out*, 2020. Experienced candidates can use a summary "briefly describing the standout part of your experience", tailored to the job.
 - [UC Berkeley Career Center, Job & Internship Guide](https://ucnet.universityofcalifornia.edu/wp-content/uploads/working-at-uc/your-career/veterans/_files/UCB_ResumesCoverLetters.pdf). B, UC Berkeley Career Center, about 2016. A qualifications summary "is optional. Use only if you have significant skills that relate to the job description."
 
-**Conflicts:** none on form. Berkeley Career Center and Yale suggest an objective can suit entry-level applicants, while Ask a Manager calls objectives outdated. Resolve by never writing an objective. A new grad with nothing specific to say gets no summary.
+**Conflicts:** none on form. Berkeley Career Center and Yale suggest an objective can suit entry-level applicants, while Ask a Manager calls objectives outdated. Resolve by never writing an objective. The one exception is a change of occupation, where the summary says what they're moving into (R2). A new grad with nothing specific to say gets no summary.
 
 **For the prompt:** keep 2 to 3 sentences with no pronouns, and require each claim to trace to a bullet. Allow "no summary" when nothing specific can be said, rather than writing a generic one.
 
@@ -73,11 +74,15 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Resolution:** the owner keeps the current rule (owner decision, 2026-12-14): the target title only when it's the same or a broader name for work the bullets show, at the same level. It never claims a title the candidate hasn't earned. Drop the unsourced justification "recruiters search on the posting's exact title" from the prompt, since the rule rests on the owner decision, not on search behaviour.
 
-**For the prompt:** keep using the posting's title when it names work the candidate has held at that level. Otherwise use their own title. Never a "[target title] candidate" headline.
+**What software does with a title.** Typed searches in [Greenhouse](https://support.greenhouse.io/hc/en-us/articles/27104809835291-Talent-Filtering) need the exact words and read the whole resume. [Workable](https://help.workable.com/hc/en-us/articles/6058530293015-How-do-I-run-an-advanced-boolean-search-for-candidates) reads the resume file and is fuzzy by default. [Bullhorn's matching](https://kb.bullhorn.com/bh4sf/Content/BH4SF/Topics/match.htm) takes titles from the last three years of work history and groups related ones. [LinkedIn Recruiter](https://www.linkedin.com/help/recruiter/answer/a415295) filters on profile titles. All are product docs, read 2026-12-29. So the posting's title somewhere in the text can help a typed search. It does nothing for matching on work history, and those titles are never changed (R18). No source shows a resume rejected for lacking it.
+
+**Our test, 2026-12-29 (#653).** 15 finished resumes that never named the role were judged with one line changed, Claude Opus 5.5 in both orders. The title as a goal in the summary won 6, lost 2, and 7 were unclear. The title on its own line under the name won 2, lost 11, and 2 were unclear. The judge's brief counts an unheld title against a resume, so the second result partly repeats the brief.
+
+**For the prompt:** open with the posting's title only when it names work the candidate has held at that level. Otherwise open with their own. For a change of occupation, name the posting's once as what they're moving into, unless it needs a licence they don't hold. For the same work, never add "Looking for a … role": the developer decided this on 2026-12-29, because it's an objective, it says nothing the application doesn't, and it ended over half of our summaries the same way. Never a "[target title] candidate" headline.
 
 ## R3. Years of experience in the summary
 
-**Rule.** If the original resume states a year count, keep it as written. Never compute a career total. When the resume states no count, leave it out, unless the user supplies one.
+**Rule.** If the original resume states a year count, keep it as written. When it states none, count only the jobs that show this kind of work, in code, from their dates, and round down ("5+ years"). Write "15+" for anything longer unless the posting asks for more. Leave the count out when it comes to under a year, or to less than the posting asks for. Never state a career total.
 
 **Consensus:** contested on whether to state years at all. Strong that a computed total is risky.
 
@@ -92,7 +97,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Conflicts and resolution:** two B sources say state relevant years, and one says avoid them. The A source gives a reason for caution with long totals: age bias. A count the candidate wrote is their own claim and their choice to make, so keep it. A count the model computes counts internships, school and unrelated roles (Ask a Manager 2013), so don't compute one. This supports #558 standard rule 4 and the eval check. When the posting names a minimum ("5+ years"), the user could be asked to confirm a count. That is a product decision, not something the sources settle.
 
-**For the prompt:** keep a year count the original summary states, word for word, tied to the field it names. Never add or compute one.
+**For the prompt:** keep a year count the original summary states, word for word, tied to the field it names. Otherwise the model names the jobs that count and code fills in the figure. The developer chose this on 2026-12-28 (#653): the University of Kentucky and UC Berkeley advice above leads with relevant years, and the two risks have a guard each. Age bias against long totals is met by the 15-year cap (Neumark; Ask a Manager, 2019), and overcounting by leaving out internships and other kinds of work (Ask a Manager, 2013).
 
 **In the app (#455):** when the posting asks for more years than the resume shows, the result says so ("They ask for 5+ years of office management. Your resume shows about 4.") and adds one line: "Some employers still interview people short on years. Your cover letter can make the case." The line says "some" because that is all the sources support:
 - [SHRM, "Matching Applicants & Roles"](https://shrm.org/content/dam/en/shrm/research/Over-and-Underqualified-Hiring-Research-Report.pdf). B, survey and experiment with 1,037 recruiters, December 2022, published November 2023. 84% of recruiters look at years of experience in the first review, and 45% of organizations at least sometimes hire an underqualified candidate. It advises a second look at people "close to the minimum required experience".
@@ -166,10 +171,14 @@ These are product choices, not research findings. They hold until the owner chan
 - [OPM, agency guidance on the two-page limit](https://www.opm.gov/policy-data-oversight/hiring-information/merit-hiring-plan-resources/agency-guidance-on-the-two-page-limit-on-resume-length). B, US Office of Personnel Management, 2025. Limiting length "ensures that the most relevant experience is reviewed".
 - [Alberta alis](https://alis.alberta.ca/look-for-work/resumes-and-references/tips-for-writing-a-great-resume/). B. List your strongest qualifications for the job "near the top so employers see them first".
 - [Pina et al., eye-tracking of recruiters](https://www.mdpi.com/2504-4990/5/3/38). A, *Machine Learning and Knowledge Extraction*, 2023. 221 recruiters screened 2,043 resumes. Longer dwell time on the Experience section went with passing the screen.
+- [Stanford GSB alumni career resources](https://www.gsb.stanford.edu/alumni/career-resources/job-search/resumes). B. Three to four bullets a job, two lines each at most.
+- [Pacific Lutheran University resume guide](https://www.plu.edu/alumni-student-connections/wp-content/uploads/sites/403/2026/09/resume-guide.pdf). B, 2026. Three to five bullets for a relevant job, two or three for the others.
+- [UMGC career services](https://www.umgc.edu/current-students/career-services/job-and-internship-search/resumes-and-cover-letters/resumes). B. Too many bullets dilute the strong ones.
+- [Morkes and Nielsen, "Concise, scannable, and objective"](https://www.nngroup.com/articles/concise-scannable-and-objective-how-to-write-for-the-web/). A for web pages, 1997. Readers did better with text that was cut in half, laid out to scan and free of promotion. Nobody has repeated it on resumes.
 
-**Conflicts:** the extension's default mode keeps every bullet 1:1. The sources favour cutting irrelevant bullets, but that is a product choice (the user's own bullet list) and trim mode already does it. No source gives a per-role maximum beyond Job Bank's 5 to 7.
+**Conflicts:** none on cutting. Until 2026-12-28 the extension kept every bullet unless the user turned cutting on; now every tailored resume is cut and joined (developer decision, #653). The numbers disagree: Stanford says 3 to 4 a job, Pacific Lutheran 3 to 5, Job Bank 5 to 7. They are advice, and none was tested. Fixed limits of 7 and 5 cut relevant results here (log, 2026-12-23, #653), so no job has a maximum. The page limit (R14) decides how much stays, and a long job is grouped so it can be scanned (R22).
 
-**For the prompt:** order bullets by relevance to the posting. When trimming, cut unrelated bullets first. Never cut the only evidence for a requirement.
+**For the prompt:** order bullets by relevance to the posting. Cut unrelated bullets, and join bullets that tell one story, one idea to a bullet. Never cut the only evidence for a requirement, or a result that bears on the job. Never leave a job with more bullets than the person wrote.
 
 ## R8. Use the posting's terms for skills you really have, in your own sentences
 
@@ -205,7 +214,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Conflicts:** none on direction. On the number, Nebraska's guide gave 2 to 3 uses, but the link is dead and it cited no evidence. No A or B source tested a count threshold, and Ask a Manager says screeners don't work that way.
 
-**For the prompt:** keep a cap as a style guard against keyword-dumping, but label "max 3" as an owner choice, not a sourced figure. The rule that matters is that every use sits in a backed bullet or the skills list.
+**For the prompt:** keep a cap as a style guard against keyword-dumping, but label "max 3" as an owner choice, not a sourced figure. The rule that matters is that every use sits in a backed bullet or the skills list. The one exception to the cap is a mention in the summary (owner decision, 2026-12-17): a main keyword the bullets already use three times still keeps one there.
 
 ## R10. Skills section
 
@@ -219,8 +228,12 @@ These are product choices, not research findings. They hold until the owner chan
 - [Ask a Manager, "how long can your resume be?"](https://www.askamanager.org/2012/04/how-long-can-your-resume-be.html). B, 2012. Cut "that loooonnnng listing of skills (Pare it down to the essentials.)"
 - [Gergely Orosz, Stack Overflow blog](https://stackoverflow.blog/2020/11/25/how-to-write-an-effective-developer-resume-advice-from-a-hiring-manager/). B, 2020. For developers, list languages and technologies in a separate section on page one, without skill levels, and also weave them into job descriptions. Move technologies the posting names to the top.
 - [Ask a Manager, "should you put the job title you're applying for…"](https://www.askamanager.org/2016/02/should-you-put-the-job-title-youre-applying-for-on-your-resume.html). B, 2016. A keyword list at the top tends to be "stuffed full of stuff that no hiring manager will take your word for".
+- [UMGC career services](https://www.umgc.edu/current-students/career-services/job-and-internship-search/resumes-and-cover-letters/resumes). B. Skills go near the end for non-technical jobs.
+- [Grand Valley State University adult learner and alumni guide](https://www.gvsu.edu/careers/adult-learner-alumni-resume-guide-553.htm). B. Skills may go under the summary.
+- [Kessler, Low and Sullivan, "Incentivized Resume Rating"](https://users.nber.org/~kesslerj/papers/KesslerLowSullivan_IncentivizedResumeRating_2019.pdf). A, 2019. Employers who were matched with real candidates rated good internships and work experience up. Listed technical skills moved their ratings little.
+- [Carnegie Mellon graduate student resume guide](https://www.cmu.edu/career/documents/sample-resumes-cover-letters/graduate_student_resume_guide_2026.pdf). B, 2026. "Sub-categorize skills whenever possible."
 
-**Conflicts:** Ask a Manager (skills last, often unneeded) differs from Orosz (page one, for tech). Resolve by field: keep the candidate's existing placement, and put the posting's matched technologies first in tech roles.
+**Conflicts:** Ask a Manager (skills last, often unneeded) differs from Orosz (page one, for tech). Grand Valley allows it under the summary. Resolve by field: keep the candidate's existing placement, and put the posting's matched technologies first in tech roles. For other fields, moving skills above experience was tested on 2026-12-28 with nothing else changed. It lost 10 of 12 jobs and won none. On seven technical jobs, tested the same way on 2026-12-29, it lost four and won none. So skills are never moved up.
 
 **For the prompt:** hard skills only, each listed once, posting-matched items first. Merge "VFDs (PowerFlex), VFDs" into one entry. Every listed skill is backed by the resume. This supports #558 standard rule 4 on repeats.
 
@@ -274,9 +287,9 @@ These are product choices, not research findings. They hold until the owner chan
 
 ## R14. Length
 
-**Rule.** One page for students and people with only a few years of experience. Up to two pages otherwise, and never more than two for a resume. Federal US jobs have a hard two-page limit. Academic and medical CVs are a separate document with no limit.
+**Rule.** One page for students and people with under five years of experience. From five to ten years, one page when the relevant work fits and two when it doesn't. Two pages are normal past ten years. Never more than two for a resume, and never a second page that holds only a few lines. Federal US jobs have a hard two-page limit. Academic and medical CVs are a separate document with no limit.
 
-**Consensus:** strong.
+**Consensus:** strong on one page early on and a two-page maximum. The sources disagree about five to ten years.
 
 **Sources:**
 - [Ask a Manager, "how long can your resume be?"](https://www.askamanager.org/2012/04/how-long-can-your-resume-be.html). B, 2012. Two pages are common now, but stick to one with only a few years of experience. She has rarely seen a hireable candidate who needed a third page.
@@ -286,10 +299,20 @@ These are product choices, not research findings. They hold until the owner chan
 - [MIT CAPD](https://capd.mit.edu/resources/career-toolkit-crafting-an-effective-resume/). B. "One page or two pages maximum."
 - [Gayle Laakmann McDowell, Fortune](https://fortune.com/2014/10/02/how-can-i-get-my-resume-shortlisted-by-google-for-a-software-engineer-job). B, 2014. One page for software engineers: "When you go onto two pages, you add *weaker* content."
 - [Gergely Orosz](https://stackoverflow.blog/2020/11/25/how-to-write-an-effective-developer-resume-advice-from-a-hiring-manager/). B, 2020. One page is the US norm under a few years' experience. Two pages are common in Europe.
+- [Tufts alumni career resources](https://alumniandfriends.tufts.edu/advance-your-career/resources-advising/resume-tips-samples). B. One page under about five years of experience.
+- [Bay Path University](https://open.baypath.edu/wel350book/chapter/chapter-4-module-3-career-storytelling-and-self-presentation/). B. The same five-year line.
+- [Maryland Smith working professional guidelines](https://networth.rhsmith.umd.edu/sites/default/files/_images/2017%20-%20Working%20Professional%20Resume%20Guidelines.pdf). B, 2017. One page under eight years.
+- [Carnegie Mellon graduate student resume guide](https://www.cmu.edu/career/documents/sample-resumes-cover-letters/graduate_student_resume_guide_2026.pdf). B, 2026. One page under ten years.
+- [NYU Stern resume guide for working professionals](https://web-apps-shib.stern.nyu.edu/careerresourcehub/static/resources/CCWP_Resume_Writing_Guide_2014.pdf). B, 2014. Two pages are normal past ten years.
+- [University of Georgia alumni guide](https://career.uga.edu/uploads/documents/alumni/ExperienceDescriptions.pdf). B. About two pages for experienced alumni.
+- [Colorado State University](https://career.colostate.edu/resumes/). B. Fill the page or cut back to one: "no 1.5 pages".
+- [Texas Christian University alumni guide](https://careers.tcu.edu/wp-content/uploads/2018/04/Final-Alumni-Resume-Guide-2022.pdf). B, 2022. Go to a second page before crowding the first.
+- [Smith and Berg](https://distantreader.org/stacks/journals/jbs/jbs-28.pdf), citing Blackburn-Brockman and Belanger (2001). A. Recruiters ranked two-page resumes above one-page ones, though many of them said they prefer one page.
+- [ResumeGo](https://resumego.net/research/one-or-two-page-resumes). Vendor survey, support only. In a hiring simulation, recruiters also leaned to two pages.
 
-**Conflicts:** McDowell says one page for everyone in tech. The others allow two for experienced people. Berkeley People & Culture says "There is no one-page rule." Resolve by experience: one page early in a career, at most two after that.
+**Conflicts:** McDowell says one page for everyone in tech. The others allow two for experienced people. Berkeley People & Culture says "There is no one-page rule." Resolve by experience: one page early in a career, at most two after that. The line for one page is anywhere from five to ten years, so Cover Me requires one page only under five, where nearly every source agrees. No study has measured how length changes callbacks.
 
-**For the prompt:** never let tailoring push a resume past two pages. Don't grow a one-page early-career resume onto a second page.
+**For the prompt:** never let tailoring push a resume past two pages. Under five years, one page. Under ten, aim for one. The model marks the bullets it would give up first, and code drops them, oldest job first, when that saves a page. Page length is worked out from the exported PDF's layout, not guessed by the model.
 
 ## R15. Format: chronological, plain, parseable
 
@@ -324,7 +347,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Conflicts:** none of substance.
 
-**For the prompt:** don't reorder sections. The candidate's order is a choice the sources allow either way.
+**For the prompt:** keep the candidate's order, with two exceptions (#653). A licence or certification the posting requires, or a new graduate's matching placements, goes right after the summary (Yale; R20). Skills stay where they are, for technical jobs too (R10). Unpaid work closer to this job than some of the paid work goes right after the jobs, under its own heading (R20).
 
 ## R17. What recruiters look at, and for how long
 
@@ -374,7 +397,7 @@ A licensed trade's title is a licence claim, even when the posting lists the app
 
 **Conflicts:** none.
 
-**For the prompt:** in trim mode, older unrelated roles keep the fewest bullets (roles are never removed, per the product rule). Never compute a total that reaches back across a long career (R3).
+**For the prompt:** older unrelated roles keep the fewest bullets. A role isn't removed for its age. The one exception to that is an unrelated job held as a student, early in a career: the oldest of those come off, and the editor can put them back (#653). Never state a total over 15 years unless the posting asks for one (R3).
 
 ## R20. Field differences
 
@@ -398,7 +421,9 @@ A licensed trade's title is a licence claim, even when the posting lists the app
 - [Berkeley People & Culture](https://hr.berkeley.edu/talent-acquisition/transition-services/transition-services-resume). B. Hybrid preferred. Profile claims each need an example.
 - [Ask a Manager, "resume 'tricks'"](https://www.askamanager.org/2015/01/resume-tricks-that-will-backfire-on-you.html). B. Functional format reads as hiding something.
 
-**Conflicts:** some career-centre pages for career changers favour "functional or hybrid". Ask a Manager rejects functional outright, and Berkeley HR says hybrid is preferred. Use hybrid or chronological.
+- [Santa Monica College](https://www.smc.edu/student-support/career-services/resume-writing/highlighting-your-experience-on-your-resume.php), [Santa Ana College](https://www.sac.edu/StudentServices/Counseling/CareerCenter/Documents/Fundamentals%20of%20Turning%20Volunteering%20into%20R%C3%A9sum%C3%A9%20Experience.pdf), [University of Minnesota CLA](https://cla.umn.edu/undergraduate-students/career-services/getting-job-or-internship/resume/resume-content), [University of Virginia Economics](https://economics.virginia.edu/node/2246) and [Willamette University](https://willamette.edu/dept/careers/resume/index.html). B, read 2026-12-28. Relevant unpaid roles may sit among the jobs in the same format, labelled as volunteer.
+
+**Conflicts:** Ask a Manager keeps unpaid projects apart from paid work, and the five career offices above let relevant volunteer roles sit among the jobs. Cover Me keeps them under their own heading right after the jobs, so nobody mistakes one for a paid job. Some career-centre pages for career changers favour "functional or hybrid". Ask a Manager rejects functional outright, and Berkeley HR says hybrid is preferred. Use hybrid or chronological.
 
 **For the prompt:** detect licensed fields and keep license lines prominent and exact. The "Changing fields" vocabulary rule matches the career-changer guidance.
 
@@ -417,6 +442,24 @@ A licensed trade's title is a licence claim, even when the posting lists the app
 
 **For the prompt:** no change in direction. Keep human-sounding, specific text, which is #558's standard rule 2.
 
+## R22. Small headings inside a long job
+
+**Rule.** When a job has enough bullets that a reader has to hunt through them, group them under three to five short headings, one for each main duty the posting asks about. Say what the person ran (team, sites, budget) first when the job was leading one. Keep dates and employers as they are. This is a chronological resume with headings in it, not a functional one.
+
+**Consensus:** moderate. Career offices suggest it for experienced people, and reading research backs headings for skimming. Nobody has measured whether it brings more interviews, or how many bullets call for it.
+
+**Sources:**
+- [University of Georgia alumni guide](https://career.uga.edu/uploads/documents/alumni/ExperienceDescriptions.pdf). B. Warns of "bullet fatigue" in long jobs, and shows a "Chrono-Functional Hybrid" that groups one job's bullets under headings.
+- [University of Georgia executive template](https://career.uga.edu/uploads/documents/alumni/ExecutiveResumeTemplate.pdf). B. Each job opens with its scope, then the results.
+- [Nielsen Norman Group, "The layer-cake pattern of scanning"](https://www.nngroup.com/articles/layer-cake-pattern-scanning/). A for web pages. People scan headings and skip the text between them until one fits what they want.
+- [Smith and Berg](https://distantreader.org/stacks/journals/jbs/jbs-28.pdf). A. Recruiters dislike purely functional resumes, so the jobs and dates stay (R15).
+
+**Conflicts:** none on headings inside a job. R15 rules out resumes grouped by skill with no dates, which this isn't.
+
+**Not tested:** how an ATS parser reads a heading inside a job. The heading is plain text on its own line in the job's one column, and no vendor document mentions the case (ats.md A7).
+
+**For the prompt:** a heading names a duty the bullets under it show. It never holds a claim, a title or a posting word the resume doesn't back.
+
 ---
 
 ## Myths and weakly sourced claims
@@ -428,7 +471,7 @@ A licensed trade's title is a licence claim, even when the posting lists the app
 - **"Hidden white-text keywords beat the ATS."** It fails with the human reader, and Ask a Manager readers and Alison Green treat it as a trick that backfires.
 - **"Tables and columns always break ATS parsing."** This is widely repeated by career centres (R15) but no tested evidence was found. A single column is still the safe default.
 - **"A resume must be one page."** Outdated for experienced candidates (R14). The current hard rule is two pages for US federal jobs.
-- **"Put the target job title at the top so recruiters' searches find you."** Ask a Manager calls it presumptuous when you don't hold the title (R2). No A or B source shows that title-matching in the summary affects search ranking.
+- **"Put the target job title at the top so recruiters' searches find you."** Ask a Manager calls it presumptuous when you don't hold the title (R2). No A or B source shows that title-matching in the summary affects search ranking. The "10.6 times more interviews" figure is Jobscan's own, and the page that quotes it gives no method. Naming the title as what they're moving into is fine for a change of occupation (R2).
 - **"Functional resumes help career changers."** Hiring managers read them as hiding gaps (R20). Use hybrid or chronological.
 - **"A summary should open with 'X years of experience'."** Contested (R3). Some career offices recommend it, Berkeley HR says avoid it, and Ask a Manager treats the bare formula as generic.
 
@@ -439,6 +482,6 @@ A licensed trade's title is a licence claim, even when the posting lists the app
 1. **Standard rule 1 (terms in skills and a bullet, max 3).** The direction is confirmed (R8, R9). The "max 3" figure has no surviving source: Nebraska is 404, and Denver is vendor content. Keep the cap as an owner style rule and drop the claim that ATSs flag more uses. In non-technical fields, Ask a Manager says the bullet matters more than the skills list (R10).
 2. **Standard rule 2 (specific and plain).** Confirmed, but Gem and Resume Genius should be replaced with Ask a Manager 2016 and 2018 and Galdin and Silbert 2025 (R12).
 3. **Standard rule 3 (implied skills as pairs).** Not contradicted, but unsourced as a specific rule (R11). It rests on the exact-term guidance (R8) and the honesty sources (R18).
-4. **Standard rule 4 (keep stated year count, no repeated skills).** Supported. Keeping a stated count and never computing one is the best reading of contested sources (R3). Deduplicating skills follows from "pare it down" (R10).
+4. **Standard rule 4 (keep stated year count, no repeated skills).** Supported. Counting from dates in code was added on 2026-12-28 (R3). Deduplicating skills follows from "pare it down" (R10).
 5. **Prompt line 437 (open with the target role's title).** Partly at odds with Ask a Manager 2016 (R2). Kept by owner decision (2026-12-14), with its guardrails. The reason it gives ("recruiters search on the posting's exact title") is unsourced and should be dropped from the prompt.
 6. **Prompt line 441 (never state a count of years).** Too strict when the original states one. This matches what #558 already says.

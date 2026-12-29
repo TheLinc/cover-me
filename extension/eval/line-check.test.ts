@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { checkLines } from './line-check'
+import { checkLines, checkSkills } from './line-check'
 import { LINE_ROLES } from './line-pairs'
+import { numbersIn } from '../src/lib/ai/resume-grounding'
 
 const SORRY = "Sorry, I can't help with that."
 const target = LINE_ROLES[0]
 const roleOf = (prompt: string) => LINE_ROLES.find((r) => prompt.includes(r.company))!
 const perfect = (prompt: string) =>
-  JSON.stringify({ flags: roleOf(prompt).flag.map((k) => ({ id: `e0b${k}`, reason: 'inflated' })) })
+  JSON.stringify({ fixes: roleOf(prompt).flag.map((k) => ({ line: `e0b${k}`, was: roleOf(prompt).rewritten[k], now: 'Did the work' })) })
+
+it('keeps a skill unless the check drops it, and keeps none when the reply can\'t be read (#653)', async () => {
+  const pairs = [{ skill: 'Excel', evidence: 'Excel reports' }, { skill: 'Meta Ads', evidence: 'Google Ads' }]
+  expect(await checkSkills(async () => '{"fixes":[],"dropSkills":["meta ads"]}', pairs)).toEqual([true, false])
+  expect(await checkSkills(async () => SORRY, pairs)).toEqual([false, false])
+})
 
 describe('checkLines', () => {
   it('warns instead of failing when one role never gets a readable reply', async () => {
@@ -16,16 +23,16 @@ describe('checkLines', () => {
       return roleOf(prompt) === target ? SORRY : perfect(prompt)
     }, 6)
     expect(result.failures).toEqual([])
-    expect(result.warnings).toContain(`${target.id}: check reply could not be read, twice: ${JSON.stringify(SORRY)} then ${JSON.stringify(SORRY)}`)
-    expect(asked.filter((id) => id === target.id)).toHaveLength(2)
+    expect(result.warnings).toContain(`${target.id}: check reply could not be read: ${JSON.stringify(SORRY)}`)
+    expect(asked).toHaveLength(LINE_ROLES.length)
     expect(total).toBe(LINE_ROLES.filter((r) => r !== target).reduce((n, r) => n + r.flag.length + r.ok.length, 0))
   })
 
-  it('scores a role whose second reply is readable', async () => {
-    let tries = 0
+  it('scores every labelled line, and padding cut from a faithful one counts as right', async () => {
     const { result, correct, total } = await checkLines(async (prompt) => {
-      if (roleOf(prompt) === target && tries++ === 0) return SORRY
-      return perfect(prompt)
+      const { fixes } = JSON.parse(perfect(prompt))
+      const r = roleOf(prompt)
+      return JSON.stringify({ fixes: [...fixes, ...r.ok.map((k) => ({ line: `e0b${k}`, was: r.rewritten[k], now: `Short: ${numbersIn(r.rewritten[k]).join(' ')}` }))] })
     }, 6)
     expect(result).toEqual({ failures: [], warnings: [] })
     expect(correct).toBe(total)
@@ -33,10 +40,8 @@ describe('checkLines', () => {
   })
 
   it('quotes each unreadable reply on one line, cut to 300 characters', async () => {
-    let tries = 0
-    const replies = ['x'.repeat(500), 'cut off\n{"flags": [']
-    const { result } = await checkLines(async (prompt) => (roleOf(prompt) === target ? replies[tries++] : perfect(prompt)), 6)
-    expect(result.warnings).toContain(`${target.id}: check reply could not be read, twice: "${'x'.repeat(300)}" then "cut off\\n{\\"flags\\": ["`)
+    const { result } = await checkLines(async (prompt) => (roleOf(prompt) === target ? `cut off\n${'x'.repeat(500)}` : perfect(prompt)), 6)
+    expect(result.warnings).toContain(`${target.id}: check reply could not be read: "cut off\\n${'x'.repeat(292)}"`)
   })
 
   it('fails when more than a quarter of the roles never get a readable reply', async () => {
@@ -52,7 +57,7 @@ describe('checkLines', () => {
   })
 
   it('still fails when readable replies miss most inflated lines', async () => {
-    const { result } = await checkLines(async () => '{"flags":[]}', 6)
+    const { result } = await checkLines(async () => '{"fixes":[]}', 6)
     expect(result.failures).toEqual([expect.stringMatching(/^line check accuracy \d+\/\d+ is below 80%$/)])
   })
 })

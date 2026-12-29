@@ -81,6 +81,8 @@ function parseTies(raw: string, missing: string[], resumeText: string, jobDescri
     if (!term || typeof skill !== 'string' || typeof via !== 'string') continue
     const tie = { skill: bareName(skill), via: via.trim() }
     if (!tie.skill || !tie.via || mentions(tie.skill, tie.via) || /[()\n]/.test(tie.skill + tie.via) || !clearsRequirement(term, [tie])) continue
+    // A tie names a product or language; "AI-powered features (via Figma AI)" said she had built them (R1, #653).
+    if (/\s[a-z][a-z-]*$/.test(tie.skill)) continue
     if (!mentions(jobDescription, tie.skill) || namesSkill(resumeText, tie) || !onResume(resumeText, tie.via)) continue
     if (!out.some((o) => same(o.skill, tie.skill))) out.push(tie)
   }

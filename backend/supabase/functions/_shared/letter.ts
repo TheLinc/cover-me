@@ -292,7 +292,7 @@ export function toneLine(description: string): string {
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
-const DATE = String.raw`(?:(?:${MONTHS.join('|')})[a-z]*\.?\s+|(?:0?[1-9]|1[0-2])\/)?(?:19|20)\d\d`
+const DATE = String.raw`(?:(?:${MONTHS.join('|')})[a-z]*\.?\s+|(?<![\d/])(?:\d{1,2}\/){1,2})?(?:19|20)\d\d`
 const RANGE_RE = new RegExp(String.raw`(${DATE})\s*(?:-|–|—|to)\s*(${DATE}|present|current|now|today)`, 'gi')
 // Whole-line headings only: a degree or certificate named on its own line must not end its section (#453).
 const NOT_WORK_HEADING = /^\s*(?:education(?: (?:and|&) (?:training|certifications?))?|academic background|academics|qualifications|certifications?|licen[cs]es?(?: (?:and|&) certifications?)?|training|courses|projects|personal projects|volunteer(?:ing| work| experience)?|awards|skills)\s*:?\s*$/i
@@ -301,12 +301,13 @@ const NOT_WORK_HEADING = /^\s*(?:education(?: (?:and|&) (?:training|certificatio
 const DEGREE_RE = /\b(?:bachelor|master)['’]?s?\s+(?:of|in|degree)\b|\b(?:associate['’]?s? degree|diploma|B\.S\.|B\.A\.|BSc|BSN|M\.S\.|M\.A\.|MBA|Ph\.?D\.?)(?=\s|,|$)|^\s*education\s*:/i
 const WORK_HEADING = /^\s*(?:(?:[A-Za-z&]+ ){0,3}experience|employment(?: history)?|work history|career history)\s*:?\s*$/i
 
-function monthOf(token: string, now: Date): number {
+function monthOf(token: string, now: Date, dayFirst: boolean): number {
   if (/present|current|now|today/i.test(token)) return now.getFullYear() * 12 + now.getMonth()
   const year = Number(/(?:19|20)\d\d/.exec(token)![0])
   const name = MONTHS.findIndex((m) => token.toLowerCase().startsWith(m))
-  const num = /^(\d{1,2})\//.exec(token)
-  return year * 12 + (name >= 0 ? name : num ? Number(num[1]) - 1 : 0)
+  const parts = token.match(/\d{1,2}(?=\/)/g) ?? []
+  const num = Number(parts[dayFirst && parts.length > 1 ? 1 : 0] ?? 1)
+  return num < 1 || num > 12 ? NaN : year * 12 + (name >= 0 ? name : num - 1)
 }
 
 const YEAR_WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ')
@@ -325,7 +326,7 @@ const yearsText = (months: number, exact: boolean) => {
  * an education, certification or project heading don't count.
  * ponytail: line-based; a resume whose dates sit apart from any heading counts every range.
  */
-export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array<{ label: string; years: string; ended?: boolean }>; total: string } | undefined {
+export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array<{ label: string; years: string; ended?: boolean }>; total: string; months: number } | undefined {
   const lines = resumeText.split('\n')
   const ranges: Array<{ label: string; start: number; end: number; current: boolean; exact: boolean }> = []
   let skip = false
@@ -334,11 +335,16 @@ export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array
     else if (WORK_HEADING.test(line)) skip = false
     if (skip || DEGREE_RE.test(line)) return
     for (const m of line.matchAll(RANGE_RE)) {
-      const start = monthOf(m[1], now)
       // A job still held runs to today, not to the end of this month: "six years" for 5 years 11 months is a claim a reference check catches (#453).
-      const current = /present|current|now|today/i.test(m[2])
-      const end = monthOf(m[2], now) + (current ? 0 : 1)
-      if (end < start) continue
+      const open = /present|current|now|today/i.test(m[2])
+      const today = now.getFullYear() * 12 + now.getMonth()
+      // "01/12/2025" is January in the US and December in the UK, so the reading that claims less time counts (#653).
+      const [best] = [false, true].map((dayFirst) => ({ start: monthOf(m[1], now, dayFirst), last: monthOf(m[2], now, dayFirst) }))
+        // An apprentice's "Sept 2025 – Aug 2029" has only the months so far (#653).
+        .map((r) => ({ start: r.start, end: Math.min(r.last + (open ? 0 : 1), today), current: open || r.last > today }))
+        .filter((r) => r.end >= r.start).sort((a, b) => (a.end - a.start) - (b.end - b.start))
+      if (!best) continue
+      const { start, end, current } = best
       const rest = line.replace(m[0], '').replace(/[\s,|()–—-]+$|^[\s,|()–—-]+/g, '').trim()
       const label = rest.length >= 3 ? rest : (lines.slice(0, i).reverse().find((l) => l.trim()) ?? 'A job').trim()
       // "2017" counts from January but may mean December, so "almost" could add a year that never was (#617).
@@ -352,9 +358,11 @@ export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array
     else acc.push([r.start, r.end])
     return acc
   }, [])
+  const months = merged.reduce((n, [s, e]) => n + e - s, 0)
   return {
     jobs: ranges.map((r) => ({ label: r.label, years: yearsText(r.end - r.start, r.exact), ...(r.current ? {} : { ended: true }) })),
-    total: yearsText(merged.reduce((n, [s, e]) => n + e - s, 0), ranges.every((r) => r.exact)),
+    total: yearsText(months, ranges.every((r) => r.exact)),
+    months,
   }
 }
 

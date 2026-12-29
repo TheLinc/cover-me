@@ -8,7 +8,7 @@ const refresh = process.argv.includes('--refresh')
 
 const store = loadPlainClaude()
 if (refresh) store.letters = {}
-const letterCases = CASES.filter((c) => !c.mode)
+const letterCases = CASES.filter((c) => !c.resumeOnly)
 const todo = letterCases.filter((c) => !store.letters[c.id])
 console.log(`claude -p: ${claudeIsolation()}\n${todo.length} letters to write with ${MODEL}`)
 

@@ -1,5 +1,5 @@
 // Shared with the website. Edit here, then run `node scripts/sync-pdf.mjs`,
-// which copies this folder to web/lib/pdf/ (both builds fail on a stale copy) (#27).
+// which copies it to web/lib/pdf/ and the backend (both builds fail on a stale copy) (#27).
 
 export interface ResumeExperience {
   title: string
@@ -7,6 +7,10 @@ export interface ResumeExperience {
   location: string
   dates: string
   bullets: string[]
+  /** Headings inside a long job, each from its bullet "at" to the next heading's (R22, #653). */
+  groups?: Array<{ heading: string; at: number }>
+  /** Kept with the resume but not printed: a student job with nothing for this one (R7, R19, #653). */
+  hidden?: boolean
 }
 
 export interface ResumeProject {
@@ -16,6 +20,7 @@ export interface ResumeProject {
   /** The project's tech-stack line, verbatim (#190). */
   tech?: string
   bullets: string[]
+  hidden?: boolean
 }
 
 export interface ResumeEducation {
@@ -138,7 +143,8 @@ export interface ResumeSource { filename: string; uploadedAt: string; fileId?: s
 
 // A deleted section: its content under its own field (an extra section under
 // section), and where it sat in the editor's list (#197).
-export type DeletedSection = { index: number } & (
+// `some` marks certificates left out of a section that stayed (#653).
+export type DeletedSection = { index: number; some?: true } & (
   | { key: 'other'; section: ResumeSection }
   | ({ key: Exclude<SectionKey, 'other'> } & Partial<Pick<TailoredResume, 'summary' | 'experience' | 'projects' | 'education' | 'certifications' | 'skills'>>)
 )

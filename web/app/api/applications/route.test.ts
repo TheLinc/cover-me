@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -29,6 +30,12 @@ describe('/api/applications', () => {
     const [url, init] = call()
     expect(String(url)).toBe('https://x.supabase.co/functions/v1/applications?detail=abc')
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer at')
+  })
+
+  it('asks for the same resume fields as the extension (#653)', async () => {
+    await GET(new NextRequest('http://localhost/api/applications?detail=abc'))
+    const newest = /'X-Resume-Fields': '(\d+)'/.exec(readFileSync('../extension/src/lib/auth.ts', 'utf8'))![1]
+    expect((call()[1].headers as Record<string, string>)['X-Resume-Fields']).toBe(newest)
   })
 
   it('GET with posting asks the function for that posting (#546)', async () => {

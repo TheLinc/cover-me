@@ -297,6 +297,14 @@ describe('tailorDesign', () => {
     expect(bytes).toBeUndefined()
   })
 
+  test("a store client isn't offered a restore that would replace the certificates that stayed (#653)", () => {
+    const [some, whole] = [{ key: 'certifications', some: true, index: 1, certifications: ['Food Card'] }, { key: 'summary', index: 0, summary: 'Cook.' }]
+    const resume = { certifications: ['WHMIS'], deletedSections: [some, whole] }
+    const at = (version: string) => withOlderFields(resume, new Request('https://example.com', { headers: { 'X-Resume-Fields': version } })).deletedSections
+    expect(at('3')).toEqual([whole])
+    expect(at('4')).toEqual([some, whole])
+  })
+
   test("a store client's folded project matches in full and fills only its bullets, trimmed or not (#190)", async () => {
     const file = await docx(PLAIN + heading('Projects') + p('tidewatch | Go, SQLite', 'Normal') + p('github.com/x/tw', 'Normal') + p('Built uptime monitor') + p('Added alerts'))
     const bullets = [['Built the billing service in Go', 'Cut page load time from 3s to 1s', 'Mentored two junior engineers']]

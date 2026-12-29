@@ -291,6 +291,23 @@ ${CLEAN.replace('almost two years', 'a year and a half')}`
 })
 
 describe('yearsOfWork', () => {
+  test('a planned end date counts only the months so far, and the job is still held (#653)', () => {
+    const now = new Date(2026, 11, 29)
+    const found = yearsOfWork('Apprentice, Fonda, Sept 2025 – Aug 2029', now)
+    expect(found?.months).toBe(15)
+    expect(found?.jobs[0].ended).toBeUndefined()
+    expect(yearsOfWork('Cook, Fonda, Jan 2025 – Nov 2026', now)?.jobs[0].ended).toBe(true)
+  })
+
+  test('a day in the date is never read as its month, whichever comes first (#653)', () => {
+    const months = (dates: string) => yearsOfWork(`Cook, Fonda, ${dates}`, new Date(2026, 10, 15))?.months
+    expect(months('12/01/2025 – Present')).toBe(11)
+    expect(months('01/12/2025 – Present')).toBe(11)
+    expect(months('06/15/2019 – 06/20/2022')).toBe(37)
+    expect(months('15/06/2019 – 20/06/2022')).toBe(37)
+    expect(months('13/2019 – 14/2022')).toBeUndefined()
+  })
+
   const now = new Date('2026-12-01T12:00:00Z')
 
   test('counts each job and their merged total, rounded down to the half year, and skips education', () => {
@@ -301,6 +318,7 @@ describe('yearsOfWork', () => {
         { label: 'Junior Developer, Globex', years: 'one and a half years', ended: true },
       ],
       total: 'seven and a half years',
+      months: 90,
     })
   })
 
@@ -339,6 +357,7 @@ describe('yearsOfWork', () => {
         { label: 'Clerk, Globex', years: 'almost a year', ended: true },
       ],
       total: 'ten and a half years',
+      months: 130,
     })
   })
 
@@ -352,6 +371,7 @@ describe('yearsOfWork', () => {
     expect(yearsOfWork('Line Cook\nHolloway Bistro\n03/2025 - 11/2025', now)).toEqual({
       jobs: [{ label: 'Holloway Bistro', years: 'under a year', ended: true }],
       total: 'under a year',
+      months: 9,
     })
   })
 
@@ -368,6 +388,7 @@ American Heart Association, 2022 – 2026`
     expect(yearsOfWork(resume, now)).toEqual({
       jobs: [{ label: 'Registered Nurse, Mercy General', years: 'four and a half years' }],
       total: 'four and a half years',
+      months: 54,
     })
   })
 

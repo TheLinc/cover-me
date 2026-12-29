@@ -16,7 +16,7 @@ const CHAPTERS = [
   { title: 'Upload your master resume', body: 'Once, as a PDF or Word file. Cover Me only uses what is in it, so give it every role, project and skill.' },
   { title: 'Click Cover Me on the posting', body: 'LinkedIn, Indeed, Greenhouse, Lever, Workday and more. Anywhere else, paste it in.' },
   { title: 'It reads what the job asks for', body: 'Every requirement in the posting, sorted into must-haves and nice-to-haves.' },
-  { title: "Your resume, in the posting's words", body: 'Same jobs, same facts, in the posting’s words. "Cut what doesn’t fit this job" drops the bullets and skills this job doesn’t need.' },
+  { title: "Your resume, in the posting's words", body: 'Same jobs, same facts, in the posting’s words. Bullets and skills this job doesn’t need are left out.' },
   { title: 'A score you can read', body: 'Each requirement you cover adds points. Must-haves count the most.' },
   { title: 'And a cover letter to match', body: 'Written from your resume, about this job. Edit it, then send.' },
   { title: 'Your design, or ours', body: 'A Word file can keep your own design (beta). Or use the clean, ATS-ready Cover Me layout, as PDF or Word.' },

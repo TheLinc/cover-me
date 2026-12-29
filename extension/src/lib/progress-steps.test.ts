@@ -45,6 +45,16 @@ describe('tailorSteps', () => {
     expect(states(tailorSteps('Scoring ATS match…', true, true))).toEqual(['done', 'done', 'done', 'active'])
   })
 
+  test('no label the writing sends takes the steps back (#653)', () => {
+    const sent = ['', '{"summary": "', '{"summary": "", "experience": [{"job": 0', '"experience": [], "projects": [', '"projects": [], "skills": [', '"keywordMatch"']
+    const at = sent.map((raw) => states(tailorSteps(deriveTailorProgress(raw, 2), true, true)).indexOf('active'))
+    expect(at).toEqual([1, 2, 2, 2, 2, 3])
+  })
+
+  test('planning says what it is doing before the first title arrives (#653)', () => {
+    expect(active('')).toEqual({ label: 'Plan the changes', state: 'active', detail: 'Comparing your resume with the posting' })
+  })
+
   test('no "Summary" detail when the summary is off', () => {
     expect(tailorSteps('Writing your summary…', true, false).find((s) => s.state === 'active')).toEqual({ label: 'Rewrite your resume', state: 'active' })
   })
@@ -64,13 +74,13 @@ describe('tailorSteps', () => {
 })
 
 describe('deriveTailorProgress', () => {
-  const full = '{"summary":"x","experience":[{"bullets":["a"]}],"skills":"y","keywordMatch":{"tier1Covered":[]}}'
+  const full = '{"summary":"x","experience":[{"job":0,"text":"a"}],"skills":"y","keywordMatch":{"tier1Covered":[]}}'
 
-  test('follows the keys as they stream, staying on scoring to the end', () => {
+  test('follows the keys as they stream, staying on the check to the end', () => {
     expect(deriveTailorProgress('', 2)).toBe('Analyzing the job posting…')
-    expect(deriveTailorProgress('{"summary":"x","experience":[{"bullets":["a"]},{"bullets":[', 2)).toBe('Rewriting experience (2 of 2)…')
-    expect(deriveTailorProgress(full.slice(0, -2), 2)).toBe('Scoring ATS match…')
-    expect(deriveTailorProgress(full, 2)).toBe('Scoring ATS match…')
+    expect(deriveTailorProgress('{"summary":"x","experience":[{"job":0,"text":"a"},{"job":0,"text":"b"},{"job":1,', 2)).toBe('Rewriting experience (2 of 2)…')
+    expect(deriveTailorProgress(full.slice(0, -2), 2)).toBe('Checking it against your resume…')
+    expect(deriveTailorProgress(full, 2)).toBe('Checking it against your resume…')
   })
 })
 

@@ -1,8 +1,9 @@
 import JSZip from 'jszip'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { checkUploadedDesign, designForTailor, designWithParse, downloadResumeWord, finishDesign, parseForTailor, sha256Hex, toBase64, uploadDesignIfPro } from './design'
-import { assembleTailored } from './ai/resume-tailor'
+import { finishTailored } from './ai/resume-writer'
 import { changeResumes, getResume } from './storage'
+import { resumePages } from './pdf/layout'
 
 const parseMock = vi.hoisted(() => vi.fn())
 vi.mock('./ai/resume-parse', async (importOriginal) => ({ ...(await importOriginal<object>()), parseResumeStructure: parseMock }))
@@ -85,8 +86,11 @@ describe('the layout of a tailor', () => {
       await store({ fileParse: parsed, top: ['Ada Example | Backend developer'], lines: own })
       const d = await designForTailor(await getResume())
       expect(d.design.keepHeadline).toBe(true)
-      const raw = JSON.stringify({ headline: 'Backend developer, Data', experience: [{ bullets: own }], keywordMatch: { tier1Covered: ['Data'], tier1Missing: [] } })
-      const done = await finishDesign(await assembleTailored(parsed, raw, { jobDescription: 'A backend developer for billing.', keepHeadline: d.design.keepHeadline }), d)
+      const raw = JSON.stringify({ headline: 'Backend developer, Data', experience: own.map((text, i) => ({ job: 0, text, from: [i] })) })
+      const done = await finishDesign((await finishTailored({ job: { title: 'Backend developer', company: 'Acme', description: 'A backend developer for billing.' }, resumeText: '', upload: parsed, ownDesign: true, keepHeadline: d.design.keepHeadline }, raw, {
+        pages: resumePages, ask: async () => '{"fixes": []}',
+        match: Promise.resolve({ tier1Covered: ['Data'], tier1Missing: [], tier2Covered: [], tier2Missing: [], gatingGaps: [] }),
+      })).resume, d)
       expect(done.headline).toBe('Backend developer')
       expect(done.changes?.headline).toBeUndefined()
       expect(done.changes?.mentions).toEqual([])
