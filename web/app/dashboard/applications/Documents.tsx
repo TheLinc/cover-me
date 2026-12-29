@@ -1,15 +1,16 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import Link from 'next/link'
-import { CaretDownIcon, DownloadSimpleIcon, FileTextIcon } from '@phosphor-icons/react/dist/ssr'
+import { CaretDownIcon, DotsThreeVerticalIcon, DownloadSimpleIcon, FileTextIcon } from '@phosphor-icons/react/dist/ssr'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { SheetClose } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
-import type { ApplicationDetail, ApplicationSummary } from '@/lib/applications'
+import type { ApplicationDetail, ApplicationSummary, FileKind } from '@/lib/applications'
 import { downloadLetter, downloadResume, GONE, loadDetail } from '@/lib/application-actions'
 import { CopyLetterButton } from '../CopyLetterButton'
 import { LocalDate } from '../LocalDate'
@@ -27,7 +28,7 @@ const DOWNLOAD_FAILED = "Couldn't download it. Try again."
 type Resume = ApplicationDetail['tailoredResumes'][number]
 type Letter = ApplicationDetail['coverLetters'][number]
 type Summary = Partial<ApplicationSummary['tailoredResumes'][number]>
-interface Doc { id: string; createdAt: string; kind: 'resume' | 'letter'; summary: Summary; saved?: Resume | Letter }
+interface Doc { id: string; createdAt: string; kind: FileKind; summary: Summary; saved?: Resume | Letter }
 
 // The list can be older than the detail, so a letter written since is only in the detail. One
 // that can't be decrypted is only in the list (#546).
@@ -40,12 +41,15 @@ function merge(kind: Doc['kind'], listed: ({ id: string; createdAt: string } & S
   }).sort((x, y) => Date.parse(y.createdAt) - Date.parse(x.createdAt))
 }
 
-export function Documents({ app, detail, failed, onRetry, onGone }: {
+type Format = 'pdf' | 'docx'
+
+export function Documents({ app, detail, failed, onRetry, onGone, onDelete }: {
   app: ApplicationSummary
   detail: ApplicationDetail | null
   failed: boolean
   onRetry: () => void
   onGone: () => void
+  onDelete: (file: { id: string; kind: FileKind; from: HTMLButtonElement | null }) => void
 }) {
   const [all, setAll] = useState(false)
   const [downloading, setDownloading] = useState<string[]>([])
@@ -58,7 +62,7 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
   const hidden = docs.filter((d) => !shown.includes(d))
   const opensItself = app.postingSavedAt ? undefined : shown.find(readable)?.id
 
-  async function download(doc: Doc) {
+  async function download(doc: Doc, format: Format) {
     if (downloading.includes(doc.id)) return
     setDownloading((ids) => [...ids, doc.id])
     try {
@@ -66,7 +70,7 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
       if (failed) onRetry()
       const resume = full.tailoredResumes.find((d) => d.id === doc.id)
       const letter = full.coverLetters.find((d) => d.id === doc.id)
-      if (resume) await downloadResume(full.title, resume.resume, resume.design ? 'design' : 'pdf')
+      if (resume) await downloadResume(full.title, resume.resume, resume.design && format === 'docx' ? 'design' : format)
       else if (letter) await downloadLetter(full, letter)
       else toast.error("This file is damaged and can't be downloaded.")
     } catch (e) {
@@ -89,7 +93,8 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
           key={d.id} doc={d} date={docs.some((o) => o !== d && o.kind === d.kind && day(o) === day(d)) ? DATE_TIME : DATE} busy={downloading.includes(d.id)} unreadable={!readable(d)}
           open={readable(d) && (toggled[d.id] ?? d.id === opensItself)}
           onOpenChange={(open) => setToggled((t) => ({ ...t, [d.id]: open }))}
-          onDownload={() => download(d)}
+          onDownload={(format) => download(d, format)}
+          onDelete={(from) => onDelete({ id: d.id, kind: d.kind, from })}
         >
           <Gaps gaps={d.summary.atsGaps} />
           <div aria-live="polite" className="empty:hidden">
@@ -101,7 +106,7 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
             )}
             {!detail && !failed && <p className="flex items-center gap-2 text-[13px] text-ink-2"><Spinner className="size-3.5" />Loading</p>}
           </div>
-          {detail && d.saved && ('resume' in d.saved ? <ResumePanel title={detail.title} saved={d.saved} /> : <LetterPanel saved={d.saved} />)}
+          {detail && d.saved && ('resume' in d.saved ? <ResumePanel saved={d.saved} /> : <LetterPanel saved={d.saved} />)}
         </Row>
       ))}
       {hidden.length > 0 && (
@@ -115,22 +120,33 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
   )
 }
 
-function Row({ doc, date, busy, unreadable, open, onOpenChange, onDownload, children }: {
+function Row({ doc, date, busy, unreadable, open, onOpenChange, onDownload, onDelete, children }: {
   doc: Doc
   date: Intl.DateTimeFormatOptions
   busy: boolean
   unreadable: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
-  onDownload: () => void
+  onDownload: (format: Format) => void
+  onDelete: (from: HTMLButtonElement | null) => void
   children: ReactNode
 }) {
   const name = doc.kind === 'resume' ? 'Tailored resume' : 'Cover letter'
   const { atsScore, editedAt } = doc.summary
+  const menu = useRef<HTMLButtonElement>(null)
+  const label = `${name.toLowerCase()}, ${new Date(doc.createdAt).toLocaleDateString('en-US', date)}`
+  const formats: [Format, string][] = doc.saved && 'design' in doc.saved && doc.saved.design
+    ? [['docx', 'Word, your design'], ['pdf', 'PDF, Cover Me layout']]
+    : [['pdf', 'PDF'], ['docx', 'Word']]
+  const downloadButton = (
+    <Button variant="outline" size="sm" className={PILL} aria-label={`Download ${label}`} aria-busy={busy} onClick={doc.kind === 'letter' ? () => onDownload('pdf') : undefined}>
+      {busy ? <Spinner className="size-3.5" /> : <DownloadSimpleIcon size={14} aria-hidden />}<span className="max-sm:sr-only">Download</span>
+    </Button>
+  )
   return (
     <li>
       <Collapsible open={open} onOpenChange={onOpenChange}>
-        <div className="relative flex items-center gap-2 pr-4">
+        <div className="relative flex items-center gap-2 pr-2">
           <CollapsibleTrigger id={`file-${doc.id}`} aria-disabled={unreadable || undefined} className={`group flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left ${ROW_BUTTON}`}>
             <FileIcon />
             <span className="min-w-0 flex-1">
@@ -140,13 +156,32 @@ function Row({ doc, date, busy, unreadable, open, onOpenChange, onDownload, chil
                 {unreadable ? " · Can't open this file" : atsScore != null && ` · ATS score ${atsScore}${editedAt ? ', scored before your edits' : ''}`}
               </span>
             </span>
-            {!unreadable && <CaretDownIcon size={14} aria-hidden className="shrink-0 text-ink-2 transition-transform duration-200 group-data-[state=open]:rotate-180" />}
+            {!unreadable && (
+              <span aria-hidden className="flex shrink-0 items-center gap-1 text-[13px] text-ink-2">
+                <span className="max-[359px]:hidden">{open ? 'Hide' : 'View'}</span><CaretDownIcon size={14} className="transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              </span>
+            )}
           </CollapsibleTrigger>
-          {!unreadable && (
-            <Button variant="outline" size="sm" className={`relative z-10 ${PILL}`} aria-label={`Download ${name.toLowerCase()}, ${new Date(doc.createdAt).toLocaleDateString('en-US', date)}`} aria-busy={busy} onClick={onDownload}>
-              {busy ? <Spinner className="size-3.5" /> : <DownloadSimpleIcon size={14} aria-hidden />}<span className="max-sm:sr-only">Download</span>
-            </Button>
-          )}
+          <div className="relative z-10 flex shrink-0 items-center gap-1">
+            {!unreadable && (doc.kind === 'letter' ? downloadButton : (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>{downloadButton}</DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {formats.map(([format, text]) => <DropdownMenuItem key={format} onSelect={() => onDownload(format)}>{text}</DropdownMenuItem>)}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ))}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button ref={menu} variant="ghost" size="icon" className="h-8 w-8 text-ink-2" aria-label={`Actions for ${label}`}>
+                  <DotsThreeVerticalIcon size={18} weight="bold" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => onDelete(menu.current)}>Delete</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
         <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
           <div className="flex flex-col gap-4 border-t border-line bg-background p-4">{children}</div>
@@ -176,19 +211,9 @@ function FileIcon({ muted = false }: { muted?: boolean }) {
   )
 }
 
-function ResumePanel({ title, saved }: { title: string; saved: Resume }) {
-  const formats = saved.design
-    ? [['design', 'Word (your design)'], ['pdf', 'PDF (Cover Me layout)']] as const
-    : [['pdf', 'PDF'], ['docx', 'Word']] as const
+function ResumePanel({ saved }: { saved: Resume }) {
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        {formats.map(([format, label]) => (
-          <Button key={format} variant="outline" size="sm" className={PILL} onClick={() => downloadResume(title, saved.resume, format).catch(() => toast.error(DOWNLOAD_FAILED))}>
-            <DownloadSimpleIcon size={14} aria-hidden />Download {label}
-          </Button>
-        ))}
-      </div>
       {saved.design && <p className="text-[13px] text-ink-2">Text preview. Download Word to see your design.</p>}
       <ResumePreview resume={saved.resume} />
     </>

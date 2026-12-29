@@ -1,6 +1,6 @@
 'use client'
 
-import type { ApplicationDetail, ApplicationSummary, Stage, StageState } from './applications'
+import type { ApplicationDetail, ApplicationSummary, FileKind, Stage, StageState } from './applications'
 import type { PdfJob, TailoredResume } from './pdf/types'
 
 // A 403 is a Pro account that lapsed mid-visit. The promise never settles once the page is
@@ -68,6 +68,13 @@ export async function deleteApplication(id: string): Promise<void> {
   const res = await call(`/api/applications?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
   if (!res.ok && res.status !== 404) throw new Error(String(res.status))
   details.delete(id)
+}
+
+export async function deleteFile(appId: string, kind: FileKind, id: string): Promise<boolean> {
+  const res = await call(`/api/applications?${kind}=${encodeURIComponent(id)}`, { method: 'DELETE' })
+  if (!res.ok && res.status !== 404) throw new Error(String(res.status))
+  details.delete(appId)
+  return res.ok
 }
 
 export async function downloadLetter(job: PdfJob, letter: { letter: string; createdAt: string }): Promise<void> {

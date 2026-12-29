@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deleteApplication, downloadResume, GONE, loadDetail, loadPosting } from './application-actions'
+import { deleteApplication, deleteFile, downloadResume, GONE, loadDetail, loadPosting } from './application-actions'
 
 const docxMocks = vi.hoisted(() => ({ design: vi.fn(async () => true), coverMe: vi.fn(async () => {}) }))
 vi.mock('./pdf/docx-design', () => ({ downloadDesignDocx: docxMocks.design }))
@@ -83,6 +83,22 @@ describe('deleteApplication', () => {
     await expect(deleteApplication('a1')).resolves.toBeUndefined()
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"x"}', { status: 502 })))
     await expect(deleteApplication('a1')).rejects.toThrow()
+  })
+})
+
+describe('deleteFile (#546)', () => {
+  it('asks for that file, says whether it was there, and loads the rest again next time', async () => {
+    const fetchMock = vi.fn(async (_path: string, _init?: RequestInit) => new Response(JSON.stringify({ application: { ...detail, id: 'f1' } }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await loadDetail(summary('f1', ['l1']))
+    expect(await deleteFile('f1', 'letter', 'l1')).toBe(true)
+    await loadDetail(summary('f1', ['l1']))
+    expect(fetchMock.mock.calls.map(([path, init]) => [path, init?.method])).toEqual([['/api/applications?detail=f1', undefined], ['/api/applications?letter=l1', 'DELETE'], ['/api/applications?detail=f1', undefined]])
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })))
+    expect(await deleteFile('f1', 'resume', 'r1')).toBe(false)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 502 })))
+    await expect(deleteFile('f1', 'resume', 'r1')).rejects.toThrow('502')
   })
 })
 

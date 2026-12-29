@@ -4,25 +4,26 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowSquareOutIcon, CaretRightIcon, DotsThreeVerticalIcon, DownloadSimpleIcon } from '@phosphor-icons/react/dist/ssr'
 import { toast } from 'sonner'
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Spinner } from '@/components/ui/spinner'
-import { newest, postingHost, PRO_LINE, STAGE_LABEL, type ApplicationSummary, type Stage, type StageState } from '@/lib/applications'
+import { newest, postingHost, PRO_LINE, STAGE_LABEL, withoutFiles, type ApplicationSummary, type Stage, type StageState } from '@/lib/applications'
 import { deleteApplication, downloadLetter, downloadResume, GONE, GONE_MESSAGE, loadDetail, setStage } from '@/lib/application-actions'
 import { LocalDate } from '../LocalDate'
 import { ApplicationDetailsSheet } from './ApplicationDetailsSheet'
 import { AtsRing } from './AtsRing'
 import { CompanyLogo } from './CompanyLogo'
+import { DeleteDialog } from './DeleteDialog'
 import { StageMenu } from './StageMenu'
 
 type Busy = 'letter' | 'resume' | 'stage' | 'delete' | null
 const UNREADABLE = 'unreadable'
 
-export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, compact = false }: {
+export function ApplicationCard({ app: initial, pro, onDeleted, onFileDeleted, onStageChange, compact = false }: {
   app: ApplicationSummary
   pro: boolean
   onDeleted?: (id: string) => void
+  onFileDeleted?: (id: string) => void
   onStageChange?: (id: string, state: StageState) => void
   compact?: boolean
 }) {
@@ -42,7 +43,6 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
   const [confirming, setConfirming] = useState(false)
   const menu = useRef<HTMLButtonElement>(null)
   const deletedFrom = useRef<HTMLButtonElement | null>(null)
-  const [deleteError, setDeleteError] = useState('')
   const [busy, setBusy] = useState<Busy>(null)
   useEffect(() => {
     setApp(staged.current ? { ...initial, ...staged.current } : initial)
@@ -124,17 +124,19 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
   }
 
   async function remove() {
-    if (busy) return
     setBusy('delete')
-    setDeleteError('')
     try {
       await deleteApplication(app.id)
       leave('Application deleted')
-    } catch {
-      setDeleteError("Couldn't delete it. Try again.")
     } finally {
       setBusy(null)
     }
+  }
+
+  function fileDeleted(id: string) {
+    setApp((a) => withoutFiles(a, new Set([id])))
+    if (onFileDeleted) onFileDeleted(id)
+    else router.refresh()
   }
 
   const company = app.company || 'Unknown company'
@@ -156,30 +158,21 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
         busy={busy}
         onStageChange={changeStage}
         onDelete={confirmDelete}
+        onFileDeleted={fileDeleted}
       />
 
-      <AlertDialog open={confirming} onOpenChange={(open) => { if (busy !== 'delete') { setConfirming(open); setDeleteError('') } }}>
-        {/* Radix returns focus to a dialog's own trigger, and this one has none (#546). */}
-        <AlertDialogContent onCloseAutoFocus={(e) => { e.preventDefault(); deletedFrom.current?.focus() }}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this application?</AlertDialogTitle>
-            {/* A free account can still have documents on the server, kept from when it was Pro (#101). */}
-            <AlertDialogDescription>
-              {pro || app.coverLetters.length + app.tailoredResumes.length > 0
-                ? 'Its letters and tailored resumes are deleted too.'
-                : 'It comes off your board. Letters and resumes in the extension stay there.'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {deleteError && <p role="alert" className="text-[13px] text-destructive">{deleteError}</p>}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy === 'delete'}>Cancel</AlertDialogCancel>
-            {/* Not AlertDialogAction: it closes the dialog before the delete finishes (#27). */}
-            <Button variant="destructive" onClick={remove} disabled={busy !== null}>
-              {busy === 'delete' ? <><Spinner className="size-3.5" />Deleting</> : 'Delete'}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="Delete this application?"
+        // A free account can still have documents on the server, kept from when it was Pro (#101).
+        description={pro || app.coverLetters.length + app.tailoredResumes.length > 0
+          ? 'Its letters and tailored resumes are deleted too.'
+          : 'It comes off your board. Letters and resumes in the extension stay there.'}
+        disabled={busy !== null}
+        onDelete={remove}
+        onClosed={() => deletedFrom.current?.focus()}
+      />
     </>
   )
 

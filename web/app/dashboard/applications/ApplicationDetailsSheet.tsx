@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowSquareOutIcon, DotsThreeVerticalIcon } from '@phosphor-icons/react/dist/ssr'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { postingHost, type ApplicationDetail, type ApplicationSummary, type Stage } from '@/lib/applications'
-import { GONE, loadDetail } from '@/lib/application-actions'
+import { postingHost, withoutFiles, type ApplicationDetail, type ApplicationSummary, type FileKind, type Stage } from '@/lib/applications'
+import { deleteFile, GONE, loadDetail } from '@/lib/application-actions'
 import { LocalDate } from '../LocalDate'
 import { CompanyLogo } from './CompanyLogo'
+import { DeleteDialog } from './DeleteDialog'
 import { Documents, FreeDocuments } from './Documents'
 import { PostingPanel } from './PostingPanel'
 import { StageMenu } from './StageMenu'
@@ -16,7 +18,7 @@ import { StageMenu } from './StageMenu'
 const DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const
 const TILE = 'rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]'
 
-export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed, onGone, busy, onStageChange, onDelete }: {
+export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed, onGone, busy, onStageChange, onDelete, onFileDeleted }: {
   app: ApplicationSummary
   pro: boolean
   open: boolean
@@ -26,6 +28,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   busy: string | null
   onStageChange: (stage: Stage) => void
   onDelete: (from: HTMLButtonElement | null) => void
+  onFileDeleted: (id: string) => void
 }) {
   const [detail, setDetail] = useState<ApplicationDetail | null>(null)
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
@@ -33,6 +36,8 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   const title = app.title || 'Untitled role'
   const menu = useRef<HTMLButtonElement>(null)
   const body = useRef<HTMLDivElement>(null)
+  const [deleting, setDeleting] = useState<{ id: string; kind: FileKind; from: HTMLButtonElement | null } | null>(null)
+  const [confirming, setConfirming] = useState(false)
   const documents = Math.max(app.coverLetters.length + app.tailoredResumes.length, detail ? detail.coverLetters.length + detail.tailoredResumes.length : 0)
 
   const current = useRef(0)
@@ -49,11 +54,29 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
     )
   }, [app, onGone])
 
-  useEffect(() => { current.current++; setDetail(null); setState('idle') }, [app.coverLetters, app.tailoredResumes])
+  // Kept when it still has every listed file, so deleting one doesn't reload the others while they're open (#546).
+  useEffect(() => {
+    current.current++
+    setDetail((d) => {
+      const loaded = new Set(d && [...d.coverLetters, ...d.tailoredResumes].map((f) => f.id))
+      return [...app.coverLetters, ...app.tailoredResumes].every((f) => loaded.has(f.id)) ? d : null
+    })
+    setState('idle')
+  }, [app.coverLetters, app.tailoredResumes])
 
   useEffect(() => {
     if (pro && open && !detail && state === 'idle') load()
   }, [pro, open, detail, state, load])
+
+  async function removeFile() {
+    if (!deleting) return
+    const { id, kind } = deleting
+    const found = await deleteFile(app.id, kind, id)
+    setConfirming(false)
+    setDetail((d) => d && withoutFiles(d, new Set([id])))
+    onFileDeleted(id)
+    toast.success(!found ? 'This file was already deleted.' : kind === 'resume' ? 'Tailored resume deleted' : 'Cover letter deleted')
+  }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -100,15 +123,26 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
         >
           {(documents > 0 || !pro) && (
             <Part id={`documents-${app.id}`} title="Letters and resumes">
-              {pro ? <Documents app={app} detail={detail} failed={state === 'error'} onRetry={load} onGone={onGone} /> : <FreeDocuments app={app} />}
+              {pro ? <Documents app={app} detail={detail} failed={state === 'error'} onRetry={load} onGone={onGone} onDelete={(file) => { setDeleting(file); setConfirming(true) }} /> : <FreeDocuments app={app} />}
             </Part>
           )}
           {app.postingSavedAt && (
             <Part id={`posting-${app.id}`} title="Job posting">
-              <PostingPanel id={app.id} savedAt={app.postingSavedAt} url={host && app.url} className={TILE} onGone={onGone} />
+              <PostingPanel id={app.id} savedAt={app.postingSavedAt} className={TILE} onGone={onGone} />
             </Part>
           )}
+          {pro && documents === 0 && !app.postingSavedAt && (
+            <p className="text-[13.5px] text-ink-2">No letters or resumes for this job. Open the job posting and use the extension to make one.</p>
+          )}
         </div>
+        <DeleteDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          title={deleting?.kind === 'resume' ? 'Delete this tailored resume?' : 'Delete this cover letter?'}
+          description={`The job ${app.postingSavedAt ? 'and its saved posting stay' : 'stays'}. The extension may still have a copy in the browser you made it in.`}
+          onDelete={removeFile}
+          onClosed={() => (deleting?.from?.isConnected ? deleting.from : body.current)?.focus({ preventScroll: true })}
+        />
       </SheetContent>
     </Sheet>
   )

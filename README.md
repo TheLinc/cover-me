@@ -329,7 +329,7 @@ cover-me/
         │   ├── tailor/       # Resume tailoring: same flow → Claude (Sonnet) → tailored resume + ATS score
         │   ├── resume/       # GET / POST / DELETE encrypted resume
         │   ├── letters/      # GET / POST / DELETE cover letter history (Pro)
-        │   ├── applications/ # GET / DELETE job applications w/ nested letters + tailored resumes (Pro)
+        │   ├── applications/ # GET / DELETE job applications w/ nested letters + tailored resumes, or one of those files (Pro)
         │   ├── billing/      # Stripe Checkout, billing portal, ending a plan, and gift trial redemption for the extension and dashboard
         │   ├── scrape/       # Reads the job from page HTML; no account, rate-limited per IP (HMAC, never the IP)
         │   └── _shared/      # CORS helpers, AES-GCM encrypt/decrypt, scrapers/ (copy of the extension's)

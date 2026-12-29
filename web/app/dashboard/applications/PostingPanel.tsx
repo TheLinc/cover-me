@@ -6,10 +6,9 @@ import { Spinner } from '@/components/ui/spinner'
 import { GONE, loadPosting } from '@/lib/application-actions'
 import { LocalDate } from '../LocalDate'
 
-export function PostingPanel({ id, savedAt, url, className, onGone }: {
+export function PostingPanel({ id, savedAt, className, onGone }: {
   id: string
   savedAt: string
-  url: string | null
   className: string
   onGone: () => void
 }) {
@@ -29,9 +28,7 @@ export function PostingPanel({ id, savedAt, url, className, onGone }: {
       <p className="text-[12.5px] text-subtle">
         Saved <LocalDate iso={savedAt} options={{ month: 'short', day: 'numeric', year: 'numeric' }} />
       </p>
-      <p className="mt-1 text-[13px] text-ink-2">
-        The {url ? <a href={url} target="_blank" rel="noreferrer" className="font-medium text-brand-strong underline-offset-4 hover:underline">live posting</a> : 'live posting'} may have changed or been taken down.
-      </p>
+      <p className="mt-1 text-[13px] text-ink-2">The live posting may have changed or been taken down.</p>
       <div aria-live="polite" className="empty:hidden">
         {text === null && state === 'error' && (
           <p className="mt-4 text-[13px] text-ink-2">

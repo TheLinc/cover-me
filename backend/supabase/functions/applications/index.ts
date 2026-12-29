@@ -367,16 +367,20 @@ serveHosted('applications', async (req) => {
 
 
   if (req.method === 'DELETE') {
-    if (!isUuid(appId)) return json({ error: 'Invalid id' }, 400)
+    const letterId = params.get('letter')
+    const [table, id] = letterId !== null ? ['cover_letters', letterId]
+      : resumeId !== null ? ['tailored_resumes', resumeId]
+      : ['job_applications', appId]
+    if (!isUuid(id)) return json({ error: 'Invalid id' }, 400)
 
     const { data, error } = await supabase
-      .from('job_applications')
+      .from(table)
       .delete()
-      .eq('id', appId)
+      .eq('id', id)
       .eq('user_id', userId)
       .select('id')
 
-    if (error) return json({ error: 'Failed to delete application' }, 500)
+    if (error) return json({ error: 'Failed to delete it' }, 500)
     if (!data || data.length === 0) return json({ error: 'Not found' }, 404)
     await pruneFiles(supabase, userId)
     return json({ success: true })

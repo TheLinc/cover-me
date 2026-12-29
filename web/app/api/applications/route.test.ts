@@ -60,6 +60,12 @@ describe('/api/applications', () => {
     expect(call()[1].method).toBe('DELETE')
   })
 
+  it.each(['letter', 'resume'])('DELETE with a %s asks for that file alone (#546)', async (file) => {
+    await DELETE(new NextRequest(`http://localhost/api/applications?id=abc&${file}=f1`, { method: 'DELETE' }))
+    expect(String(call()[0])).toBe(`https://x.supabase.co/functions/v1/applications?${file}=f1`)
+    expect(call()[1].method).toBe('DELETE')
+  })
+
   it('signed out: 401, and nothing is forwarded', async () => {
     auth.user = null
     expect((await DELETE(new NextRequest('http://localhost/api/applications?id=abc', { method: 'DELETE' }))).status).toBe(401)

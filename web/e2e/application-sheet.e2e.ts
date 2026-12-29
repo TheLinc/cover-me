@@ -3,6 +3,11 @@ import type { ApplicationDetail } from '../lib/applications'
 import { fakeProAccount, type FakeAccount } from './fixtures/account'
 import { addSessionCookie } from './fixtures/session'
 
+async function downloadResume(page: Page, sheet: Locator, format: string) {
+  await sheet.getByRole('button', { name: /^Download tailored resume/ }).click()
+  await page.getByRole('menuitem', { name: format }).click()
+}
+
 const POSTING = 'Harbor & Pine is hiring an office manager for a team of 30.'
 const resume = {
   name: 'Pat Example', phone: '(503) 555-0142', email: 'pat@example.com', website: '',
@@ -50,9 +55,22 @@ test("a Pro job reads like a ticket: its files attached, then the posting's text
     expect((await file).suggestedFilename()).toMatch(/\.pdf$/)
   })
 
+  await test.step('One Download button saves the resume as a PDF or in Word', async () => {
+    for (const [format, extension] of [['PDF', /\.pdf$/], ['Word', /\.docx$/]] as const) {
+      const file = page.waitForEvent('download')
+      await downloadResume(page, sheet, format)
+      expect((await file).suggestedFilename()).toMatch(extension)
+    }
+  })
+
   await test.step('Clicking the resume opens it with its missing keywords, and the score is not repeated', async () => {
-    await files.getByRole('button', { name: /^Tailored resume/ }).click()
+    const row = files.getByRole('button', { name: /^Tailored resume/ })
+    await expect(row.getByText('View')).toBeVisible()
+    await row.click()
+    await expect(row.getByText('Hide')).toBeVisible()
     await expect(files.getByText('Fernhill Dental')).toBeVisible()
+    await expect(files.getByRole('button', { name: /^Download tailored resume/ })).toHaveCount(1)
+    await expect(files.getByRole('button', { name: /^Download (PDF|Word)/ })).toHaveCount(0)
     await expect(files.getByText('Vendor contracts')).toBeVisible()
     await expect(files.getByText('ATS score')).toHaveCount(1)
     await expect(files.getByRole('img', { name: /ATS score/ })).toHaveCount(0)
@@ -60,14 +78,14 @@ test("a Pro job reads like a ticket: its files attached, then the posting's text
 
   await test.step('The older letter waits behind a button, and one that cannot be read says so', async () => {
     await files.getByRole('button', { name: 'Show 1 older' }).press('Enter')
-    await expect(files.getByRole('listitem').filter({ hasText: "Can't open this file" }).getByRole('button')).toBeFocused()
+    await expect(files.getByRole('listitem').filter({ hasText: "Can't open this file" }).getByRole('button', { name: /^Cover letter/ })).toBeFocused()
   })
 })
 
 test('the focus outline goes around the whole file row, inside its rounded corners', async ({ page }) => {
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt })
   const file = sheet.getByRole('button', { name: /^Cover letter/ })
-  await sheet.getByRole('button', { name: /^Download tailored resume/ }).focus()
+  await sheet.getByRole('button', { name: /^Actions for tailored resume/ }).focus()
   await page.keyboard.press('Tab')
   await expect(file).toBeFocused()
   const [outline, row] = await file.evaluate((el) => {
@@ -119,9 +137,8 @@ test('downloads clicked while loading save one of each file, and their text is n
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt }, async () => { await waiting; return found })
   let files = 0
   page.on('download', () => files++)
-  const resume = sheet.getByRole('button', { name: /^Download tailored resume/ })
-  await resume.click()
-  await resume.click()
+  await downloadResume(page, sheet, 'PDF')
+  await downloadResume(page, sheet, 'PDF')
   await sheet.getByRole('button', { name: /^Download cover letter/ }).click()
   answer()
   await expect.poll(() => files).toBe(2)
@@ -157,7 +174,7 @@ test('when the files cannot load, the sheet keeps the score and offers another t
   await expect(sheet.getByText("Couldn't load this file.")).toBeVisible()
   await expect(sheet.getByRole('button', { name: /^Tailored resume/ })).toContainText('ATS score 86')
   await expect(sheet.getByText('Vendor contracts')).toBeVisible()
-  await sheet.getByRole('button', { name: /^Download tailored resume/ }).click()
+  await downloadResume(page, sheet, 'PDF')
   await expect(page.getByText("Couldn't download it. Try again.")).toBeVisible()
   reply = found
   await sheet.getByRole('button', { name: 'Try again' }).click()
@@ -179,11 +196,14 @@ test("a resume tailored in the user's own Word file offers that design first", a
   const tailoredResumes = [{ ...DETAIL.tailoredResumes[0], design: true }]
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, tailoredResumes: [{ ...JOB.tailoredResumes[0], editedAt: JOB.createdAt }] }, () => ({ json: { application: { ...DETAIL, tailoredResumes } } }))
   await expect(sheet.getByRole('button', { name: /^Tailored resume/ })).toContainText('ATS score 86, scored before your edits')
-  await expect(sheet.getByRole('button', { name: 'Download PDF (Cover Me layout)' })).toBeVisible()
-  for (const name of ['Download Word (your design)', 'Download tailored resume, Dec 20, 2026']) {
+  await expect(sheet.getByText('Text preview. Download Word to see your design.')).toBeVisible()
+  await sheet.getByRole('button', { name: /^Download tailored resume/ }).click()
+  await expect(page.getByRole('menuitem')).toHaveText(['Word, your design', 'PDF, Cover Me layout'])
+  await page.keyboard.press('Escape')
+  for (const [format, extension] of [['Word, your design', /\.docx$/], ['PDF, Cover Me layout', /\.pdf$/]] as const) {
     const file = page.waitForEvent('download')
-    await sheet.getByRole('button', { name }).click()
-    expect((await file).suggestedFilename()).toMatch(/\.docx$/)
+    await downloadResume(page, sheet, format)
+    expect((await file).suggestedFilename()).toMatch(extension)
   }
 })
 
@@ -245,12 +265,100 @@ test("the job's logo and stage head the sheet, and Delete is in its menu", async
   })
 })
 
+async function chooseDelete(page: Page, sheet: Locator, file: RegExp) {
+  await sheet.getByRole('button', { name: file }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  return page.getByRole('alertdialog')
+}
+
+test('one letter or resume can be deleted, and the job stays', async ({ page }) => {
+  const asked: string[] = []
+  let status = 200
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt }, () => ({ json: { application: asked.includes('?letter=l2') ? { ...DETAIL, coverLetters: [] } : DETAIL } }))
+  await page.route('**/api/applications?*', (route) => {
+    if (route.request().method() !== 'DELETE') return route.fallback()
+    asked.push(new URL(route.request().url()).search)
+    return route.fulfill({ status, json: {} })
+  })
+  const file = (name: RegExp) => sheet.getByRole('button', { name })
+  await file(/^Tailored resume/).click()
+  await expect(sheet.getByText('Fernhill Dental')).toBeVisible()
+
+  await test.step('It asks first and says what stays, and Cancel goes back to the menu', async () => {
+    const dialog = await chooseDelete(page, sheet, /^Actions for cover letter, Dec 22/)
+    await expect(dialog).toContainText('Delete this cover letter?')
+    await expect(dialog).toContainText('The job and its saved posting stay. The extension may still have a copy in the browser you made it in.')
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(file(/^Actions for cover letter, Dec 22/)).toBeFocused()
+    expect(asked).toEqual([])
+  })
+
+  await test.step('A delete that fails says so and keeps the file', async () => {
+    status = 500
+    const dialog = await chooseDelete(page, sheet, /^Actions for cover letter, Dec 22/)
+    await dialog.getByRole('button', { name: 'Delete' }).click()
+    await expect(dialog.getByRole('alert')).toHaveText("Couldn't delete it. Try again.")
+    status = 200
+    asked.length = 0
+    await dialog.getByRole('button', { name: 'Delete' }).click()
+    await expect(page.getByText('Cover letter deleted')).toBeVisible()
+    expect(asked).toEqual(['?letter=l2'])
+  })
+
+  await test.step('The letter before it takes its place, the open resume stays open, and the keyboard still scrolls', async () => {
+    await expect(sheet.getByRole('listitem').filter({ hasText: 'Dec 22, 2026' })).toHaveCount(0)
+    await expect(sheet.getByRole('listitem').filter({ hasText: "Can't open this file" })).toContainText('Cover letter')
+    await expect(sheet.getByText('Fernhill Dental')).toBeVisible()
+    await expect(scrollArea(sheet)).toBeFocused()
+  })
+
+  await test.step('A file that cannot be opened can still be deleted', async () => {
+    const dialog = await chooseDelete(page, sheet, /^Actions for cover letter, Dec 20/)
+    await dialog.getByRole('button', { name: 'Delete' }).click()
+    await expect(sheet.getByRole('button', { name: /^Cover letter/ })).toHaveCount(0)
+  })
+
+  await test.step('Deleting the last file leaves the posting, and takes the score off the board', async () => {
+    const dialog = await chooseDelete(page, sheet, /^Actions for tailored resume/)
+    await expect(dialog).toContainText('Delete this tailored resume?')
+    status = 404
+    await dialog.getByRole('button', { name: 'Delete' }).click()
+    await expect(page.getByText('This file was already deleted.')).toBeVisible()
+    await expect(sheet.getByRole('heading', { name: 'Letters and resumes' })).toHaveCount(0)
+    await expect(sheet.getByText(POSTING)).toBeVisible()
+    expect(asked.slice(1)).toEqual(['?letter=l1', '?resume=r1'])
+    await expect(dialog).toHaveCount(0)
+    await expect(scrollArea(sheet)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Office Manager' })).toBeVisible()
+    await expect(page.getByRole('img', { name: /ATS score/ })).toHaveCount(0)
+  })
+
+  await test.step('A search answered from before the delete does not bring them back', async () => {
+    await page.getByRole('searchbox').fill('office')
+    await expect(page.getByText('1 match', { exact: false })).toBeVisible()
+    await page.getByRole('button', { name: 'Office Manager' }).click()
+    await expect(sheet.getByText(POSTING)).toBeVisible()
+    await expect(sheet.getByRole('heading', { name: 'Letters and resumes' })).toHaveCount(0)
+  })
+})
+
+test('a job left with no files and no posting says how to make one', async ({ page }) => {
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, coverLetters: [] }, () => ({ json: { application: { ...DETAIL, coverLetters: [] } } }), '/dashboard')
+  await page.route('**/api/applications?resume=r1', (route) => route.fulfill({ json: {} }))
+  const dialog = await chooseDelete(page, sheet, /^Actions for tailored resume/)
+  await expect(dialog).toContainText('The job stays.')
+  await dialog.getByRole('button', { name: 'Delete' }).click()
+  await expect(sheet.getByText('No letters or resumes for this job.')).toBeVisible()
+})
+
 test('a long title and job board address wrap on a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, title: 'Office Manager, Telecommunicationsinfrastructure', url: 'https://harborpineholdings.wd5.myworkdayjobs.com/1', postingSavedAt: JOB.createdAt })
   await expect(sheet.getByRole('link', { name: /myworkdayjobs/ })).toBeVisible()
   expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
-  const [title, menu] = [await sheet.getByRole('heading', { name: /^Office Manager/ }).boundingBox(), await sheet.getByRole('button', { name: /^Actions for/ }).boundingBox()]
+  const [title, menu] = [await sheet.getByRole('heading', { name: /^Office Manager/ }).boundingBox(), await sheet.getByRole('button', { name: 'Actions for Office Manager, Tele' }).boundingBox()]
   expect(title!.x + title!.width).toBeLessThanOrEqual(menu!.x)
 })
 
@@ -282,7 +390,7 @@ for (const [width, height] of [[1280, 720], [320, 568]]) test(`a long posting sc
     await page.keyboard.press('Escape')
     await expect(sheet.getByRole('button', { name: /^Stage for/ })).toBeFocused()
     await page.keyboard.press('Tab')
-    await expect(sheet.getByRole('button', { name: /^Actions for/ })).toBeFocused()
+    await expect(sheet.getByRole('button', { name: 'Actions for Office Manager' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(area).toBeFocused()
     expect(await scrolled(area)).toBe(place)
@@ -298,8 +406,8 @@ for (const [width, height] of [[1280, 720], [640, 700], [320, 568], [320, 500]])
   expect(height - await headerBottom(sheet)).toBeGreaterThanOrEqual(200)
   await sheet.getByRole('button', { name: /^Tailored resume/ }).click()
   await expect(sheet.getByText('Fernhill Dental')).toBeVisible()
-  await sheet.getByRole('link', { name: 'live posting' }).focus()
-  for (const name of [/^Show 1 older/, /^Download cover letter/, /^Cover letter/, 'Download Word', 'Download PDF', /^Download tailored resume/, /^Tailored resume/]) {
+  await sheet.getByRole('button', { name: /^Show 1 older/ }).focus()
+  for (const name of [/^Actions for cover letter/, /^Download cover letter/, /^Cover letter/, /^Actions for tailored resume/, /^Download tailored resume/, /^Tailored resume/]) {
     await page.keyboard.press('Shift+Tab')
     const control = sheet.getByRole('button', { name })
     await expect(control).toBeFocused()
@@ -319,7 +427,7 @@ test('on a phone held sideways the title shows first, then scrolls away with the
   await sheet.getByRole('button', { name: /^Tailored resume/ }).focus()
   await page.keyboard.press('Shift+Tab')
   await expect(scrollArea(sheet)).toBeFocused()
-  for (const name of [/^Actions for/, /^Stage for/]) {
+  for (const name of ['Actions for Office Manager', /^Stage for/]) {
     await page.keyboard.press('Shift+Tab')
     await expect(sheet.getByRole('button', { name })).toBeFocused()
     await expect(sheet.getByRole('button', { name })).toBeInViewport({ ratio: 1 })

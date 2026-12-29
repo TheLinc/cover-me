@@ -66,5 +66,9 @@ export async function PATCH(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const s = await signedIn()
   if (!s) return notSignedIn()
+  for (const file of ['letter', 'resume']) {
+    const id = req.nextUrl.searchParams.get(file)
+    if (id !== null) return forward(s.token, 'DELETE', { [file]: id })
+  }
   return forward(s.token, 'DELETE', { id: req.nextUrl.searchParams.get('id') ?? '' })
 }
