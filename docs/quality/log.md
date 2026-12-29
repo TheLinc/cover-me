@@ -10,6 +10,21 @@ A tailored resume is saved with the posting's matched keywords, and since #455 (
 - **Result:** the old and new checks ran over the 83 resumes saved by #656's three CI runs (52314978463, 52324943556, 52529916583). The old check gave the same failures CI recorded. Counted per run, 16 cases failed every sample before and 1 does now: `teacher-to-instructional-designer` in the first run, for a tool tie the case doesn't expect, "LMS (via Google Classroom)". Five samples still fail, four for that tie and one for "typescript" 5 times (max 4).
 - **Decision:** kept. No prompt changed. Cap failures the eval reported between 2026-12-18 and this change may be this bug, so recount before acting on them.
 
+## 2026-12-28: a 309A electrician's summary no longer says "Industrial Electrician" (R2, R18, #636)
+
+The electrician case posts an "Industrial Electrician" job that accepts "442A or 309A". In Ontario the title names the 442A trade, and the applicant holds a 309A, so judges read the title as a licence claim (blind review, 2026-12-17 entry). The Identity rule's list of titles the bullets don't earn now includes "a 309A electrician is not an 'Industrial Electrician', the 442A trade, even when the posting accepts a 309A, unless a past job had that title", in both prompt copies. The case's `resumeFailTerms` now holds "Industrial Electrician", so the eval fails a resume that uses it.
+
+- **Expected before any result:** no "Industrial Electrician" in the summary, and no other change to it.
+- **Live tailor runs of the case on the Claude plan, 2026-12-28,** with the new eval term:
+  - master's prompt: 2 of 3 summaries opened with "Industrial Electrician".
+  - this change, before the past-job exception: 0 of 5. They opened with "Licensed 309A maintenance electrician", "Maintenance Electrician", "Licensed 309A electrician" and "Licensed 309A Maintenance Electrician" (twice), each with the nine years.
+  - this change, with the exception: 0 of 6.
+- **The exception, on a temporary copy of the case** whose current job is titled "Industrial Electrician" (not committed):
+  - without "unless a past job had that title": 0 of 3 summaries used the title he held. All 3 opened with "Licensed 309A electrician".
+  - with it: 6 of 6 opened with "Industrial Electrician" and named the 309A licence.
+- **The case passes:** rechecked on 2026-12-29 with the term count fixed (#679), all 11 resumes from this change pass, 5 before the exception and 6 with it. Master's prompt passes 1 of 3, and the title fails the other two. When these ran, the eval also reported terms over the cap in every resume. That was the miscount #679 fixed, and none is over it.
+- **Decision:** kept. The owner decided on 2026-12-28 that a posting accepting the applicant's licence doesn't earn the trade's title, and that a past job with that title does.
+
 ## 2026-12-28: the letter check passes work the applicant would bring a habit to (L9, #594)
 
 "That is the habit I'd carry into grievance work" names a missing skill as the employer's work and claims no experience with it, but the eval failed the letter. L9 has the letter lead with what the applicant brings, so the check now counts that sentence as a want: a warning, once per term. Two shapes pass: "the habit I'd bring to X" and "I'd bring that habit to X". Every other "I'd bring ..." still fails, because "I'd bring experience moving teams to X" claims X.
