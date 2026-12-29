@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { ParsedResume, TailoredResume } from '../../types'
 import { finishTailored, tiesFor, type TailorInput } from './resume-writer'
+import { resumePages } from '../pdf/layout'
 
 const JOB = { title: 'Developer', company: 'Acme', url: 'https://example.com', description: 'We run PostgreSQL, TypeScript and AWS.' }
 const parsed: ParsedResume = {
@@ -14,7 +15,7 @@ const tailor = async (skills: string[], previous?: TailoredResume) => {
   const input: TailorInput<ParsedResume> = { job: JOB, resumeText: '', upload: parsed, previous }
   const match = Promise.resolve(MISSING)
   const raw = JSON.stringify({ summary: '', experience: [{ job: 0, text: 'Built OpenShelf on Supabase' }], skills: skills.map((skill) => ({ skill })) })
-  return (await finishTailored(input, raw, { ask, match, ties: tiesFor(input, match, ask) })).resume as unknown as TailoredResume
+  return (await finishTailored(input, raw, { pages: resumePages, ask, match, ties: tiesFor(input, match, ask) })).resume as unknown as TailoredResume
 }
 
 describe('a tailored resume and tool ties', () => {

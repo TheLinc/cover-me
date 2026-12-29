@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { coveredKeywords } from './ats-score'
 import { repeatedTerms, termUses } from './resume-grounding'
 import { finishTailored } from './resume-writer'
+import { resumePages } from '../pdf/layout'
 
 const own = {
   experience: [{ title: 'Analyst', company: 'Acme', bullets: ['Automated the weekly sales report with Python, saving 4 hours', 'Surveyed 200 students about study habits', 'Presented findings to the dean'] }],
@@ -55,7 +56,7 @@ describe('a posting term used more than 3 times (R9)', () => {
     const prompts: string[] = []
     const { resume } = await finishTailored({ job: { title: 'Analyst', company: 'Acme', description: 'Python' }, resumeText: '', upload: upload as typeof own }, JSON.stringify({ summary, experience: bullets }), {
       match: Promise.resolve({ tier1Covered: ['Python'], tier1Missing: [], tier2Covered: [], tier2Missing: [], gatingGaps: [] }),
-      ask: async (p) => {
+      pages: resumePages, ask: async (p) => {
         prompts.push(p)
         if (fixes instanceof Error) throw fixes
         return JSON.stringify({ fixes })

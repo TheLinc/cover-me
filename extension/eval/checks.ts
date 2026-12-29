@@ -6,8 +6,9 @@ import type { EvalCase } from './fixtures'
 import { extractNumbers, isStyleOnly, lintLetter } from '../src/lib/ai/letter-lint'
 import { candidateText, MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills, termUses } from '../src/lib/ai/resume-grounding'
 import { shownInSection, urlCore } from '../src/lib/ai/resume-parse'
-import { pageLimit, pageRoom, printedLines } from '../src/lib/ai/resume-writer'
+import { pageLimit } from '../src/lib/ai/resume-writer'
 import { tieLabel } from '../src/lib/ai/tool-ties'
+import { resumePages } from '../src/lib/pdf/layout'
 
 export interface CheckResult {
   failures: string[]
@@ -211,7 +212,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   }
 
   const limit = pageLimit(input.experience, c.mode === 'compact')
-  if (printedLines(out) > pageRoom(undefined, limit)) result.failures.push(`runs past ${limit} page${limit > 1 ? 's' : ''}: about ${Math.round(printedLines(out))} lines`)
+  if (resumePages(out) > limit) result.failures.push(`runs past ${limit} page${limit > 1 ? 's' : ''}`)
 
   same('name', input.name, out.name)
   same('email', input.email, out.email)

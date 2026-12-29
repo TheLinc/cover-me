@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { groundSkills } from './resume-grounding'
 import { finishTailored } from './resume-writer'
+import { resumePages } from '../pdf/layout'
 
 const tailored = async (own: string, skills: string[], posting = '', keepAll = true, resume = '') => {
   const claims = skills.map((s) => s.split(' < ')).map(([skill, evidence = skill]) => ({ skill, evidence }))
@@ -53,7 +54,7 @@ describe('a skill is listed once (R10)', () => {
 
 test('a rejected rewording gives back the skill it replaced (#558)', async () => {
   const upload = { experience: [{ title: 'Assistant', company: 'Acme', bullets: ['Booked travel'] }], skills: 'Concur, travel planning' }
-  const run = async (...skills: object[]) => (await finishTailored({ job: { title: '', company: '', description: '' }, resumeText: '', upload }, JSON.stringify({ experience: [{ job: 0, text: 'Booked travel', from: [0] }], skills }), { ask: async () => '{"fixes": [], "dropSkills": ["travel management", "budget oversight"]}' })).resume.skills
+  const run = async (...skills: object[]) => (await finishTailored({ job: { title: '', company: '', description: '' }, resumeText: '', upload }, JSON.stringify({ experience: [{ job: 0, text: 'Booked travel', from: [0] }], skills }), { pages: resumePages, ask: async () => '{"fixes": [], "dropSkills": ["travel management", "budget oversight"]}' })).resume.skills
   expect(await run({ skill: 'travel management', evidence: 'travel planning' }, { skill: 'budget oversight', evidence: 'Booked travel' }, { skill: 'Concur' })).toBe('travel planning, Concur')
   expect(await run({ skill: 'travel management', evidence: 'Booked travel' }, { skill: 'Concur' })).toBe('travel planning, Concur')
 })

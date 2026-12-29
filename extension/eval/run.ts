@@ -20,6 +20,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ParsedResume, TailoredResume } from '../src/types'
 import { parseCheck, recentLines, SIGN_OFFS, STEP_EFFORT, STEP_MODEL, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
+import { resumePages } from '../src/lib/pdf/layout'
 import { buildPrompt as buildTailorPrompt, CHECK_EFFORT, finishTailored, MATCH_EFFORT, matchKeywords, TAILOR_EFFORT, TAILOR_MODEL, tiesFor, type TailorInput, type TailorReport } from '../src/lib/ai/resume-writer'
 import { coveredKeywords } from '../src/lib/ai/ats-score'
 import { addTies } from '../src/lib/resume-edit'
@@ -578,7 +579,7 @@ async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
     const raw = await ask('tailor', TAILOR_EFFORT)(buildTailorPrompt(request))
     out.raw = raw
     try {
-      const { resume, report } = await finishTailored(request, raw, { ask: ask('check', CHECK_EFFORT), match, ties })
+      const { resume, report } = await finishTailored(request, raw, { ask: ask('check', CHECK_EFFORT), pages: resumePages, match, ties })
       // The extension adds the suggested ties before the user sees the resume (#455).
       const tailored = addTies(resume as unknown as TailoredResume, [])
       out.tailored = tailored

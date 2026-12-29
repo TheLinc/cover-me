@@ -4,6 +4,7 @@ import type { KeywordMatch } from './ats-score'
 import { RESUME_TEMPLATES, tailoredResumePdf } from '../pdf/resume'
 import { chosenOrder } from '../resume-edit'
 import { applyFixes, buildCheckPrompt, buildPrompt, finishTailored, matchKeywords, movedUp, ordered, pageLimit, pageRoom, parseCheck, parseDraft, printedLines, type TailorInput } from './resume-writer'
+import { resumePages } from '../pdf/layout'
 
 const reply = (summary: string) => JSON.stringify({ summary, experience: [{ job: 0, text: 'Led {setup} of 3 sites', from: [0] }] }, null, 2)
 
@@ -46,7 +47,7 @@ test('parseCheck reads fixes and skips broken ones; anything else is unreadable'
   expect(parseCheck('{"flags": []}')).toBeNull()
 })
 
-type Line = string | { text: string; from: number[] }
+type Line = string | { text: string; from: number[]; rank?: number }
 interface Run {
   upload?: Partial<ParsedResume>
   posting?: string
@@ -69,7 +70,7 @@ async function run(draft: { summary?: string; experience?: Array<{ bullets: Line
   const prompts: string[] = []
   const input: TailorInput<ParsedResume> = { job: { title: o.title ?? 'Cook', company: 'Acme', description: o.posting ?? 'Line cook for a busy kitchen.' }, resumeText: o.text ?? '', upload, ...o.input }
   const { resume, report } = await finishTailored(input, JSON.stringify({ ...draft, experience: flat('job', draft.experience ?? upload.experience.map((e) => ({ bullets: same(e.bullets) }))), ...(draft.projects && { projects: flat('project', draft.projects) }) }), {
-    ask: async (p) => {
+    pages: resumePages, ask: async (p) => {
       prompts.push(p)
       if (o.check instanceof Error) throw o.check
       return JSON.stringify(typeof o.check === 'function' ? o.check(p) : { fixes: [], ...o.check })
@@ -395,22 +396,57 @@ describe('how many bullets are kept (R7, #653)', () => {
     const experience = long(years(2024, 24, 24, 24))
     const { resume } = await run({}, { upload: { experience } })
     const kept = resume.experience.map((e) => e.bullets.length)
-    expect(printedLines(resume)).toBeLessThanOrEqual(pageRoom(undefined, 2))
+    expect(resumePages(resume)).toBe(2)
     expect(kept[0]).toBeGreaterThan(kept[2])
   })
 
   test('spare bullets go only when that saves the page, and every job keeps one', async () => {
-    const draft = (n: number) => ({ experience: long(years(2024, n, n, 4)).map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], spare: i > 0 })) })) })
+    const draft = (n: number) => ({ experience: long(years(2024, n, n, 4)).map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], rank: i > 0 ? 3 : 1 })) })) })
     const count = async (n: number) => (await run(draft(n), { upload: { experience: long(years(2024, n, n, 4)) } })).resume
     const near = await count(13)
-    expect(printedLines(near)).toBeLessThanOrEqual(pageRoom())
+    expect(resumePages(near)).toBe(1)
     expect(near.experience.every((e) => e.bullets.length)).toBe(true)
     expect((await count(5)).experience.map((e) => e.bullets.length)).toEqual([5, 5, 4])
 
     const jobs = long(years(2024, 13, 13, 4))
     jobs[2].bullets[3] = 'Cut food waste 20%'
-    const { resume } = await run({ experience: jobs.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], spare: i > 0 })) })) }, { upload: { experience: jobs } })
+    const { resume } = await run({ experience: jobs.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], rank: i > 0 ? 3 : 1 })) })) }, { upload: { experience: jobs } })
     expect(resume.experience[2].bullets).toContain('Cut food waste 20%')
+  })
+
+  test('what the posting asks for goes last, wherever it sits, and nothing goes while the page has room', async () => {
+    const upload = { experience: long(years(2024, 24, 10)) }
+    const draft = (n: number) => ({ experience: upload.experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], rank: i >= n ? 1 : 2 })) })) })
+    const { resume } = await run(draft(5), { upload })
+    expect(resumePages(resume)).toBe(1)
+    const cut = upload.experience.map((j, i) => j.bullets.filter((b) => !resume.experience[i].bullets.includes(b)))
+    expect(cut.flat().length).toBeGreaterThan(0)
+    cut.forEach((list, i) => expect(upload.experience[i].bullets.slice(0, 5)).toEqual(expect.arrayContaining(list)))
+    expect(resumePages({ ...resume, experience: resume.experience.map((e, i) => (i ? e : { ...e, bullets: [...e.bullets, cut.flat()[0]] })) })).toBe(2)
+  })
+
+  test('on one page the headings inside a job go before its bullets', async () => {
+    const draft = (n: number, each: number) => { const experience = long(years(2024, n)); return run({ experience: experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], ...(i % each ? {} : { heading: `Duty ${i}` }) })) })) }, { upload: { experience } }) }
+    expect((await draft(9, 3)).resume.experience[0].groups).toHaveLength(3)
+    expect((await draft(30, 3)).resume.experience[0].groups).toBeUndefined()
+  })
+
+  test('a cut bullet that still fits comes back in its own place', async () => {
+    const experience = years(2024, 12, 12).map((j) => ({ ...j, bullets: j.bullets.map((b, i) => (i % 2 ? b : `${b} ${'for the evening menu '.repeat(24)}`.trim())) }))
+    const { resume } = await run({}, { upload: { experience } })
+    const cut = experience.flatMap((j, i) => j.bullets.filter((b) => !resume.experience[i].bullets.includes(b)).map((b) => ({ i, b })))
+    expect(cut.length).toBeGreaterThan(0)
+    for (const { i, b } of cut) expect(resumePages({ ...resume, experience: resume.experience.map((e, n) => (n === i ? { ...e, bullets: [...e.bullets, b] } : e)) })).toBe(2)
+    resume.experience.forEach((e, i) => expect(e.bullets).toEqual(experience[i].bullets.filter((b) => e.bullets.includes(b))))
+  })
+
+  test('a job from the last five years keeps three bullets, an old one gives way', async () => {
+    const y = new Date().getFullYear()
+    const experience = long(long(long(jobs(16, 8, 8)))).map((j, i) => ({ ...j, dates: [`Jan ${y - 1} – Present`, `Jan ${y - 2} – Dec ${y - 2}`, `Jan ${y - 8} – Dec ${y - 8}`][i] }))
+    const { resume } = await run({ experience: experience.map((j) => ({ bullets: same(j.bullets) })) }, { upload: { experience } })
+    expect(resumePages(resume)).toBe(1)
+    expect(resume.experience[1].bullets.length).toBeGreaterThanOrEqual(3)
+    expect(resume.experience[2].bullets.length).toBeLessThan(3)
   })
 
   test('a bullet split past the count their resume has goes back together', async () => {
@@ -588,7 +624,7 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
 
   test('no jobs, or only student jobs, is one page', async () => {
     expect(pageLimit([])).toBe(1)
-    expect(printedLines((await run({ studentJobs: [0, 1] }, { upload: { experience: [job(2024, 2026, 20), job(2018, 2023, 12)] } })).resume)).toBeLessThanOrEqual(pageRoom())
+    expect(resumePages((await run({ studentJobs: [0, 1] }, { upload: { experience: [job(2024, 2026, 20), job(2018, 2023, 12)] } })).resume)).toBe(1)
   })
 
   test("in the applicant's own Word file nothing is left off and the skills stay one paragraph", async () => {

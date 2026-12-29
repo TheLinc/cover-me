@@ -8,6 +8,7 @@ import { isObject, isUuid, MAX_RESUME_JSON } from '../_shared/history-upload.ts'
 import { isCurrentParse, isValidParsedResume, parseResumeStructure, type ParsedResume, ParseReplyError, upgradedParse } from '../_shared/resume-parse.ts'
 import type { KeywordMatch } from '../_shared/ats-score.ts'
 import { buildPrompt, CHECK_EFFORT, finishTailored, MATCH_EFFORT, matchKeywords, TAILOR_EFFORT, TAILOR_MODEL, tiesFor, type TailorInput, type TailorSteps } from '../_shared/resume-writer.ts'
+import { resumePages } from '../_shared/pdf/layout.ts'
 import { captureUsage } from '../_shared/posthog.ts'
 import { wantsHeadings, wantsToolTies, withOlderFields } from '../_shared/resume-fields.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
@@ -319,7 +320,7 @@ serveHosted('tailor', async (req) => {
   const assemble = async (raw: string): Promise<{ resume: Record<string, unknown>; savedId?: string }> => {
     if (DEBUG) console.log('[CoverMe debug] raw model response:\n', raw)
 
-    const { resume, report } = await finishTailored(input, raw, { ask: ask(CHECK_EFFORT), ...beside })
+    const { resume, report } = await finishTailored(input, raw, { ask: ask(CHECK_EFFORT), pages: resumePages, ...beside })
     lap('check')
     // Counts only: the report holds resume text (#58).
     console.log('[CoverMe] resume check:', JSON.stringify({ checkFailed: report.checkFailed, fixed: report.fixed.length, reverted: report.reverted.length, removed: report.removed.length, restored: report.restored.length, scored: resume.atsScore !== undefined }))

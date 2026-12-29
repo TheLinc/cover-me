@@ -3,9 +3,10 @@ import { finishTailored, tailorChanges, type TailorInput } from './resume-writer
 import { trustedNotes } from './resume-grounding'
 import { MAX_RESUME_CHARS } from './resume-parse'
 import type { ParsedResume, TailoredResume } from '../../types'
+import { resumePages } from '../pdf/layout'
 
 const assemble = async (upload: ParsedResume, raw: string, description: string, match?: object) =>
-  (await finishTailored({ job: { title: '', company: '', description }, resumeText: '', upload } as TailorInput<ParsedResume>, raw, { ask: async () => '{"fixes": []}', match: Promise.resolve(match as never) })).resume as unknown as TailoredResume
+  (await finishTailored({ job: { title: '', company: '', description }, resumeText: '', upload } as TailorInput<ParsedResume>, raw, { pages: resumePages, ask: async () => '{"fixes": []}', match: Promise.resolve(match as never) })).resume as unknown as TailoredResume
 
 const role = (...bullets: string[]) => ({ title: 'Bookkeeper', company: 'Northwind', bullets })
 const AT = 'Bookkeeper, Northwind'
@@ -194,7 +195,7 @@ describe('size (#461)', () => {
     expect(JSON.stringify(parsed).length).toBeGreaterThan(MAX_RESUME_CHARS)
     const raw = JSON.stringify({ experience: roles.flatMap((r, job) => r.bullets.map((b) => ({ job, text: `Checked receipts and approvals: ${b}` }))) })
     const resume = await assemble(parsed, raw, 'Bookkeeper')
-    expect(resume.changes).toMatchObject({ reworded: 43 })
+    expect(resume.changes).toMatchObject({ reworded: 44 })
     expect(JSON.stringify(resume).length, 'Tailored resume JSON passes MAX_RESUME_JSON (backend/supabase/functions/_shared/history-upload.ts), past which Regenerate, history upload and editor save refuse it. Shrink what changes stores (DETAIL_BUDGET in resume-writer.ts), never the limit.').toBeLessThan(50_000)
   })
 })
