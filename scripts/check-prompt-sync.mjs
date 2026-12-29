@@ -28,98 +28,10 @@ function firstDiff(a, b) {
   return '  (contents differ but no line-level diff found)'
 }
 
-const EXT_TAILOR = 'extension/src/lib/ai/resume-tailor.ts'
-const BE_TAILOR = 'backend/supabase/functions/tailor/index.ts'
 const EXT_LINT = 'extension/src/lib/ai/letter-lint.ts'
 const BE_LINT = 'backend/supabase/functions/_shared/letter-lint.ts'
 
 const checks = [
-  // By section, so types and imports can differ: https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016
-  {
-    name: 'tailor: delta output contract',
-    a: EXT_TAILOR,
-    b: BE_TAILOR,
-    start: 'YOUR OUTPUT IS A DELTA, NOT A FULL RESUME.',
-    end: 'preserved verbatim from the input automatically.',
-  },
-  {
-    // These decide what the model can alter, so BYOK and hosted must match: https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016
-    name: 'tailor: delta parse + merge helpers',
-    a: EXT_TAILOR,
-    b: BE_TAILOR,
-    start: '// ── Tailor delta (mirrored:',
-    end: '// ── End mirrored tailor delta ──',
-  },
-  {
-    name: 'tailor: industry detection, keyword tiering, synonyms + angle',
-    a: EXT_TAILOR,
-    b: BE_TAILOR,
-    start: 'STEP 1 — DETECT INDUSTRY',
-    end: 'Every bullet and the summary must reinforce it.',
-  },
-  {
-    name: 'tailor: summary step',
-    a: EXT_TAILOR,
-    b: BE_TAILOR,
-    start: 'STEP 4 — WRITE SUMMARY',
-    end: 'set summary to "".',
-  },
-  {
-    name: 'tailor: bullet budget + rewrite + reorder steps',
-    a: EXT_TAILOR,
-    b: BE_TAILOR,
-    start: 'STEP 5 — BULLET BUDGET',
-    end: 'role order is fixed (Integrity 2).',
-  },
-  {
-    name: 'tailor: skills optimization step',
-    a: EXT_TAILOR,
-    b: BE_TAILOR,
-    start: 'STEP 8 — OPTIMIZE SKILLS',
-    end: 'so rank rather than drop.',
-  },
-  {
-    name: 'tailor: ATS match report step',
-    a: EXT_TAILOR,
-    b: BE_TAILOR,
-    start: 'STEP 9 — ATS MATCH REPORT',
-    end: 'derived entirely from them.',
-  },
-  {
-    name: 'tailor: integrity rules 1–7',
-    a: EXT_TAILOR,
-    b: BE_TAILOR,
-    start: 'INTEGRITY RULES — any violation makes the output unusable',
-    end: 'inventing, altering, or deriving one never is.',
-  },
-  {
-    name: 'tailor: final check',
-    a: EXT_TAILOR,
-    b: BE_TAILOR,
-    start: 'FINAL CHECK — before emitting, SILENTLY audit',
-    end: 'gaps live only in keywordMatch.',
-  },
-  {
-    name: 'tailor: compact mode block',
-    a: EXT_TAILOR,
-    b: BE_TAILOR,
-    start: 'COMPACT MODE — SINGLE PAGE REQUIRED',
-    end: 'omitted in compact mode if space is critical',
-  },
-  {
-    name: 'tailor: revision mode block',
-    a: EXT_TAILOR,
-    b: BE_TAILOR,
-    start: 'REVISION MODE — revise, do not rebuild',
-    end: 'shifting the baseline.',
-  },
-  {
-    name: 'tailor: supplemental-context block',
-    a: EXT_TAILOR,
-    b: BE_TAILOR,
-    start: 'SUPPLEMENTAL CANDIDATE CONTEXT (verified by the candidate',
-    end: 'existing bullets of the entry it describes.',
-  },
   // Runs client-side for BYOK and server-side for the hosted resume cache: https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016
   {
     name: 'resume parse prompt template',
@@ -166,6 +78,7 @@ for (const [name, extPath, bePath] of [
   ['letter-lint', EXT_LINT, BE_LINT],
   ['letter-gaps', 'extension/src/lib/ai/letter-gaps.ts', 'backend/supabase/functions/_shared/letter-gaps.ts'],
   ['letter pipeline', 'extension/src/lib/ai/letter.ts', 'backend/supabase/functions/_shared/letter.ts'],
+  ['resume writer', 'extension/src/lib/ai/resume-writer.ts', 'backend/supabase/functions/_shared/resume-writer.ts'],
   ['resume-grounding', 'extension/src/lib/ai/resume-grounding.ts', 'backend/supabase/functions/_shared/resume-grounding.ts'],
   ['tool ties', 'extension/src/lib/ai/tool-ties.ts', 'backend/supabase/functions/_shared/tool-ties.ts'],
   ['ats-score', 'extension/src/lib/ai/ats-score.ts', 'backend/supabase/functions/_shared/ats-score.ts'],

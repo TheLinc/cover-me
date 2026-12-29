@@ -52,11 +52,11 @@ function answer(prompt: string): object {
     const items = [...prompt.matchAll(/^(\d+)\. (.+)$/gm)]
     return { ties: current.ties.flatMap((t) => items.filter((m) => m[2] === (t as { skill: string }).skill).map((m) => ({ i: Number(m[1]), ...t }))) }
   }
-  if (!prompt.includes('keywordMatch')) return { flags: [], summary: null }
+  if (prompt.startsWith('RESUME MATCH')) return { tier1Covered: current.covered, tier1Missing: current.missing, tier2Covered: [], tier2Missing: [], gatingGaps: [] }
+  if (prompt.startsWith('RESUME CHECK')) return { fixes: [] }
   return {
-    summary: '', experience: current.parsed.experience.map((e) => ({ bullets: e.bullets })),
+    summary: '', experience: current.parsed.experience.flatMap((e, job) => e.bullets.map((text) => ({ job, text }))),
     skills: current.skills.map((skill) => ({ skill })),
-    keywordMatch: { tier1Covered: current.covered, tier1Missing: current.missing, tier2Covered: [], tier2Missing: [], gatingGaps: [] },
   }
 }
 

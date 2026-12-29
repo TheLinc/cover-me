@@ -1,7 +1,7 @@
 // Shared with the website. Edit here, then run `node scripts/sync-pdf.mjs`,
-// which copies this folder to web/lib/pdf/ (both builds fail on a stale copy).
+// which copies this folder to web/lib/pdf/ (both builds fail on a stale copy) (#27).
 //
-// The Word copy of resume.ts's layout, built from real Word features (Title and
+// The Word copy of layout.ts's layout, built from real Word features (Title and
 // Heading 1 styles, a bullet list, right tab stops for dates) so it edits
 // cleanly in Word and Google Docs. Fonts, sizes and spacing follow the PDF's
 // template (#119). Load it lazily: docx is big (#120).
@@ -11,8 +11,9 @@ import {
 } from 'docx'
 import JSZip from 'jszip'
 import { resumeFileName, saveFile } from './file-name'
+import { asPrinted, bulletParts } from './groups'
 import { GPA_LINE, SKILL_GROUP } from './layout-rules'
-import { contactLines, fitsBeside, nameSize, noteRoom, resumeStyle, type RGB } from './resume'
+import { contactLines, fitsBeside, nameSize, noteRoom, resumeStyle, type RGB } from './layout'
 import { orderedSections, type StandardSection } from './sections'
 import type { TailoredResume } from './types'
 
@@ -30,7 +31,8 @@ const SINGLE_DOWN = 0.21
 
 const BULLETS = 'bullets'
 
-export async function buildResumeDocx(resume: TailoredResume): Promise<Blob> {
+export async function buildResumeDocx(saved: TailoredResume): Promise<Blob> {
+  const resume = asPrinted(saved)
   const st = resumeStyle(resume)
   const font = FONTS[st.font]
   const align = st.align === 'center' ? AlignmentType.CENTER : AlignmentType.LEFT
@@ -133,7 +135,10 @@ export async function buildResumeDocx(resume: TailoredResume): Promise<Blob> {
         body.push(
           twoCol(exp.title, exp.dates, 'bold', st.entryStep, true),
           twoCol(exp.company, exp.location, 'italic', st.entryStep + 2, !!exp.bullets?.length),
-          ...(exp.bullets ?? []).map(bullet),
+          ...bulletParts(exp).flatMap((part) => [
+            ...(part.heading ? [new Paragraph({ keepNext: true, spacing: place(LH, LH), children: [new TextRun({ text: part.heading, italics: true })] })] : []),
+            ...part.bullets.map(bullet),
+          ]),
         )
         entryGap()
       }

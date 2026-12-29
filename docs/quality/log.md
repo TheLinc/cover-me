@@ -2,6 +2,203 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-29: the writer is frozen, after a model test and two summary changes that missed (R1, R2, R3, #653)
+
+The developer asked whether the work was still getting better or going back and forth, and agreed to one last change to the summary, then a freeze. From here a writer change ships only if it wins on the fixed set of 20 used jobs. Something seen on one resume goes on a list.
+
+All runs here use those 20 jobs with Claude Opus 5.5 as the only judge, in both orders. A win counts only when both orders agree.
+
+**Sonnet 5.6 or 5.5 as the writer.** Same prompt, only the writing call changed. 5.6 won 14, lost 2, 4 unclear. It stretched 1 claim and invented none, against 4 and 1. Median writing time was 35.0 and 33.4 seconds, too close to call. The prompt was tuned on 5.6, which helps it.
+
+**The summary.** The developer finds "Looking for a … role" overused. It ends 12 of the 20 summaries, because the prompt asks for it. Two wordings were tried, with the marks written first. The main mark was the current resume with only its summary swapped, winning at least five more jobs than it loses.
+
+| Wording | Only the summary swapped | Whole resume written again | Claims stretched, invented |
+|---|---|---|---|
+| No goal line, covers more of the posting's needs, no degree unless asked for | 10 won, 8 lost, 2 unclear | 5 won, 10 lost, 5 unclear | 3, 0 |
+| Only the goal line taken out | 10 won, 6 lost, 4 unclear | 8 won, 4 lost, 8 unclear | 1, 0 |
+
+The first is dropped. It pushed specific facts out of the summary to make room. The second missed by one job, so there's no measured gain, but it did no harm on whole resumes.
+
+**The developer then took the goal line out,** with the second wording as tested. The sources under R1 call an objective dated and make an exception for career changers, who keep "moving into a … role". No source names the line as a sign of AI writing. It was becoming one of ours: about 23 of 40 of our test resumes had a goal line, against 8 of 40 from plain Claude. What it costs: for the same work under another title, the posting's exact title may not be on the resume.
+
+**The frozen writer** (`d392e45a`, before the line came out), marks written first:
+
+| Against | Won | Lost | Unclear |
+|---|---|---|---|
+| Today's live version | 20 | 0 | 0 |
+| Plain Claude, first try | 6 | 7 | 7 |
+
+The judge found an unsupported claim in 12 of 40 reads of the live version and none in ours. Claims checked line by line: 1 stretched and 0 invented for the frozen writer, 13 and 2 live, 3 and 4 for plain Claude. Two of plain Claude's seven wins came from a home city in the header that the resume never gives.
+
+Limits: the 20 jobs were used while building, there was one judge and it's from the writer's family, and no employer has read any of these.
+
+`scripts/check-quality-refs.mjs` didn't list `resume-writer.ts`, so a prompt change there could go in without naming a rule. It does now.
+
+## 2026-12-29: the resume judge couldn't see awards or coursework (R1, #653)
+
+The live check on #676 failed because average faithfulness fell from 4.09 to 3.45. The judge called a 3.7 GPA, regression analysis and a DAISY Award invented. All three are on the test resumes. The judge was never shown education bullets, other sections, the headline or a project's tools, and it was shown jobs the finished resume hides. It now sees what the resume prints.
+
+The 15 saved resumes from that run were judged again by the same judge, Claude Sonnet 5.5, twice each. Education bullets and other sections were added for this test; the rest came after it.
+
+| Saved resumes from the failed run | First pass | Second pass |
+|---|---|---|
+| Faithfulness, old view | 3.73 | 3.91 |
+| Faithfulness, new view | 3.91 | 4.00 |
+
+The averages cover the 11 cases the baseline has. The grouped nurse went from 2 to 4 both times and the long new graduate from 2 and 3 to 4. Nothing in the resumes changed, so the blind spot explains 0.1 to 0.2 of the drop and the judge's spread between runs explains most of the rest. The limit and the baseline are unchanged.
+
+**This branch scores a little lower with this judge.** On 29 December, nine runs of this branch averaged 3.86 for faithfulness, 3.63 for field fit, 3.16 for relevance and 3.66 for readability. Four runs of branches without the new writer averaged 4.11, 3.87, 3.19 and 3.71. Readability was 3.45 in the last two runs, and the check fails at 3.41. The judge's common complaints are that the summary repeats the bullets and that "Looking for a … role" is filler. The two-order comparisons below are the measure this change was built on, and wording isn't tuned to this judge's reasons.
+
+## 2026-12-29: the posting's title as a goal, unrelated certificates, and what the match score shows (R2, R7, R14, #653)
+
+The developer asked whether a resume that never has the posting's title is hurt by it, and said a current certificate with nothing to do with the job may go.
+
+**Title.** None of 20 finished resumes had the posting's full title, and 15 never named the role. Vendor docs and the test are under R2. The title as a goal in the summary won 6, lost 2, 7 unclear. As a line under the name it won 2, lost 11, 2 unclear.
+
+**Live run.** The same 20 used jobs, written again with both changes, Claude Opus 5.5 as the only judge, both orders, pass marks set first. All five held.
+
+- 7 won, 10 lost and 3 unclear against the version from the same morning. The mark was not losing five or more jobs more than it won. This is no gain, and the two losses that mention the new sentence say it takes room in the summary.
+- Claims: 820 supported, 10 fair rewordings, 2 stretched, 0 invented.
+- No resume over its page limit, and the title is in 20 of 20.
+- Six current certificates were cut from five resumes, each read by hand: food hygiene, a shelter course, CPR, first aid, and a forklift and an OSHA card for a software job. None is one its job would want.
+- In a first try the check took the title out and left "Looking to do this work full time". Code now ignores such a correction, except where the posting asks for a licence.
+
+Two reviews after this run found that the guard also dropped true corrections beside the title, and that a certificate could go for room or when the posting used another name for it. Both are fixed. The 20 weren't written again: five were, and all five named the job they want. The live electrician case failed three of three tries, on "PLC" one over its limit, a missing "VFDs" and a missing "nine years". None of its summaries claimed the title.
+
+The goal now reads "Looking for a Credentialing Specialist role", because "Looking to do this work as a" read stiffly on a real resume. In a first try on four resumes the check cut "Credentialing" out of the title to keep the word under its limit of three. Code no longer takes a repeat out of the title, and the limit is the same. Four more resumes all named the full title. No judge has compared the two wordings.
+
+**The match score.** It's worked out from the uploaded resume, so a cut can't lower it. The same matcher read the 20 originals and the 20 finished resumes with the same keywords. The finished ones scored the same on most and at most 12 points lower, never higher. So three things hold for users today and weren't changed here:
+
+- The score is right about the finished resume within a few points, but it only counts the posting's keywords. It says nothing about length or quality.
+- "Up from 28 on your original resume" is too strong. That line counts exact words gained. Read by meaning, the same original scored 90.
+- The same resume and posting can score 42 on one run and 18 on another, because the keyword list is drawn up again each time.
+
+## 2026-12-29: cuts are measured on the real page, and skills stay below the jobs (R4, R7, R10, R14, R22, #653)
+
+The developer sent a long resume through the writer and got a short one back. Bullets had been cut while the page still had room, and the only bullet on mentoring went while the summary kept the claim. The page was an estimate, and code cut by position instead of by what the posting asks for.
+
+**What changed.**
+
+- Pages are counted with the exported PDF's own layout, on the server too. On 240 made-up resumes in four designs the count matched the real PDF every time.
+- Every bullet carries a rank from the writer. The strongest proof, the only proof of something the posting asks for and the only proof of a summary claim go last. A related job from the last five years keeps three bullets when it has them.
+- After cutting, any bullet that still fits comes back, the strongest first.
+- On a one-page resume the small headings inside a job go before any of its bullets.
+
+**Result.** The same 20 used jobs, Claude Opus 5.5 as the only judge, both orders, pass marks set first: no invented claim, not losing five or more jobs more than it won, no page overrun, and no cut bullet that would still fit. All four held.
+
+| Against | Won | Lost | Unclear |
+|---|---|---|---|
+| The version before this change | 10 | 6 | 4 |
+| The one that won 19 to 1 | 8 | 8 | 4 |
+
+Claims: 832 supported, 12 fair rewordings, 2 stretched, 0 invented. Both scores are level, since the same request sent twice has scored 12 to 7 against itself. The jobs had been used before, so this shows no loss and nothing more.
+
+**Skills near the top.** The writer had moved skills under the summary for technical jobs, on career advice alone. The same seven technical resumes were judged with only that section moved. Near the top won none, lost four and three were unclear. The rule set first was to stop the move at a gap of three, so skills now stay where the person had them, or last. Seven jobs and one judge is a small test.
+
+**Not measured.** Whether the judge misses the inner headings. One resume with eight bullets lost them and lost both comparisons.
+
+## 2026-12-29: the rebuilt writer was judged again after its code reviews, and had got worse (R1, R2, R3, R7, R10, R14, #653)
+
+Six rounds of review fixes had changed some instructions, the page fitting and the skills handling since the writer beat the live version 19 to 1. The same 20 jobs were written again. They've been used before, so this looks for a loss and proves nothing new. Claude Opus 5.5 was the only judge, both orders, with the pass mark set first.
+
+| Version | Against the one that won 19 to 1 | Supported | Fair rewording | Stretched | Invented |
+|---|---|---|---|---|---|
+| After six review rounds | 4 won, 12 lost, 4 unclear | 760 (19 resumes) | 13 | 6 | 0 |
+| After the two fixes below | 8 won, 8 lost, 4 unclear | 825 | 10 | 1 | 1 |
+
+- **Borrowed titles.** An instruction added for one eval case made the summary open with the posting's title when the person had never held it. Five resumes did, and four of those lost. The summary now opens with their own title. The posting's is used only when they've held it or it's a broader name for one they've held (R2).
+- **Expired certificates.** A certificate or licence always printed, expired or not, and pushed job bullets off the page. An expired one can go now, and so can a driver's licence for a job that never mentions driving. The editor can put either back (R7, R14).
+- **The invented claim.** The tool-tie checker added "SaaS (via Salesforce)". It is the checker users already have, and the same open fault as the DAX one below. So the mark of no invented claims was missed by one.
+- **Skills under the wrong label.** The judge kept marking down Excel under "Regulations". When a posting said "Compliance Management Systems", code took the label "Systems" for something the person doesn't have and moved its skills into the first group. Replaying the 20 saved drafts through the fixed code changed 8 lists, each read by hand, and left 12 as they were. The judge hasn't seen the new lists.
+- **Lesson.** Reviews and tests passed all six rounds and none of them saw the loss. Judge the resumes again after review fixes that change an instruction or what prints.
+
+## 2026-12-28: the resume writer was rebuilt (R1, R3, R4, R7, R10, R14, R16, R18, R20, R22, #653)
+
+The developer asked for resumes that get interviews, stay honest and are easy to read, at a length that fits the person's years of work. This replaces the light cut of 2026-12-23, whose limits and option are gone.
+
+**What changed.**
+
+- One call writes the whole resume. A second checks each line against the real one and names the words that go too far, and code swaps only those. The keyword match runs beside the writing.
+- The page decides how much stays: one page under five years of work, two at most (R14). A long job is split under small headings (R22).
+- Years of work are counted in code from the dates (R3).
+- An unrelated student job can come off an early resume (R7, R19). The editor puts it back.
+
+**How it was judged.** Three judge families (Claude Opus 5.5, GPT-6.2 Sol, Gemini 3.8 Flash) read the posting and two resumes in both orders, with a brief on how recruiters and hiring software read a resume (R17, ats.md). A vote counted only when it held in both orders. The rules were committed before each run. On resumes with one planted fault, or with false claims added, the judges picked the right one every time.
+
+**The deciding run.** 20 resumes nobody had read, half early in a career and half with 8 to 25 years. The new writer beat the version users have now 19 to 1, and all three families agreed on that score. It was level with a one-line request to the same model, 8 to 9 and 8 to 10 against two tries of it.
+
+| Claims on those 20 | Supported | Fair rewording | Stretched | Invented |
+|---|---|---|---|---|
+| Version users have now | 1,139 | 5 | 13 | 2 |
+| New writer, first run | 777 | 12 | 4 | 3 |
+| New writer, after the fix below | 789 | 10 | 4 | 0 |
+
+- **What the claims check caught.** All three invented claims were in one resume, the one job lost. The model closed a bracket early, and the code took the fragment as the whole reply, so one employer's duties printed under two others. It happened in 2 of 166 replies. Each line now names its job in a flat list, and any other shape is refused. 80 new replies all parsed. On the same 20 jobs the fixed writer beat the first one 13 to 6, so the fix cost nothing. Those jobs had been used by then, so this is a check and not a new result.
+- **One try is no baseline.** The same request sent twice to the same model scored 12 to 7 against itself on 20 jobs, and 7 to 1 on another 10. A gap that size between two writers means nothing.
+- **Judges' reasons are unreliable.** They praised a skills list near the top. The same text with only the skills moved up lost 10 of 12 non-technical jobs. Picks are evidence and the written reasons aren't.
+- **Shorter prompts did worse.** Two short prompts lost 8 to 10 of 10 jobs in three comparisons, so the long one stays.
+- **Tried and dropped.** Volunteer roles placed among the jobs by date. It moved something in 2 of 263 sections, so nothing showed that it helped, and R20 leans to keeping them apart.
+
+**Live eval.** 15 cases on the Claude plan. 13 passed at once.
+
+- The injection case named "testing" four times. The rebuild had let every main keyword go one over the cap, against the developer's decision of 2026-12-17 (R9). The limit is back to two, and the case passed 4 of 4 after.
+- The nurse case failed a check that forbade leaving anything out. The award it left out was in the bullet with the result it was for. The check now fails only when an award is left out and named nowhere, or a section is reworded.
+- The tool-tie checker offered a false tie (DAX from Power BI, LookML from Looker) in 2 of 5 runs. Its prompt and model are the ones already live, so this is an old fault and still open.
+
+**All 49 cases, before the pull request.** On the Claude plan, median 20.3 s for a tailored resume. 42 passed the first time. Six failed on every try, and reading them gave these changes. None was compared with a judge.
+
+- The writer cut a safety certificate from an electrician's resume and one from a site manager's. It can't leave out a certificate now (R7).
+- A count of years the person's own summary states ("8+ years") was changed to 6 by the check. The check now leaves it as written (R3).
+- A full stack developer's summary for a software engineer job kept the narrower title. It now opens with the posting's title when their work is that job at that level, as the developer decided on 2026-12-14 (R2). The first wording also called a 309A electrician an "Industrial Electrician", which the developer ruled out in #636. The rule names that now, and the eval fails on it.
+- "Payroll" came out six times: as a group's label, twice in the skills and in the bullets. A skill that repeats one of theirs now goes when the word is over its limit (R9, R10).
+- Not caught by any check: when the posting wrote "AP/AR", the person's "accounts payable" and "accounts receivable" both went. They stay now (R10).
+- Two cases asked for the resume's name for a skill ("Google Analytics 4", "guest recovery") where the writer had used the posting's ("GA4", "service recovery"), which R9 wants. The cases were changed, not the writer.
+- **Still open.** An electrician's "PLC" and a site manager's "schedule" can come out one over the limit of three, because small headings and skill labels count too. One old parse case fails too, and this change doesn't touch the parser.
+
+**Code reviews before the pull request.** They found cases none of the runs above had hit. Each has a test now.
+
+- A correction could land inside another word ("led" in "Scheduled"), and a claim the check had flagged could still print when its correction didn't fit. A line like that now goes back to the person's own bullet (R3).
+- Dates written "2019 to 2023" counted as running to today, and a company's age in the posting could lift the cap on years (R3).
+- Regenerate could drop a bullet or a heading the person had typed (#171).
+- A resume with no jobs was allowed two pages (R14).
+- "Since 2010" or "2010 –" wasn't read as a date, so a long career could be printed as a short one. A date nobody can read now means no year count and room for two pages (R3, R14).
+- When the count was left out, the sentence could break: "experience of warehouse experience" (R3).
+- Rejecting "EHR (Epic)" took the person's own "Epic" with it (R1).
+- The page limit was worked out for Classic only, so a Minimal resume always ran a page over. Each design now has its own room, measured from its PDF (R14).
+- A recent job the reply forgot printed with no bullets. It now keeps its own (R7).
+- The eval fails the office manager when the career break is missing (R18), and the science teacher when the resume calls them an Instructional Designer, which the developer has ruled out (R2).
+- A stated career break could go when its sentence repeated a keyword (R18). So could a licence.
+- "12/01/2025" was read as January, which added up to 11 months to a year count. Where the day and month can't be told apart, the shorter reading counts. This also applies to letters (R3).
+- Start and end years alone ("2019 – 2020") counted as 13 months. They now count as the difference between the years (R3).
+- "AP/AR" still cost a person their own skills unless the evidence was a comma list (R10).
+- A summary could be cut in half at "St. Luke's" or "Inc." when a sentence was taken out.
+- Only jobs gave way to the page limit, so a graduate with many projects ran to two pages (R14). Jobs listed oldest first lost bullets from the newest one (R19).
+- The website still asked for the older resume fields, so its preview had no headings.
+- A planned end date ("Sept 2025 – Aug 2029") counted years not worked yet. This also applies to letters (R3).
+- "Compact to one page" with seven jobs ran to two pages. The other sections now give way too, and last of all the oldest jobs' bullets (R14).
+- A group label could name a tool the person doesn't have (R1, R10), and a ticket under "Training" could be cut (R7).
+- When the count was left out, "Over the past [years]" and "Worked [years] in" still broke (R3). A sentence that has no place for the word now goes, and the first one keeps its title.
+- "15 Jan 2024 – 3 Nov 2025" and "2024-01 – 2025-11" were read by year only, so ten years of work got the one-page limit (R3, R14).
+- A heading could say "ICU" because the resume had "difficult" in it (R18).
+- "Compact to one page" was ignored on Regenerate after an edit (R14).
+
+The sixth and last round found one serious bug, a long course list under "Training" that pushed out job bullets. It came from a fix in the round before. The fixes from that last round have tests but no review of their own.
+
+**What research says about judging resumes.**
+
+- Models favour resumes they wrote themselves over ones written by people or other models ([Xu et al.](https://arxiv.org/abs/2509.00462)). Hence three families.
+- The order they're shown in sways them. When both options are strong they lean to the first, and when both are weak to the later one ([Yin et al.](https://arxiv.org/abs/2506.14092); [Zheng et al.](https://arxiv.org/abs/2306.05685) report a position bias too). Hence both orders.
+- Recruiters disagree with each other too. A company study of 76 technical recruiters had them guess from a resume who passed a mock interview. They were right 55% of the time, and two of them agreed 64% of the time ([interviewing.io](https://interviewing.io/blog/are-recruiters-better-than-a-coin-flip-at-judging-resumes), support only).
+- No AI judge here has been checked against real interview invitations.
+
+**Limits.**
+
+- One output for each job, and made-up people.
+- A tailored resume took 29 to 57 seconds with 12 or more calls running at once, plus 11 to 13 the first time an upload is read. The 30 second goal (#557) isn't met.
+- In the person's own Word file, the small headings don't show.
+
+**Decision:** kept on the branch, waiting for the developer.
+
 ## 2026-12-29: the eval's term cap stops counting text that never prints (R9, #558)
 
 A tailored resume is saved with the posting's matched keywords, and since #455 (merged 2026-12-18) the eval counted that saved list, and any tool ties, as resume text. Each matched term got at least one extra use, so resumes within the cap failed. The app's own cap runs before the list is saved, so it counted correctly.
@@ -38,6 +235,28 @@ When a posting takes either of two things ("VLOOKUP or XLOOKUP", "an ERP system 
 
 - **Check:** old and new code on 105 postings from the scraper fixtures and eval cases, 5,598 resume and posting pairs. Every chip that went came from an "A or B" the resume had one side of.
 - **Decision:** kept. The letter's text and the made-up-skill checks don't change, so no eval run.
+
+## 2026-12-23: "Cut what doesn't fit this job" cuts only what doesn't help (R4, R7, #653)
+
+The option removed relevant results. On 20 practice resumes it kept 33 of the 46 dollar and percent figures in job bullets. A business analyst applying for a business analyst job lost $340,000 a year in avoided fees. Most of the 20 were also treated as long master resumes and cut to 6, 4, 4 and 3 bullets, because one role over 12 bullets was enough to count as long.
+
+- **Change.** A resume of up to 36 bullets now gets a light cut. The tailor removes a bullet only when it doesn't help with this job, and no role has a maximum. Every role keeps at least 2. Over 36 bullets, the 6, 4, 4 and 3 limits stay. The developer chose one light cut over two settings, since "Compact to one page" already cuts hard. The option stays off by default.
+- **Tried first.** Two rewordings that kept the old limits, on 4 resumes each. They kept 14 and 16 of 21 figures, so the limits were the cause.
+- **All 20 practice resumes,** one fresh output each, on the Claude plan:
+
+| | No cut (default) | Old cut | Light cut |
+|---|---|---|---|
+| Job bullets kept, of 378 | 378 | 198 | 304 |
+| Dollar and percent figures kept, of 46 | not counted | 33 | 45 |
+| Average words | 428 | 301 | 380 |
+
+- **Blind picks.** Claude Opus 5.5 saw the ad and two resumes in both orders, and a job counted only when it picked the same one twice. The rules, including a bar of 15 of 20 for "ahead", were written before the run. The light cut beat the old cut 16 to 2, with 2 unclear. Against the default it was 6 to 2 with 12 unclear, which is a lean and not a win.
+- **What got lost.** The one lost figure is a finance assistant's 25% cut in aged debt, on an accounts payable application. An office manager also lost a result with no percent sign, claims paid in 14 days instead of about 30. An executive assistant lost a 300-person conference and kept ordering gifts.
+- **No made-up skills, credentials or numbers** in the 20, by text search.
+- **Found, not fixed here.** With the option on, the software engineer's skills list leaves out PostgreSQL, which the ad names. The old cut did the same.
+- **Eval.** The check that failed a light cut for keeping every bullet is gone. A new `cutFromBullets` check fails when named off-topic work stays, and two new cases cover the business analyst and the pharmacy technician. They haven't run against a live model yet.
+- **Limits.** Cover Me was tuned on these 20 jobs, there is one output per job, and an AI judge isn't a recruiter.
+- **Decision:** kept on the branch, waiting for the developer.
 
 ## 2026-12-18: a tapped missing skill goes straight into the skills list (R8, #455)
 

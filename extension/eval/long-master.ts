@@ -1,4 +1,3 @@
-// Tailored with "Cut what doesn't fit this job" on, against a real model, to test the trim budget and the new parse fields.
 // Made up; no real person or employer (#190).
 
 import type { ParsedResume } from '../src/types'
@@ -115,9 +114,9 @@ const longParsed: ParsedResume = {
 
 export const LONG_MASTER_CASE: EvalCase = {
   id: 'tech-long-master-trim',
+  resumeOnly: true,
   industry: 'Technology',
   fieldNotes: 'Software engineering: a long master resume cut to the bullets this backend role needs. Measured results stay; the headline stays the candidate\'s unless they held the role.',
-  mode: 'trim',
   job: {
     title: 'Site Reliability Engineer',
     company: 'Corvid Payments',

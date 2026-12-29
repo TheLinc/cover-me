@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { tailorSummary } from './tailor-options'
 
-const base = { compact: false, trim: false, includeSummary: false, yours: false, designSummary: false }
+const base = { compact: false, includeSummary: false, yours: false, designSummary: false }
 
 describe('tailorSummary', () => {
   it('names each option that is on, in the order they are listed', () => {
-    expect(tailorSummary({ ...base, compact: true, trim: true, includeSummary: true })).toBe('One page · Trim bullets · Summary')
-    expect(tailorSummary({ ...base, trim: true, includeSummary: true })).toBe('Trim bullets · Summary')
+    expect(tailorSummary({ ...base, compact: true, includeSummary: true })).toBe('One page · Summary')
   })
 
   it('says none when nothing is on', () => {

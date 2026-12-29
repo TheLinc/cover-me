@@ -5,7 +5,6 @@ import { letterGaps } from '../lib/ai/letter-gaps'
 import { recentLines } from '../lib/ai/letter'
 import { ownedBy } from '../lib/history'
 import { parseResumeStructure } from '../lib/ai/resume-parse'
-import { withStatedYears } from '../lib/ai/resume-grounding'
 import { tailorResume } from '../lib/ai/resume-tailor'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/config'
 import { decryptApiKey } from '../lib/crypto'
@@ -95,7 +94,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true
   }
   if (message.type === 'TAILOR_FROM_MANUAL') {
-    keepAlive(tailorFromJob(message.tabId as number, message.job as JobData, !!message.compact, message.supplemental as string | undefined, !!message.trim, message.includeSummary !== false, message.jobId as string | undefined, message.previous as TailoredResume | undefined, message.resumeId as string | undefined)).then(sendResponse)
+    keepAlive(tailorFromJob(message.tabId as number, message.job as JobData, !!message.compact, message.supplemental as string | undefined, message.includeSummary !== false, message.jobId as string | undefined, message.previous as TailoredResume | undefined, message.resumeId as string | undefined)).then(sendResponse)
     return true
   }
   if (message.type === 'CHECK_DESIGN') {
@@ -357,7 +356,7 @@ async function handleScrapeTab(tabId: number): Promise<ScrapeResponse> {
   }
 }
 
-async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supplemental?: string, trim = false, includeSummary = true, jobId?: string, last?: TailoredResume, resumeId?: string): Promise<TailorResponse> {
+async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supplemental?: string, includeSummary = true, jobId?: string, last?: TailoredResume, resumeId?: string): Promise<TailorResponse> {
   const id = jobId ?? crypto.randomUUID()
   const signal = startRun(id)
   const startedAt = Date.now()
@@ -397,7 +396,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       'job.url': job.url,
       'job.description': job.description,
       'job.description.length': job.description?.length,
-      flags: { compact, trim, includeSummary, layout: design.design.layout, fellBack: design.design.fellBack, hasCandidateContext: !!candidateContext, hasSupplemental: !!supplemental, hasPrevious: !!lastResult },
+      flags: { compact, includeSummary, layout: design.design.layout, fellBack: design.design.fellBack, hasCandidateContext: !!candidateContext, hasSupplemental: !!supplemental, hasPrevious: !!lastResult },
     })
 
     let lastProgress = ''
@@ -416,7 +415,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       if (source) source.resumeId = accountId
       const localId = crypto.randomUUID()
       const tier = checkedTier(session)
-      const { resume: tailored, savedId } = await tailorViaBackend(job, session.access_token, compact, merged, trim, includeSummary, lastResult && previous, onProgress, localId, design.design, await getResumeLook(source), signal, accountId)
+      const { resume: tailored, savedId } = await tailorViaBackend(job, session.access_token, compact, merged, includeSummary, lastResult && previous, onProgress, localId, design.design, await getResumeLook(source), signal, accountId)
       const resume = { ...addTies(await finishDesign(tailored, design), await getDeclinedTies()), ...(source ? { source } : {}) }
       signal.throwIfAborted()
       if (note) resume.hasEdits = true
@@ -457,7 +456,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       bulletsPerRole: parsed.experience?.map((e) => ({ role: e.title, bullets: e.bullets?.length })),
     })
 
-    const tailored: TailoredResume = addTies(await finishDesign(await tailorResume(job, withStatedYears(parsed, resumeData.text, lastResult && previous), settings.provider, apiKey, compact, merged, trim, includeSummary, lastResult && previous, onProgress, signal, design.design.keepHeadline), design), await getDeclinedTies())
+    const tailored = addTies(await finishDesign(await tailorResume({ job, resumeText: resumeData.text, parsed, supplemental: merged, previous: lastResult && previous, compact, includeSummary, ownDesign: design.design.layout === 'yours' && !design.design.fellBack, keepHeadline: design.design.keepHeadline, template: (await getResumeLook(source)).template }, settings.provider, apiKey, onProgress, signal), design), await getDeclinedTies())
     signal.throwIfAborted()
     await applySavedLook(tailored, source)
     if (note) tailored.hasEdits = true

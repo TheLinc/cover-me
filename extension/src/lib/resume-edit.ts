@@ -2,6 +2,7 @@ import { scoreFromMatch, strArr, type KeywordMatch } from './ai/ats-score'
 import { mapSkillLines, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
 import { canPlace, clearsRequirement, coverTies, placeTie, tieLabel, unplaceTie, type ToolTie } from './ai/tool-ties'
 import { contactParts } from './pdf/contact'
+import { asPrinted } from './pdf/groups'
 import { orderedSections, type PlacedSection, type StandardSection } from './pdf/sections'
 import type { DeletedSection, SectionKey } from './pdf/types'
 import type { TailoredHistoryEntry, TailoredResume } from '../types'
@@ -9,10 +10,11 @@ import { getTailoredHistory } from './storage'
 import { openPanel } from './tab-state'
 
 // Every piece of text the PDF prints, as one string (#118).
-function resumeText(r: TailoredResume): string {
+function resumeText(saved: TailoredResume): string {
+  const r = asPrinted(saved)
   return [
     r.name, r.headline, ...contactParts(r), r.summary, r.skills,
-    ...(r.experience ?? []).flatMap((e) => [e.title, e.company, e.location, e.dates, ...(e.bullets ?? [])]),
+    ...(r.experience ?? []).flatMap((e) => [e.title, e.company, e.location, e.dates, ...(e.groups ?? []).map((g) => g.heading), ...(e.bullets ?? [])]),
     ...(r.projects ?? []).flatMap((p) => [p.name, p.tech, p.link, ...(p.bullets ?? [])]),
     ...(r.education ?? []).flatMap((e) => [e.institution, e.degree, e.location, e.dates, ...(e.bullets ?? [])]),
     ...(r.certifications ?? []),
@@ -73,13 +75,19 @@ type BulletChange = NonNullable<TailoredResume['changes']>['bullets'][number]
 export function restoreBullet(r: TailoredResume, change: BulletChange, now = new Date()): TailoredResume {
   const { from, to, at } = change
   if (!from || !to || !r.changes) return r
+  const originals = from.split('\n')
   let found = false
-  const swap = <E extends { bullets: string[] }>(e: E, label: string): E => {
+  let added = 0
+  const swap = <E extends { bullets: string[]; groups?: Array<{ heading: string; at: number }> }>(e: E, label: string): E => {
     if (found || label !== at) return e
     const i = e.bullets.findIndex((b) => b.trim() === to.trim())
     if (i < 0) return e
     found = true
-    return { ...e, bullets: e.bullets.map((b, j) => (j === i ? from : b)) }
+    // One original can be split into two bullets, and it comes back once (#653).
+    const back = originals.filter((o) => !e.bullets.includes(o) || o === to)
+    added = back.length
+    const groups = e.groups?.map((g) => (g.at > i ? { ...g, at: g.at + back.length - 1 } : g))
+    return { ...e, bullets: e.bullets.flatMap((b, j) => (j === i ? back : [b])), ...(groups && { groups }) }
   }
   const experience = r.experience.map((e) => swap(e, [e.title, e.company].filter(Boolean).join(', ')))
   const projects = r.projects?.map((p) => swap(p, p.name ?? ''))
@@ -88,7 +96,7 @@ export function restoreBullet(r: TailoredResume, change: BulletChange, now = new
   const changes = {
     ...c,
     reworded: c.reworded - 1,
-    unchanged: c.unchanged + (change.moved ? 0 : 1),
+    unchanged: c.unchanged + (change.moved ? 0 : added),
     bullets: c.bullets.flatMap((b) => (b.at !== at || b.from !== from || b.to !== to ? [b] : b.moved ? [{ at, to: from, moved: true }] : [])),
   }
   return editedResume(r, { ...r, experience, ...(projects && { projects }), changes }, now)
@@ -261,10 +269,12 @@ export function withSections(r: TailoredResume, list: PlacedSection[]): Tailored
 // ponytail: exact for two deletions at a time; with more, nearby is close enough (#197).
 export function restoreSection(r: TailoredResume, i: number): TailoredResume {
   const d = r.deletedSections![i]
+  // Tailoring can leave out some certificates and keep the section, so no section moves (#653).
+  if (d.key === 'certifications' && r.certifications) return { ...r, certifications: [...r.certifications, ...(d.certifications ?? [])], deletedSections: r.deletedSections!.filter((_, j) => j !== i) }
   let at = d.index
   const rest = r.deletedSections!.flatMap((e, j) => {
     if (j === i) return []
-    if (j < i) return [e]
+    if (j < i || e.some) return [e]
     if (e.index < d.index) {
       at--
       return [e]
@@ -277,7 +287,7 @@ export function restoreSection(r: TailoredResume, i: number): TailoredResume {
     next.otherSections = [...(r.otherSections ?? []), d.section]
     placed = { key: 'other', index: next.otherSections.length - 1 }
   } else {
-    const { key, index: _index, ...content } = d
+    const { key, index: _index, some: _some, ...content } = d
     Object.assign(next, content)
     placed = { key }
   }

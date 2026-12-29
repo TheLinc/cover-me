@@ -25,11 +25,11 @@ function stalledProvider(): { calls: () => number } {
   return { calls: () => calls }
 }
 
-async function cancelDuring(run: (signal: AbortSignal) => Promise<unknown>): Promise<number> {
+async function cancelDuring(run: (signal: AbortSignal) => Promise<unknown>, first = 1): Promise<number> {
   const provider = stalledProvider()
   const cancel = new AbortController()
   const done = run(cancel.signal)
-  await vi.waitFor(() => expect(provider.calls()).toBe(1))
+  await vi.waitFor(() => expect(provider.calls()).toBe(first))
   cancel.abort()
   await expect(done).rejects.toThrow()
   await new Promise((r) => setTimeout(r, 20))
@@ -40,8 +40,8 @@ test.each(['claude', 'openai'] as const)('Cancel stops an own-key %s letter at i
   expect(await cancelDuring((signal) => generateCoverLetter(JOB, 'Sam Lee, office lead', provider, 'sk-test', undefined, undefined, signal))).toBe(1)
 })
 
-test.each(['claude', 'openai'] as const)('Cancel stops an own-key %s tailor at its first call', async (provider) => {
-  expect(await cancelDuring((signal) => tailorResume(JOB, PARSED, provider, 'sk-test', false, undefined, false, true, undefined, undefined, signal))).toBe(1)
+test.each(['claude', 'openai'] as const)('Cancel stops an own-key %s tailor at its first two calls, the resume and the match', async (provider) => {
+  expect(await cancelDuring((signal) => tailorResume({ job: JOB, resumeText: 'Sam Lee', parsed: PARSED }, provider, 'sk-test', undefined, signal), 2)).toBe(2)
 })
 
 test.each(['claude', 'openai'] as const)('Cancel stops an own-key %s resume read', async (provider) => {

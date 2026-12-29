@@ -423,6 +423,24 @@ describe('Use my original on a reworded bullet (#455)', () => {
     expect(back.changes).toMatchObject({ reworded: 1, unchanged: 2, bullets: [{ from: 'Ran on-call', to: 'Ran the on-call rotation' }] })
   })
 
+  test('a joined bullet splits back into its originals, and the headings after it move down (#653)', () => {
+    const joined = resume(to)
+    joined.changes!.bullets[0].from = `${from}\nWired it to the ticket queue`
+    joined.experience[0].groups = [{ heading: 'Dashboards', at: 0 }, { heading: 'Support', at: 1 }]
+    const back = restoreBullet(joined, joined.changes!.bullets[0], now)
+    expect(back.experience[0].bullets).toEqual([from, 'Wired it to the ticket queue', 'Ran the on-call rotation'])
+    expect(back.experience[0].groups).toEqual([{ heading: 'Dashboards', at: 0 }, { heading: 'Support', at: 2 }])
+  })
+
+  test('an original split into two bullets comes back once (#653)', () => {
+    const split = resume(to)
+    split.experience[0].bullets[1] = 'Wired it to the ticket queue'
+    split.changes!.bullets[1] = { at: 'Developer, Northbeam', from, to: 'Wired it to the ticket queue' }
+    const once = restoreBullet(split, split.changes!.bullets[0], now)
+    expect(once.experience[0].bullets).toEqual([from, 'Wired it to the ticket queue'])
+    expect(restoreBullet(once, once.changes!.bullets[0], now).experience[0].bullets).toEqual([from])
+  })
+
   test('marks the score as from before the edit, as an edit in the editor does', () => {
     const back = restoreBullet(resume(to), resume(to).changes!.bullets[0], now)
     expect(back).toMatchObject({ atsScore: 79, atsGaps: ['RAG'], editedAt: now.toISOString() })

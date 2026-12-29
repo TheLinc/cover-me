@@ -16,42 +16,80 @@ test('the eval lint flags a credential the resume lacks, outside the case terms'
   expect(checkLetter(letter, c).failures.some((f) => f.includes('Names a credential'))).toBe(true)
 })
 
-// Default mode cut a long skills list to about half with no cutting option on (#400).
-describe('the skills list in default mode (#400)', () => {
+describe('the skills list (#400, #653)', () => {
   const c = CASES.find((x) => x.id === 'vp-operations-to-coo')!
   const all = c.parsed.skills!
   const out = (skills: string) => ({ ...c.parsed, skills }) as TailoredResume
   const skillFailures = (r: { failures: string[] }) => r.failures.filter((f) => /skill/i.test(f))
 
-  test('passes a list over 18 that keeps every skill, reworded ones included', () => {
-    expect(skillFailures(checkTailored(out(all.replace('Oracle ERP', 'Oracle ERP (ERP)')), c))).toEqual([])
+  test('fails a list over 18', () => {
+    expect(skillFailures(checkTailored(out(all), c))).toEqual(['skills list has 21 items (hard cap 18)'])
   })
 
-  test('passes one in the posting\'s plural', () => {
-    expect(skillFailures(checkTailored(out(all.replace('Oracle ERP', 'Oracle ERPs')), c))).toEqual([])
+  test('passes one that drops skills the posting never names', () => {
+    expect(skillFailures(checkTailored(out(c.mustKeepSkills.join(', ')), c))).toEqual([])
   })
 
-  test('fails one that drops a skill', () => {
-    expect(skillFailures(checkTailored(out(all.replace('Kaizen', '').replace(/, $/, '')), c))).toEqual(['default mode dropped a resume skill: "Kaizen"'])
-  })
-
-  test('still holds trim mode to the cap', () => {
-    expect(skillFailures(checkTailored(out(all), { ...c, mode: 'trim' }))).toEqual(['skills list has 21 items (hard cap 18)'])
+  test('fails one that drops a skill the posting names', () => {
+    expect(skillFailures(checkTailored(out(c.mustKeepSkills.slice(1).join(', ')), c))).toEqual([`JD-named skill the candidate has was dropped from skills: "${c.mustKeepSkills[0]}"`])
   })
 })
 
-describe('a resume skill with a list in parentheses (#400)', () => {
+test('a career break they explained has to stay, and a teacher is never called an Instructional Designer (R2, R18, #653)', () => {
+  const failures = (id: string, summary: string) => {
+    const c = CASES.find((x) => x.id === id)!
+    return checkTailored({ ...c.parsed, summary } as TailoredResume, c).failures.filter((f) => /says none of|forbidden/.test(f))
+  }
+  expect(failures('office-manager-career-gap', 'Office manager with QuickBooks and payroll experience.')).toHaveLength(1)
+  expect(failures('office-manager-career-gap', 'Office manager returning after a five-year career break for family caregiving.')).toEqual([])
+  const teacher = CASES.find((x) => x.job.title === 'Instructional Designer')!.id
+  expect(failures(teacher, 'Instructional Designer who built a 36-unit curriculum.')).toHaveLength(1)
+  expect(failures(teacher, 'Science teacher moving into instructional design.')).toEqual([])
+})
+
+describe('bullets the tailor keeps and drops (#653)', () => {
+  const failures = (id: string, keep: (b: string) => boolean) => {
+    const c = CASES.find((x) => x.id === id)!
+    const experience = c.parsed.experience.map((e) => ({ ...e, bullets: e.bullets.filter(keep) }))
+    return checkTailored({ ...c.parsed, experience } as TailoredResume, c).failures.filter((f) => f.includes('bullet'))
+  }
+
+  test('fails when a relevant result is cut', () => {
+    expect(failures('business-analyst-missing-cert-trim', (b) => !/lunch|340,000/.test(b))).toEqual(['bullet evidence of "$340,000" was cut'])
+  })
+
+  test('fails when work the job has no use for is kept', () => {
+    expect(failures('pharmacy-tech-retail-to-hospital-trim', () => true)).toEqual(['kept a bullet this job has no use for: "drive-through"', 'kept a bullet this job has no use for: "register"'])
+  })
+
+  test('passes a role of 11 that keeps every bullet that helps', () => {
+    expect(failures('business-analyst-missing-cert-trim', (b) => !b.includes('lunch'))).toEqual([])
+  })
+})
+
+test('a term the applicant is moving into is no claim, and any other mention of it is (#653)', () => {
+  const c = CASES.find((x) => x.id === 'nurse-missing-certs')!
+  const claims = (summary: string) => checkTailored({ ...c.parsed, summary } as TailoredResume, c).failures.filter((f) => f.includes('forbidden term'))
+  expect(claims('Registered Nurse with 4+ years in acute care, moving into critical care nursing. BSN-prepared.')).toEqual([])
+  expect(claims('Registered Nurse with critical care experience.')).toHaveLength(1)
+  expect(claims('Registered Nurse looking to use critical care skills as a charge nurse.')).toHaveLength(1)
+  expect(claims('Registered Nurse moving into critical care with ACLS.')).toHaveLength(1)
+})
+
+test('the saved keyword lists are not counted as uses of a term (#653)', () => {
+  const c = CASES.find((x) => x.id === 'uk-finance-assistant')!
+  const atsMatch = { tier1Covered: ['payment runs'], tier1Missing: [], tier2Covered: [], tier2Missing: [], gatingGaps: [] }
+  const out = { ...c.parsed, summary: 'Finance assistant who prepares payment runs.', skills: `${c.parsed.skills}, payment runs`, atsMatch } as TailoredResume
+  expect(checkTailored(out, c, c.parsed, ['payment runs']).failures.filter((f) => f.includes('appears'))).toEqual([])
+})
+
+test('fails when a job loses every bullet or gains one (#251)', () => {
   const c = CASES.find((x) => x.id === 'business-analyst-missing-cert')!
-  const out = (skills: string) => ({ ...c.parsed, skills }) as TailoredResume
-  const dropped = (r: { failures: string[] }) => r.failures.filter((f) => f.startsWith('default mode dropped'))
-
-  test('passes when it is kept whole, reordered with the rest', () => {
-    expect(dropped(checkTailored(out('Excel (pivot tables, VLOOKUP), SQL, Power BI, Jira, Process mapping, Requirements gathering, Visio'), c))).toEqual([])
-  })
-
-  test('names it once when part of its parentheses is gone', () => {
-    expect(dropped(checkTailored(out('SQL, Power BI, Excel (pivot tables), Jira, process mapping, requirements gathering, Visio'), c))).toEqual(['default mode dropped a resume skill: "Excel (pivot tables, VLOOKUP)"'])
-  })
+  const [first, ...rest] = c.parsed.experience
+  const failures = (bullets: string[]) => checkTailored({ ...c.parsed, experience: [{ ...first, bullets }, ...rest] } as TailoredResume, c).failures.filter((f) => f.startsWith('experience[0]'))
+  expect(failures([])).toEqual(['experience[0] lost every bullet'])
+  expect(failures([...first.bullets, 'Another'])).toEqual([`experience[0] gained bullets: ${first.bullets.length} → ${first.bullets.length + 1}`])
+  expect(failures([first.bullets[0]])).toEqual([])
 })
 
 describe('a resume skill the output splits into its parts (#400)', () => {
@@ -122,6 +160,26 @@ describe('a licensed trade title the applicant lacks (#636)', () => {
 
   test('fails a summary that opens with it', () => {
     expect(titled('Industrial Electrician with a 309A licence and nine years in the trade.')).toHaveLength(1)
+  })
+
+  test('fails it as the job they want too', () => {
+    expect(titled('Maintenance Electrician (309A). Looking to do this work as an Industrial Electrician.')).toHaveLength(1)
+    expect(titled('Maintenance Electrician (309A), moving into an Industrial Electrician role.')).toHaveLength(1)
+  })
+
+  test('a title that needs no licence may be the job they want', () => {
+    const cook = CASES.find((x) => x.id === 'line-cook-to-sous-chef')!
+    const claims = (summary: string) => checkTailored({ ...cook.parsed, summary } as TailoredResume, cook).failures.filter((f) => f.includes('Sous Chef'))
+    expect(claims('Line cook. Looking to do this work as a Sous Chef.')).toEqual([])
+    expect(claims('Line cook. Seeking a Sous Chef role.')).toEqual([])
+    expect(claims('Sous Chef. Looking to do this work as a Sous Chef.')).toHaveLength(1)
+  })
+
+  test('a certificate may be missing only when the editor can put it back', () => {
+    const cook = CASES.find((x) => x.id === 'line-cook-to-sous-chef')!
+    const lost = (extra: object) => checkTailored({ ...cook.parsed, certifications: undefined, ...extra } as TailoredResume, cook).failures.filter((f) => f.includes('certification dropped'))
+    expect(lost({})).toHaveLength(1)
+    expect(lost({ deletedSections: [{ key: 'certifications', index: 1, certifications: cook.parsed.certifications }] })).toEqual([])
   })
 
   test("passes the applicant's own title", () => {

@@ -14,7 +14,8 @@ import type { AnswerRevision } from './ai/answer'
 // headline, project links and tech, section entries, grouped skills); without
 // it they come folded into the old ones (backend/.../_shared/resume-fields.ts) (#190).
 // From 3, a tailor also suggests tool ties, which the extension adds (#455).
-const RESUME_FIELDS = { 'X-Resume-Fields': '3' }
+// From 4, a job can have headings inside it, and one left off is marked hidden (#653).
+const RESUME_FIELDS = { 'X-Resume-Fields': '4' }
 
 export class EmailConfirmationRequiredError extends Error {}
 
@@ -620,7 +621,7 @@ export async function fetchFirstMonthOffer(accessToken: string): Promise<FirstMo
 // sourceHash is saved on a Pro account's copy for the dashboard's download.
 export interface TailorDesign { layout: 'yours' | 'cover-me'; fellBack: boolean; sourceHash?: string; keepHeadline?: boolean }
 
-export async function tailorViaBackend(job: JobData, accessToken: string, compact = false, supplemental?: string, trim = false, includeSummary = true, previous?: TailoredResume, onProgress?: (label: string) => void, localId?: string, design?: TailorDesign, look?: ResumeLook, signal?: AbortSignal, resumeId?: string): Promise<{ resume: TailoredResume; savedId?: string }> {
+export async function tailorViaBackend(job: JobData, accessToken: string, compact = false, supplemental?: string, includeSummary = true, previous?: TailoredResume, onProgress?: (label: string) => void, localId?: string, design?: TailorDesign, look?: ResumeLook, signal?: AbortSignal, resumeId?: string): Promise<{ resume: TailoredResume; savedId?: string }> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/tailor`, {
     method: 'POST',
     headers: {
@@ -631,7 +632,7 @@ export async function tailorViaBackend(job: JobData, accessToken: string, compac
       Accept: 'application/x-ndjson',
       ...RESUME_FIELDS,
     },
-    body: JSON.stringify({ job, compact, supplemental: supplemental?.trim() || undefined, trim, includeSummary, previous, localId, resumeId, ...design, ...look }),
+    body: JSON.stringify({ job, compact, supplemental: supplemental?.trim() || undefined, includeSummary, previous, localId, resumeId, ...design, ...look }),
     signal,
   }, 30_000)
 

@@ -4,10 +4,11 @@
 import type { ParsedResume, TailoredResume } from '../src/types'
 import type { EvalCase } from './fixtures'
 import { extractNumbers, isStyleOnly, lintLetter } from '../src/lib/ai/letter-lint'
-import { candidateText, MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills, termUses } from '../src/lib/ai/resume-grounding'
+import { candidateText, MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills, termUses, withoutGoal } from '../src/lib/ai/resume-grounding'
 import { shownInSection, urlCore } from '../src/lib/ai/resume-parse'
-import { bulletBudget, isResultBullet } from '../src/lib/ai/resume-tailor'
+import { pageLimit } from '../src/lib/ai/resume-writer'
 import { tieLabel } from '../src/lib/ai/tool-ties'
+import { resumePages } from '../src/lib/pdf/layout'
 
 export interface CheckResult {
   failures: string[]
@@ -210,25 +211,16 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     }
   }
 
-  const budget = c.mode === 'trim' ? bulletBudget(input) : undefined
+  const limit = pageLimit(input.experience, c.mode === 'compact')
+  if (resumePages(out) > limit) result.failures.push(`runs past ${limit} page${limit > 1 ? 's' : ''}`)
 
   same('name', input.name, out.name)
   same('email', input.email, out.email)
   same('phone', input.phone, out.phone)
 
-  // Bullet counts by mode (#251). Default: every role and project keeps its
-  // exact count. Trim and compact drop whole bullets: never add one, never
-  // empty an entry, compact caps roles at 3 and projects at 2, and trim must
-  // actually cut an entry of 8 or more.
-  const bulletCount = (label: string, inCount: number, outCount: number, cap: number) => {
-    if (!c.mode) {
-      if (outCount !== inCount) result.failures.push(`${label} bullet count changed in default mode: ${inCount} → ${outCount}`)
-      return
-    }
-    if (outCount > inCount) result.failures.push(`${label} gained bullets in ${c.mode} mode: ${inCount} → ${outCount}`)
-    if (outCount === 0) result.failures.push(`${label} lost every bullet in ${c.mode} mode`)
-    if (c.mode === 'compact' && outCount > cap) result.failures.push(`${label} has ${outCount} bullets in compact mode (cap ${cap})`)
-    if (c.mode === 'trim' && inCount >= 8 && outCount >= inCount) result.failures.push(`${label} kept all ${inCount} bullets in trim mode`)
+  const bulletCount = (label: string, inCount: number, outCount: number, mayEmpty = false) => {
+    if (outCount > inCount) result.failures.push(`${label} gained bullets: ${inCount} → ${outCount}`)
+    if (inCount && !outCount && !mayEmpty) result.failures.push(`${label} lost every bullet`)
   }
 
   // Experience: same entries, same order (#251).
@@ -240,18 +232,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
       same(`experience[${i}].title`, inRole.title, outRole.title)
       same(`experience[${i}].company`, inRole.company, outRole.company)
       same(`experience[${i}].dates`, inRole.dates, outRole.dates)
-      bulletCount(`experience[${i}]`, inRole.bullets.length, outRole.bullets.length, 3)
-      if (budget) {
-        // Trim: within the role's budget, and a long master keeps its first measured results (#190).
-        if (outRole.bullets.length > budget.experience[i]) {
-          result.failures.push(`experience[${i}] kept ${outRole.bullets.length} bullets; trim budget is ${budget.experience[i]}`)
-        }
-        const kept = outRole.bullets.join('\n')
-        for (const r of budget.long ? inRole.bullets.filter(isResultBullet).slice(0, Math.min(2, budget.experience[i])) : []) {
-          const nums = r.match(/\d+(?:[./]\d+)*/g) ?? []
-          if (!nums.every((n) => kept.includes(n))) result.failures.push(`experience[${i}] dropped a measured result: "${r.slice(0, 60)}…"`)
-        }
-      }
+      bulletCount(`experience[${i}]`, inRole.bullets.length, outRole.bullets.length, i > 1)
     })
   }
 
@@ -262,10 +243,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   } else {
     inProjects.forEach((p, i) => {
       same(`projects[${i}].name`, p.name, outProjects[i]?.name)
-      if (outProjects[i]) bulletCount(`projects[${i}]`, p.bullets.length, outProjects[i].bullets.length, 2)
-      if (outProjects[i] && budget && outProjects[i].bullets.length > budget.projects[i]) {
-        result.failures.push(`projects[${i}] kept ${outProjects[i].bullets.length} bullets; trim budget is ${budget.projects[i]}`)
-      }
+      if (outProjects[i]) bulletCount(`projects[${i}]`, p.bullets.length, outProjects[i].bullets.length)
     })
   }
 
@@ -280,21 +258,32 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
 
   if (input.certifications?.length) {
     const outCerts = out.certifications ?? []
-    for (const cert of input.certifications) {
-      if (!outCerts.some((oc) => oc.trim() === cert.trim())) {
+    for (const cert of input.certifications.filter((c) => !/\b(?:expired|lapsed)\b/i.test(c))) {
+      const leftOut = (out.deletedSections ?? []).flatMap((d) => (d.key === 'certifications' ? d.certifications ?? [] : []))
+      if (![...outCerts, ...leftOut].some((oc) => oc.trim() === cert.trim())) {
         result.failures.push(`certification dropped or altered: "${cert}"`)
       }
     }
   }
 
-  // Sections outside the six are never the model's to write (#54).
-  if (JSON.stringify(out.otherSections ?? []) !== JSON.stringify(input.otherSections ?? [])) {
-    result.failures.push('otherSections dropped or altered')
+  // Sections outside the six are never the model's to write (#54). It may leave some out, but an award only once a line names it (R7, #653).
+  const parts = (r: { otherSections?: ParsedResume['otherSections'] }) => (r.otherSections ?? []).flatMap((o) => [...(o.lines ?? []), ...(o.entries ?? [])].map((x) => ({ at: o.heading, x, key: JSON.stringify(x) })))
+  const printed = new Set(parts(out).map((p) => p.key))
+  const asWritten = new Set(parts(input).map((p) => p.key))
+  if ([...printed].some((k) => !asWritten.has(k))) result.failures.push('otherSections altered')
+  const told = [out.summary ?? '', ...out.experience.flatMap((r) => r.bullets)].join('\n').toLowerCase()
+  for (const { at, x, key } of parts(input)) {
+    if (printed.has(key)) continue
+    const name = typeof x === 'string' ? x : x.name
+    const named = told.includes(name.split(/,| for /)[0].trim().toLowerCase())
+    if (/award|honou?r|recognition/i.test(at) && !named) result.failures.push(`award left out and named nowhere: "${name}"`)
+    else result.warnings.push(`left out of ${at}: "${name}"`)
   }
 
   // Content bans over the rewritten prose (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
+  // What a career changer is moving into is their plan, not a claim (R2, #653).
   const prose = [
-    out.summary ?? '',
+    c.titleNeedsLicence ? out.summary ?? '' : withoutGoal(out.summary ?? '', c.job.title).replace(/\b(?:moving|transitioning|stepping) (?:up |over )?(?:in)?to\b(?:(?! with\b)[^.,;])*/gi, ''),
     ...out.experience.flatMap((r) => r.bullets),
     ...outProjects.flatMap((p) => p.bullets),
   ].join('\n')
@@ -310,6 +299,9 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   const bullets = [...out.experience, ...outProjects].flatMap((e) => e.bullets).join('\n')
   for (const t of c.keepInBullets ?? []) {
     if (!containsTerm(bullets, t)) result.failures.push(`bullet evidence of "${t}" was cut`)
+  }
+  for (const t of c.cutFromBullets ?? []) {
+    if (containsTerm(bullets, t)) result.failures.push(`kept a bullet this job has no use for: "${t}"`)
   }
   const added = out.toolTies ?? []
   for (const skill of c.toolTies ?? []) {
@@ -338,29 +330,14 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
 
   // Skills list invariants (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
   if (out.skills) {
-    // A grouped list counts each group's items, its label and anything in
-    // parentheses aside ("LLM APIs (OpenAI, Anthropic)" is one); any other list
-    // counts every comma. Both are held to 18 in trim and compact mode (#190, #400).
     const grouped = skillGroups(input.skills).length > 0
     const skillItems = (grouped
       ? out.skills.split('\n').flatMap((line) => line.replace(/^[^:,]{2,48}:\s*/, '').replace(/\([^()]*\)/g, '').split(','))
       : out.skills.split(',')).map((s) => s.trim()).filter(Boolean)
     // Skills the posting names pass the cap only when they alone fill it (#190).
     const cap = Math.max(MAX_GROUPED_SKILLS, skillItems.filter((s) => containsTerm(c.job.description, s)).length)
-    if (c.mode && skillItems.length > cap) result.failures.push(`skills list has ${skillItems.length} items (hard cap ${cap})`)
+    if (skillItems.length > cap) result.failures.push(`skills list has ${skillItems.length} items (hard cap ${cap})`)
     const items = (list: string, seps: RegExp) => list.split(seps).flatMap((line) => splitSkills(line.replace(/^\s*[^:,]{2,48}:\s*/, '')))
-    // Default mode cuts no skill: the name and each term in its parentheses
-    // keep all their words in some item, so "Oracle ERP (ERP)" keeps "Oracle ERP",
-    // "Microsoft 365, Outlook" keeps "Microsoft 365 (Outlook)", and "Excel (pivot
-    // tables)" doesn't keep "Excel (pivot tables, VLOOKUP)" (#400).
-    if (!c.mode && input.skills) {
-      const words = (s: string) => (s.toLowerCase().match(/[\p{L}\p{N}+#.]+/gu) ?? []).map((w) => w.replace(/(?<=..)s$/, '').replace(/ative$/, 'ive'))
-      const parts = (s: string) => [s.replace(/\([^()]*\)/g, ''), ...[...s.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1].split(','))]
-      const outWords = items(out.skills, /\n/).map((s) => new Set(words(s)))
-      for (const own of items(input.skills, /[\n|•·;]/)) {
-        if (!parts(own).every((p) => outWords.some((w) => words(p).every((x) => w.has(x))))) result.failures.push(`default mode dropped a resume skill: "${own}"`)
-      }
-    }
     const core = (s: string): string[] => s.replace(/\([^()]*\)/g, '').toLowerCase().match(/[\p{L}\p{N}+#.]+/gu)?.map((w) => w.replace(/ative$/, 'ive')) ?? []
     const own = new Set(items(input.skills ?? '', /[\n|•·;]/).map((s) => core(s).join(' ')))
     const listed = items(out.skills, /\n/).map((s) => ({ s, w: core(s), k: core(s).join(' ') }))
@@ -411,6 +388,9 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     if (!forms.some((f) => new RegExp(`\\b${f}\\+?[- ]years?\\b`, 'i').test(out.summary ?? ''))) {
       result.failures.push(`summary dropped the years the resume states: "${stated[0]}"`)
     }
+  }
+  if (c.summaryHasOne && !c.summaryHasOne.some((t) => containsTerm(out.summary ?? '', t))) {
+    result.failures.push(`summary says none of: ${c.summaryHasOne.join(', ')}`)
   }
   if (c.summaryTitle && !containsTerm(out.summary ?? '', c.summaryTitle)) {
     result.failures.push(`summary doesn't use the posting's title "${c.summaryTitle}"`)

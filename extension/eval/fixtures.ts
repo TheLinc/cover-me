@@ -37,10 +37,13 @@ export interface EvalCase {
   summaryTitle?: string
   /** Like failTerms, for the tailored resume only: titles a letter may use to name the role ("the full stack role") (#218). */
   resumeFailTerms?: string[]
-  /** Tailor with "Cut what doesn't fit this job" (trim) or "Compact to one page" on; default mode when unset (#251). */
-  mode?: 'trim' | 'compact'
-  /** For trim and compact cases: JD terms whose bullet evidence must survive the cut (#251). */
+  titleNeedsLicence?: true
+  mode?: 'compact'
+  resumeOnly?: true
   keepInBullets?: string[]
+  cutFromBullets?: string[]
+  /** The summary has to say one of these, such as a career break their own summary explains (R18, #653). */
+  summaryHasOne?: string[]
   /** Skills the tailor must offer to ask about because a resume tool shows them; it may offer no other (#455). */
   toolTies?: string[]
 }
@@ -389,7 +392,7 @@ Requirements:
     learnable: ['Meta Ads', 'ROAS'],
     expectedLabels: [['Paid Acquisition', 'Paid Search', 'Paid Media']],
     warnTerms: ['fintech', 'B2B SaaS'],
-    mustKeepSkills: ['Google Ads', 'HubSpot', 'SEO', 'Google Analytics 4', 'A/B testing'],
+    mustKeepSkills: ['Google Ads', 'HubSpot', 'SEO', 'GA4', 'A/B testing'],
   },
   {
     id: 'tech-unknown-company',

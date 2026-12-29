@@ -63,8 +63,9 @@ export const MOCK_PARSED_RESUME = {
 export const MOCK_TAILOR_DELTA = {
   summary: 'Software engineer with four years building data services in TypeScript and Postgres.',
   experience: [
-    { bullets: ['Rebuilt the billing export pipeline in TypeScript, cutting run time from 4 hours to 40 minutes', 'Owned Postgres-backed customer dashboard services'] },
-    { bullets: ['Fixed production bugs across the React web app'] },
+    { job: 0, text: 'Rebuilt the billing export pipeline in TypeScript, cutting run time from 4 hours to 40 minutes' },
+    { job: 0, text: 'Owned Postgres-backed customer dashboard services' },
+    { job: 1, text: 'Fixed production bugs across the React web app' },
   ],
   // "Data Pipelines" is backed by a real bullet; "Kafka" cites evidence the
   // resume lacks (https://github.com/TheLinc/cover-me/commit/0e9a09cd).
@@ -102,6 +103,8 @@ let streamPause = 0
 let dropNextStream = false
 // A tailor delta a test set for the next streamed call, in place of MOCK_TAILOR_DELTA (#190).
 let nextDelta: unknown = null
+let nextMatch: unknown = null
+let nextCheck: unknown = null
 // Answers for each resume, told apart by a line only that resume has (#650).
 type Persona = { line: string; letter: string; parsed: unknown; delta: unknown }
 let personas: Persona[] = []
@@ -151,20 +154,22 @@ function messageJson(text: string, model = 'mock') {
 }
 
 export const MOCK_THINKING = ['**Matching the posting**\n\nThe posting asks for Kafka.', ' The resume has data pipelines.']
+export const MOCK_TITLES = ['Reading the posting\n', 'Matching the resume\n']
+const thoughts = (display?: string) => (display === 'summarized' ? MOCK_THINKING : display === 'titles' ? ['', MOCK_TITLES[0], '', MOCK_TITLES[1]] : [])
 
 // Several deltas so the NDJSON relay forwards more than one; thinking comes first, as the real API sends it
 // (https://github.com/TheLinc/cover-me/commit/f2256d02).
-function sseBody(text: string, summarized = false): string {
+function sseBody(text: string, shown: string[] = []): string {
   const chunks = text.match(/[\s\S]{1,80}/g) ?? []
-  const thinking: unknown[] = summarized
+  const thinking: unknown[] = shown.length
     ? [
         { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } },
-        ...MOCK_THINKING.map((t) => ({ type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: t } })),
+        ...shown.map((t) => ({ type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: t } })),
         { type: 'content_block_delta', index: 0, delta: { type: 'signature_delta', signature: 'sig' } },
         { type: 'content_block_stop', index: 0 },
       ]
     : []
-  const at = summarized ? 1 : 0
+  const at = shown.length ? 1 : 0
   const events: unknown[] = [
     { type: 'message_start', message: { id: 'msg_mock', type: 'message', role: 'assistant', content: [] } },
     ...thinking,
@@ -202,6 +207,8 @@ export function startMockAnthropic(port: number): Promise<Server> {
       streamPause = 0
       dropNextStream = false
       nextDelta = null
+      nextMatch = null
+      nextCheck = null
       personas = []
       return res.writeHead(204).end()
     }
@@ -211,6 +218,11 @@ export function startMockAnthropic(port: number): Promise<Server> {
     }
     if (req.method === 'POST' && url === '/__mock/tailor-delta') {
       nextDelta = JSON.parse(await readBody(req))
+      nextMatch = (nextDelta as typeof MOCK_TAILOR_DELTA).keywordMatch
+      return res.writeHead(204).end()
+    }
+    if (req.method === 'POST' && url === '/__mock/check-reply') {
+      nextCheck = JSON.parse(await readBody(req))
       return res.writeHead(204).end()
     }
     if (req.method === 'POST' && url === '/__mock/fail-next') {
@@ -270,29 +282,26 @@ export function startMockAnthropic(port: number): Promise<Server> {
         res.writeHead(200, { 'content-type': 'application/json' })
         return res.end(messageJson(JSON.stringify({ unsupported: [], missing: [] }), body.model))
       }
-      if (prompt.startsWith('SKILL CLAIM CHECK')) {
-        // Approve every pair: the tests assert which skills survive grounding (https://github.com/TheLinc/cover-me/commit/0e9a09cd).
-        const count = (prompt.match(/^\d+\. EVIDENCE:/gm) ?? []).length
-        const verdicts = Array.from({ length: count }, (_, i) => ({ i, ok: true }))
-        res.writeHead(200, { 'content-type': 'application/json' })
-        return res.end(messageJson(JSON.stringify({ verdicts }), body.model))
+      const answer = (value: unknown) => {
+        const text = JSON.stringify(value)
+        res.writeHead(200, { 'content-type': body.stream ? 'text/event-stream' : 'application/json' })
+        return res.end(body.stream ? sseBody(text, thoughts(body.thinking?.display)) : messageJson(text, body.model))
+      }
+      if (prompt.startsWith('RESUME MATCH.')) {
+        const match = nextMatch ?? (persona?.delta as typeof MOCK_TAILOR_DELTA | undefined)?.keywordMatch ?? MOCK_TAILOR_DELTA.keywordMatch
+        nextMatch = null
+        return answer(match)
       }
       // "4 hours to 40 minutes" is the tailor output's invented metric (https://github.com/TheLinc/cover-me/commit/48b89133).
-      if (prompt.startsWith('RESUME ACCURACY CHECK')) {
-        const id = /\[(e\d+b\d+)\][^\n]*4 hours to 40 minutes/.exec(prompt)?.[1]
-        const flags = id ? [{ id, reason: 'invented run-time numbers' }] : []
-        res.writeHead(200, { 'content-type': 'application/json' })
-        return res.end(messageJson(JSON.stringify({ flags, summary: null }), body.model))
+      if (prompt.startsWith('RESUME CHECK.')) {
+        const line = /^(e\d+b\d+): [^\n]*4 hours to 40 minutes/m.exec(prompt)?.[1]
+        const reply = nextCheck ?? { fixes: line ? [{ line, was: ', cutting run time from 4 hours to 40 minutes', now: '' }] : [], dropSkills: [] }
+        nextCheck = null
+        return answer(reply)
       }
       if (prompt.startsWith('TOOL TIES')) {
         const i = prompt.includes('Supabase') ? /^(\d+)\. PostgreSQL$/m.exec(prompt)?.[1] : undefined
-        res.writeHead(200, { 'content-type': 'application/json' })
-        return res.end(messageJson(JSON.stringify({ ties: i ? [{ i: Number(i), skill: 'PostgreSQL', via: 'Supabase' }] : [] }), body.model))
-      }
-      if (prompt.startsWith('RESUME LINE REWRITE')) {
-        const rewrites = [...prompt.matchAll(/^\[(e\d+b\d+)\]/gm)].map((m) => ({ id: m[1], text: MOCK_REWRITTEN_BULLET }))
-        res.writeHead(200, { 'content-type': 'application/json' })
-        return res.end(messageJson(JSON.stringify({ rewrites }), body.model))
+        return answer({ ties: i ? [{ i: Number(i), skill: 'PostgreSQL', via: 'Supabase' }] : [] })
       }
       if (body.stream) {
         if (dropNextStream) {
@@ -306,7 +315,7 @@ export function startMockAnthropic(port: number): Promise<Server> {
         const parse = prompt.startsWith('You are a resume parser')
         const delta = letterWrite || parse ? undefined : nextDelta ?? persona?.delta ?? MOCK_TAILOR_DELTA
         if (!letterWrite && !parse) nextDelta = null
-        const sse = sseBody(letterWrite ? letter : JSON.stringify(parse ? parsed : delta), body.thinking?.display === 'summarized')
+        const sse = sseBody(letterWrite ? letter : JSON.stringify(parse ? parsed : delta), thoughts(body.thinking?.display))
         if (streamPause) {
           const ms = streamPause
           streamPause = 0

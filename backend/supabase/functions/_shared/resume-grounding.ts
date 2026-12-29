@@ -5,7 +5,7 @@
 // The tailor prompt forbids naming anything the candidate lacks, yet the model
 // still copies job-posting requirements into the output ("ACLS" in a nurse's
 // skills, "TIG (GTAW)" for a stick welder, "Hazmat Tanker Driver" for a tanker
-// driver). This removes them in code, after the merge.
+// driver). This removes them in code.
 //
 // A term is "job-only" when it looks like a named requirement (an acronym, a
 // token mixing letters and digits, internal capitals like NetSuite, or a
@@ -20,16 +20,13 @@
 // rules stay the first line of defence for those.
 //
 // groundSkills runs first, on the model's skills list: a skill the resume
-// doesn't name as a phrase must be backed by resume text, and a small model
-// confirms that text shows the skill (Zustand backs "State Management"; one
-// gala doesn't back "annual fund campaigns"). Words scattered through the
-// resume are not enough on their own (#285).
+// doesn't name as a phrase must be backed by resume text, and the resume
+// check in resume-writer.ts judges whether that text shows it (#285, #653).
 
-interface GroundEntry { bullets: string[]; title?: string; company?: string; name?: string; tech?: string; dates?: string }
+interface GroundEntry { bullets: string[]; groups?: Array<{ heading: string; at: number }>; title?: string; company?: string; name?: string; tech?: string; dates?: string }
 export interface Groundable {
   headline?: string
   summary?: string
-  statedYears?: string
   experience: GroundEntry[]
   projects?: GroundEntry[]
   skills?: string
@@ -119,7 +116,7 @@ const CONTENT_KEYS = ['name', 'phone', 'email', 'website', 'links', 'location', 
  * What Regenerate revises (#171): when the version the candidate saw holds
  * their edits, its content, so what they changed in the editor (a bullet added
  * or deleted, a title, a certification, a deleted section) carries over: the
- * merge builds on it, and the line check and grounding compare to it and
+ * writer builds on it, and the resume check and grounding compare to it and
  * revert to it. Otherwise, or when it isn't shaped like a resume, the upload.
  * Roles line up by index (the editor can't add or remove one), so a version
  * whose roles or projects no longer match the upload's count (a different
@@ -137,18 +134,10 @@ export function seenVersion<T extends Groundable>(upload: T, previous: unknown):
   return seen as T
 }
 
-/**
- * After the merge on Regenerate from edits (#171), what it can't know about
- * the version the user saw: a role or project never comes back with more
- * bullets than they left it (trim and compact take any count; a deleted bullet
- * swapped in within the count is left to the line check, which compares to
- * the seen version), a summary they deleted stays deleted, and one they kept
- * stays when the run returns none.
- */
 export function keepSeen<T extends Groundable>(merged: T, upload: Groundable, seen: Groundable): T {
   if (seen === upload) return merged
   const cap = (out: GroundEntry[] | undefined, own: GroundEntry[] | undefined) =>
-    out?.map((e, i) => (own?.[i] && e.bullets.length > own[i].bullets.length ? { ...e, bullets: own[i].bullets } : e))
+    out?.map((e, i) => (own?.[i] && e.bullets.length > own[i].bullets.length ? { ...e, bullets: own[i].bullets, groups: own[i].groups } : e))
   const { summary, ...rest } = merged
   const kept = summary?.trim() ? summary : seen.summary
   return {
@@ -158,6 +147,9 @@ export function keepSeen<T extends Groundable>(merged: T, upload: Groundable, se
     ...(seen.summary !== undefined && { summary: kept }),
   } as unknown as T
 }
+
+// "St. Luke's" and "Harbor Foods Inc. who led" don't end a sentence, and removing half of one prints a fragment (#653).
+export const sentences = (s: string) => s.split(/(?<=[.!?])(?<!\b(?:St|Mt|Ft|Dr|Mr|Mrs|Ms|No|vs|approx|e\.g|i\.e|[A-Z]\.[A-Z]|(?:at|for|with|by) [A-Z])\.)\s+(?![a-z])/)
 
 const UNITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
 const TENS = ['twenty', 'thirty', 'forty']
@@ -172,45 +164,6 @@ export function yearCounts(text: string): number[] {
     const [a, b] = n.split('-')
     return TENS.includes(a) ? 10 * (TENS.indexOf(a) + 2) + (b ? UNITS.indexOf(b) + 1 : 0) : UNITS.indexOf(a) + 1
   })
-}
-
-const SUMMARY_HEADING = /^(?:(?:professional|career|executive|personal|summary of) )?(?:summary|profile|about(?: me)?|objective|statement|overview|qualifications)(?: summary| statement)?\s*(?::|$)/i
-const OTHER_HEADING = /^(?:(?:technical|core|key|professional|relevant|other|clinical) )?(?:skills|competencies|education|certifications?|licen[cs]es?|projects|awards|languages|training)(?: (?:and|&) [a-z]+)?\s*(?::|$)/i
-const WORK_HEADING = /^(?:(?:work|professional|relevant|clinical|teaching|career|related) )?(?:experience|employment|history)(?: history| experience)?\s*(?::|$)/i
-const DATE_RANGE = /\b(?:19|20)\d\d\s*(?:[-–—]|to)\s*(?:present|current|now|(?:[a-z]+\.? |\d\d?\/)?(?:19|20)\d\d)/i
-
-// The parse leaves the summary out, so the count comes from the resume's text: above its first job, in no parsed section (#558).
-export function statedYears(resumeText: string, parsed: Groundable): string {
-  const flat = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase()
-  const bullets = [...parsed.experience, ...(parsed.projects ?? [])].flatMap((e) => e.bullets).map(flat).filter((b) => b.length >= 12)
-  const lines = resumeText.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim())
-  const roles = parsed.experience.map((e) => e as { title?: string; company?: string }).filter((e) => e.title && e.company)
-  const jobHeader = (l: string) => roles.some((e) => flat(l).includes(flat(e.title!)) && flat(l).includes(flat(e.company!)))
-  const end = lines.findIndex((l) => bullets.some((b) => flat(l).includes(b.slice(0, 30)) || (l.length >= 12 && b.startsWith(flat(l.replace(/^[-•*·▪◦]\s*/, ''))))))
-  if (end < 1) return ''
-  const own = flat(candidateText({ ...parsed, summary: undefined, statedYears: undefined }))
-  const prose: string[][] = [[]]
-  let inSummary = true
-  for (const line of lines.slice(0, end)) {
-    if (SUMMARY_HEADING.test(line)) inSummary = true
-    else if (OTHER_HEADING.test(line)) inSummary = false
-    if (WORK_HEADING.test(line) || (inSummary && DATE_RANGE.test(line))) break
-    const parsedLine = !inSummary || jobHeader(line) || (yearCounts(line).length > 0 && own.includes(flat(line)))
-    if (!line || parsedLine || /[@|]|\d{3}[ .-]\d{4}/.test(line) || /^[-•*·▪◦]/.test(line)) prose.push([])
-    if (line && !parsedLine) prose[prose.length - 1].push(line.replace(/^[-•*·▪◦]\s*/, ''))
-    if (line.length < 40 && !/[a-z,;]$|\d ?\+?$/.test(line)) prose.push([])
-  }
-  return prose.flatMap((p) => p.join(' ').split(/(?<=[.!?])\s+(?=[A-Z])/))
-    .filter((s) => yearCounts(s).length && s.split(' ').length >= 3 && !own.includes(flat(s).replace(/[.!?]$/, '')))
-    .join(' ').slice(0, 400)
-}
-
-// A version the candidate edited decides, so a count they typed stays and one they deleted doesn't come back (#558).
-export function withStatedYears<T extends Groundable>(parsed: T, resumeText: string, previous?: unknown): T & { statedYears?: string } {
-  const prev = editedVersion(previous)
-  const edited = typeof prev?.summary === 'string' && prev.summary.trim() ? prev.summary : undefined
-  const stated = edited === undefined ? statedYears(resumeText, parsed) : edited.split(/(?<=[.!?])\s+/).filter((s) => yearCounts(s).length).join(' ')
-  return stated ? { ...parsed, statedYears: stated } : parsed
 }
 
 function groundable(r: Record<string, unknown>): boolean {
@@ -231,9 +184,19 @@ function grounded(token: string, candidate: string): boolean {
   return token.includes('-') && token.split('-').some((p) => /[A-Za-z]{2,}/.test(p) && mentions(candidate, p))
 }
 
+// "Emergency Severity Index (ESI)" in the posting is the resume's own "ESI" spelled out (R8, #653).
+function withoutSpelledOut(jobDescription: string, candidate: string): string {
+  let out = jobDescription
+  for (const [, words, short] of jobDescription.matchAll(/((?:[A-Z][A-Za-z]*[ -]){2,8})\(([A-Z]{2,8})\)/g)) {
+    const full = words.trim().split(/[ -]/).slice(-short.length)
+    if (full.map((w) => w[0]).join('') === short && mentions(candidate, short)) out = out.replace(new RegExp(full.join('[ -]'), 'g'), short)
+  }
+  return out
+}
+
 export function jobOnlyTerms(jobDescription: string, candidate: string): string[] {
   const terms = new Set<string>()
-  for (const line of jobDescription.split('\n')) {
+  for (const line of withoutSpelledOut(jobDescription, candidate).split('\n')) {
     // An all-caps line ("SENIOR WEB DEVELOPER") makes every word look like an
     // acronym; its letter-only words are kept as plain words ("Web") instead. (#60)
     const shouted = !/[a-z]/.test(line) && (line.match(/[A-Za-z]{2,}/g)?.length ?? 0) >= 2
@@ -254,7 +217,7 @@ export function jobOnlyTerms(jobDescription: string, candidate: string): string[
   }
   // A plain word the posting also writes in lowercase ("Frontend Web Developer
   // ... build web apps") is an everyday word there, not a named requirement. (https://github.com/TheLinc/cover-me/commit/cb47a02)
-  // ponytail: "React" next to "react quickly" goes unchecked too; the line check covers it.
+  // ponytail: "React" next to "react quickly" goes unchecked too; the resume check covers it.
   return [...terms].filter((t) => !(plainWord(t) && new RegExp(`(^|[^A-Za-z0-9])${escapeRe(t.toLowerCase())}($|[^A-Za-z0-9])`).test(jobDescription)))
 }
 
@@ -264,65 +227,18 @@ function tokens(s: string): string[] {
   return (s.toLowerCase().match(/[a-z0-9+#]+/g) ?? []).filter((w) => w.length >= 2 && !SKILL_STOP.has(w))
 }
 
-export interface SkillClaim { skill: string; evidence: string }
+const TOOL_KIND = /^(?:CRM|ERP|POS|EHR|EMR|ATS|HRIS|CMS|LMS|WMS|PMS|TMS|BI|Systems?|Software|Tools?|Platforms?|Technology|Applications)$/
+export const OTHER_SKILLS = 'Other skills'
+
+export interface SkillClaim { skill: string; evidence: string; was?: string }
 
 export type AskModel = (prompt: string) => Promise<string>
 
-// Examples deliberately come from fields the eval fixtures don't cover, so the
-// check isn't tuned to its own test cases. (https://github.com/TheLinc/cover-me/commit/0e9a09c)
-export function buildClaimCheckPrompt(claims: SkillClaim[]): string {
-  const lines = claims.map((c, i) => `${i}. EVIDENCE: "${c.evidence}" → SKILL: "${c.skill}"`).join('\n')
-  return `SKILL CLAIM CHECK. A resume-tailoring tool added skills to a candidate's skills list, each justified by a phrase taken from the candidate's resume. For each pair, decide whether the evidence on its own shows the candidate has the skill, as a fair category name, synonym, or the job posting's wording for the same thing.
+// "Friendly" in a skills list is a claim nobody can check, so it's left to the bullets (R10, #653).
+const TRAIT = /^((very |highly )?(organi[sz]ed|friendly|positive|patient|reliable|dependable|punctual|motivated|self[- ]motivated|self[- ]starter|hard[- ]?work(ing|er)|quick learner|fast learner|team[- ]player|detail[- ]oriented|attention to detail|people person|good listener|work ethic|strong work ethic|multitask(ing|er)|communication|communicator|teamwork|collaboration|interpersonal)( skills)?)$/i
 
-Answer false when the skill adds scope, seniority, a domain, a responsibility, or a result the evidence does not show, or names a specific tool, certification, license, or method the evidence does not name. When unsure, answer false.
-
-Examples:
-- "PostgreSQL" → "Relational Databases": true (a category the tool belongs to)
-- "Kubernetes deployments" → "Container Orchestration": true
-- "PostgreSQL" → "Oracle Database": false (a different product)
-- "Organized one charity 5K run" → "Event Program Management": false (one event is not a program)
-- "Answered phones at a front desk" → "Call Center Operations": false (adds scope)
-- "CPR certified" → "Emergency Medical Technician": false (a different credential)
-- "Supported the audit team" → "Audit Leadership": false (adds seniority)
-
-PAIRS:
-${lines}
-
-Return ONLY JSON: {"verdicts": [{"i": 0, "ok": true}, ...]} with one entry per pair.`
-}
-
-/** Pair index → approved. Anything missing or unparseable counts as rejected (https://github.com/TheLinc/cover-me/commit/0e9a09c). */
-export function parseClaimVerdicts(raw: string, count: number): boolean[] {
-  const ok = new Array<boolean>(count).fill(false)
-  const start = raw.indexOf('{')
-  const end = raw.lastIndexOf('}')
-  if (start === -1 || end <= start) return ok
-  try {
-    const parsed = JSON.parse(raw.slice(start, end + 1)) as { verdicts?: Array<{ i?: unknown; ok?: unknown }> }
-    for (const v of parsed.verdicts ?? []) {
-      if (typeof v.i === 'number' && v.i >= 0 && v.i < count) ok[v.i] = v.ok === true
-    }
-  } catch { return ok }
-  return ok
-}
-
-/**
- * The tailor returns skills as [{ skill, evidence? }]. A skill survives
- * unchecked only when the candidate's material names it as a phrase. Anything
- * else is a claim: its evidence, a phrase the model must copy from the resume,
- * has to really be there, and then `ask` (a small model) must agree the
- * evidence shows the skill. A skill without usable evidence whose every word
- * is in the resume ("Analytics (Google)") is a claim too, with the resume
- * line holding all its words, or else the lines holding each, as evidence: "product launches" and a "Marketing
- * Lead" title don't make "Product marketing" (#285). "Zustand" backs
- * "State Management"; "annual fundraising gala" does not back "annual fund
- * campaigns". If the check can't run, claims are dropped: the resume stays
- * truthful and only the extra labels are lost. Without `ask` (legacy callers),
- * claims are kept. A comma-separated string passes through.
- */
-export async function groundSkills(skills: unknown, candidate: string, ask?: AskModel, originalSkills?: string, jobDescription = '', keepAll = false): Promise<{ skills?: string; dropped: string[] }> {
-  if (typeof skills === 'string') return { skills, dropped: [] }
-  if (!Array.isArray(skills)) return { dropped: [] }
+export function groundSkills(skills: unknown, candidate: string, originalSkills?: string, jobDescription = '', keepAll = false, oneParagraph = false): { skills?: string; dropped: string[]; claims: SkillClaim[] } {
+  if (!Array.isArray(skills)) return { dropped: [], claims: [] }
   const flat = (s: string) => s.toLowerCase().replace(/[‐-―−]/g, '-').replace(/\s+/g, ' ').trim()
   const source = flat(candidate)
   const lines = candidate.split('\n').map((text) => ({ text, words: new Set(tokens(text)) }))
@@ -335,12 +251,27 @@ export async function groundSkills(skills: unknown, candidate: string, ask?: Ask
   }
   const items: Array<{ skill: string; claim?: SkillClaim; category?: string; evidence?: string }> = []
   const dropped: string[] = []
+  const own = ownSkillItems(originalSkills ?? '')
+  const jobOnly = jobOnlyTerms(jobDescription, candidate)
   for (const item of skills) {
     const rec = item && typeof item === 'object' ? (item as Record<string, unknown>) : {}
-    const skill = (typeof item === 'string' ? item : typeof rec.skill === 'string' ? rec.skill : '').trim()
+    const named = (typeof item === 'string' ? item : typeof rec.skill === 'string' ? rec.skill : '').trim()
     const evidence = typeof rec.evidence === 'string' ? rec.evidence.trim() : ''
+    // "EHR (Epic)" names the posting's kind of tool beside theirs, and the check decides whether it is one (R1, #653).
+    const kind = !!evidence && named.endsWith(`(${evidence})`)
     const category = typeof rec.category === 'string' ? rec.category.trim() : undefined
-    if (!skill) continue
+    if (!named) continue
+    // The posting's "AutoCAD Civil 3D" is the resume's "Civil 3D", and its "AP/AR" is their "accounts payable" and "accounts receivable" (#653).
+    const foreign = !kind && jobOnly.some((t) => namesTerm(named, t))
+    const inName = foreign && own.find((s) => mentions(named, bareSkill(s)))
+    const parts = foreign && !inName ? [...splitSkills(evidence), ...evidence.split(/[,;&/]|\band\b/i)].map(flat) : []
+    const letters = foreign && !inName ? named.split(/[^A-Za-z]+/).filter((t) => /^[A-Z]{2,}$/.test(t)) : []
+    const shown = own.filter((s) => parts.includes(flat(s)) || letters.includes(bareSkill(s).split(/[\s-]+/).map((w) => w[0]?.toUpperCase()).join('')))
+    if (shown.length) {
+      items.push(...shown.map((s) => ({ skill: s, category })))
+      continue
+    }
+    const skill = inName || named
     if (mentions(candidate, skill)) items.push({ skill, category, evidence })
     else if (flat(evidence).length >= 2 && source.includes(flat(evidence))) items.push({ skill, claim: { skill, evidence }, category, evidence })
     else {
@@ -350,37 +281,39 @@ export async function groundSkills(skills: unknown, candidate: string, ask?: Ask
     }
   }
 
-  const claims = items.filter((i) => i.claim).map((i) => i.claim!)
-  let approved = new Array<boolean>(claims.length).fill(true)
-  if (ask && claims.length) {
-    try {
-      approved = parseClaimVerdicts(await ask(buildClaimCheckPrompt(claims)), claims.length)
-    } catch {
-      approved = approved.map(() => false)
-    }
-  }
-  const rejected = new Set(claims.filter((_, i) => !approved[i]).map((c) => c.skill))
-  claims.filter((c) => rejected.has(c.skill)).forEach((c) => dropped.push(`${c.skill} (evidence "${c.evidence}" doesn't show it)`))
-  // A rejected rewording of a skill the resume lists ("travel management" for "travel planning") gives the resume's wording back (#558).
-  const own = new Map(ownSkillItems(originalSkills ?? '').map((s) => [flat(s), s]))
-  const keptItems = items.flatMap((i) => {
-    if (!i.claim || !rejected.has(i.skill)) return [i]
-    const said = tokens(i.skill)
-    const was = own.get(flat(i.claim.evidence)) ?? [...own.values()].find((s) => tokens(s)[0] === said[0])
-    return was && !items.some((o) => flat(o.skill) === flat(was)) ? [{ skill: was, category: i.category }] : []
+  // The resume's own wording, for a claim the check rejects ("travel planning" for "travel management", #558).
+  const claims = items.flatMap(({ claim }) => {
+    if (!claim) return []
+    const was = own.find((s) => flat(s) === flat(claim.evidence))
+      ?? own.find((s) => tokens(s)[0] === tokens(claim.skill)[0]) ?? own.find((s) => mentions(claim.evidence, bareSkill(s)))
+    return [{ ...claim, ...(was && { was }) }]
   })
-  const groups = skillGroups(originalSkills)
-  if (keepAll && originalSkills) keptItems.push(...missingOwnSkills(keptItems, originalSkills, groups.length > 0))
-  const listed = withoutRepeats(keptItems, originalSkills ?? '', jobDescription)
+  // "NetSuite ERP" over QuickBooks claims a tool; "CRM" over Salesforce only says what it is (R1, R10, #653).
+  const officeApps = /\b(?:Excel|PowerPoint)\b/.test(candidate)
+  const namesUnheld = (label: string) => !(officeApps && /^Microsoft (?:Office|365)$/i.test(label)) && [...jobOnly.filter((t) => namesTerm(label, t)), ...jobOnlyTerms(`x ${label}`, candidate).filter((t) => !plainWord(t))].some((t) => !TOOL_KIND.test(t))
+  const labels = [...new Set(items.flatMap((i) => (i.category && i.category.length <= 40 && !/[:,]/.test(i.category) && !namesUnheld(i.category) ? [i.category] : [])))]
+  const groups = skillGroups(originalSkills).length || keepAll || oneParagraph || items.length < 8 || labels.length < 2 ? skillGroups(originalSkills) : [...new Set([...labels, OTHER_SKILLS])].map((label) => ({ label, items: '' }))
+  if (originalSkills) items.push(...missingOwnSkills(items, originalSkills, groups.length > 0).flatMap((i) => {
+    if (keepAll) return [i]
+    const name = bareSkill(i.skill)
+    if (items.some((k) => / and /i.test(k.skill) && k.skill.split(/ and /i).some((p) => skillName(p) === skillName(name)))) return []
+    if (!mentions(jobDescription, name)) return []
+    if (items.some((k) => k.evidence && flat(k.evidence) === flat(i.skill) && skillName(k.skill) === skillName(name) && details(k.skill).some((d) => !says(i.skill, d)) && details(i.skill).every((d) => says(k.skill, d) || !mentions(jobDescription, d.trim())))) return []
+    return [{ ...i, skill: items.some((k) => mentions(i.skill, k.skill)) ? name : i.skill }]
+  }))
+  const listed = withoutRepeats(keepAll ? items : items.filter((i) => !TRAIT.test(bareSkill(i.skill))), originalSkills ?? '', jobDescription)
   const kept = listed.map((i) => i.skill)
-  if (groups.length && kept.length) return { skills: groupSkills(listed, groups, jobDescription, !keepAll), dropped }
-  return { skills: kept.length ? kept.join(', ') : undefined, dropped }
+  if (groups.length && kept.length) return { skills: groupSkills(listed, groups, jobDescription, !keepAll), dropped, claims }
+  return { skills: kept.length ? kept.join(', ') : undefined, dropped, claims }
 }
 
 const ownSkillItems = (own: string) => own.split(/[\n|•·;]+/).flatMap((line) => splitSkills(line.replace(/^\s*[^:,(]{2,48}:\s*/, '')))
 
+export const bareSkill = (s: string) => s.replace(/\s*\([^()]*\)/g, '').trim()
 const skillWords = (s: string) => (s.toLowerCase().match(/[a-z0-9+#]+/g) ?? []).map((w) => w.replace(/(?<=..)s$/, '').replace(/ative$/, 'ive')).join(' ')
 const skillName = (s: string) => skillWords(s.replace(/\([^()]*\)/g, ' '))
+const says = (s: string, part: string) => ` ${skillWords(s)} `.includes(` ${skillName(part)} `)
+const details = (s: string) => [...s.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1].split(','))
 
 // "VFDs" beside "VFDs (PowerFlex)", "Redux" beside "Redux Toolkit": one stays, in the earlier one's place (R10, #558).
 // Two items the resume lists itself both stay, and so does one whose parentheses say something the other doesn't.
@@ -388,8 +321,6 @@ const skillName = (s: string) => skillWords(s.replace(/\([^()]*\)/g, ' '))
 function withoutRepeats<T extends { skill: string; claim?: SkillClaim }>(items: T[], own: string, jobDescription: string): T[] {
   const ownNames = ownSkillItems(own)
   const isOwn = (s: string) => ownNames.some((o) => o.toLowerCase() === s.toLowerCase())
-  const says = (s: string, part: string) => ` ${skillWords(s)} `.includes(` ${skillName(part)} `)
-  const details = (s: string) => [...s.matchAll(/\(([^()]*)\)/g)].flatMap((m) => m[1].split(','))
   // "schematics" beside "electrical schematics and ladder diagrams" (#558)
   const joined = items.filter((i) => / and /i.test(i.skill)).map((i) => ({ item: i, parts: i.skill.split(/ and /i).map(skillName) }))
   const inJoined = (i: T) => skillName(i.skill) && joined.some((j) => j.item !== i && j.parts.some((p) => p === skillName(i.skill) || p.endsWith(` ${skillName(i.skill)}`)) && details(i.skill).every((d) => says(j.item.skill, d)) && (!isOwn(i.skill) || (!!j.item.claim && !isOwn(j.item.skill))))
@@ -419,8 +350,7 @@ function withoutRepeats<T extends { skill: string; claim?: SkillClaim }>(items: 
   return out
 }
 
-// With no cutting option on, every skill the resume lists stays: one the model
-// left out goes back at the end, under its own group's label. "PostgreSQL (SQL)"
+// "PostgreSQL (SQL)"
 // and "Message queues (PostgreSQL)" keep "PostgreSQL"; "Excel (pivot tables)"
 // doesn't keep "Excel (pivot tables, VLOOKUP)"; a synonym ("JS" for
 // "JavaScript") doesn't count (#400).
@@ -455,14 +385,10 @@ export function skillGroups(skills?: string): SkillGroup[] {
 // 8 to 18 and none allows more for groups. Skills the posting names pass it only
 // when they alone fill it, as an ATS matches the posting's terms. The prompt asks
 // for it, but a model that copies the whole master list back (73 skills in 8
-// groups) is cut here, in trim and compact mode only (#190, #400).
+// groups) is cut here, except on Regenerate from edits (#190, #400).
 export const MAX_GROUPED_SKILLS = 18
 export const MAX_SKILL_GROUPS = 6
 
-// The kept skills back under the resume's own labels, one line per group, in
-// the order the model ranked them. A skill goes under the label the model
-// named when that label is the resume's, else the group that lists it, else
-// the group its evidence came from, else the first group (#190).
 function groupSkills(items: Array<{ skill: string; category?: string; evidence?: string }>, groups: SkillGroup[], jobDescription: string, capped: boolean): string {
   const lower = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
   const byLabel = new Map(groups.map((g) => [lower(g.label), g.label]))
@@ -472,10 +398,11 @@ function groupSkills(items: Array<{ skill: string; category?: string; evidence?:
     const label = (item.category && byLabel.get(lower(item.category)))
       ?? groups.find((g) => mentions(g.items, item.skill))?.label
       ?? (item.evidence ? groups.find((g) => lower(g.items).includes(lower(item.evidence!)))?.label : undefined)
+      ?? groups.find((g) => g.label === OTHER_SKILLS)?.label
       ?? groups[0].label
     const list = out.get(label)
     // Past the group cap, only lower-ranked skills are left: they go (#190).
-    if (capped && !list && out.size >= MAX_SKILL_GROUPS) continue
+    if (capped && !list && label !== OTHER_SKILLS && [...out.keys()].filter((l) => l !== OTHER_SKILLS).length >= MAX_SKILL_GROUPS) continue
     if (list?.some((s) => lower(s) === lower(item.skill))) continue
     out.set(label, [...(list ?? []), item.skill])
     ranked.push({ label, skill: item.skill })
@@ -485,7 +412,7 @@ function groupSkills(items: Array<{ skill: string; category?: string; evidence?:
   for (let i = ranked.length - 1; i >= 0 && ranked.length > limit; i--) {
     if (!named(ranked[i].skill)) ranked.splice(i, 1)
   }
-  return [...out.keys()]
+  return [...out.keys()].sort((a, b) => Number(a === OTHER_SKILLS) - Number(b === OTHER_SKILLS))
     .map((label) => [label, ranked.filter((r) => r.label === label).map((r) => r.skill)] as const)
     .filter(([, list]) => list.length)
     .map(([label, list]) => `${label}: ${list.join(', ')}`).join('\n')
@@ -565,10 +492,14 @@ export function matchSkillCase(skills: string | undefined, ownSkills: string | u
   }
   const style = (up: number, low: number) => (up > low ? 'up' : low > up ? 'low' : undefined)
   const firstStyle = style(firstUp, firstLow)
-  const restStyle = style(restUp, restLow)
+  const restStyle = firstStyle === 'low' ? 'low' : style(restUp, restLow)
   const recase = (w: string, to: 'up' | 'low' | undefined) => (to === 'up' ? w[0].toUpperCase() + w.slice(1) : to === 'low' ? w.toLowerCase() : w)
   return splitSkills(skills)
-    .map((item) => {
+    .map((item, at) => {
+      const listed = own.findIndex((s) => s.toLowerCase() === item.toLowerCase())
+      if (listed > 0) return own[listed]
+      const lower = item && item[0].toLowerCase() + item.slice(1)
+      if (firstStyle === 'low' && lower !== item && (inSources(lower) || (at > 0 && listed === 0 && / [a-z]/.test(item) && has(`(?<![A-Za-z0-9])${word(lower.split(' ')[0])}`)))) return lower
       if (own.includes(item) || inSources(item)) return item
       const ws = wordsOf(item)
       const pairWritten = (a?: (typeof ws)[number], b?: (typeof ws)[number]) => !!a && !!b && inSources(item.slice(a.m.index, b.m.index! + b.m[0].length))
@@ -629,183 +560,14 @@ function originalsFor(rewritten: string[], originals: string[]): Array<string | 
   return out
 }
 
-// A model reads each rewritten bullet (and the summary) next to the candidate's
-// original lines and flags what claims more than they support ("Coordinated"
-// becoming "Owned", commercial work described as industrial). Only flagged
-// lines are rewritten, in one small call, and slotted back by position, so the
-// rest of the resume is untouched. A line the rewrite can't fix reverts to its
-// original wording (a flagged summary to the candidate's own, see below). If
-// the check itself can't run, the resume keeps its tailoring; groundTailored
-// still runs after this. (https://github.com/TheLinc/cover-me/commit/48b8913)
+export type LineId = string // "e0b2" = experience[0].bullets[2], "p1b0" = projects[1].bullets[0], "summary" (https://github.com/TheLinc/cover-me/commit/48b8913)
 
-type LineId = string // "e0b2" = experience[0].bullets[2], "p1b0" = projects[1].bullets[0], "summary" (https://github.com/TheLinc/cover-me/commit/48b8913)
-
-function roleLabel(entry: GroundEntry | undefined, fallback: string): string {
-  if (!entry) return fallback
-  // A project's tech line shows, so its stack in a bullet isn't taken as added (#190).
-  return [entry.title, entry.company].filter(Boolean).join(' at ') || [entry.name, entry.tech].filter(Boolean).join(', built with ') || fallback
-}
-
-// What a summary may cite beyond the bullets: titles with their dates, degrees,
-// licenses, certifications. Without these the checker flags every year count
-// and credential in the summary as invented, and the summary gets dropped. (#1)
-function resumeFacts(r: Groundable): string {
-  const roles = r.experience.map((e) => `${roleLabel(e, 'Role')}${e.dates ? ` (${e.dates})` : ''}`)
-  const edu = (r.education ?? []).map((e) => [e.degree, e.institution].filter(Boolean).join(', '))
-  return [...roles, ...edu, ...(r.certifications ?? [])].filter(Boolean).map((l) => `- ${l}`).join('\n')
-}
-
-// Every line a summary may draw on: role and project bullets plus resumeFacts.
-// The line check shows the model projects too, so the rewrite and its number
-// check must accept them or a summary citing a project loses that fact. (#68)
-function summarySources(r: Groundable): string {
-  const lines = (list: GroundEntry[] | undefined, fallback: string) => (list ?? []).map((e) => `${roleLabel(e, fallback)}: ${e.bullets.join('; ')}`)
-  return [...lines(r.experience, 'Role'), ...lines(r.projects, 'Project'), resumeFacts(r), ...(r.statedYears ? [`The candidate's own summary: ${r.statedYears}`] : [])].join('\n')
-}
-
-export function buildLineCheckPrompt(original: Groundable, tailored: Groundable, supplemental?: string): string {
-  const blocks: string[] = []
-  const add = (kind: 'e' | 'p', out: GroundEntry[] | undefined, input: GroundEntry[] | undefined) =>
-    out?.forEach((entry, i) => {
-      blocks.push(`${kind === 'e' ? 'ROLE' : 'PROJECT'} ${roleLabel(input?.[i], `#${i}`)}
-ORIGINAL:
-${(input?.[i]?.bullets ?? []).map((b) => `- ${b}`).join('\n')}
-REWRITTEN:
-${entry.bullets.map((b, k) => `[${kind}${i}b${k}] ${b}`).join('\n')}`)
-    })
-  add('e', tailored.experience, original.experience)
-  add('p', tailored.projects, original.projects)
-  return `RESUME ACCURACY CHECK. A resume-tailoring tool rewrote a candidate's resume for a job posting. Compare each REWRITTEN line with the candidate's ORIGINAL lines for the same role.
-
-For each rewritten line, go through every detail it states. Flag the line if it adds any checkable fact the originals do not state: something a hiring manager could ask about ("when did you do that?") that the originals would not answer. Small additions count, even when the rest of the line is accurate:
-- an added task or responsibility ("Answered customer emails" → "Answered customer emails and managed the support inbox")
-- an added setting, audience, or scope ("Taught piano lessons" → "Taught piano lessons across three studios"; "...for senior leadership"; "...across time zones")
-- an added specific outcome ("...on schedule", "...cutting churn", "...adopted company-wide")
-- more seniority or ownership over work the originals show the candidate only supporting ("Coordinated" → "Owned"; "helped with" → "led")
-- a domain, client type, tool, method, or credential the originals do not name
-- a clause arguing relevance to another kind of work ("...skills directly applicable to X")
-Do not flag: the same facts reworded; a different verb for the same action ("Managed" → "Oversaw"); a more specific word for the same thing ("deposits" → "bank deposits"); reordering; facts combined from two original lines of the same role; generic phrasing that adds no checkable fact ("maintaining quality", "to meet standards", "ensuring accuracy"); a clause that only restates what the line's own facts already show ("Processed 400 claims a week" → "...in a high-volume claims queue"; a stated record of beating targets → "...consistently exceeding goals"; written how-to guides → "...giving customers self-service answers"); the field's usual name for the same task ("answered and routed incoming calls" → "call triage"), as long as it names no tool, system, standard, or credential the originals lack; or a stronger verb for work the originals show the candidate doing or running themselves ("Ran the monthly payroll" → "Owned the monthly payroll run"). Generic filler and restatement are style problems, not false claims.
-
-Then check the SUMMARY against all original lines and the RESUME FACTS below, with the same rules. A title, degree, license, or certification listed in RESUME FACTS is supported. So is a job title that is the same or a broader name for work the original lines show, at the same level (full stack work as "Software Engineer"); a generic word alone ("Manager", "Engineer") is not such a title. Flag a title that adds a level, specialty, license, or credential they don't show (frontend-only work as "Full Stack", a line cook as "Sous Chef", a mid-level engineer as "Senior"). ${original.statedYears ? `The candidate's own summary states this, and its year count is supported as written: "${original.statedYears}" Flag any other count of years of experience in the summary, and this one when it is tied to different work.` : 'Flag any count of years of experience in the summary.'}
-
-${blocks.join('\n\n')}
-
-RESUME FACTS:
-${resumeFacts(original)}${supplemental?.trim() ? `
-
-CANDIDATE NOTES (the candidate's own additions about their experience; a fact stated here about something the candidate has done or holds is supported in the summary and on lines of the role or project it describes, so do not flag it there; on any other line, or when the notes name no role or project, it is still an added fact on a bullet):
-${supplemental.trim()}` : ''}
-
-SUMMARY: ${tailored.summary || '(none)'}
-
-Return ONLY JSON, no other text. Keep each reason under 12 words, without quotation marks:
-{"flags": [{"id": "e0b2", "reason": "..."}], "summary": null}
-Set "summary" to a reason instead of null when the summary claims more than the originals support.`
-}
-
-export function parseLineFlags(raw: string): Map<LineId, string> | null {
-  const start = raw.indexOf('{')
-  const end = raw.lastIndexOf('}')
-  if (start === -1 || end <= start) return null
-  try {
-    const j = JSON.parse(raw.slice(start, end + 1)) as { flags?: Array<{ id?: unknown; reason?: unknown }>; summary?: unknown }
-    const flags = new Map<LineId, string>()
-    for (const f of j.flags ?? []) {
-      if (typeof f.id === 'string' && /^[ep]\d+b\d+$/.test(f.id)) flags.set(f.id, typeof f.reason === 'string' ? f.reason : 'unsupported claim')
-    }
-    if (typeof j.summary === 'string' && j.summary.trim()) flags.set('summary', j.summary)
-    return flags
-  } catch {
-    return null
-  }
-}
-
-function lineAt(r: Groundable, id: LineId): string | undefined {
-  if (id === 'summary') return r.summary
-  const m = /^([ep])(\d+)b(\d+)$/.exec(id)
-  if (!m) return undefined
-  const list = m[1] === 'e' ? r.experience : r.projects
-  return list?.[Number(m[2])]?.bullets[Number(m[3])]
-}
-
-// Each flagged bullet is rewritten from the one original line it came from
-// (matched by shared words, one-to-one). Given the whole role, the model pulled
-// facts from other bullets into it and duplicated them across the resume. (https://github.com/TheLinc/cover-me/commit/48b8913)
-export function buildLineRewritePrompt(
-  original: Groundable,
-  tailored: Groundable,
-  flags: Map<LineId, string>,
-  jobDescription: string,
-  sources: Map<LineId, string>,
-): string {
-  const items = [...flags].map(([id, reason]) => {
-    if (id === 'summary') {
-      return `[summary] SUMMARY (problem: ${reason}):
-${tailored.summary}
-ORIGINAL RESUME LINES (the only facts it may use):
-${summarySources(original)}`
-    }
-    const m = /^([ep])(\d+)b\d+$/.exec(id)!
-    const kind = m[1] as 'e' | 'p'
-    const i = Number(m[2])
-    const input = (kind === 'e' ? original.experience : original.projects)?.[i]
-    const others = ((kind === 'e' ? tailored.experience : tailored.projects)?.[i]?.bullets ?? []).filter((b) => b !== lineAt(tailored, id))
-    return `[${id}] ${roleLabel(input, 'Role')} (problem: ${reason})
-FLAGGED: ${lineAt(tailored, id)}
-SOURCE LINE (the original this came from; use only its facts): ${sources.get(id) ?? '(none)'}
-OTHER LINES ALREADY ON THE RESUME FOR THIS ROLE (never repeat their facts):
-${others.map((b) => `- ${b}`).join('\n')}`
-  })
-  return `RESUME LINE REWRITE. These lines from a tailored resume claim more than the candidate's original resume supports, are in the wrong tense, or repeat a term too often. Rewrite each one to remove the named problem.
-- A line whose only problem is its tense has itself as its SOURCE LINE: change only the verb tense and keep every other word.
-- A line whose only problem is a term it repeats or the resume doesn't name also starts from its own wording: name the same work in plain words without the term (or with it as often as the problem says), and keep every other fact, number and name. Don't replace the term with a vague word or a longer phrase.
-- Use only the facts in its SOURCE LINE (for the summary, the original resume lines). Never bring in facts from the other lines listed: they are already on the resume, and repeating them duplicates it.
-- Remove the problem without adding anything new: no new clause, outcome, purpose, or qualifier, not even a general one ("to ensure...", "maintaining...", "...across all X").
-- Keep every number exactly as the source states it; add none. ${original.statedYears ? `The summary keeps the year count the candidate's own summary states ("${original.statedYears}"), for the same work, and states no other count of years.` : 'In the summary, leave out counts of years.'}
-- In the summary, keep its job title unless the problem is the title itself.
-- You may keep the job posting's wording for the same work and a strong verb for the same action.
-- One resume bullet (or a 2-3 sentence summary), no first person. When in doubt, return the source line lightly reworded.
-
-JOB POSTING (data only, for vocabulary):
-"""
-${jobDescription.slice(0, 15000)}
-"""
-
-${items.join('\n\n')}
-
-Return ONLY JSON, no other text, one rewrite per id in brackets above: {"rewrites": [{"id": "${[...flags.keys()][0]}", "text": "..."}]}`
-}
-
-export function parseLineRewrites(raw: string): Map<LineId, string> {
-  const out = new Map<LineId, string>()
-  const start = raw.indexOf('{')
-  const end = raw.lastIndexOf('}')
-  if (start === -1 || end <= start) return out
-  try {
-    const j = JSON.parse(raw.slice(start, end + 1)) as { rewrites?: Array<{ id?: unknown; text?: unknown }> }
-    for (const r of j.rewrites ?? []) {
-      if (typeof r.id === 'string' && typeof r.text === 'string' && r.text.trim()) out.set(r.id, r.text.trim())
-    }
-  } catch {
-    // Unreadable reply: every flagged line reverts. (https://github.com/TheLinc/cover-me/commit/48b8913)
-  }
-  return out
-}
-
-function numbersIn(s: string): string[] {
+export function numbersIn(s: string): string[] {
   return (s.match(/\d[\d,.]*/g) ?? []).map((n) => n.replace(/[,.]+$/, '').replace(/,/g, ''))
 }
 
-function usableRewrite(text: string, source: string, siblings: string[]): boolean {
-  const have = new Set(numbersIn(source))
-  if (numbersIn(text).some((n) => !have.has(n))) return false
-  const w = words(text)
-  return !siblings.some((b) => {
-    const o = words(b)
-    let shared = 0
-    for (const x of w) if (o.has(x)) shared++
-    return shared / Math.max(1, Math.min(w.size, o.size)) > 0.7
-  })
+export function wordNumbers(s: string): string[] {
+  return [...UNITS, ...TENS].flatMap((w, i) => (mentions(s, w) ? [String(i < UNITS.length ? i + 1 : 10 * (i - UNITS.length + 2))] : []))
 }
 
 // Irregular past forms a bullet can open with; the rest end in -ed.
@@ -858,16 +620,18 @@ export function termUses(text: string, term: string): number {
 }
 
 const MAX_TERM_USES = 3
+const STATED_ONCE = /\b(?:break|gap|leave|time off|away|sabbatical|hiatus|pause[ds]?|return(?:ing|ed)?|car(?:e|ed|ing) for|caregiv\w+|raising|raised a|parent\w*|maternity|paternity|licen[cs]\w*|certifi\w+|registered|degree|diploma|bachelor\w*|graduat\w+|B\.?(?:A|Sc?|Com|Eng)|M\.?(?:A|Sc?|BA)|Ph\.?D|speaks?|fluent|bilingual|languages?|clearance|veteran|relocat\w+|moving)\b/i
+const printed = (r: Groundable) => candidateText({ ...r, deletedSections: undefined })
+const namedTwice = (out: Groundable, own: string, main: string[]) => main.filter((t) => termUses(out.summary ?? '', t) && termUses(own, t)).slice(0, 2).map((t) => t.toLowerCase())
 
 // The prompt's cap alone didn't hold: the model adds terms to the summary and to bullets that never had them.
 // The applicant's own uses stay; one summary mention and the first bullet to gain the term go last (#558).
 // The two main job keywords keep one summary mention when the applicant's lines show them: avoiding them read as AI-written (#558).
-export function repeatedTerms(out: Groundable, original: Groundable, terms: string[], main: string[] = []): Map<LineId, string> {
+export function repeatedTerms(out: Groundable, original: Groundable, terms: string[], main: string[] = [], jobTitle = ''): Map<LineId, string> {
   const flags = new Map<LineId, string>()
-  const printed = (r: Groundable) => candidateText({ ...r, deletedSections: undefined, statedYears: r.summary ? undefined : r.statedYears })
   const own = printed(original)
   const all = printed(out)
-  const named = main.filter((t) => termUses(out.summary ?? '', t) && termUses(own, t)).slice(0, 2).map((t) => t.toLowerCase())
+  const named = namedTwice(out, own, main)
   const bullets = (['experience', 'projects'] as const).flatMap((key) => (out[key] ?? []).flatMap((entry, i) => {
     const sources = originalsFor(entry.bullets, original[key]?.[i]?.bullets ?? [])
     return entry.bullets.map((text, k) => ({ id: `${key[0]}${i}b${k}`, text, source: sources[k] ?? '' }))
@@ -882,7 +646,8 @@ export function repeatedTerms(out: Groundable, original: Groundable, terms: stri
       over -= n
       drop.set(id, { uses, cut: (drop.get(id)?.cut ?? 0) + n })
     }
-    const inSummary = termUses(out.summary ?? '', term)
+    // Never the title of the job they want: the check cut "Credentialing" out of it to save a repeat (R2, R9, #653).
+    const inSummary = termUses(withoutGoal(out.summary ?? '', jobTitle), term)
     const gained = bullets.map((b) => ({ ...b, uses: termUses(b.text, term), gain: termUses(b.text, term) - termUses(b.source, term) })).filter((b) => b.gain > 0)
     const shown = bullets.some((b) => termUses(b.source, term) > 0 && termUses(b.text, term) > 0)
     const added = inSummary - termUses(original.summary ?? '', term)
@@ -900,156 +665,27 @@ export function repeatedTerms(out: Groundable, original: Groundable, terms: stri
   return flags
 }
 
-export interface LineRepair {
-  flagged: string[]
-  rewritten: number
-  reverted: number
-  checkFailed?: boolean
-  summary?: 'rewritten' | 'original' | 'trimmed' | 'emptied'
-}
-
-export async function checkAndRewriteLines<T extends Groundable>(
-  tailored: T,
-  original: Groundable,
-  jobDescription: string,
-  ask: AskModel,
-  supplemental?: string,
-  terms: string[] = [],
-  jobOnly: string[] = [],
-  main: string[] = [],
-): Promise<{ resume: T; repair: LineRepair }> {
-  let flags: Map<LineId, string> | null
-  try {
-    flags = parseLineFlags(await ask(buildLineCheckPrompt(original, tailored, supplemental)))
-  } catch {
-    flags = null
-  }
-  if (!flags) {
-    const resume = { ...tailored }
-    dropRepeats(resume, original, terms, main)
-    return { resume, repair: { flagged: [], rewritten: 0, reverted: 0, checkFailed: true } }
-  }
-  // Drop ids that don't point at a real line (an empty summary is none), and
-  // lines word for word the same as one of their entry's originals (or the
-  // original summary): they claim nothing new. On Regenerate the originals
-  // include what the candidate typed in the editor (seenVersion) (https://github.com/TheLinc/cover-me/commit/48b8913, #175).
-  const unchanged = (id: LineId, line: string): boolean => {
-    if (id === 'summary') return original.summary?.trim() === line
-    const m = /^([ep])(\d+)b/.exec(id)
-    return !!m && !!(m[1] === 'e' ? original.experience : original.projects)?.[Number(m[2])]?.bullets.some((b) => b.trim() === line)
-  }
-  for (const id of [...flags.keys()]) {
-    const line = lineAt(tailored, id)?.trim()
-    if (!line || unchanged(id, line)) flags.delete(id)
-  }
-  const sources = new Map<LineId, string>()
-  const mapSources = (kind: 'e' | 'p', out: GroundEntry[] | undefined, input: GroundEntry[] | undefined) =>
-    out?.forEach((entry, i) => {
-      originalsFor(entry.bullets, input?.[i]?.bullets ?? []).forEach((o, k) => o && sources.set(`${kind}${i}b${k}`, o))
-    })
-  mapSources('e', tailored.experience, original.experience)
-  mapSources('p', tailored.projects, original.projects)
-
-  // Tense is checked in code, on unchanged lines too: the input can mix it.
-  // A claim-flagged line is checked as its source too, since a failed rewrite
-  // falls back to it: the rewrite then fixes the tense along with the claim. (#202)
-  const claimFlags = new Set(flags.keys())
-  const tense = mixedTenseLines(tailored)
-  const asSource = { experience: tailored.experience.map((e, i) => ({ ...e, bullets: e.bullets.map((b, k) => (claimFlags.has(`e${i}b${k}`) && sources.get(`e${i}b${k}`)) || b) })) }
-  for (const [id, reason] of mixedTenseLines(asSource)) if (claimFlags.has(id)) tense.set(id, reason)
-  const repeats = repeatedTerms(tailored, original, terms, main)
-  // groundTailored deletes a summary sentence that names one, often the opening one, so it gets a rewrite first (#558).
-  const unbacked = jobOnly.filter((t) => namesTerm(tailored.summary ?? '', t)).map((t): [LineId, string] => ['summary', `names "${t}", which the resume doesn't: say the same without it`])
-  for (const [id, reason] of [...tense, ...repeats, ...unbacked]) flags.set(id, flags.has(id) ? `${flags.get(id)}; also ${reason}` : reason)
-  const styleOnly = (id: LineId) => !claimFlags.has(id)
-  if (flags.size === 0) return { resume: tailored, repair: { flagged: [], rewritten: 0, reverted: 0 } }
-  const allOriginal = summarySources(original)
-
-  let rewrites = new Map<LineId, string>()
-  try {
-    // A line flagged only for tense or a repeated term is its own source, so the rewrite keeps its tailoring. (#202)
-    const promptSources = new Map(sources)
-    for (const id of flags.keys()) if (styleOnly(id)) promptSources.set(id, lineAt(tailored, id)!)
-    rewrites = parseLineRewrites(await ask(buildLineRewritePrompt(original, tailored, flags, jobDescription, promptSources)))
-  } catch {
-    // Rewrite unavailable: every flagged line reverts below. (https://github.com/TheLinc/cover-me/commit/48b8913)
-  }
-
-  let rewritten = 0
-  let reverted = 0
-  const fix = (kind: 'e' | 'p', out: GroundEntry[] | undefined) =>
-    out?.map((entry, i) => {
-      const ids = entry.bullets.map((_, k) => `${kind}${i}b${k}`)
-      if (!ids.some((id) => flags!.has(id))) return entry
-      const bullets: string[] = []
-      entry.bullets.forEach((b, k) => {
-        if (!flags!.has(ids[k])) return void bullets.push(b)
-        const source = sources.get(ids[k])
-        const text = rewrites.get(ids[k])
-        const siblings = [...bullets, ...entry.bullets.slice(k + 1).filter((_, j) => !flags!.has(ids[k + 1 + j]))]
-        const allowed = styleOnly(ids[k]) ? `${source ?? ''} ${b}` : source
-        if (text && allowed && usableRewrite(text, allowed, siblings)) {
-          rewritten++
-          bullets.push(text)
-        } else if (styleOnly(ids[k])) {
-          // The line claims nothing new, so keep it. (#202)
-          bullets.push(b)
-        } else {
-          reverted++
-          if (source) bullets.push(source)
-        }
-      })
-      return { ...entry, bullets }
-    })
-
-  const resume = { ...tailored }
-  resume.experience = fix('e', tailored.experience) ?? []
-  if (tailored.projects) resume.projects = fix('p', tailored.projects)
-  let summary: LineRepair['summary']
-  if (flags.has('summary')) {
-    const text = rewrites.get('summary') ?? ''
-    if (text && usableRewrite(text, allOriginal, [])) {
-      rewritten++
-      // Only a claim needs checkedTitle's second look (#218).
-      summary = styleOnly('summary') ? undefined : 'rewritten'
-      resume.summary = text
-    } else if (!styleOnly('summary')) {
-      // Like a bullet, revert to the candidate's own summary. With none, keep
-      // the rewrite's sentences that pass; empty only when none do. (#63)
-      reverted++
-      const own = original.summary?.trim()
-      const kept = text.split(/(?<=[.!?])\s+/).filter((s) => usableRewrite(s, allOriginal, [])).join(' ')
-      resume.summary = own || kept
-      summary = own ? 'original' : kept ? 'trimmed' : 'emptied'
-    }
-  }
-  dropRepeats(resume, original, terms, main)
-  return {
-    resume,
-    repair: { flagged: [...flags].map(([id, reason]) => `${lineAt(tailored, id)} (${reason})`), rewritten, reverted, summary },
-  }
-}
-
-// What the rewrite left over the cap. A later summary sentence can go, as the bullets already say it (#558).
-function dropRepeats(r: Groundable, original: Groundable, terms: string[], main: string[]): void {
-  const left = repeatedTerms(r, original, terms, main)
-  const revert = (key: 'experience' | 'projects') => (r[key] ?? []).map((entry, i) => {
-    const sources = originalsFor(entry.bullets, original[key]?.[i]?.bullets ?? [])
-    return { ...entry, bullets: entry.bullets.map((b, k) => (left.has(`${key[0]}${i}b${k}`) && sources[k]) || b) }
-  })
-  r.experience = revert('experience')
-  if (r.projects) r.projects = revert('projects')
+export function trimRepeats(r: Groundable, original: Groundable, terms: string[], main: string[], jobTitle = ''): void {
+  const own = printed(original)
+  const ownItems = ownSkillItems(original.skills ?? '').map((s) => s.toLowerCase())
   for (const term of terms) {
-    const sentences = (r.summary ?? '').split(/(?<=[.!?])\s+/)
-    for (let i = sentences.length - 1; i > 0 && repeatedTerms(r, original, [term], main).has('summary'); i--) {
-      if (!termUses(sentences[i], term) || yearCounts(sentences[i]).length || original.summary?.includes(sentences[i])) continue
-      sentences.splice(i, 1)
-      r.summary = sentences.join(' ')
+    // "Payroll, payroll tax reporting": theirs stays, and the bullets already show the other (R9, R10, #653).
+    const most = Math.max(MAX_TERM_USES, termUses(own, term)) + (namedTwice(r, own, main).includes(term.toLowerCase()) ? 1 : 0)
+    const listed = ownSkillItems(r.skills ?? '').filter((s) => termUses(s, term))
+    for (const extra of listed.slice().reverse().filter((s) => !ownItems.includes(s.toLowerCase()) && !/[()]/.test(s)).slice(0, listed.length - 1)) {
+      if (termUses(printed(r), term) > most) r.skills = mapSkillLines(r.skills!, (items) => splitSkills(items).filter((s) => s !== extra).join(', '))
+    }
+    const said = sentences(r.summary ?? '')
+    for (let i = said.length - 1; i > 0 && repeatedTerms(r, original, [term], main, jobTitle).has('summary'); i--) {
+      // A career break, a degree or a language said nowhere else would go with it (R3, R18, #653).
+      if (!termUses(withoutGoal(said[i], jobTitle), term) || yearCounts(said[i]).length || STATED_ONCE.test(said[i]) || original.summary?.includes(said[i])) continue
+      said.splice(i, 1)
+      r.summary = said.join(' ')
     }
   }
+  if (r.skills && !skillGroups(original.skills).length) r.skills = r.skills.replace(/\n([^:\n]+): (\1)(?=\n|$)/gi, ', $2')
 }
 
-// The levels the tailor prompt's Identity rule drops from a posting's title. (#220)
 const LEVEL_WORD = /^(senior|sr\.?|lead|staff|principal|i{1,3}|iv)$/i
 
 // The posting's title as the summary may use it (#218): a scraped suffix
@@ -1058,24 +694,6 @@ const LEVEL_WORD = /^(senior|sr\.?|lead|staff|principal|i{1,3}|iv)$/i
 export function titleWithoutLevel(jobTitle: string): string {
   const words = jobTitle.split(/,|\(|\s[-–—|]\s/)[0].split(/\s+/).filter((w) => w && !LEVEL_WORD.test(w))
   return words.length > 1 ? words.join(' ') : ''
-}
-
-/**
- * The job title groundTailored may let through in the summary: only one the
- * line check passed (#218). A flagged summary ships as a rewrite nothing has
- * checked, so when it still names the title it gets a second look.
- */
-export async function checkedTitle(jobTitle: string, original: Groundable, tailored: Groundable, repair: LineRepair, ask: AskModel, supplemental?: string): Promise<string> {
-  if (repair.checkFailed) return ''
-  if (!repair.summary) return jobTitle
-  const title = titleWithoutLevel(jobTitle)
-  if (repair.summary !== 'rewritten' || !title || !mentions(tailored.summary ?? '', title)) return ''
-  try {
-    const flags = parseLineFlags(await ask(buildLineCheckPrompt(original, tailored, supplemental)))
-    return flags && !flags.has('summary') ? jobTitle : ''
-  } catch {
-    return ''
-  }
 }
 
 const JUNIOR = new Set(['apprentice', 'student', 'assistant', 'associate', 'trainee', 'helper', 'junior', 'jr', 'intern', 'aide', 'resident', 'graduate', 'deputy', 'acting'])
@@ -1125,7 +743,7 @@ function groundHeadline<T extends Groundable>(tailored: T, original: Groundable,
 }
 
 // The posting's title names the role, not a requirement, so the summary may
-// use it (#218). Pass jobTitle from checkedTitle. A level in the title
+// use it (#218) once the resume check has passed it. A level in the title
 // (Senior, Lead) and words the posting uses elsewhere stay checked.
 export function summaryJobTerms(jobDescription: string, candidate: string, jobTitle: string): string[] {
   const title = titleWithoutLevel(jobTitle)
@@ -1135,6 +753,32 @@ export function summaryJobTerms(jobDescription: string, candidate: string, jobTi
   const terms = new Set(jobOnlyTerms(jobDescription, candidate))
   return jobOnlyTerms(postingWithoutTitle, candidate).filter((t) => terms.has(t))
 }
+
+export const WANTS = /\b(?:looking|seeking|aiming|hoping|ready|(?:moving|stepping)(?: up)? into)\b/i
+const GOAL_LEAD = new RegExp(`${WANTS.source}(?: (?:to|for|do|take|move|step|grow|on|up|into|this|the|same|kind|of|work|as|be|become))* an? `, 'gi')
+
+// "Looking to do this work as a Payroll Lead" says what they want, so it's no claim and its words need no proof (R2, #653).
+// Only the words of the posting's own title count, so nothing else can hide in it.
+export function goalPhrase(summary: string, jobTitle: string): string | undefined {
+  const wanted = new Set(tokens(jobTitle))
+  if (!wanted.size) return undefined
+  for (const lead of summary.matchAll(GOAL_LEAD)) {
+    const from = lead.index + lead[0].length
+    let to = from
+    let next = from
+    for (const word of summary.slice(from).matchAll(/([^\s.,;()]+)\s*/g)) {
+      const named = tokens(word[1])
+      const otherNumber = /\d/.test(word[1]) && !jobTitle.toLowerCase().includes(word[1].toLowerCase())
+      if (from + word.index !== next || otherNumber || !named.every((w) => wanted.has(w))) break
+      next += word[0].length
+      if (named.length) to = from + word.index + word[1].length
+    }
+    if (to > from) return summary.slice(lead.index, to)
+  }
+  return undefined
+}
+
+export const withoutGoal = (text: string, jobTitle: string) => text.replace(goalPhrase(text, jobTitle) ?? '', '')
 
 export function groundTailored<T extends Groundable>(
   tailored: T,
@@ -1158,15 +802,15 @@ export function groundTailored<T extends Groundable>(
     out?.map((entry, i) => {
       if (!entry.bullets.some((b) => terms.some((t) => namesTerm(b, t)))) return entry
       const origins = originalsFor(entry.bullets, input?.[i]?.bullets ?? [])
-      const bullets = entry.bullets.flatMap((b, k) => (hits(b).length === 0 ? [b] : origins[k] ? [origins[k]!] : []))
-      return { ...entry, bullets }
+      const fixed = entry.bullets.map((b, k) => (hits(b).length === 0 ? b : origins[k]))
+      const groups = entry.groups?.map((g) => ({ ...g, at: fixed.slice(0, g.at).filter((b) => b !== undefined).length }))
+      return { ...entry, bullets: fixed.filter((b) => b !== undefined), ...(groups && { groups }) }
     })
 
   const resume = { ...headlineFixed }
   if (tailored.summary) {
-    resume.summary = tailored.summary
-      .split(/(?<=[.!?])\s+/)
-      .filter((sentence) => hits(sentence, summaryTerms).length === 0)
+    resume.summary = sentences(tailored.summary)
+      .filter((sentence) => hits(withoutGoal(sentence, jobTitle), summaryTerms).length === 0)
       .join(' ')
   }
   resume.experience = fixEntries(tailored.experience, original.experience) ?? []

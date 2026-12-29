@@ -26,7 +26,7 @@ Some code lives in two places, and the copy has to match:
 
 | Edit here | Then run | Copied to |
 |---|---|---|
-| `extension/src/lib/pdf/` | `node scripts/sync-pdf.mjs` | `web/lib/pdf/` |
+| `extension/src/lib/pdf/` | `node scripts/sync-pdf.mjs` | `web/lib/pdf/`, and the layout files to `backend/supabase/functions/_shared/pdf/` |
 | `extension/src/content/scrapers/` | `node scripts/sync-scrapers.mjs` | the `scrape` Edge Function |
 | A prompt in `extension/src/lib/ai/` | Edit the backend copy by hand, then `pnpm check:prompts` in `extension/` | `backend/supabase/functions/` |
 

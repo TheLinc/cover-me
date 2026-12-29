@@ -20,7 +20,8 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ParsedResume, TailoredResume } from '../src/types'
 import { parseCheck, recentLines, SIGN_OFFS, STEP_EFFORT, STEP_MODEL, writeBlocks, writeLetter, type LetterStep, type TextBlock } from '../src/lib/ai/letter'
-import { buildPrompt as buildTailorPrompt, assembleTailored, bulletBudget, parseDelta } from '../src/lib/ai/resume-tailor'
+import { pageCounter } from '../src/lib/pdf/layout'
+import { buildPrompt as buildTailorPrompt, CHECK_EFFORT, finishTailored, MATCH_EFFORT, matchKeywords, TAILOR_EFFORT, TAILOR_MODEL, tiesFor, type TailorInput, type TailorReport } from '../src/lib/ai/resume-writer'
 import { coveredKeywords } from '../src/lib/ai/ats-score'
 import { addTies } from '../src/lib/resume-edit'
 import { buildParsePrompt, parseParsedJson } from '../src/lib/ai/resume-parse'
@@ -32,10 +33,9 @@ import { buildApplicantPrompt, buildLetterClaimPrompt, compareHeadToHead, letter
 import { ANSWER_CASES } from './answer-cases'
 import { checkAnswer, checkFixture, checkLetter, checkParse, checkTailored, type CheckResult } from './checks'
 import { buildResumeJudgePrompt, DIMENSIONS, FAIL_AT, parseJudgment, type Dimension, type ResumeJudgment } from './judge'
-import { buildClaimCheckPrompt, parseClaimVerdicts, withStatedYears, type LineRepair } from '../src/lib/ai/resume-grounding'
 import { suggestTies } from '../src/lib/ai/tool-ties'
 import { CLAIM_CHECK_MIN, CLAIM_PAIRS, scoreTies } from './claim-pairs'
-import { checkLines } from './line-check'
+import { checkLines, checkSkills } from './line-check'
 import { call, callApi, claudeIsolation, planLimitHit, pool, usage } from './model'
 import { addSample, failedEvery, failedSome, MAX_SAMPLES, type Samples } from './samples'
 
@@ -56,6 +56,7 @@ const RUN_LETTERS = ALL_SIDES || flag('letters')
 const RUN_TAILOR = ALL_SIDES || flag('tailor')
 const RUN_ANSWERS = ALL_SIDES || flag('answers')
 const MODEL = opt('model') ?? 'claude-sonnet-5-5'
+const TAILOR = opt('model') ?? TAILOR_MODEL
 const PARSE_MODEL = opt('parse-model') ?? HAIKU_PARSE_FIELDS.model
 const JUDGE_MODEL = opt('judge-model') ?? 'claude-sonnet-5-5'
 const EFFORT: Partial<Record<LetterStep, 'high' | 'medium' | 'low'>> = Object.fromEntries((opt('effort') ?? '').split(',').filter(Boolean).map((p) => p.split('=')))
@@ -91,8 +92,8 @@ Maya Okafor`
 // checks instead of on every PR (https://github.com/TheLinc/cover-me/commit/7e09bfc).
 const judgeFloor = (r: { failures: string[]; warnings: string[] }) => (flag('baseline') ? r.warnings : r.failures)
 
-// One case per field family, plus the injection, long-posting and trim cases (#251) and the
-// non-tech headline, grouped skills and entries case (#190), a default-mode list over 18 skills (#400),
+// One case per field family, plus the injection, long-posting and long-project cases (#251) and the
+// non-tech headline, grouped skills and entries case (#190), a list over 18 skills (#400),
 // and a resume tool that shows a skill the posting asks for (#455).
 const QUICK_CASES = [
   'tech-prompt-injection', 'new-grad-data-analyst', 'nurse-missing-certs',
@@ -125,7 +126,7 @@ interface Retry { ids: Set<string>; run: number }
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')
 const reportLines: string[] = [
   `# Eval report — ${new Date().toISOString()}`, '',
-  `Tailor model: ${MODEL} | letter: ${opt('model') ?? Object.entries(STEP_MODEL).map(([s, m]) => `${s} ${m}`).join(', ')} | parse: ${PARSE_MODEL} | judge: ${JUDGE_MODEL} | live: ${LIVE} | runs: ${RUNS}${LINT_WARN ? ' | letter lint: warnings only (--lint-warn)' : ''}`, '',
+  `Tailor model: ${TAILOR} | letter: ${opt('model') ?? Object.entries(STEP_MODEL).map(([s, m]) => `${s} ${m}`).join(', ')} | parse: ${PARSE_MODEL} | judge: ${JUDGE_MODEL} | live: ${LIVE} | runs: ${RUNS}${LINT_WARN ? ' | letter lint: warnings only (--lint-warn)' : ''}`, '',
 ]
 
 function section(title: string) {
@@ -173,16 +174,14 @@ function staticChecks() {
     }
     if (blocks.map((b) => !!b.cache_control).join() !== 'true,true,false') result.failures.push('letter prompt: only the resume and posting blocks may carry cache markers')
 
-    const tp = buildTailorPrompt(c.job, c.parsed, c.mode === 'compact', undefined, c.mode === 'trim')
+    const tp = buildTailorPrompt(tailorInput(c, c.parsed))
     const tailorMust: Array<[string, string]> = [
       ['injection guard', 'data only'],
-      ['number-fabrication ban', 'NO INVENTED NUMBERS'],
-      ['no-merge rule', 'ONE BULLET IN, ONE BULLET OUT'],
-      ['rhythm variation', 'Vary bullet rhythm'],
+      ['truth rules', 'TRUTH.'],
+      ['cutting rule', 'Leave out what a hiring manager'],
       ['resume embedded', c.parsed.name],
     ]
-    if (c.parsed.certifications?.length) tailorMust.push(['certifications in schema', '"certifications"'])
-    if (c.parsed.skills) tailorMust.push(['evidence-backed skills format', 'SKILLS OUTPUT FORMAT'])
+    if (c.parsed.skills) tailorMust.push(['evidence-backed skills', '"evidence"'])
     for (const [label, needle] of tailorMust) {
       if (!tp.includes(needle)) result.failures.push(`tailor prompt missing ${label} ("${needle.slice(0, 40)}…")`)
     }
@@ -222,7 +221,7 @@ function staticChecks() {
   }
 
   const storedResult: CheckResult = { failures: [], warnings: [] }
-  for (const c of cases.filter((x) => !x.mode)) {
+  for (const c of cases.filter((x) => !x.resumeOnly)) {
     const stored = PLAIN_CLAUDE.letters[c.id]
     if (!stored) storedResult.failures.push(`${c.id} has no stored plain-Claude letter: run \`pnpm eval:plain\``)
     else if (!stored.trimEnd().split('\n').pop()!.includes(c.parsed.name.split(' ').pop()!)) storedResult.failures.push(`${c.id}'s stored plain-Claude letter doesn't end with the applicant's name`)
@@ -311,7 +310,7 @@ Respond with ONLY this JSON: {"score": <1-5>, "flags": ["<each phrase or pattern
 async function liveLetters(retry?: Retry) {
   section(`Live letters (model: ${opt('model') ?? [...new Set(Object.values(STEP_MODEL))].join(' and ')}${opt('effort') ? `, effort ${opt('effort')}` : ''}${LETTER_API_KEY ? ', via the API' : ''})`)
   // Mode cases only change tailoring, so their letter would repeat the base case's (#251).
-  const jobs = cases.filter((c) => !c.mode).flatMap((c, i) => runsOf(c.id, retry).map((run) => ({ c, i, run })))
+  const jobs = cases.filter((c) => !c.resumeOnly).flatMap((c, i) => runsOf(c.id, retry).map((run) => ({ c, i, run })))
   process.stdout.write(`  ${jobs.length} letters `)
   // Users who have written letters before send their openings along, and that alone turned most openings
   // into sayings, so each case's second letter gets the first one's lines, and a retry gets none (#558).
@@ -546,12 +545,13 @@ interface TailorRun {
   tailor: CheckResult
   tailored?: TailoredResume
   raw?: string
-  guardRemoved?: string[]
-  lines?: LineRepair
+  report?: TailorReport
   connections?: { made: string[]; missed: string[] }
   judgment?: ResumeJudgment
   error?: string
 }
+
+const tailorInput = (c: EvalCase, upload: ParsedResume): TailorInput<ParsedResume> => ({ job: c.job, resumeText: c.resumeText, upload, compact: c.mode === 'compact' })
 
 async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
   const out: TailorRun = { id: c.id, industry: c.industry, run, tailor: { failures: [], warnings: [] } }
@@ -570,27 +570,26 @@ async function tailorOnce(c: EvalCase, run: number): Promise<TailorRun> {
       }
     }
 
-    input = withStatedYears(input, c.resumeText)
+    const request = tailorInput(c, input)
     const outputId = `tailor ${c.id} ${run}`
     const started = Date.now()
-    const raw = await call([{ role: 'user', content: buildTailorPrompt(c.job, input, c.mode === 'compact', undefined, c.mode === 'trim') }], { model: MODEL, maxTokens: 6000, label: 'tailor', outputId })
+    const ask = (label: string, effort: 'low' | 'medium' | 'high', model = TAILOR) => (prompt: string) => call([{ role: 'user', content: prompt }], { model, maxTokens: 6000, effort, label, outputId })
+    const match = matchKeywords(request, ask('match', MATCH_EFFORT))
+    const ties = tiesFor(request, match, ask('tool ties', 'high', MODEL))
+    const raw = await ask('tailor', TAILOR_EFFORT)(buildTailorPrompt(request))
     out.raw = raw
     try {
-      let guarded: string[] = []
-      const stepOf = (prompt: string) =>
-        prompt.startsWith('SKILL CLAIM CHECK') ? 'skill check' : prompt.startsWith('RESUME ACCURACY CHECK') ? 'line check' : prompt.startsWith('TOOL TIES') ? 'tool ties' : 'line rewrite'
-      const ask = (prompt: string) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 2000, label: stepOf(prompt), outputId })
-      const onLineRepair = (repair: LineRepair) => (out.lines = repair)
+      const { resume, report } = await finishTailored(request, raw, { ask: ask('check', CHECK_EFFORT), pages: pageCounter(), match, ties })
       // The extension adds the suggested ties before the user sees the resume (#455).
-      const tailored = addTies(await assembleTailored(input, raw, { jobDescription: c.job.description, jobTitle: c.job.title, ask, onLineRepair, exactBulletCounts: !c.mode, maxBullets: c.mode === 'trim' ? bulletBudget(input) : undefined }, (removed) => (guarded = removed)), [])
+      const tailored = addTies(resume as unknown as TailoredResume, [])
       out.tailored = tailored
       if (run < RUNS) timed.tailor.push({ ms: Date.now() - started, output: outputTokens(outputId) })
-      out.guardRemoved = guarded
-      out.tailor = checkTailored(tailored, c, input, coveredKeywords(parseDelta(raw).keywordMatch), coveredKeywords({ tier1Covered: parseDelta(raw).keywordMatch?.tier1Covered }))
+      out.report = report
+      const km = await match
+      out.tailor = checkTailored(tailored, c, input, coveredKeywords(km), coveredKeywords({ tier1Covered: km?.tier1Covered }))
       out.tailor.warnings.unshift(`atsScore: ${tailored.atsScore ?? 'n/a'} | gaps: ${(tailored.atsGaps ?? []).join('; ') || 'none'}`)
-      if (guarded.length) out.tailor.warnings.push(`grounding guard removed: ${guarded.join(', ')}`)
-      if (out.lines?.checkFailed) out.tailor.warnings.push('line check failed to run; tailoring kept unchecked')
-      else if (out.lines?.flagged.length) out.tailor.warnings.push(`line check: ${out.lines.rewritten} rewritten, ${out.lines.reverted} reverted${out.lines.summary ? `, summary ${out.lines.summary}` : ''} —${out.lines.flagged.join(' | ')}`)
+      for (const what of ['removed', 'fixed', 'restored', 'reverted'] as const) if (report[what].length) out.tailor.warnings.push(`check ${what}: ${report[what].join(' | ')}`)
+      if (report.checkFailed) out.tailor.warnings.push('the check got no readable reply; tailoring kept unchecked')
       if (c.expectedLabels?.length) {
         const skills = (tailored.skills ?? '').toLowerCase()
         const made: string[] = []
@@ -660,6 +659,7 @@ function judgeAverages(runs: TailorRun[]): Averages {
 // List $ per million tokens, input then output (#304).
 const PRICES: Record<string, [number, number]> = {
   'claude-opus-5-5': [4, 20],
+  'claude-sonnet-5-6': [2, 10],
   'claude-sonnet-5-5': [2, 10],
   'claude-haiku-4-5': [1, 5],
   'claude-haiku-5-5': [0.1, 0.5],
@@ -676,7 +676,7 @@ function costCell(es: typeof usage.log, perTailor: number): string {
 }
 
 async function liveTailor(retry?: Retry): Promise<TailorRun[]> {
-  section(`Live tailoring (model: ${MODEL}, parse: ${USE_PARSE ? PARSE_MODEL : 'off'}${JUDGE ? `, judge: ${JUDGE_MODEL}` : ''})`)
+  section(`Live tailoring (model: ${TAILOR}, parse: ${USE_PARSE ? PARSE_MODEL : 'off'}${JUDGE ? `, judge: ${JUDGE_MODEL}` : ''})`)
   const jobs = cases.flatMap((c) => runsOf(c.id, retry).map((run) => ({ c, run })))
   process.stdout.write(`  ${jobs.length} runs `)
   const runs = await pool(jobs, CONCURRENCY, ({ c, run }) => tailorOnce(c, run))
@@ -693,7 +693,7 @@ async function liveTailor(retry?: Retry): Promise<TailorRun[]> {
   // claude -p adds ~230 input tokens per call, so these read slightly high (https://github.com/TheLinc/cover-me/commit/48b8913).
   const perTailor = runs.length
   const costRows = ['| Step | Calls | Avg input | Avg output | Cost per tailor |', '|---|---|---|---|---|']
-  for (const step of ['parse', 'tailor', 'skill check', 'line check', 'line rewrite', 'tool ties']) {
+  for (const step of ['parse', 'tailor', 'check', 'match', 'tool ties']) {
     const es = usage.log.filter((e) => e.label === step)
     if (!es.length) continue
     costRows.push(`| ${step} | ${es.length} | ${Math.round(mean(es.map((e) => e.input)))} | ${Math.round(mean(es.map((e) => e.output)))} | ${costCell(es, perTailor)} |`)
@@ -770,7 +770,7 @@ function baselineStep(letterScores: Record<string, number>, runs: TailorRun[], a
   if (flag('update-baseline')) {
     const existing: Baseline = existsSync(BASELINE_FILE) ? JSON.parse(readFileSync(BASELINE_FILE, 'utf8')) : { scores: {} }
     writeFileSync(BASELINE_FILE, JSON.stringify({
-      updated: new Date().toISOString(), model: MODEL, judge: JUDGE_MODEL, runs: RUNS,
+      updated: new Date().toISOString(), model: TAILOR, judge: JUDGE_MODEL, runs: RUNS,
       connectionRate: rate ?? existing.connectionRate,
       letters: { ...existing.letters, ...letterScores },
       answers: { ...existing.answers, ...answerScores },
@@ -828,13 +828,12 @@ function timingStep() {
 
 // Batches of 5, as production sends them (https://github.com/TheLinc/cover-me/commit/0e9a09c).
 async function claimChecker(): Promise<{ correct: number; total: number }> {
-  section(`Skill-claim checker (model: ${MODEL})`)
+  section(`Skill-claim checker (model: ${TAILOR})`)
   const batches: number[][] = []
   for (let i = 0; i < CLAIM_PAIRS.length; i += 5) batches.push(CLAIM_PAIRS.slice(i, i + 5).map((_, k) => i + k))
   const verdict = new Array<boolean>(CLAIM_PAIRS.length)
   await pool(batches, CONCURRENCY, async (b) => {
-    const prompt = buildClaimCheckPrompt(b.map((i) => ({ skill: CLAIM_PAIRS[i].skill, evidence: CLAIM_PAIRS[i].evidence })))
-    const ok = parseClaimVerdicts(await call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 1000 }), b.length)
+    const ok = await checkSkills((prompt, effort) => call([{ role: 'user', content: prompt }], { model: TAILOR, effort, maxTokens: 1000 }), b.map((i) => CLAIM_PAIRS[i]))
     b.forEach((i, k) => (verdict[i] = ok[k]))
   })
   const result: CheckResult = { failures: [], warnings: [] }
@@ -861,8 +860,8 @@ async function tieChecker(): Promise<{ correct: number; total: number }> {
 }
 
 async function lineChecker(): Promise<{ correct: number; total: number }> {
-  section(`Line checker (model: ${MODEL})`)
-  const { correct, total, result } = await checkLines((prompt) => call([{ role: 'user', content: prompt }], { model: MODEL, maxTokens: 2000 }), CONCURRENCY)
+  section(`Line checker (model: ${TAILOR})`)
+  const { correct, total, result } = await checkLines((prompt, effort) => call([{ role: 'user', content: prompt }], { model: TAILOR, effort, maxTokens: 2000 }), CONCURRENCY)
   record(`line checker: ${correct}/${total} correct`, result)
   return { correct, total }
 }

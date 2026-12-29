@@ -1141,7 +1141,7 @@ img.posting-logo, img.recent-logo, img.result-logo { object-fit: contain; backgr
 .cc-detail { display: flex; flex-direction: column; gap: 10px; padding: 0 0 12px 28px; }
 .cc-detail > .wc-detail { margin: 0; padding: 0; border-left: none; gap: 10px; }
 .cc-change { display: flex; flex-direction: column; gap: 3px; }
-.cc-was { font-size: 11.5px; line-height: 1.45; color: var(--text-3); text-decoration: line-through; text-decoration-color: rgba(166, 163, 198, 0.5); }
+.cc-was { white-space: pre-line; font-size: 11.5px; line-height: 1.45; color: var(--text-3); text-decoration: line-through; text-decoration-color: rgba(166, 163, 198, 0.5); }
 .cc-after { font-size: 12.5px; line-height: 1.5; color: var(--text); }
 .cc-after .cc-link { white-space: nowrap; }
 .cc-at { margin-bottom: 3px; font-size: 11px; font-weight: 600; color: var(--text-3); }

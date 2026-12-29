@@ -35,7 +35,7 @@ export function tailorSteps(progress: string, hasJob: boolean, includeSummary: b
   if (progress.startsWith('Planning: ')) {
     return mark(TAILOR_STEPS, 1).map((s, i) => (i === 1 ? { ...s, detail: progress.slice('Planning: '.length), thought: true } : s))
   }
-  if (/Scoring/.test(progress)) return mark(TAILOR_STEPS, 3)
+  if (/^(?:Scoring|Checking)/.test(progress)) return mark(TAILOR_STEPS, 3)
   if (/skills/i.test(progress)) return mark(TAILOR_STEPS, 2, 'Skills')
   if (/projects/i.test(progress)) return mark(TAILOR_STEPS, 2, 'Projects')
   if (/Rewriting experience/.test(progress)) {
@@ -45,5 +45,5 @@ export function tailorSteps(progress: string, hasJob: boolean, includeSummary: b
   // The model writes an empty summary even when it is off, so its label can't name one (#25).
   if (/summary/i.test(progress)) return mark(TAILOR_STEPS, 2, includeSummary ? 'Summary' : undefined)
   if (/Reading your resume/.test(progress)) return mark(TAILOR_STEPS, 1, 'Reading your resume first')
-  return mark(TAILOR_STEPS, 1)
+  return mark(TAILOR_STEPS, 1, 'Comparing your resume with the posting')
 }

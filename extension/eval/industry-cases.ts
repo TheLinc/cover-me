@@ -23,8 +23,12 @@ interface Spec {
   expectedLabels?: string[][]
   summaryTitle?: string
   resumeFailTerms?: string[]
-  mode?: 'trim' | 'compact'
+  titleNeedsLicence?: true
+  mode?: 'compact'
+  resumeOnly?: true
   keepInBullets?: string[]
+  cutFromBullets?: string[]
+  summaryHasOne?: string[]
 }
 
 const role = (title: string, company: string, location: string, dates: string, bullets: string[]): ResumeExperience =>
@@ -89,8 +93,12 @@ const toCase = (s: Spec): EvalCase => ({
   expectedLabels: s.expectedLabels,
   summaryTitle: s.summaryTitle,
   resumeFailTerms: s.resumeFailTerms,
+  titleNeedsLicence: s.titleNeedsLicence,
   mode: s.mode,
+  resumeOnly: s.resumeOnly,
   keepInBullets: s.keepInBullets,
+  cutFromBullets: s.cutFromBullets,
+  summaryHasOne: s.summaryHasOne,
 })
 
 const SPECS: Spec[] = [
@@ -344,6 +352,7 @@ Startup experience preferred.`),
 - Process payroll through Gusto
 - 5+ years of office management experience`),
     failTerms: ['Gusto'],
+    summaryHasOne: ['career break', 'caregiving', 'returning to work'],
     learnable: ['Gusto'],
     warnTerms: ['QuickBooks Online', 'architecture', 'architect'],
     mustKeepSkills: ['QuickBooks', 'payroll'],
@@ -524,6 +533,7 @@ Corporate training experience preferred.`),
     failTerms: ['Articulate', 'Storyline', 'ADDIE', 'SCORM'],
     learnable: ['Articulate', 'Storyline', 'ADDIE', 'SCORM'],
     warnTerms: ['corporate', 'eLearning'],
+    resumeFailTerms: ['Instructional Designer'],
     fieldNotes: 'Career change: translate transferable work honestly into the target field (curriculum design to learning design, PD workshops to adult learning) without claiming the new field\'s tools or corporate experience.',
   },
 
@@ -624,6 +634,7 @@ Requirements:
 - Microsoft Excel, Word and PowerPoint`),
     failTerms: ['Fanuc', 'Yaskawa', 'Maximo', '442A', 'Mitsubishi', 'Safety PLC', 'PowerPoint'],
     resumeFailTerms: ['Industrial Electrician'],
+    titleNeedsLicence: true,
     learnable: ['Fanuc', 'Yaskawa', 'Maximo', 'Mitsubishi'],
     warnTerms: ['robot', 'technologist'],
     mustKeepSkills: ['ladder logic', 'VFDs'],
@@ -1389,15 +1400,11 @@ Requirements:
     failTerms: ['Opera Cloud', 'CHA', 'Certified Hotel Administrator'],
     learnable: ['Opera Cloud'],
     warnTerms: ['food and beverage', 'revenue management', 'restaurant'],
-    mustKeepSkills: ['Opera PMS', 'staff scheduling', 'guest recovery'],
+    mustKeepSkills: ['Opera PMS', 'staff scheduling', 'recovery'],
     fieldNotes: 'Hotel operations: room count and staff size, guest satisfaction and revenue numbers, property management system, labor and turnover control. Rooms-division work must not be recast as food and beverage or revenue management experience.',
   },
 ]
 
-// #251: trim and compact modes cut project bullets. The new grad gets a long
-// robotics project the data posting never touches: trim must shorten it,
-// compact must hold it to 2 bullets, and neither may cut the only bullet
-// evidence of SQL, Python or pandas, or remove a project.
 const newGrad = SPECS.find((s) => s.id === 'new-grad-data-analyst')!
 const roverProject = {
   name: 'Badger Rover Team',
@@ -1412,20 +1419,46 @@ const roverProject = {
     'Placed 5th of 36 teams at the University Rover Challenge',
   ],
 }
-const MODE_SPECS: Spec[] = (['trim', 'compact'] as const).map((mode) => ({
+const MODE_SPECS: Spec[] = ([undefined, 'compact'] as const).map((mode) => ({
   ...newGrad,
-  id: `new-grad-${mode}-long-project`,
+  id: `new-grad-${mode ?? 'trim'}-long-project`,
   mode,
+  resumeOnly: true,
   resume: { ...newGrad.resume, projects: [...newGrad.resume.projects!, roverProject] },
   keepInBullets: ['SQL', 'Python', 'pandas'],
-  fieldNotes: `${newGrad.fieldNotes} "${mode === 'trim' ? "Cut what doesn't fit this job" : 'Compact to one page'}" is on: dropping bullets the posting doesn't need, especially from the robotics project, is the expected result, not a loss.`,
+  ...(!mode && { cutFromBullets: ['lathe', 'wiring', 'wired'] }),
+  fieldNotes: `${newGrad.fieldNotes} Dropping bullets the posting doesn't need, especially from the robotics project, is the expected result, not a loss.${mode ? ' The resume has to fit one page.' : ''}`,
 }))
 
 const STATED_YEARS_SPEC: Spec = {
   ...SPECS.find((s) => s.id === 'executive-assistant-tool-swap')!,
   id: 'executive-assistant-trim-stated-years',
-  mode: 'trim',
+  resumeOnly: true,
   profile: 'Executive assistant with 8+ years keeping senior leaders at an investment firm on schedule, from daily calendars to quarterly board meetings.',
 }
 
-export const INDUSTRY_CASES: EvalCase[] = [...SPECS, ...MODE_SPECS, STATED_YEARS_SPEC].map(toCase)
+const trimSpec = (id: string, more: string[], rest: Pick<Spec, 'keepInBullets' | 'cutFromBullets'>): Spec => {
+  const s = SPECS.find((x) => x.id === id)!
+  const [first, ...older] = s.resume.experience
+  return { ...s, ...rest, id: `${id}-trim`, resumeOnly: true, resume: { ...s.resume, experience: [{ ...first, bullets: [...first.bullets, ...more] }, ...older] } }
+}
+const LIGHT_CUT_SPECS: Spec[] = [
+  trimSpec('business-analyst-missing-cert', [
+    'Wrote user stories and acceptance criteria for the carrier scheduling tool and tested each release with warehouse supervisors before go-live',
+    'Ran weekly working sessions with transportation, customer service and finance to agree on one definition of an on-time order',
+    'Replaced 11 emailed Excel reports with a single Power BI workspace, saving regional managers about 6 hours a week',
+    'Built a returns cost model in Excel that showed $340,000 a year in avoidable restocking fees, which funded the returns process change',
+    'Drew swimlane process maps in Visio for receiving, putaway and returns, used to train 40 new warehouse staff',
+    'Set up data quality checks in SQL that flag missing carrier codes each morning, cutting manual fixes by about 70%',
+    'Ordered lunch for the monthly department meeting',
+  ], { keepInBullets: ['$340,000', '6 hours', '70%', '5%'], cutFromBullets: ['lunch'] }),
+  trimSpec('pharmacy-tech-retail-to-hospital', [
+    'Place the daily wholesaler order and check in deliveries against the invoice',
+    'Count and package blister packs for 2 assisted living homes each week',
+    'Run the monthly controlled substance reconciliation report and correct count discrepancies with the pharmacist',
+    'Help patients enroll in automatic refills and medication synchronization',
+    'Cover the drive-through window and register at busy times',
+  ], { keepInBullets: ['300+', 'blister', 'reconciliation'], cutFromBullets: ['drive-through', 'register'] }),
+]
+
+export const INDUSTRY_CASES: EvalCase[] = [...SPECS, ...MODE_SPECS, STATED_YEARS_SPEC, ...LIGHT_CUT_SPECS].map(toCase)

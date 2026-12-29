@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'vitest'
-import { assembleTailored, buildPrompt, tailorChanges } from './resume-tailor'
+import { finishTailored, tailorChanges, type TailorInput } from './resume-writer'
 import { trustedNotes } from './resume-grounding'
 import { MAX_RESUME_CHARS } from './resume-parse'
 import type { ParsedResume, TailoredResume } from '../../types'
+import { resumePages } from '../pdf/layout'
+
+const assemble = async (upload: ParsedResume, raw: string, description: string, match?: object) =>
+  (await finishTailored({ job: { title: '', company: '', description }, resumeText: '', upload } as TailorInput<ParsedResume>, raw, { pages: resumePages, ask: async () => '{"fixes": []}', match: Promise.resolve(match as never) })).resume as unknown as TailoredResume
 
 const role = (...bullets: string[]) => ({ title: 'Bookkeeper', company: 'Northwind', bullets })
 const AT = 'Bookkeeper, Northwind'
@@ -114,6 +118,16 @@ describe('tailorChanges (#461)', () => {
     expect(JSON.stringify(changes.bullets).length).toBeLessThan(13_000)
   })
 
+  test('a bullet joined from two lists both as its original, and neither as left out (#653)', () => {
+    const base = { experience: [role('Ran payroll for 40 staff', 'Answered phones', 'Filed quarterly tax returns')] }
+    const joined = 'Ran payroll for 40 staff and filed quarterly tax returns'
+    const lines = { experience: [[{ text: joined, from: [2, 0] }]], projects: [] }
+    expect(tailorChanges(base, { experience: [role(joined)] }, lines)).toMatchObject({
+      reworded: 1, trimmed: 1, movedUp: 0,
+      bullets: [{ at: AT, from: 'Ran payroll for 40 staff\nFiled quarterly tax returns', to: joined }, { at: AT, from: 'Answered phones' }],
+    })
+  })
+
   test('pairs a split bullet with the original both halves came from', () => {
     const base = { experience: [role('Ran payroll and filed quarterly tax returns'), role()] }
     const tailored = { experience: [role('Ran payroll for the office', 'Filed quarterly tax returns'), role('Answered phones')] }
@@ -136,12 +150,11 @@ describe('the tailored resume carries its changes (#461)', () => {
   } as unknown as ParsedResume
   const raw = JSON.stringify({
     summary: 'Payroll specialist for small offices.',
-    experience: [{ bullets: ['Processed biweekly payroll for 40 staff', 'Answered phones at the front desk'] }],
-    keywordMatch: { tier1Covered: ['Payroll', 'Biweekly payroll'] },
+    experience: ['Processed biweekly payroll for 40 staff', 'Answered phones at the front desk'].map((text) => ({ job: 0, text })),
   })
 
   test('own-key tailoring stores what changed and the keywords it now mentions', async () => {
-    const resume = await assembleTailored(parsed, raw, { jobDescription: 'Payroll specialist, biweekly payroll' })
+    const resume = await assemble(parsed, raw, 'Payroll specialist, biweekly payroll', { tier1Covered: ['Payroll', 'Biweekly payroll'], tier1Missing: [], tier2Covered: [], tier2Missing: [], gatingGaps: [] })
     expect(resume.changes).toEqual({
       reworded: 1,
       bullets: [
@@ -169,11 +182,6 @@ describe('Regenerate ignores the change list (#461)', () => {
     changes: { reworded: 0, bullets: [], movedUp: 0, unchanged: 1, trimmed: 0, mentions: ['Kubernetes'] },
   } as unknown as TailoredResume
 
-  test('the prompt leaves it out', () => {
-    const job = { title: 'Payroll', company: 'Acme', description: 'Payroll' } as Parameters<typeof buildPrompt>[0]
-    expect(buildPrompt(job, parsed, false, undefined, false, true, previous)).not.toContain('Kubernetes')
-  })
-
   test('its keywords are not evidence of what the candidate has', () => {
     expect(trustedNotes(undefined, previous)).not.toContain('Kubernetes')
   })
@@ -185,9 +193,9 @@ describe('size (#461)', () => {
     const roles = Array.from({ length: 11 }, (_, r) => ({ title: 'Bookkeeper', company: `Company ${r}`, location: '', dates: '2020', bullets: Array.from({ length: 10 }, (_, i) => bullet(r * 10 + i)) }))
     const parsed = { name: 'Pat Lee', email: 'pat@example.com', phone: '', website: '', experience: roles, education: [] } as unknown as ParsedResume
     expect(JSON.stringify(parsed).length).toBeGreaterThan(MAX_RESUME_CHARS)
-    const raw = JSON.stringify({ experience: roles.map((r) => ({ bullets: r.bullets.map((b) => `Checked receipts and approvals: ${b}`) })) })
-    const resume = await assembleTailored(parsed, raw, { jobDescription: 'Bookkeeper' })
-    expect(resume.changes?.reworded).toBe(110)
-    expect(JSON.stringify(resume).length, 'Tailored resume JSON passes MAX_RESUME_JSON (backend/supabase/functions/_shared/history-upload.ts), past which Regenerate, history upload and editor save refuse it. Shrink what changes stores (DETAIL_BUDGET in resume-tailor.ts), never the limit.').toBeLessThan(50_000)
+    const raw = JSON.stringify({ experience: roles.flatMap((r, job) => r.bullets.map((b) => ({ job, text: `Checked receipts and approvals: ${b}` }))) })
+    const resume = await assemble(parsed, raw, 'Bookkeeper')
+    expect(resume.changes).toMatchObject({ reworded: 44 })
+    expect(JSON.stringify(resume).length, 'Tailored resume JSON passes MAX_RESUME_JSON (backend/supabase/functions/_shared/history-upload.ts), past which Regenerate, history upload and editor save refuse it. Shrink what changes stores (DETAIL_BUDGET in resume-writer.ts), never the limit.').toBeLessThan(50_000)
   })
 })

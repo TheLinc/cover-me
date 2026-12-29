@@ -216,6 +216,7 @@ export const mockClaude = {
   requests: async (): Promise<ClaudeRequest[]> => (await fetch(`${MOCK_URL}/__mock/requests`)).json(),
   // The delta the next tailor call streams back, in place of MOCK_TAILOR_DELTA (#190).
   tailorDelta: (delta: unknown) => fetch(`${MOCK_URL}/__mock/tailor-delta`, { method: 'POST', body: JSON.stringify(delta) }),
+  checkReply: (reply: unknown) => fetch(`${MOCK_URL}/__mock/check-reply`, { method: 'POST', body: JSON.stringify(reply) }),
 }
 
 export interface StripeCall {
