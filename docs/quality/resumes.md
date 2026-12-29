@@ -57,7 +57,7 @@ These are product choices, not research findings. They hold until the owner chan
 - [Gergely Orosz on the Stack Overflow blog](https://stackoverflow.blog/2020/11/25/how-to-write-an-effective-developer-resume-advice-from-a-hiring-manager/). B, named hiring manager and author of *The Tech Resume Inside Out*, 2020. Experienced candidates can use a summary "briefly describing the standout part of your experience", tailored to the job.
 - [UC Berkeley Career Center, Job & Internship Guide](https://ucnet.universityofcalifornia.edu/wp-content/uploads/working-at-uc/your-career/veterans/_files/UCB_ResumesCoverLetters.pdf). B, UC Berkeley Career Center, about 2016. A qualifications summary "is optional. Use only if you have significant skills that relate to the job description."
 
-**Conflicts:** none on form. Berkeley Career Center and Yale suggest an objective can suit entry-level applicants, while Ask a Manager calls objectives outdated. Resolve by never writing an objective. Naming the posting's title once as a goal is the one exception, under R2. A new grad with nothing specific to say gets no summary.
+**Conflicts:** none on form. Berkeley Career Center and Yale suggest an objective can suit entry-level applicants, while Ask a Manager calls objectives outdated. Resolve by never writing an objective. The one exception is a change of occupation, where the summary says what they're moving into (R2). A new grad with nothing specific to say gets no summary.
 
 **For the prompt:** keep 2 to 3 sentences with no pronouns, and require each claim to trace to a bullet. Allow "no summary" when nothing specific can be said, rather than writing a generic one.
 
@@ -78,7 +78,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Our test, 2026-12-29 (#653).** 15 finished resumes that never named the role were judged with one line changed, Claude Opus 5.5 in both orders. The title as a goal in the summary won 6, lost 2, and 7 were unclear. The title on its own line under the name won 2, lost 11, and 2 were unclear. The judge's brief counts an unheld title against a resume, so the second result partly repeats the brief.
 
-**For the prompt:** open with the posting's title only when it names work the candidate has held at that level. Otherwise open with their own, and name the posting's once in the summary as the job they want. Not when it needs a licence they don't hold. Never a "[target title] candidate" headline.
+**For the prompt:** open with the posting's title only when it names work the candidate has held at that level. Otherwise open with their own. For a change of occupation, name the posting's once as what they're moving into, unless it needs a licence they don't hold. For the same work, never add "Looking for a … role": the developer decided this on 2026-12-29, because it's an objective, it says nothing the application doesn't, and it ended over half of our summaries the same way. Never a "[target title] candidate" headline.
 
 ## R3. Years of experience in the summary
 
@@ -471,7 +471,7 @@ A licensed trade's title is a licence claim, even when the posting lists the app
 - **"Hidden white-text keywords beat the ATS."** It fails with the human reader, and Ask a Manager readers and Alison Green treat it as a trick that backfires.
 - **"Tables and columns always break ATS parsing."** This is widely repeated by career centres (R15) but no tested evidence was found. A single column is still the safe default.
 - **"A resume must be one page."** Outdated for experienced candidates (R14). The current hard rule is two pages for US federal jobs.
-- **"Put the target job title at the top so recruiters' searches find you."** Ask a Manager calls it presumptuous when you don't hold the title (R2). No A or B source shows that title-matching in the summary affects search ranking. The "10.6 times more interviews" figure is Jobscan's own, and the page that quotes it gives no method. Naming the title as the job they want is fine (R2).
+- **"Put the target job title at the top so recruiters' searches find you."** Ask a Manager calls it presumptuous when you don't hold the title (R2). No A or B source shows that title-matching in the summary affects search ranking. The "10.6 times more interviews" figure is Jobscan's own, and the page that quotes it gives no method. Naming the title as what they're moving into is fine for a change of occupation (R2).
 - **"Functional resumes help career changers."** Hiring managers read them as hiding gaps (R20). Use hybrid or chronological.
 - **"A summary should open with 'X years of experience'."** Contested (R3). Some career offices recommend it, Berkeley HR says avoid it, and Ask a Manager treats the bare formula as generic.
 

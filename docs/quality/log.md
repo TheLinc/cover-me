@@ -17,9 +17,11 @@ All runs here use those 20 jobs with Claude Opus 5.5 as the only judge, in both 
 | No goal line, covers more of the posting's needs, no degree unless asked for | 10 won, 8 lost, 2 unclear | 5 won, 10 lost, 5 unclear | 3, 0 |
 | Only the goal line taken out | 10 won, 6 lost, 4 unclear | 8 won, 4 lost, 8 unclear | 1, 0 |
 
-Neither is in. The first pushed specific facts out of the summary to make room. The second missed by one job. It does no harm on any mark, so taking the line out is a matter of taste, not a measured gain. That is for the developer to decide.
+The first is dropped. It pushed specific facts out of the summary to make room. The second missed by one job, so there's no measured gain, but it did no harm on whole resumes.
 
-**The frozen writer** (`d392e45a`), marks written first:
+**The developer then took the goal line out,** with the second wording as tested. The sources under R1 call an objective dated and make an exception for career changers, who keep "moving into a … role". No source names the line as a sign of AI writing. It was becoming one of ours: about 23 of 40 of our test resumes had a goal line, against 8 of 40 from plain Claude. What it costs: for the same work under another title, the posting's exact title may not be on the resume.
+
+**The frozen writer** (`d392e45a`, before the line came out), marks written first:
 
 | Against | Won | Lost | Unclear |
 |---|---|---|---|
