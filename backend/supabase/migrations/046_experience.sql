@@ -7,3 +7,4 @@ create table public.experience (
 
 alter table public.experience enable row level security;
 revoke all on public.experience from anon, authenticated;
+grant select, insert, update, delete on public.experience to service_role;

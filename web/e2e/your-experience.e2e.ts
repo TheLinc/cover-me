@@ -163,6 +163,18 @@ test('a save that fails keeps what they typed', async ({ page }) => {
   await expect(pine.getByText('Moved payroll from paper')).toBeVisible()
 })
 
+test('a full list says to remove something first', async ({ page }) => {
+  const { experience, add, name, did, button } = await open(page)
+  await add.click()
+  await name('Gusto')
+  await button('Harbor & Pine').click()
+  await did.fill('Moved payroll from paper')
+  experience.failNextSave(409, { error: 'Your list is full', code: 'FULL' })
+  await button('Save').click()
+  await expect(page.getByText('Your list is full. Remove something first.')).toBeVisible()
+  await expect(did).toHaveValue('Moved payroll from paper')
+})
+
 test('a double click on Save adds it once', async ({ page }) => {
   const { experience, pine, add, name, did, button } = await open(page)
   await add.click()
@@ -185,6 +197,23 @@ test('adding the same skill and job again keeps the saved line', async ({ page }
   await button('Lakeside Dental').click()
   await expect(did).toHaveValue('')
   await expect(button('Skip')).toBeVisible()
+})
+
+test('Back keeps a rewritten line, but never puts it over another saved one', async ({ page }) => {
+  const { add, name, did, button } = await open(page, { jobs: JOBS, answers: [{ skill: 'Gusto', have: true, jobs: [{ ...PINE, did: 'Ran payroll for 14 staff' }] }] })
+  await add.click()
+  await name('Gusto')
+  await button('Harbor & Pine').click()
+  await did.fill('Moved payroll from paper')
+  await button('Back').click()
+  await button('Harbor & Pine').click()
+  await expect(did).toHaveValue('Moved payroll from paper')
+  await button('Back').click()
+  await button('Lakeside Dental').click()
+  await expect(did).toHaveValue('Moved payroll from paper')
+  await button('Back').click()
+  await button('Harbor & Pine').click()
+  await expect(did).toHaveValue('Ran payroll for 14 staff')
 })
 
 test('Back and Cancel work on a phone', async ({ page }) => {

@@ -4,7 +4,7 @@ export type FakeExperience = ReturnType<typeof fakeExperience>
 
 export function fakeExperience({ answers = [], asked = [], jobs = [], unread = 0 }: Partial<Loaded> = {}) {
   let saves = 0
-  let failNext = false
+  let failNext: { status: number; body: object } | null = null
   const is = (skill: string) => (other: string) => skillKey(other) === skillKey(skill)
 
   function apply(c: Change) {
@@ -29,15 +29,16 @@ export function fakeExperience({ answers = [], asked = [], jobs = [], unread = 0
 
   return {
     saves: () => saves,
-    failNextSave() {
-      failNext = true
+    failNextSave(status = 500, body: object = { error: 'Could not save' }) {
+      failNext = { status, body }
     },
     reply(method: string, body: string): { status: number; body: object } {
       if (method === 'GET') return { status: 200, body: { answers, asked, jobs, unread } }
       saves++
       if (failNext) {
-        failNext = false
-        return { status: 500, body: { error: 'Could not save' } }
+        const failed = failNext
+        failNext = null
+        return failed
       }
       apply(JSON.parse(body))
       return { status: 200, body: { answers, asked } }

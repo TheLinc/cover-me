@@ -26,7 +26,7 @@ export function FactForm({ skill: givenSkill, job: givenJob, did: givenDid, jobs
   const [skill, setSkill] = useState(givenSkill ?? '')
   const [job, setJob] = useState(givenJob)
   const [did, setDid] = useState(givenDid ?? '')
-  const [hasLine, setHasLine] = useState(false)
+  const [filled, setFilled] = useState('')
   const [allJobs, setAllJobs] = useState(false)
   const form = useRef<HTMLFormElement>(null)
   const sent = useRef(false)
@@ -50,8 +50,8 @@ export function FactForm({ skill: givenSkill, job: givenJob, did: givenDid, jobs
   function describe(at: number, chosen: Job) {
     const line = savedLine(answers, skill, chosen)
     setJob({ company: chosen.company, title: chosen.title })
-    setHasLine(Boolean(line))
-    setDid(line || (hasLine ? '' : did))
+    if (did === filled || (line && line !== filled)) setDid(line)
+    setFilled(line)
     setAt(at)
   }
 
@@ -134,7 +134,7 @@ export function FactForm({ skill: givenSkill, job: givenJob, did: givenDid, jobs
         <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={onClose}>{cancelLabel}</Button>
         {step !== 'job' && (
           <div className="ml-auto flex gap-2">
-            {step === 'did' && !hasLine && givenDid === undefined && (
+            {step === 'did' && !filled && givenDid === undefined && (
               <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => send({ ...job!, did: '' })}>Skip</Button>
             )}
             <Button type="submit" size="sm" disabled={saving || !skill.trim()}>{step === 'did' || noJobs ? 'Save' : 'Next'}</Button>
