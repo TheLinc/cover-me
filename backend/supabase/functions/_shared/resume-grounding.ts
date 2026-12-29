@@ -757,21 +757,24 @@ export function summaryJobTerms(jobDescription: string, candidate: string, jobTi
 // Only the words of the posting's own title count, so nothing else can hide in it.
 export function goalPhrase(summary: string, jobTitle: string): string | undefined {
   const wanted = new Set(tokens(jobTitle))
-  const lead = /\b(?:moving into|looking to (?:move into|(?:do|take on) this (?:kind of )?work as)) an? /i.exec(summary)
-  if (!lead || !wanted.size) return undefined
-  const from = lead.index + lead[0].length
-  let to = from
-  let next = from
-  for (const word of summary.slice(from).matchAll(/([^\s.,;()]+)\s*/g)) {
-    const named = tokens(word[1])
-    if (from + word.index !== next || !named.every((w) => wanted.has(w))) break
-    next += word[0].length
-    if (named.length) to = from + word.index + word[1].length
+  if (!wanted.size) return undefined
+  for (const lead of summary.matchAll(/\b(?:moving into|looking to (?:move into|(?:do|take on) this (?:kind of )?work as)) an? /gi)) {
+    const from = lead.index + lead[0].length
+    let to = from
+    let next = from
+    for (const word of summary.slice(from).matchAll(/([^\s.,;()]+)\s*/g)) {
+      const named = tokens(word[1])
+      const otherNumber = /\d/.test(word[1]) && !jobTitle.toLowerCase().includes(word[1].toLowerCase())
+      if (from + word.index !== next || otherNumber || !named.every((w) => wanted.has(w))) break
+      next += word[0].length
+      if (named.length) to = from + word.index + word[1].length
+    }
+    if (to > from) return summary.slice(lead.index, to)
   }
-  return to > from ? summary.slice(lead.index, to) : undefined
+  return undefined
 }
 
-const withoutGoal = (text: string, jobTitle: string) => text.replace(goalPhrase(text, jobTitle) ?? '', '')
+export const withoutGoal = (text: string, jobTitle: string) => text.replace(goalPhrase(text, jobTitle) ?? '', '')
 
 export function groundTailored<T extends Groundable>(
   tailored: T,

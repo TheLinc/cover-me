@@ -14,9 +14,11 @@ The developer asked whether a resume that never has the posting's title is hurt 
 - Claims: 820 supported, 10 fair rewordings, 2 stretched, 0 invented.
 - No resume over its page limit, and the title is in 20 of 20.
 - Six current certificates were cut from five resumes, each read by hand: food hygiene, a shelter course, CPR, first aid, and a forklift and an OSHA card for a software job. None is one its job would want.
-- In a first try the check took the title out and left "Looking to do this work full time". Code now ignores such a correction.
+- In a first try the check took the title out and left "Looking to do this work full time". Code now ignores such a correction, except where the posting asks for a licence.
 
-**The match score.** It's worked out from the uploaded resume, so a cut can't lower it. The same matcher read the 20 originals and the 20 finished resumes with the same keywords. The finished ones scored the same on most and at most 12 points lower, never higher. So two things hold for users today and weren't changed here:
+Two reviews after this run found that the guard also dropped true corrections beside the title, and that a certificate could go for room or when the posting used another name for it. Both are fixed. The 20 weren't written again: five were, and all five named the job they want. The live electrician case failed three of three tries, on "PLC" one over its limit, a missing "VFDs" and a missing "nine years". None of its summaries claimed the title.
+
+**The match score.** It's worked out from the uploaded resume, so a cut can't lower it. The same matcher read the 20 originals and the 20 finished resumes with the same keywords. The finished ones scored the same on most and at most 12 points lower, never higher. So three things hold for users today and weren't changed here:
 
 - The score is right about the finished resume within a few points, but it only counts the posting's keywords. It says nothing about length or quality.
 - "Up from 28 on your original resume" is too strong. That line counts exact words gained. Read by meaning, the same original scored 90.

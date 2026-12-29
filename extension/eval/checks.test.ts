@@ -164,6 +164,7 @@ describe('a licensed trade title the applicant lacks (#636)', () => {
 
   test('fails it as the job they want too', () => {
     expect(titled('Maintenance Electrician (309A). Looking to do this work as an Industrial Electrician.')).toHaveLength(1)
+    expect(titled('Maintenance Electrician (309A), moving into an Industrial Electrician role.')).toHaveLength(1)
   })
 
   test('a title that needs no licence may be the job they want', () => {

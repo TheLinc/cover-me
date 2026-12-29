@@ -5,7 +5,7 @@
 import { coveredKeywords, matchLists, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules.ts'
 import { yearsOfWork } from './letter.ts'
-import { bareSkill, buildsOnEdits, candidateText, escapeRe, goalPhrase, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, OTHER_SKILLS, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
+import { bareSkill, buildsOnEdits, candidateText, escapeRe, goalPhrase, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, OTHER_SKILLS, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, withoutGoal, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
 import { MAX_RESUME_CHARS } from './resume-parse.ts'
 import { offerTies, placeTie, type OfferedTie } from './tool-ties.ts'
 
@@ -320,13 +320,28 @@ interface Rest { id: string; at: string; text?: string; section: number; entry?:
 const CARD_WORDS = new Set('and the for with from first level clas card valid current expire certificate certified certification license licensed licence training course program state national american canadian association institute'.split(' '))
 const cardWords = (s: string) => (s.match(/[A-Za-z0-9+#]*[A-Za-z][A-Za-z0-9+#]*/g) ?? []).filter((w) => w.length > 2 || /^[A-Z][A-Z0-9]$/.test(w)).map((w) => w.toLowerCase().replace(/s$/, '')).filter((w) => !CARD_WORDS.has(w))
 
+// "Basic Life Support" is "BLS" and "SmartServe" is "Smart Serve": any sign the posting asks for it keeps the certificate (R7, #653).
+function unaskedCard(posting: string, drives: boolean): (card: string) => boolean {
+  const asked = new Set(cardWords(posting))
+  const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const initials = (s: string) => (s.match(/[A-Za-z]+/g) ?? []).map((w) => w[0]).join('')
+  const acronyms = (s: string) => s.match(/\b[A-Z]{3,}\b/g) ?? []
+  const [run, runInitials] = [squash(posting), initials(posting)]
+  return (card) => {
+    const words = cardWords(card)
+    if (!words.length || (drives && /driv|\bCDL\b|\bclass [a-g1-7]\b/i.test(card))) return false
+    if ([...words, ...words.slice(1).map((w, i) => words[i] + w)].some((w) => asked.has(w) || (w.length > 5 && run.includes(w)))) return false
+    return !acronyms(posting).some((a) => initials(card).toUpperCase().includes(a)) && !acronyms(card).some((a) => runInitials.includes(a))
+  }
+}
+
 // A current certificate goes only when the writer names it: in live runs it cut WHMIS from an electrician's resume, so it's never next in line for room (R7, #653).
 // `cards` is false for an extension that can't put one certificate back.
 export function cuttable(r: Tailorable, posting: string, cards = true): Rest[] {
-  const asked = new Set(cardWords(posting))
-  const unasked = (s: string) => cards && cardWords(s).length > 0 && !cardWords(s).some((w) => asked.has(w))
+  const drives = /driv|licen[cs]|travel|vehicle|transport|\bcar\b|\bCDL\b/i.test(posting)
+  const unasked = cards ? unaskedCard(posting, drives) : () => false
   // An expired card, and a driver's licence this job has no use for, pushed job bullets off the page (R7, R14, #653).
-  const keep = (s: string) => !lapsed(s) && KEEP_LINE.test(/driv|licen[cs]|travel|vehicle|transport|\bcar\b/i.test(posting) ? s : s.replace(DRIVING, ''))
+  const keep = (s: string) => !lapsed(s) && KEEP_LINE.test(drives ? s : s.replace(DRIVING, ''))
   const schools = (r as { education?: Array<{ institution?: string; bullets?: string[] }> }).education ?? []
   return [
     ...(r.certifications ?? []).flatMap((text, cert) => (lapsed(text) || unasked(text) ? [{ id: `c${cert}`, at: 'Certifications', text, section: -1, cert, ...(!lapsed(text) && { current: true }) }] : [])),
@@ -531,12 +546,19 @@ export function parseCheck(raw: string): Checked | null {
   }
 }
 
-// A live check swapped the title for "full time" and left half a sentence. Taking the whole phrase out is still fine (R2, #653).
-function spoilsGoal(summary: string, goal: string | undefined, f: Checked['fixes'][number]): boolean {
-  if (!goal || f.line !== 'summary') return false
-  const [at, was] = [summary.indexOf(goal), summary.indexOf(f.was)]
-  if (was < 0 || was >= at + goal.length || was + f.was.length <= at) return false
-  return !f.now.includes(goal) && (!f.was.includes(goal) || /\b(?:looking to|moving into)\b/i.test(f.now))
+// A live check swapped the title for "full time" and left half a sentence. Taking the whole phrase out is still fine,
+// and so is any change where the posting asks for a licence, since the title can claim one (R2, #636, #653).
+function spoilsGoal(summary: string, goal: string | undefined, f: Checked['fixes'][number], posting: string): boolean {
+  if (!goal || f.line !== 'summary' || /licen[cs]|\bregistered\b|red seal/i.test(posting.replace(DRIVING, ''))) return false
+  const now = applyFixes([f], 'summary', summary)
+  if (!now || now.includes(goal) || !/\b(?:looking to|moving into)\b/i.test(now)) return false
+  let start = 0
+  while (start < now.length && summary[start] === now[start]) start++
+  let end = 0
+  while (end < Math.min(summary.length, now.length) - start && summary[summary.length - 1 - end] === now[now.length - 1 - end]) end++
+  const at = summary.indexOf(goal)
+  const beside = summary.slice(start, Math.max(start, at)) + summary.slice(at + goal.length, summary.length - end)
+  return !/[\p{L}\p{N}]/u.test(beside.replace(/\b(?:role|position)\b/gi, ''))
 }
 
 const WORD = /[\p{L}\p{N}]/u
@@ -730,7 +752,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   report.checkFailed = !checked
   const unfixed = new Set<Line>()
   if (checked) {
-    checked.fixes = checked.fixes.filter((f) => !spoilsGoal(summary, goal, f))
+    checked.fixes = checked.fixes.filter((f) => !spoilsGoal(summary, goal, f, job.description))
     // Whole rewrites garbled a summary and put one job's facts in another, so a correction that changes most of a line isn't used (#653).
     const fix = (id: LineId, was: string, own: string[]) => {
       // Their own line, kept as they wrote it, can't say more than they did (#653).
@@ -814,7 +836,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     })
   }
   if (resume.summary) {
-    resume.summary = sentences(resume.summary).filter((s) => !invented(s)).join(' ').replace(/(?<=[^.!?])$/, '.')
+    resume.summary = sentences(resume.summary).filter((s) => !invented(withoutGoal(s, job.title))).join(' ').replace(/(?<=[^.!?])$/, '.')
   }
   // "Canada" over the applicant's "Canadian payroll" is their own fact in a heading (#653).
   const foreign = postingOnly.filter((t) => t.length < 5 || !new RegExp(`\\b${escapeRe(t.slice(0, 5))}`, 'i').test(own))

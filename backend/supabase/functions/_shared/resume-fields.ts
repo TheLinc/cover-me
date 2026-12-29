@@ -30,6 +30,8 @@ function withoutHeadings(r: Rec): Rec {
   const changes = r.changes as { bullets?: Rec[] } | undefined
   return {
     ...r,
+    // Its Restore puts these in place of the certificates that stayed (#653).
+    ...(Array.isArray(r.deletedSections) && { deletedSections: (r.deletedSections as Rec[]).filter((d) => !d?.some) }),
     ...(Array.isArray(r.experience) && { experience: plain(r.experience) }),
     ...(Array.isArray(r.projects) && { projects: plain(r.projects) }),
     ...(Array.isArray(changes?.bullets) && { changes: { ...changes, bullets: changes.bullets.map((b) => (typeof b?.from === 'string' ? { ...b, from: b.from.replaceAll('\n', '; ') } : b)) } }),

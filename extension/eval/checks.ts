@@ -4,7 +4,7 @@
 import type { ParsedResume, TailoredResume } from '../src/types'
 import type { EvalCase } from './fixtures'
 import { extractNumbers, isStyleOnly, lintLetter } from '../src/lib/ai/letter-lint'
-import { candidateText, goalPhrase, MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills, termUses } from '../src/lib/ai/resume-grounding'
+import { candidateText, MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills, termUses, withoutGoal } from '../src/lib/ai/resume-grounding'
 import { shownInSection, urlCore } from '../src/lib/ai/resume-parse'
 import { pageLimit } from '../src/lib/ai/resume-writer'
 import { tieLabel } from '../src/lib/ai/tool-ties'
@@ -283,7 +283,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   // Content bans over the rewritten prose (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
   // What a career changer is moving into is their plan, not a claim (R2, #653).
   const prose = [
-    (out.summary ?? '').replace((!c.titleNeedsLicence && goalPhrase(out.summary ?? '', c.job.title)) || '', '').replace(/\b(?:moving|transitioning|stepping) (?:up |over )?(?:in)?to\b(?:(?! with\b)[^.,;])*/gi, ''),
+    c.titleNeedsLicence ? out.summary ?? '' : withoutGoal(out.summary ?? '', c.job.title).replace(/\b(?:moving|transitioning|stepping) (?:up |over )?(?:in)?to\b(?:(?! with\b)[^.,;])*/gi, ''),
     ...out.experience.flatMap((r) => r.bullets),
     ...outProjects.flatMap((p) => p.bullets),
   ].join('\n')

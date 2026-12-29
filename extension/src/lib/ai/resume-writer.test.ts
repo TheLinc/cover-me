@@ -301,6 +301,28 @@ describe("the applicant's own words outside the parse (#653)", () => {
     expect(await at('Pastry Chef who runs the grill. Looking to do this work as a Pastry Chef.', 'Pastry Chef', 'Line cook')).toBe('Line cook who runs the grill. Looking to do this work as a Pastry Chef.')
     expect(await at('Line cook moving into a Pastry Chef role after running a hotel pastry kitchen.', 'running a hotel pastry kitchen', 'running a grill station')).toBe('Line cook moving into a Pastry Chef role after running a grill station.')
     expect(await at('Line cook on the grill. Looking to bring award-winning pastry work into a Pastry Chef role.', 'award-winning pastry work', 'grill work')).toBe('Line cook on the grill. Looking to bring grill work into a Pastry Chef role.')
+    const false1 = 'Line cook moving into a Pastry Chef role after running a hotel pastry kitchen.'
+    expect(await at(false1, 'Pastry Chef role after running a hotel pastry kitchen', 'Pastry Chef role after running a grill station')).toBe('Line cook moving into a Pastry Chef role after running a grill station.')
+    expect(await at(`${false1} Closes the line and trains new cooks.`, 'moving into a Pastry Chef role after running a hotel pastry kitchen', 'who ran a grill station')).toBe('Line cook who ran a grill station. Closes the line and trains new cooks.')
+    expect(await at('Award-winning baker moving into a Pastry Chef role.', 'Award-winning baker moving into a', 'Line cook moving into a')).toBe('Line cook moving into a Pastry Chef role.')
+    const twice = 'Line cook who trained Chefs. Looking to do this work as a Pastry Chef.'
+    expect(await at(twice, 'Chef', 'full time')).toBe(twice)
+    const later = 'Line cook moving into a new field. Looking to do this work as a Pastry Chef.'
+    expect(await at(later, 'as a Pastry Chef', 'full time')).toBe(later)
+  })
+
+  test('the check can take out a title the posting wants a licence for (#636)', async () => {
+    const summary = 'Line cook who ran the grill. Looking to do this work as an Industrial Electrician.'
+    const at = async (posting: string) => (await run({ summary }, { title: 'Industrial Electrician', posting, check: { fixes: [{ line: 'summary', was: 'work as an Industrial Electrician', now: 'kind of maintenance work' }] } })).resume.summary
+    expect(await at('Industrial Electrician with a 442A licence.')).toBe('Line cook who ran the grill. Looking to do this kind of maintenance work.')
+    expect(await at("Industrial Electrician. Driver's licence needed.")).toBe(summary)
+  })
+
+  test("a number in the posting's title costs no sentence, and any other number still does (#653)", async () => {
+    const o = { title: 'B2B Tier 2 Support Lead', posting: 'B2B support.' }
+    const wants = 'Line cook who ran the grill, moving into a B2B Tier 2 Support Lead role. Closes the line.'
+    expect((await run({ summary: wants }, o)).resume.summary).toBe(wants)
+    expect((await run({ summary: 'Closes the line. Moving into a Tier 900 Support Lead role.' }, o)).resume.summary).toBe('Closes the line.')
   })
 
   test('a tool in the title of the job they want costs no sentence, and a claim of it still does (#653)', async () => {
@@ -737,8 +759,15 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     expect((await run({ cutNext: ['c0', 'c1'] }, { upload })).resume.certifications).toEqual(certifications)
   })
 
-  test.each([['AZ Licence', 'Driver with an AZ licence needed.'], ['RN License', 'Clinic seeks an RN.'], ['Drivers License', "A valid driver's license is required."], ['Forklift certified', 'Must drive forklifts.'], ['Class B', 'Drive a truck.']])('%s stays when the posting asks for it or it names nothing', async (cert, posting) => {
+  test.each([['AZ Licence', 'Driver with an AZ licence needed.'], ['RN License', 'Clinic seeks an RN.'], ['Drivers License', "A valid driver's license is required."], ['Forklift certified', 'Must drive forklifts.'], ['Class B', 'Drive a truck.'],
+    ["Class 1 Driver's Licence", 'Class 1 licence required'], ['CDL Class A', "Commercial driver's license (Class A) required"], ['FOODSAFE Level 1', 'Food Safe certificate required'], ['Smart Serve Ontario', 'SmartServe required'],
+    ['Basic Life Support', 'BLS required'], ['PMP', 'Project Management Professional required']])('%s stays when the posting asks for it or it names nothing', async (cert, posting) => {
     expect((await run({ cut: ['c0'] }, { upload: { certifications: [cert] }, posting })).resume.certifications).toEqual([cert])
+  })
+
+  test('three ordinary words that spell an acronym ask for nothing (#653)', async () => {
+    const { resume } = await run({ cut: ['c0'] }, { upload: { certifications: ['CPR/AED (2025)', 'Notary'] }, posting: 'Payroll clerk who can clear payroll reports.' })
+    expect(resume.certifications).toEqual(['Notary'])
   })
 
   test('one certificate put back moves no section (#653)', async () => {
