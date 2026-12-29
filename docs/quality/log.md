@@ -2,6 +2,36 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-29: the writer is frozen, after a model test and two summary changes that missed (R1, R2, R3, #653)
+
+The developer asked whether the work was still getting better or going back and forth, and agreed to one last change to the summary, then a freeze. From here a writer change ships only if it wins on the fixed set of 20 used jobs. Something seen on one resume goes on a list.
+
+All runs here use those 20 jobs with Claude Opus 5.5 as the only judge, in both orders. A win counts only when both orders agree.
+
+**Sonnet 5.6 or 5.5 as the writer.** Same prompt, only the writing call changed. 5.6 won 14, lost 2, 4 unclear. It stretched 1 claim and invented none, against 4 and 1. Median writing time was 35.0 and 33.4 seconds, too close to call. The prompt was tuned on 5.6, which helps it.
+
+**The summary.** The developer finds "Looking for a … role" overused. It ends 12 of the 20 summaries, because the prompt asks for it. Two wordings were tried, with the marks written first. The main mark was the current resume with only its summary swapped, winning at least five more jobs than it loses.
+
+| Wording | Only the summary swapped | Whole resume written again | Claims stretched, invented |
+|---|---|---|---|
+| No goal line, covers more of the posting's needs, no degree unless asked for | 10 won, 8 lost, 2 unclear | 5 won, 10 lost, 5 unclear | 3, 0 |
+| Only the goal line taken out | 10 won, 6 lost, 4 unclear | 8 won, 4 lost, 8 unclear | 1, 0 |
+
+Neither is in. The first pushed specific facts out of the summary to make room. The second missed by one job. It does no harm on any mark, so taking the line out is a matter of taste, not a measured gain. That is for the developer to decide.
+
+**The frozen writer** (`d392e45a`), marks written first:
+
+| Against | Won | Lost | Unclear |
+|---|---|---|---|
+| Today's live version | 20 | 0 | 0 |
+| Plain Claude, first try | 6 | 7 | 7 |
+
+The judge found an unsupported claim in 12 of 40 reads of the live version and none in ours. Claims checked line by line: 1 stretched and 0 invented for the frozen writer, 13 and 2 live, 3 and 4 for plain Claude. Two of plain Claude's seven wins came from a home city in the header that the resume never gives.
+
+Limits: the 20 jobs were used while building, there was one judge and it's from the writer's family, and no employer has read any of these.
+
+`scripts/check-quality-refs.mjs` didn't list `resume-writer.ts`, so a prompt change there could go in without naming a rule. It does now.
+
 ## 2026-12-29: the resume judge couldn't see awards or coursework (R1, #653)
 
 The live check on #676 failed because average faithfulness fell from 4.09 to 3.45. The judge called a 3.7 GPA, regression analysis and a DAISY Award invented. All three are on the test resumes. The judge was never shown education bullets, other sections, the headline or a project's tools, and it was shown jobs the finished resume hides. It now sees what the resume prints.

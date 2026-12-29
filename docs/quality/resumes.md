@@ -57,7 +57,7 @@ These are product choices, not research findings. They hold until the owner chan
 - [Gergely Orosz on the Stack Overflow blog](https://stackoverflow.blog/2020/11/25/how-to-write-an-effective-developer-resume-advice-from-a-hiring-manager/). B, named hiring manager and author of *The Tech Resume Inside Out*, 2020. Experienced candidates can use a summary "briefly describing the standout part of your experience", tailored to the job.
 - [UC Berkeley Career Center, Job & Internship Guide](https://ucnet.universityofcalifornia.edu/wp-content/uploads/working-at-uc/your-career/veterans/_files/UCB_ResumesCoverLetters.pdf). B, UC Berkeley Career Center, about 2016. A qualifications summary "is optional. Use only if you have significant skills that relate to the job description."
 
-**Conflicts:** none on form. Berkeley Career Center and Yale suggest an objective can suit entry-level applicants, while Ask a Manager calls objectives outdated. Resolve by never writing an objective. A new grad with nothing specific to say gets no summary.
+**Conflicts:** none on form. Berkeley Career Center and Yale suggest an objective can suit entry-level applicants, while Ask a Manager calls objectives outdated. Resolve by never writing an objective. Naming the posting's title once as a goal is the one exception, under R2. A new grad with nothing specific to say gets no summary.
 
 **For the prompt:** keep 2 to 3 sentences with no pronouns, and require each claim to trace to a bullet. Allow "no summary" when nothing specific can be said, rather than writing a generic one.
 

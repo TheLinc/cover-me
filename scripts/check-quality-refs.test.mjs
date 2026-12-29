@@ -8,6 +8,11 @@ test('a writing change with no rule reference fails', () => {
   assert.deepEqual(missingRef([tailor, 'README.md'], 'Tighten the summary'), [tailor])
 })
 
+test('both copies of the resume writer count as writing', () => {
+  const writer = ['extension/src/lib/ai/resume-writer.ts', 'backend/supabase/functions/_shared/resume-writer.ts']
+  assert.deepEqual(missingRef(writer, 'Tighten the summary'), writer)
+})
+
 test('a rule id, a docs/quality change or "Rule: none" passes it', () => {
   assert.deepEqual(missingRef([tailor], 'Place keywords once (R9, R17)'), [])
   assert.deepEqual(missingRef([tailor, 'docs/quality/log.md'], 'Tighten the summary'), [])
