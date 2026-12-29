@@ -148,7 +148,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          A Workday application shows a status such as Submitted, In Progress, Completed or Withdrew, and employers can rename them. The one that trips people up is Completed, which in most cases means you weren&rsquo;t selected. Here is what each status means, where it comes from, and what to do next.
+          On a Workday application, Submitted means the employer has your application, In Progress means you&rsquo;re still being considered, and Completed usually means you weren&rsquo;t selected. Employers can rename these statuses, and a change may not send you an email.
         </>
       }
       tldr={[

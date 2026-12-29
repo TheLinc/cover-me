@@ -168,7 +168,6 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
     if (file) void handleFile(file)
   }
 
-  const wordUpload = !!resume?.filename.toLowerCase().endsWith('.docx')
   const readerNote = needsUploadNote(resume, noteSeen)
   const tooMany = resumes.length > MAX_RESUMES
   // The reading card stands in for the one being replaced, or above the list for a new one (#650).
@@ -176,6 +175,31 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
   // One card at a time may resize into another (#522).
   const slot = list.length + (status === 'parsing' ? 1 : 0) <= 1 ? ' resume-slot' : ''
   const multiple = resumes.length > 1
+
+  const layoutOptions = (r: ResumeData) => {
+    const wordUpload = r.filename.toLowerCase().endsWith('.docx')
+    return (
+      <>
+        <LayoutAlert
+          design={r.design}
+          wordUpload={wordUpload}
+          yours={usesDesign(r)}
+          onRetry={() => r.design && checkDesign(r.design.hash)}
+          onUpload={() => chooseFile(r)}
+        />
+        <LayoutDrawer
+          resume={r}
+          look={r.look ?? lastLook}
+          unlocked={unlocked}
+          open={layoutOpen && r === resume}
+          onToggle={toggleLayout}
+          onPick={(l) => void pickLayout(l)}
+          onUpload={() => chooseFile(r)}
+          dashboardFallback={accountMode && pro && !!r.design && r.design.size > DESIGN_UPLOAD_MAX}
+        />
+      </>
+    )
+  }
 
   return (
     <div
@@ -273,27 +297,7 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
             onRename={(name) => void renameResume(r, name).then(sendChanges)}
             onRemove={() => remove([r])}
           >
-            {r === resume && (
-              <>
-                <LayoutAlert
-                  design={r.design}
-                  wordUpload={wordUpload}
-                  yours={usesDesign(r)}
-                  onRetry={() => r.design && checkDesign(r.design.hash)}
-                  onUpload={() => chooseFile(r)}
-                />
-                <LayoutDrawer
-                  resume={r}
-                  look={r.look ?? lastLook}
-                  unlocked={unlocked}
-                  open={layoutOpen}
-                  onToggle={toggleLayout}
-                  onPick={(l) => void pickLayout(l)}
-                  onUpload={() => chooseFile(r)}
-                  dashboardFallback={accountMode && pro && !!r.design && r.design.size > DESIGN_UPLOAD_MAX}
-                />
-              </>
-            )}
+            {multiple ? <Reveal shown={r === resume}>{layoutOptions(r)}</Reveal> : layoutOptions(r)}
           </ResumeCard>
         ))}
 
@@ -329,7 +333,7 @@ function LayoutDrawer({ resume, look, unlocked, open, onToggle, onPick, onUpload
   // Showing the upgrade buttons starts the first-month offer's 7 days, so not before they're in view.
   // Stays true after, so they're still there while the drawer shrinks shut (#119, #213).
   const [opened, setOpened] = useState(false)
-  if (open && !yours && !opened) setOpened(true)
+  if (open && !opened) setOpened(true)
   useEffect(() => {
     const card = drawer.current?.closest('.resume-card')
     if (!open || !card) return
@@ -339,7 +343,7 @@ function LayoutDrawer({ resume, look, unlocked, open, onToggle, onPick, onUpload
   }, [open])
 
   const template = nextTemplate(look.template, unlocked)
-  const pick = (patch: ResumeLook) => void saveResumeLook(patch, resumeSource(resume))
+  const pick = (patch: ResumeLook) => saveResumeLook(patch, resumeSource(resume))
   return (
     <details ref={drawer} className="tailor-details layout-details" open={open} onToggle={(e) => {
       if (e.currentTarget.open !== open) onToggle(e.currentTarget.open)
@@ -350,16 +354,30 @@ function LayoutDrawer({ resume, look, unlocked, open, onToggle, onPick, onUpload
         <strong>{yours ? 'Your design' : templateName(template)}</strong>
         <span className="template-toggle">Change<ChevronIcon /></span>
       </summary>
-      <LayoutChoice
-        design={resume.design}
-        wordUpload={resume.filename.toLowerCase().endsWith('.docx')}
-        yours={yours}
-        onPick={onPick}
-        onUpload={onUpload}
-        dashboardFallback={dashboardFallback}
-      >
-        <TemplateChoices value={template} unlocked={unlocked} onChange={(t) => pick({ template: t })} accent={look.accent} onAccent={(accent) => pick({ accent })} opened={opened} />
-      </LayoutChoice>
+      <TemplateChoices
+        value={template}
+        unlocked={unlocked}
+        onChange={(t) => void pick({ template: t }).then(() => { if (yours) onPick('cover-me') })}
+        accent={look.accent}
+        onAccent={(accent) => void pick({ accent })}
+        opened={opened}
+        otherPicked={yours}
+        other={(group) => (
+          <>
+            <p className="hint">Clean ATS layout. Adds a summary, compact to one page, Word or PDF.</p>
+            <div className="auth-divider"><span>or</span></div>
+            <OwnDesign
+              group={group}
+              design={resume.design}
+              wordUpload={resume.filename.toLowerCase().endsWith('.docx')}
+              yours={yours}
+              onPick={() => onPick('yours')}
+              onUpload={onUpload}
+              dashboardFallback={dashboardFallback}
+            />
+          </>
+        )}
+      />
     </details>
   )
 }
@@ -434,99 +452,60 @@ function designReasons(c: DesignCheck): string[] {
   return reasons
 }
 
-function LayoutChoice({ design, wordUpload, yours, onPick, onUpload, dashboardFallback, children }: {
+function OwnDesign({ group, design, wordUpload, yours, onPick, onUpload, dashboardFallback }: {
+  group: string
   design: ResumeData['design']
   wordUpload: boolean
   yours: boolean
-  onPick: (layout: 'yours' | 'cover-me') => void
+  onPick: () => void
   onUpload: () => void
   dashboardFallback: boolean
-  children: ReactNode
 }) {
   const stale = useCheckStale(design)
-  const coverMe = (
-    <div className="design-card">
+  const checking = design?.status === 'checking' && !stale
+  const c = checking ? undefined : design?.check
+  const usable = !!c && designUsable(c)
+  return (
+    <div className={`design-card${usable ? '' : ' disabled'}`}>
       <label className="design-option">
-        <input type="radio" name="layout" checked={!yours} onChange={() => onPick('cover-me')} />
+        <input type="radio" name={group} value="yours" checked={yours} disabled={!usable} onChange={onPick} />
+        <span className="design-thumb" aria-hidden="true"><span /><span /><span /><span /><span /><span /></span>
         <span>
-          <span className="design-option-title">Cover Me layout</span>
-          <span className="design-option-desc">Clean ATS layout. Adds a summary, compact to one page, Word or PDF.</span>
+          <span className="design-option-title">
+            {c && !usable && <WarnIcon />}
+            Your design <span className="beta-pill">Beta</span>
+          </span>
+          {checking
+            ? <span className="design-option-desc design-checking" role="status"><span className="spinner design-spinner" aria-hidden />Checking your design…</span>
+            : <span className="design-option-desc">
+              {design || wordUpload
+                ? 'Tailors your bullets inside your own Word file.'
+                : 'Needs your resume as a Word file (.docx). From Google Docs, use File, Download, Microsoft Word.'}
+            </span>}
         </span>
       </label>
-      <Reveal shown={!yours}>{children}</Reveal>
-    </div>
-  )
-  const waiting = (status: ReactNode) => (
-    <fieldset className="design-choice">
-      <legend className="sr-only">Tailored resumes use</legend>
-      {coverMe}
-      {status}
-    </fieldset>
-  )
-  if (!design) {
-    return (
-      <fieldset className="design-choice">
-        <legend className="sr-only">Tailored resumes use</legend>
-        {coverMe}
-        <div className="design-card disabled">
-          <div className="design-option">
-            <input type="radio" name="layout" disabled />
-            <span>
-              <span className="design-option-title">Your design (Beta)</span>
-              {/* A .docx name with no file here (synced from another computer, or uploaded before #131) is explained by LayoutAlert. */}
-              <span className="design-option-desc">
-                {wordUpload
-                  ? 'Tailors your bullets inside your own Word file.'
-                  : 'Needs your resume as a Word file (.docx). From Google Docs, use File, Download, Microsoft Word.'}
-              </span>
-            </span>
-          </div>
-          {!wordUpload && (
-            <div className="design-readout">
-              <button type="button" className="upload-link design-retry" onClick={onUpload}>Upload a Word file</button>
-            </div>
-          )}
-        </div>
-      </fieldset>
-    )
-  }
-  if (design.status === 'checking' && !stale) {
-    return waiting(<p className="design-checking" role="status"><span className="spinner design-spinner" aria-hidden />Checking your design…</p>)
-  }
-  if (!design.check) return waiting(null)
-  const c = design.check
-  const usable = designUsable(c)
-  return (
-    <fieldset className="design-choice">
-      <legend className="sr-only">Tailored resumes use</legend>
-      <div className={`design-card${usable ? '' : ' disabled'}`}>
-        <label className="design-option">
-          <input type="radio" name="layout" checked={yours} disabled={!usable} onChange={() => onPick('yours')} />
-          <span>
-            <span className="design-option-title">
-              {!usable && <WarnIcon />}
-              Your design (Beta)
-            </span>
-            <span className="design-option-desc">Tailors your bullets inside your own Word file.</span>
-          </span>
-        </label>
-        <Reveal shown={yours && usable}>
+      {!design && !wordUpload && (
         <div className="design-readout">
-          <p>{c.matched} of {count(c.total, 'bullet', 'bullets')} can be tailored</p>
-          {c.unmatched.length > 0 && (
-            <p>{count(c.unmatched.length, 'bullet stays', 'bullets stay')} as written: {c.unmatched.map((b) => `'${clip(b)}'`).join(', ')}</p>
-          )}
-          <p>Summary: {c.summary ? 'rewritten' : 'none in your file'}</p>
-          {c.skills !== 'none' && (
-            <p>Skills: {c.skills === 'reordered' ? 'reordered' : c.skills === 'table' ? "kept as written (they're in a table)" : "kept as written (they're on several lines)"}</p>
-          )}
-          {dashboardFallback && (
-            <p>Your file is over 2 MB, so your account&apos;s dashboard uses the Cover Me layout for it.</p>
-          )}
+          <button type="button" className="upload-link design-retry" onClick={onUpload}>Upload a Word file</button>
         </div>
+      )}
+      {c && (
+        <Reveal shown={yours}>
+          <div className="design-readout">
+            <p>{c.matched} of {count(c.total, 'bullet', 'bullets')} can be tailored</p>
+            {c.unmatched.length > 0 && (
+              <p>{count(c.unmatched.length, 'bullet stays', 'bullets stay')} as written: {c.unmatched.map((b) => `'${clip(b)}'`).join(', ')}</p>
+            )}
+            <p>Summary: {c.summary ? 'rewritten' : 'none in your file'}</p>
+            {c.skills !== 'none' && (
+              <p>Skills: {c.skills === 'reordered' ? 'reordered' : c.skills === 'table' ? "kept as written (they're in a table)" : "kept as written (they're on several lines)"}</p>
+            )}
+            {dashboardFallback && (
+              <p>Your file is over 2 MB, so your account&apos;s dashboard uses the Cover Me layout for it.</p>
+            )}
+          </div>
         </Reveal>
-      </div>
-      {coverMe}
-    </fieldset>
+      )}
+    </div>
   )
 }
