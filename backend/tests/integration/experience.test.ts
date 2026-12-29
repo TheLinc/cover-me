@@ -19,7 +19,7 @@ describe('experience (#680)', () => {
   })
 
   it('saves an answer for a free account, encrypted', async () => {
-    const res = await call({ type: 'answer', skill: 'QuickBooks', have: true, job: pine })
+    const res = await call({ type: 'answer', skill: 'QuickBooks', have: true, jobs: [pine] })
     const saved = { answers: [{ skill: 'QuickBooks', have: true, jobs: [pine] }], asked: [] }
     expect([res.status, await res.json()]).toEqual([200, saved])
     expect(await (await load()).json()).toEqual(saved)
@@ -70,10 +70,10 @@ describe('experience (#680)', () => {
     expect(await (await load()).json()).not.toHaveProperty('jobs')
     const { jobs, resumes } = await (await load({ jobs: '1' })).json()
     expect(jobs.map((j: { company: string }) => j.company)).toEqual(MOCK_PARSED_RESUME.experience.map((e) => e.company))
-    expect(resumes).toEqual([{ name: 'resume.pdf', uploaded: expect.any(String), read: true }])
+    expect(resumes).toEqual([{ name: null, file: 'resume.pdf', uploaded: expect.any(String), read: true }])
   })
 
-  it('names each resume the way the extension does, the picked one first', async () => {
+  it('sends each resume's own name and its file, the picked one first', async () => {
     const add = async (filename: string, name?: string) => expect((await callFunction('resume', {
       token: user.token,
       body: { id: randomUUID(), text: `${RESUME_TEXT}\n${filename}`, filename, name, select: true, parse: 'later', uploadedAt: '2026-12-03T12:00:00.000Z' },
@@ -82,7 +82,7 @@ describe('experience (#680)', () => {
     await add('office.pdf')
     await cacheParsedResume(user.id, MOCK_PARSED_RESUME)
     const { jobs, resumes } = await (await load({ jobs: '1' })).json()
-    expect(resumes.map((r: { name: string }) => r.name)).toEqual(['office.pdf', 'Nursing'])
+    expect(resumes.map((r: { name: string | null; file: string }) => [r.name, r.file])).toEqual([[null, 'office.pdf'], ['Nursing', 'nursing.docx']])
     expect(Date.parse(resumes[0].uploaded)).toBe(Date.parse('2026-12-03T12:00:00Z'))
     expect(jobs[0].resumeLines).toEqual([{ from: [0, 1], lines: MOCK_PARSED_RESUME.experience[0].bullets }])
   })
@@ -90,12 +90,12 @@ describe('experience (#680)', () => {
   it('marks a resume it cannot read and still answers', async () => {
     await uploadResume(user)
     await admin.from('resumes').update({ structured_encrypted: 'AAAA' }).eq('user_id', user.id)
-    expect(await (await load({ jobs: '1' })).json()).toMatchObject({ jobs: [], resumes: [{ name: 'resume.pdf', read: false }] })
+    expect(await (await load({ jobs: '1' })).json()).toMatchObject({ jobs: [], resumes: [{ file: 'resume.pdf', read: false }] })
   })
 
   it('says when the list is full', async () => {
-    for (let i = 0; i < 10; i++) expect((await call({ type: 'answer', skill: 'Excel', have: true, job: { ...pine, company: `Employer ${i}` } })).status).toBe(200)
-    const res = await call({ type: 'answer', skill: 'Excel', have: true, job: pine })
+    for (let i = 0; i < 10; i++) expect((await call({ type: 'answer', skill: 'Excel', have: true, jobs: [{ ...pine, company: `Employer ${i}` }] })).status).toBe(200)
+    const res = await call({ type: 'answer', skill: 'Excel', have: true, jobs: [pine] })
     expect([res.status, (await res.json()).code]).toEqual([409, 'FULL'])
   })
 

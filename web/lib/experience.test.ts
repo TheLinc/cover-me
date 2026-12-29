@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { experienceOpen, fetchExperience, groupByJob, jobLabel, LIMITS, savedLine } from './experience'
+import { experienceOpen, fetchExperience, findAnswer, groupByJob, jobLabel, LIMITS } from './experience'
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -30,6 +30,12 @@ describe('groupByJob', () => {
     expect([g.noJob, g.notAsking]).toEqual([['Salesforce'], ['SAP']])
   })
 
+  it('lists what they did outside a job last, apart from a job with the same name', () => {
+    const outside = { company: 'Food bank', title: '', did: 'Built the donation sheet', outside: true as const }
+    const g = groupByJob([{ skill: 'Excel', have: true, jobs: [outside, { company: 'Food bank', title: '', did: 'Paid work' }] }], [])
+    expect(g.jobs.map((j) => [j.outside, j.facts[0].did])).toEqual([[undefined, 'Paid work'], [true, 'Built the donation sheet']])
+  })
+
   it('lists a job that is only in answers once', () => {
     const mill = { company: 'Old Mill', title: 'Clerk', did: '' }
     const g = groupByJob([{ skill: 'Gusto', have: true, jobs: [mill] }, { skill: 'Excel', have: true, jobs: [{ ...mill, company: 'OLD MILL' }] }], [])
@@ -49,17 +55,15 @@ describe('jobLabel', () => {
   })
 })
 
-describe('savedLine', () => {
-  const pine = { company: 'Harbor & Pine', title: 'Office Manager' }
-  const answers = [{ skill: 'Microsoft Excel', have: true, jobs: [{ ...pine, did: 'Built the weekly report' }] }]
+describe('findAnswer', () => {
+  const excel = { skill: 'Microsoft Excel', have: true, jobs: [] }
 
-  it.each(['Microsoft Excel', ' excel ', 'MS  Excel'])('finds the line saved for %j, however it is typed', (typed) => {
-    expect(savedLine(answers, typed, { ...pine, company: 'harbor & pine' })).toBe('Built the weekly report')
+  it.each(['Microsoft Excel', ' excel ', 'MS  Excel'])('finds the skill saved for %j, however it is typed', (typed) => {
+    expect(findAnswer([excel], typed)).toBe(excel)
   })
 
-  it('is empty for another skill or another job', () => {
-    expect(savedLine(answers, 'Excel VBA', pine)).toBe('')
-    expect(savedLine(answers, 'Excel', { company: 'Lakeside Dental', title: 'Receptionist' })).toBe('')
+  it('finds nothing for another skill', () => {
+    expect(findAnswer([excel], 'Excel VBA')).toBeUndefined()
   })
 })
 
@@ -71,7 +75,7 @@ it('is closed in production only', () => {
 })
 
 describe('fetchExperience', () => {
-  const loaded = { answers: [], asked: ['Excel'], jobs: [], resumes: [{ name: 'resume.pdf', uploaded: '2026-12-03T12:00:00Z', read: false }] }
+  const loaded = { answers: [], asked: ['Excel'], jobs: [], resumes: [{ name: null, file: 'resume.pdf', uploaded: '2026-12-03T12:00:00Z', read: false }] }
 
   it('asks for the jobs too, as the signed-in person', async () => {
     const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => Response.json(loaded))

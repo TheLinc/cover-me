@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { skillKey, type Answer, type Change, type Job } from '@/lib/experience'
+import { findAnswer, type Answer, type Change, type Job } from '@/lib/experience'
 import { cn } from '@/lib/utils'
-import { FactForm } from './FactForm'
-import { TEXT_BUTTON, TILE } from './JobFacts'
+import { SkillForm } from './SkillForm'
 
-const SHOWN = 5
+const CARD = 'flex min-w-0 rounded-3xl border p-5 [overflow-wrap:anywhere] sm:px-7 sm:py-6'
+const QUESTION = 'text-[20px] font-semibold leading-snug tracking-[-0.02em] text-ink outline-none sm:text-[22px]'
 
 export function AskedSkills({ asked, answers, jobs, saving, save, onFocus }: {
   asked: string[]
@@ -17,95 +18,76 @@ export function AskedSkills({ asked, answers, jobs, saving, save, onFocus }: {
   save: (change: Change) => Promise<boolean>
   onFocus: (key: string) => void
 }) {
-  const [rows, setRows] = useState(asked)
-  const [all, setAll] = useState(false)
+  const [atStart] = useState(asked)
   const [where, setWhere] = useState<string | null>(null)
   const [said, setSaid] = useState('')
+  const done = atStart.filter((s) => !asked.includes(s)).length
+  const skill = asked[0]
 
-  const back = asked.filter((s) => !rows.includes(s))
-  if (back.length) setRows([...back, ...rows])
-
-  const answerTo = (skill: string) => answers.find((a) => skillKey(a.skill) === skillKey(skill))
-  const present = rows.filter((s) => asked.includes(s) || answerTo(s))
-  if (!present.length) return null
-  const shown = all ? present : present.slice(0, SHOWN)
-  const allDone = !asked.length && !present.some((s) => s === where)
-
-  const saved = (skill: string) => `Saved. We'll use it when a job asks for ${skill}.`
-  const stopped = (skill: string) => `We won't ask about ${skill} again.`
-
-  function finish(skill: string) {
+  function next(message: string) {
     setWhere(null)
-    setSaid(saved(skill))
-    onFocus(`ask ${skill}`)
+    setSaid(message)
+    onFocus('question')
   }
 
-  async function yes(skill: string) {
+  async function yes() {
     if (!(await save({ type: 'answer', skill, have: true }))) return
     if (jobs.length) setWhere(skill)
-    else finish(skill)
+    else next(`${skill} is added.`)
   }
 
-  async function no(skill: string) {
+  function offerUndo(skill: string) {
+    toast(`We won't ask about ${skill} again.`, {
+      duration: 10_000,
+      action: { label: 'Undo', onClick: async () => { if (await save({ type: 'forget', skill })) onFocus('question'); else offerUndo(skill) } },
+    })
+  }
+
+  async function no() {
     if (!(await save({ type: 'answer', skill, have: false }))) return
-    setSaid(stopped(skill))
-    onFocus(`ask ${skill}`)
+    offerUndo(skill)
+    next('')
   }
 
-  async function undo(skill: string) {
-    if (!(await save({ type: 'forget', skill }))) return
-    setSaid('')
-    onFocus(`ask ${skill}`)
-  }
+  const placing = where && findAnswer(answers, where)?.have ? where : null
+  if (!placing && !skill && !done) return null
 
   return (
-    <section aria-labelledby="asked" className="flex min-w-0 flex-col gap-4">
-      <h2 id="asked" className="text-[20px]">Jobs keep asking for these</h2>
-      <div className={cn(TILE, 'py-2')}>
-        <ul className="divide-y divide-line">
-          {shown.map((skill) => (
-            <li
-              key={skill}
-              tabIndex={-1}
-              data-key={`ask ${skill}`}
-              className="flex min-h-[60px] flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 text-[14px] outline-none [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              {asked.includes(skill) ? (
-                <>
-                  <p className="min-w-0 flex-1 basis-[200px] text-[15px] text-ink">Do you have experience with {skill}?</p>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" disabled={saving} onClick={() => yes(skill)}>Yes<span className="sr-only"> to {skill}</span></Button>
-                    <Button variant="outline" size="sm" disabled={saving} onClick={() => no(skill)}>No<span className="sr-only"> to {skill}</span></Button>
-                  </div>
-                </>
-              ) : where === skill ? (
-                <FactForm
-                  skill={skill}
-                  jobs={jobs}
-                  answers={answers}
-                  cancelLabel="Not now"
-                  saving={saving}
-                  onClose={() => finish(skill)}
-                  onSave={async (_skill, job) => { if (!job || (await save({ type: 'answer', skill, have: true, job }))) finish(skill) }}
-                />
-              ) : answerTo(skill)?.have ? (
-                <p className="min-w-0 text-ink-2">{saved(skill)}</p>
-              ) : (
-                <>
-                  <p className="min-w-0 flex-1 basis-[200px] text-ink-2">{stopped(skill)}</p>
-                  <Button variant="link" className={TEXT_BUTTON} disabled={saving} onClick={() => undo(skill)}>Undo<span className="sr-only"> for {skill}</span></Button>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-        {present.length > shown.length && (
-          <div className="border-t border-line py-2">
-            <Button variant="link" className={TEXT_BUTTON} onClick={() => { setAll(true); onFocus(`ask ${present[SHOWN]}`) }}>Show {present.length - shown.length} more</Button>
-          </div>
-        )}
-        {allDone && <p className="border-t border-line py-3 text-[14px] font-medium text-ink">That&apos;s all of them. We&apos;ll ask when new ones come up.</p>}
-      </div>
+    <section aria-label="Jobs keep asking for this">
+      {placing ? (
+        <div className={cn(CARD, 'flex-col gap-1 border-brand bg-surface shadow-[0_18px_40px_-20px_rgba(79,70,229,0.5)]')} onKeyDown={(e) => { if (e.key === 'Escape') next('') }}>
+          <p className="text-[13px] font-medium text-brand-ink">{placing} is added</p>
+          <SkillForm
+            key={placing}
+            skill={placing}
+            jobs={jobs}
+            answers={answers}
+            saving={saving}
+            closeLabel="Not now"
+            questionClass={QUESTION}
+            hint="Pick any that fit. You can do this later."
+            onClose={() => next('')}
+            onSave={async (change) => { if (await save(change)) next(`Saved ${placing}.`) }}
+          />
+        </div>
+      ) : (
+        <div className={cn(CARD, 'flex-col gap-5 border-[#D5D4FB] bg-gradient-to-b from-brand-tint to-[#E6E6FE] shadow-[inset_0_1px_0_#fff,0_14px_30px_-20px_rgba(79,70,229,0.5)] sm:flex-row sm:items-center sm:justify-between')}>
+          {skill ? (
+            <>
+              <div className="flex min-w-0 flex-col gap-1">
+                <p className="text-[13px] text-brand-ink">Jobs keep asking for this · {done + 1} of {done + asked.length}</p>
+                <h2 tabIndex={-1} data-key="question" className={QUESTION}>Do you have experience with {skill}?</h2>
+              </div>
+              <div className="flex shrink-0 gap-2.5">
+                <Button variant="outline" aria-disabled={saving} className="flex-1 px-6 aria-disabled:opacity-50" onClick={no}>No</Button>
+                <Button aria-disabled={saving} className="flex-1 bg-ink px-7 shadow-none hover:bg-brand-ink aria-disabled:opacity-50" onClick={yes}>Yes</Button>
+              </div>
+            </>
+          ) : (
+            <h2 tabIndex={-1} data-key="question" className={cn(QUESTION, 'text-[17px] sm:text-[17px]')}>That&apos;s all of them. We&apos;ll ask when new ones come up.</h2>
+          )}
+        </div>
+      )}
       <p aria-live="polite" className="sr-only">{said}</p>
     </section>
   )

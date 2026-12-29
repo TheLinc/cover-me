@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import type { ApplicationSummary } from '@/lib/applications'
 
-export function CompanyLogo({ app }: { app: ApplicationSummary }) {
+export function CompanyLogo({ app }: { app: Pick<ApplicationSummary, 'company' | 'title' | 'logo'> }) {
   const [failed, setFailed] = useState<string>()
   if (app.logo && failed !== app.logo) {
     return (

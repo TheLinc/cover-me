@@ -3,6 +3,7 @@ import { applyChange, type Change, EMPTY, readChange, resumeJobs, skillKey } fro
 
 const pine = { company: 'Harbor & Pine', title: 'Office Manager', did: 'Ran weekly invoicing for 40 clients' }
 const dental = { company: 'Lakeside Dental', title: 'Receptionist', did: '' }
+const foodBank = { company: 'Food bank volunteer', title: '', did: 'Built the donation sheet', outside: true as const }
 const run = (...changes: Change[]) => changes.reduce((e, c) => {
   const r = applyChange(e, c)
   if (r === 'full') throw new Error('full')
@@ -12,8 +13,8 @@ const run = (...changes: Change[]) => changes.reduce((e, c) => {
 describe('answers', () => {
   it('treats another spelling of a Microsoft product as the same skill', () => {
     expect(run(
-      { type: 'answer', skill: 'Microsoft Excel', have: true, job: pine },
-      { type: 'answer', skill: ' excel ', have: true, job: dental },
+      { type: 'answer', skill: 'Microsoft Excel', have: true, jobs: [pine] },
+      { type: 'answer', skill: ' excel ', have: true, jobs: [dental] },
     )).toEqual({ answers: [{ skill: 'Microsoft Excel', have: true, jobs: [pine, dental] }], asked: [] })
   })
 
@@ -23,18 +24,37 @@ describe('answers', () => {
 
   it('replaces what they did when the job is the same', () => {
     const e = run(
-      { type: 'answer', skill: 'Gusto', have: true, job: pine },
-      { type: 'answer', skill: 'Gusto', have: true, job: { ...pine, company: 'harbor & pine', did: 'Moved payroll from paper' } },
+      { type: 'answer', skill: 'Gusto', have: true, jobs: [pine] },
+      { type: 'answer', skill: 'Gusto', have: true, jobs: [{ ...pine, company: 'harbor & pine', did: 'Moved payroll from paper' }] },
     )
     expect(e.answers[0].jobs.map((j) => j.did)).toEqual(['Moved payroll from paper'])
   })
 
   it('a yes with no job keeps the jobs already saved', () => {
-    expect(run({ type: 'answer', skill: 'Gusto', have: true, job: pine }, { type: 'answer', skill: 'Gusto', have: true }).answers[0].jobs).toEqual([pine])
+    expect(run({ type: 'answer', skill: 'Gusto', have: true, jobs: [pine] }, { type: 'answer', skill: 'Gusto', have: true }).answers[0].jobs).toEqual([pine])
+  })
+
+  it('saves several places at once and drops the ones no longer picked', () => {
+    const e = run(
+      { type: 'answer', skill: 'Gusto', have: true, jobs: [pine, dental] },
+      { type: 'answer', skill: 'Gusto', have: true, jobs: [{ ...dental, did: 'Ran payroll' }, foodBank], drop: [{ company: 'harbor & pine', title: pine.title }] },
+    )
+    expect(e.answers[0].jobs).toEqual([{ ...dental, did: 'Ran payroll' }, foodBank])
+  })
+
+  it('keeps the skill when every place is dropped', () => {
+    expect(run({ type: 'answer', skill: 'Gusto', have: true, jobs: [pine] }, { type: 'answer', skill: 'Gusto', have: true, drop: [pine] }).answers).toEqual([{ skill: 'Gusto', have: true, jobs: [] }])
+  })
+
+  it('keeps a job and something outside a job apart when they share a name', () => {
+    const job = { company: foodBank.company, title: '', did: 'Paid work' }
+    const both: Change = { type: 'answer', skill: 'Excel', have: true, jobs: [job, foodBank] }
+    expect(run(both).answers[0].jobs).toEqual([job, foodBank])
+    expect(run(both, { type: 'removeJob', skill: 'Excel', company: foodBank.company, title: '', outside: true }).answers[0].jobs).toEqual([job])
   })
 
   it('a no clears the jobs, and forgetting it asks again', () => {
-    const no = run({ type: 'answer', skill: 'SAP', have: true, job: pine }, { type: 'answer', skill: 'SAP', have: false })
+    const no = run({ type: 'answer', skill: 'SAP', have: true, jobs: [pine] }, { type: 'answer', skill: 'SAP', have: false })
     expect(no).toEqual({ answers: [{ skill: 'SAP', have: false, jobs: [] }], asked: [] })
     expect(applyChange(no, { type: 'forget', skill: 'sap' })).toMatchObject({ next: { answers: [], asked: ['SAP'] } })
   })
@@ -45,7 +65,7 @@ describe('answers', () => {
 })
 
 describe('removing a job', () => {
-  const excel = (job: typeof pine): Change => ({ type: 'answer', skill: 'Excel', have: true, job })
+  const excel = (job: typeof pine): Change => ({ type: 'answer', skill: 'Excel', have: true, jobs: [job] })
   const removePine: Change = { type: 'removeJob', skill: 'excel', company: 'harbor & pine', title: pine.title }
 
   it('forgets the skill with its last job, and not before', () => {
@@ -81,7 +101,7 @@ describe('limits', () => {
   })
 
   it('is full at 10 jobs on one skill, but can still change one', () => {
-    const at = (i: number): Change => ({ type: 'answer', skill: 'Excel', have: true, job: { ...pine, company: `Employer ${i}` } })
+    const at = (i: number): Change => ({ type: 'answer', skill: 'Excel', have: true, jobs: [{ ...pine, company: `Employer ${i}` }] })
     const e = run(...Array.from({ length: 10 }, (_, i) => at(i)))
     expect(applyChange(e, at(10))).toBe('full')
     expect(applyChange(e, at(3))).not.toBe('full')
@@ -92,20 +112,28 @@ describe('reading a change', () => {
   it.each([
     null, [], {}, { type: 'other', skill: 'x' }, { type: 'answer', skill: '  ', have: true }, { type: 'answer', skill: 'x' },
     { type: 'answer', skill: 'x'.repeat(81), have: true },
-    { type: 'answer', skill: 'x', have: true, job: 'Harbor & Pine' },
-    { type: 'answer', skill: 'x', have: true, job: { company: '', title: '', did: 'y' } },
-    { type: 'answer', skill: 'x', have: true, job: { ...pine, company: 'y'.repeat(121) } },
-    { type: 'answer', skill: 'x', have: true, job: { ...pine, did: 'y'.repeat(201) } },
+    { type: 'answer', skill: 'x', have: true, jobs: 'Harbor & Pine' },
+    { type: 'answer', skill: 'x', have: true, jobs: [pine, 'Harbor & Pine'] },
+    { type: 'answer', skill: 'x', have: true, jobs: [pine], drop: pine },
+    { type: 'answer', skill: 'x', have: true, jobs: [{ company: '', title: '', did: 'y' }] },
+    { type: 'answer', skill: 'x', have: true, jobs: [{ ...pine, company: 'y'.repeat(121) }] },
+    { type: 'answer', skill: 'x', have: true, jobs: [{ ...pine, did: 'y'.repeat(201) }] },
     { type: 'removeJob', skill: 'x', company: '', title: '' },
     { type: 'asked', skills: 'Excel' },
   ])('refuses %j', (v) => expect(readChange(v)).toBeNull())
 
   it('turns line breaks into spaces, so a typed fact stays one line', () => {
-    expect(readChange({ type: 'answer', skill: 'Excel', have: true, job: { ...pine, did: 'Built\nreports ' } })).toMatchObject({ job: { did: 'Built reports' } })
+    expect(readChange({ type: 'answer', skill: 'Excel', have: true, jobs: [{ ...pine, did: 'Built\nreports ' }] })).toMatchObject({ jobs: [{ did: 'Built reports' }] })
   })
 
-  it('ignores the job on a no', () => {
-    expect(readChange({ type: 'answer', skill: 'SAP', have: false, job: pine })).toEqual({ type: 'answer', skill: 'SAP', have: false })
+  it('keeps the outside mark only when it is true', () => {
+    const read = (outside: unknown) => readChange({ type: 'answer', skill: 'Excel', have: true, jobs: [{ ...foodBank, outside }] })
+    expect(read(true)).toMatchObject({ jobs: [foodBank] })
+    expect(read('yes')).toEqual({ type: 'answer', skill: 'Excel', have: true, jobs: [{ company: foodBank.company, title: '', did: foodBank.did }], drop: [] })
+  })
+
+  it('ignores the jobs on a no', () => {
+    expect(readChange({ type: 'answer', skill: 'SAP', have: false, jobs: [pine] })).toEqual({ type: 'answer', skill: 'SAP', have: false })
   })
 
   it('drops repeated skills that are empty or too long and keeps the rest', () => {
@@ -150,6 +178,6 @@ describe('resume jobs', () => {
 
   it('lists only jobs that can be saved, even one cut at a space', () => {
     const [job] = resumeJobs([{ experience: [{ company: `${'x'.repeat(119)} y`, title: '', dates: '', bullets: [] }] }])
-    expect(readChange({ type: 'answer', skill: 'Excel', have: true, job: { ...job, did: '' } })).toMatchObject({ job: { company: job.company } })
+    expect(readChange({ type: 'answer', skill: 'Excel', have: true, jobs: [{ ...job, did: '' }] })).toMatchObject({ jobs: [{ company: job.company }] })
   })
 })

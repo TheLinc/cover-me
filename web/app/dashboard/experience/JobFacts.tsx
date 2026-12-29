@@ -1,96 +1,99 @@
 'use client'
 
-import { Fragment, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
-import { flushSync } from 'react-dom'
-import { FileTextIcon, PlusIcon } from '@phosphor-icons/react/dist/ssr'
+import { Fragment, useId, type ReactNode } from 'react'
+import { CaretDownIcon, FileTextIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/button'
-import type { JobGroup, ResumeLines, SavedResume } from '@/lib/experience'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import type { JobGroup, SavedResume } from '@/lib/experience'
+import { cn } from '@/lib/utils'
+import { CompanyLogo } from '../applications/CompanyLogo'
 import { LocalDate } from '../LocalDate'
 
-export const TILE = 'flex min-w-0 flex-col rounded-[20px] border border-line bg-surface px-5 py-5 sm:px-6 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]'
-export const ROW = 'grid min-w-0 grid-cols-1 gap-x-4 gap-y-1 border-t border-line py-3 text-[14px] [overflow-wrap:anywhere] sm:grid-cols-[160px_minmax(0,1fr)_auto] sm:items-baseline'
-export const TEXT_BUTTON = 'h-auto rounded-sm p-0 py-1 text-[13px] [@media(pointer:coarse)]:py-2'
+export const TILE = 'min-w-0 overflow-hidden rounded-[20px] border border-line bg-surface shadow-[0_1px_2px_rgba(30,27,75,0.06),0_12px_28px_-18px_rgba(30,27,75,0.27)]'
+export const CARET = 'shrink-0 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none'
 
-const SHOWN = 3
+const INSET = 'px-5 sm:pl-[72px]'
 const DAY: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }
 
-export function FactRow({ skill, did, at, edit, onRemove, saving }: {
+export function FactRow({ skill, at, onEdit, onRemove, children }: {
   skill: string
-  did?: string
   at?: string
-  edit?: ComponentProps<typeof Button>
+  onEdit?: () => void
   onRemove: () => void
-  saving: boolean
+  children?: ReactNode
 }) {
-  const what = <span className="sr-only"> {skill}{at && ` at ${at}`}</span>
+  const what = at ? `${skill} at ${at}` : skill
   return (
-    <div className={ROW}>
-      <p className="font-medium text-ink">{skill}</p>
-      <p className="text-ink-2 empty:hidden sm:empty:block">{did}</p>
-      <div className="flex gap-4 sm:justify-self-end">
-        {edit && <Button variant="link" className={TEXT_BUTTON} {...edit}>Edit{what}</Button>}
-        <Button variant="link" className={TEXT_BUTTON} disabled={saving} onClick={onRemove}>Remove{what}</Button>
+    <li className="flex items-start gap-2 text-[14px] [overflow-wrap:anywhere]">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-x-2.5 gap-y-1 py-2 sm:flex-row sm:items-baseline">
+        <span className="rounded-[8px] bg-brand-tint px-2.5 py-0.5 text-[13px] font-semibold text-brand-ink sm:max-w-[45%] sm:shrink-0">{skill}</span>
+        {children}
       </div>
-    </div>
+      <div className="-mr-2 flex shrink-0 text-subtle">
+        {onEdit && <Button variant="ghost" size="icon" className="text-inherit hover:text-ink" onClick={onEdit}><span className="sr-only">Edit {what}</span><PencilSimpleIcon size={17} aria-hidden /></Button>}
+        <Button variant="ghost" size="icon" className="text-inherit hover:text-ink" onClick={onRemove}><span className="sr-only">Remove {what}</span><TrashIcon size={17} aria-hidden /></Button>
+      </div>
+    </li>
   )
 }
 
 export function ResumeName({ resume, resumes }: { resume: SavedResume; resumes: SavedResume[] }) {
-  const shared = resumes.filter((r) => r.name === resume.name).length > 1
-  return <><span className="font-medium text-ink">{resume.name}</span>{shared && <> (uploaded <LocalDate iso={resume.uploaded} options={DAY} />)</>}</>
-}
-
-function FromResume({ from, lines, resumes }: ResumeLines & { resumes: SavedResume[] }) {
-  const id = useId()
-  const [all, setAll] = useState(false)
-  const next = useRef<HTMLLIElement>(null)
-  const hidden = all ? 0 : lines.length - SHOWN
+  const { name, file } = resume
+  const shared = resumes.filter((r) => r.name === name && r.file === file).length > 1
   return (
-    <div className="mt-3 border-t border-line pt-3 text-[14px] [overflow-wrap:anywhere]">
-      <p className="flex items-start gap-1.5 text-[13px] text-subtle">
-        <FileTextIcon size={15} className="mt-[2px] shrink-0" aria-hidden />
-        <span id={id}>
-          From {resumes.length > 1
-            ? from.map((r, i) => <Fragment key={r}>{i > 0 && (i === from.length - 1 ? ' and ' : ', ')}<ResumeName resume={resumes[r]} resumes={resumes} /></Fragment>)
-            : 'your resume'}
-        </span>
-      </p>
-      <ul aria-labelledby={id} className="mt-1.5 flex flex-col gap-2 text-ink-2">
-        {(all ? lines : lines.slice(0, SHOWN)).map((line, i) => (
-          <li key={i} ref={i === SHOWN ? next : undefined} tabIndex={i === SHOWN ? -1 : undefined} className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-brand">{line}</li>
-        ))}
-      </ul>
-      {hidden > 0 && (
-        <Button variant="link" className={`${TEXT_BUTTON} mt-1`} aria-describedby={id} onClick={() => { flushSync(() => setAll(true)); next.current?.focus() }}>Show {hidden} more</Button>
-      )}
-    </div>
+    <>
+      <span className="font-medium text-ink">{name ?? file}</span>
+      {name && name !== file && <> ({file})</>}
+      {shared && <> (uploaded <LocalDate iso={resume.uploaded} options={DAY} />)</>}
+    </>
   )
 }
 
-export function JobFacts({ job, resumes, label, add, addForm, children }: {
-  job: JobGroup
-  resumes: SavedResume[]
-  label: string
-  add: ComponentProps<typeof Button>
-  addForm: ReactNode
-  children: ReactNode
-}) {
+function OnResume({ groups, resumes }: { groups: JobGroup['resumeLines']; resumes: SavedResume[] }) {
   const id = useId()
+  const from = [...new Set(groups.flatMap((g) => g.from))]
+  const lines = groups.reduce((n, g) => n + g.lines.length, 0)
+  return (
+    <Collapsible className="border-t border-line bg-panel text-[13px] shadow-[inset_0_2px_3px_rgba(30,27,75,0.05)]">
+      <CollapsibleTrigger className={cn('group flex w-full items-center justify-between gap-3 py-3 text-left text-ink-2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand', INSET)}>
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          Already on {resumes.length < 2 ? 'your resume' : from.length > 1 ? `${from.length} of your resumes` : <ResumeName resume={resumes[from[0]]} resumes={resumes} />}
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5">{lines} {lines === 1 ? 'line' : 'lines'}<CaretDownIcon size={13} className={CARET} aria-hidden /></span>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className={cn('flex flex-col gap-4 pb-4 text-ink-2 [overflow-wrap:anywhere]', INSET)}>
+          {groups.map(({ from: named, lines }, g) => (
+            <div key={g} className="flex flex-col gap-1.5">
+              <p id={`${id}-${g}`} className={from.length > 1 ? 'flex items-start gap-1.5' : 'sr-only'}>
+                <FileTextIcon size={15} className="mt-[2px] shrink-0" aria-hidden />
+                <span>{resumes.length < 2 ? 'Your resume' : named.map((r, i) => <Fragment key={r}>{i > 0 && (i === named.length - 1 ? ' and ' : ', ')}<ResumeName resume={resumes[r]} resumes={resumes} /></Fragment>)}</span>
+              </p>
+              <ul aria-labelledby={`${id}-${g}`} className="flex list-disc flex-col gap-1.5 pl-4">
+                {lines.map((line, i) => <li key={i}>{line}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+export function JobFacts({ job, resumes, children }: { job: JobGroup; resumes: SavedResume[]; children: ReactNode }) {
+  const id = useId()
+  const { company, title, dates } = job
   return (
     <article aria-labelledby={id} className={TILE}>
-      <header className="flex flex-col gap-0.5 pb-3 [overflow-wrap:anywhere]">
-        <h3 id={id} className="text-[16px] leading-snug">{[job.company, job.title].filter(Boolean).join(' · ')}</h3>
-        {job.dates && <p className="text-[13px] text-subtle">{job.dates}</p>}
+      <header className="flex items-center gap-3 px-5 py-4 [overflow-wrap:anywhere]">
+        <CompanyLogo app={{ company, title }} />
+        <div className="min-w-0">
+          <h3 id={id} className="text-[16px] leading-snug">{company || title}</h3>
+          <p className="text-[13px] text-ink-2">{[job.outside ? 'Outside a job' : company && title, dates].filter(Boolean).join(' · ')}</p>
+        </div>
       </header>
-      {children}
-      <div className="border-t border-line pt-3">
-        {addForm || (
-          <Button variant="link" className={`${TEXT_BUTTON} gap-1.5`} {...add}>
-            <PlusIcon size={13} weight="bold" aria-hidden />Add a skill or task<span className="sr-only"> at {label}</span>
-          </Button>
-        )}
-      </div>
-      {job.resumeLines.map((r) => <FromResume key={r.from.join()} {...r} resumes={resumes} />)}
+      {job.facts.length > 0 && <ul className={cn('flex flex-col pb-3', INSET)}>{children}</ul>}
+      {job.resumeLines.length > 0 && <OnResume groups={job.resumeLines} resumes={resumes} />}
     </article>
   )
 }

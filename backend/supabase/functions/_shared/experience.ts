@@ -1,17 +1,16 @@
 import { isObject } from './history-upload.ts'
 
-export interface Fact { company: string; title: string; did: string }
+export interface Job { company: string; title: string; outside?: true }
+export interface Fact extends Job { did: string }
 export interface Answer { skill: string; have: boolean; jobs: Fact[] }
 export interface Experience { answers: Answer[]; asked: string[] }
 export interface ResumeLines { from: number[]; lines: string[] }
 export interface ResumeJob { company: string; title: string; dates: string; resumeLines: ResumeLines[] }
 export type Change =
-  | { type: 'answer'; skill: string; have: boolean; job?: Fact }
-  | { type: 'removeJob'; skill: string; company: string; title: string }
+  | { type: 'answer'; skill: string; have: boolean; jobs?: Fact[]; drop?: Job[] }
+  | ({ type: 'removeJob'; skill: string } & Job)
   | { type: 'forget'; skill: string }
   | { type: 'asked'; skills: string[] }
-
-type Job = Pick<Fact, 'company' | 'title'>
 
 // The website checks the same limits and names in web/lib/experience.ts (#680).
 export const LIMITS = { skill: 80, company: 120, title: 120, did: 200, jobs: 10, answers: 500, asked: 100 }
@@ -22,7 +21,7 @@ const clean = (s: string) => s.replace(/\s+/g, ' ').trim()
 export const skillKey = (skill: string) => clean(skill).toLowerCase()
   .replace(/^(?:microsoft|ms) (excel|word|powerpoint|outlook|teams|onenote|sharepoint|visio)$/, '$1')
 
-const jobKey = (j: Job) => JSON.stringify([j.company.toLowerCase(), j.title.toLowerCase()])
+const jobKey = (j: Job) => JSON.stringify([j.company.toLowerCase(), j.title.toLowerCase(), !!j.outside])
 
 function readText(v: unknown, max: number): string | null {
   if (typeof v !== 'string') return null
@@ -33,7 +32,21 @@ function readText(v: unknown, max: number): string | null {
 function readJob(v: Record<string, unknown>): Job | null {
   const company = readText(v.company, LIMITS.company)
   const title = readText(v.title, LIMITS.title)
-  return company === null || title === null || !(company || title) ? null : { company, title }
+  if (company === null || title === null || !(company || title)) return null
+  return { company, title, ...(v.outside === true && { outside: true }) }
+}
+
+function readFact(v: Record<string, unknown>): Fact | null {
+  const job = readJob(v)
+  const did = readText(v.did, LIMITS.did)
+  return job && did !== null ? { ...job, did } : null
+}
+
+function readList<T>(v: unknown, read: (item: Record<string, unknown>) => T | null): T[] | null {
+  if (v === undefined) return []
+  if (!Array.isArray(v)) return null
+  const items = v.map((item) => (isObject(item) ? read(item) : null))
+  return items.every((item) => item !== null) ? items as T[] : null
 }
 
 export function readChange(v: unknown): Change | null {
@@ -50,11 +63,10 @@ export function readChange(v: unknown): Change | null {
     return job && { type: 'removeJob', skill, ...job }
   }
   if (v.type !== 'answer' || typeof v.have !== 'boolean') return null
-  if (!v.have || v.job === undefined) return { type: 'answer', skill, have: v.have }
-  if (!isObject(v.job)) return null
-  const job = readJob(v.job)
-  const did = readText(v.job.did, LIMITS.did)
-  return job && did !== null ? { type: 'answer', skill, have: true, job: { ...job, did } } : null
+  if (!v.have) return { type: 'answer', skill, have: false }
+  const jobs = readList(v.jobs, readFact)
+  const drop = readList(v.drop, readJob)
+  return jobs && drop && { type: 'answer', skill, have: true, jobs, drop }
 }
 
 export function applyChange(e: Experience, c: Change): { next: Experience; answeredAsked: boolean } | 'full' {
@@ -82,12 +94,9 @@ export function applyChange(e: Experience, c: Change): { next: Experience; answe
     return changed({ answers: others, asked: old && !old.have ? [old.skill, ...asked].slice(0, LIMITS.asked) : e.asked })
   }
 
-  let jobs = c.have && old ? old.jobs : []
-  if (c.have && c.job) {
-    const job = c.job
-    const same = jobs.some((j) => jobKey(j) === jobKey(job))
-    jobs = same ? jobs.map((j) => (jobKey(j) === jobKey(job) ? job : j)) : [...jobs, job]
-  }
+  const dropped = new Set(c.drop?.map(jobKey))
+  const kept = c.have && old ? old.jobs.filter((j) => !dropped.has(jobKey(j))) : []
+  const jobs = [...new Map([...kept, ...(c.jobs ?? [])].map((j) => [jobKey(j), j])).values()]
   const answers = replace({ skill: old?.skill ?? c.skill, have: c.have, jobs })
   if (jobs.length > LIMITS.jobs || answers.length > LIMITS.answers) return 'full'
   return changed({ answers, asked }, asked.length < e.asked.length)

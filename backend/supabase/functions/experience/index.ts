@@ -105,7 +105,7 @@ async function readResumes(supabase: SupabaseClient, userId: string) {
     const name = r.name_encrypted ? await decrypt(r.name_encrypted).catch(() => null) : null
     const parsed: unknown = await decrypt(r.structured_encrypted).then(JSON.parse).catch(() => null)
     const parse = isValidParsedResume(parsed) ? parsed : null
-    return { parse, resume: { name: name ?? r.filename ?? 'Resume', uploaded: r.uploaded_at ?? r.updated_at, read: !!parse } }
+    return { parse, resume: { name, file: r.filename ?? 'Resume', uploaded: r.uploaded_at ?? r.updated_at, read: !!parse } }
   }))
   return { jobs: resumeJobs(read.map((r) => r.parse)), resumes: read.map((r) => r.resume) }
 }
