@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { ParsedResume, TailoredResume } from '../../types'
 import type { KeywordMatch } from './ats-score'
 import { RESUME_TEMPLATES, tailoredResumePdf } from '../pdf/resume'
-import { chosenOrder } from '../resume-edit'
+import { chosenOrder, restoreSection } from '../resume-edit'
 import { applyFixes, buildCheckPrompt, buildPrompt, finishTailored, matchKeywords, movedUp, ordered, pageLimit, pageRoom, parseCheck, parseDraft, printedLines, type TailorInput } from './resume-writer'
 import { resumePages } from '../pdf/layout'
 
@@ -282,6 +282,17 @@ describe("the applicant's own words outside the parse (#653)", () => {
     const summary = 'HVACR cook with twelve years in kitchens. Runs the grill.'
     expect((await run({ summary }, { posting })).resume.summary).not.toContain('HVACR')
     expect((await run({ summary }, { posting, text: 'Ana Ruiz\nHVACR cook with twelve years in kitchens.' })).resume.summary).toBe(summary)
+  })
+
+  test("a correction can't take the job they want out of the summary (R2, #653)", async () => {
+    const o = { title: 'Pastry Chef', posting: 'We are hiring a Pastry Chef.' }
+    const goal = 'Looking to do this work as a Pastry Chef.'
+    const summary = `Line cook who led the grill. ${goal}`
+    const at = async (was: string, now: string) => (await run({ summary }, { ...o, check: { fixes: [{ line: 'summary', was, now }] } })).resume.summary
+    expect(await at('as a Pastry Chef', 'full time')).toBe(summary)
+    expect(await at(`grill. ${goal}`, 'grill.')).toBe(summary)
+    expect(await at('led the grill', 'ran the grill')).toBe(`Line cook who ran the grill. ${goal}`)
+    expect((await run({ summary: 'Line cook moving into a Pastry Chef role.' }, { ...o, check: { fixes: [{ line: 'summary', was: 'Pastry Chef role', now: 'new role' }] } })).resume.summary).toBe('Line cook moving into a Pastry Chef role.')
   })
 
   test("the posting's title stays in the summary once the check passed it, and goes when the check is down (#218)", async () => {
@@ -691,17 +702,35 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     expect(ours.skills).toContain('\n')
   })
 
-  test('a certification is left out only when it has expired, and can be put back', async () => {
+  test('a current certificate goes only when the writer names it, the posting never does, and the editor can put it back (#653)', async () => {
+    const certifications = ['Food Handler Card, 2024', 'WHMIS 2015', 'Certified Payroll Professional']
+    const at = (input = {}, posting = 'Payroll clerk for an office. Payroll certification preferred.') => run({ cut: ['c0', 'c2'] }, { upload: { certifications }, posting, input })
+    const { resume } = await at()
+    expect(resume.certifications).toEqual(['WHMIS 2015', 'Certified Payroll Professional'])
+    expect(resume.deletedSections).toEqual([{ key: 'certifications', index: 0, certifications: ['Food Handler Card, 2024'] }])
+    expect(restoreSection(resume as never, 0)).toMatchObject({ certifications: ['WHMIS 2015', 'Certified Payroll Professional', 'Food Handler Card, 2024'], deletedSections: [] })
+    expect((await at({ mayHide: false })).resume.certifications).toEqual(certifications)
+    expect((await at({}, 'Cook. A food handler card is required.')).resume.certifications).toEqual(['Food Handler Card, 2024', 'WHMIS 2015'])
+  })
+
+  test('a current certificate is never cut just for room (#653)', async () => {
+    const certifications = Array.from({ length: 6 }, (_, i) => `Barista diploma ${i}`)
+    const upload = { certifications, experience: [{ ...job(2023, 2026, 0), bullets: Array.from({ length: 60 }, (_, i) => `Did a different long thing number ${i} for a team of people in the back office`) }] }
+    expect((await run({}, { upload })).resume.certifications).toEqual(certifications)
+  })
+
+  test("an extension that can't put one certificate back only loses the expired ones", async () => {
+    const input = { mayHide: false }
     const some = { certifications: ['ServSafe', 'Notary (expired)'] }
-    expect((await run({ cut: ['c0', 'c1'] }, { upload: some })).resume.certifications).toEqual(['ServSafe'])
+    expect((await run({ cut: ['c0', 'c1'] }, { upload: some, input })).resume.certifications).toEqual(['ServSafe'])
     const otherSections = [{ heading: 'Talks', lines: ['Spoke at a meetup'] }, { heading: 'Awards', lines: ['Best cook'] }]
     const { resume } = await run({ cut: ['c0', 'x0'] }, { upload: { certifications: ['Food card (expired)'], otherSections, sectionOrder: ['summary', 'certifications', 'experience', 'other', 'other'] } })
     expect(resume.sectionOrder).toEqual(['summary', 'experience', 'other'])
     expect(resume.certifications).toBeUndefined()
     const mixed = ['Food card (expired), ServSafe', 'Teaching card lapsed during a career break', 'First Aid (current) and CPR (expired)', 'CPR (expired) / First Aid', 'ServSafe 2027 | Food card expired', 'RN licence lapsed while raising two children']
-    expect((await run({ cut: mixed.map((_, i) => `c${i}`) }, { upload: { certifications: mixed } })).resume.certifications).toEqual(mixed)
+    expect((await run({ cut: mixed.map((_, i) => `c${i}`) }, { upload: { certifications: mixed }, input })).resume.certifications).toEqual(mixed)
     const old = ['Food card (expired 2021)', 'Notary, state of Ohio', 'CPR expired in May 2020', 'First Aid (lapsed 03/2019)']
-    expect((await run({ cut: ['c0', 'c1', 'c2', 'c3'] }, { upload: { certifications: old } })).resume.certifications).toEqual(['Notary, state of Ohio'])
+    expect((await run({ cut: ['c0', 'c1', 'c2', 'c3'] }, { upload: { certifications: old }, input })).resume.certifications).toEqual(['Notary, state of Ohio'])
     expect((await run({ cut: ['x0'] }, { upload: { certifications: [], otherSections } })).resume.deletedSections).toEqual([{ key: 'other', index: 2, section: otherSections[0] }])
     expect(resume.deletedSections).toEqual([{ key: 'certifications', index: 1, certifications: ['Food card (expired)'] }, { key: 'other', index: 2, section: otherSections[0] }])
   })

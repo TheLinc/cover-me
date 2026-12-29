@@ -154,8 +154,8 @@ export function buildPrompt<T extends Tailorable>(input: TailorInput<T>): string
   const groups = skillGroups(base.skills)
   const pages = pageLimit(base.experience, compact)
   const underTen = (monthsWorked(base.experience) ?? 120) < 120
-  const rest = input.ownDesign ? [] : cuttable(base, job.description)
-  const bare = withoutCut(base, rest.map((x) => x.id), job.description).resume
+  const rest = input.ownDesign ? [] : cuttable(base, job.description, input.mayHide !== false)
+  const bare = withoutCut(base, rest.filter((x) => !x.current).map((x) => x.id), job.description).resume
   const fixed = printedLines({ ...bare, experience: base.experience.map((e) => ({ ...e, bullets: [] })), projects: projects.map((p) => ({ ...p, bullets: [] })), summary: undefined, skills: undefined })
   const room = Math.max(base.experience.length + 5, Math.round((underTen ? 1 : pages) * (roomOf(input) - 3) - fixed - 12))
   const numbered = (label: string, bullets: string[]) => `${label}\n${bullets.map((b, i) => `  ${i}: ${b}`).join('\n')}`
@@ -197,7 +197,8 @@ ${JSON.stringify({ summary: last.summary, headline: last.headline, experience: l
 You're revising it, so keep every line and skill as it is there unless the notes add something that belongs in it. ${edited ? 'The applicant has edited it: what they wrote, added or deleted stays that way' + (compact ? '.' : ', and each job keeps the same number of bullets.') : 'The rules below are for the lines you change.'}
 ` : ''}
 SUMMARY. ${!includeSummary ? 'Leave "summary" empty.' : `Two to four sentences, ${compact ? '35 to 50' : '45 to 75'} words, never "I" or "my". This is where the recruiter decides, and it may be all they read. It says what the experience below adds up to for this employer, and doesn't repeat the bullets one by one.
-- The first sentence says who they are, and their years: their own title or a plain name for their work. Use the posting's title only when they've held it, or when it's a broader name for a title they've held at the same level (a full stack developer is a software engineer). A neighbouring job or another rank isn't theirs: a bookkeeper isn't a "Staff Accountant", a shift lead isn't an "Operations Supervisor", and a 309A electrician isn't an "Industrial Electrician" even when the posting accepts a 309A, unless a past job had that title. A licensed trade's title is theirs only when they hold that trade's licence or a job of theirs had the title: a 309A electrician isn't an "Industrial Electrician", the 442A trade, even when the posting accepts a 309A.
+- The first sentence says who they are, and their years: their own title or a plain name for their work. Use the posting's title only when they've held it, or when it's a broader name for a title they've held at the same level (a full stack developer is a software engineer). A neighbouring job or another rank isn't theirs: a bookkeeper isn't a "Staff Accountant", and a shift lead isn't an "Operations Supervisor". A licensed trade's title is theirs only when they hold that trade's licence or a job of theirs had the title: a 309A electrician isn't an "Industrial Electrician", the 442A trade, even when the posting accepts a 309A.
+- When neither their titles nor that first sentence use the posting's title, name it once as the job they want, because recruiters search for it. For new work, that's where you say what they're moving into ("moving into a Proposal Coordinator role"). For work they already do, it's a short last sentence ("Looking to do this work as a Credentialing Specialist."). Leave out its level number, team and place. Never say it's what they are, and leave it out altogether when the title needs a licence they don't hold.
 - When this job is a different occupation than their recent work, or the same one in a setting that needs other training (retail pharmacy to hospital), say in a few words what they're moving into. The same work for another kind of company isn't a move, so don't mention it. Someone just graduating is a new graduate. Work that already touches this job is said as what it is, with its own years ("two years in occupational medicine, working with injured workers and claims adjusters"), not as moving into it.
 - State what this employer screens for and they have: years in this kind of work, a licence or certification, a degree, the setting, and what another section says about a start date, remote work, travel, shifts or a language when the posting asks for it.
 - For the years, write ${YEARS} once, in the first sentence, where the figure goes ("Buyer with ${YEARS} in food wholesale") and list in "yearsFrom" the numbers of the jobs that count. Put that same sentence in "noYears", worded to read well with no count ("Buyer in food wholesale"): it's used when the count would only point at a gap. The figure is filled in from their dates. Count every job where this kind of work was a main part, whatever its title. If their own summary gives a year count for this work, use theirs as written instead. When this work began partway through a job (promoted from lube tech to line tech in 2018), give that job as {"job": 0, "since": "2018"}. Leave years out when the jobs that count come to under a year.
@@ -207,7 +208,7 @@ SUMMARY. ${!includeSummary ? 'Leave "summary" empty.' : `Two to four sentences, 
 ${base.headline ? `
 HEADLINE. The line under their name reads "${base.headline}". Rewrite it for this job in 2 to 6 words. Use the posting's title only if their headline or a job title shows they've held that role; otherwise keep their own. After a comma you may add a specialty their bullets show. Never add a level, rank or licence.
 ` : ''}
-LENGTH. ${pages === 1 ? 'It has to fit one page, which leaves' : underTen ? 'One page, which leaves' : 'Two pages, which leaves'} about ${room} lines for the bullets${rest.length ? ' and what you keep of the rest' : ''}, at ${LINE_CHARS} characters a line.${pages === 1 && !compact ? ' They are early in their career, and a longer resume reads as not knowing what matters.' : pages === 1 ? '' : underTen ? ' Go to a second only when proof this job asks for would be lost: a few lines on a second page look unfinished. When the jobs left after "studentJobs" come to under five years together, one page is the limit, so be stricter.' : ' With this much work behind them, use the room: a hiring manager misses proof that was left out more than they mind a second page, and a few lines on a second page look unfinished.'} Fill it only with what helps with this job.${rest.length && !edited ? ` "cut" lists the ids of lines and sections in the rest of it to leave out: interests, references, coursework this job doesn't ask about, an expired or unrelated card and anything else with nothing for this job${pages === 1 ? ', and more if the page is short' : ''}. Keep languages, awards, licences and training that would count here, and unpaid work that is close to this job. "cutNext" lists the ids that go next if it still runs over, least useful first.` : ''} Give every bullet a "rank" for when it runs over: 1 for the strongest proof, the only proof of something the posting asks for (mentoring, testing, a tool) and the only proof of something the summary says; 2 for what helps; 3 for about one in four, the first to go.
+LENGTH. ${pages === 1 ? 'It has to fit one page, which leaves' : underTen ? 'One page, which leaves' : 'Two pages, which leaves'} about ${room} lines for the bullets${rest.length ? ' and what you keep of the rest' : ''}, at ${LINE_CHARS} characters a line.${pages === 1 && !compact ? ' They are early in their career, and a longer resume reads as not knowing what matters.' : pages === 1 ? '' : underTen ? ' Go to a second only when proof this job asks for would be lost: a few lines on a second page look unfinished. When the jobs left after "studentJobs" come to under five years together, one page is the limit, so be stricter.' : ' With this much work behind them, use the room: a hiring manager misses proof that was left out more than they mind a second page, and a few lines on a second page look unfinished.'} Fill it only with what helps with this job.${rest.length && !edited ? ` "cut" lists the ids of lines and sections in the rest of it to leave out: interests, references, coursework this job doesn't ask about, an expired card, a certificate this kind of work never calls for (a food handler card for an office job) and anything else with nothing for this job${pages === 1 ? ', and more if the page is short' : ''}. Keep languages, awards, licences and training that would count here, safety and first aid cards for a trade, a site, a plant, a warehouse or care work, and unpaid work that is close to this job. "cutNext" lists the ids that go next if it still runs over, least useful first.` : ''} Give every bullet a "rank" for when it runs over: 1 for the strongest proof, the only proof of something the posting asks for (mentoring, testing, a tool) and the only proof of something the summary says; 2 for what helps; 3 for about one in four, the first to go.
 
 EXPERIENCE. For each job, in order:
 - Each bullet is one complete point, readable at a glance: the work or result with its tools, scale and numbers. Most fill one line and none runs past two. Details of the same work share a bullet ("Run 8-12 Zoom demos a week, bringing in an engineer on larger deals"; assessments, print audits and site surveys). Different work gets its own bullet, never joined on with "and" or a semicolon.
@@ -315,26 +316,32 @@ const KEEP_LINE = /certif|licen[cs]|\b(?:WHMIS|TDG|CPR|BLS|ACLS|PALS|OSHA|ServSa
 const lapsed = (s: string) => /\b(?:expired|lapsed)(?: (?:in|on|since))?(?: [a-z]{3,9}\.?)?(?: (?:\d\d?\/)?\d{4})?[).\s]*$/i.test(s) && !/[,;|/&]|\band\b/i.test(s.replace(/\d\/\d/g, ''))
 const DRIVING = /driver['’]?s?['’]? licen[cs]e/gi
 
-interface Rest { id: string; at: string; text?: string; section: number; entry?: number; line?: number; school?: number; cert?: number }
-// Not a current certificate: in live runs the writer cut WHMIS from an electrician's resume and First Aid from a site manager's, and each is one line (R7, #653).
-export function cuttable(r: Tailorable, posting: string): Rest[] {
+interface Rest { id: string; at: string; text?: string; section: number; entry?: number; line?: number; school?: number; cert?: number; current?: boolean }
+const CARD_WORDS = new Set('and the for with from first level class card valid current expires certificate certificates certified certification license licensed licence training course program state national american canadian association institute'.split(' '))
+const cardWords = (s: string) => s.toLowerCase().match(/[a-z][a-z0-9+#]{2,}/g) ?? []
+
+// A current certificate goes only when the writer names it: in live runs it cut WHMIS from an electrician's resume, so it's never next in line for room (R7, #653).
+// `cards` is false for an extension that can't put one certificate back.
+export function cuttable(r: Tailorable, posting: string, cards = true): Rest[] {
+  const asked = new Set(cardWords(posting))
+  const unasked = (s: string) => cards && !cardWords(s).some((w) => !CARD_WORDS.has(w) && asked.has(w))
   // An expired card, and a driver's licence this job has no use for, pushed job bullets off the page (R7, R14, #653).
   const keep = (s: string) => !lapsed(s) && KEEP_LINE.test(/driv|licen[cs]|travel|vehicle|transport|\bcar\b/i.test(posting) ? s : s.replace(DRIVING, ''))
   const schools = (r as { education?: Array<{ institution?: string; bullets?: string[] }> }).education ?? []
   return [
-    ...(r.certifications ?? []).flatMap((text, cert) => (lapsed(text) ? [{ id: `c${cert}`, at: 'Certifications', text, section: -1, cert }] : [])),
+    ...(r.certifications ?? []).flatMap((text, cert) => (lapsed(text) || unasked(text) ? [{ id: `c${cert}`, at: 'Certifications', text, section: -1, cert, ...(!lapsed(text) && { current: true }) }] : [])),
     ...schools.flatMap((e, school) => (e.bullets ?? []).map((text, line) => ({ id: `s${school}b${line}`, at: e.institution ?? 'Education', text, section: -1, school, line }))),
     ...(r.otherSections ?? []).flatMap((o, section) => KEEP_HEADING.test(o.heading) ? [] : [
       ...([...(o.lines ?? []), ...(o.entries ?? []).map((e) => [e.name, ...e.bullets].join('; '))].some(keep) ? [] : [{ id: `x${section}`, at: o.heading, section }]),
       ...(o.lines ?? []).map((text, line) => ({ id: `x${section}b${line}`, at: o.heading, text, section, line })),
       ...(o.entries ?? []).map((e, entry) => ({ id: `x${section}e${entry}`, at: o.heading, text: [e.name, ...e.bullets].join('; '), section, entry })),
     ]),
-  ].filter((x: Rest) => !keep(x.text ?? ''))
+  ].filter((x: Rest) => x.current || !keep(x.text ?? ''))
 }
 
-function withoutCut<T extends Tailorable>(r: T, cut: unknown, posting: string): { resume: T; gone: Rest[] } {
+function withoutCut<T extends Tailorable>(r: T, cut: unknown, posting: string, cards = true): { resume: T; gone: Rest[] } {
   const ids = new Set((Array.isArray(cut) ? cut : []).filter((x): x is string => typeof x === 'string'))
-  const gone = cuttable(r, posting).filter((x) => ids.has(x.id) || (x.section >= 0 && ids.has(`x${x.section}`)))
+  const gone = cuttable(r, posting, cards).filter((x) => ids.has(x.id) || (x.section >= 0 && ids.has(`x${x.section}`)))
   if (!gone.length) return { resume: r, gone }
   const out = (x: Partial<Rest>) => gone.some((g) => (Object.keys(x) as Array<keyof Rest>).every((k) => g[k] === x[k]))
   const { education, certifications } = r as { education?: Array<{ bullets?: string[] }>; certifications?: string[] }
@@ -358,6 +365,8 @@ function withoutCut<T extends Tailorable>(r: T, cut: unknown, posting: string): 
     if (key === 'other' ? kept[i] ?? true : key !== 'certifications' || certs?.length) return []
     return [{ key, index: at - left++, ...(key === 'other' ? { section: r.otherSections![i] } : { certifications }) }]
   })
+  // Some of the certificates: the editor adds them back to the ones that stayed (#653).
+  if (cards && certs?.length && certs.length < certifications!.length) deleted.push({ key: 'certifications', index: 0, certifications: certifications!.filter((_, cert) => out({ cert })) })
   return {
     gone,
     resume: {
@@ -495,7 +504,7 @@ ${job.description.slice(0, 15000)}
 THE TAILORED LINES:
 ${shown.join('\n')}
 ${resume.skills ? `SKILLS: ${resume.skills}\n` : ''}
-THE RULE: ${truth(notes)} A year count must fit the time worked in that kind of work, except one the real resume states itself for the same work: that one stays as written. The summary may use the title of the job they're applying for only when they've held it or it's a broader name for a title they've held at that level, and a licensed trade's title only when they hold that trade's licence or a job of theirs had the title. It may also say what job, field or setting they're moving to: that's their plan, not a claim.
+THE RULE: ${truth(notes)} A year count must fit the time worked in that kind of work, except one the real resume states itself for the same work: that one stays as written. The summary may use the title of the job they're applying for only when they've held it or it's a broader name for a title they've held at that level, and a licensed trade's title only when they hold that trade's licence or a job of theirs had the title. It may also say what job, field or setting they want or are moving to: that's their plan, not a claim, so leave the title there as it is, unless it needs a licence they don't hold.
 
 Find every line that claims more than the real resume does, anything the applicant would have to take back in an interview: a bigger verb, a wider scope, a better number, an absolute it doesn't state (never, always, every), credit for a change it only reports, a cause or purpose it doesn't give, years stretched over work that began later, the posting's name for a formal process it doesn't show ("source selection" for comparing quotes), a fact moved from one job to another. Leave a line alone when it only puts the same fact in fewer or other words. For each, give the exact words that go too far, copied from the line, and what to put in their place, as few words as will do. The line has to read as a finished sentence with the new words in it. A bullet still starts with a verb and never says "we", and the summary still reads as finished sentences. Every true fact in the line stays, above all their title, years, a licence, certification or result. Different wording for the same fact is fine, and so are facts joined from the bullets a line is built from. List the skills the resume doesn't show.
 ${problems?.size ? `
@@ -520,6 +529,13 @@ export function parseCheck(raw: string): Checked | null {
   } catch {
     return null
   }
+}
+
+// The job they want isn't a claim. A live check cut the title from it and left half a sentence (R2, #653).
+const GOAL = /\b(?:(?:moving|looking to move) into|looking to do this work as) an? [^.,;]+/i
+const spoilsGoal = (summary: string, f: Checked['fixes'][number]) => {
+  const goal = f.line === 'summary' && GOAL.exec(summary)?.[0]
+  return !!goal && (goal.includes(f.was) || (f.was.includes(goal) && !f.now.includes(goal)))
 }
 
 const WORD = /[\p{L}\p{N}]/u
@@ -666,7 +682,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   const claimed = groundSkills(draft.skills, own, base.skills, job.description, edited, input.ownDesign)
   const km = await steps.match
   const summary = input.includeSummary === false || typeof draft.summary !== 'string' ? '' : fillYears(draft.summary.trim(), draft.noYears, draft.yearsFrom, base.experience, job.description)
-  let trimmed = withoutCut(base, edited || input.ownDesign ? [] : draft.cut, job.description)
+  let trimmed = withoutCut(base, edited || input.ownDesign ? [] : draft.cut, job.description, mayHide)
   let resume = {
     ...trimmed.resume,
     ...(!input.keepHeadline && newHeadline(base.headline, draft.headline) ? { headline: newHeadline(base.headline, draft.headline) } : {}),
@@ -712,6 +728,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   report.checkFailed = !checked
   const unfixed = new Set<Line>()
   if (checked) {
+    checked.fixes = checked.fixes.filter((f) => !spoilsGoal(summary, f))
     // Whole rewrites garbled a summary and put one job's facts in another, so a correction that changes most of a line isn't used (#653).
     const fix = (id: LineId, was: string, own: string[]) => {
       // Their own line, kept as they wrote it, can't say more than they did (#653).
@@ -821,7 +838,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     const cutNext = input.ownDesign || edited ? [] : list(draft.cutNext)
     const cutUntil = (pages: number, first: unknown[], ids: unknown[]) => {
       for (let n = 1; n <= ids.length && over(pages); n++) {
-        trimmed = withoutCut(base, [...first, ...ids.slice(0, n)], job.description)
+        trimmed = withoutCut(base, [...first, ...ids.slice(0, n)], job.description, mayHide)
         const { otherSections, sectionOrder, deletedSections, education, certifications } = trimmed.resume as T & { education?: unknown }
         resume = { ...resume, otherSections, sectionOrder, deletedSections, certifications, ...(education ? { education } : {}) }
       }
@@ -830,7 +847,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       cutUntil(pages, list(draft.cut), cutNext)
       drop(lines, () => over(pages), jobs, 3, (kind, i) => (kind === 'projects' && mayHide ? 0 : least(kind, i)))
     }
-    const others = input.ownDesign || edited ? [] : cuttable(base, job.description).filter((x) => x.text).map((x) => x.id).reverse()
+    const others = input.ownDesign || edited ? [] : cuttable(base, job.description, false).filter((x) => x.text).map((x) => x.id).reverse()
     // Headings inside a job are for long careers; on a one-page resume they'd take the room of its bullets (R14, R22, #653).
     if (limit === 1 && over(1)) eachLine(lines, (l, _, kind, i) => { if (!(base[kind]![i] as { groups?: unknown[] }).groups?.length) l.group = undefined })
     const copyOf = (x: Lines): Lines => ({ experience: x.experience.map((l) => [...l]), projects: x.projects.map((l) => [...l]) })

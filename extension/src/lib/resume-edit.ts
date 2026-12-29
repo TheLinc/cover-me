@@ -280,6 +280,8 @@ export function restoreSection(r: TailoredResume, i: number): TailoredResume {
     return [{ ...e, index: e.index + 1 }]
   })
   const next: TailoredResume = { ...r, deletedSections: rest }
+  // Tailoring can leave out some certificates and keep the section (#653).
+  if (d.key === 'certifications' && r.certifications) return { ...next, certifications: [...r.certifications, ...(d.certifications ?? [])] }
   let placed: PlacedSection
   if (d.key === 'other') {
     next.otherSections = [...(r.otherSections ?? []), d.section]
