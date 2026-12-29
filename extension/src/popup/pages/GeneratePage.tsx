@@ -1087,7 +1087,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
       <OtherTabRuns runs={otherRuns} />
 
       {/* After setup, so a new user's first screen stays the checklist. (#242) */}
-      {setupLoaded && setupComplete && <NewsStack hosted={appMode === 'hosted'} />}
+      {setupLoaded && setupComplete && <NewsStack hosted={appMode === 'hosted'} resumeCount={resumes?.length ?? 0} onAddResume={() => onNavigate('resume')} />}
 
       {!setupLoaded && null}
 

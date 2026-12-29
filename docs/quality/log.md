@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-29: the eval's term cap stops counting text that never prints (R9, #558)
+
+A tailored resume is saved with the posting's matched keywords, and since #455 (merged 2026-12-18) the eval counted that saved list, and any tool ties, as resume text. Each matched term got at least one extra use, so resumes within the cap failed. The app's own cap runs before the list is saved, so it counted correctly.
+
+- **What it should do:** pass the cases that failed only on the extra count, and still fail real over-use.
+- **Result:** the old and new checks ran over the 83 resumes saved by #656's three CI runs (52314978463, 52324943556, 52529916583). The old check gave the same failures CI recorded. Counted per run, 16 cases failed every sample before and 1 does now: `teacher-to-instructional-designer` in the first run, for a tool tie the case doesn't expect, "LMS (via Google Classroom)". Five samples still fail, four for that tie and one for "typescript" 5 times (max 4).
+- **Decision:** kept. No prompt changed. Cap failures the eval reported between 2026-12-18 and this change may be this bug, so recount before acting on them.
+
 ## 2026-12-28: the letter check passes work the applicant would bring a habit to (L9, #594)
 
 "That is the habit I'd carry into grievance work" names a missing skill as the employer's work and claims no experience with it, but the eval failed the letter. L9 has the letter lead with what the applicant brings, so the check now counts that sentence as a want: a warning, once per term. Two shapes pass: "the habit I'd bring to X" and "I'd bring that habit to X". Every other "I'd bring ..." still fails, because "I'd bring experience moving teams to X" claims X.
