@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import Stripe from 'stripe'
+import type { ApplicationDetail } from '../../lib/applications'
 import { FAKE_URL, USER, WEBHOOK_SECRET } from './session'
 
 const CUSTOMER = 'cus_e2e'
@@ -8,7 +9,7 @@ const seconds = (iso: string) => Date.parse(iso) / 1000
 
 export type FakeAccount = Awaited<ReturnType<typeof fakeProAccount>>
 
-export async function fakeProAccount(renewsAt: string) {
+export async function fakeProAccount(renewsAt: string, application?: ApplicationDetail) {
   let tier = 'hosted_pro'
   let cancelFails = false
   let customer: string | null = CUSTOMER
@@ -27,7 +28,7 @@ export async function fakeProAccount(renewsAt: string) {
       tier = JSON.parse(body).p_tier
       return {}
     }
-    if (path === '/functions/v1/applications') return { applications: [], hasMore: false }
+    if (path === '/functions/v1/applications') return searchParams.has('detail') ? { application } : { applications: application ? [application] : [], hasMore: false }
     if (path === '/functions/v1/billing') {
       const { action } = JSON.parse(body)
       if (action === 'portal') return { url: `${FAKE_URL}/stripe-portal` }

@@ -64,6 +64,14 @@ More.`, filename: 'resume.doc' } })
     expect(await mockPosthog.eventsFor('resume_upload', user.id)).toEqual([])
   })
 
+  it('keeps one resume when two first uploads arrive together (#650)', async () => {
+    const upload = (text: string) => callFunction('resume', { token: user.token, body: { text, filename: 'resume.pdf' } })
+    const both = await Promise.all([upload(RESUME_TEXT), upload(NEW_TEXT)])
+    expect(both.map((r) => r.status)).toEqual([200, 200])
+    const res = await callFunction('resume', { token: user.token })
+    expect([RESUME_TEXT, NEW_TEXT]).toContain((await res.json()).text)
+  })
+
   it('stores ciphertext, never the plaintext resume', async () => {
     await uploadResume(user)
     const { data } = await admin.from('resumes').select('text_encrypted').eq('user_id', user.id).single()

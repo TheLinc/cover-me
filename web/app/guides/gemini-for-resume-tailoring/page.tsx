@@ -153,7 +153,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Gemini isn&rsquo;t good at tailoring a resume when you just ask it to. In a test on December 15, 2026, free Gemini added a skill, tool or title the applicant doesn&rsquo;t have to all six resumes I gave it. Blind judges picked the other tools&rsquo; resumes over Gemini&rsquo;s in every comparison, even with Gemini as the judge.
+          Gemini isn&rsquo;t good at tailoring a resume when you just ask. In a December 2026 test, free Gemini added a skill, tool or title the applicant lacks to all six resumes. Blind judges, Gemini included, preferred the other tools&rsquo; resumes in every comparison.
         </>
       }
       tldr={[

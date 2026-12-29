@@ -157,14 +157,15 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 
 | Rule | Where | Source | Reason |
 |---|---|---|---|
-| The top three posting-only terms (requirements first, then named tools) are shown to the user under the letter, not in it | letter-gaps.ts:86-105 | #397, PR #456 | Users couldn't tell a thin letter came from a thin resume. #558 item 9 says the chips tell the user so the letter never has to |
-| A thin resume (under 250 words) is flagged to the user | letter-gaps.ts:104 | #397 | Same |
+| The top three posting-only terms (requirements first, then named tools) are shown to the user under the letter, not in it | letter-gaps.ts:192-212 | #397, PR #456 | Users couldn't tell a thin letter came from a thin resume. #558 item 9 says the chips tell the user so the letter never has to |
+| A term isn't shown when the posting accepts something else in its place and the resume has that ("VLOOKUP or XLOOKUP", "an ERP system (NetSuite preferred)"). A slash pair is still shown, because "BLS/ACLS" asks for both | letter-gaps.ts:86-190 | #577; slash: owner decision, 2026-12-28 | The posting itself says either will do, so the applicant lacks nothing |
+| A thin resume (under 250 words) is flagged to the user | letter-gaps.ts:211 | #397 | Same |
 
 ### Eval and benchmark rules for letters
 
 | Rule | Where | Kind | Source and reason |
 |---|---|---|---|
-| Any failTerm in a letter fails, unless it is in the case's `learnable` list and used at most once each as a lack ("I haven't used X"), a want, or a learning plan, or the clause is about the employer | checks.ts:109-164 | Eval check | #453 |
+| Any failTerm in a letter fails, unless it is in the case's `learnable` list and used at most once each as a lack ("I haven't used X"), a want, or a learning plan, or the clause is about the employer. Work the applicant would bring something to ("the habit I'd carry into X") counts as a want (L9) | checks.ts:113-177 | Eval check | #453, #594 |
 | All lint violations fail the letter (warn under `--lint-warn`) | checks.ts:123-130 | Eval check | #243: PRs that don't touch letters failed on one short letter |
 | AI-likeness judge: "a senior recruiter who prides yourself on spotting AI-generated ones", 1 to 5; 2 or lower fails | run.ts:276-298, 349-352 | Eval judge | 7e09bfc; this judge is the stated basis for most #198/#206 lint rules |
 | Claim check: any "false" or "misleading" claim fails the case; "stretch" warns | letter-judges.ts:69-86; run.ts:354-359 | Eval judge | #452 |

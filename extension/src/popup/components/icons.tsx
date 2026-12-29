@@ -171,3 +171,11 @@ export function RowIcon({ name }: { name: keyof typeof ROW_PATHS }) {
     </span>
   )
 }
+
+export function MoreIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+      <path d="M5 12h.01M12 12h.01M19 12h.01" />
+    </svg>
+  )
+}

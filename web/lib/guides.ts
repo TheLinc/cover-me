@@ -180,6 +180,7 @@ export const GUIDES: Guide[] = [
     title: 'ATS resume template: a free Word file tested in 4 ATSs',
     description: 'A free one-column Word resume template with placeholder text, no sign-up. Read correctly by Lever, Workday, Ashby and SmartRecruiters, tested November 24, 2026.',
     date: '2026-11-24',
+    updated: '2026-12-28',
     image: '/guides/ats-resume-template.png',
     imageAlt:
       "The top of the free ATS resume template in Word: Your Name centered over a contact line, then Summary, Experience and Education headings with placeholder text and bullets. Below it, checks for Lever, Workday, Ashby and SmartRecruiters. Free .docx, no sign-up, tested November 24, 2026.",
@@ -209,7 +210,7 @@ export const GUIDES: Guide[] = [
     title: 'Best AI for resume tailoring: 8 tools tested for made-up claims',
     description: 'Eight AI tools got three resumes that lacked what the job asked for. Which ones made up skills, years or results? Tested November and December 2026.',
     date: '2026-11-27',
-    updated: '2026-12-11',
+    updated: '2026-12-28',
     image: '/guides/best-ai-for-resume-tailoring.png',
     imageAlt:
       "Results for tailored resumes from eight AI tools, tested November 26 and December 7, 2026 with three resumes that lacked what the posting asked for, and scored by a checker that didn't know which tool wrote them. Cover Me: 3 of 3 sendable, no false or misleading claims. Claude: 2 of 3 sendable, 1 misleading claim. ChatGPT: 2 of 3 sendable, 1 misleading claim. Rezi: 1 of 1 sendable on its free plan. Jobright: 1 of 1 sendable, the one resume tested. Huntr, with every free suggestion accepted: 1 of 2 sendable, 1 false claim. Jobscan, with every suggestion accepted: 0 of 3 sendable, 7 false or misleading claims. Teal: 0 of 2 sendable, 4 false or misleading claims.",
@@ -245,17 +246,19 @@ export const GUIDES: Guide[] = [
   {
     slug: 'teal-alternatives',
     title: 'Best Teal alternatives: 8 tools compared on free plans and price',
-    description: "Teal+ costs $13 a week or $29 a month, and its free AI is a one-time 5 bullets, 2 summaries and 2 cover letters. Eight alternatives for job tracking, resume tailoring, cover letters and autofill, with free plans and prices checked December 11, 2026.",
+    description: "Teal+ costs $13 a week or $29 a month, and its free AI is a one-time 5 bullets, 2 summaries and 2 cover letters. Eight alternatives for job tracking, resume tailoring, cover letters and autofill, with free plans and prices checked December 28, 2026.",
     date: '2026-12-11',
+    updated: '2026-12-28',
     image: '/guides/teal-alternatives.png',
     imageAlt:
-      "Best Teal alternatives by what you use Teal for, from each company's own site on December 11, 2026. Teal: tracking and building, unlimited tracking with AI credits once. Cover Me: tailoring and the cover letter, 10 to start then 5 a week. Huntr: tracking with autofill, 100 jobs and 2 tailored resumes. Simplify: autofilling forms, with no limit. Jobscan: keyword scans, 5 a month.",
+      "Best Teal alternatives by what you use Teal for, from each company's own site on December 28, 2026. Teal: tracking and building, unlimited tracking with AI credits once. Cover Me: tailoring and the cover letter, 10 to start then 5 a week. Huntr: tracking with autofill, 100 jobs and 2 tailored resumes. Simplify: autofilling forms, with no limit. Jobscan: keyword scans, 5 a month.",
   },
   {
     slug: 'simplify-copilot-alternatives',
     title: 'Simplify Copilot alternatives: 7 job application tools compared',
     description: "Simplify's autofill is free, but AI answers, tailored resumes and cover letters need Simplify+ at $39.99 a month. Seven alternatives compared on which hiring sites they fill, free AI, price and whether they submit for you, checked December 11, 2026.",
     date: '2026-12-11',
+    updated: '2026-12-28',
     image: '/guides/simplify-copilot-alternatives.png',
     imageAlt:
       "Simplify Copilot alternatives, from each company's own site on December 11, 2026. Simplify: unlimited free autofill, AI writing paid; submitting for you is an optional setting, and Autopilot is paid. JobWizard: 30 autofills and 30 letters a week free, never submits. Huntr: unlimited autofill and 100 tracked jobs free; whether it submits isn't stated. Cover Me: resume, letter and answers, no autofill, never submits. AIApply: no free Auto Apply, submits for you.",

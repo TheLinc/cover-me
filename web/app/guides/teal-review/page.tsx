@@ -83,7 +83,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          Yes, Teal is legit. It&rsquo;s a funded company in Miami, and its job board lists real jobs copied from employers&rsquo; own hiring systems. When you apply to one, you apply on the employer&rsquo;s site, not on Teal. The real questions are whether its listings are still open and whether Teal+ is worth $29 every 30 days.
+          Yes, Teal is legit. It&rsquo;s a funded company in Miami, and its job board lists real jobs from employers&rsquo; own hiring systems. When you apply, you apply on the employer&rsquo;s site. Teal+ costs $29 every 30 days and renews automatically.
         </>
       }
       tldr={[

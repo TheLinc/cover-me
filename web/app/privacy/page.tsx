@@ -207,20 +207,23 @@ export default function PrivacyPage() {
             <H3>Information you provide directly</H3>
             <Ul>
               <Li>
-                <strong className="text-foreground">Resume text.</strong> When you upload a PDF or DOCX
+                <strong className="text-foreground">Resume text.</strong> You can keep up to 5 resumes. Each one is
+                stored as described here until you remove it or delete your account. Removing a resume deletes its
+                text, its parsed copy and any name you gave it. Its original file is kept only while a saved letter
+                or tailored resume uses it. When you upload a PDF or DOCX
                 file, text is extracted client-side on your device. A PDF or Word (DOCX) file is kept in your
-                browser&apos;s local storage for as long as your resume, or a tailored resume or cover letter in
+                browser&apos;s local storage for as long as one of your resumes, or a tailored resume or cover letter in
                 History, uses it, so Cover Me can read it again when its reading improves, and so tailored resumes
                 can be written into a Word file&apos;s design. A PDF is never sent to our server. A TXT file
                 isn&apos;t kept: its text is the file. On Hosted Pro, a Word file up to 2 MB is also sent to our server and stored encrypted
                 with the parsed copy of its structure, so the dashboard can download tailored resumes in your
-                design; when you upload another, files no saved tailored resume uses are deleted. In Hosted mode,
+                design; it is deleted once none of your resumes and no saved tailored resume uses it. In Hosted mode,
                 the file&apos;s name and upload date are stored without encryption, so you can see which resume you
-                uploaded; the resume text itself is encrypted, as described below. In BYOK mode, the extracted text is stored only in your browser&apos;s local
+                uploaded; the resume text itself, and any name you give a resume, are encrypted, as described below. In BYOK mode, the extracted text is stored only in your browser&apos;s local
                 storage. In Hosted mode, the extracted text is transmitted to our server over HTTPS and
                 stored in an encrypted database, and a copy is kept in local storage in the browser you
-                use; from version 1.3.0, signing in on another browser downloads it, so you don&apos;t
-                upload it again. In Hosted mode, when you
+                use; from version 1.3.0, signing in on another browser downloads your resumes, so you don&apos;t
+                upload them again. In Hosted mode, when you
                 upload a new resume, our server sends it to Anthropic right away to read its structure,
                 so tailoring can start at once (or on your first tailor, if it hasn&apos;t been read yet).
               </Li>
@@ -731,7 +734,7 @@ export default function PrivacyPage() {
                 <li>Upgrade: getting a Stripe checkout page when you click an Upgrade button.</li>
                 <li>Cover letter &amp; resume generation: sending job data and your session token to our backend Edge Functions, which retrieve your encrypted resume, call the Claude API with our key, return the generated output, and save the job&apos;s title, company, posting address and date to your account.</li>
                 <li>Application history sync (Pro mode): saving each new cover letter and tailored resume, uploading ones already in the extension when you agree, and fetching and deleting them on the History page.</li>
-                <li>Resume sync: after sign-in, uploading the resume already in the extension (versions before 1.3.0 always upload it; from 1.3.0 only if it&apos;s newer than the account&apos;s) or, from 1.3.0, downloading the account&apos;s copy; and uploading a new one when you add it. Uploads go to encrypted backend storage, and the server then reads the resume&apos;s structure with Anthropic.</li>
+                <li>Resume sync: after sign-in, uploading resumes already in the extension that your account doesn&apos;t have and downloading the ones it does; and sending each resume you add, replace, name, select or remove. Uploads go to encrypted backend storage, and the server then reads the resume&apos;s structure with Anthropic.</li>
               </ul>
             </PermissionCard>
 
@@ -747,7 +750,7 @@ export default function PrivacyPage() {
 
             <H3>Server-side storage</H3>
             <Ul>
-              <Li>Resume text, a parsed copy of its structure and, on Hosted Pro, your Word file are encrypted with AES-256-GCM before being stored in our Supabase Postgres database. The encryption key is derived from a server-side secret. Plaintext resume text is never persisted to disk.</Li>
+              <Li>Resume text, a parsed copy of its structure, any name you give a resume and, on Hosted Pro, your Word file are encrypted with AES-256-GCM before being stored in our Supabase Postgres database. The encryption key is derived from a server-side secret. Plaintext resume text is never persisted to disk.</Li>
               <Li>Cover letters and tailored resumes (Pro mode) are encrypted with AES-256-GCM before storage. The job title, company, posting address, employer&apos;s logo address, dates and application stage (every Hosted account), and each tailored resume&apos;s ATS match score and missing keywords (Pro mode), are stored unencrypted so you can search and filter them. Your resume's file name and upload date are stored unencrypted too.</Li>
               <Li>Rate-limit counters (all modes) hold only a keyed hash of an IP address, or a hash of your account ID when a new resume is read or a support message is sent, and a counter not updated for two days is deleted at the next cleanup.</Li>
               <Li>All data in transit is protected by TLS 1.2 or higher (enforced by Supabase and Vercel).</Li>

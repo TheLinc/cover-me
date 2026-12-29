@@ -1,7 +1,7 @@
 import { ensureValidSession } from '../lib/auth'
 import { WEB_URL } from '../lib/config'
 import { uploadDesignIfPro } from '../lib/design'
-import { clearSavedLogin, getMode, getResume, saveResume, saveWhatsNew, settlePrivacyNews } from '../lib/storage'
+import { clearSavedLogin, getMode, saveWhatsNew, settlePrivacyNews, updateResume } from '../lib/storage'
 import { clearPendingUpdate } from '../lib/update'
 
 export const WELCOME_PATH = 'src/welcome/index.html'
@@ -26,11 +26,7 @@ export async function handleInstalled(details: { reason: string; previousVersion
   // Builds before 1.3.0 parsed only the first 6,000 characters of the resume,
   // so a longer one lost its later sections in every tailored resume (#31).
   if (details.reason === 'update' && /^1\.[0-2]\./.test(details.previousVersion ?? '')) {
-    const resume = await getResume()
-    if (resume?.parsed && resume.text.length > 6000) {
-      const { parsed: _truncated, ...rest } = resume
-      await saveResume(rest)
-    }
+    await updateResume((r) => !!r.parsed && r.text.length > 6000, ({ parsed: _truncated, ...r }) => r)
   }
   if (details.reason === 'update') await sendSkippedDesign()
 }

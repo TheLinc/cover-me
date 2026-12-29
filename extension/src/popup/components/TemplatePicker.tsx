@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { accentOf, DEFAULT_ACCENT, hasAccent, RESUME_TEMPLATES, templateOf } from '../../lib/pdf/resume'
 import type { ResumeTemplate } from '../../lib/pdf/types'
-import { getResumeLook, isCachedPro, saveResumeLook, templatesUnlocked, type ResumeLook } from '../../lib/resume-template'
+import { isCachedPro, templatesUnlocked } from '../../lib/resume-template'
 import { ChevronIcon } from './icons'
 import UpgradePrompt from './UpgradePrompt'
 
@@ -9,17 +9,17 @@ export const templateName = (t: ResumeTemplate) => t[0].toUpperCase() + t.slice(
 
 // ponytail: a client-side check on the cached tier; templates ship in the bundle, so a
 // determined user can get past it. Enforcing it means rendering on the server (#119).
-export const isLocked = (template: ResumeTemplate, unlocked: boolean) => !unlocked && template !== 'classic'
+export const isLocked = (template: ResumeTemplate, unlocked: boolean | undefined) => !unlocked && template !== 'classic'
 
 // The tailor drops a template the account can't pick, so a pick saved while Pro shows as Classic once Pro lapses (#119).
-export function nextTemplate(saved: ResumeTemplate | undefined, unlocked: boolean): ResumeTemplate {
+export function nextTemplate(saved: ResumeTemplate | undefined, unlocked: boolean | undefined): ResumeTemplate {
   const t = templateOf(saved)
   return isLocked(t, unlocked) ? 'classic' : t
 }
 
 // Rechecked on a sign-in, sign-out, mode switch or tier refresh, which Settings can do while it's open (#119).
-function useStoredCheck(read: () => Promise<boolean>): boolean {
-  const [value, setValue] = useState(false)
+function useStoredCheck(read: () => Promise<boolean>): boolean | undefined {
+  const [value, setValue] = useState<boolean>()
   useEffect(() => {
     const check = () => void read().then(setValue)
     check()
@@ -80,7 +80,7 @@ export function Reveal({ shown, children }: { shown: boolean; children: ReactNod
   return <div ref={ref} className={`template-reveal${shown ? ' is-shown' : ''}`}><div>{children}</div></div>
 }
 
-function Sketch({ template, mini, accent }: { template: ResumeTemplate; mini?: boolean; accent?: string }) {
+export function Sketch({ template, mini, accent }: { template: ResumeTemplate; mini?: boolean; accent?: string }) {
   const tint = accentOf(accent)
   return (
     <span className={`template-thumb template-thumb-${template}${mini ? ' template-thumb-mini' : ''}`} aria-hidden="true" style={tint ? { '--tt-accent': tint } as React.CSSProperties : undefined}>
@@ -90,12 +90,14 @@ function Sketch({ template, mini, accent }: { template: ResumeTemplate; mini?: b
   )
 }
 
-export default function TemplatePicker({ value, unlocked, onChange, previewLocked, accent, onAccent }: {
-  value: ResumeTemplate | undefined; unlocked: boolean; onChange: (t: ResumeTemplate) => void; previewLocked?: boolean
+interface PickerProps {
+  value: ResumeTemplate | undefined; unlocked: boolean | undefined; onChange: (t: ResumeTemplate) => void; previewLocked?: boolean
   accent?: string; onAccent?: (hex: string) => void
-}) {
+}
+
+export default function TemplatePicker(props: PickerProps) {
+  const { value, unlocked, accent } = props
   const current = templateOf(value)
-  const group = useId()
   // Stays true once opened, so the upgrade prompt is still there while the picker shrinks shut (#119).
   const [opened, setOpened] = useState(false)
   return (
@@ -103,47 +105,50 @@ export default function TemplatePicker({ value, unlocked, onChange, previewLocke
       <summary className="template-bar">
         <Sketch template={current} mini accent={accent} />
         <span className="template-current"><span className="form-label">Template</span><span className="template-current-name">{templateName(current)}</span></span>
-        {!unlocked && <span className="template-more">3 more with Pro</span>}
+        {unlocked === false && <span className="template-more">3 more with Pro</span>}
         <span className="template-toggle">Change <ChevronIcon /></span>
       </summary>
-      <fieldset className="template-choices">
-        <legend className="sr-only">Template</legend>
-        <div className="template-options">
-          {RESUME_TEMPLATES.map((t) => {
-            const locked = isLocked(t, unlocked)
-            return (
-              <label key={t} className={`template-option${locked ? ' is-locked' : ''}`}>
-                <input type="radio" name={group} value={t} checked={current === t} disabled={locked && !previewLocked} onChange={() => onChange(t)} />
-                <Sketch template={t} accent={accent} />
-                <span className="template-name">{templateName(t)}</span>
-                {locked && (
-                  <span className="template-lock">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" />
-                    </svg>
-                    Pro
-                  </span>
-                )}
-              </label>
-            )
-          })}
-        </div>
-        {!unlocked && opened && (
-          <>
-            <p className="hint">Modern, Compact and Minimal come with Pro.</p>
-            <UpgradePrompt />
-          </>
-        )}
-      </fieldset>
-      {unlocked && onAccent && <Reveal shown={hasAccent(current)}><AccentPicker value={accent} onChange={onAccent} /></Reveal>}
+      <TemplateChoices {...props} opened={opened} />
     </details>
   )
 }
 
-export function TemplateSetting() {
-  const unlocked = useTemplatesUnlocked()
-  const [look, setLook] = useState<ResumeLook>({})
-  useEffect(() => { void getResumeLook().then(setLook) }, [])
-  const change = (patch: ResumeLook) => { setLook((l) => ({ ...l, ...patch })); void saveResumeLook(patch) }
-  return <TemplatePicker value={nextTemplate(look.template, unlocked)} unlocked={unlocked} onChange={(template) => change({ template })} accent={look.accent} onAccent={(accent) => change({ accent })} />
+export function TemplateChoices({ value, unlocked, onChange, previewLocked, accent, onAccent, opened, other, otherPicked }: PickerProps & {
+  opened: boolean; other?: (group: string) => ReactNode; otherPicked?: boolean
+}) {
+  const current = otherPicked ? undefined : templateOf(value)
+  const group = useId()
+  return (
+    <fieldset className="template-choices">
+      <legend className="sr-only">Template</legend>
+      <div className="template-options">
+        {RESUME_TEMPLATES.map((t) => {
+          const locked = isLocked(t, unlocked)
+          return (
+            <label key={t} className={`template-option${locked ? ' is-locked' : ''}`}>
+              <input type="radio" name={group} value={t} checked={current === t} disabled={locked && !previewLocked} onChange={() => onChange(t)} />
+              <Sketch template={t} accent={accent} />
+              <span className="template-name">{templateName(t)}</span>
+              {locked && (
+                <span className="template-lock">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" />
+                  </svg>
+                  Pro
+                </span>
+              )}
+            </label>
+          )
+        })}
+      </div>
+      {unlocked && onAccent && <Reveal shown={!!current && hasAccent(current)}><AccentPicker value={accent} onChange={onAccent} /></Reveal>}
+      {other?.(group)}
+      {unlocked === false && opened && (
+        <>
+          <p className="hint">Modern, Compact and Minimal come with Pro.</p>
+          <UpgradePrompt />
+        </>
+      )}
+    </fieldset>
+  )
 }

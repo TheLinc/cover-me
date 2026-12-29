@@ -110,4 +110,93 @@ describe('letterGaps', () => {
   test('a term the supplemental context covers is not a gap', () => {
     expect(letterGaps(fullResume, nurseJob, 'ACLS certified since 2024').gaps).not.toContain('ACLS')
   })
+
+  describe('a posting that takes either of two things (#577)', () => {
+    const gapsFor = (resume: string, description: string) => letterGaps(resume, { title: 'Operations Coordinator', company: 'Harbor & Pine', description }).gaps
+
+    test('neither choice is a gap when the resume has the other one', () => {
+      const posting = 'Build KPI reports in Excel\n- Experience with an ERP system (NetSuite preferred)\n- Advanced Excel: pivot tables, VLOOKUP or XLOOKUP'
+      expect(gapsFor('Skills: NetSuite, Excel (pivot tables, VLOOKUP), QuickBooks, Google Workspace, Asana', posting)).toEqual(['KPI'])
+    })
+
+    test.each([
+      ['and/or', 'You keep records in HubSpot and/or Salesforce.', 'HubSpot'],
+      ['a list ending in or', 'Experience with NetSuite, SAP or Oracle.', 'NetSuite'],
+      ['a list with a comma before or', 'Experience with NetSuite, SAP, or Oracle.', 'SAP'],
+      ['a chain of or', 'Experience with NetSuite or SAP or Oracle.', 'Oracle'],
+      ['names of two words', 'You run reports in Google Analytics or Adobe Analytics.', 'Google Analytics'],
+      ['a second noun', 'You have Epic experience or experience with Cerner.', 'Epic'],
+      ['a choice after a level', '- Strong Excel or Google Sheets skills', 'Excel'],
+      ['a name that starts with a dot', 'You build services in .NET or Java.', 'Java'],
+      ['a category without a noun after it', '- CRM experience (HubSpot preferred)', 'HubSpot'],
+      ['a chain of or that opens the line', '- NetSuite or SAP or Oracle', 'Oracle'],
+      ['a list after such as', 'You code in a language such as Java, Python or Kotlin.', 'Java'],
+      ['two names that start with the same word', '- Microsoft Excel or Microsoft Access', 'Excel'],
+      ['a list that ends in or similar', '- Experience with NetSuite, SAP, or similar', 'SAP'],
+      ['a numbered standard', '- OSHA 10 or NCCER certification', 'OSHA 10'],
+      ['a list of examples after a category', '- Experience with an ERP system (SAP, Oracle, or NetSuite)', 'NetSuite'],
+      ['a certified choice', '- BLS or ACLS', 'BLS Certified'],
+      ['a choice the resume spells another way', '- JavaScript or TypeScript', 'Javascript'],
+      ['a category that comes right after a verb elsewhere', '- Maintain ERP records\n- Experience with an ERP system (NetSuite preferred)', 'NetSuite'],
+      ['a category after an adjective', '- Prior ERP experience (NetSuite preferred)', 'NetSuite'],
+      ['an example that is a plus', '- Experience with an ERP system (NetSuite a plus)', 'NetSuite'],
+      ['two names for one category', '- Experience with EMR/EHR systems (Epic preferred)', 'Epic'],
+      ['a choice after a verb', '- Use HubSpot or Salesforce to track leads', 'HubSpot'],
+      ['the full name of Excel', '- Microsoft Excel or Google Sheets', 'Excel'],
+      ['a list of examples', 'You have used an ERP (e.g., SAP, Oracle, NetSuite).', 'NetSuite'],
+      ['a category named again on another line', 'Keep our ERP data clean.\n- Experience with an ERP system (NetSuite preferred)', 'NetSuite'],
+      ['a choice before a note in parentheses', 'You know NetSuite (preferred) or SAP.', 'NetSuite'],
+    ])('reads %s as a choice', (_, posting, has) => {
+      expect(gapsFor(`Skills: ${has}`, posting)).toEqual([])
+    })
+
+    test.each([
+      ['neither choice is on the resume', 'You know HubSpot or Salesforce.', 'Excel', ['HubSpot', 'Salesforce']],
+      ['the resume has something else from the line', 'You know Excel, plus HubSpot or Salesforce.', 'Excel', ['HubSpot', 'Salesforce']],
+      ['the posting joins two things with a slash', '- BLS/ACLS certification', 'BLS', ['ACLS']],
+      ['the line has a second choice', 'You use Excel or Sheets to build reports in HubSpot or Salesforce.', 'Excel', ['HubSpot', 'Salesforce']],
+      ['the example belongs to another tool', 'You know Tableau, and an ERP system (NetSuite preferred).', 'NetSuite', ['Tableau']],
+      ['the parentheses ask for more', 'You hold ACLS (BLS also required).', 'BLS', ['ACLS']],
+      ['the parentheses name who issues it', 'You hold ACLS (AHA) certification.', 'BLS (AHA)', ['ACLS']],
+      ['the parentheses name what it works with', 'You know Terraform (AWS).', 'AWS', ['Terraform']],
+      ['another line asks for it alone', '- BLS or ACLS on hire\n- ACLS required within 6 months', 'BLS', ['ACLS']],
+      ['the other choice is only an everyday word on the resume', 'A certificate in IT or Accounting.', 'made it last', ['Accounting']],
+      ['a count says or more', 'You used Excel in two or more ERP rollouts.', 'Excel', ['ERP']],
+      ['the other choice is a common noun', 'Experience in SEO or marketing with HubSpot.', 'SEO', ['HubSpot']],
+      ['the other choice is an equivalent', '- BSN or equivalent with ACLS', 'BSN', ['ACLS']],
+      ['the parentheses prefer another credential', '- Active RN license (BSN preferred)', 'BSN', ['RN']],
+      ['the parentheses name places', '- CPA designation (Ontario or Alberta)', 'Toronto, Ontario', ['CPA']],
+      ['a skills list ends in a choice', '- Advanced Excel, SQL, Tableau or Looker', 'Excel', ['SQL', 'Tableau', 'Looker']],
+      ['the next sentence asks for it alone', 'BLS or ACLS on hire. ACLS is required within 6 months.', 'BLS', ['ACLS']],
+      ['a product is named before its category', '- Experience with HubSpot CRM (Salesforce preferred)', 'Salesforce', ['HubSpot CRM']],
+      ['the parentheses add a skill to the category', '- Experience with an ERP system (Excel also required)', 'Excel', ['ERP']],
+      ['the parentheses add a skill to a product', '- Hands-on with the Snowflake platform (SQL required)', 'SQL', ['Snowflake']],
+      ['a degree comes before the choice', "- Bachelor's degree in Accounting, CPA or CMA", "Bachelor's degree in Accounting", ['CPA', 'CMA']],
+      ['a licence comes before the choice', '- Must have an active RN license, TNCC, ACLS or PALS', 'RN', ['TNCC', 'ACLS', 'PALS']],
+      ['the same line asks for it again', '- BLS or ACLS on hire, ACLS required within 6 months', 'BLS', ['ACLS']],
+      ['the parentheses ask for it again', '- BLS or ACLS on hire (ACLS required within 6 months)', 'BLS', ['ACLS']],
+      ['the first choice is lowercase', '- Experience in accounting or QuickBooks', 'Excel\nWork Experience', ['QuickBooks']],
+      ['the first choice is any experience', '- Work experience or ACLS', 'Excel\nWork Experience', ['ACLS']],
+      ['the first choice is a trait', '- Strong communication or Salesforce skills', 'Strong team player', ['Salesforce']],
+      ['the parentheses spell out the acronym', 'Knowledge of CMS (Centers for Medicare & Medicaid Services) billing rules', 'Medicare, Centers, Medicaid Services', ['CMS']],
+      ['the examples are joined by and', '- Office applications (such as Excel, Word, and PowerPoint)', 'Excel', ['PowerPoint', 'Word']],
+      ['the resume has another number of the standard', '- NCCER or OSHA 30 certification required', 'OSHA 10', ['NCCER']],
+      ['the resume has the subject but not the degree', "- Bachelor's degree in Accounting or CPA required", 'Accounting Clerk', ['CPA']],
+      ['the list ends in a willingness to learn', '- Experience with Python, Kubernetes, Terraform or a willingness to learn', 'Python', ['Kubernetes', 'Terraform']],
+      ['the list ends in or higher', '- Proficiency in Excel, Salesforce, BA or higher', 'Excel', ['BA', 'Salesforce']],
+      ['the examples hold a slash pair', '- Certifications (e.g., BLS/ACLS) required', 'BLS', ['ACLS']],
+      ['the resume has another product of that vendor', '- Experience with Google or Facebook Ads', 'Google Workspace', ['Facebook Ads']],
+      ['the resume has the degree letters in a product name', '- MS or PhD required', 'MS Office', ['PhD']],
+      ['the resume only has the state', '- CPA or CA required', 'Excel\nFresno, CA 93701', ['CPA']],
+      ['the category is also part of a product name', '- Build dashboards in Power BI\n- Experience with BI tools (Tableau preferred)', 'Tableau', ['Power BI']],
+      ['the first choice is any training', '- Training or experience with Salesforce', 'Excel\nTRAINING\nTraining', ['Salesforce']],
+      ['the other choice is equivalent experience', '- CPA or equivalent experience with IFRS', 'CPA', ['IFRS']],
+      ['the list names another kind of tool', '- Experience with Microsoft Excel, SAP, or other ERP systems', 'Microsoft Excel', ['SAP', 'ERP']],
+      ['the resume only has the category', 'Advanced Excel (XLOOKUP).', 'Excel', ['XLOOKUP']],
+      ['the names share a word', 'You run reports in Google Analytics or Adobe Analytics.', 'Google Sheets, Analytics', ['Adobe']],
+      ['the resume has the word but not the name', 'You write Go or Rust.', 'You can go anywhere', ['Rust']],
+    ])('keeps a gap when %s', (_, posting, has, gaps) => {
+      expect(gapsFor(`Skills: ${has}`, posting)).toEqual(gaps)
+    })
+  })
 })

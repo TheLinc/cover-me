@@ -1,4 +1,4 @@
-import type { ApplicationRecord, CoverLetter, CoverLetterEntry, JobData, TailoredHistoryEntry, TailoredResumeEntry } from '../types'
+import type { ApplicationRecord, CoverLetter, CoverLetterEntry, JobData, ResumeSource, TailoredHistoryEntry, TailoredResumeEntry } from '../types'
 import { isFormPage, postingKey } from '../content/scrapers/posting-key'
 import { HISTORY_LIMIT, TAILORED_HISTORY_LIMIT } from './storage'
 import type { UploadResult } from './auth'
@@ -42,6 +42,12 @@ export function madeForPosting(groups: JobGroup[], posting: JobData | null | und
 }
 
 const plainName = (s = '') => s === 'Unknown Company' ? '' : s.toLowerCase().replace(/\b(inc|llc|ltd|limited|corp|corporation|co|gmbh)\b\.?/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim()
+
+export function newestSource(group: JobGroup | null): ResumeSource | undefined {
+  const letter = group?.coverLetters[0]
+  const tailored = group?.tailoredResumes[0]
+  return (letter?.createdAt ?? '') > (tailored?.createdAt ?? '') ? letter?.source : tailored?.resume.source
+}
 
 export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHistoryEntry[]): JobGroup[] {
   const map = new Map<string, JobGroup>()

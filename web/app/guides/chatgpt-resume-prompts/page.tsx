@@ -186,7 +186,7 @@ export default function Page() {
       guide={guide}
       lede={
         <>
-          These four ChatGPT prompts tailor your resume to one job posting: pull the must-have keywords, rewrite your summary, rewrite the bullets for one role, and check that nothing was made up. They work the same in Claude. I ran each one in both, and the answers below are what came back.
+          These four ChatGPT prompts tailor your resume to one job posting: pull the must-have keywords, rewrite your summary, rewrite one role&rsquo;s bullets, and check nothing was made up. They work the same in Claude. Below is each prompt and what it generated.
         </>
       }
       tldr={[
