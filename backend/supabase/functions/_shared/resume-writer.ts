@@ -198,7 +198,7 @@ You're revising it, so keep every line and skill as it is there unless the notes
 ` : ''}
 SUMMARY. ${!includeSummary ? 'Leave "summary" empty.' : `Two to four sentences, ${compact ? '35 to 50' : '45 to 75'} words, never "I" or "my". This is where the recruiter decides, and it may be all they read. It says what the experience below adds up to for this employer, and doesn't repeat the bullets one by one.
 - The first sentence says who they are, and their years: their own title or a plain name for their work. Use the posting's title only when they've held it, or when it's a broader name for a title they've held at the same level (a full stack developer is a software engineer). A neighbouring job or another rank isn't theirs: a bookkeeper isn't a "Staff Accountant", and a shift lead isn't an "Operations Supervisor". A licensed trade's title is theirs only when they hold that trade's licence or a job of theirs had the title: a 309A electrician isn't an "Industrial Electrician", the 442A trade, even when the posting accepts a 309A.
-- When neither their titles nor that first sentence use the posting's title, name it once as the job they want, because recruiters search for it. For new work, that's where you say what they're moving into ("moving into a Proposal Coordinator role"). For work they already do, it's a short last sentence ("Looking to do this work as a Credentialing Specialist."). Leave out its level number, team and place. Never say it's what they are, and leave it out altogether when the title needs a licence they don't hold.
+- When neither their titles nor that first sentence use the posting's title, name it once as the job they want, because recruiters search for it. For new work, that's where you say what they're moving into ("moving into a Proposal Coordinator role"). For work they already do, it's a short last sentence ("Looking for a Credentialing Specialist role."). Leave out its level number, team and place. Never say it's what they are, and leave it out altogether when the title needs a licence they don't hold.
 - When this job is a different occupation than their recent work, or the same one in a setting that needs other training (retail pharmacy to hospital), say in a few words what they're moving into. The same work for another kind of company isn't a move, so don't mention it. Someone just graduating is a new graduate. Work that already touches this job is said as what it is, with its own years ("two years in occupational medicine, working with injured workers and claims adjusters"), not as moving into it.
 - State what this employer screens for and they have: years in this kind of work, a licence or certification, a degree, the setting, and what another section says about a start date, remote work, travel, shifts or a language when the posting asks for it.
 - For the years, write ${YEARS} once, in the first sentence, where the figure goes ("Buyer with ${YEARS} in food wholesale") and list in "yearsFrom" the numbers of the jobs that count. Put that same sentence in "noYears", worded to read well with no count ("Buyer in food wholesale"): it's used when the count would only point at a gap. The figure is filled in from their dates. Count every job where this kind of work was a main part, whatever its title. If their own summary gives a year count for this work, use theirs as written instead. When this work began partway through a job (promoted from lube tech to line tech in 2018), give that job as {"job": 0, "since": "2018"}. Leave years out when the jobs that count come to under a year.
@@ -735,7 +735,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     const added = new Map<LineId, (term: string) => boolean>([['summary', () => true]])
     eachLine(lines, (l, id, kind, i) => added.set(id, (term) => termUses(l.text, term) > termUses(l.from.map((n) => base[kind]![i].bullets[n]).join('\n'), term)))
     const now = withLines(resume, lines)
-    return terms.flatMap((t) => [...repeatedTerms(now, base, [t], main)].filter(([id]) => added.get(id)?.(t)))
+    return terms.flatMap((t) => [...repeatedTerms(now, base, [t], main, job.title)].filter(([id]) => added.get(id)?.(t)))
   }
   for (const [id, why] of [...mixedTenseLines(withLines(resume, lines)), ...repeats()]) note(id, why)
   const wrongFacts = (s: string, only: string[]) => [
@@ -901,7 +901,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     refill(lines, all, () => over(target), jobs, least)
   }
   resume = keepSeen(print(resume), upload, base)
-  trimRepeats(resume, base, terms, main)
+  trimRepeats(resume, base, terms, main, job.title)
 
   const grounded = groundTailored(resume, base, backed, job.description, report.checkFailed ? '' : job.title)
   report.removed.push(...grounded.removed)

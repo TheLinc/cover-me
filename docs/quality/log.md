@@ -18,6 +18,8 @@ The developer asked whether a resume that never has the posting's title is hurt 
 
 Two reviews after this run found that the guard also dropped true corrections beside the title, and that a certificate could go for room or when the posting used another name for it. Both are fixed. The 20 weren't written again: five were, and all five named the job they want. The live electrician case failed three of three tries, on "PLC" one over its limit, a missing "VFDs" and a missing "nine years". None of its summaries claimed the title.
 
+The goal now reads "Looking for a Credentialing Specialist role", because "Looking to do this work as a" read stiffly on a real resume. In a first try on four resumes the check cut "Credentialing" out of the title to keep the word under its limit of three. Code no longer takes a repeat out of the title, and the limit is the same. Four more resumes all named the full title. No judge has compared the two wordings.
+
 **The match score.** It's worked out from the uploaded resume, so a cut can't lower it. The same matcher read the 20 originals and the 20 finished resumes with the same keywords. The finished ones scored the same on most and at most 12 points lower, never higher. So three things hold for users today and weren't changed here:
 
 - The score is right about the finished resume within a few points, but it only counts the posting's keywords. It says nothing about length or quality.

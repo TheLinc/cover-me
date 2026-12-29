@@ -627,7 +627,7 @@ const namedTwice = (out: Groundable, own: string, main: string[]) => main.filter
 // The prompt's cap alone didn't hold: the model adds terms to the summary and to bullets that never had them.
 // The applicant's own uses stay; one summary mention and the first bullet to gain the term go last (#558).
 // The two main job keywords keep one summary mention when the applicant's lines show them: avoiding them read as AI-written (#558).
-export function repeatedTerms(out: Groundable, original: Groundable, terms: string[], main: string[] = []): Map<LineId, string> {
+export function repeatedTerms(out: Groundable, original: Groundable, terms: string[], main: string[] = [], jobTitle = ''): Map<LineId, string> {
   const flags = new Map<LineId, string>()
   const own = printed(original)
   const all = printed(out)
@@ -646,7 +646,8 @@ export function repeatedTerms(out: Groundable, original: Groundable, terms: stri
       over -= n
       drop.set(id, { uses, cut: (drop.get(id)?.cut ?? 0) + n })
     }
-    const inSummary = termUses(out.summary ?? '', term)
+    // Never the title of the job they want: the check cut "Credentialing" out of it to save a repeat (R2, R9, #653).
+    const inSummary = termUses(withoutGoal(out.summary ?? '', jobTitle), term)
     const gained = bullets.map((b) => ({ ...b, uses: termUses(b.text, term), gain: termUses(b.text, term) - termUses(b.source, term) })).filter((b) => b.gain > 0)
     const shown = bullets.some((b) => termUses(b.source, term) > 0 && termUses(b.text, term) > 0)
     const added = inSummary - termUses(original.summary ?? '', term)
@@ -664,7 +665,7 @@ export function repeatedTerms(out: Groundable, original: Groundable, terms: stri
   return flags
 }
 
-export function trimRepeats(r: Groundable, original: Groundable, terms: string[], main: string[]): void {
+export function trimRepeats(r: Groundable, original: Groundable, terms: string[], main: string[], jobTitle = ''): void {
   const own = printed(original)
   const ownItems = ownSkillItems(original.skills ?? '').map((s) => s.toLowerCase())
   for (const term of terms) {
@@ -675,9 +676,9 @@ export function trimRepeats(r: Groundable, original: Groundable, terms: string[]
       if (termUses(printed(r), term) > most) r.skills = mapSkillLines(r.skills!, (items) => splitSkills(items).filter((s) => s !== extra).join(', '))
     }
     const said = sentences(r.summary ?? '')
-    for (let i = said.length - 1; i > 0 && repeatedTerms(r, original, [term], main).has('summary'); i--) {
+    for (let i = said.length - 1; i > 0 && repeatedTerms(r, original, [term], main, jobTitle).has('summary'); i--) {
       // A career break, a degree or a language said nowhere else would go with it (R3, R18, #653).
-      if (!termUses(said[i], term) || yearCounts(said[i]).length || STATED_ONCE.test(said[i]) || original.summary?.includes(said[i])) continue
+      if (!termUses(withoutGoal(said[i], jobTitle), term) || yearCounts(said[i]).length || STATED_ONCE.test(said[i]) || original.summary?.includes(said[i])) continue
       said.splice(i, 1)
       r.summary = said.join(' ')
     }

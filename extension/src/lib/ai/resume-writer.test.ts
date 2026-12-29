@@ -318,6 +318,16 @@ describe("the applicant's own words outside the parse (#653)", () => {
     expect(await at({ fixes: [{ line: 'summary', was: 'Salesforce Administrator', now: 'new' }] })).toBe(summary)
   })
 
+  test("the title of the job they want isn't cut to save a repeat (R2, #653)", async () => {
+    const o = { title: 'Payroll Specialist', posting: 'Payroll Specialist. Payroll experience, payroll systems and payroll tax. Payroll every week.', upload: { experience: [{ ...COOK, bullets: ['Ran payroll for 40 staff', 'Fixed payroll errors', 'Filed payroll tax'] }] }, match: { tier1Covered: [], tier1Missing: ['grill'], tier2Covered: ['payroll'], tier2Missing: [] } }
+    const bullets = same(['Ran payroll for 40 staff', 'Fixed payroll errors', 'Filed payroll tax'])
+    const summary = 'Line cook who ran the grill. Looking for a Payroll Specialist role.'
+    const { resume, prompt } = await run({ summary, experience: [{ bullets }] }, o)
+    expect(resume.summary).toBe(summary)
+    expect(prompt).not.toMatch(/summary: .*"payroll/i)
+    expect((await run({ summary: 'Line cook who ran the grill. Runs payroll for staff and checks payroll tax on every payroll.', experience: [{ bullets }] }, o)).prompt).toMatch(/summary: .*"payroll/i)
+  })
+
   test('stepping up as the title is a claim, not a goal (#653)', async () => {
     const summary = 'Line cook who ran the grill. Stepping up as a Salesforce Administrator on weekends.'
     expect((await run({ summary }, { title: 'Salesforce Administrator', posting: 'Salesforce Administrator to keep Salesforce clean.' })).resume.summary).toBe('Line cook who ran the grill.')

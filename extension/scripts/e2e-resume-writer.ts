@@ -63,6 +63,12 @@ function answer(prompt: string): object {
   }
 }
 
+function gate() {
+  let release = () => {}
+  return { held: new Promise<void>((r) => { release = r }), release: () => release() }
+}
+const [writing, checking] = [gate(), gate()]
+
 const x = await launchExtension({ headless: false, ...(record && { videoDir: out }) })
 const popup: Page = await x.ctx.newPage()
 x.ctx.setDefaultTimeout(15_000)
@@ -98,6 +104,8 @@ try {
     const body = route.request().postDataJSON() as { messages: { content: string | { text?: string }[] }[] }
     const content = body.messages[0].content
     const prompt = typeof content === 'string' ? content : content.map((c) => c.text ?? '').join('\n')
+    if (prompt.startsWith('Tailor this resume')) await writing.held
+    if (prompt.startsWith('RESUME CHECK.')) await checking.held
     const delta = { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: JSON.stringify(answer(prompt)) } }
     await route.fulfill({ status: 200, contentType: 'text/event-stream', body: `data: ${JSON.stringify(delta)}\n\ndata: {"type":"message_stop"}\n\n` })
   })
@@ -110,8 +118,24 @@ try {
   await popup.reload()
 
   await step(popup, 'Tailor a resume to a job')
+  await popup.evaluate(() => {
+    const seen: string[] = ((window as unknown as { seen: string[] }).seen = [])
+    new MutationObserver(() => {
+      const now = document.querySelector('.step[aria-current="step"]')?.textContent?.replace(/, in progress$/, '')
+      if (now && now !== seen[seen.length - 1]) seen.push(now)
+    }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true })
+  })
   await generateFromPastedJob(popup, job, 'Tailor Resume to Job')
+  await popup.getByText('Comparing your resume with the posting').waitFor()
+  await popup.screenshot({ path: join(out, '0-planning.png') })
+  writing.release()
+  await popup.locator('.step[aria-current="step"]', { hasText: 'Check and score' }).waitFor()
+  await popup.screenshot({ path: join(out, '0-checking.png') })
+  checking.release()
   await popup.locator('.ats-result').waitFor()
+  const seen = await popup.evaluate(() => (window as unknown as { seen: string[] }).seen)
+  const at = seen.map((s) => ['Read the posting', 'Plan the changes', 'Rewrite your resume', 'Check and score'].findIndex((label) => s.startsWith(label)))
+  check(at.includes(1) && at[at.length - 1] === 3 && at.every((n, i) => i === 0 || n >= at[i - 1]), `the progress steps only move forward (${seen.join(' > ')})`)
 
   const editor = await x.ctx.newPage()
   await editor.setViewportSize({ width: 1280, height: 800 })
@@ -149,6 +173,8 @@ try {
 } catch (err) {
   failed++
   console.log(`FAIL ${err instanceof Error ? err.message : String(err)}`)
+  await popup.screenshot({ path: join(out, 'failed.png') })
+  console.log(await popup.evaluate(() => (window as unknown as { seen?: string[] }).seen))
 } finally {
   await x.ctx.close()
   rmSync(x.profile, { recursive: true, force: true, maxRetries: 5 })

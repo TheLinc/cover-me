@@ -239,14 +239,14 @@ serveHosted('tailor', async (req) => {
           'x-api-key': ANTHROPIC_API_KEY,
           'anthropic-version': '2023-06-01',
           'content-type': 'application/json',
-          ...SONNET_BETA_HEADER,
+          'anthropic-beta': `${SONNET_BETA_HEADER['anthropic-beta']},thinking-display-titles-2026-12-01`,
         },
         body: JSON.stringify({
           ...SONNET_FIELDS,
           model: TAILOR_MODEL,
           output_config: { effort: TAILOR_EFFORT },
-          // Lets the popup show the model's plan instead of a spinner, at no extra cost (#91).
-          thinking: { type: 'adaptive', display: 'summarized' },
+          // Sonnet 5.6 sends a summary only once it has finished thinking, so the popup sat still; titles stream (#91, https://platform.claude.com/docs/en/build-with-claude/thinking/titles).
+          thinking: { type: 'adaptive', display: 'titles' },
           max_tokens: SONNET_MAX_TOKENS,
           stream: true,
           messages: [{ role: 'user', content: prompt }],
