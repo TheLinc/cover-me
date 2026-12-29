@@ -20,6 +20,7 @@ const DATE_TIME = { ...DATE, hour: 'numeric', minute: '2-digit' } as const
 const day = (d: { createdAt: string }) => new Date(d.createdAt).toDateString()
 const PILL = 'h-8 gap-1.5 rounded-full px-3.5 text-[13px]'
 const LIST = 'overflow-hidden rounded-[20px] bg-surface shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]'
+const ROW_BUTTON = 'after:absolute after:inset-1 after:rounded-[16px] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand'
 
 const DOWNLOAD_FAILED = "Couldn't download it. Try again."
 
@@ -104,8 +105,8 @@ export function Documents({ app, detail, failed, onRetry, onGone }: {
         </Row>
       ))}
       {hidden.length > 0 && (
-        <li>
-          <button type="button" onClick={showAll} className="w-full px-4 py-3 text-left text-[13px] font-medium text-brand-strong hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
+        <li className="relative">
+          <button type="button" onClick={showAll} className={`w-full px-4 py-3 text-left text-[13px] font-medium text-brand-strong hover:bg-background ${ROW_BUTTON}`}>
             Show {hidden.length} older
           </button>
         </li>
@@ -129,8 +130,8 @@ function Row({ doc, date, busy, unreadable, open, onOpenChange, onDownload, chil
   return (
     <li>
       <Collapsible open={open} onOpenChange={onOpenChange}>
-        <div className="flex items-center gap-2 pr-4">
-          <CollapsibleTrigger id={`file-${doc.id}`} aria-disabled={unreadable || undefined} className="group flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
+        <div className="relative flex items-center gap-2 pr-4">
+          <CollapsibleTrigger id={`file-${doc.id}`} aria-disabled={unreadable || undefined} className={`group flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left ${ROW_BUTTON}`}>
             <FileIcon />
             <span className="min-w-0 flex-1">
               <span className="block text-[14px] font-semibold leading-snug text-ink underline-offset-4 group-hover:group-[:not([aria-disabled])]:underline">{name}</span>
@@ -139,16 +140,16 @@ function Row({ doc, date, busy, unreadable, open, onOpenChange, onDownload, chil
                 {unreadable ? " · Can't open this file" : atsScore != null && ` · ATS score ${atsScore}${editedAt ? ', scored before your edits' : ''}`}
               </span>
             </span>
-            {!unreadable && <CaretDownIcon size={14} aria-hidden className="shrink-0 text-ink-2 transition-transform group-data-[state=open]:rotate-180" />}
+            {!unreadable && <CaretDownIcon size={14} aria-hidden className="shrink-0 text-ink-2 transition-transform duration-200 group-data-[state=open]:rotate-180" />}
           </CollapsibleTrigger>
           {!unreadable && (
-            <Button variant="outline" size="sm" className={PILL} aria-label={`Download ${name.toLowerCase()}, ${new Date(doc.createdAt).toLocaleDateString('en-US', date)}`} aria-busy={busy} onClick={onDownload}>
+            <Button variant="outline" size="sm" className={`relative z-10 ${PILL}`} aria-label={`Download ${name.toLowerCase()}, ${new Date(doc.createdAt).toLocaleDateString('en-US', date)}`} aria-busy={busy} onClick={onDownload}>
               {busy ? <Spinner className="size-3.5" /> : <DownloadSimpleIcon size={14} aria-hidden />}<span className="max-sm:sr-only">Download</span>
             </Button>
           )}
         </div>
-        <CollapsibleContent className="border-t border-line bg-background p-4">
-          <div className="flex flex-col gap-4">{children}</div>
+        <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
+          <div className="flex flex-col gap-4 border-t border-line bg-background p-4">{children}</div>
         </CollapsibleContent>
       </Collapsible>
     </li>

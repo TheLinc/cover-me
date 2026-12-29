@@ -64,6 +64,38 @@ test("a Pro job reads like a ticket: its files attached, then the posting's text
   })
 })
 
+test('the focus outline goes around the whole file row, inside its rounded corners', async ({ page }) => {
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt })
+  const file = sheet.getByRole('button', { name: /^Cover letter/ })
+  await sheet.getByRole('button', { name: /^Download tailored resume/ }).focus()
+  await page.keyboard.press('Tab')
+  await expect(file).toBeFocused()
+  const [outline, row] = await file.evaluate((el) => {
+    const { width, boxShadow, borderRadius } = getComputedStyle(el, '::after')
+    return [{ width: parseFloat(width), drawn: boxShadow.includes('rgb(99, 102, 241)'), rounded: parseFloat(borderRadius) > 0 }, el.closest('li')!.getBoundingClientRect().width]
+  })
+  expect(outline).toEqual({ width: expect.closeTo(row - 8, 0), drawn: true, rounded: true })
+})
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) test(`a file ${reducedMotion === 'reduce' ? 'opens and closes at once for someone who asked for less motion' : 'slides open and closed'}`, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion })
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt })
+  const file = sheet.getByRole('button', { name: /^Tailored resume/ })
+  const slide = () => file.evaluate((el: HTMLElement) => {
+    el.click()
+    return new Promise<number>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const slides = el.closest('li')!.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation && (a.effect as KeyframeEffect).target!.hasAttribute('data-state'))
+      resolve(Math.max(0, ...slides.map((a) => Number(a.effect!.getTiming().duration))))
+    })))
+  })
+  for (const open of [true, false]) {
+    const ms = await slide()
+    if (reducedMotion === 'reduce') expect(ms).toBeLessThan(1)
+    else expect(ms).toBe(200)
+    await expect(sheet.getByText('Fernhill Dental')).toBeVisible({ visible: open })
+  }
+})
+
 test('a Pro job saved without its posting opens its first file', async ({ page }) => {
   const sheet = await openSheet(page, 'hosted_pro', JOB)
   await expect(sheet.getByText('Fernhill Dental')).toBeVisible()
