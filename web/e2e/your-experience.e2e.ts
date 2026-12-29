@@ -316,6 +316,45 @@ test('naming the skill last keeps the new line and shows which saved one it repl
   await expect(pine.getByText('Ran payroll')).toBeVisible()
 })
 
+test('unticking a job for one skill does not untick it for another', async ({ page }) => {
+  const { pine, dental, add, skill, tick, did, save } = await open(page, { jobs: JOBS, answers: [
+    { skill: 'Excel', have: true, jobs: [{ ...PINE, did: 'Built the weekly report' }] },
+    { skill: 'Gusto', have: true, jobs: [{ ...PINE, did: 'Ran payroll' }] },
+  ] })
+  await add.click()
+  await skill.fill('Excel')
+  await tick('Harbor & Pine').click()
+  await skill.fill('Gusto')
+  await expect(tick('Harbor & Pine')).toBeChecked()
+  await expect(did).toHaveValue('Ran payroll')
+  await tick('Lakeside Dental').click()
+  await save.click()
+  await expect(dental.getByText('Gusto', { exact: true })).toBeVisible()
+  await expect(pine.getByText('Ran payroll')).toBeVisible()
+  await expect(pine.getByText('Built the weekly report')).toBeVisible()
+})
+
+test('a line rewritten under a saved skill stays when the skill is renamed', async ({ page }) => {
+  const { pine, add, skill, did, save } = await open(page, { jobs: JOBS, answers: [{ skill: 'Excel', have: true, jobs: [{ ...PINE, did: 'Built the weekly report' }] }] })
+  await add.click()
+  await skill.fill('Excel')
+  await did.fill('Wrote the stock macros')
+  await skill.fill('Excel macros')
+  await expect(did).toHaveValue('Wrote the stock macros')
+  await save.click()
+  await expect(pine.getByText('Wrote the stock macros')).toBeVisible()
+  await expect(pine.getByText('Built the weekly report')).toBeVisible()
+})
+
+test('Remove keeps a skill that another tab gave a job', async ({ page }) => {
+  const { experience, pine, list, noPlace } = await open(page, { jobs: JOBS, answers: [{ skill: 'Excel', have: true, jobs: [] }] })
+  experience.reply('POST', JSON.stringify({ type: 'answer', skill: 'Excel', have: true, jobs: [{ ...PINE, did: 'Built the weekly report' }] }))
+  await noPlace.getByRole('button', { name: 'Remove Excel' }).click()
+  await expect(pine.getByText('Built the weekly report')).toBeVisible()
+  await expect(list.getByRole('heading', { name: "What you've done" })).toBeFocused()
+  await expect(page.getByText('Removed Excel')).toHaveCount(0)
+})
+
 test('two places with the same name are not saved over each other', async ({ page }) => {
   const { experience, foodBank, dialog, add, skill, tick, did, what, save } = await open(page)
   await add.click()

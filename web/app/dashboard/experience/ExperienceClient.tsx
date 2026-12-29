@@ -77,9 +77,9 @@ export function ExperienceClient({ loaded, title }: { loaded: Loaded; title: Rea
   async function remove(skill: string, fact?: Fact) {
     const { company, title, outside } = fact ?? {}
     const saved = await save(fact ? { type: 'removeJob', skill, company: company!, title: title!, outside } : { type: 'forget', skill, have: true })
-    if (!saved || (!fact && findAnswer(saved.answers, skill))) return
+    if (!saved) return
     heading.current?.focus({ preventScroll: true })
-    offerUndo(skill, { type: 'answer', skill, have: true, jobs: fact && [fact] })
+    if (fact || !findAnswer(saved.answers, skill)) offerUndo(skill, { type: 'answer', skill, have: true, jobs: fact && [fact] })
   }
 
   return (

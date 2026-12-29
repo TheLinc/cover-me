@@ -7,12 +7,14 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import { findAnswer, LIMITS, sameJob, type Answer, type Change, type Job, type Used } from '@/lib/experience'
+import { findAnswer, LIMITS, sameJob, skillKey, type Answer, type Change, type Job, type Used } from '@/lib/experience'
 import { cn } from '@/lib/utils'
 
 const JOBS_SHOWN = 4
 const FIELD = 'rounded-xl bg-surface'
 const EMPTY = { name: '', did: '' }
+
+interface Edit { on?: boolean; offFor?: string; did?: string }
 
 export const failed = (message: string) => toast.error(message, { position: 'top-center' })
 
@@ -63,7 +65,7 @@ export function SkillForm({ skill: given, at, jobs, answers, saving, closeLabel,
   const id = useId()
   const form = useRef<HTMLFormElement>(null)
   const [typed, setTyped] = useState(given ?? '')
-  const [edits, setEdits] = useState<Record<string, { on?: boolean; did?: string }>>({})
+  const [edits, setEdits] = useState<Record<string, Edit>>({})
   const [outside, setOutside] = useState([EMPTY])
   const [isOutside, setIsOutside] = useState(false)
   const [all, setAll] = useState(false)
@@ -75,10 +77,10 @@ export function SkillForm({ skill: given, at, jobs, answers, saving, closeLabel,
     const old = answer?.jobs.find((j) => sameJob(j, job))
     const key = JSON.stringify(job)
     const edit = edits[key]
-    return { job, key, old, on: edit?.on ?? !!old, did: edit?.did ?? old?.did ?? '', shown: all || i < JOBS_SHOWN || !!old || !!edit }
+    return { job, key, old, on: edit?.offFor !== skillKey(skill) && (edit?.on || !!old), did: edit?.did ?? old?.did ?? '', shown: all || i < JOBS_SHOWN || !!old || !!edit }
   })
   const more = places.filter((p) => !p.shown)
-  const change = (key: string, edit: { on?: boolean; did?: string }) => setEdits((e) => ({ ...e, [key]: { ...e[key], ...edit } }))
+  const change = (key: string, edit: Edit) => setEdits((e) => ({ ...e, [key]: { ...e[key], ...edit } }))
   const changeOutside = (at: number, edit: Partial<typeof EMPTY>) => setOutside((o) => o.map((p, i) => (i === at ? { ...p, ...edit } : p)))
 
   useEffect(() => form.current?.querySelector<HTMLElement>('[data-first]')?.focus(), [])
@@ -112,9 +114,9 @@ export function SkillForm({ skill: given, at, jobs, answers, saving, closeLabel,
           <p className="text-[13px] text-ink-2">{hint}</p>
         </div>
         {places.map(({ job, key, old, on, did, shown }, i) => shown && (
-          <Place key={i} name={job.company || job.title} about={job.outside ? 'Outside a job' : job.company && job.title} on={on} onPick={(on) => change(key, { on: on || (old ? false : undefined) })} first={!!given && !at && i === 0}>
-            <Did value={did} onChange={(did) => change(key, { did })} first={!!at && sameJob(at, job)} />
-            {!given && old?.did && old.did !== did.trim() && <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">This replaces what you saved before: {old.did}</p>}
+          <Place key={i} name={job.company || job.title} about={job.outside ? 'Outside a job' : job.company && job.title} on={on} onPick={(on) => change(key, { on, offFor: on || !old ? undefined : skillKey(skill) })} first={!!given && !at && i === 0}>
+            <Did value={did} onChange={(did) => change(key, { did, on: true })} first={!!at && sameJob(at, job)} />
+            {!given && old?.did && old.did !== did.trim() && <p role="status" className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">This replaces what you saved before: {old.did}</p>}
           </Place>
         ))}
         {more.length > 0 && (
