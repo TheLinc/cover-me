@@ -282,7 +282,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   // Content bans over the rewritten prose (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
   // What a career changer is moving into is their plan, not a claim (R2, #653).
   const prose = [
-    (out.summary ?? '').replace(/\b(?:(?:moving|transitioning|stepping|looking to move) (?:up |over )?(?:in)?to|looking to do this work as)\b(?:(?! with\b)[^.,;])*/gi, ''),
+    (out.summary ?? '').replace(/\b(?:(?:moving|transitioning|stepping) (?:up |over )?(?:in)?to|looking to [^.,;]{2,40}? (?:into|as))\b(?:(?! with\b)[^.,;])*/gi, ''),
     ...out.experience.flatMap((r) => r.bullets),
     ...outProjects.flatMap((p) => p.bullets),
   ].join('\n')

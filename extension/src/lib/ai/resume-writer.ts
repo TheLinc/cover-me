@@ -532,7 +532,7 @@ export function parseCheck(raw: string): Checked | null {
 }
 
 // The job they want isn't a claim. A live check cut the title from it and left half a sentence (R2, #653).
-const GOAL = /\b(?:(?:moving|looking to move) into|looking to do this work as) an? [^.,;]+/i
+const GOAL = /\b(?:moving into|looking to [^.,;]{2,40}? (?:into|as)) an? [^.,;]+/i
 const spoilsGoal = (summary: string, f: Checked['fixes'][number]) => {
   const goal = f.line === 'summary' && GOAL.exec(summary)?.[0]
   return !!goal && (goal.includes(f.was) || (f.was.includes(goal) && !f.now.includes(goal)))

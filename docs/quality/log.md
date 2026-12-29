@@ -2,6 +2,26 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-29: the posting's title as a goal, unrelated certificates, and what the match score shows (R2, R7, R14, #653)
+
+The developer asked whether a resume that never has the posting's title is hurt by it, and said a current certificate with nothing to do with the job may go.
+
+**Title.** None of 20 finished resumes had the posting's full title, and 15 never named the role. Vendor docs and the test are under R2. The title as a goal in the summary won 6, lost 2, 7 unclear. As a line under the name it won 2, lost 11, 2 unclear.
+
+**Live run.** The same 20 used jobs, written again with both changes, Claude Opus 5.5 as the only judge, both orders, pass marks set first. All five held.
+
+- 7 won, 10 lost and 3 unclear against the version from the same morning. The mark was not losing five or more jobs more than it won. This is no gain, and the two losses that mention the new sentence say it takes room in the summary.
+- Claims: 820 supported, 10 fair rewordings, 2 stretched, 0 invented.
+- No resume over its page limit, and the title is in 20 of 20.
+- Six current certificates were cut from five resumes, each read by hand: food hygiene, a shelter course, CPR, first aid, and a forklift and an OSHA card for a software job. None is one its job would want.
+- In a first try the check took the title out and left "Looking to do this work full time". Code now ignores such a correction.
+
+**The match score.** It's worked out from the uploaded resume, so a cut can't lower it. The same matcher read the 20 originals and the 20 finished resumes with the same keywords. The finished ones scored the same on most and at most 12 points lower, never higher. So two things hold for users today and weren't changed here:
+
+- The score is right about the finished resume within a few points, but it only counts the posting's keywords. It says nothing about length or quality.
+- "Up from 28 on your original resume" is too strong. That line counts exact words gained. Read by meaning, the same original scored 90.
+- The same resume and posting can score 42 on one run and 18 on another, because the keyword list is drawn up again each time.
+
 ## 2026-12-29: cuts are measured on the real page, and skills stay below the jobs (R4, R7, R10, R14, R22, #653)
 
 The developer sent a long resume through the writer and got a short one back. Bullets had been cut while the page still had room, and the only bullet on mentoring went while the summary kept the claim. The page was an estimate, and code cut by position instead of by what the posting asks for.

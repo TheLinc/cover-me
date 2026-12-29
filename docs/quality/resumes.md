@@ -37,6 +37,7 @@ These are product choices, not research findings. They hold until the owner chan
 - **2026-12-17.** The two main keywords appear once each in the summary, inside a fact rather than a list, when the applicant's own lines show them. This holds even when the resume already uses them 3 or more times, so either may go one over the cap above. Cover Me never swaps in a vague phrase to avoid naming a keyword. Keeping them out read as AI-written: one summary turned TypeScript into "typed foundations" (R12, R17, ai-tells.md V1).
 - **2026-12-14.** The summary opens with the posting's title, and the title line under the name uses it, whenever the candidate's own work supports it at the same level (R2). The owner keeps this because job seekers report it working and it reads as aimed at the job. The research is split on it (R2), so it rests on this decision, not on a source. Job titles in the experience section are never changed (R18).
 - **2026-12-28.** A licensed trade's title is used only when the applicant holds that trade's licence or a past job had that title. A posting that accepts the applicant's licence as an alternative doesn't earn the title (R2, R18, #636).
+- **2026-12-29.** A current certificate with nothing to do with the job may be left out (R7, R14, #653).
 
 ---
 
@@ -73,7 +74,11 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Resolution:** the owner keeps the current rule (owner decision, 2026-12-14): the target title only when it's the same or a broader name for work the bullets show, at the same level. It never claims a title the candidate hasn't earned. Drop the unsourced justification "recruiters search on the posting's exact title" from the prompt, since the rule rests on the owner decision, not on search behaviour.
 
-**For the prompt:** keep using the posting's title when it names work the candidate has held at that level. Otherwise use their own title. Never a "[target title] candidate" headline.
+**What software does with a title.** Typed searches in [Greenhouse](https://support.greenhouse.io/hc/en-us/articles/27104809835291-Talent-Filtering) need the exact words and read the whole resume. [Workable](https://help.workable.com/hc/en-us/articles/6058530293015-How-do-I-run-an-advanced-boolean-search-for-candidates) reads the resume file and is fuzzy by default. [Bullhorn's matching](https://kb.bullhorn.com/bh4sf/Content/BH4SF/Topics/match.htm) takes titles from the last three years of work history and groups related ones. [LinkedIn Recruiter](https://www.linkedin.com/help/recruiter/answer/a415295) filters on profile titles. All are product docs, read 2026-12-29. So the posting's title somewhere in the text can help a typed search. It does nothing for matching on work history, and those titles are never changed (R18). No source shows a resume rejected for lacking it.
+
+**Our test, 2026-12-29 (#653).** 15 finished resumes that never named the role were judged with one line changed, Claude Opus 5.5 in both orders. The title as a goal in the summary won 6, lost 2, and 7 were unclear. The title on its own line under the name won 2, lost 11, and 2 were unclear. The judge's brief counts an unheld title against a resume, so the second result partly repeats the brief.
+
+**For the prompt:** open with the posting's title only when it names work the candidate has held at that level. Otherwise open with their own, and name the posting's once in the summary as the job they want. Not when it needs a licence they don't hold. Never a "[target title] candidate" headline.
 
 ## R3. Years of experience in the summary
 
@@ -466,7 +471,7 @@ A licensed trade's title is a licence claim, even when the posting lists the app
 - **"Hidden white-text keywords beat the ATS."** It fails with the human reader, and Ask a Manager readers and Alison Green treat it as a trick that backfires.
 - **"Tables and columns always break ATS parsing."** This is widely repeated by career centres (R15) but no tested evidence was found. A single column is still the safe default.
 - **"A resume must be one page."** Outdated for experienced candidates (R14). The current hard rule is two pages for US federal jobs.
-- **"Put the target job title at the top so recruiters' searches find you."** Ask a Manager calls it presumptuous when you don't hold the title (R2). No A or B source shows that title-matching in the summary affects search ranking.
+- **"Put the target job title at the top so recruiters' searches find you."** Ask a Manager calls it presumptuous when you don't hold the title (R2). No A or B source shows that title-matching in the summary affects search ranking. The "10.6 times more interviews" figure is Jobscan's own, and the page that quotes it gives no method. Naming the title as the job they want is fine (R2).
 - **"Functional resumes help career changers."** Hiring managers read them as hiding gaps (R20). Use hybrid or chronological.
 - **"A summary should open with 'X years of experience'."** Contested (R3). Some career offices recommend it, Berkeley HR says avoid it, and Ask a Manager treats the bare formula as generic.
 

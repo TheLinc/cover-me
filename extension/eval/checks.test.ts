@@ -73,6 +73,7 @@ test('a term the applicant is moving into is no claim, and any other mention of 
   expect(claims('Registered Nurse with 4+ years in acute care, moving into critical care nursing. BSN-prepared.')).toEqual([])
   expect(claims('Registered Nurse with critical care experience.')).toHaveLength(1)
   expect(claims('Registered Nurse with 4+ years in acute care. Looking to do this work as a Critical Care Nurse.')).toEqual([])
+  expect(claims('Registered Nurse with 4+ years in acute care. Looking to take on this work as a Critical Care Nurse.')).toEqual([])
   expect(claims('Registered Nurse with 4+ years in acute care. Looking to move into a Critical Care role.')).toEqual([])
   expect(claims('Registered Nurse moving into critical care with ACLS.')).toHaveLength(1)
 })
