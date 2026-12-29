@@ -15,7 +15,7 @@ export function AskedSkills({ asked, answers, jobs, saving, save, onFocus }: {
   answers: Answer[]
   jobs: Job[]
   saving: boolean
-  save: (change: Change) => Promise<boolean>
+  save: (change: Change) => Promise<unknown>
   onFocus: (key: string) => void
 }) {
   const [seen, setSeen] = useState(asked)

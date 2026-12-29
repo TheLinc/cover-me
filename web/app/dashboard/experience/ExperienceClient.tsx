@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { groupByJob, jobLabel, type Change, type Fact, type Job, type Loaded, type Saved } from '@/lib/experience'
+import { findAnswer, groupByJob, jobLabel, type Change, type Fact, type Job, type Loaded, type Saved } from '@/lib/experience'
 import { cn } from '@/lib/utils'
 import { AskedSkills } from './AskedSkills'
 import { CARET, FactRow, JobFacts, ResumeName, TILE } from './JobFacts'
@@ -36,21 +36,21 @@ export function ExperienceClient({ loaded, title }: { loaded: Loaded; title: Rea
     setFocus(null)
   }, [focus])
 
-  async function save(change: Change): Promise<boolean> {
-    if (busy.current) return false
+  async function save(change: Change): Promise<Saved | null> {
+    if (busy.current) return null
     busy.current = true
     setSaving(true)
     try {
       const res = await fetch('/api/experience', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change) })
       if (res.status === 401) {
         window.location.assign('/auth?next=/dashboard/experience')
-        return false
+        return null
       }
       const body = await res.json()
       if (res.ok) {
         setSaved(body)
         latest.set(loaded, body)
-        return true
+        return body
       }
       failed(body.code === 'FULL' ? 'Your list is full. Remove something first.' : "Couldn't save that. Try again.")
     } catch {
@@ -59,11 +59,11 @@ export function ExperienceClient({ loaded, title }: { loaded: Loaded; title: Rea
       busy.current = false
       setSaving(false)
     }
-    return false
+    return null
   }
 
-  function edit(skill?: string, at?: Job) {
-    opener.current = document.activeElement
+  function edit(from: Element, skill?: string, at?: Job) {
+    opener.current = from
     setEditing({ skill, at })
     setOpen(true)
   }
@@ -76,7 +76,8 @@ export function ExperienceClient({ loaded, title }: { loaded: Loaded; title: Rea
 
   async function remove(skill: string, fact?: Fact) {
     const { company, title, outside } = fact ?? {}
-    if (!(await save(fact ? { type: 'removeJob', skill, company: company!, title: title!, outside } : { type: 'forget', skill, have: true }))) return
+    const saved = await save(fact ? { type: 'removeJob', skill, company: company!, title: title!, outside } : { type: 'forget', skill, have: true })
+    if (!saved || (!fact && findAnswer(saved.answers, skill))) return
     heading.current?.focus({ preventScroll: true })
     offerUndo(skill, { type: 'answer', skill, have: true, jobs: fact && [fact] })
   }
@@ -85,7 +86,7 @@ export function ExperienceClient({ loaded, title }: { loaded: Loaded; title: Rea
     <div ref={root} className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
         {title}
-        <Button className="h-11 w-full sm:w-auto" onClick={() => edit()}><PlusIcon size={14} weight="bold" aria-hidden />Add a skill</Button>
+        <Button className="h-11 w-full sm:w-auto" onClick={(e) => edit(e.currentTarget)}><PlusIcon size={14} weight="bold" aria-hidden />Add a skill</Button>
       </div>
 
       <AskedSkills asked={asked} answers={answers} jobs={jobs} saving={saving} save={save} onFocus={setFocus} />
@@ -106,7 +107,7 @@ export function ExperienceClient({ loaded, title }: { loaded: Loaded; title: Rea
           return (
             <JobFacts key={JSON.stringify([company, title, outside])} job={job} resumes={loaded.resumes}>
               {job.facts.map(({ skill, did }) => (
-                <FactRow key={skill} skill={skill} at={jobLabel(job, jobs)} onEdit={() => edit(skill, job)} onRemove={() => remove(skill, { company, title, outside, did })}>
+                <FactRow key={skill} skill={skill} at={jobLabel(job, jobs)} onEdit={(e) => edit(e.currentTarget, skill, job)} onRemove={() => remove(skill, { company, title, outside, did })}>
                   {did && <span className="min-w-0 text-ink-2">{did}</span>}
                 </FactRow>
               ))}
@@ -119,7 +120,7 @@ export function ExperienceClient({ loaded, title }: { loaded: Loaded; title: Rea
             <ul className="flex flex-col">
               {noJob.map((skill) => (
                 <FactRow key={skill} skill={skill} onRemove={() => remove(skill)}>
-                  <Button variant="link" className="h-auto p-0 py-0.5 text-[13px]" onClick={() => edit(skill)}>Say where you used it<span className="sr-only">: {skill}</span></Button>
+                  <Button variant="link" className="h-auto p-0 py-0.5 text-[13px]" onClick={(e) => edit(e.currentTarget, skill)}>Say where you used it<span className="sr-only">: {skill}</span></Button>
                 </FactRow>
               ))}
             </ul>

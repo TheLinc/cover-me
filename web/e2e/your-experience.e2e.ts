@@ -243,6 +243,20 @@ test('more than four jobs are one more tap away', async ({ page }) => {
   await expect(list.getByRole('article', { name: 'Elm Street' }).getByText('Filing', { exact: true })).toBeVisible()
 })
 
+test('an eleventh place is refused before it is sent', async ({ page }) => {
+  const at = (i: number) => ({ company: `Employer ${i}`, title: 'Clerk' })
+  const { experience, list, dialog, tick, save } = await open(page, {
+    jobs: Array.from({ length: 11 }, (_, i) => ({ ...at(i), dates: '', resumeLines: [] })),
+    answers: [{ skill: 'Filing', have: true, jobs: Array.from({ length: 10 }, (_, i) => ({ ...at(i), did: '' })) }],
+  })
+  await list.getByRole('button', { name: 'Edit Filing at Employer 0' }).click()
+  await dialog.getByRole('button', { name: 'Show 1 more job' }).click()
+  await tick('Employer 10').click()
+  await save.click()
+  await expect(page.getByText('A skill can have up to 10 places. Untick one.')).toBeVisible()
+  expect(experience.saves()).toBe(0)
+})
+
 test('a save that fails keeps what they typed', async ({ page }) => {
   const { experience, pine, add, skill, tick, did, save } = await open(page)
   await add.click()
@@ -286,18 +300,20 @@ test('adding a skill they already have starts from what is saved', async ({ page
   await expect(dental.getByText('Microsoft Excel', { exact: true })).toBeVisible()
 })
 
-test('naming the skill last shows its saved line instead of replacing it', async ({ page }) => {
-  const { pine, dental, add, skill, tick, did, save } = await open(page, { jobs: JOBS, answers: [{ skill: 'Excel', have: true, jobs: [{ ...PINE, did: 'Built the weekly report' }] }] })
+test('naming the skill last keeps the new line and shows which saved one it replaces', async ({ page }) => {
+  const { pine, dental, dialog, add, skill, tick, did, save } = await open(page, { jobs: JOBS, answers: [{ skill: 'Excel', have: true, jobs: [{ ...PINE, did: 'Built the weekly report' }] }] })
   await add.click()
   await skill.fill('Gusto')
   await tick('Harbor & Pine').click()
   await did.fill('Ran payroll')
   await tick('Lakeside Dental').click()
+  await expect(dialog.getByText('This replaces')).toHaveCount(0)
   await skill.fill('Excel')
-  await expect(did.first()).toHaveValue('Built the weekly report')
+  await expect(did.first()).toHaveValue('Ran payroll')
+  await expect(dialog.getByText('This replaces what you saved before: Built the weekly report')).toBeVisible()
   await save.click()
   await expect(dental.getByText('Excel', { exact: true })).toBeVisible()
-  await expect(pine.getByText('Built the weekly report')).toBeVisible()
+  await expect(pine.getByText('Ran payroll')).toBeVisible()
 })
 
 test('two places with the same name are not saved over each other', async ({ page }) => {
@@ -311,7 +327,7 @@ test('two places with the same name are not saved over each other', async ({ pag
   await tick('Outside a job').click()
   await expect(did).toHaveValue('Built the donation sheet')
   await dialog.getByRole('button', { name: 'Add another' }).click()
-  await what.last().fill('food bank volunteer')
+  await what.last().fill('food  bank volunteer')
   await did.last().fill('Kept the rota')
   await save.click()
   await expect(page.getByText('Two places have the same name. Put them in one.')).toBeVisible()

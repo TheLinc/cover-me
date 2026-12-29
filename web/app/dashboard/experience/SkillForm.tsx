@@ -73,7 +73,7 @@ export function SkillForm({ skill: given, at, jobs, answers, saving, closeLabel,
   const places = jobs.map(({ company, title, outside }, i) => {
     const job: Job = { company, title, ...(outside && { outside }) }
     const old = answer?.jobs.find((j) => sameJob(j, job))
-    const key = JSON.stringify([job, old && answer?.skill])
+    const key = JSON.stringify(job)
     const edit = edits[key]
     return { job, key, old, on: edit?.on ?? !!old, did: edit?.did ?? old?.did ?? '', shown: all || i < JOBS_SHOWN || !!old || !!edit }
   })
@@ -88,7 +88,7 @@ export function SkillForm({ skill: given, at, jobs, answers, saving, closeLabel,
     if (!skill) return
     const on = places.filter((p) => p.on)
     const picked: Used[] = on.filter((p) => p.old?.did !== p.did.trim()).map((p) => ({ ...p.job, did: p.old ? p.did.trim() : p.did.trim() || undefined }))
-    const named = (isOutside ? outside : []).filter((p) => p.name.trim()).map((p): Used => ({ company: p.name.trim(), title: '', outside: true, did: p.did.trim() || undefined }))
+    const named = (isOutside ? outside : []).filter((p) => p.name.trim()).map((p): Used => ({ company: p.name.trim().replace(/\s+/g, ' '), title: '', outside: true, did: p.did.trim() || undefined }))
     const picks = [...on.map((p) => p.job), ...named]
     if (picks.some((a, i) => picks.findIndex((b) => sameJob(a, b)) < i)) return failed('Two places have the same name. Put them in one.')
     if (picks.length > LIMITS.jobs) return failed(`A skill can have up to ${LIMITS.jobs} places. Untick one.`)
@@ -111,9 +111,10 @@ export function SkillForm({ skill: given, at, jobs, answers, saving, closeLabel,
           <p id={id} className={cn('font-medium text-ink', questionClass)}>Where did you use it?</p>
           <p className="text-[13px] text-ink-2">{hint}</p>
         </div>
-        {places.map(({ job, key, on, did, shown }, i) => shown && (
-          <Place key={i} name={job.company || job.title} about={job.outside ? 'Outside a job' : job.company && job.title} on={on} onPick={(on) => change(key, { on })} first={!!given && !at && i === 0}>
+        {places.map(({ job, key, old, on, did, shown }, i) => shown && (
+          <Place key={i} name={job.company || job.title} about={job.outside ? 'Outside a job' : job.company && job.title} on={on} onPick={(on) => change(key, { on: on || (old ? false : undefined) })} first={!!given && !at && i === 0}>
             <Did value={did} onChange={(did) => change(key, { did })} first={!!at && sameJob(at, job)} />
+            {!given && old?.did && old.did !== did.trim() && <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">This replaces what you saved before: {old.did}</p>}
           </Place>
         ))}
         {more.length > 0 && (

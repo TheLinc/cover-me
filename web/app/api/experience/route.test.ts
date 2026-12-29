@@ -12,7 +12,7 @@ vi.mock('@/lib/supabase-server', () => ({
 const { POST } = await import('./route')
 
 const saved = { answers: [], asked: [] }
-const change = { type: 'forget', skill: 'SAP' }
+const change = { type: 'forget', skill: 'SAP', have: false }
 const post = (body = JSON.stringify(change)) => POST(new NextRequest('http://localhost/api/experience', { method: 'POST', body }))
 
 let fetchMock: ReturnType<typeof vi.fn>

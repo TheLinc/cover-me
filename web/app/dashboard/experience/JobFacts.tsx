@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useId, type ReactNode } from 'react'
+import { Fragment, useId, type MouseEventHandler, type ReactNode } from 'react'
 import { CaretDownIcon, FileTextIcon, PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -18,7 +18,7 @@ const DAY: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 
 export function FactRow({ skill, at, onEdit, onRemove, children }: {
   skill: string
   at?: string
-  onEdit?: () => void
+  onEdit?: MouseEventHandler<HTMLButtonElement>
   onRemove: () => void
   children?: ReactNode
 }) {
