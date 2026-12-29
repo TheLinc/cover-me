@@ -2,6 +2,21 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-29: the resume judge couldn't see awards or coursework (R1, #653)
+
+The live check on #676 failed because average faithfulness fell from 4.09 to 3.45. The judge called a 3.7 GPA, regression analysis and a DAISY Award invented. All three are on the test resumes. The judge was never shown education bullets, other sections, the headline or a project's tools, and it was shown jobs the finished resume hides. It now sees what the resume prints.
+
+The 15 saved resumes from that run were judged again by the same judge, Claude Sonnet 5.5, twice each. Education bullets and other sections were added for this test; the rest came after it.
+
+| Saved resumes from the failed run | First pass | Second pass |
+|---|---|---|
+| Faithfulness, old view | 3.73 | 3.91 |
+| Faithfulness, new view | 3.91 | 4.00 |
+
+The averages cover the 11 cases the baseline has. The grouped nurse went from 2 to 4 both times and the long new graduate from 2 and 3 to 4. Nothing in the resumes changed, so the blind spot explains 0.1 to 0.2 of the drop and the judge's spread between runs explains most of the rest. The limit and the baseline are unchanged.
+
+**This branch scores a little lower with this judge.** On 29 December, nine runs of this branch averaged 3.86 for faithfulness, 3.63 for field fit, 3.16 for relevance and 3.66 for readability. Four runs of branches without the new writer averaged 4.11, 3.87, 3.19 and 3.71. Readability was 3.45 in the last two runs, and the check fails at 3.41. The judge's common complaints are that the summary repeats the bullets and that "Looking for a … role" is filler. The two-order comparisons below are the measure this change was built on, and wording isn't tuned to this judge's reasons.
+
 ## 2026-12-29: the posting's title as a goal, unrelated certificates, and what the match score shows (R2, R7, R14, #653)
 
 The developer asked whether a resume that never has the posting's title is hurt by it, and said a current certificate with nothing to do with the job may go.

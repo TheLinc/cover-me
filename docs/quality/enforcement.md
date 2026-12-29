@@ -283,7 +283,7 @@ Current as of 2026-12-29 (#653), without line numbers. The prompt, the check, th
 | Rule | Where | Kind | Source and reason |
 |---|---|---|---|
 | Any failTerm or resumeFailTerm in summary, bullets or skills fails | checks.ts:285-289 | Eval check | 46f809a, #218 |
-| Resume judge scores faithfulness, field fit, relevance, readability 1 to 5; 2 or lower fails; don't penalize gaps the original had | judge.ts:28-65; run.ts:585-591 | Eval judge | The checks catch dishonest output; this scores what they can't |
+| Resume judge scores faithfulness, field fit, relevance, readability 1 to 5; 2 or lower fails; don't penalize gaps the original had. It sees every section the resume prints | judge.ts:10-68; run.ts:585-591 | Eval judge | The checks catch dishonest output; this scores what they can't |
 | A 0.5 drop in an average judge score against baseline fails; a 0.3 drop in skill "connections" (expected category labels made) fails | run.ts:705-723 | Eval judge | 7e09bfc |
 | Line check accuracy must stay above LINE_CHECK_MIN | line-check.ts:46 | Eval check | #366 |
 | R1 each posting requirement the applicant has appears in skills and in a bullet | judges.ts:35 | Bench | #558 resume item 1 |
