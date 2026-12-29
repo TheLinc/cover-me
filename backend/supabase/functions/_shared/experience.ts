@@ -104,8 +104,9 @@ export function resumeJobs(resumes: ({ experience: unknown[] } | null)[]): Resum
       const named = { company: text(entry.company, LIMITS.company), title: text(entry.title, LIMITS.title) }
       if (!(named.company || named.title)) continue
       const key = jobKey(named)
-      const job = jobs.get(key) ?? { ...named, dates: text(entry.dates), resumeLines: [] }
+      const job = jobs.get(key) ?? { ...named, dates: '', resumeLines: [] }
       jobs.set(key, job)
+      job.dates ||= text(entry.dates)
       const lines = Array.isArray(entry.bullets) ? entry.bullets.map((b) => text(b)).filter(Boolean) : []
       linesHere.set(job, [...(linesHere.get(job) ?? []), ...lines])
     }

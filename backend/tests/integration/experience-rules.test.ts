@@ -124,6 +124,10 @@ describe('resume jobs', () => {
     ])
   })
 
+  it('takes the dates from another resume when the picked one has none', () => {
+    expect(resumeJobs([{ experience: [pine([], '')] }, { experience: [pine([])] }])[0].dates).toBe('2019 to 2024')
+  })
+
   it('shows the same lines on two resumes once, naming both', () => {
     expect(resumeJobs([{ experience: [dental] }, { experience: [pine(['Ran it'])] }, { experience: [dental] }])[0].resumeLines).toEqual([{ from: [0, 2], lines: ['Checked in patients'] }])
   })

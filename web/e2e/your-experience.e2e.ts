@@ -65,6 +65,17 @@ test('shows the jobs from the resume before anything is saved', async ({ page })
     await expect(page.getByText("We haven't read your resume yet. Your jobs show up here after you tailor your next resume.")).toBeVisible()
     await expect(page.getByText('Upload your resume')).toHaveCount(0)
   })
+
+  await test.step('With a resume that lists no jobs, it says so', async () => {
+    await open(page, {})
+    await expect(page.getByText("We didn't find any jobs on your resume.")).toBeVisible()
+  })
+
+  await test.step('With several, it names the one still to be read', async () => {
+    await open(page, { resumes: [resume('Office'), resume('Nursing', undefined, false)] })
+    await expect(page.getByText("We haven't read Nursing yet. Its jobs show up here after you tailor a resume with it.")).toBeVisible()
+    await expect(page.getByText("We haven't read your resume yet")).toHaveCount(0)
+  })
 })
 
 test('with several resumes, says which one each line is from', async ({ page }) => {
@@ -78,8 +89,8 @@ test('with several resumes, says which one each line is from', async ({ page }) 
   })
   const line = (job: typeof pine, from: string) => job.getByRole('list', { name: from, exact: true }).getByRole('listitem')
   await expect(line(pine, 'From Office')).toHaveText(['Ran the front office for 14 staff'])
-  await expect(line(pine, 'From resume.pdf, uploaded Dec 28, 2026 and resume.pdf, uploaded Dec 3, 2026')).toHaveText(['Did the books for 14 staff'])
-  await expect(line(dental, 'From resume.pdf, uploaded Dec 3, 2026')).toHaveText(['Checked in 60 patients a day'])
+  await expect(line(pine, 'From resume.pdf (uploaded Dec 28, 2026) and resume.pdf (uploaded Dec 3, 2026)')).toHaveText(['Did the books for 14 staff'])
+  await expect(line(dental, 'From resume.pdf (uploaded Dec 3, 2026)')).toHaveText(['Checked in 60 patients a day'])
   await expect(knows.getByText("We haven't read Nursing yet. Its jobs show up here after you tailor a resume with it.")).toBeVisible()
   await expect(knows.getByText("We haven't read")).toHaveCount(1)
 })
@@ -344,7 +355,7 @@ test('says that was all of them when a skill is removed with its question open',
 })
 
 test('with no resume, a yes needs no second question', async ({ page }) => {
-  await open(page, { asked: ['QuickBooks'] })
+  await open(page, { asked: ['QuickBooks'], resumes: [] })
   const { about } = asking(page)
   await about('QuickBooks').getByRole('button', { name: 'Yes' }).click()
   await expect(about('QuickBooks').getByText("Saved. We'll use it when a job asks for QuickBooks.")).toBeVisible()

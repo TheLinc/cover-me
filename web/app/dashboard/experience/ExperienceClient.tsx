@@ -23,6 +23,8 @@ export function ExperienceClient({ loaded }: { loaded: Loaded }) {
   const busy = useRef(false)
   const root = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
+  const several = loaded.resumes.length > 1
+  const unread = loaded.resumes.filter((r) => !r.read)
   const { jobs, noJob, notAsking } = groupByJob(answers, loaded.jobs)
 
   useEffect(() => {
@@ -97,11 +99,13 @@ export function ExperienceClient({ loaded }: { loaded: Loaded }) {
           <Button variant="outline" size="sm" {...opener('add')}><PlusIcon size={14} weight="bold" aria-hidden />Add a skill or task</Button>
         </div>
         {form('add')}
-        {!loaded.jobs.length && (
+        {!loaded.jobs.length && !(several && unread.length) && (
           <p className="rounded-[20px] border border-dashed border-line px-5 py-7 text-[14px] text-ink-2 sm:px-6">
-            {loaded.resumes.some((r) => !r.read)
-              ? "We haven't read your resume yet. Your jobs show up here after you tailor your next resume."
-              : 'Upload your resume in Cover Me on your computer and your jobs show up here.'}
+            {!loaded.resumes.length
+              ? 'Upload your resume in Cover Me on your computer and your jobs show up here.'
+              : unread.length
+                ? "We haven't read your resume yet. Your jobs show up here after you tailor your next resume."
+                : `We didn't find any jobs on your resume${several ? 's' : ''}.`}
           </p>
         )}
         {jobs.map((job) => {
@@ -119,7 +123,7 @@ export function ExperienceClient({ loaded }: { loaded: Loaded }) {
             </JobFacts>
           )
         })}
-        {loaded.jobs.length > 0 && loaded.resumes.map((r, i) => !r.read && (
+        {several && unread.map((r, i) => (
           <p key={i} className="text-[13px] text-subtle [overflow-wrap:anywhere]">
             We haven&apos;t read <ResumeName resume={r} resumes={loaded.resumes} /> yet. Its jobs show up here after you tailor a resume with it.
           </p>

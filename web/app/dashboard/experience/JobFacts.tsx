@@ -37,7 +37,7 @@ export function FactRow({ skill, did, at, edit, onRemove, saving }: {
 
 export function ResumeName({ resume, resumes }: { resume: SavedResume; resumes: SavedResume[] }) {
   const shared = resumes.filter((r) => r.name === resume.name).length > 1
-  return <><span className="font-medium text-ink">{resume.name}</span>{shared && <>, uploaded <LocalDate iso={resume.uploaded} options={DAY} /></>}</>
+  return <><span className="font-medium text-ink">{resume.name}</span>{shared && <> (uploaded <LocalDate iso={resume.uploaded} options={DAY} />)</>}</>
 }
 
 function FromResume({ from, lines, resumes }: ResumeLines & { resumes: SavedResume[] }) {
