@@ -537,10 +537,11 @@ export function isValidResume(r: unknown): r is TailoredResume {
 export async function assembleTailored(
   parsed: ParsedResume,
   raw: string,
-  grounding: { jobDescription: string; jobTitle?: string; supplemental?: string; previous?: TailoredResume; ask?: AskModel; onLineRepair?: (repair: LineRepair) => void; exactBulletCounts?: boolean; maxBullets?: Pick<BulletBudget, 'long' | 'experience' | 'projects'> },
+  grounding: { jobDescription: string; jobTitle?: string; supplemental?: string; previous?: TailoredResume; ask?: AskModel; keepHeadline?: boolean; onLineRepair?: (repair: LineRepair) => void; exactBulletCounts?: boolean; maxBullets?: Pick<BulletBudget, 'long' | 'experience' | 'projects'> },
   onRemoved?: (terms: string[]) => void,
 ): Promise<TailoredResume> {
   const delta = parseDelta(raw)
+  if (grounding.keepHeadline) delete delta.headline
   // An ATS sees only the uploaded resume (#228), not the notes.
   const before = candidateText(parsed)
   // The user's edited version (#171) is trusted like the note and is the base checks run against.
@@ -592,6 +593,7 @@ export async function tailorResume(
   previous?: TailoredResume,
   onProgress?: (label: string) => void,
   signal?: AbortSignal,
+  keepHeadline = false,
 ): Promise<TailoredResume> {
   // linksKept and parseVersion only mark the stored parse as current (#238, #401).
   const { linksKept: _k, parseVersion: _v, ...parsed } = stored
@@ -626,7 +628,7 @@ export async function tailorResume(
   }
 
   await debugLog('Tailor — raw model response', raw)
-  return assembleTailored(parsed, raw, { jobDescription: job.description, jobTitle: job.title, supplemental, previous, ask: checkModel(provider, apiKey, signal), exactBulletCounts: !compact && !trim, maxBullets: trim && !compact ? bulletBudget(parsed) : undefined }, (removed) =>
+  return assembleTailored(parsed, raw, { jobDescription: job.description, jobTitle: job.title, supplemental, previous, ask: checkModel(provider, apiKey, signal), keepHeadline, exactBulletCounts: !compact && !trim, maxBullets: trim && !compact ? bulletBudget(parsed) : undefined }, (removed) =>
     void debugLog('Tailor — grounding guard removed', removed))
 }
 

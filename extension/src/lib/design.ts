@@ -161,6 +161,10 @@ async function accountDesignFile(hash: string): Promise<DesignFile | null> {
   return file
 }
 
+// A file with no line of its own for the title prints the resume's own, so the tailor keeps it
+// before it counts mentions and saves the account copy (#608).
+const keeps = (check: { headline?: boolean }) => (check.headline ? {} : { keepHeadline: true })
+
 export async function designForTailor(resume: ResumeData | null | undefined): Promise<{ design: TailorDesign; file?: Uint8Array; parsed?: ParsedResume; summary: boolean }> {
   if (!usesDesign(resume)) return { design: { layout: 'cover-me', fellBack: false }, summary: true }
   const hash = resume!.design!.hash
@@ -168,7 +172,7 @@ export async function designForTailor(resume: ResumeData | null | undefined): Pr
   const file = stored?.parsed ? fromBase64(stored.data) : undefined
   const check = file ? (await tailorDesign(file, stored!.parsed!).catch(() => null))?.check : undefined
   if (!file || !check || !designUsable(check)) return { design: { layout: 'yours', fellBack: true }, summary: true }
-  return { design: { layout: 'yours', fellBack: false, sourceHash: hash }, file, parsed: stored!.parsed, summary: check.summary }
+  return { design: { layout: 'yours', fellBack: false, sourceHash: hash, ...keeps(check) }, file, parsed: stored!.parsed, summary: check.summary }
 }
 
 type ForTailor = Awaited<ReturnType<typeof designForTailor>>
@@ -189,7 +193,7 @@ export async function designWithParse(hash: string, parsed: ParsedResume): Promi
   await setDesign(hash, { check })
   if (!designUsable(check)) return { design: { layout: 'yours', fellBack: true }, summary: true }
   await saveDesignFile(hash, { ...stored, parsed })
-  return { design: { layout: 'yours', fellBack: false, sourceHash: hash }, file, parsed, summary: check.summary }
+  return { design: { layout: 'yours', fellBack: false, sourceHash: hash, ...keeps(check) }, file, parsed, summary: check.summary }
 }
 
 export async function parseForTailor(d: ForTailor, resume: Pick<ResumeData, 'text' | 'parsed'>, read: () => Promise<ParsedResume>): Promise<{ parsed: ParsedResume; design: ForTailor }> {
