@@ -32,12 +32,13 @@ async function step(page: Page, name: string) {
     bar.textContent = text
     bar.style.cssText = 'position:fixed;left:60px;top:80px;width:300px;font:600 22px/1.35 system-ui;color:#111;background:#fff;padding:20px;border-radius:12px;z-index:99999'
   }, name)
-  await page.waitForTimeout(2500)
+  await page.waitForTimeout(1200)
 }
 async function shot(page: Page, name: string) {
-  if (!out) return
+  if (!out && !video) return
   await page.locator('.page').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
-  await page.screenshot({ path: join(out, `${++shots}-${name}.png`) })
+  if (video) await page.waitForTimeout(1800)
+  if (out) await page.screenshot({ path: join(out, `${++shots}-${name}.png`) })
 }
 
 async function openPopup(): Promise<Page> {
@@ -46,13 +47,19 @@ async function openPopup(): Promise<Page> {
   await page.goto(x.popupUrl)
   return page
 }
-async function update(popup: Page, version: string): Promise<Page> {
+async function update(popup: Page): Promise<Page> {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  const [major, minor] = manifest.version.split('.')
+  const version = `${major}.${Number(minor) + 1}.0`
   writeFileSync(manifestPath, JSON.stringify({ ...manifest, version }))
   await Promise.all([popup.waitForEvent('close'), popup.evaluate(() => { setTimeout(() => chrome.runtime.reload(), 0) })])
   for (let i = 0; ; i++) {
     const page = await openPopup().catch(() => null)
-    if (page && await page.evaluate(() => chrome.runtime.getManifest().version).catch(() => '') === version) return page
+    // The worker writes whatsNew after the cards' keys, so the page reads those once they're all in (#650).
+    if (page && await page.evaluate(async () => (await chrome.storage.local.get('whatsNew')).whatsNew).catch(() => '') === version) {
+      await page.reload()
+      return page
+    }
     await page?.close()
     if (i === 20) throw new Error(`The extension didn't come back as ${version}`)
     await new Promise((r) => setTimeout(r, 250))
@@ -85,10 +92,10 @@ try {
     await chrome.storage.local.set({ sidePanelNews: 'pending' })
   })
   await popup.close()
-  const { version: built } = JSON.parse(readFileSync(manifestPath, 'utf8'))
-  popup = await update(await openPopup(), `${built}.1`)
+  popup = await update(await openPopup())
   await step(popup, 'Someone with one resume, after the update')
   check(await shows(popup, SIDE_PANEL), 'an unread side panel card still comes first')
+  await shot(popup, 'side-panel-first')
   await popup.getByRole('button', { name: 'Dismiss' }).click()
   check(await shows(popup, RESUMES), 'the update announces keeping up to 5 resumes')
   check(await title(popup).count() === 1 && await popup.getByText('1 more notice after this one').count() === 1, 'the answers card waits behind it')
@@ -101,10 +108,12 @@ try {
   await shot(popup, 'resume-tab')
   await tab(popup, 'Generate')
   check(await shows(popup, ANSWERS) && await title(popup).count() === 1, "having clicked it, the card is done, even with one resume")
+  await shot(popup, 'after-add')
   await tab(popup, 'Resume')
   const [chooser] = await Promise.all([popup.waitForEvent('filechooser'), add.click()])
   await chooser.setFiles(office)
   await popup.locator('.resume-card').nth(1).waitFor()
+  await shot(popup, 'second-resume')
 
   await step(popup, 'Back on Generate with two resumes')
   await tab(popup, 'Generate')
@@ -121,13 +130,16 @@ try {
   await popup.reload()
   await step(popup, 'Closing the card with one resume')
   check(await shows(popup, RESUMES), 'the card shows for one resume')
+  await shot(popup, 'one-resume')
   await popup.getByRole('button', { name: 'Dismiss' }).click()
   check(await shows(popup, ANSWERS), 'closing it brings up the answers card')
+  await shot(popup, 'closed')
   check(await popup.evaluate(() => document.activeElement?.className) === 'news-dismiss', 'keyboard focus moves to the next card')
 
-  popup = await update(popup, `${built}.2`)
+  popup = await update(popup)
   await step(popup, 'After another update')
   check(await shows(popup, ANSWERS) && await title(popup).count() === 1, "a closed card doesn't come back")
+  await shot(popup, 'next-update')
   console.log('All checks passed')
 } catch (err) {
   if (!(err instanceof Failed)) throw err
