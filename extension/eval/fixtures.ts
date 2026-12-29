@@ -37,6 +37,7 @@ export interface EvalCase {
   summaryTitle?: string
   /** Like failTerms, for the tailored resume only: titles a letter may use to name the role ("the full stack role") (#218). */
   resumeFailTerms?: string[]
+  titleNeedsLicence?: true
   mode?: 'compact'
   resumeOnly?: true
   keepInBullets?: string[]

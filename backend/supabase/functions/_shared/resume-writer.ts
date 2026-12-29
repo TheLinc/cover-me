@@ -5,7 +5,7 @@
 import { coveredKeywords, matchLists, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules.ts'
 import { yearsOfWork } from './letter.ts'
-import { bareSkill, buildsOnEdits, candidateText, escapeRe, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, OTHER_SKILLS, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
+import { bareSkill, buildsOnEdits, candidateText, escapeRe, goalPhrase, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, OTHER_SKILLS, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
 import { MAX_RESUME_CHARS } from './resume-parse.ts'
 import { offerTies, placeTie, type OfferedTie } from './tool-ties.ts'
 
@@ -208,7 +208,7 @@ SUMMARY. ${!includeSummary ? 'Leave "summary" empty.' : `Two to four sentences, 
 ${base.headline ? `
 HEADLINE. The line under their name reads "${base.headline}". Rewrite it for this job in 2 to 6 words. Use the posting's title only if their headline or a job title shows they've held that role; otherwise keep their own. After a comma you may add a specialty their bullets show. Never add a level, rank or licence.
 ` : ''}
-LENGTH. ${pages === 1 ? 'It has to fit one page, which leaves' : underTen ? 'One page, which leaves' : 'Two pages, which leaves'} about ${room} lines for the bullets${rest.length ? ' and what you keep of the rest' : ''}, at ${LINE_CHARS} characters a line.${pages === 1 && !compact ? ' They are early in their career, and a longer resume reads as not knowing what matters.' : pages === 1 ? '' : underTen ? ' Go to a second only when proof this job asks for would be lost: a few lines on a second page look unfinished. When the jobs left after "studentJobs" come to under five years together, one page is the limit, so be stricter.' : ' With this much work behind them, use the room: a hiring manager misses proof that was left out more than they mind a second page, and a few lines on a second page look unfinished.'} Fill it only with what helps with this job.${rest.length && !edited ? ` "cut" lists the ids of lines and sections in the rest of it to leave out: interests, references, coursework this job doesn't ask about, an expired card, a certificate this kind of work never calls for (a food handler card for an office job) and anything else with nothing for this job${pages === 1 ? ', and more if the page is short' : ''}. Keep languages, awards, licences and training that would count here, safety and first aid cards for a trade, a site, a plant, a warehouse or care work, and unpaid work that is close to this job. "cutNext" lists the ids that go next if it still runs over, least useful first.` : ''} Give every bullet a "rank" for when it runs over: 1 for the strongest proof, the only proof of something the posting asks for (mentoring, testing, a tool) and the only proof of something the summary says; 2 for what helps; 3 for about one in four, the first to go.
+LENGTH. ${pages === 1 ? 'It has to fit one page, which leaves' : underTen ? 'One page, which leaves' : 'Two pages, which leaves'} about ${room} lines for the bullets${rest.length ? ' and what you keep of the rest' : ''}, at ${LINE_CHARS} characters a line.${pages === 1 && !compact ? ' They are early in their career, and a longer resume reads as not knowing what matters.' : pages === 1 ? '' : underTen ? ' Go to a second only when proof this job asks for would be lost: a few lines on a second page look unfinished. When the jobs left after "studentJobs" come to under five years together, one page is the limit, so be stricter.' : ' With this much work behind them, use the room: a hiring manager misses proof that was left out more than they mind a second page, and a few lines on a second page look unfinished.'} Fill it only with what helps with this job.${rest.length && !edited ? ` "cut" lists the ids of lines and sections in the rest of it to leave out: interests, references, coursework this job doesn't ask about, an expired card, a certificate this kind of work never calls for (a food handler card for an office job) and anything else with nothing for this job${pages === 1 ? ', and more if the page is short' : ''}. Keep languages, awards, licences and training that would count here, safety and first aid cards for a trade, a site, a plant, a warehouse or care work, and unpaid work that is close to this job. "cutNext" lists the ids that go next if it still runs over, least useful first, and never a current certificate.` : ''} Give every bullet a "rank" for when it runs over: 1 for the strongest proof, the only proof of something the posting asks for (mentoring, testing, a tool) and the only proof of something the summary says; 2 for what helps; 3 for about one in four, the first to go.
 
 EXPERIENCE. For each job, in order:
 - Each bullet is one complete point, readable at a glance: the work or result with its tools, scale and numbers. Most fill one line and none runs past two. Details of the same work share a bullet ("Run 8-12 Zoom demos a week, bringing in an engineer on larger deals"; assessments, print audits and site surveys). Different work gets its own bullet, never joined on with "and" or a semicolon.
@@ -317,14 +317,14 @@ const lapsed = (s: string) => /\b(?:expired|lapsed)(?: (?:in|on|since))?(?: [a-z
 const DRIVING = /driver['’]?s?['’]? licen[cs]e/gi
 
 interface Rest { id: string; at: string; text?: string; section: number; entry?: number; line?: number; school?: number; cert?: number; current?: boolean }
-const CARD_WORDS = new Set('and the for with from first level class card valid current expires certificate certificates certified certification license licensed licence training course program state national american canadian association institute'.split(' '))
-const cardWords = (s: string) => s.toLowerCase().match(/[a-z][a-z0-9+#]{2,}/g) ?? []
+const CARD_WORDS = new Set('and the for with from first level clas card valid current expire certificate certified certification license licensed licence training course program state national american canadian association institute'.split(' '))
+const cardWords = (s: string) => (s.match(/[A-Za-z0-9+#]*[A-Za-z][A-Za-z0-9+#]*/g) ?? []).filter((w) => w.length > 2 || /^[A-Z][A-Z0-9]$/.test(w)).map((w) => w.toLowerCase().replace(/s$/, '')).filter((w) => !CARD_WORDS.has(w))
 
 // A current certificate goes only when the writer names it: in live runs it cut WHMIS from an electrician's resume, so it's never next in line for room (R7, #653).
 // `cards` is false for an extension that can't put one certificate back.
 export function cuttable(r: Tailorable, posting: string, cards = true): Rest[] {
   const asked = new Set(cardWords(posting))
-  const unasked = (s: string) => cards && !cardWords(s).some((w) => !CARD_WORDS.has(w) && asked.has(w))
+  const unasked = (s: string) => cards && cardWords(s).length > 0 && !cardWords(s).some((w) => asked.has(w))
   // An expired card, and a driver's licence this job has no use for, pushed job bullets off the page (R7, R14, #653).
   const keep = (s: string) => !lapsed(s) && KEEP_LINE.test(/driv|licen[cs]|travel|vehicle|transport|\bcar\b/i.test(posting) ? s : s.replace(DRIVING, ''))
   const schools = (r as { education?: Array<{ institution?: string; bullets?: string[] }> }).education ?? []
@@ -360,13 +360,13 @@ function withoutCut<T extends Tailorable>(r: T, cut: unknown, posting: string, c
   let other = 0
   let left = 0
   // The editor's "restore" list, so a section the applicant wants back is one tap away, in its old place once the ones above it are gone (#197).
-  const deleted = places.flatMap((key, at) => {
+  const deleted: Array<{ key: Section; index: number; some?: true; section?: unknown; certifications?: string[] }> = places.flatMap((key, at) => {
     const i = key === 'other' ? other++ : -1
     if (key === 'other' ? kept[i] ?? true : key !== 'certifications' || certs?.length) return []
     return [{ key, index: at - left++, ...(key === 'other' ? { section: r.otherSections![i] } : { certifications }) }]
   })
   // Some of the certificates: the editor adds them back to the ones that stayed (#653).
-  if (cards && certs?.length && certs.length < certifications!.length) deleted.push({ key: 'certifications', index: 0, certifications: certifications!.filter((_, cert) => out({ cert })) })
+  if (cards && certs?.length && certs.length < certifications!.length) deleted.push({ key: 'certifications', some: true, index: order?.indexOf('certifications') ?? listed.indexOf('certifications'), certifications: certifications!.filter((_, cert) => out({ cert })) })
   return {
     gone,
     resume: {
@@ -531,11 +531,12 @@ export function parseCheck(raw: string): Checked | null {
   }
 }
 
-// The job they want isn't a claim. A live check cut the title from it and left half a sentence (R2, #653).
-const GOAL = /\b(?:moving into|looking to [^.,;]{2,40}? (?:into|as)) an? [^.,;]+/i
-const spoilsGoal = (summary: string, f: Checked['fixes'][number]) => {
-  const goal = f.line === 'summary' && GOAL.exec(summary)?.[0]
-  return !!goal && (goal.includes(f.was) || (f.was.includes(goal) && !f.now.includes(goal)))
+// A live check swapped the title for "full time" and left half a sentence. Taking the whole phrase out is still fine (R2, #653).
+function spoilsGoal(summary: string, goal: string | undefined, f: Checked['fixes'][number]): boolean {
+  if (!goal || f.line !== 'summary') return false
+  const [at, was] = [summary.indexOf(goal), summary.indexOf(f.was)]
+  if (was < 0 || was >= at + goal.length || was + f.was.length <= at) return false
+  return !f.now.includes(goal) && (!f.was.includes(goal) || /\b(?:looking to|moving into)\b/i.test(f.now))
 }
 
 const WORD = /[\p{L}\p{N}]/u
@@ -719,7 +720,8 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     ...only.filter((t) => namesTerm(s, t)).map((t) => `names "${t}", which the resume doesn't`),
     ...(invented(s) ? ['has a figure the resume doesn\'t'] : []),
   ]
-  wrongFacts(summary, summaryOnly).forEach((why) => note('summary', why))
+  const goal = goalPhrase(summary, job.title)
+  wrongFacts(summary.replace(goal ?? '', ''), summaryOnly).forEach((why) => note('summary', why))
   eachLine(lines, (l, id) => wrongFacts(l.text, postingOnly).forEach((why) => note(id, why)))
 
   const report: TailorReport = { checkFailed: false, fixed: [], reverted: [], removed: [...claimed.dropped], restored: [] }
@@ -728,7 +730,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   report.checkFailed = !checked
   const unfixed = new Set<Line>()
   if (checked) {
-    checked.fixes = checked.fixes.filter((f) => !spoilsGoal(summary, f))
+    checked.fixes = checked.fixes.filter((f) => !spoilsGoal(summary, goal, f))
     // Whole rewrites garbled a summary and put one job's facts in another, so a correction that changes most of a line isn't used (#653).
     const fix = (id: LineId, was: string, own: string[]) => {
       // Their own line, kept as they wrote it, can't say more than they did (#653).
@@ -835,7 +837,8 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     }
     const limit = pageLimit(base.experience.filter((_, i) => !student.has(i)), input.compact)
     const least: Keep = (kind, i) => (kind === 'projects' ? (mayHide && i > 0 ? 0 : 1) : !student.has(i) && !longOver(base.experience[i].dates, 5) ? 3 : 1)
-    const cutNext = input.ownDesign || edited ? [] : list(draft.cutNext)
+    const current = new Set(cuttable(base, job.description, mayHide).filter((x) => x.current).map((x) => x.id))
+    const cutNext = input.ownDesign || edited ? [] : list(draft.cutNext).filter((x) => !current.has(x as string))
     const cutUntil = (pages: number, first: unknown[], ids: unknown[]) => {
       for (let n = 1; n <= ids.length && over(pages); n++) {
         trimmed = withoutCut(base, [...first, ...ids.slice(0, n)], job.description, mayHide)

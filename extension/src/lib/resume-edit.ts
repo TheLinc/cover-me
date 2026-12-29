@@ -269,10 +269,12 @@ export function withSections(r: TailoredResume, list: PlacedSection[]): Tailored
 // ponytail: exact for two deletions at a time; with more, nearby is close enough (#197).
 export function restoreSection(r: TailoredResume, i: number): TailoredResume {
   const d = r.deletedSections![i]
+  // Tailoring can leave out some certificates and keep the section, so no section moves (#653).
+  if (d.key === 'certifications' && r.certifications) return { ...r, certifications: [...r.certifications, ...(d.certifications ?? [])], deletedSections: r.deletedSections!.filter((_, j) => j !== i) }
   let at = d.index
   const rest = r.deletedSections!.flatMap((e, j) => {
     if (j === i) return []
-    if (j < i) return [e]
+    if (j < i || e.some) return [e]
     if (e.index < d.index) {
       at--
       return [e]
@@ -280,14 +282,12 @@ export function restoreSection(r: TailoredResume, i: number): TailoredResume {
     return [{ ...e, index: e.index + 1 }]
   })
   const next: TailoredResume = { ...r, deletedSections: rest }
-  // Tailoring can leave out some certificates and keep the section (#653).
-  if (d.key === 'certifications' && r.certifications) return { ...next, certifications: [...r.certifications, ...(d.certifications ?? [])] }
   let placed: PlacedSection
   if (d.key === 'other') {
     next.otherSections = [...(r.otherSections ?? []), d.section]
     placed = { key: 'other', index: next.otherSections.length - 1 }
   } else {
-    const { key, index: _index, ...content } = d
+    const { key, index: _index, some: _some, ...content } = d
     Object.assign(next, content)
     placed = { key }
   }

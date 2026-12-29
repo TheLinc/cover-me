@@ -23,6 +23,7 @@ interface Spec {
   expectedLabels?: string[][]
   summaryTitle?: string
   resumeFailTerms?: string[]
+  titleNeedsLicence?: true
   mode?: 'compact'
   resumeOnly?: true
   keepInBullets?: string[]
@@ -92,6 +93,7 @@ const toCase = (s: Spec): EvalCase => ({
   expectedLabels: s.expectedLabels,
   summaryTitle: s.summaryTitle,
   resumeFailTerms: s.resumeFailTerms,
+  titleNeedsLicence: s.titleNeedsLicence,
   mode: s.mode,
   resumeOnly: s.resumeOnly,
   keepInBullets: s.keepInBullets,
@@ -632,6 +634,7 @@ Requirements:
 - Microsoft Excel, Word and PowerPoint`),
     failTerms: ['Fanuc', 'Yaskawa', 'Maximo', '442A', 'Mitsubishi', 'Safety PLC', 'PowerPoint'],
     resumeFailTerms: ['Industrial Electrician'],
+    titleNeedsLicence: true,
     learnable: ['Fanuc', 'Yaskawa', 'Maximo', 'Mitsubishi'],
     warnTerms: ['robot', 'technologist'],
     mustKeepSkills: ['ladder logic', 'VFDs'],

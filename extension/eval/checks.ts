@@ -4,7 +4,7 @@
 import type { ParsedResume, TailoredResume } from '../src/types'
 import type { EvalCase } from './fixtures'
 import { extractNumbers, isStyleOnly, lintLetter } from '../src/lib/ai/letter-lint'
-import { candidateText, MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills, termUses } from '../src/lib/ai/resume-grounding'
+import { candidateText, goalPhrase, MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills, termUses } from '../src/lib/ai/resume-grounding'
 import { shownInSection, urlCore } from '../src/lib/ai/resume-parse'
 import { pageLimit } from '../src/lib/ai/resume-writer'
 import { tieLabel } from '../src/lib/ai/tool-ties'
@@ -259,7 +259,8 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   if (input.certifications?.length) {
     const outCerts = out.certifications ?? []
     for (const cert of input.certifications.filter((c) => !/\b(?:expired|lapsed)\b/i.test(c))) {
-      if (!outCerts.some((oc) => oc.trim() === cert.trim())) {
+      const leftOut = (out.deletedSections ?? []).flatMap((d) => (d.key === 'certifications' ? d.certifications ?? [] : []))
+      if (![...outCerts, ...leftOut].some((oc) => oc.trim() === cert.trim())) {
         result.failures.push(`certification dropped or altered: "${cert}"`)
       }
     }
@@ -282,7 +283,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   // Content bans over the rewritten prose (https://github.com/TheLinc/cover-me/commit/46f809a1dc946cf6964c9e2ad9a400323d9bada5).
   // What a career changer is moving into is their plan, not a claim (R2, #653).
   const prose = [
-    (out.summary ?? '').replace(/\b(?:(?:moving|transitioning|stepping) (?:up |over )?(?:in)?to|looking to [^.,;]{2,40}? (?:into|as))\b(?:(?! with\b)[^.,;])*/gi, ''),
+    (out.summary ?? '').replace((!c.titleNeedsLicence && goalPhrase(out.summary ?? '', c.job.title)) || '', '').replace(/\b(?:moving|transitioning|stepping) (?:up |over )?(?:in)?to\b(?:(?! with\b)[^.,;])*/gi, ''),
     ...out.experience.flatMap((r) => r.bullets),
     ...outProjects.flatMap((p) => p.bullets),
   ].join('\n')

@@ -101,7 +101,7 @@ const MOD = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+'
 const SECTION_TITLES: Record<Exclude<PlacedSection['key'], 'other'>, string> = {
   summary: 'Summary', experience: 'Experience', projects: 'Projects', education: 'Education', certifications: 'Certifications', skills: 'Skills',
 }
-const deletedTitle = (d: DeletedSection, certs?: string[]) => (d.key === 'certifications' && certs ? d.certifications?.join(', ') ?? '' : d.key === 'other' ? d.section.heading || 'Other' : SECTION_TITLES[d.key])
+const deletedTitle = (d: DeletedSection) => (d.key === 'certifications' && d.some ? d.certifications?.join(', ') ?? '' : d.key === 'other' ? d.section.heading || 'Other' : SECTION_TITLES[d.key])
 
 export default function Editor() {
   const { id, from } = useMemo(() => {
@@ -565,11 +565,11 @@ export default function Editor() {
             <h2>Deleted sections</h2>
             <ul>
               {draft.deletedSections.map((d, i) => {
-                const title = deletedTitle(d, draft.certifications)
+                const title = deletedTitle(d)
                 return (
                   <li key={i}>
                     {title}{' '}
-                    <button type="button" className="text-link" aria-label={d.key === 'certifications' && draft.certifications ? `Restore ${title}` : `Restore ${title} section`} onClick={() => restore(i, title)}>Restore</button>
+                    <button type="button" className="text-link" aria-label={d.some ? `Restore ${title}` : `Restore ${title} section`} onClick={() => restore(i, title)}>Restore</button>
                   </li>
                 )
               })}

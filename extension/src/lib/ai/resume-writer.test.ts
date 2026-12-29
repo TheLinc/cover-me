@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { ParsedResume, TailoredResume } from '../../types'
 import type { KeywordMatch } from './ats-score'
 import { RESUME_TEMPLATES, tailoredResumePdf } from '../pdf/resume'
-import { chosenOrder, restoreSection } from '../resume-edit'
+import { chosenOrder, restoreSection, shownSections, withSections } from '../resume-edit'
 import { applyFixes, buildCheckPrompt, buildPrompt, finishTailored, matchKeywords, movedUp, ordered, pageLimit, pageRoom, parseCheck, parseDraft, printedLines, type TailorInput } from './resume-writer'
 import { resumePages } from '../pdf/layout'
 
@@ -290,9 +290,26 @@ describe("the applicant's own words outside the parse (#653)", () => {
     const summary = `Line cook who led the grill. ${goal}`
     const at = async (was: string, now: string) => (await run({ summary }, { ...o, check: { fixes: [{ line: 'summary', was, now }] } })).resume.summary
     expect(await at('as a Pastry Chef', 'full time')).toBe(summary)
-    expect(await at(`grill. ${goal}`, 'grill.')).toBe(summary)
+    expect(await at(goal, 'Looking to do this work full time.')).toBe(summary)
+    expect(await at(goal, '')).toBe('Line cook who led the grill.')
     expect(await at('led the grill', 'ran the grill')).toBe(`Line cook who ran the grill. ${goal}`)
     expect((await run({ summary: 'Line cook moving into a Pastry Chef role.' }, { ...o, check: { fixes: [{ line: 'summary', was: 'Pastry Chef role', now: 'new role' }] } })).resume.summary).toBe('Line cook moving into a Pastry Chef role.')
+  })
+
+  test('a correction to a claim beside the job they want still applies (#653)', async () => {
+    const at = async (summary: string, was: string, now: string) => (await run({ summary }, { title: 'Pastry Chef', posting: 'We are hiring a Pastry Chef.', check: { fixes: [{ line: 'summary', was, now }] } })).resume.summary
+    expect(await at('Pastry Chef who runs the grill. Looking to do this work as a Pastry Chef.', 'Pastry Chef', 'Line cook')).toBe('Line cook who runs the grill. Looking to do this work as a Pastry Chef.')
+    expect(await at('Line cook moving into a Pastry Chef role after running a hotel pastry kitchen.', 'running a hotel pastry kitchen', 'running a grill station')).toBe('Line cook moving into a Pastry Chef role after running a grill station.')
+    expect(await at('Line cook on the grill. Looking to bring award-winning pastry work into a Pastry Chef role.', 'award-winning pastry work', 'grill work')).toBe('Line cook on the grill. Looking to bring grill work into a Pastry Chef role.')
+  })
+
+  test('a tool in the title of the job they want costs no sentence, and a claim of it still does (#653)', async () => {
+    const o = { title: 'Salesforce Administrator', posting: 'Salesforce Administrator to keep Salesforce clean.' }
+    const wants = 'Line cook who ran the grill and trained cooks, moving into a Salesforce Administrator role. Closes the line.'
+    const { resume, prompt } = await run({ summary: wants }, o)
+    expect(resume.summary).toBe(wants)
+    expect(prompt).not.toContain('names "Salesforce"')
+    expect((await run({ summary: 'Line cook who ran the grill. Runs Salesforce daily, moving into a Salesforce Administrator role.' }, o)).resume.summary).toBe('Line cook who ran the grill.')
   })
 
   test("the posting's title stays in the summary once the check passed it, and goes when the check is down (#218)", async () => {
@@ -707,7 +724,7 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     const at = (input = {}, posting = 'Payroll clerk for an office. Payroll certification preferred.') => run({ cut: ['c0', 'c2'] }, { upload: { certifications }, posting, input })
     const { resume } = await at()
     expect(resume.certifications).toEqual(['WHMIS 2015', 'Certified Payroll Professional'])
-    expect(resume.deletedSections).toEqual([{ key: 'certifications', index: 0, certifications: ['Food Handler Card, 2024'] }])
+    expect(resume.deletedSections).toEqual([{ key: 'certifications', some: true, index: expect.any(Number), certifications: ['Food Handler Card, 2024'] }])
     expect(restoreSection(resume as never, 0)).toMatchObject({ certifications: ['WHMIS 2015', 'Certified Payroll Professional', 'Food Handler Card, 2024'], deletedSections: [] })
     expect((await at({ mayHide: false })).resume.certifications).toEqual(certifications)
     expect((await at({}, 'Cook. A food handler card is required.')).resume.certifications).toEqual(['Food Handler Card, 2024', 'WHMIS 2015'])
@@ -717,6 +734,25 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     const certifications = Array.from({ length: 6 }, (_, i) => `Barista diploma ${i}`)
     const upload = { certifications, experience: [{ ...job(2023, 2026, 0), bullets: Array.from({ length: 60 }, (_, i) => `Did a different long thing number ${i} for a team of people in the back office`) }] }
     expect((await run({}, { upload })).resume.certifications).toEqual(certifications)
+    expect((await run({ cutNext: ['c0', 'c1'] }, { upload })).resume.certifications).toEqual(certifications)
+  })
+
+  test.each([['AZ Licence', 'Driver with an AZ licence needed.'], ['RN License', 'Clinic seeks an RN.'], ['Drivers License', "A valid driver's license is required."], ['Forklift certified', 'Must drive forklifts.'], ['Class B', 'Drive a truck.']])('%s stays when the posting asks for it or it names nothing', async (cert, posting) => {
+    expect((await run({ cut: ['c0'] }, { upload: { certifications: [cert] }, posting })).resume.certifications).toEqual([cert])
+  })
+
+  test('one certificate put back moves no section (#653)', async () => {
+    const upload = { certifications: ['Food Card', 'WHMIS'], otherSections: [{ heading: 'Interests', lines: ['Chess'] }], sectionOrder: ['summary', 'experience', 'certifications', 'other'] as never }
+    const { resume } = await run({ cut: ['c0', 'x0'] }, { upload, posting: 'Payroll clerk.' })
+    const at = (key: string) => resume.deletedSections!.findIndex((d) => d.key === key)
+    const both = restoreSection(restoreSection(resume as never, at('other')), 0)
+    expect(both.sectionOrder).toEqual(['summary', 'experience', 'certifications', 'other'])
+    expect(both.certifications).toEqual(['WHMIS', 'Food Card'])
+    expect(both.deletedSections).toEqual([])
+    const without = withSections(resume as never, shownSections(resume as never).filter((s) => s.key !== 'certifications'))
+    const back = restoreSection(restoreSection(without, without.deletedSections!.findIndex((d) => d.some)), 1)
+    expect(back.sectionOrder).toEqual(['summary', 'experience', 'certifications'])
+    expect(back.certifications).toEqual(['Food Card', 'WHMIS'])
   })
 
   test("an extension that can't put one certificate back only loses the expired ones", async () => {

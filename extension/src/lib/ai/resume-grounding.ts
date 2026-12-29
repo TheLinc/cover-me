@@ -753,6 +753,26 @@ export function summaryJobTerms(jobDescription: string, candidate: string, jobTi
   return jobOnlyTerms(postingWithoutTitle, candidate).filter((t) => terms.has(t))
 }
 
+// "Looking to do this work as a Payroll Lead" says what they want, so it's no claim and its words need no proof (R2, #653).
+// Only the words of the posting's own title count, so nothing else can hide in it.
+export function goalPhrase(summary: string, jobTitle: string): string | undefined {
+  const wanted = new Set(tokens(jobTitle))
+  const lead = /\b(?:moving into|looking to (?:move into|(?:do|take on) this (?:kind of )?work as)) an? /i.exec(summary)
+  if (!lead || !wanted.size) return undefined
+  const from = lead.index + lead[0].length
+  let to = from
+  let next = from
+  for (const word of summary.slice(from).matchAll(/([^\s.,;()]+)\s*/g)) {
+    const named = tokens(word[1])
+    if (from + word.index !== next || !named.every((w) => wanted.has(w))) break
+    next += word[0].length
+    if (named.length) to = from + word.index + word[1].length
+  }
+  return to > from ? summary.slice(lead.index, to) : undefined
+}
+
+const withoutGoal = (text: string, jobTitle: string) => text.replace(goalPhrase(text, jobTitle) ?? '', '')
+
 export function groundTailored<T extends Groundable>(
   tailored: T,
   original: Groundable,
@@ -783,7 +803,7 @@ export function groundTailored<T extends Groundable>(
   const resume = { ...headlineFixed }
   if (tailored.summary) {
     resume.summary = sentences(tailored.summary)
-      .filter((sentence) => hits(sentence, summaryTerms).length === 0)
+      .filter((sentence) => hits(withoutGoal(sentence, jobTitle), summaryTerms).length === 0)
       .join(' ')
   }
   resume.experience = fixEntries(tailored.experience, original.experience) ?? []

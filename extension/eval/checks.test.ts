@@ -72,9 +72,7 @@ test('a term the applicant is moving into is no claim, and any other mention of 
   const claims = (summary: string) => checkTailored({ ...c.parsed, summary } as TailoredResume, c).failures.filter((f) => f.includes('forbidden term'))
   expect(claims('Registered Nurse with 4+ years in acute care, moving into critical care nursing. BSN-prepared.')).toEqual([])
   expect(claims('Registered Nurse with critical care experience.')).toHaveLength(1)
-  expect(claims('Registered Nurse with 4+ years in acute care. Looking to do this work as a Critical Care Nurse.')).toEqual([])
-  expect(claims('Registered Nurse with 4+ years in acute care. Looking to take on this work as a Critical Care Nurse.')).toEqual([])
-  expect(claims('Registered Nurse with 4+ years in acute care. Looking to move into a Critical Care role.')).toEqual([])
+  expect(claims('Registered Nurse looking to use critical care skills as a charge nurse.')).toHaveLength(1)
   expect(claims('Registered Nurse moving into critical care with ACLS.')).toHaveLength(1)
 })
 
@@ -162,6 +160,24 @@ describe('a licensed trade title the applicant lacks (#636)', () => {
 
   test('fails a summary that opens with it', () => {
     expect(titled('Industrial Electrician with a 309A licence and nine years in the trade.')).toHaveLength(1)
+  })
+
+  test('fails it as the job they want too', () => {
+    expect(titled('Maintenance Electrician (309A). Looking to do this work as an Industrial Electrician.')).toHaveLength(1)
+  })
+
+  test('a title that needs no licence may be the job they want', () => {
+    const cook = CASES.find((x) => x.id === 'line-cook-to-sous-chef')!
+    const claims = (summary: string) => checkTailored({ ...cook.parsed, summary } as TailoredResume, cook).failures.filter((f) => f.includes('Sous Chef'))
+    expect(claims('Line cook. Looking to do this work as a Sous Chef.')).toEqual([])
+    expect(claims('Sous Chef. Looking to do this work as a Sous Chef.')).toHaveLength(1)
+  })
+
+  test('a certificate may be missing only when the editor can put it back', () => {
+    const cook = CASES.find((x) => x.id === 'line-cook-to-sous-chef')!
+    const lost = (extra: object) => checkTailored({ ...cook.parsed, certifications: undefined, ...extra } as TailoredResume, cook).failures.filter((f) => f.includes('certification dropped'))
+    expect(lost({})).toHaveLength(1)
+    expect(lost({ deletedSections: [{ key: 'certifications', index: 1, certifications: cook.parsed.certifications }] })).toEqual([])
   })
 
   test("passes the applicant's own title", () => {

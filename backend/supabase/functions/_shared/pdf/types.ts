@@ -143,7 +143,8 @@ export interface ResumeSource { filename: string; uploadedAt: string; fileId?: s
 
 // A deleted section: its content under its own field (an extra section under
 // section), and where it sat in the editor's list (#197).
-export type DeletedSection = { index: number } & (
+// `some` marks certificates left out of a section that stayed (#653).
+export type DeletedSection = { index: number; some?: true } & (
   | { key: 'other'; section: ResumeSection }
   | ({ key: Exclude<SectionKey, 'other'> } & Partial<Pick<TailoredResume, 'summary' | 'experience' | 'projects' | 'education' | 'certifications' | 'skills'>>)
 )
