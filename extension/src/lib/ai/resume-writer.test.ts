@@ -144,6 +144,7 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
     const short = async (summary: string, noYears?: unknown) => (await run({ summary, noYears, yearsFrom: [] })).resume.summary
     expect(await short('Bookkeeper who has run payroll for [years] at a 40-person firm. Knows QuickBooks.', 'Bookkeeper who has run payroll at a 40-person firm.')).toBe('Bookkeeper who has run payroll at a 40-person firm. Knows QuickBooks.')
     expect(await short('Office manager returning after a career break, with [years] at a dental office. Knows Dentrix.', 'Office manager returning after a career break, with dental office experience.')).toBe('Office manager returning after a career break, with dental office experience. Knows Dentrix.')
+    expect(await short('Cook with [years] in kitchens. Runs the grill.', 'Cook in kitchens. Runs the grill.')).toBe('Cook in kitchens. Runs the grill.')
     for (const none of [undefined, '', 'Cook with [years].', 7]) expect(await short('Cook with [years] in kitchens. Runs the grill.', none)).toBe('Runs the grill.')
   })
 

@@ -541,7 +541,7 @@ function fillYears(summary: string, noYears: unknown, yearsFrom: unknown, jobs: 
   const about = posting.split(/\n|(?<=[.;])\s/).filter((l) => /experience/i.test(l)).join('\n')
   const most = Math.max(15, ...yearCounts(about))
   // The writer words the sentence without the count too: every rule for cutting it out of a finished sentence broke another one (R3, #653).
-  const plain = typeof noYears === 'string' && !YEARS_AT.test(noYears) ? noYears.trim() : ''
+  const plain = typeof noYears === 'string' && !YEARS_AT.test(noYears) ? sentences(noYears.trim())[0] : ''
   const fill = (count?: string) => {
     const marked = sentences(summary).filter((s) => YEARS_AT.test(s))
     const once = marked[0].split(YEARS).length === 2
