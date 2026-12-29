@@ -8,7 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadio
 import { Input } from '@/components/ui/input'
 import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { dayRange, PAGE_LIMIT, SORT_LABEL, SORTS, sortApplications, STAGE_LABEL, STAGES, withoutFiles, type ApplicationSummary, type ApplicationsPage, type ApplicationsQuery, type Sort, type Stage, type StageState } from '@/lib/applications'
+import { dayRange, PAGE_LIMIT, SORT_LABEL, SORTS, sortApplications, STAGE_LABEL, STAGES, type ApplicationSummary, type ApplicationsPage, type ApplicationsQuery, type Sort, type Stage, type StageState } from '@/lib/applications'
 import { GONE, GONE_MESSAGE, setStage } from '@/lib/application-actions'
 import { createLatestSearch } from '@/lib/latest-search'
 import { ApplicationCard } from './ApplicationCard'
@@ -70,7 +70,6 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
 
   // Deleted here: a search that was already in flight mustn't bring them back (#27).
   const deleted = useRef(new Set<string>())
-  const deletedFiles = useRef(new Set<string>())
   // Stages saved here win over a search that started before the save (#100).
   const staged = useRef(new Map<string, StageState>())
   const search = useMemo(() => createLatestSearch<ApplicationsQuery, ApplicationsPage>(load, (_query, result) => {
@@ -82,7 +81,7 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
     }
     setApplications(result.value.applications
       .filter((a) => !deleted.current.has(a.id))
-      .map((a) => ({ ...withoutFiles(a, deletedFiles.current), ...staged.current.get(a.id) })))
+      .map((a) => ({ ...a, ...staged.current.get(a.id) })))
     setCapped(result.value.hasMore)
     setStatus('ready')
   }), [])
@@ -125,11 +124,6 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
   function removed(id: string) {
     deleted.current.add(id)
     setApplications((list) => list.filter((a) => a.id !== id))
-  }
-
-  function fileRemoved(id: string) {
-    deletedFiles.current.add(id)
-    setApplications((list) => list.map((a) => withoutFiles(a, deletedFiles.current)))
   }
 
   const moves = useRef(new Map<string, number>())
@@ -297,11 +291,11 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
       {range && view && status !== 'error' && shownCount > 0 && (
         <div inert={dimmed} className={dimmed ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
           {view === 'board' ? (
-            <ApplicationsBoard applications={sorted} pro={pro} onMove={move} onDeleted={removed} onFileDeleted={fileRemoved} onStageChange={stageSaved} />
+            <ApplicationsBoard applications={sorted} pro={pro} onMove={move} onDeleted={removed} onStageChange={stageSaved} />
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {listed.map((app) => (
-                <ApplicationCard key={app.id} app={app} pro={pro} onDeleted={removed} onFileDeleted={fileRemoved} onStageChange={stageSaved} />
+                <ApplicationCard key={app.id} app={app} pro={pro} onDeleted={removed} onStageChange={stageSaved} />
               ))}
             </div>
           )}

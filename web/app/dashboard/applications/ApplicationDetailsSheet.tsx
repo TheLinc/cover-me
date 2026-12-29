@@ -6,8 +6,8 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { postingHost, withoutFiles, type ApplicationDetail, type ApplicationSummary, type FileKind, type Stage } from '@/lib/applications'
-import { deleteFile, GONE, loadDetail } from '@/lib/application-actions'
+import { postingHost, type ApplicationDetail, type ApplicationSummary, type FileKind, type Stage } from '@/lib/applications'
+import { deleteFile, GONE, loadDetail, withoutDeleted } from '@/lib/application-actions'
 import { LocalDate } from '../LocalDate'
 import { CompanyLogo } from './CompanyLogo'
 import { DeleteDialog } from './DeleteDialog'
@@ -28,7 +28,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   busy: string | null
   onStageChange: (stage: Stage) => void
   onDelete: (from: HTMLButtonElement | null) => void
-  onFileDeleted: (id: string) => void
+  onFileDeleted: () => void
 }) {
   const [detail, setDetail] = useState<ApplicationDetail | null>(null)
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
@@ -41,11 +41,17 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   const documents = Math.max(app.coverLetters.length + app.tailoredResumes.length, detail ? detail.coverLetters.length + detail.tailoredResumes.length : 0)
 
   const current = useRef(0)
+  const loadedFor = useRef(new Set<string>())
   const load = useCallback(() => {
     const call = ++current.current
     setState('loading')
     loadDetail(app).then(
-      (d) => { if (call === current.current) { setDetail(d); setState('idle') } },
+      (d) => {
+        if (call !== current.current) return
+        loadedFor.current = new Set([app, d].flatMap((a) => [...a.coverLetters, ...a.tailoredResumes]).map((f) => f.id))
+        setDetail(withoutDeleted(d))
+        setState('idle')
+      },
       (e) => {
         if (call !== current.current) return
         if (e instanceof Error && e.message === GONE) onGone()
@@ -54,13 +60,10 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
     )
   }, [app, onGone])
 
-  // Kept when it still has every listed file, so deleting one doesn't reload the others while they're open (#546).
+  // Kept unless a new file is listed, so deleting one doesn't reload the others while they're open (#546).
   useEffect(() => {
     current.current++
-    setDetail((d) => {
-      const loaded = new Set(d && [...d.coverLetters, ...d.tailoredResumes].map((f) => f.id))
-      return [...app.coverLetters, ...app.tailoredResumes].every((f) => loaded.has(f.id)) ? d : null
-    })
+    if (![...app.coverLetters, ...app.tailoredResumes].every((f) => loadedFor.current.has(f.id))) setDetail(null)
     setState('idle')
   }, [app.coverLetters, app.tailoredResumes])
 
@@ -73,8 +76,8 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
     const { id, kind } = deleting
     const found = await deleteFile(app.id, kind, id)
     setConfirming(false)
-    setDetail((d) => d && withoutFiles(d, new Set([id])))
-    onFileDeleted(id)
+    setDetail((d) => d && withoutDeleted(d))
+    onFileDeleted()
     toast.success(!found ? 'This file was already deleted.' : kind === 'resume' ? 'Tailored resume deleted' : 'Cover letter deleted')
   }
 

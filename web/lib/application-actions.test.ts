@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deleteApplication, deleteFile, downloadResume, GONE, loadDetail, loadPosting } from './application-actions'
+import { deleteApplication, deleteFile, downloadResume, GONE, loadDetail, loadPosting, withoutDeleted } from './application-actions'
 
 const docxMocks = vi.hoisted(() => ({ design: vi.fn(async () => true), coverMe: vi.fn(async () => {}) }))
 vi.mock('./pdf/docx-design', () => ({ downloadDesignDocx: docxMocks.design }))
@@ -99,6 +99,21 @@ describe('deleteFile (#546)', () => {
     expect(await deleteFile('f1', 'resume', 'r1')).toBe(false)
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 502 })))
     await expect(deleteFile('f1', 'resume', 'r1')).rejects.toThrow('502')
+  })
+})
+
+describe('withoutDeleted (#546)', () => {
+  it('drops a file once its delete is answered, from any answer read after, and leaves other jobs alone', async () => {
+    const listed = summary('w1', ['w-l1', 'w-l2'])
+    expect(withoutDeleted(listed)).toBe(listed)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 502 })))
+    await expect(deleteFile('w1', 'letter', 'w-l1')).rejects.toThrow()
+    expect(withoutDeleted(listed)).toBe(listed)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+    await deleteFile('w1', 'letter', 'w-l1')
+    expect(withoutDeleted(listed).coverLetters.map((l) => l.id)).toEqual(['w-l2'])
+    const other = summary('w2', ['w-l3'])
+    expect(withoutDeleted(other)).toBe(other)
   })
 })
 

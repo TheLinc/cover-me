@@ -44,12 +44,11 @@ const announcements: Announcements = {
 }
 
 // Dragging is mouse only: on a keyboard or touch screen, the drawer's stage menu moves a card (#100).
-export function ApplicationsBoard({ applications, pro, onMove, onDeleted, onFileDeleted, onStageChange }: {
+export function ApplicationsBoard({ applications, pro, onMove, onDeleted, onStageChange }: {
   applications: ApplicationSummary[]
   pro: boolean
   onMove: (app: ApplicationSummary, stage: Stage) => void
   onDeleted: (id: string) => void
-  onFileDeleted: (id: string) => void
   onStageChange: (id: string, state: StageState) => void
 }) {
   // Without a distance, a click would start a drag and never open the drawer (#100).
@@ -103,7 +102,7 @@ export function ApplicationsBoard({ applications, pro, onMove, onDeleted, onFile
                 <p className="rounded-[20px] border border-dashed border-line px-4 py-5 text-[13px] leading-snug text-ink-2">{EMPTY[stage]}</p>
               ) : cards.map((app) => (
                 <Draggable key={app.id} app={app}>
-                  <ApplicationCard app={app} pro={pro} compact onDeleted={onDeleted} onFileDeleted={onFileDeleted} onStageChange={stageChanged} />
+                  <ApplicationCard app={app} pro={pro} compact onDeleted={onDeleted} onStageChange={stageChanged} />
                 </Draggable>
               ))}
             </Column>

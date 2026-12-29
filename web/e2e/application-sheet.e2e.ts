@@ -153,7 +153,7 @@ test('a file found to be damaged on download says so', async ({ page }) => {
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, coverLetters: [JOB.coverLetters[1]], postingSavedAt: JOB.createdAt }, async () => { await waiting; return { json: { application: { ...DETAIL, coverLetters: [] } } } })
   await sheet.getByRole('button', { name: /^Download cover letter/ }).click()
   answer()
-  await expect(page.getByText("This file is damaged and can't be downloaded.")).toBeVisible()
+  await expect(page.getByText("This file was deleted or is damaged, so it can't be downloaded.")).toBeVisible()
 })
 
 test('two letters from one day show their times', async ({ page }) => {
@@ -274,8 +274,10 @@ async function chooseDelete(page: Page, sheet: Locator, file: RegExp) {
 test('one letter or resume can be deleted, and the job stays', async ({ page }) => {
   const asked: string[] = []
   let status = 200
-  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt }, () => ({ json: { application: asked.includes('?letter=l2') ? { ...DETAIL, coverLetters: [] } : DETAIL } }))
+  let loads = 0
+  const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt }, () => { loads++; return found })
   await page.route('**/api/applications?*', (route) => {
+    if (route.request().method() === 'PATCH') return route.fulfill({ json: { stage: 'interviewing', stageChangedAt: JOB.createdAt } })
     if (route.request().method() !== 'DELETE') return route.fallback()
     asked.push(new URL(route.request().url()).search)
     return route.fulfill({ status, json: {} })
@@ -283,6 +285,10 @@ test('one letter or resume can be deleted, and the job stays', async ({ page }) 
   const file = (name: RegExp) => sheet.getByRole('button', { name })
   await file(/^Tailored resume/).click()
   await expect(sheet.getByText('Fernhill Dental')).toBeVisible()
+
+  await sheet.getByRole('button', { name: /^Stage for/ }).click()
+  await page.getByRole('menuitemradio', { name: 'Interviewing' }).click()
+  await expect(page.getByText('Moved to Interviewing')).toBeVisible()
 
   await test.step('It asks first and says what stays, and Cancel goes back to the menu', async () => {
     const dialog = await chooseDelete(page, sheet, /^Actions for cover letter, Dec 22/)
@@ -310,6 +316,8 @@ test('one letter or resume can be deleted, and the job stays', async ({ page }) 
     await expect(sheet.getByRole('listitem').filter({ hasText: "Can't open this file" })).toContainText('Cover letter')
     await expect(sheet.getByText('Fernhill Dental')).toBeVisible()
     await expect(scrollArea(sheet)).toBeFocused()
+    expect(loads).toBe(1)
+    await expect(sheet.getByRole('button', { name: /^Stage for/ })).toContainText('Interviewing')
   })
 
   await test.step('A file that cannot be opened can still be deleted', async () => {

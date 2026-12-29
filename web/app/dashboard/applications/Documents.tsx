@@ -72,7 +72,7 @@ export function Documents({ app, detail, failed, onRetry, onGone, onDelete }: {
       const letter = full.coverLetters.find((d) => d.id === doc.id)
       if (resume) await downloadResume(full.title, resume.resume, resume.design && format === 'docx' ? 'design' : format)
       else if (letter) await downloadLetter(full, letter)
-      else toast.error("This file is damaged and can't be downloaded.")
+      else toast.error("This file was deleted or is damaged, so it can't be downloaded.")
     } catch (e) {
       if (e instanceof Error && e.message === GONE) onGone()
       else toast.error(DOWNLOAD_FAILED)

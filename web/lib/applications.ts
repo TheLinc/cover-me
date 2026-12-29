@@ -42,11 +42,6 @@ export interface ApplicationDetail extends StageState {
 
 export type FileKind = 'letter' | 'resume'
 
-export function withoutFiles<T extends { coverLetters: { id: string }[]; tailoredResumes: { id: string }[] }>(app: T, deleted: ReadonlySet<string>): T {
-  if (![...app.coverLetters, ...app.tailoredResumes].some((f) => deleted.has(f.id))) return app
-  return { ...app, coverLetters: app.coverLetters.filter((f) => !deleted.has(f.id)), tailoredResumes: app.tailoredResumes.filter((f) => !deleted.has(f.id)) }
-}
-
 export interface ApplicationsQuery {
   q?: string
   from?: string

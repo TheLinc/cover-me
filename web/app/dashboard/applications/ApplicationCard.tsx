@@ -7,8 +7,8 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Spinner } from '@/components/ui/spinner'
-import { newest, postingHost, PRO_LINE, STAGE_LABEL, withoutFiles, type ApplicationSummary, type Stage, type StageState } from '@/lib/applications'
-import { deleteApplication, downloadLetter, downloadResume, GONE, GONE_MESSAGE, loadDetail, setStage } from '@/lib/application-actions'
+import { newest, postingHost, PRO_LINE, STAGE_LABEL, type ApplicationSummary, type Stage, type StageState } from '@/lib/applications'
+import { deleteApplication, downloadLetter, downloadResume, GONE, GONE_MESSAGE, loadDetail, setStage, withoutDeleted } from '@/lib/application-actions'
 import { LocalDate } from '../LocalDate'
 import { ApplicationDetailsSheet } from './ApplicationDetailsSheet'
 import { AtsRing } from './AtsRing'
@@ -19,16 +19,15 @@ import { StageMenu } from './StageMenu'
 type Busy = 'letter' | 'resume' | 'stage' | 'delete' | null
 const UNREADABLE = 'unreadable'
 
-export function ApplicationCard({ app: initial, pro, onDeleted, onFileDeleted, onStageChange, compact = false }: {
+export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, compact = false }: {
   app: ApplicationSummary
   pro: boolean
   onDeleted?: (id: string) => void
-  onFileDeleted?: (id: string) => void
   onStageChange?: (id: string, state: StageState) => void
   compact?: boolean
 }) {
   const router = useRouter()
-  const [app, setApp] = useState(initial)
+  const [app, setApp] = useState(() => withoutDeleted(initial))
   // The stage the user set here wins over a search that started before it (#99).
   const staged = useRef<StageState | null>(null)
   const left = useRef(false)
@@ -45,7 +44,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onFileDeleted, o
   const deletedFrom = useRef<HTMLButtonElement | null>(null)
   const [busy, setBusy] = useState<Busy>(null)
   useEffect(() => {
-    setApp(staged.current ? { ...initial, ...staged.current } : initial)
+    setApp({ ...withoutDeleted(initial), ...staged.current, ...pendingStage.current })
   }, [initial])
   if (deleted) return null
 
@@ -133,12 +132,6 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onFileDeleted, o
     }
   }
 
-  function fileDeleted(id: string) {
-    setApp((a) => withoutFiles(a, new Set([id])))
-    if (onFileDeleted) onFileDeleted(id)
-    else router.refresh()
-  }
-
   const company = app.company || 'Unknown company'
   const score = app.tailoredResumes[0]?.atsScore ?? null
 
@@ -158,7 +151,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onFileDeleted, o
         busy={busy}
         onStageChange={changeStage}
         onDelete={confirmDelete}
-        onFileDeleted={fileDeleted}
+        onFileDeleted={() => setApp(withoutDeleted)}
       />
 
       <DeleteDialog

@@ -70,9 +70,19 @@ export async function deleteApplication(id: string): Promise<void> {
   details.delete(id)
 }
 
+// Read wherever a list or a detail comes in, so an answer from before the delete can't bring a file back (#546).
+const deletedFiles = new Set<string>()
+
+export function withoutDeleted<T extends { coverLetters: { id: string }[]; tailoredResumes: { id: string }[] }>(app: T): T {
+  const kept = (f: { id: string }) => !deletedFiles.has(f.id)
+  if ([...app.coverLetters, ...app.tailoredResumes].every(kept)) return app
+  return { ...app, coverLetters: app.coverLetters.filter(kept), tailoredResumes: app.tailoredResumes.filter(kept) }
+}
+
 export async function deleteFile(appId: string, kind: FileKind, id: string): Promise<boolean> {
   const res = await call(`/api/applications?${kind}=${encodeURIComponent(id)}`, { method: 'DELETE' })
   if (!res.ok && res.status !== 404) throw new Error(String(res.status))
+  deletedFiles.add(id)
   details.delete(appId)
   return res.ok
 }
