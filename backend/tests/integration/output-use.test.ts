@@ -59,3 +59,44 @@ describe('applications ?use=1: counting what people do with a letter or tailored
     expect(res.status).toBe(401)
   })
 })
+
+describe('applications ?use=1: counting what people do with the rating card (#685)', () => {
+  let user: TestUser | undefined
+
+  afterEach(async () => {
+    await deleteUser(user)
+    user = undefined
+  })
+
+  it('each button sends one rating_ask count with only the action', async () => {
+    user = await createUser()
+    for (const action of ['shown', 'rate', 'feedback', 'dismiss']) {
+      expect((await use(user, { kind: 'rating', action })).status).toBe(200)
+    }
+    const events = await mockPosthog.eventsFor('rating_ask', user.id)
+    expect(events.map((e) => e.properties)).toEqual(['shown', 'rate', 'feedback', 'dismiss'].map((action) => (
+      { tier: 'hosted_free', action, $process_person_profile: false, $geoip_disable: true }
+    )))
+    expect(await mockPosthog.eventsFor('output_used', user.id)).toEqual([])
+  })
+
+  it('refuses an action outside the list or extra fields, and sends nothing', async () => {
+    user = await createUser()
+    for (const body of [
+      { kind: 'rating', action: 'stars' },
+      { kind: 'rating', action: 'rate', stars: 5 },
+      { kind: 'rating', action: 'copy' },
+      { kind: 'rating' },
+    ]) {
+      expect((await use(user, body)).status).toBe(400)
+    }
+    expect(await mockPosthog.eventsFor('rating_ask', user.id)).toEqual([])
+  })
+
+  it('an account that opted out of usage counts sends nothing', async () => {
+    user = await createUser()
+    await admin.from('users').update({ usage_counts_opted_out_at: new Date().toISOString() }).eq('id', user.id)
+    expect((await use(user, { kind: 'rating', action: 'shown' })).status).toBe(200)
+    expect(await mockPosthog.eventsFor('rating_ask', user.id)).toEqual([])
+  })
+})
