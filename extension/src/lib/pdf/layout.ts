@@ -182,7 +182,7 @@ const ACCENTS = /[\u0300-\u0337\u0339-\u036f]/g
 
 // What the standard PDF fonts print: ASCII, Latin-1 and the WinAnsi extras in
 // 0x80-0x9F (Š š Ž ž Œ œ Ÿ, curly quotes, dashes, the bullet, the euro sign) (#190).
-const WIN_ANSI = /[\x09\x0A\x0D\x20-\x7E\u00A0-\u00FF\u20AC\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u017D\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u017E\u0178]/
+const WIN_ANSI = /[\t\n\r\x20-\x7E\u00A0-\u00FF\u20AC\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u017D\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u017E\u0178]/
 
 const PRINTS_AS_IS = /^[\n\x20-\x7E\u00A1-\u00AC\u00AE-\u00FF\u20AC\u2026\u2018\u2019\u201C\u201D\u2022\u2013\u2014]*$/
 
