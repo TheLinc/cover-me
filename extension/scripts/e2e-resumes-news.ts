@@ -1,5 +1,5 @@
 // The "keep up to 5 resumes" card (#650), end to end: the built extension in own-key mode,
-// updated in place from 1.17.0, so Chrome itself reports the update. No server is needed.
+// then updated in place, so Chrome itself reports the update. No server is needed.
 // Usage, from extension/ after `pnpm build`:
 //   pnpm e2e:resumes-news [--dist <dir>] [--out <dir>] [--video <dir>]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -63,6 +63,7 @@ const tab = (popup: Page, name: 'Generate' | 'Resume') => popup.locator('.nav').
 const title = (popup: Page) => popup.locator('.news-card-title')
 const shows = (popup: Page, words: string) => title(popup).filter({ hasText: words }).waitFor({ timeout: 5_000 }).then(() => true, () => false)
 const RESUMES = 'New: keep up to 5 resumes'
+const SIDE_PANEL = 'New: Cover Me opens beside the page'
 const ANSWERS = 'New: answers to application questions'
 const office = { name: 'office-manager.txt', mimeType: 'text/plain', buffer: Buffer.from(textResume(`${officeManager.title}, ${officeManager.employer}`)) }
 
@@ -78,12 +79,17 @@ try {
   await step(popup, 'Someone who just installed Cover Me')
   check(await shows(popup, ANSWERS) && await title(popup).count() === 1, 'a new install is not told several resumes are new')
 
-  // 1.17.0 never wrote this key (#650).
-  await popup.evaluate(() => chrome.storage.local.remove('resumesNews'))
+  // Builds up to 1.17.0 never wrote resumesNews (#650).
+  await popup.evaluate(async () => {
+    await chrome.storage.local.remove('resumesNews')
+    await chrome.storage.local.set({ sidePanelNews: 'pending' })
+  })
   await popup.close()
   const { version: built } = JSON.parse(readFileSync(manifestPath, 'utf8'))
   popup = await update(await openPopup(), `${built}.1`)
   await step(popup, 'Someone with one resume, after the update')
+  check(await shows(popup, SIDE_PANEL), 'an unread side panel card still comes first')
+  await popup.getByRole('button', { name: 'Dismiss' }).click()
   check(await shows(popup, RESUMES), 'the update announces keeping up to 5 resumes')
   check(await title(popup).count() === 1 && await popup.getByText('1 more notice after this one').count() === 1, 'the answers card waits behind it')
   await shot(popup, 'card')
@@ -93,13 +99,16 @@ try {
   const add = popup.getByRole('button', { name: 'Add another resume' })
   check(await add.waitFor({ timeout: 5_000 }).then(() => true, () => false), 'the Resume tab opens with "Add another resume"')
   await shot(popup, 'resume-tab')
+  await tab(popup, 'Generate')
+  check(await shows(popup, ANSWERS) && await title(popup).count() === 1, "having clicked it, the card is done, even with one resume")
+  await tab(popup, 'Resume')
   const [chooser] = await Promise.all([popup.waitForEvent('filechooser'), add.click()])
   await chooser.setFiles(office)
   await popup.locator('.resume-card').nth(1).waitFor()
 
   await step(popup, 'Back on Generate with two resumes')
   await tab(popup, 'Generate')
-  check(await shows(popup, ANSWERS) && await title(popup).count() === 1, 'the resumes card is gone and the answers card is next')
+  check(await shows(popup, ANSWERS) && await title(popup).count() === 1, 'the answers card is still the only one')
   check(await popup.getByRole('button', { name: /office-manager/ }).isVisible(), 'the page has the menu that switches resumes')
   await shot(popup, 'two-resumes')
 

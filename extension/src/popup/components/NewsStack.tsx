@@ -40,7 +40,7 @@ export default function NewsStack({ hosted, resumeCount, onAddResume }: { hosted
           : shown[0] === 'resumes'
             ? <ResumesNews key="resumes" onAdd={onAddResume} onDismiss={() => dismiss('resumes')} />
             : <AnswersNews key="answers" onDismiss={() => dismiss('answers')} />}
-      {shown.length > 1 && <p className="sr-only">{shown.length - 1} more notice after this one</p>}
+      {shown.length > 1 && <p className="sr-only">{shown.length - 1} more {shown.length > 2 ? 'notices' : 'notice'} after this one</p>}
     </div>
   )
 }

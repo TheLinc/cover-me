@@ -243,7 +243,8 @@ export async function isPrivacyNewsPending(): Promise<boolean> {
   return privacyNews === 'pending'
 }
 
-// Each is set once: by the first update to the build that adds its card, or by a new install (#462, #650).
+// The privacy policy promises people who agreed to the old one a notice (#462). A new
+// install is marked seen, so a later update doesn't announce what it always had (#650).
 export async function settleNews(reason: 'install' | 'update'): Promise<void> {
   const keys = ['privacyNews', 'resumesNews']
   const stored = await chrome.storage.local.get(keys)

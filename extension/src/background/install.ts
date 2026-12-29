@@ -8,7 +8,6 @@ export const WELCOME_PATH = 'src/welcome/index.html'
 
 export async function handleInstalled(details: { reason: string; previousVersion?: string }): Promise<void> {
   await clearSavedLogin()
-  // The policy promises users who agreed to the old one a notice of the usage counts this build adds (#462).
   if (details.reason === 'install' || details.reason === 'update') await settleNews(details.reason)
   if (details.reason === 'update') await clearPendingUpdate()
   // Only people who knew the popup are told it moved to the side panel (#522).
