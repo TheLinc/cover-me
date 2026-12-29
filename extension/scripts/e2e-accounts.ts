@@ -55,6 +55,15 @@ export async function openSiteFrom(ctx: BrowserContext, page: Page, link: RegExp
   return site
 }
 
+// Sealed like _shared/encrypt.ts, so a test can give the server a parse with lines the mock parse lacks (#608).
+export async function cacheParse(userId: string, parsed: unknown, encryptionKey: string) {
+  const key = await crypto.subtle.importKey('raw', Buffer.from(encryptionKey, 'hex'), 'AES-GCM', false, ['encrypt'])
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(parsed))))
+  const res = await fetch(`${API}/rest/v1/resumes?user_id=eq.${userId}`, { method: 'PATCH', headers: admin, body: JSON.stringify({ structured_encrypted: Buffer.concat([iv, sealed]).toString('base64') }) })
+  if (!res.ok) throw new Error(`parse cache failed: ${res.status} ${await res.text()}`)
+}
+
 export async function generationCount(userId: string): Promise<number> {
   const days: { count: number }[] = await (await fetch(`${API}/rest/v1/rate_limits?user_id=eq.${userId}&select=count`, { headers: admin })).json()
   return days.reduce((sum, d) => sum + d.count, 0)
