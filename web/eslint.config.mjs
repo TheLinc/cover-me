@@ -22,6 +22,7 @@ export default defineConfig(
   },
   {
     files: ['app/dashboard/experience/**/*.tsx'],
+    ignores: ['**/*.test.tsx'],
     rules: {
       'no-restricted-syntax': ['error', {
         selector: "JSXAttribute[name.name='aria-label'] :matches(JSXExpressionContainer > .expression, ConditionalExpression > .consequent, ConditionalExpression > .alternate):matches(TemplateLiteral, Identifier, MemberExpression, CallExpression, BinaryExpression, LogicalExpression)",
