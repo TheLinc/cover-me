@@ -753,12 +753,15 @@ export function summaryJobTerms(jobDescription: string, candidate: string, jobTi
   return jobOnlyTerms(postingWithoutTitle, candidate).filter((t) => terms.has(t))
 }
 
+export const WANTS = /\b(?:looking|seeking|aiming|hoping|ready|(?:moving|stepping)(?: up)? into)\b/i
+const GOAL_LEAD = new RegExp(`${WANTS.source}(?: (?:to|for|do|take|move|step|grow|on|up|into|this|the|same|kind|of|work|as|be|become))* an? `, 'gi')
+
 // "Looking to do this work as a Payroll Lead" says what they want, so it's no claim and its words need no proof (R2, #653).
 // Only the words of the posting's own title count, so nothing else can hide in it.
 export function goalPhrase(summary: string, jobTitle: string): string | undefined {
   const wanted = new Set(tokens(jobTitle))
   if (!wanted.size) return undefined
-  for (const lead of summary.matchAll(/\b(?:moving into|looking to (?:move into|(?:do|take on) this (?:kind of )?work as)) an? /gi)) {
+  for (const lead of summary.matchAll(GOAL_LEAD)) {
     const from = lead.index + lead[0].length
     let to = from
     let next = from

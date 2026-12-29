@@ -171,6 +171,7 @@ describe('a licensed trade title the applicant lacks (#636)', () => {
     const cook = CASES.find((x) => x.id === 'line-cook-to-sous-chef')!
     const claims = (summary: string) => checkTailored({ ...cook.parsed, summary } as TailoredResume, cook).failures.filter((f) => f.includes('Sous Chef'))
     expect(claims('Line cook. Looking to do this work as a Sous Chef.')).toEqual([])
+    expect(claims('Line cook. Seeking a Sous Chef role.')).toEqual([])
     expect(claims('Sous Chef. Looking to do this work as a Sous Chef.')).toHaveLength(1)
   })
 

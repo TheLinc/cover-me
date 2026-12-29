@@ -311,6 +311,18 @@ describe("the applicant's own words outside the parse (#653)", () => {
     expect(await at(later, 'as a Pastry Chef', 'full time')).toBe(later)
   })
 
+  test.each(['Seeking a', 'Looking for a', 'Looking to step into a', 'Stepping up into a', 'Looking to take on a', 'Ready to become a'])('"%s" says what they want too (#653)', async (lead) => {
+    const summary = `Line cook who ran the grill. ${lead} Salesforce Administrator role.`
+    const at = async (check = {}) => (await run({ summary }, { title: 'Salesforce Administrator', posting: 'Salesforce Administrator to keep Salesforce clean.', check })).resume.summary
+    expect(await at()).toBe(summary)
+    expect(await at({ fixes: [{ line: 'summary', was: 'Salesforce Administrator', now: 'new' }] })).toBe(summary)
+  })
+
+  test('stepping up as the title is a claim, not a goal (#653)', async () => {
+    const summary = 'Line cook who ran the grill. Stepping up as a Salesforce Administrator on weekends.'
+    expect((await run({ summary }, { title: 'Salesforce Administrator', posting: 'Salesforce Administrator to keep Salesforce clean.' })).resume.summary).toBe('Line cook who ran the grill.')
+  })
+
   test('the check can take out a title the posting wants a licence for (#636)', async () => {
     const summary = 'Line cook who ran the grill. Looking to do this work as an Industrial Electrician.'
     const at = async (posting: string) => (await run({ summary }, { title: 'Industrial Electrician', posting, check: { fixes: [{ line: 'summary', was: 'work as an Industrial Electrician', now: 'kind of maintenance work' }] } })).resume.summary

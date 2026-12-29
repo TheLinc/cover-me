@@ -5,7 +5,7 @@
 import { coveredKeywords, matchLists, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules.ts'
 import { yearsOfWork } from './letter.ts'
-import { bareSkill, buildsOnEdits, candidateText, escapeRe, goalPhrase, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, OTHER_SKILLS, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, withoutGoal, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
+import { bareSkill, buildsOnEdits, candidateText, escapeRe, goalPhrase, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, OTHER_SKILLS, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, WANTS, withoutGoal, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
 import { MAX_RESUME_CHARS } from './resume-parse.ts'
 import { offerTies, placeTie, type OfferedTie } from './tool-ties.ts'
 
@@ -551,7 +551,7 @@ export function parseCheck(raw: string): Checked | null {
 function spoilsGoal(summary: string, goal: string | undefined, f: Checked['fixes'][number], posting: string): boolean {
   if (!goal || f.line !== 'summary' || /licen[cs]|\bregistered\b|red seal/i.test(posting.replace(DRIVING, ''))) return false
   const now = applyFixes([f], 'summary', summary)
-  if (!now || now.includes(goal) || !/\b(?:looking to|moving into)\b/i.test(now)) return false
+  if (!now || now.includes(goal) || !WANTS.test(now)) return false
   let start = 0
   while (start < now.length && summary[start] === now[start]) start++
   let end = 0
