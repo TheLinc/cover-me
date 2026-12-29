@@ -140,6 +140,24 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
     expect((await run({ summary: 'Cook with over [years] in kitchens and [years] managing teams.', yearsFrom: [0] })).resume.summary).toBe('Cook with 3 years in kitchens and experience managing teams.')
   })
 
+  test('a sentence built around the count still reads without it', async () => {
+    const short = async (summary: string) => (await run({ summary, yearsFrom: [] })).resume.summary
+    expect(await short('Has run hotel front desks for [years].')).toBe('Has run hotel front desks.')
+    expect(await short('Has run crews for over [years] of plant work.')).toBe('Has run crews with experience in plant work.')
+    expect(await short('Teacher who spent [years] in classrooms.')).toBe('Teacher with experience in classrooms.')
+    expect(await short('Spent [years] in kitchens.')).toBe('Has experience in kitchens.')
+    expect(await short('Cook with [years] of progressive, hands-on kitchen experience.')).toBe('Cook with progressive, hands-on kitchen experience.')
+  })
+
+  test('a day in the date is never read as its month, and years alone count the difference', async () => {
+    const y = new Date().getFullYear()
+    expect(await years(['06/15/2019 – 06/20/2022'], [0])).toContain('with 3+ years in')
+    expect(await years(['15/06/2019 – 20/06/2022'], [0])).toContain('with 3+ years in')
+    expect(await years(['2019 – 2020'], [0])).toContain('with 1 year in')
+    expect(await years(['2015 – 2018', '2018 – 2020'], [0, 1])).toContain('with 5 years in')
+    expect(await years([`${y - 2} – Present`], [0])).not.toContain('2+ years')
+  })
+
   test('says "experience" when there is no year to state, or it falls short of the posting', async () => {
     expect(await years(['Jan 2022 – Jun 2022'], [0])).toBe('Cook with experience in restaurants. Runs the grill.')
     expect(await years(['Jan 2020 – Dec 2022'], [])).toBe('Cook with experience in restaurants. Runs the grill.')
@@ -271,6 +289,21 @@ describe('skills (R10, #653)', () => {
   test("the posting's longer name for their tool gives back their own", async () => {
     expect(await skills([{ skill: 'AutoCAD Civil 3D' }, { skill: 'HydroCAD' }], 'Civil 3D, HydroCAD', 'You will use AutoCAD Civil 3D daily.')).toBe('Civil 3D, HydroCAD')
     expect(await skills([{ skill: 'AP/AR', evidence: 'accounts payable, accounts receivable' }, { skill: 'payroll' }], 'payroll, accounts payable, accounts receivable', 'Handle AP/AR in QuickBooks Online.')).toBe('accounts payable, accounts receivable, payroll')
+  })
+
+  test("the posting's short form gives back their own skills, whatever evidence came with it", async () => {
+    const own = 'payroll, accounts payable, accounts receivable'
+    for (const evidence of ['accounts payable and accounts receivable', 'accounts payable', undefined]) {
+      expect(await skills([{ skill: 'AP/AR', evidence }, { skill: 'payroll' }], own, 'Handle AP/AR and payroll.')).toBe('accounts payable, accounts receivable, payroll')
+    }
+  })
+
+  test('a skill turned down goes in every form it was listed in', async () => {
+    const o = { upload: { skills: 'SAP, knife skills', experience: [{ ...COOK, bullets: ['Logged waste and menu costs in SAP'] }] }, posting: 'ERP and budgeting. SAP. Knife skills.' }
+    const pair = [{ skill: 'menu costing, budgeting', evidence: 'Logged waste' }, { skill: 'knife skills' }]
+    expect((await run({ skills: pair }, { ...o, check: new Error('timed out') })).resume.skills).toBe('knife skills, SAP')
+    expect((await run({ skills: pair }, { ...o, check: { dropSkills: ['menu costing, budgeting'] } })).resume.skills).toBe('knife skills, SAP')
+    expect((await run({ skills: [{ skill: 'ERP (SAP)', evidence: 'SAP' }, { skill: 'knife skills' }] }, { ...o, check: { dropSkills: ['ERP'] } })).resume.skills).toBe('SAP, knife skills')
   })
 
   test('their own tool stays when the longer name for it is rejected, or nothing checked it', async () => {
@@ -531,6 +564,21 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     expect(await skills('Filed payroll tax reports')).toBe('payroll, payroll tax reports, scheduling')
   })
 
+  test('a career break or a licence stays when its sentence repeats a keyword', async () => {
+    const bullets = ['Ran office management for 14 staff', 'Set up office management files', 'Taught office management to temps']
+    const o = { upload: { experience: [{ ...job(2020, 2026, 0), bullets }] }, posting: 'office management', match: { tier1Covered: ['payroll'], tier1Missing: [], tier2Covered: ['office management'], tier2Missing: [] } }
+    for (const last of ['Returning to office management after a five-year career break for family caregiving.', 'Holds an office management licence.']) {
+      expect((await run({ summary: `Office manager for 14 staff. ${last}` }, { ...o, text: `${bullets.join('\n')}\n${last}` })).resume.summary).toContain(last)
+    }
+    expect((await run({ summary: 'Office manager for 14 staff. Knows office management well.' }, o)).resume.summary).toBe('Office manager for 14 staff.')
+  })
+
+  test("a summary isn't cut in half at an abbreviation", async () => {
+    const summary = async (s: string) => (await run({ summary: s })).resume.summary
+    expect(await summary("Cook at St. Luke's Hospital with a 30-bed unit. Holds ServSafe.")).toBe('Holds ServSafe.')
+    expect(await summary('Buyer at Harbor Foods Inc. who led 12 teams. Keeps vendors on time.')).toBe('Keeps vendors on time.')
+  })
+
   test('a group that only names itself joins the one above', async () => {
     const names = ['Excel', 'QuickBooks', 'ADP', 'Outlook', 'benefits', 'onboarding', 'scheduling', 'payroll']
     const skills = names.map((skill, i) => ({ skill, category: i < 4 ? 'Software' : i < 7 ? 'People' : 'Payroll' }))
@@ -559,6 +607,37 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
         expect(tailoredResumePdf({ ...resume, template }).getNumberOfPages(), `${template}, limit ${limit}`).toBe(limit)
       }
     }
+  })
+
+  test('projects give way too, so a graduate with many still gets one page', async () => {
+    const projects = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `App ${i}`, bullets: wide(5) }))
+    for (const [n, compact] of [[5, false], [8, true]] as const) {
+      const upload = { experience: [job(2026, 2026, 4)], projects: projects(n) }
+      const { resume } = await run({ projects: upload.projects.map((p) => ({ bullets: same(p.bullets) })) }, { upload, input: { compact } })
+      expect(tailoredResumePdf(resume).getNumberOfPages()).toBe(1)
+      expect(resume.projects![0].bullets.length).toBeGreaterThan(0)
+    }
+  })
+
+  test("a version that can't leave a job off the page has room for its title", async () => {
+    const upload = { experience: [job(2024, 2026, 30), job(2022, 2023, 2), job(2021, 2021, 2), job(2020, 2020, 2)] }
+    const draft = { studentJobs: [1, 2, 3], experience: [{ bullets: same(wide(30)) }, { bullets: [] }, { bullets: [] }, { bullets: [] }] }
+    const { resume } = await run(draft, { upload, input: { mayHide: false } })
+    expect(resume.experience.some((e) => e.hidden)).toBe(false)
+    expect(tailoredResumePdf(resume).getNumberOfPages()).toBe(1)
+  })
+
+  test("the design picked for ours doesn't change how much of their own Word file is kept", async () => {
+    const kept = async (template: string) => (await run({}, { upload: { experience: [job(2023, 2026, 40)] }, input: { ownDesign: true, template } })).resume.experience[0].bullets.length
+    expect(await kept('minimal')).toBe(await kept('classic'))
+  })
+
+  test('jobs listed oldest first keep the newest one longest', async () => {
+    const { resume } = await run({}, { upload: { experience: [job(2006, 2013, 24), job(2014, 2019, 24), job(2020, 2026, 24)] } })
+    const [old, middle, current] = resume.experience.map((e) => e.bullets.length)
+    expect(current).toBe(24)
+    expect(old).toBeLessThanOrEqual(middle)
+    expect(old).toBeLessThan(24)
   })
 
   test('lines from the rest go before any bullet when the page runs over, in the order given', async () => {

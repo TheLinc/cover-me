@@ -16,7 +16,7 @@ export function wantsNewFields(req: Request): boolean {
 export const wantsToolTies = (req: Request) => Number(req.headers.get(RESUME_FIELDS_HEADER)) >= 3
 
 // 1.17 saves an edited resume with every field it doesn't know, so a moved heading or a refilled job would stay wrong for good (#653).
-const wantsHeadings = (req: Request) => Number(req.headers.get(RESUME_FIELDS_HEADER)) >= 4
+export const wantsHeadings = (req: Request) => Number(req.headers.get(RESUME_FIELDS_HEADER)) >= 4
 
 type Rec = Record<string, unknown>
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')

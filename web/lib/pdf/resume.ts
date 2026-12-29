@@ -394,15 +394,19 @@ function drawResume(resume: TailoredResume, st: TemplateStyle): jsPDF {
   }
 
   const GROUP_GAP = LH * 0.2
-  const groupNeed = (first: string) => GROUP_GAP + LH + bulletNeed(first)
-
-  function groupHeading(s: string, first: string, top: boolean) {
-    need(groupNeed(first))
-    if (!top) y += GROUP_GAP
+  function headingLines(s: string): string[] {
     doc.setFont(font, 'italic')
     doc.setFontSize(BODY)
-    text(s, ML)
-    y += LH
+    return wrap(s, CW)
+  }
+
+  function groupHeading(s: string, first: string, top: boolean) {
+    need(GROUP_GAP + headingLines(s).length * LH + bulletNeed(first))
+    if (!top) y += GROUP_GAP
+    for (const line of headingLines(s)) {
+      text(line, ML)
+      y += LH
+    }
   }
 
   function paragraph(s: string) {

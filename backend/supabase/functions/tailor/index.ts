@@ -9,7 +9,7 @@ import { isCurrentParse, isValidParsedResume, parseResumeStructure, type ParsedR
 import type { KeywordMatch } from '../_shared/ats-score.ts'
 import { buildPrompt, CHECK_EFFORT, finishTailored, MATCH_EFFORT, matchKeywords, TAILOR_EFFORT, TAILOR_MODEL, tiesFor, type TailorInput, type TailorSteps } from '../_shared/resume-writer.ts'
 import { captureUsage } from '../_shared/posthog.ts'
-import { wantsToolTies, withOlderFields } from '../_shared/resume-fields.ts'
+import { wantsHeadings, wantsToolTies, withOlderFields } from '../_shared/resume-fields.ts'
 import { MAX_BODY_BYTES, MAX_SUPPLEMENTAL, readJob, text } from '../_shared/job-input.ts'
 import { readBody } from '../_shared/read-body.ts'
 import { readResumeId, resumeMissing, whichResume } from '../_shared/resume-row.ts'
@@ -216,7 +216,7 @@ serveHosted('tailor', async (req) => {
 
     // linksKept and parseVersion only mark the stored parse as current (#238, #401).
     const { linksKept: _k, parseVersion: _v, ...parsed } = structured
-    input = { job, resumeText: resumeText ?? '', upload: parsed, supplemental, previous, compact, includeSummary, ownDesign: layout === 'yours' && !fellBack, template }
+    input = { job, resumeText: resumeText ?? '', upload: parsed, supplemental, previous, compact, includeSummary, ownDesign: layout === 'yours' && !fellBack, mayHide: wantsHeadings(req), template }
     const prompt = buildPrompt(input)
 
     if (DEBUG) {

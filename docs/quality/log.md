@@ -57,6 +57,13 @@ The developer asked for resumes that get interviews, stay honest and are easy to
 - The page limit was worked out for Classic only, so a Minimal resume always ran a page over. Each design now has its own room, measured from its PDF (R14).
 - A recent job the reply forgot printed with no bullets. It now keeps its own (R7).
 - The eval fails the office manager when the career break is missing (R18), and the science teacher when the resume calls them an Instructional Designer, which the developer has ruled out (R2).
+- A stated career break could go when its sentence repeated a keyword (R18). So could a licence.
+- "12/01/2025" was read as January, which added up to 11 months to a year count. Where the day and month can't be told apart, the shorter reading counts. This also applies to letters (R3).
+- Start and end years alone ("2019 – 2020") counted as 13 months. They now count as the difference between the years (R3).
+- "AP/AR" still cost a person their own skills unless the evidence was a comma list (R10).
+- A summary could be cut in half at "St. Luke's" or "Inc." when a sentence was taken out.
+- Only jobs gave way to the page limit, so a graduate with many projects ran to two pages (R14). Jobs listed oldest first lost bullets from the newest one (R19).
+- The website still asked for the older resume fields, so its preview had no headings.
 
 **What research says about judging resumes.**
 

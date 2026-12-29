@@ -5,7 +5,7 @@
 // The tailor prompt forbids naming anything the candidate lacks, yet the model
 // still copies job-posting requirements into the output ("ACLS" in a nurse's
 // skills, "TIG (GTAW)" for a stick welder, "Hazmat Tanker Driver" for a tanker
-// driver). This removes them in code, once the resume check has run.
+// driver). This removes them in code.
 //
 // A term is "job-only" when it looks like a named requirement (an acronym, a
 // token mixing letters and digits, internal capitals like NetSuite, or a
@@ -134,10 +134,6 @@ export function seenVersion<T extends Groundable>(upload: T, previous: unknown):
   return seen as T
 }
 
-/**
- * On Regenerate, what the user deleted in the editor stays deleted, a bullet or
- * the whole summary, and a summary they kept stays when the run returns none (#171).
- */
 export function keepSeen<T extends Groundable>(merged: T, upload: Groundable, seen: Groundable): T {
   if (seen === upload) return merged
   const cap = (out: GroundEntry[] | undefined, own: GroundEntry[] | undefined) =>
@@ -151,6 +147,9 @@ export function keepSeen<T extends Groundable>(merged: T, upload: Groundable, se
     ...(seen.summary !== undefined && { summary: kept }),
   } as unknown as T
 }
+
+// "St. Luke's" and "Harbor Foods Inc. who led" don't end a sentence, and removing half of one prints a fragment (#653).
+export const sentences = (s: string) => s.split(/(?<=[.!?])(?<!\b(?:St|Mt|Ft|Dr|Mr|Mrs|Ms|No|vs|approx|e\.g|i\.e|[A-Z])\.)\s+(?![a-z])/)
 
 const UNITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
 const TENS = ['twenty', 'thirty', 'forty']
@@ -262,7 +261,9 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
     // The posting's "AutoCAD Civil 3D" is the resume's "Civil 3D", and its "AP/AR" is their "accounts payable" and "accounts receivable" (#653).
     const foreign = !kind && jobOnly.some((t) => namesTerm(named, t))
     const inName = foreign && own.find((s) => mentions(named, bareSkill(s)))
-    const shown = foreign && !inName ? splitSkills(evidence).filter((e) => own.some((s) => flat(s) === flat(e))) : []
+    const parts = foreign && !inName ? [...splitSkills(evidence), ...evidence.split(/[,;&/]|\band\b/i)].map(flat) : []
+    const letters = foreign && !inName ? named.split(/[^A-Za-z]+/).filter((t) => /^[A-Z]{2,}$/.test(t)) : []
+    const shown = own.filter((s) => parts.includes(flat(s)) || letters.includes(bareSkill(s).split(/[\s-]+/).map((w) => w[0]?.toUpperCase()).join('')))
     if (shown.length) {
       items.push(...shown.map((s) => ({ skill: s, category })))
       continue
@@ -302,7 +303,7 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
 
 const ownSkillItems = (own: string) => own.split(/[\n|•·;]+/).flatMap((line) => splitSkills(line.replace(/^\s*[^:,(]{2,48}:\s*/, '')))
 
-const bareSkill = (s: string) => s.replace(/\s*\([^()]*\)/g, '').trim()
+export const bareSkill = (s: string) => s.replace(/\s*\([^()]*\)/g, '').trim()
 const skillWords = (s: string) => (s.toLowerCase().match(/[a-z0-9+#]+/g) ?? []).map((w) => w.replace(/(?<=..)s$/, '').replace(/ative$/, 'ive')).join(' ')
 const skillName = (s: string) => skillWords(s.replace(/\([^()]*\)/g, ' '))
 
@@ -343,7 +344,7 @@ function withoutRepeats<T extends { skill: string; claim?: SkillClaim }>(items: 
   return out
 }
 
-// The resume's own skills the model left out, each under its own group's label. "PostgreSQL (SQL)"
+// "PostgreSQL (SQL)"
 // and "Message queues (PostgreSQL)" keep "PostgreSQL"; "Excel (pivot tables)"
 // doesn't keep "Excel (pivot tables, VLOOKUP)"; a synonym ("JS" for
 // "JavaScript") doesn't count (#400).
@@ -669,14 +670,14 @@ export function trimRepeats(r: Groundable, original: Groundable, terms: string[]
     for (const extra of listed.slice().reverse().filter((s) => !ownItems.includes(s.toLowerCase()) && !/[()]/.test(s)).slice(0, listed.length - 1)) {
       if (termUses(printed(r), term) > most) r.skills = mapSkillLines(r.skills!, (items) => splitSkills(items).filter((s) => s !== extra).join(', '))
     }
-    const sentences = (r.summary ?? '').split(/(?<=[.!?])\s+/)
-    for (let i = sentences.length - 1; i > 0 && repeatedTerms(r, original, [term], main).has('summary'); i--) {
-      if (!termUses(sentences[i], term) || yearCounts(sentences[i]).length || original.summary?.includes(sentences[i])) continue
-      sentences.splice(i, 1)
-      r.summary = sentences.join(' ')
+    const said = sentences(r.summary ?? '')
+    for (let i = said.length - 1; i > 0 && repeatedTerms(r, original, [term], main).has('summary'); i--) {
+      // A career break or a licence said nowhere else would go with it (R3, R18, #653).
+      if (!termUses(said[i], term) || yearCounts(said[i]).length || /\b(?:break|gap|leave|time off|away|return(?:ing|ed)?|licen[cs]\w*|certifi\w+|registered)\b/i.test(said[i]) || original.summary?.includes(said[i])) continue
+      said.splice(i, 1)
+      r.summary = said.join(' ')
     }
   }
-  // "Payroll: payroll" on a line of its own joins the line above (R10, #653).
   if (r.skills && !skillGroups(original.skills).length) r.skills = r.skills.replace(/\n([^:\n]+): (\1)(?=\n|$)/gi, ', $2')
 }
 
@@ -777,8 +778,7 @@ export function groundTailored<T extends Groundable>(
 
   const resume = { ...headlineFixed }
   if (tailored.summary) {
-    resume.summary = tailored.summary
-      .split(/(?<=[.!?])\s+/)
+    resume.summary = sentences(tailored.summary)
       .filter((sentence) => hits(sentence, summaryTerms).length === 0)
       .join(' ')
   }

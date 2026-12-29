@@ -291,6 +291,15 @@ ${CLEAN.replace('almost two years', 'a year and a half')}`
 })
 
 describe('yearsOfWork', () => {
+  test('a day in the date is never read as its month, whichever comes first (#653)', () => {
+    const months = (dates: string) => yearsOfWork(`Cook, Fonda, ${dates}`, new Date(2026, 10, 15))?.months
+    expect(months('12/01/2025 – Present')).toBe(11)
+    expect(months('01/12/2025 – Present')).toBe(11)
+    expect(months('06/15/2019 – 06/20/2022')).toBe(37)
+    expect(months('15/06/2019 – 20/06/2022')).toBe(37)
+    expect(months('13/2019 – 14/2022')).toBeUndefined()
+  })
+
   const now = new Date('2026-12-01T12:00:00Z')
 
   test('counts each job and their merged total, rounded down to the half year, and skips education', () => {

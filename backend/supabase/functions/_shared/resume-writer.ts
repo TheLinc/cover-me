@@ -5,7 +5,7 @@
 import { coveredKeywords, matchLists, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules.ts'
 import { yearsOfWork } from './letter.ts'
-import { buildsOnEdits, candidateText, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, recaseSkills, repeatedTerms, seenVersion, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
+import { bareSkill, buildsOnEdits, candidateText, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
 import { MAX_RESUME_CHARS } from './resume-parse.ts'
 import { offerTies, type OfferedTie } from './tool-ties.ts'
 
@@ -33,6 +33,8 @@ export interface TailorInput<T extends Tailorable> {
   includeSummary?: boolean
   /** The applicant's own Word file prints every job and section it has, and its skills in one paragraph (#131, #653). */
   ownDesign?: boolean
+  /** False for a client that can't leave an entry off the page, so its title still prints and has to fit (#653). */
+  mayHide?: boolean
   template?: string
 }
 
@@ -63,6 +65,10 @@ const entryLabel = (e: { title?: string; company?: string; name?: string; tech?:
 
 // "Since 2010" and "Sep-2010 – ongoing" are real (#374), and skipped they'd turn a long career into a short one. A year alone counts from its last month, so the total is never more than they can show (R3, #653).
 function rangeOf(dates = ''): string | undefined {
+  // "2019 – 2020" can be two months or two years; the difference is what a reader works out from it (R3, #653).
+  const [, from, rest] = /^\s*((?:19|20)\d\d)\s*(?:[-–—]|\bto\b)\s*(.+)$/i.exec(dates) ?? []
+  if (from && /^(?:19|20)\d\d\s*$/.test(rest) && Number(rest) > Number(from)) return `Jan ${from} – Dec ${Number(rest) - 1}`
+  if (from && yearsOfWork(`Dec ${from} – ${rest}`)) return `Dec ${from} – ${rest}`
   if (!dates.trim() || yearsOfWork(dates)) return dates
   const years = dates.match(/\b(?:19|20)\d\d\b/g) ?? []
   if (years.length > 1) return `Dec ${years[0]} – ${years[years.length - 1]}`
@@ -93,6 +99,8 @@ const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : [])
 const rows = (s: string) => Math.max(1, Math.ceil(s.length / LINE_CHARS))
 const shown = <E extends object>(entries: E[] = []) => entries.filter((e) => !(e as { hidden?: boolean }).hidden)
 const sum = (ns: number[]) => ns.reduce((n, x) => n + x, 0)
+
+const roomOf = (input: { ownDesign?: boolean; template?: string }, pages = 1) => pageRoom(input.ownDesign ? undefined : input.template, pages)
 
 export function pageLimit(jobs: Array<{ dates?: string }>, compact?: boolean): 1 | 2 {
   const months = monthsWorked(jobs)
@@ -136,7 +144,7 @@ export function buildPrompt<T extends Tailorable>(input: TailorInput<T>): string
   const rest = input.ownDesign ? [] : cuttable(base)
   const bare = withoutCut(base, rest.map((x) => x.id)).resume
   const fixed = printedLines({ ...bare, experience: base.experience.map((e) => ({ ...e, bullets: [] })), projects: projects.map((p) => ({ ...p, bullets: [] })), summary: undefined, skills: undefined })
-  const room = Math.round((underTen ? 1 : pages) * (pageRoom(input.template) - 3) - fixed - 12)
+  const room = Math.round((underTen ? 1 : pages) * (roomOf(input) - 3) - fixed - 12)
   const numbered = (label: string, bullets: string[]) => `${label}\n${bullets.map((b, i) => `  ${i}: ${b}`).join('\n')}`
   const company = job.company && job.company !== 'Unknown Company' ? ` at ${job.company}` : ''
   const last = input.previous as Partial<Tailorable> | undefined
@@ -269,7 +277,6 @@ function linesFor(written: unknown[], own: string[], exact: boolean, mayBeEmpty 
   return lines.map((l, i) => (l.from.length || closest[i] === undefined ? l : { ...l, from: [closest[i]] }))
 }
 
-// Regenerate keeps every bullet the applicant left, under the headings they left (#171, #653).
 function asTheyLeftIt(lines: Line[], entry: { bullets: string[]; groups?: BulletGroup[] }, exact: boolean): Line[] {
   const heading = (n: number) => entry.groups?.filter((g) => g.at <= n).pop()?.heading
   const kept = entry.bullets.flatMap((text, n) => {
@@ -332,14 +339,14 @@ function withoutCut<T extends Tailorable>(r: T, cut: unknown): { resume: T; gone
   }
 }
 
-// The user's own Word file has one place per original bullet, so a bullet split past that count goes back together (#131, #653).
+// A job never prints more bullets than it had: the user's own Word file has one place for each (#131, #653).
 function joinExtras(lines: Line[], count: number): Line[] {
   const out = [...lines]
   while (out.length > count) {
     const k = out.findIndex((l, i) => i > 0 && l.group === out[i - 1].group && l.from.some((n) => out[i - 1].from.includes(n)))
     const [at, rest] = k > 0 ? [k - 1, out[k]] : [out.length - 2, out[out.length - 1]]
     if (at < 0) return out
-    out.splice(at, 2, { ...out[at], text: `${out[at].text}; ${rest.text.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`, from: [...new Set([...out[at].from, ...rest.from])] })
+    out.splice(at, 2, { ...out[at], text: `${out[at].text}; ${rest.text.replace(/^[A-Z](?=[a-z]+\b)/, (c) => c.toLowerCase())}`, from: [...new Set([...out[at].from, ...rest.from])] })
   }
   return out
 }
@@ -349,10 +356,13 @@ const longOver = (dates = '') => {
   return !!last && Number(last) < new Date().getFullYear() - 10 && !!worked([{ dates }]) && !/present|current|now|today|ongoing|since|date|[-–—]\s*$/i.test(dates)
 }
 
+const lastYear = (dates = '') => (/present|current|now|today|ongoing|since/i.test(dates) ? 9999 : Number(dates.match(/\b(?:19|20)\d\d\b/g)?.pop() ?? 0))
+const oldestFirst = (jobs: Array<{ dates?: string }>) => jobs.length > 1 && lastYear(jobs[0].dates) > 0 && lastYear(jobs[0].dates) < lastYear(jobs[jobs.length - 1].dates)
+
 const RESULT = /[$£€]\s?\d|\d\s?%/
-function dropSpares(lines: Lines, height: () => number, target: number): void {
+function dropSpares(lines: Lines, height: () => number, target: number, jobs: number[]): void {
   for (const kind of ['projects', 'experience'] as const) {
-    for (let i = lines[kind].length - 1; i >= 0; i--) {
+    for (const i of kind === 'experience' ? jobs : [...lines.projects.keys()].reverse()) {
       for (let k = lines[kind][i].length - 1; k >= 0 && height() > target; k--) {
         if (lines[kind][i][k].spare && !RESULT.test(lines[kind][i][k].text) && (kind === 'projects' || lines[kind][i].length > 1)) lines[kind][i].splice(k, 1)
       }
@@ -361,10 +371,13 @@ function dropSpares(lines: Lines, height: () => number, target: number): void {
 }
 
 // The writer is told its room; this only catches a draft that overran it. Oldest jobs give way first (R14, R19, #653).
-function fitPages(lines: Lines, height: () => number, limit: number): void {
-  for (const floor of [3, 2, 1]) {
-    for (let i = lines.experience.length - 1; i >= 0; i--) {
-      while (lines.experience[i].length > (i === 0 ? floor + 5 : floor) && height() > limit) lines.experience[i].pop()
+function fitPages(lines: Lines, height: () => number, limit: number, jobs: number[], mayHide: boolean): void {
+  for (const floor of [3, 2, 1, 0]) {
+    for (let i = lines.projects.length - 1; i >= 0; i--) {
+      while (lines.projects[i].length > (i > 0 && mayHide ? floor : Math.max(1, floor)) && height() > limit) lines.projects[i].pop()
+    }
+    for (const i of jobs) {
+      while (lines.experience[i].length > Math.max(1, floor) + (i === jobs[jobs.length - 1] ? 5 : 0) && height() > limit) lines.experience[i].pop()
     }
   }
 }
@@ -472,10 +485,15 @@ export function applyFixes(fixes: Checked['fixes'], id: string, was: string): st
 const YEARS_AT = /(?:\b(?:over|more than|at least|nearly|almost|about|around|roughly|some) )?\[years\](?:['’]s?)?( of\b)?/i
 // "with [years] of warehouse experience" already names the experience; "[years] in kitchens" needs the word (#653).
 function withoutYears(sentence: string): string {
+  const count = String.raw`(?:(?:over|more than|at least|nearly|almost|about|around|roughly|some) )?\[years\]`
   let s = sentence
+    .replace(/\[years\]-\w+ /gi, '')
+    .replace(new RegExp(String.raw`,? \bfor (?:the (?:past|last) )?${count}(?! of\b)`, 'gi'), '')
+    .replace(new RegExp(String.raw`\bfor (${count} of\b)`, 'gi'), 'with $1')
+    .replace(new RegExp(String.raw`\b(?:who )?(?:has |have )?spent (${count})`, 'gi'), (m, c: string) => `${/^who/i.test(m) ? 'with' : 'has'} ${c}`)
   for (let m = YEARS_AT.exec(s); m; m = YEARS_AT.exec(s)) {
     const after = s.slice(m.index + m[0].length)
-    const named = /^ (?:(?!(?:in|with|as|at|on|across|for|from|to)\b)[^\s,.;]+ ){0,6}experience\b/i.test(after)
+    const named = /^ (?:(?!(?:in|with|as|at|on|across|for|from|to)\b)[^\s.;]+ ){0,6}experience\b/i.test(after)
     s = s.slice(0, m.index) + (named ? after.trimStart() : `experience${m[1] ? ' in' : ''}${after}`)
   }
   return s[0] === sentence[0] ? s : s.replace(/^[a-z]/, (c) => c.toUpperCase())
@@ -507,8 +525,6 @@ function fillYears(summary: string, yearsFrom: unknown, jobs: Array<{ dates?: st
   if (years < 1 || short) return fill()
   return fill(`${years}${months % 12 ? '+' : ''} year${years === 1 && !(months % 12) ? '' : 's'}`)
 }
-
-const sentences = (s: string) => s.split(/(?<=[.!?])\s+/)
 
 export interface TailorReport { checkFailed: boolean; fixed: string[]; reverted: string[]; removed: string[]; restored: string[] }
 export interface TailorSteps {
@@ -578,7 +594,12 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   if (!draft.experience.length && base.experience.some((e) => e.bullets.length)) throw new Error('AI returned incomplete response. Please try again.')
   const { before, candidate } = matchSources(input)
   const early = !edited && (monthsWorked(base.experience) ?? 120) < 120
-  const student = new Set(early && !input.ownDesign ? list(draft.studentJobs) : [])
+  const backwards = oldestFirst(base.experience)
+  const student = new Set(early && !input.ownDesign && !backwards ? list(draft.studentJobs) : [])
+  const mayHide = !input.ownDesign && input.mayHide !== false
+  const print = (r: T) => withLines(r, lines, mayHide ? student : undefined, mayHide)
+  const jobs = [...base.experience.keys()]
+  if (!backwards) jobs.reverse()
   // The parse leaves out their own summary, so what it says is only in the text (#653).
   const own = `${text}\n${candidate}`
   const lines: Lines = {
@@ -680,18 +701,21 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   }
   // Unchecked, only skills the resume names itself are safe to print (#285).
   const rejected = (checked ? checked.dropSkills : claimed.claims.map((c) => c.skill)).filter((s) => !mentions(own, s))
-  backed = [own, ...kinds.filter((k) => !rejected.some((r) => r.toLowerCase() === k.toLowerCase()))].join('\n')
+  const lower = (s: string) => s.toLowerCase().trim()
+  const refused = new Set(rejected.flatMap((s) => [s, ...splitSkills(s)]).map(lower))
+  // "ERP" turned down takes "ERP (SAP)" with it, and "menu costing, budgeting" is two items in the list (#653).
+  const isRefused = (s: string) => !mentions(own, s) && (refused.has(lower(s)) || refused.has(lower(bareSkill(s))))
+  backed = [own, ...kinds.filter((k) => !isRefused(k))].join('\n')
   postingOnly = jobOnlyTerms(job.description, backed)
   if (resume.skills && rejected.length) {
-    const drop = new Map(rejected.map((s) => [s.toLowerCase().trim(), claimed.claims.find((c) => c.skill.toLowerCase() === s.toLowerCase().trim())?.was]))
     const map = (list: string, skill: (s: string) => string[]) => {
       const each = (l: string) => splitSkills(l).flatMap(skill).join(', ')
       return skillGroups(list).length ? mapSkillLines(list, each) : each(list)
     }
-    let listed = map(resume.skills, (s) => (drop.has(s.toLowerCase()) ? [] : [s]))
+    let listed = map(resume.skills, (s) => (isRefused(s) ? [] : [s]))
     resume.skills = map(resume.skills, (s) => {
-      if (!drop.has(s.toLowerCase())) return [s]
-      const was = drop.get(s.toLowerCase())
+      if (!isRefused(s)) return [s]
+      const was = claimed.claims.find((c) => [c.skill, ...splitSkills(c.skill)].some((k) => lower(k) === lower(s)))?.was
       if (!was || mentions(listed, was)) return []
       listed += `, ${was}`
       return [was]
@@ -723,9 +747,9 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   if (!edited) eachLine(lines, (l, _, kind, i) => { l.group = (l.group && heading(l.group)) || lines[kind][i][lines[kind][i].indexOf(l) - 1]?.group })
   for (const kind of ['experience', 'projects'] as const) lines[kind] = lines[kind].map((list, i) => joinExtras(list, Math.max(1, base[kind]![i].bullets.length)))
   if (!edited) {
-    const height = () => printedLines(withLines(resume, lines, student, !input.ownDesign))
-    const page = pageRoom(input.template)
-    const limit = pageRoom(input.template, pageLimit(base.experience.filter((_, i) => !student.has(i)), input.compact))
+    const height = () => printedLines(print(resume))
+    const page = roomOf(input)
+    const limit = roomOf(input, pageLimit(base.experience.filter((_, i) => !student.has(i)), input.compact))
     const cutNext = input.ownDesign ? [] : list(draft.cutNext)
     const shorten = (target: number) => {
       for (let n = 1; n <= cutNext.length && height() > target; n++) {
@@ -733,7 +757,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
         const { otherSections, sectionOrder, deletedSections, education } = trimmed.resume as T & { education?: unknown }
         resume = { ...resume, otherSections, sectionOrder, deletedSections, ...(education ? { education } : {}) }
       }
-      dropSpares(lines, height, target)
+      dropSpares(lines, height, target, jobs)
     }
     const full = { resume, trimmed, experience: lines.experience.map((l) => [...l]), projects: lines.projects.map((l) => [...l]) }
     if (height() > page && height() <= page * (early ? SPILL : SHORT_SPILL)) {
@@ -744,9 +768,9 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       }
     }
     if (height() > limit) shorten(limit)
-    fitPages(lines, height, limit)
+    fitPages(lines, height, limit, jobs, mayHide)
   }
-  resume = keepSeen(withLines(resume, lines, student, !input.ownDesign), upload, base)
+  resume = keepSeen(print(resume), upload, base)
   trimRepeats(resume, base, terms, main)
 
   const grounded = groundTailored(resume, base, backed, job.description, report.checkFailed ? '' : job.title)
@@ -869,8 +893,6 @@ export function tailorChanges(base: Changeable, tailored: Changeable, lines?: Li
   }
 }
 
-// Per line, without its label, split where the resume's own lists split, as the tailor writes them back comma-separated;
-// a skill under two labels counts once (#461).
 const skillItems = (s = '') => {
   const all = s.split(/\n+/).flatMap((line) => splitSkills(line.replace(/^[^:,\n]{2,48}:\s*/, '').replace(/[;•·|]/g, ',')))
   return all.filter((k, i) => all.findIndex((x) => x.toLowerCase() === k.toLowerCase()) === i)
