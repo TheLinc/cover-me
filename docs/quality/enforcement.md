@@ -187,7 +187,7 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 
 ## Tailored resumes
 
-Current as of 2026-12-28 (#653), without line numbers. The prompt, the check, the match call and the code around them are all in `resume-writer.ts`, which the extension and the backend share. The code guards are in `resume-grounding.ts`.
+Current as of 2026-12-29 (#653), without line numbers. The prompt, the check, the match call and the code around them are all in `resume-writer.ts`, which the extension and the backend share. The code guards are in `resume-grounding.ts`.
 
 ### Pipeline (code)
 

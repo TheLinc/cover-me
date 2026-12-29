@@ -442,6 +442,22 @@ describe('how many bullets are kept (R7, #653)', () => {
     }
   })
 
+  test('on a crowded page the strongest bullet of a job is its last, and a recent job gets its third back before the newest gets a fourth', async () => {
+    const y = new Date().getFullYear()
+    for (const newest of [7, 9, 11]) {
+      for (const words of [4, 7, 10]) {
+        const experience = jobs(newest, 3, 3, 3, 3).map((j, i) => ({ ...j, dates: `Jan ${y - 1 - i} – ${i ? `Nov ${y - 1 - i}` : 'Present'}`, bullets: j.bullets.map((b) => `${b} ${'for the evening menu '.repeat(words)}`.trim()) }))
+        const ranks = [2, 3, 1]
+        const upload = { experience, certifications: Array.from({ length: 6 }, (_, i) => `Kitchen certificate ${i}`) }
+        const { resume } = await run({ experience: experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], rank: ranks[i % 3] })) })) }, { upload, input: { compact: true } })
+        const kept = resume.experience.map((e, j) => experience[j].bullets.map((b, i) => (e.bullets.includes(b) ? ranks[i % 3] : 0)))
+        const label = `${newest} ${words}: ${JSON.stringify(kept)}`
+        kept.slice(1).forEach((k) => expect(k.includes(1) || !k.some(Boolean), label).toBe(true))
+        if (kept.slice(1).some((k) => k.filter(Boolean).length < 3)) expect(kept[0].filter(Boolean).length, label).toBeLessThanOrEqual(3)
+      }
+    }
+  })
+
   test('the pages are counted on what will print: tool ties, their own summary, and headings only where they show', async () => {
     const experience = years(2024, 9)
     const draft = { summary: '', skills: [{ skill: 'Excel' }], experience: experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], ...(i % 3 ? {} : { heading: `Duty ${i}` }) })) })) }
@@ -453,6 +469,9 @@ describe('how many bullets are kept (R7, #653)', () => {
     const shown = await measured({ ties: [{ skill: 'Spreadsheets', via: 'Excel', points: 5 }] })
     expect(shown.skills).toMatch(/^Excel, .*Spreadsheets/)
     expect(shown.experience[0].groups).toHaveLength(3)
+    const bare: TailoredResume[] = []
+    await run(draft, { ties: [{ skill: 'Spreadsheets', via: 'Excel', points: 5 }], upload: { experience }, pages: (r) => { bare.push(r as TailoredResume); return 1 } })
+    expect(bare[0].skills).toBeFalsy()
     for (const input of [{ ownDesign: true }, { mayHide: false }]) expect((await measured({ input })).experience[0].groups).toBeUndefined()
     const previous = { ...resumeOf({ experience, skills: 'Excel' }), summary: 'Cook on nights.', hasEdits: true } as unknown as TailoredResume
     expect((await measured({ input: { previous, compact: true, includeSummary: false } })).summary).toBe('Cook on nights.')

@@ -418,17 +418,19 @@ function fitPages(lines: Lines, over: () => boolean, jobs: number[], least: Keep
     drop(lines, over, jobs, rank, (kind, i) => (isNewest(kind, i) ? 4 : least(kind, i)))
   }
   cutRest()
-  for (const [first, older] of [[3, 3], [2, 2], [2, 1], [2, 0]]) drop(lines, over, jobs, 1, (kind, i) => (isNewest(kind, i) ? first : kind === 'projects' ? least(kind, i) : Math.min(older, least(kind, i))))
+  for (const [first, older] of [[3, 3], [2, 2], [2, 1], [2, 0]]) {
+    for (const rank of [3, 2, 1]) drop(lines, over, jobs, rank, (kind, i) => (isNewest(kind, i) ? first : kind === 'projects' ? least(kind, i) : Math.min(older, least(kind, i))))
+  }
 }
 
-// A long line can go where a shorter one was enough, so whatever still fits comes back, the strongest first (R7, R14, #653).
-function refill(lines: Lines, all: Lines, over: () => boolean, jobs: number[]): void {
+// A long line can go where a shorter one was enough, so whatever still fits comes back, a job under its least first and then the strongest (R7, R14, #653).
+function refill(lines: Lines, all: Lines, over: () => boolean, jobs: number[], least: Keep): void {
   const entries = [...[...jobs].reverse().map((i) => ['experience', i] as const), ...all.projects.map((_, i) => ['projects', i] as const)]
-  for (const rank of [1, 2, 3]) {
+  for (const [short, rank] of [true, false].flatMap((s) => [1, 2, 3].map((r) => [s, r] as const))) {
     for (const [kind, i] of entries) {
       for (const line of all[kind][i]) {
         const kept = lines[kind][i]
-        if (kept.includes(line) || rankOf(line) !== rank) continue
+        if (kept.includes(line) || rankOf(line) !== rank || (short && kept.length >= least(kind, i))) continue
         lines[kind][i] = all[kind][i].filter((l) => l === line || kept.includes(l))
         if (over()) lines[kind][i] = kept
       }
@@ -812,7 +814,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     const over = (pages: number) => {
       const shown = keepSeen(print(resume), upload, base)
       const experience = mayHide ? shown.experience : shown.experience.map((e) => ({ ...e, groups: undefined }))
-      return steps.pages({ ...shown, ...inOrder(), experience, template: input.ownDesign ? undefined : input.template, skills: [resume.skills, ...ties].filter(Boolean).join(', ') }) > pages
+      return steps.pages({ ...shown, ...inOrder(), experience, template: input.ownDesign ? undefined : input.template, skills: resume.skills && [resume.skills, ...ties].join(', ') }) > pages
     }
     const limit = pageLimit(base.experience.filter((_, i) => !student.has(i)), input.compact)
     const least: Keep = (kind, i) => (kind === 'projects' ? (mayHide && i > 0 ? 0 : 1) : !student.has(i) && !longOver(base.experience[i].dates, 5) ? 3 : 1)
@@ -844,7 +846,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     if (over(limit)) shorten(limit)
     fitPages(lines, () => over(limit), jobs, least, () => cutUntil(limit, [...list(draft.cut), ...cutNext], others))
     const target = over(1) ? limit : 1
-    refill(lines, all, () => over(target), jobs)
+    refill(lines, all, () => over(target), jobs, least)
   }
   resume = keepSeen(print(resume), upload, base)
   trimRepeats(resume, base, terms, main)
