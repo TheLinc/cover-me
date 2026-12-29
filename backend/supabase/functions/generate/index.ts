@@ -108,7 +108,6 @@ serveHosted('generate', async (req) => {
     if (!letter) return { error: 'Empty response from AI. Please try again.' }
     gone.throwIfAborted()
 
-    // Every account's job goes on its board (title, company, link, dates).
     // The letter isn't stored here: a Pro account's extension saves it next
     // (letters function), under this same application. Non-fatal (#105).
     try {

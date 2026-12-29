@@ -1,10 +1,12 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { isFormPage, postingKey } from './scrapers/posting-key.ts'
+import { encrypt } from './encrypt.ts'
 import { reportError } from './sentry.ts'
 
 interface Job {
   title?: string
   company?: string
+  description?: string
   url?: string
   logo?: unknown
 }
@@ -29,14 +31,18 @@ export async function findOrCreateJobApplication(
   const company = job.company || null
   const logo = httpsUrl(job.logo)
 
-  let found: { id: string; logo: string | null; url?: string } | null = null
+  const posting = job.description?.trim()
+    ? { description_encrypted: await encrypt(job.description), description_saved_at: new Date().toISOString() }
+    : null
+
+  let found: { id: string; logo: string | null; description_saved_at: string | null; url?: string } | null = null
   if (url) {
     const key = postingKey(url)
     // LIKE only narrows the list, so its wildcards can stay unescaped; the key decides (#649).
     const part = key.replace(/^(linkedin|indeed):|^workday:.*\/|[?#].*$/g, '').slice(0, 200)
     const { data, error } = await supabase
       .from('job_applications')
-      .select('id, logo, url')
+      .select('id, logo, description_saved_at, url')
       .eq('user_id', userId)
       .or(`url.eq.${JSON.stringify(url)},url.like.${JSON.stringify(`%${part}%`)}`)
       .order('created_at')
@@ -46,7 +52,7 @@ export async function findOrCreateJobApplication(
   } else if (company || title) {
     let q = supabase
       .from('job_applications')
-      .select('id, logo')
+      .select('id, logo, description_saved_at')
       .eq('user_id', userId)
       .is('url', null)
     if (company) q = q.eq('company', company)
@@ -68,12 +74,17 @@ export async function findOrCreateJobApplication(
       const { error } = await supabase.from('job_applications').update({ title, ...(company && company !== 'Unknown Company' ? { company } : {}) }).eq('id', found.id)
       if (error) reportError('Job application name', error)
     }
+    // The first version stays: it's the one the person applied with (#546).
+    if (posting && !found.description_saved_at) {
+      const { error } = await supabase.from('job_applications').update(posting).eq('id', found.id).is('description_saved_at', null)
+      if (error) reportError('Job application posting', error)
+    }
     return found.id
   }
 
   const { data, error } = await supabase
     .from('job_applications')
-    .insert({ user_id: userId, title, company, url, logo, ...(createdAt ? { created_at: createdAt } : {}) })
+    .insert({ user_id: userId, title, company, url, logo, ...posting, ...(createdAt ? { created_at: createdAt } : {}) })
     .select('id')
     .single()
 

@@ -37,6 +37,7 @@
     "e2e:company-about": "tsx scripts/e2e-company-about.ts",
     "e2e:side-panel": "tsx scripts/e2e-side-panel.ts",
     "e2e:saved-job-logo": "tsx scripts/e2e-saved-job-logo.ts",
+    "e2e:posting-text": "tsx scripts/e2e-posting-text.ts",
     "e2e:multiple-resumes": "tsx scripts/e2e-multiple-resumes.ts",
     "e2e:resumes-news": "tsx scripts/e2e-resumes-news.ts",
     "e2e:one-entry": "tsx scripts/e2e-one-entry.ts",

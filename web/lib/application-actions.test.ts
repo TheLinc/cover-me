@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deleteApplication, downloadResume, GONE, loadDetail } from './application-actions'
+import { deleteApplication, deleteFile, downloadResume, GONE, loadDetail, loadPosting, withoutDeleted } from './application-actions'
 
 const docxMocks = vi.hoisted(() => ({ design: vi.fn(async () => true), coverMe: vi.fn(async () => {}) }))
 vi.mock('./pdf/docx-design', () => ({ downloadDesignDocx: docxMocks.design }))
@@ -8,7 +8,6 @@ vi.mock('./pdf/resume-docx', () => ({ downloadTailoredResumeDocx: docxMocks.cove
 afterEach(() => vi.unstubAllGlobals())
 
 const detail = { id: 'a1', title: 'T', company: 'C', url: '', createdAt: '2026-10-01T00:00:00Z', stage: 'applied' as const, stageChangedAt: null, coverLetters: [], tailoredResumes: [] }
-// The card's summary of an application: loadDetail keys its cache on it.
 const summary = (id: string, letters: string[] = []) => ({ ...detail, id, coverLetters: letters.map((l) => ({ id: l, createdAt: '2026-10-01T00:00:00Z' })), tailoredResumes: [] })
 
 describe('loadDetail', () => {
@@ -31,8 +30,6 @@ describe('loadDetail', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
-  // The extension can add a letter while the page is open; a new search then
-  // brings a summary with more letters than the kept detail.
   it('reports a deleted application as gone', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"Not found"}', { status: 404 })))
     await expect(loadDetail(summary('a5'))).rejects.toThrow(GONE)
@@ -57,13 +54,66 @@ describe('loadDetail', () => {
   })
 })
 
+describe('loadPosting (#546)', () => {
+  it('fetches a posting once and keeps it', async () => {
+    const fetchMock = vi.fn(async (_path: string) => new Response(JSON.stringify({ posting: 'Runs the studio.' }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await loadPosting('p1')).toBe('Runs the studio.')
+    expect(await loadPosting('p1')).toBe('Runs the studio.')
+    expect(fetchMock.mock.calls.map(([path]) => path)).toEqual(['/api/applications?posting=p1'])
+  })
+
+  it('tries again after a failure', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(new Response('{"error":"x"}', { status: 502 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ posting: 'Runs the studio.' }), { status: 200 })))
+    await expect(loadPosting('p2')).rejects.toThrow('502')
+    expect(await loadPosting('p2')).toBe('Runs the studio.')
+  })
+
+  it('reports a deleted application as gone', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"Not found"}', { status: 404 })))
+    await expect(loadPosting('p3')).rejects.toThrow(GONE)
+  })
+})
+
 describe('deleteApplication', () => {
-  // Already deleted (another device, another tab): the card can go.
   it('treats 404 as deleted, and other failures as errors', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"Not found"}', { status: 404 })))
     await expect(deleteApplication('a1')).resolves.toBeUndefined()
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"x"}', { status: 502 })))
     await expect(deleteApplication('a1')).rejects.toThrow()
+  })
+})
+
+describe('deleteFile (#546)', () => {
+  it('asks for that file, says whether it was there, and loads the rest again next time', async () => {
+    const fetchMock = vi.fn(async (_path: string, _init?: RequestInit) => new Response(JSON.stringify({ application: { ...detail, id: 'f1' } }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await loadDetail(summary('f1', ['l1']))
+    expect(await deleteFile('f1', 'letter', 'l1')).toBe(true)
+    await loadDetail(summary('f1', ['l1']))
+    expect(fetchMock.mock.calls.map(([path, init]) => [path, init?.method])).toEqual([['/api/applications?detail=f1', undefined], ['/api/applications?letter=l1', 'DELETE'], ['/api/applications?detail=f1', undefined]])
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })))
+    expect(await deleteFile('f1', 'resume', 'r1')).toBe(false)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 502 })))
+    await expect(deleteFile('f1', 'resume', 'r1')).rejects.toThrow('502')
+  })
+})
+
+describe('withoutDeleted (#546)', () => {
+  it('drops a file once its delete is answered, from any answer read after, and leaves other jobs alone', async () => {
+    const listed = summary('w1', ['w-l1', 'w-l2'])
+    expect(withoutDeleted(listed)).toBe(listed)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 502 })))
+    await expect(deleteFile('w1', 'letter', 'w-l1')).rejects.toThrow()
+    expect(withoutDeleted(listed)).toBe(listed)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+    await deleteFile('w1', 'letter', 'w-l1')
+    expect(withoutDeleted(listed).coverLetters.map((l) => l.id)).toEqual(['w-l2'])
+    const other = summary('w2', ['w-l3'])
+    expect(withoutDeleted(other)).toBe(other)
   })
 })
 

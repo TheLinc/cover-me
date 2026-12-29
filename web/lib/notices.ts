@@ -6,16 +6,18 @@ export interface Notice {
   until: string
 }
 
-type NoticeStore = Pick<Storage, 'getItem' | 'setItem'>
+export const NOTICES: Notice[] = [
+  {
+    id: 'posting-saved',
+    label: 'Privacy policy update',
+    text: 'we now save the job description to your account when you make a letter or resume',
+    href: '/privacy#data-collected',
+    until: '2027-01-28',
+  },
+]
 
-export const NOTICES: Notice[] = []
+export const closedCookie = (id: string) => `cm-notice-closed-${id}`
 
-const closedKey = (id: string) => `cover-me:notice-closed:${id}`
-
-export function openNotice(notices: Notice[], now: Date, store: NoticeStore): Notice | null {
-  return notices.findLast((n) => now < new Date(n.until) && !store.getItem(closedKey(n.id))) ?? null
-}
-
-export function closeNotice(id: string, store: NoticeStore) {
-  store.setItem(closedKey(id), '1')
+export function openNotice(notices: Notice[], now: Date, isClosed: (id: string) => boolean): Notice | null {
+  return notices.findLast((n) => now < new Date(n.until) && !isClosed(n.id)) ?? null
 }

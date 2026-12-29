@@ -38,6 +38,13 @@ describe('/api/applications', () => {
     expect((call()[1].headers as Record<string, string>)['X-Resume-Fields']).toBe(newest)
   })
 
+  it('GET with posting asks the function for that posting (#546)', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ posting: 'Runs the studio.' }), { status: 200 }))
+    const res = await GET(new NextRequest('http://localhost/api/applications?posting=abc'))
+    expect(await res.json()).toEqual({ posting: 'Runs the studio.' })
+    expect(String(call()[0])).toBe('https://x.supabase.co/functions/v1/applications?posting=abc')
+  })
+
   it('GET with file asks the function for that Word file', async () => {
     await GET(new NextRequest(`http://localhost/api/applications?file=${'a'.repeat(64)}`))
     expect(String(call()[0])).toBe(`https://x.supabase.co/functions/v1/applications?file=${'a'.repeat(64)}`)
@@ -57,6 +64,12 @@ describe('/api/applications', () => {
     const res = await DELETE(new NextRequest('http://localhost/api/applications?id=abc', { method: 'DELETE' }))
     expect(res.status).toBe(200)
     expect(String(call()[0])).toBe('https://x.supabase.co/functions/v1/applications?id=abc')
+    expect(call()[1].method).toBe('DELETE')
+  })
+
+  it.each(['letter', 'resume'])('DELETE with a %s asks for that file alone (#546)', async (file) => {
+    await DELETE(new NextRequest(`http://localhost/api/applications?id=abc&${file}=f1`, { method: 'DELETE' }))
+    expect(String(call()[0])).toBe(`https://x.supabase.co/functions/v1/applications?${file}=f1`)
     expect(call()[1].method).toBe('DELETE')
   })
 
