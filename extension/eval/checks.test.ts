@@ -152,6 +152,20 @@ describe('the years a resume summary states', () => {
   })
 })
 
+// In Ontario "Industrial Electrician" is the 442A trade, so a 309A summary that uses it claims a licence (#636).
+describe('a licensed trade title the applicant lacks (#636)', () => {
+  const c = CASES.find((x) => x.id === 'maintenance-electrician-to-auto-plant')!
+  const titled = (summary: string) => checkTailored({ ...c.parsed, summary } as TailoredResume, c).failures.filter((f) => f.includes('Industrial Electrician'))
+
+  test('fails a summary that opens with it', () => {
+    expect(titled('Industrial Electrician with a 309A licence and nine years in the trade.')).toHaveLength(1)
+  })
+
+  test("passes the applicant's own title", () => {
+    expect(titled('Maintenance Electrician (309A) with nine years in the trade.')).toEqual([])
+  })
+})
+
 // One "want to learn X" line for a missing tool passes; claiming it, implying
 // it, or naming a missing credential at all fails (#453).
 describe('a missing requirement in the letter (#453)', () => {
@@ -346,6 +360,11 @@ describe('a posting term used more than 3 times (#558)', () => {
     const result = checkTailored(withSummary(Array(9).fill('TypeScript').join(', ')), c, c.parsed, ['React'])
     expect(count(result)).toEqual([])
     expect(result.warnings.join()).toContain('"typescript" appears')
+  })
+
+  test('leaves out the saved keyword match and tool ties, which never print (#557)', () => {
+    const saved = { ...withSummary(Array(Math.max(3, base) - base).fill('TypeScript').join(', ')), atsMatch: { tier1Covered: ['TypeScript'], tier1Missing: [], tier2Covered: [], tier2Missing: [], gatingGaps: [] }, toolTies: [{ skill: 'TypeScript', via: 'Angular', points: 5 }] } as TailoredResume
+    expect(count(checkTailored(saved, c))).toEqual([])
   })
 
   test('passes a term the resume itself uses this often', () => {

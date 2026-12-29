@@ -243,14 +243,26 @@ export async function isPrivacyNewsPending(): Promise<boolean> {
   return privacyNews === 'pending'
 }
 
-// Set once: by the first update to the build that adds the usage counts, or by a new install (#462).
-export async function settlePrivacyNews(reason: 'install' | 'update'): Promise<void> {
-  const { privacyNews } = await chrome.storage.local.get('privacyNews')
-  if (privacyNews === undefined) await chrome.storage.local.set({ privacyNews: reason === 'update' ? 'pending' : 'seen' })
+// The privacy policy promises people who agreed to the old one a notice (#462). A new
+// install is marked seen, so a later update doesn't announce what it always had (#650).
+export async function settleNews(reason: 'install' | 'update'): Promise<void> {
+  const keys = ['privacyNews', 'resumesNews']
+  const stored = await chrome.storage.local.get(keys)
+  const unset = keys.filter((k) => stored[k] === undefined)
+  await chrome.storage.local.set(Object.fromEntries(unset.map((k) => [k, reason === 'update' ? 'pending' : 'seen'])))
 }
 
 export async function markPrivacyNewsSeen(): Promise<void> {
   await chrome.storage.local.set({ privacyNews: 'seen' })
+}
+
+export async function isResumesNewsPending(): Promise<boolean> {
+  const { resumesNews } = await chrome.storage.local.get('resumesNews')
+  return resumesNews === 'pending'
+}
+
+export async function markResumesNewsSeen(): Promise<void> {
+  await chrome.storage.local.set({ resumesNews: 'seen' })
 }
 
 export async function setEntryAccounts(updates: { letters?: Record<string, string>; tailored?: Record<string, string> }): Promise<void> {

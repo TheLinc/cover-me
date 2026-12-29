@@ -376,6 +376,8 @@ These are product choices, not research findings. They hold until the owner chan
 
 **For the prompt:** keep the Integrity rules. Add the cases that tailoring tends to stretch: a project role promoted into a job title, a tenure extended across roles, and "worked with X team" turned into "did X".
 
+A licensed trade's title is a licence claim, even when the posting lists the applicant's licence as an alternative. In Ontario "Industrial Electrician" is the 442A trade, so a 309A electrician's summary keeps "Maintenance Electrician" or "309A electrician" for a posting that asks for "442A or 309A Industrial Electrician". Source: our eval only. Claude and Gemini both flagged the title in a blind review on 2026-12-17 (#636). The one exception is an applicant whose past job had that title: the summary may use it (owner decision, 2026-12-28). The rule rests on how readers take the title, not on a law we found. Sections 1 to 27 of [Bill 288](https://www.ola.org/en/legislative-business/bills/parliament-42/session-1/bill-288), Ontario's skilled trades act, limit who may practise a compulsory trade and don't mention titles. The later sections and the regulations weren't checked (2026-12-28).
+
 ## R19. Recency
 
 **Rule.** Cover roughly the last 10 to 15 years in detail. Older roles shrink to a line or come off, unless they are the only relevant experience.
