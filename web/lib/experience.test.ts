@@ -22,9 +22,9 @@ describe('groupByJob', () => {
       { skill: 'Gusto', have: true, jobs: [{ company: 'harbor & pine', title: 'Office Manager', did: 'Moved payroll' }, { company: 'Old Mill', title: 'Clerk', did: '' }] },
       { skill: 'Salesforce', have: true, jobs: [] },
       { skill: 'SAP', have: false, jobs: [] },
-    ], [{ company: 'Harbor & Pine', title: 'Office Manager', dates: '2019 to 2024', lines: ['a', 'b'] }])
-    expect(g.jobs.map((j) => [j.company, j.lines.length, j.facts])).toEqual([
-      ['Harbor & Pine', 2, [{ skill: 'Gusto', did: 'Moved payroll' }]],
+    ], [{ company: 'Harbor & Pine', title: 'Office Manager', dates: '2019 to 2024', resumeLines: [{ from: [0], lines: ['a', 'b'] }] }])
+    expect(g.jobs.map((j) => [j.company, j.resumeLines.length, j.facts])).toEqual([
+      ['Harbor & Pine', 1, [{ skill: 'Gusto', did: 'Moved payroll' }]],
       ['Old Mill', 0, [{ skill: 'Gusto', did: '' }]],
     ])
     expect([g.noJob, g.notAsking]).toEqual([['Salesforce'], ['SAP']])
@@ -71,7 +71,7 @@ it('is closed in production only', () => {
 })
 
 describe('fetchExperience', () => {
-  const loaded = { answers: [], asked: ['Excel'], jobs: [], unread: 1 }
+  const loaded = { answers: [], asked: ['Excel'], jobs: [], resumes: [{ name: 'resume.pdf', uploaded: '2026-12-03T12:00:00Z', read: false }] }
 
   it('asks for the jobs too, as the signed-in person', async () => {
     const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => Response.json(loaded))
@@ -86,6 +86,7 @@ describe('fetchExperience', () => {
     ['answers with an error', async () => Response.json({ error: 'x' }, { status: 500 })],
     ['cannot be reached', async () => { throw new TypeError('fetch failed') }],
     ['answers with something else', async () => Response.json({ answers: [] })],
+    ['sends no resumes', async () => Response.json({ answers: [], asked: [], jobs: [] })],
   ])('is null when the function %s', async (_name, reply) => {
     vi.stubGlobal('fetch', vi.fn(reply))
     expect(await fetchExperience('https://x.supabase.co', 'at')).toBeNull()

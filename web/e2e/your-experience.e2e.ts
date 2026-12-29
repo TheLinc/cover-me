@@ -7,9 +7,10 @@ import { addSessionCookie } from './fixtures/session'
 const PINE = { company: 'Harbor & Pine', title: 'Office Manager' }
 const DENTAL = { company: 'Lakeside Dental', title: 'Receptionist' }
 const JOBS = [
-  { ...PINE, dates: '2019 to 2024', lines: ['Ran the front office for 14 staff', 'Ordered supplies', 'Booked travel', 'Kept the vendor list', 'Trained two assistants'] },
-  { ...DENTAL, dates: '2016 to 2019', lines: ['Checked in 60 patients a day'] },
+  { ...PINE, dates: '2019 to 2024', resumeLines: [{ from: [0], lines: ['Ran the front office for 14 staff', 'Ordered supplies', 'Booked travel', 'Kept the vendor list', 'Trained two assistants'] }] },
+  { ...DENTAL, dates: '2016 to 2019', resumeLines: [{ from: [0], lines: ['Checked in 60 patients a day'] }] },
 ]
+const resume = (name: string, uploaded = '2026-12-28T15:00:00Z', read = true) => ({ name, uploaded, read })
 const PHONE = { width: 390, height: 844 }
 
 let account: FakeAccount
@@ -20,7 +21,7 @@ test.beforeEach(async ({ context, baseURL }) => {
 test.afterEach(() => account.close())
 
 async function open(page: Page, start: Partial<Loaded> = { jobs: JOBS }) {
-  const experience = fakeExperience(start)
+  const experience = fakeExperience({ resumes: [resume('resume.pdf')], ...start })
   account.useExperience(experience)
   await page.goto('/dashboard/experience')
   await expect(page.getByRole('heading', { level: 1, name: 'Your experience' })).toBeVisible()
@@ -41,26 +42,46 @@ async function open(page: Page, start: Partial<Loaded> = { jobs: JOBS }) {
 }
 
 test('shows the jobs from the resume before anything is saved', async ({ page }) => {
-  await test.step('Both jobs are there, with how much of the resume is read', async () => {
+  await test.step('Both jobs are there, with their lines from the resume and nothing to edit', async () => {
     const { pine, dental } = await open(page)
     await expect(pine.getByRole('heading', { name: 'Harbor & Pine · Office Manager' })).toBeVisible()
-    await expect(pine.getByText('5 lines, read every time')).toBeVisible()
-    await expect(dental.getByText('1 line, read every time')).toBeVisible()
-    await expect(pine.getByText(JOBS[0].lines[0])).toHaveCount(0)
-    await pine.getByRole('button', { name: 'See them' }).click()
-    await expect(pine.getByText(JOBS[0].lines[0])).toBeVisible()
+    const lines = pine.getByRole('list', { name: 'From your resume' }).getByRole('listitem')
+    await expect(lines).toHaveText(['Ran the front office for 14 staff', 'Ordered supplies', 'Booked travel'])
+    await expect(dental.getByRole('list', { name: 'From your resume' }).getByRole('listitem')).toHaveText(['Checked in 60 patients a day'])
+    await expect(dental.getByRole('button')).toHaveText(['Add a skill or task at Lakeside Dental'])
+    await pine.getByRole('button', { name: 'Show 2 more' }).click()
+    await expect(lines).toHaveCount(5)
+    await expect(lines.nth(3)).toBeFocused()
+    await expect(pine.getByRole('button', { name: 'Show' })).toHaveCount(0)
   })
 
   await test.step('With no resume, it says to upload one', async () => {
-    await open(page, {})
+    await open(page, { resumes: [] })
     await expect(page.getByText('Upload your resume in Cover Me on your computer and your jobs show up here.')).toBeVisible()
   })
 
   await test.step("With a resume we haven't read yet, it says that instead", async () => {
-    await open(page, { unread: 1 })
+    await open(page, { resumes: [resume('resume.pdf', undefined, false)] })
     await expect(page.getByText("We haven't read your resume yet. Your jobs show up here after you tailor your next resume.")).toBeVisible()
     await expect(page.getByText('Upload your resume')).toHaveCount(0)
   })
+})
+
+test('with several resumes, says which one each line is from', async ({ page }) => {
+  const jobs = [
+    { ...PINE, dates: '2019 to 2024', resumeLines: [{ from: [0], lines: ['Ran the front office for 14 staff'] }, { from: [1, 2], lines: ['Did the books for 14 staff'] }] },
+    { ...DENTAL, dates: '2016 to 2019', resumeLines: [{ from: [2], lines: ['Checked in 60 patients a day'] }] },
+  ]
+  const { knows, pine, dental } = await open(page, {
+    jobs,
+    resumes: [resume('Office'), resume('resume.pdf'), resume('resume.pdf', '2026-12-03T15:00:00Z'), resume('Nursing', undefined, false)],
+  })
+  const line = (job: typeof pine, from: string) => job.getByRole('list', { name: from, exact: true }).getByRole('listitem')
+  await expect(line(pine, 'From Office')).toHaveText(['Ran the front office for 14 staff'])
+  await expect(line(pine, 'From resume.pdf, uploaded Dec 28, 2026 and resume.pdf, uploaded Dec 3, 2026')).toHaveText(['Did the books for 14 staff'])
+  await expect(line(dental, 'From resume.pdf, uploaded Dec 3, 2026')).toHaveText(['Checked in 60 patients a day'])
+  await expect(knows.getByText("We haven't read Nursing yet. Its jobs show up here after you tailor a resume with it.")).toBeVisible()
+  await expect(knows.getByText("We haven't read")).toHaveCount(1)
 })
 
 test('adds a skill to a job, edits it and removes it', async ({ page }) => {
@@ -134,7 +155,7 @@ test('a skill with no job can get one later', async ({ page }) => {
 })
 
 test('more than four jobs are one more tap away', async ({ page }) => {
-  const jobs = ['Harbor & Pine', 'Lakeside Dental', 'Old Mill', 'Fernwood Labs', 'Bright Hill', 'Elm Street'].map((company) => ({ company, title: 'Clerk', dates: '', lines: [] }))
+  const jobs = ['Harbor & Pine', 'Lakeside Dental', 'Old Mill', 'Fernwood Labs', 'Bright Hill', 'Elm Street'].map((company) => ({ company, title: 'Clerk', dates: '', resumeLines: [] }))
   const { add, name, button, knows } = await open(page, { jobs })
   await add.click()
   await name('Filing')
@@ -385,7 +406,8 @@ test('long text fits a phone', async ({ page }) => {
   await page.setViewportSize(PHONE)
   const skill = 'W'.repeat(80), did = 'x'.repeat(200)
   const { pine } = await open(page, {
-    jobs: [...JOBS, { company: 'C'.repeat(120), title: 'T'.repeat(120), dates: '', lines: [did] }],
+    jobs: [...JOBS, { company: 'C'.repeat(120), title: 'T'.repeat(120), dates: '', resumeLines: [{ from: [0], lines: [did] }] }],
+    resumes: [resume('R'.repeat(60)), resume('U'.repeat(60), undefined, false)],
     asked: ['Q'.repeat(80)],
     answers: [{ skill, have: true, jobs: [{ ...PINE, did }] }, { skill: 'N'.repeat(80), have: false, jobs: [] }, { skill: 'M'.repeat(80), have: true, jobs: [] }],
   })

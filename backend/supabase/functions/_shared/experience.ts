@@ -3,7 +3,8 @@ import { isObject } from './history-upload.ts'
 export interface Fact { company: string; title: string; did: string }
 export interface Answer { skill: string; have: boolean; jobs: Fact[] }
 export interface Experience { answers: Answer[]; asked: string[] }
-export interface ResumeJob { company: string; title: string; dates: string; lines: string[] }
+export interface ResumeLines { from: number[]; lines: string[] }
+export interface ResumeJob { company: string; title: string; dates: string; resumeLines: ResumeLines[] }
 export type Change =
   | { type: 'answer'; skill: string; have: boolean; job?: Fact }
   | { type: 'removeJob'; skill: string; company: string; title: string }
@@ -92,16 +93,27 @@ export function applyChange(e: Experience, c: Change): { next: Experience; answe
   return changed({ answers, asked }, asked.length < e.asked.length)
 }
 
-export function resumeJobs(resumes: { experience: unknown[] }[]): ResumeJob[] {
+export function resumeJobs(resumes: ({ experience: unknown[] } | null)[]): ResumeJob[] {
   // A parse is only checked for having a list of jobs, so any field in one can be missing or another type (#680).
   const text = (v: unknown, max = Infinity) => (typeof v === 'string' ? clean(v).slice(0, max).trimEnd() : '')
   const jobs = new Map<string, ResumeJob>()
-  for (const entry of resumes.flatMap((r) => r.experience)) {
-    if (!isObject(entry)) continue
-    const job = { company: text(entry.company, LIMITS.company), title: text(entry.title, LIMITS.title) }
-    if (!(job.company || job.title) || jobs.has(jobKey(job))) continue
-    const lines = Array.isArray(entry.bullets) ? entry.bullets.map((b) => text(b)).filter(Boolean) : []
-    jobs.set(jobKey(job), { ...job, dates: text(entry.dates), lines })
+  for (const [i, resume] of resumes.entries()) {
+    const linesHere = new Map<ResumeJob, string[]>()
+    for (const entry of resume?.experience ?? []) {
+      if (!isObject(entry)) continue
+      const named = { company: text(entry.company, LIMITS.company), title: text(entry.title, LIMITS.title) }
+      if (!(named.company || named.title)) continue
+      const key = jobKey(named)
+      const job = jobs.get(key) ?? { ...named, dates: text(entry.dates), resumeLines: [] }
+      jobs.set(key, job)
+      const lines = Array.isArray(entry.bullets) ? entry.bullets.map((b) => text(b)).filter(Boolean) : []
+      linesHere.set(job, [...(linesHere.get(job) ?? []), ...lines])
+    }
+    for (const [{ resumeLines }, lines] of linesHere) {
+      const same = resumeLines.find((r) => JSON.stringify(r.lines) === JSON.stringify(lines))
+      if (same) same.from.push(i)
+      else if (lines.length) resumeLines.push({ from: [i], lines })
+    }
   }
   return [...jobs.values()]
 }

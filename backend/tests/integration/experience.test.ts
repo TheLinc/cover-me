@@ -1,6 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MOCK_PARSED_RESUME } from '../mock-anthropic'
-import { admin, cacheParsedResume, callFunction, createUser, deleteUser, type TestUser, uploadResume, whileDenied } from './helpers'
+import { admin, cacheParsedResume, callFunction, createUser, deleteUser, RESUME_TEXT, type TestUser, uploadResume, whileDenied } from './helpers'
 
 const pine = { company: 'Harbor & Pine', title: 'Office Manager', did: 'Ran weekly invoicing for 40 clients' }
 
@@ -67,15 +68,29 @@ describe('experience (#680)', () => {
     await uploadResume(user)
     await cacheParsedResume(user.id, MOCK_PARSED_RESUME)
     expect(await (await load()).json()).not.toHaveProperty('jobs')
-    const { jobs, unread } = await (await load({ jobs: '1' })).json()
+    const { jobs, resumes } = await (await load({ jobs: '1' })).json()
     expect(jobs.map((j: { company: string }) => j.company)).toEqual(MOCK_PARSED_RESUME.experience.map((e) => e.company))
-    expect(unread).toBe(0)
+    expect(resumes).toEqual([{ name: 'resume.pdf', uploaded: expect.any(String), read: true }])
   })
 
-  it('counts a resume it cannot read and still answers', async () => {
+  it('names each resume the way the extension does, the picked one first', async () => {
+    const add = async (filename: string, name?: string) => expect((await callFunction('resume', {
+      token: user.token,
+      body: { id: randomUUID(), text: `${RESUME_TEXT}\n${filename}`, filename, name, select: true, parse: 'later', uploadedAt: '2026-12-03T12:00:00.000Z' },
+    })).status).toBe(200)
+    await add('nursing.docx', 'Nursing')
+    await add('office.pdf')
+    await cacheParsedResume(user.id, MOCK_PARSED_RESUME)
+    const { jobs, resumes } = await (await load({ jobs: '1' })).json()
+    expect(resumes.map((r: { name: string }) => r.name)).toEqual(['office.pdf', 'Nursing'])
+    expect(Date.parse(resumes[0].uploaded)).toBe(Date.parse('2026-12-03T12:00:00Z'))
+    expect(jobs[0].resumeLines).toEqual([{ from: [0, 1], lines: MOCK_PARSED_RESUME.experience[0].bullets }])
+  })
+
+  it('marks a resume it cannot read and still answers', async () => {
     await uploadResume(user)
     await admin.from('resumes').update({ structured_encrypted: 'AAAA' }).eq('user_id', user.id)
-    expect(await (await load({ jobs: '1' })).json()).toMatchObject({ jobs: [], unread: 1 })
+    expect(await (await load({ jobs: '1' })).json()).toMatchObject({ jobs: [], resumes: [{ name: 'resume.pdf', read: false }] })
   })
 
   it('says when the list is full', async () => {

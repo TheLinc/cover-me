@@ -95,19 +95,17 @@ async function save(supabase: SupabaseClient, userId: string, change: Change): P
 }
 
 async function readResumes(supabase: SupabaseClient, userId: string) {
-  const { data, error } = await supabase.from('resumes').select('structured_encrypted')
+  const { data, error } = await supabase.from('resumes').select('name_encrypted, filename, uploaded_at, updated_at, structured_encrypted')
     .eq('user_id', userId).order('selected', { ascending: false }).order('last_used_at', { ascending: false })
   if (error) {
     reportError('Resume read', error)
     return null
   }
-  const parses = (await Promise.all(data.map(async (r) => {
-    try {
-      const parsed: unknown = JSON.parse(await decrypt(r.structured_encrypted))
-      return isValidParsedResume(parsed) ? parsed : null
-    } catch {
-      return null
-    }
-  }))).filter((p) => p !== null)
-  return { jobs: resumeJobs(parses), unread: data.length - parses.length }
+  const read = await Promise.all(data.map(async (r) => {
+    const name = r.name_encrypted ? await decrypt(r.name_encrypted).catch(() => null) : null
+    const parsed: unknown = await decrypt(r.structured_encrypted).then(JSON.parse).catch(() => null)
+    const parse = isValidParsedResume(parsed) ? parsed : null
+    return { parse, resume: { name: name ?? r.filename ?? 'Resume', uploaded: r.uploaded_at ?? r.updated_at, read: !!parse } }
+  }))
+  return { jobs: resumeJobs(read.map((r) => r.parse)), resumes: read.map((r) => r.resume) }
 }

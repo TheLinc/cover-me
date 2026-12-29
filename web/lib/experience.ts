@@ -1,7 +1,9 @@
 // These types, the limits and skillKey match backend/supabase/functions/_shared/experience.ts (#680).
 export interface Fact { company: string; title: string; did: string }
 export interface Answer { skill: string; have: boolean; jobs: Fact[] }
-export interface ResumeJob { company: string; title: string; dates: string; lines: string[] }
+export interface SavedResume { name: string; uploaded: string; read: boolean }
+export interface ResumeLines { from: number[]; lines: string[] }
+export interface ResumeJob { company: string; title: string; dates: string; resumeLines: ResumeLines[] }
 export type Change =
   | { type: 'answer'; skill: string; have: boolean; job?: Fact }
   | { type: 'removeJob'; skill: string; company: string; title: string }
@@ -10,7 +12,7 @@ export type Change =
 export const LIMITS = { skill: 80, company: 120, title: 120, did: 200 }
 
 export interface Saved { answers: Answer[]; asked: string[] }
-export interface Loaded extends Saved { jobs: ResumeJob[]; unread: number }
+export interface Loaded extends Saved { jobs: ResumeJob[]; resumes: SavedResume[] }
 export type Job = Pick<Fact, 'company' | 'title'>
 export interface JobGroup extends ResumeJob { facts: { skill: string; did: string }[] }
 
@@ -32,7 +34,7 @@ export async function fetchExperience(supabaseUrl: string, token: string): Promi
     })
     if (!res.ok) return null
     const data = (await res.json()) as Loaded
-    return Array.isArray(data.answers) && Array.isArray(data.asked) && Array.isArray(data.jobs) ? data : null
+    return Array.isArray(data.answers) && Array.isArray(data.asked) && Array.isArray(data.jobs) && Array.isArray(data.resumes) ? data : null
   } catch {
     return null
   }
@@ -44,7 +46,7 @@ export function groupByJob(answers: Answer[], resumeJobs: ResumeJob[]): { jobs: 
   for (const { skill, jobs: facts } of have) {
     for (const { company, title, did } of facts) {
       let group = jobs.find((j) => sameJob(j, { company, title }))
-      if (!group) jobs.push(group = { company, title, dates: '', lines: [], facts: [] })
+      if (!group) jobs.push(group = { company, title, dates: '', resumeLines: [], facts: [] })
       group.facts.push({ skill, did })
     }
   }

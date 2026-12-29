@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { applyChange, type Change, EMPTY, readChange, resumeJobs, skillKey } from '../../supabase/functions/_shared/experience.ts'
-import { MOCK_PARSED_RESUME } from '../mock-anthropic'
 
 const pine = { company: 'Harbor & Pine', title: 'Office Manager', did: 'Ran weekly invoicing for 40 clients' }
 const dental = { company: 'Lakeside Dental', title: 'Receptionist', did: '' }
@@ -115,16 +114,33 @@ describe('reading a change', () => {
 })
 
 describe('resume jobs', () => {
-  it('lists each job once, the picked resume first', () => {
-    const r = (bullets: string[]) => ({ ...MOCK_PARSED_RESUME, experience: [{ title: 'Office Manager', company: 'Harbor & Pine', location: '', dates: '2019 to 2024', bullets }] })
-    expect(resumeJobs([r(['Picked']), r(['Other'])])).toEqual([{ company: 'Harbor & Pine', title: 'Office Manager', dates: '2019 to 2024', lines: ['Picked'] }])
+  const pine = (bullets: string[], dates = '2019 to 2024') => ({ title: 'Office Manager', company: 'Harbor & Pine', location: '', dates, bullets })
+  const dental = { title: 'Receptionist', company: 'Lakeside Dental', location: '', dates: '2016 to 2019', bullets: ['Checked in patients'] }
+
+  it("lists a job on two resumes once, with each resume's own lines, the picked one first", () => {
+    expect(resumeJobs([{ experience: [pine(['Picked'])] }, { experience: [pine(['Other'], '2019 to now'), dental] }])).toEqual([
+      { company: 'Harbor & Pine', title: 'Office Manager', dates: '2019 to 2024', resumeLines: [{ from: [0], lines: ['Picked'] }, { from: [1], lines: ['Other'] }] },
+      { company: 'Lakeside Dental', title: 'Receptionist', dates: '2016 to 2019', resumeLines: [{ from: [1], lines: ['Checked in patients'] }] },
+    ])
+  })
+
+  it('shows the same lines on two resumes once, naming both', () => {
+    expect(resumeJobs([{ experience: [dental] }, { experience: [pine(['Ran it'])] }, { experience: [dental] }])[0].resumeLines).toEqual([{ from: [0, 2], lines: ['Checked in patients'] }])
+  })
+
+  it('keeps every line when one resume lists the same job twice', () => {
+    expect(resumeJobs([{ experience: [pine(['First']), pine(['Second'])] }])[0].resumeLines).toEqual([{ from: [0], lines: ['First', 'Second'] }])
+  })
+
+  it("skips a resume that isn't read yet without moving the others' numbers", () => {
+    expect(resumeJobs([null, { experience: [dental] }])[0].resumeLines[0].from).toEqual([1])
   })
 
   it('makes a messy parse safe to show and save', () => {
     const messy = [null, { company: null, title: 'x'.repeat(150), dates: null, bullets: null }, { company: null, title: '', dates: '', bullets: [] }, { company: 'Old\n Mill', title: '', dates: '', bullets: ['Filed', 7, ' '] }]
     expect(resumeJobs([{ experience: messy }])).toEqual([
-      { company: '', title: 'x'.repeat(120), dates: '', lines: [] },
-      { company: 'Old Mill', title: '', dates: '', lines: ['Filed'] },
+      { company: '', title: 'x'.repeat(120), dates: '', resumeLines: [] },
+      { company: 'Old Mill', title: '', dates: '', resumeLines: [{ from: [0], lines: ['Filed'] }] },
     ])
   })
 

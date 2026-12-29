@@ -2,7 +2,7 @@ import { sameJob, skillKey, type Change, type Loaded } from '../../lib/experienc
 
 export type FakeExperience = ReturnType<typeof fakeExperience>
 
-export function fakeExperience({ answers = [], asked = [], jobs = [], unread = 0 }: Partial<Loaded> = {}) {
+export function fakeExperience({ answers = [], asked = [], jobs = [], resumes = [] }: Partial<Loaded> = {}) {
   let saves = 0
   let failNext: { status: number; body: object } | null = null
   const is = (skill: string) => (other: string) => skillKey(other) === skillKey(skill)
@@ -33,7 +33,7 @@ export function fakeExperience({ answers = [], asked = [], jobs = [], unread = 0
       failNext = { status, body }
     },
     reply(method: string, body: string): { status: number; body: object } {
-      if (method === 'GET') return { status: 200, body: { answers, asked, jobs, unread } }
+      if (method === 'GET') return { status: 200, body: { answers, asked, jobs, resumes } }
       saves++
       if (failNext) {
         const failed = failNext

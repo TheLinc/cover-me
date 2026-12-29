@@ -8,7 +8,7 @@ import { groupByJob, jobLabel, type Change, type Fact, type Loaded, type Saved }
 import { cn } from '@/lib/utils'
 import { AskedSkills } from './AskedSkills'
 import { FactForm } from './FactForm'
-import { FactRow, JobFacts, ROW, TEXT_BUTTON, TILE } from './JobFacts'
+import { FactRow, JobFacts, ResumeName, ROW, TEXT_BUTTON, TILE } from './JobFacts'
 
 type Given = Pick<ComponentProps<typeof FactForm>, 'skill' | 'job' | 'did'>
 
@@ -99,7 +99,7 @@ export function ExperienceClient({ loaded }: { loaded: Loaded }) {
         {form('add')}
         {!loaded.jobs.length && (
           <p className="rounded-[20px] border border-dashed border-line px-5 py-7 text-[14px] text-ink-2 sm:px-6">
-            {loaded.unread
+            {loaded.resumes.some((r) => !r.read)
               ? "We haven't read your resume yet. Your jobs show up here after you tailor your next resume."
               : 'Upload your resume in Cover Me on your computer and your jobs show up here.'}
           </p>
@@ -109,7 +109,7 @@ export function ExperienceClient({ loaded }: { loaded: Loaded }) {
           const label = jobLabel(job, jobs)
           const key = (...parts: string[]) => JSON.stringify([...parts, company, title])
           return (
-            <JobFacts key={key('job')} job={job} label={label} add={opener(key('add'))} addForm={form(key('add'), { job: { company, title } })}>
+            <JobFacts key={key('job')} job={job} resumes={loaded.resumes} label={label} add={opener(key('add'))} addForm={form(key('add'), { job: { company, title } })}>
               {job.facts.map(({ skill, did }) => {
                 const edit = key('edit', skill)
                 return open === edit
@@ -119,6 +119,11 @@ export function ExperienceClient({ loaded }: { loaded: Loaded }) {
             </JobFacts>
           )
         })}
+        {loaded.jobs.length > 0 && loaded.resumes.map((r, i) => !r.read && (
+          <p key={i} className="text-[13px] text-subtle [overflow-wrap:anywhere]">
+            We haven&apos;t read <ResumeName resume={r} resumes={loaded.resumes} /> yet. Its jobs show up here after you tailor a resume with it.
+          </p>
+        ))}
         {noJob.length > 0 && (
           <article aria-labelledby="no-job" className={cn(TILE, 'pb-2')}>
             <h3 id="no-job" className="pb-3 text-[16px] leading-snug">No job given</h3>
