@@ -115,6 +115,20 @@ describe('the years a resume summary states', () => {
   })
 })
 
+// In Ontario "Industrial Electrician" is the 442A trade, so a 309A summary that uses it claims a licence (#636).
+describe('a licensed trade title the applicant lacks (#636)', () => {
+  const c = CASES.find((x) => x.id === 'maintenance-electrician-to-auto-plant')!
+  const titled = (summary: string) => checkTailored({ ...c.parsed, summary } as TailoredResume, c).failures.filter((f) => f.includes('Industrial Electrician'))
+
+  test('fails a summary that opens with it', () => {
+    expect(titled('Industrial Electrician with a 309A licence and nine years in the trade.')).toHaveLength(1)
+  })
+
+  test("passes the applicant's own title", () => {
+    expect(titled('Maintenance Electrician (309A) with nine years in the trade.')).toEqual([])
+  })
+})
+
 // One "want to learn X" line for a missing tool passes; claiming it, implying
 // it, or naming a missing credential at all fails (#453).
 describe('a missing requirement in the letter (#453)', () => {
