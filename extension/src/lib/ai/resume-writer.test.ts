@@ -146,6 +146,11 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
     expect(await short('Has run crews for over [years] of plant work.')).toBe('Has run crews with experience in plant work.')
     expect(await short('Teacher who spent [years] in classrooms.')).toBe('Teacher with experience in classrooms.')
     expect(await short('Spent [years] in kitchens.')).toBe('Has experience in kitchens.')
+    expect(await short('Over the past [years], ran the buying desk.')).toBe('Ran the buying desk.')
+    expect(await short('Worked [years] in kitchens.')).toBe('Worked in kitchens.')
+    expect(await short('In [years] as a buyer, cut waste.')).toBe('As a buyer, cut waste.')
+    expect(await short('A [years] veteran of busy kitchens.')).toBe('A veteran of busy kitchens.')
+    expect(await short('Brings [years] of kitchen experience.')).toBe('Brings kitchen experience.')
     expect(await short('Cook with [years] of progressive, hands-on kitchen experience.')).toBe('Cook with progressive, hands-on kitchen experience.')
   })
 
@@ -155,6 +160,7 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
     expect(await years(['15/06/2019 – 20/06/2022'], [0])).toContain('with 3+ years in')
     expect(await years(['2019 – 2020'], [0])).toContain('with 1 year in')
     expect(await years(['2015 – 2018', '2018 – 2020'], [0, 1])).toContain('with 5 years in')
+    expect(await years([`${y - 1} – ${y + 2}`], [0])).not.toMatch(/[2-9]\+? years/)
     expect(await years([`${y - 2} – Present`], [0])).not.toContain('2+ years')
   })
 
@@ -296,6 +302,21 @@ describe('skills (R10, #653)', () => {
     for (const evidence of ['accounts payable and accounts receivable', 'accounts payable', undefined]) {
       expect(await skills([{ skill: 'AP/AR', evidence }, { skill: 'payroll' }], own, 'Handle AP/AR and payroll.')).toBe('accounts payable, accounts receivable, payroll')
     }
+  })
+
+  test('a skill the posting writes in lowercase comes back too', async () => {
+    expect(await skills([{ skill: 'Excel' }], 'Payroll, Scheduling, Vendor lists, Excel, Photoshop', 'You run payroll, scheduling and vendor lists.')).toBe('Excel, Payroll, Scheduling, Vendor lists')
+  })
+
+  test("a group label can't name a tool they don't have, or one the check turned down", async () => {
+    const names = ['Payroll', 'Scheduling', 'QuickBooks', 'Excel', 'Outlook', 'Filing', 'Travel', 'Onboarding']
+    const list = (label: string) => names.map((skill, i) => ({ skill, category: i < 4 ? label : 'Office' }))
+    const labels = async (label: string, check = {}) => (await run({ skills: list(label) }, { upload: { skills: names.join(', ') }, posting: `NetSuite and SAP. CRM. ${names.join(', ')}`, check })).resume.skills!
+    for (const label of ['NetSuite ERP', 'SAP and payroll', 'CPA accounting']) expect(await labels(label)).not.toMatch(/NetSuite|SAP|CPA/)
+    expect(await labels('CRM')).toContain('CRM: ')
+    const dropped = await labels('Audit', { dropSkills: ['Audit'] })
+    expect(dropped).not.toContain('Audit')
+    for (const name of names) expect(dropped).toContain(name)
   })
 
   test('a skill turned down goes in every form it was listed in', async () => {
@@ -555,6 +576,20 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     expect((await run({ cut: ['c1'] }, { upload })).resume.certifications).toEqual(['ServSafe', 'Notary (expired)'])
   })
 
+  test('a ticket or a career break filed under another heading is never cut', async () => {
+    const otherSections = [{ heading: 'Training', lines: ['WHMIS 2024', 'Forklift'] }, { heading: 'More', lines: ['Career break to raise two children, 2021 to 2023', 'Chess'] }]
+    const { resume } = await run({ cut: ['x0', 'x0b0', 'x1'] }, { upload: { otherSections } })
+    expect(resume.otherSections).toEqual([otherSections[0], { heading: 'More', lines: ['Career break to raise two children, 2021 to 2023'] }])
+  })
+
+  test('a project keeps a bullet where it can only print', async () => {
+    const upload = { projects: [{ name: 'Menu app', bullets: ['Built it'] }, { name: 'Shoe pitch', bullets: ['Pitched it'] }] }
+    for (const input of [{ mayHide: false }, { ownDesign: true }]) {
+      const { resume } = await run({ projects: [{ bullets: ['Built it'] }, { bullets: [] }] }, { upload, input })
+      expect(resume.projects!.map((p) => p.bullets.length)).toEqual([1, 1])
+    }
+  })
+
   test('a skill that repeats their own one goes once the word is over its limit', async () => {
     const skills = async (bullet: string) => (await run(
       { experience: [{ bullets: [{ text: bullet, from: [0] }] }], skills: [{ skill: 'payroll' }, { skill: 'payroll tax reports' }, { skill: 'scheduling' }], summary: 'Office manager who ran payroll.' },
@@ -567,7 +602,7 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
   test('a career break or a licence stays when its sentence repeats a keyword', async () => {
     const bullets = ['Ran office management for 14 staff', 'Set up office management files', 'Taught office management to temps']
     const o = { upload: { experience: [{ ...job(2020, 2026, 0), bullets }] }, posting: 'office management', match: { tier1Covered: ['payroll'], tier1Missing: [], tier2Covered: ['office management'], tier2Missing: [] } }
-    for (const last of ['Returning to office management after a five-year career break for family caregiving.', 'Holds an office management licence.']) {
+    for (const last of ['Returning to office management after a five-year career break for family caregiving.', 'Holds an office management licence.', 'Took a sabbatical from office management to care for a parent.', 'Holds a BCom and an office management diploma.', 'Speaks French with office management clients.']) {
       expect((await run({ summary: `Office manager for 14 staff. ${last}` }, { ...o, text: `${bullets.join('\n')}\n${last}` })).resume.summary).toContain(last)
     }
     expect((await run({ summary: 'Office manager for 14 staff. Knows office management well.' }, o)).resume.summary).toBe('Office manager for 14 staff.')
@@ -638,6 +673,20 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     expect(current).toBe(24)
     expect(old).toBeLessThanOrEqual(middle)
     expect(old).toBeLessThan(24)
+  })
+
+  test('many jobs, certificates and extra sections still fit the limit in every design', async () => {
+    const long = (n: number) => wide(n).map((b, i) => b.slice(0, [110, 170, 140][i % 3]).trim())
+    const summary = 'Office manager who runs payroll, scheduling, buying and travel for busy sites. '.repeat(4).trim()
+    const busy = { experience: Array.from({ length: 7 }, (_, i) => ({ ...job(2025 - 2 * i, 2026 - 2 * i, 0), bullets: long(6) })), certifications: ['ServSafe', 'Notary'], education: [{ degree: 'B.A. History', institution: 'State', location: 'Austin, TX', dates: '2008 – 2012' }] }
+    const early = { experience: [2025, 2024, 2023].map((y) => ({ ...job(y, y, 0), bullets: wide(5).map((b) => b.slice(0, 90)) })), certifications: ['ServSafe', 'Notary', 'CPR'], otherSections: [{ heading: 'Volunteering', entries: [{ name: 'Food bank', bullets: wide(3) }] }, { heading: 'Awards', lines: ['Cook of the month', 'Best plate', 'Team prize'] }] }
+    for (const template of RESUME_TEMPLATES) {
+      for (const [upload, compact] of [[busy, true], [early, false]] as const) {
+        const { resume } = await run({ summary }, { upload: upload as never, input: { template, compact } })
+        expect(tailoredResumePdf({ ...resume, template }).getNumberOfPages(), `${template}, compact ${compact}`).toBe(1)
+        expect(resume.experience[0].bullets.length).toBeGreaterThanOrEqual(2)
+      }
+    }
   })
 
   test('lines from the rest go before any bullet when the page runs over, in the order given', async () => {

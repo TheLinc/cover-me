@@ -64,6 +64,10 @@ The developer asked for resumes that get interviews, stay honest and are easy to
 - A summary could be cut in half at "St. Luke's" or "Inc." when a sentence was taken out.
 - Only jobs gave way to the page limit, so a graduate with many projects ran to two pages (R14). Jobs listed oldest first lost bullets from the newest one (R19).
 - The website still asked for the older resume fields, so its preview had no headings.
+- A planned end date ("Sept 2025 – Aug 2029") counted years not worked yet. This also applies to letters (R3).
+- "Compact to one page" with seven jobs ran to two pages. The other sections now give way too, and last of all the oldest jobs' bullets (R14).
+- A group label could name a tool the person doesn't have (R1, R10), and a ticket under "Training" could be cut (R7).
+- When the count was left out, "Over the past [years]" and "Worked [years] in" still broke (R3).
 
 **What research says about judging resumes.**
 

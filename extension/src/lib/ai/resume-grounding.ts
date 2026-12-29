@@ -227,6 +227,8 @@ function tokens(s: string): string[] {
   return (s.toLowerCase().match(/[a-z0-9+#]+/g) ?? []).filter((w) => w.length >= 2 && !SKILL_STOP.has(w))
 }
 
+const TOOL_KIND = /^(?:CRM|ERP|POS|EHR|EMR|ATS|HRIS|CMS|LMS|WMS|PMS|TMS|BI)$/
+
 export interface SkillClaim { skill: string; evidence: string; was?: string }
 
 export type AskModel = (prompt: string) => Promise<string>
@@ -285,14 +287,15 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
       ?? own.find((s) => tokens(s)[0] === tokens(claim.skill)[0]) ?? own.find((s) => mentions(claim.evidence, bareSkill(s)))
     return [{ ...claim, ...(was && { was }) }]
   })
-  const labels = [...new Set(items.flatMap((i) => (i.category && i.category.length <= 40 && !/[:,]/.test(i.category) ? [i.category] : [])))]
-  // A flat list gets the writer's own labels, which claim nothing the skills under them don't (R10, #653).
+  // "NetSuite ERP" over QuickBooks claims a tool; "CRM" over Salesforce only says what it is (R1, R10, #653).
+  const namesUnheld = (label: string) => [...jobOnly.filter((t) => namesTerm(label, t)), ...jobOnlyTerms(`x ${label}`, candidate).filter((t) => !plainWord(t))].some((t) => !TOOL_KIND.test(t))
+  const labels = [...new Set(items.flatMap((i) => (i.category && i.category.length <= 40 && !/[:,]/.test(i.category) && !namesUnheld(i.category) ? [i.category] : [])))]
   const groups = skillGroups(originalSkills).length || keepAll || oneParagraph || items.length < 8 || labels.length < 2 ? skillGroups(originalSkills) : labels.map((label) => ({ label, items: '' }))
   if (originalSkills) items.push(...missingOwnSkills(items, originalSkills, groups.length > 0).flatMap((i) => {
     if (keepAll) return [i]
     const name = bareSkill(i.skill)
     if (items.some((k) => / and /i.test(k.skill) && k.skill.split(/ and /i).some((p) => skillName(p) === skillName(name)))) return []
-    if (!namesTerm(jobDescription, name)) return []
+    if (!mentions(jobDescription, name)) return []
     return [{ ...i, skill: items.some((k) => mentions(i.skill, k.skill)) ? name : i.skill }]
   }))
   const listed = withoutRepeats(keepAll ? items : items.filter((i) => !TRAIT.test(bareSkill(i.skill))), originalSkills ?? '', jobDescription)
@@ -383,9 +386,7 @@ export function skillGroups(skills?: string): SkillGroup[] {
 export const MAX_GROUPED_SKILLS = 18
 export const MAX_SKILL_GROUPS = 6
 
-// The kept skills back under the resume's own labels, one line per group, in
-// the order the model ranked them. A skill goes under the label the model
-// named when that label is the resume's, else the group that lists it, else
+// A skill goes under the label the model named when that label is in use, else the group that lists it, else
 // the group its evidence came from, else the first group (#190).
 function groupSkills(items: Array<{ skill: string; category?: string; evidence?: string }>, groups: SkillGroup[], jobDescription: string, capped: boolean): string {
   const lower = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
@@ -617,6 +618,7 @@ export function termUses(text: string, term: string): number {
 }
 
 const MAX_TERM_USES = 3
+const STATED_ONCE = /\b(?:break|gap|leave|time off|away|sabbatical|hiatus|pause[ds]?|return(?:ing|ed)?|car(?:e|ed|ing) for|caregiv\w+|raising|raised a|parent\w*|maternity|paternity|licen[cs]\w*|certifi\w+|registered|degree|diploma|bachelor\w*|graduat\w+|B\.?(?:A|Sc?|Com|Eng)|M\.?(?:A|Sc?|BA)|Ph\.?D|speaks?|fluent|bilingual|languages?|clearance|veteran|relocat\w+|moving)\b/i
 const printed = (r: Groundable) => candidateText({ ...r, deletedSections: undefined })
 const namedTwice = (out: Groundable, own: string, main: string[]) => main.filter((t) => termUses(out.summary ?? '', t) && termUses(own, t)).slice(0, 2).map((t) => t.toLowerCase())
 
@@ -672,8 +674,8 @@ export function trimRepeats(r: Groundable, original: Groundable, terms: string[]
     }
     const said = sentences(r.summary ?? '')
     for (let i = said.length - 1; i > 0 && repeatedTerms(r, original, [term], main).has('summary'); i--) {
-      // A career break or a licence said nowhere else would go with it (R3, R18, #653).
-      if (!termUses(said[i], term) || yearCounts(said[i]).length || /\b(?:break|gap|leave|time off|away|return(?:ing|ed)?|licen[cs]\w*|certifi\w+|registered)\b/i.test(said[i]) || original.summary?.includes(said[i])) continue
+      // A career break, a degree or a language said nowhere else would go with it (R3, R18, #653).
+      if (!termUses(said[i], term) || yearCounts(said[i]).length || STATED_ONCE.test(said[i]) || original.summary?.includes(said[i])) continue
       said.splice(i, 1)
       r.summary = said.join(' ')
     }

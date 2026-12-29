@@ -291,6 +291,14 @@ ${CLEAN.replace('almost two years', 'a year and a half')}`
 })
 
 describe('yearsOfWork', () => {
+  test('a planned end date counts only the months so far, and the job is still held (#653)', () => {
+    const now = new Date(2026, 11, 29)
+    const found = yearsOfWork('Apprentice, Fonda, Sept 2025 – Aug 2029', now)
+    expect(found?.months).toBe(15)
+    expect(found?.jobs[0].ended).toBeUndefined()
+    expect(yearsOfWork('Cook, Fonda, Jan 2025 – Nov 2026', now)?.jobs[0].ended).toBe(true)
+  })
+
   test('a day in the date is never read as its month, whichever comes first (#653)', () => {
     const months = (dates: string) => yearsOfWork(`Cook, Fonda, ${dates}`, new Date(2026, 10, 15))?.months
     expect(months('12/01/2025 – Present')).toBe(11)

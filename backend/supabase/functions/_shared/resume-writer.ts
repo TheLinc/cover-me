@@ -1,4 +1,4 @@
-// The resume tailor: write, check, finish (#653). Mirrored byte for byte:
+// Mirrored byte for byte (#653):
 //   extension/src/lib/ai/resume-writer.ts ⇄ backend/supabase/functions/_shared/resume-writer.ts
 // scripts/check-prompt-sync.mjs fails the build if the copies drift.
 
@@ -67,13 +67,12 @@ const entryLabel = (e: { title?: string; company?: string; name?: string; tech?:
 function rangeOf(dates = ''): string | undefined {
   // "2019 – 2020" can be two months or two years; the difference is what a reader works out from it (R3, #653).
   const [, from, rest] = /^\s*((?:19|20)\d\d)\s*(?:[-–—]|\bto\b)\s*(.+)$/i.exec(dates) ?? []
-  if (from && /^(?:19|20)\d\d\s*$/.test(rest) && Number(rest) > Number(from)) return `Jan ${from} – Dec ${Number(rest) - 1}`
+  if (from && /^(?:19|20)\d\d\s*$/.test(rest) && Number(rest) > Number(from) && Number(rest) <= new Date().getFullYear()) return `Jan ${from} – Dec ${Number(rest) - 1}`
   if (from && yearsOfWork(`Dec ${from} – ${rest}`)) return `Dec ${from} – ${rest}`
   if (!dates.trim() || yearsOfWork(dates)) return dates
   const years = dates.match(/\b(?:19|20)\d\d\b/g) ?? []
   if (years.length > 1) return `Dec ${years[0]} – ${years[years.length - 1]}`
   if (years.length && /\b(?:since|from|present|current|now|today|ongoing|date)\b|[-–—]\s*$/i.test(dates)) return `Dec ${years[0]} – Present`
-  // "May – August 2023" (#653).
   const sameYear = years.length ? dates.replace(/^\s*([a-z]+\.?)\s*(?=[-–—]|to\b)/i, `$1 ${years[0]} `) : dates
   if (yearsOfWork(sameYear)) return sameYear
   if (years.length && /[a-z].*\d\s*$/i.test(dates)) return `Dec ${years[0]} – Dec ${years[0]}`
@@ -144,7 +143,7 @@ export function buildPrompt<T extends Tailorable>(input: TailorInput<T>): string
   const rest = input.ownDesign ? [] : cuttable(base)
   const bare = withoutCut(base, rest.map((x) => x.id)).resume
   const fixed = printedLines({ ...bare, experience: base.experience.map((e) => ({ ...e, bullets: [] })), projects: projects.map((p) => ({ ...p, bullets: [] })), summary: undefined, skills: undefined })
-  const room = Math.round((underTen ? 1 : pages) * (roomOf(input) - 3) - fixed - 12)
+  const room = Math.max(base.experience.length + 5, Math.round((underTen ? 1 : pages) * (roomOf(input) - 3) - fixed - 12))
   const numbered = (label: string, bullets: string[]) => `${label}\n${bullets.map((b, i) => `  ${i}: ${b}`).join('\n')}`
   const company = job.company && job.company !== 'Unknown Company' ? ` at ${job.company}` : ''
   const last = input.previous as Partial<Tailorable> | undefined
@@ -295,18 +294,22 @@ function groupsOf(lines: Line[], theirs: boolean): BulletGroup[] {
   return lines.length >= 6 && starts.length > 1 && starts.every((g) => g.heading) ? starts : []
 }
 
+// A course list, a ticket or a career break filed under another heading is still one the applicant needs (R7, R18, #653).
+const KEEP_HEADING = /certif|licen[cs]|training|tickets?\b|credential|qualification|career break|leave\b/i
+const KEEP_LINE = /certif|licen[cs]|\bWHMIS\b|\bCPR\b|first aid|\bOSHA\b|career break|caregiv|(?:parental|maternity|paternity) leave/i
+
 interface Rest { id: string; at: string; text?: string; section: number; entry?: number; line?: number; school?: number }
 // Not a certificate: in live runs the writer cut WHMIS from an electrician's resume and First Aid from a site manager's, and each is one line (R7, #653).
 export function cuttable(r: Tailorable): Rest[] {
   const schools = (r as { education?: Array<{ institution?: string; bullets?: string[] }> }).education ?? []
   return [
     ...schools.flatMap((e, school) => (e.bullets ?? []).map((text, line) => ({ id: `s${school}b${line}`, at: e.institution ?? 'Education', text, section: -1, school, line }))),
-    ...(r.otherSections ?? []).flatMap((o, section) => [
-      { id: `x${section}`, at: o.heading, section },
+    ...(r.otherSections ?? []).flatMap((o, section) => KEEP_HEADING.test(o.heading) ? [] : [
+      ...(KEEP_LINE.test(candidateText(o)) ? [] : [{ id: `x${section}`, at: o.heading, section }]),
       ...(o.lines ?? []).map((text, line) => ({ id: `x${section}b${line}`, at: o.heading, text, section, line })),
       ...(o.entries ?? []).map((e, entry) => ({ id: `x${section}e${entry}`, at: o.heading, text: [e.name, ...e.bullets].join('; '), section, entry })),
     ]),
-  ]
+  ].filter((x: Rest) => !KEEP_LINE.test(x.text ?? ''))
 }
 
 function withoutCut<T extends Tailorable>(r: T, cut: unknown): { resume: T; gone: Rest[] } {
@@ -360,26 +363,34 @@ const lastYear = (dates = '') => (/present|current|now|today|ongoing|since/i.tes
 const oldestFirst = (jobs: Array<{ dates?: string }>) => jobs.length > 1 && lastYear(jobs[0].dates) > 0 && lastYear(jobs[0].dates) < lastYear(jobs[jobs.length - 1].dates)
 
 const RESULT = /[$£€]\s?\d|\d\s?%/
-function dropSpares(lines: Lines, height: () => number, target: number, jobs: number[]): void {
+function dropSpares(lines: Lines, height: () => number, target: number, jobs: number[], mayHide: boolean): void {
   for (const kind of ['projects', 'experience'] as const) {
     for (const i of kind === 'experience' ? jobs : [...lines.projects.keys()].reverse()) {
       for (let k = lines[kind][i].length - 1; k >= 0 && height() > target; k--) {
-        if (lines[kind][i][k].spare && !RESULT.test(lines[kind][i][k].text) && (kind === 'projects' || lines[kind][i].length > 1)) lines[kind][i].splice(k, 1)
+        if (lines[kind][i][k].spare && !RESULT.test(lines[kind][i][k].text) && ((kind === 'projects' && mayHide) || lines[kind][i].length > 1)) lines[kind][i].splice(k, 1)
       }
     }
   }
 }
 
 // The writer is told its room; this only catches a draft that overran it. Oldest jobs give way first (R14, R19, #653).
-function fitPages(lines: Lines, height: () => number, limit: number, jobs: number[], mayHide: boolean): void {
+function fitPages(lines: Lines, height: () => number, limit: number, jobs: number[], mayHide: boolean, cutRest: () => void): void {
+  const newest = jobs[jobs.length - 1]
+  const trimJobs = (keep: (i: number) => number) => {
+    for (const i of jobs) {
+      while (lines.experience[i].length > keep(i) && height() > limit) lines.experience[i].pop()
+    }
+  }
   for (const floor of [3, 2, 1, 0]) {
     for (let i = lines.projects.length - 1; i >= 0; i--) {
       while (lines.projects[i].length > (i > 0 && mayHide ? floor : Math.max(1, floor)) && height() > limit) lines.projects[i].pop()
     }
-    for (const i of jobs) {
-      while (lines.experience[i].length > Math.max(1, floor) + (i === jobs[jobs.length - 1] ? 5 : 0) && height() > limit) lines.experience[i].pop()
-    }
+    trimJobs((i) => Math.max(1, floor) + (i === newest ? 5 : 0))
   }
+  trimJobs((i) => (i === newest ? 4 : 1))
+  cutRest()
+  trimJobs((i) => (i === newest ? 2 : 1))
+  trimJobs((i) => (i === newest ? 2 : 0))
 }
 
 // A student job with nothing for this one is left off only when no printed job is older, so it never opens a gap in the dates (R7, R19, #653).
@@ -482,17 +493,24 @@ export function applyFixes(fixes: Checked['fixes'], id: string, was: string): st
   return (/^[A-Z]/.test(was) ? tidy.replace(/^[a-z]/, (c) => c.toUpperCase()) : tidy) || undefined
 }
 
+const CAN_HOLD = /(?:^|[,;(]\s*|\b(?:with|and|plus|has|have|had|brings?|bringing|offers?|offering|by|after|through|combines?|combining)\s)$/i
 const YEARS_AT = /(?:\b(?:over|more than|at least|nearly|almost|about|around|roughly|some) )?\[years\](?:['’]s?)?( of\b)?/i
 // "with [years] of warehouse experience" already names the experience; "[years] in kitchens" needs the word (#653).
 function withoutYears(sentence: string): string {
   const count = String.raw`(?:(?:over|more than|at least|nearly|almost|about|around|roughly|some) )?\[years\]`
   let s = sentence
     .replace(/\[years\]-\w+ /gi, '')
-    .replace(new RegExp(String.raw`,? \bfor (?:the (?:past|last) )?${count}(?! of\b)`, 'gi'), '')
     .replace(new RegExp(String.raw`\bfor (${count} of\b)`, 'gi'), 'with $1')
     .replace(new RegExp(String.raw`\b(?:who )?(?:has |have )?spent (${count})`, 'gi'), (m, c: string) => `${/^who/i.test(m) ? 'with' : 'has'} ${c}`)
   for (let m = YEARS_AT.exec(s); m; m = YEARS_AT.exec(s)) {
     const after = s.slice(m.index + m[0].length)
+    const before = s.slice(0, m.index)
+    // "Worked [years] in kitchens" or "Over the past [years], ran buying" has no place for the word (#653).
+    if (!CAN_HOLD.test(before)) {
+      const start = before.replace(/,?\s*(?:\b(?:in|over|during|across|for|of|within|throughout)\s+)?(?:\b(?:the|these)\s+)?(?:\b(?:past|last)\s+)?$/i, '')
+      s = start ? `${start}${after}` : after.replace(/^[\s,]+/, '')
+      continue
+    }
     const named = /^ (?:(?!(?:in|with|as|at|on|across|for|from|to)\b)[^\s.;]+ ){0,6}experience\b/i.test(after)
     s = s.slice(0, m.index) + (named ? after.trimStart() : `experience${m[1] ? ' in' : ''}${after}`)
   }
@@ -594,9 +612,9 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   if (!draft.experience.length && base.experience.some((e) => e.bullets.length)) throw new Error('AI returned incomplete response. Please try again.')
   const { before, candidate } = matchSources(input)
   const early = !edited && (monthsWorked(base.experience) ?? 120) < 120
+  const mayHide = !input.ownDesign && input.mayHide !== false
   const backwards = oldestFirst(base.experience)
   const student = new Set(early && !input.ownDesign && !backwards ? list(draft.studentJobs) : [])
-  const mayHide = !input.ownDesign && input.mayHide !== false
   const print = (r: T) => withLines(r, lines, mayHide ? student : undefined, mayHide)
   const jobs = [...base.experience.keys()]
   if (!backwards) jobs.reverse()
@@ -604,7 +622,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   const own = `${text}\n${candidate}`
   const lines: Lines = {
     experience: base.experience.map((e, i) => linesFor(linesOf(draft.experience, 'job', i), e.bullets, edited && !input.compact, i > 0 && (student.has(i) || (i > 1 && !edited && longOver(e.dates))))),
-    projects: (base.projects ?? []).map((p, i) => linesFor(linesOf(draft.projects, 'project', i), p.bullets, edited && !input.compact, !edited && Array.isArray(draft.projects))),
+    projects: (base.projects ?? []).map((p, i) => linesFor(linesOf(draft.projects, 'project', i), p.bullets, edited && !input.compact, !edited && mayHide && Array.isArray(draft.projects))),
   }
 
   if (edited) {
@@ -720,6 +738,11 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       listed += `, ${was}`
       return [was]
     })
+    // A label turned down goes too, and its skills join the line above (#653).
+    if (!skillGroups(base.skills).length) resume.skills = resume.skills.split('\n').reduce((all, line) => {
+      const [, label, items] = /^([^:,\n]{2,48}):\s*(.+)$/.exec(line) ?? []
+      return label && isRefused(label) ? `${all}${all && ', '}${items}` : `${all}${all && '\n'}${line}`
+    }, '')
     report.removed.push(...rejected)
   }
 
@@ -751,14 +774,18 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     const page = roomOf(input)
     const limit = roomOf(input, pageLimit(base.experience.filter((_, i) => !student.has(i)), input.compact))
     const cutNext = input.ownDesign ? [] : list(draft.cutNext)
-    const shorten = (target: number) => {
-      for (let n = 1; n <= cutNext.length && height() > target; n++) {
-        trimmed = withoutCut(base, [...list(draft.cut), ...cutNext.slice(0, n)])
+    const cutUntil = (target: number, first: unknown[], ids: unknown[]) => {
+      for (let n = 1; n <= ids.length && height() > target; n++) {
+        trimmed = withoutCut(base, [...first, ...ids.slice(0, n)])
         const { otherSections, sectionOrder, deletedSections, education } = trimmed.resume as T & { education?: unknown }
         resume = { ...resume, otherSections, sectionOrder, deletedSections, ...(education ? { education } : {}) }
       }
-      dropSpares(lines, height, target, jobs)
     }
+    const shorten = (target: number) => {
+      cutUntil(target, list(draft.cut), cutNext)
+      dropSpares(lines, height, target, jobs, mayHide)
+    }
+    const others = input.ownDesign ? [] : cuttable(base).filter((x) => x.text).map((x) => x.id).reverse()
     const full = { resume, trimmed, experience: lines.experience.map((l) => [...l]), projects: lines.projects.map((l) => [...l]) }
     if (height() > page && height() <= page * (early ? SPILL : SHORT_SPILL)) {
       shorten(page)
@@ -768,7 +795,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       }
     }
     if (height() > limit) shorten(limit)
-    fitPages(lines, height, limit, jobs, mayHide)
+    fitPages(lines, height, limit, jobs, mayHide, () => cutUntil(limit, [...list(draft.cut), ...cutNext], others))
   }
   resume = keepSeen(print(resume), upload, base)
   trimRepeats(resume, base, terms, main)

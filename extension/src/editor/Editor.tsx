@@ -412,7 +412,11 @@ export default function Editor() {
               <Field label="Location" value={e.location} onChange={(v) => edit((r) => { r.experience[i].location = v })} />
             </div>
             {bulletParts(e).map((part, k, parts) => {
-              const change = (now: Partial<typeof part>) => edit((r) => { Object.assign(r.experience[i], joinParts(parts.map((p, j) => (j === k ? { ...p, ...now } : p)))) })
+              const change = (now: Partial<typeof part>) => edit((r) => {
+                const joined = joinParts(parts.map((p, j) => (j === k ? { ...p, ...now } : p)))
+                // An emptied heading keeps its field, so it can be typed again (#653).
+                Object.assign(r.experience[i], joined, e.groups?.length && !joined.groups && { groups: [{ heading: '', at: 0 }] })
+              })
               return (
                 <Fragment key={k}>
                   {!!e.groups?.length && <Field label="Heading" value={part.heading} onChange={(heading) => change({ heading })} />}

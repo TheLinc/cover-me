@@ -336,12 +336,15 @@ export function yearsOfWork(resumeText: string, now = new Date()): { jobs: Array
     if (skip || DEGREE_RE.test(line)) return
     for (const m of line.matchAll(RANGE_RE)) {
       // A job still held runs to today, not to the end of this month: "six years" for 5 years 11 months is a claim a reference check catches (#453).
-      const current = /present|current|now|today/i.test(m[2])
+      const open = /present|current|now|today/i.test(m[2])
+      const today = now.getFullYear() * 12 + now.getMonth()
       // "01/12/2025" is January in the US and December in the UK, so the reading that claims less time counts (#653).
-      const [best] = [false, true].map((dayFirst) => ({ start: monthOf(m[1], now, dayFirst), end: monthOf(m[2], now, dayFirst) + (current ? 0 : 1) }))
+      const [best] = [false, true].map((dayFirst) => ({ start: monthOf(m[1], now, dayFirst), last: monthOf(m[2], now, dayFirst) }))
+        // An apprentice's "Sept 2025 – Aug 2029" has only the months so far (#653).
+        .map((r) => ({ start: r.start, end: Math.min(r.last + (open ? 0 : 1), today), current: open || r.last > today }))
         .filter((r) => r.end >= r.start).sort((a, b) => (a.end - a.start) - (b.end - b.start))
       if (!best) continue
-      const { start, end } = best
+      const { start, end, current } = best
       const rest = line.replace(m[0], '').replace(/[\s,|()–—-]+$|^[\s,|()–—-]+/g, '').trim()
       const label = rest.length >= 3 ? rest : (lines.slice(0, i).reverse().find((l) => l.trim()) ?? 'A job').trim()
       // "2017" counts from January but may mean December, so "almost" could add a year that never was (#617).
