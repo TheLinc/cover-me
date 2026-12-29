@@ -8,7 +8,15 @@ export interface Notice {
 
 type NoticeStore = Pick<Storage, 'getItem' | 'setItem'>
 
-export const NOTICES: Notice[] = []
+export const NOTICES: Notice[] = [
+  {
+    id: 'posting-saved',
+    label: 'Privacy policy update',
+    text: 'we now save the job description to your account when you make a letter or resume',
+    href: '/privacy#data-collected',
+    until: '2027-01-28',
+  },
+]
 
 const closedKey = (id: string) => `cover-me:notice-closed:${id}`
 
