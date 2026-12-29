@@ -23,6 +23,7 @@ export interface TailorOptions {
   compact?: boolean
   includeSummary?: boolean
   ownDesign?: boolean
+  keepHeadline?: boolean
   template?: string
 }
 

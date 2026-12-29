@@ -33,6 +33,8 @@ export interface TailorInput<T extends Tailorable> {
   includeSummary?: boolean
   /** The applicant's own Word file prints every job and section it has, and its skills in one paragraph (#131, #653). */
   ownDesign?: boolean
+  /** Their Word file has no line of its own for the title, so it prints theirs (#608). */
+  keepHeadline?: boolean
   /** False for a client that can't leave an entry off the page, so its title still prints and has to fit (#653). */
   mayHide?: boolean
   template?: string
@@ -656,7 +658,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   let trimmed = withoutCut(base, edited || input.ownDesign ? [] : draft.cut)
   let resume = {
     ...trimmed.resume,
-    ...(newHeadline(base.headline, draft.headline) ? { headline: newHeadline(base.headline, draft.headline) } : {}),
+    ...(!input.keepHeadline && newHeadline(base.headline, draft.headline) ? { headline: newHeadline(base.headline, draft.headline) } : {}),
     summary,
     ...(base.skills ? { skills: recaseSkills(claimed.skills, base.skills, `${own}\n${job.description}`) ?? base.skills } : {}),
   } as T

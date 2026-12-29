@@ -1,6 +1,7 @@
 import JSZip from 'jszip'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { checkUploadedDesign, designForTailor, designWithParse, downloadResumeWord, finishDesign, parseForTailor, sha256Hex, toBase64, uploadDesignIfPro } from './design'
+import { finishTailored } from './ai/resume-writer'
 import { changeResumes, getResume } from './storage'
 
 const parseMock = vi.hoisted(() => vi.fn())
@@ -32,9 +33,9 @@ const beforeLinks = () => ({ ...resume(), otherSections: [], sectionOrder: ['exp
 const hash = 'c'.repeat(64)
 const check = { matched: 2, total: 2, unmatched: [], textBoxBullets: 0, summary: false, skills: 'none' as const }
 
-async function store({ layout, withFile = true, extra = {}, status = 'done', fileParse = current(), top = [] }: { layout?: 'yours' | 'cover-me'; withFile?: boolean; extra?: Record<string, unknown>; status?: string; fileParse?: object; top?: string[] } = {}) {
+async function store({ layout, withFile = true, extra = {}, status = 'done', fileParse = current(), top = [], lines = bullets }: { layout?: 'yours' | 'cover-me'; withFile?: boolean; extra?: Record<string, unknown>; status?: string; fileParse?: object; top?: string[]; lines?: string[] } = {}) {
   const zip = new JSZip()
-  const body = [...top, ...bullets].map((b) => `<w:p><w:r><w:t>${b}</w:t></w:r></w:p>`).join('')
+  const body = [...top, ...lines].map((b) => `<w:p><w:r><w:t>${b}</w:t></w:r></w:p>`).join('')
   zip.file('word/document.xml', `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`)
   const data = toBase64(await zip.generateAsync({ type: 'uint8array' }))
   const { resume: resumeExtra, ...rest } = extra
@@ -49,7 +50,7 @@ describe('the layout of a tailor', () => {
   test('"Your design" sends the file hash, turns the summary off for a file without one, and marks the result', async () => {
     await store()
     const d = await designForTailor(await getResume())
-    expect(d.design).toEqual({ layout: 'yours', fellBack: false, sourceHash: hash })
+    expect(d.design).toEqual({ layout: 'yours', fellBack: false, sourceHash: hash, keepHeadline: true })
     expect(d.summary).toBe(false)
     const done = await finishDesign({ ...resume(['Shipped a Go billing service', 'Mentored two engineers']), summary: '' }, d)
     expect(done.sourceHash).toBe(hash)
@@ -75,6 +76,29 @@ describe('the layout of a tailor', () => {
       const done = await finishDesign(retitled(), await designForTailor(await getResume()))
       expect(done).toMatchObject({ sourceHash: hash, headline: 'Backend developer', changes: { reworded: 2 } })
       expect(done.changes?.headline).toBeUndefined()
+    })
+
+    // "Data" passes the headline guard on "database" (#190), but the mention count sees a new word (#608).
+    test('adds no "Now mentions" keyword or score gain when the file has no title line', async () => {
+      const own = ['Built the database layer for billing in Go', 'Mentored two junior engineers']
+      const parsed = { ...withTitle, experience: [{ ...withTitle.experience[0], title: 'Backend developer', bullets: own }] }
+      await store({ fileParse: parsed, top: ['Ada Example | Backend developer'], lines: own })
+      const d = await designForTailor(await getResume())
+      expect(d.design.keepHeadline).toBe(true)
+      const raw = JSON.stringify({ headline: 'Backend developer, Data', experience: own.map((text, i) => ({ job: 0, text, from: [i] })) })
+      const done = await finishDesign((await finishTailored({ job: { title: 'Backend developer', company: 'Acme', description: 'A backend developer for billing.' }, resumeText: '', upload: parsed, ownDesign: true, keepHeadline: d.design.keepHeadline }, raw, {
+        ask: async () => '{"fixes": []}',
+        match: Promise.resolve({ tier1Covered: ['Data'], tier1Missing: [], tier2Covered: [], tier2Missing: [], gatingGaps: [] }),
+      })).resume, d)
+      expect(done.headline).toBe('Backend developer')
+      expect(done.changes?.headline).toBeUndefined()
+      expect(done.changes?.mentions).toEqual([])
+      expect(done.atsScoreBefore).toBe(done.atsScore)
+    })
+
+    test('lets the title change when the file has the title line', async () => {
+      await store({ fileParse: withTitle, top: ['Ada Example', 'Backend developer'] })
+      expect((await designForTailor(await getResume())).design.keepHeadline).toBeUndefined()
     })
 
     test("isn't listed when the file's parse has no title, and stays in the result with nothing to go back to", async () => {
@@ -133,7 +157,7 @@ describe('a Word file checked against a parse from before the link fix (#238)', 
   test('BYOK: takes the current parse, is checked again, and places tailored text with it', async () => {
     await store({ fileParse: beforeLinks() })
     const d = (await designWithParse(hash, current()))!
-    expect(d.design).toEqual({ layout: 'yours', fellBack: false, sourceHash: hash })
+    expect(d.design).toEqual({ layout: 'yours', fellBack: false, sourceHash: hash, keepHeadline: true })
     expect(d.parsed).toEqual(current())
     expect(local[`designFile:${hash}`]).toMatchObject({ parsed: current() })
     expect(await finishDesign({ ...resume(['Shipped a Go billing service', 'Mentored two engineers']), summary: '' }, d)).toMatchObject({ sourceHash: hash })

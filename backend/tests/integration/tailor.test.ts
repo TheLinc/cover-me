@@ -422,6 +422,36 @@ describe('tailor', () => {
     expect(Date.parse(saved.source.uploadedAt)).toBe(Date.parse('2026-11-20T15:00:00.000Z'))
   })
 
+  // "Data" passes the headline guard on "database" (#190), so only the flag keeps it out of the counts (#608).
+  it("a Word file with no title line keeps the resume's own title in the result, its counts and the Pro copy (#608)", async () => {
+    user = await createUser('hosted_pro')
+    await uploadResume(user)
+    const [first, second] = MOCK_PARSED_RESUME.experience
+    await cacheParsedResume(user.id, { ...MOCK_PARSED_RESUME, headline: 'Web developer', experience: [{ ...first, bullets: ['Built the billing database', ...first.bullets.slice(1)] }, second], linksKept: true, parseVersion: 1 })
+    const km = MOCK_TAILOR_DELTA.keywordMatch
+    const tailor = async (keepHeadline: boolean) => {
+      await mockClaude.tailorDelta({ ...MOCK_TAILOR_DELTA, summary: 'Software engineer building billing services in TypeScript and Postgres.', skills: ['TypeScript', 'Postgres', 'React'], headline: 'Software Engineer, Data', keywordMatch: { ...km, tier1Covered: [...km.tier1Covered, 'Data'] } })
+      const res = await callFunction('tailor', { token: user!.token, body: { job: JOB, layout: 'yours', fellBack: false, sourceHash: 'f'.repeat(64), keepHeadline } })
+      expect(res.status).toBe(200)
+      return res.json()
+    }
+
+    const retitled = (await tailor(false)).resume
+    expect(retitled.headline).toBe('Software Engineer, Data')
+    expect(retitled.changes.mentions).toContain('Data')
+
+    const { resume, savedId } = await tailor(true)
+    expect(resume.headline).toBe('Web developer')
+    expect(resume.changes.headline).toBeUndefined()
+    expect(resume.changes.mentions).not.toContain('Data')
+    expect(resume.atsScoreBefore).toBeGreaterThan(retitled.atsScoreBefore)
+    const { applications } = await (await callFunction('applications', { token: user.token })).json()
+    const saved = applications[0].tailoredResumes.find((t: { id: string }) => t.id === savedId).resume
+    expect(saved.headline).toBe('Web developer')
+    expect(saved.changes.headline).toBeUndefined()
+    expect(saved.changes.mentions).not.toContain('Data')
+  })
+
   it("tailored in the user's Word file: the hash goes on the result and the Pro copy, and the run is counted", async () => {
     user = await createUser('hosted_pro')
     await uploadResume(user)

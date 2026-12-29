@@ -1,7 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { EnvelopeSimpleIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { Ambient } from '@/components/landing/Ambient'
 import { Button } from '@/components/ui/button'
@@ -10,19 +9,22 @@ import { SendScene } from '@/components/site/ComputerScene'
 import { emailInstallLink, HIDE_NEXT_COMPUTER, type InstallLinkReply } from '@/lib/install-link'
 import { cn } from '@/lib/utils'
 
+const noChanges = () => () => {}
+
 export function NextComputer({ email, emailed: alreadyEmailed, account }: { email: string; emailed: boolean; account: string }) {
-  const router = useRouter()
   const [state, setState] = useState<'checking' | 'ready' | 'sending' | 'resent'>(alreadyEmailed ? 'ready' : 'checking')
   const [{ emailed, left, error }, setReply] = useState<InstallLinkReply>({ emailed: alreadyEmailed })
   const [hide, setHide] = useState<'no' | 'folding' | 'gone'>('no')
+  // A cached copy of the dashboard still renders the card after Hide, so the cookie decides (#659).
+  const hidden = useSyncExternalStore(noChanges, () => document.cookie.split('; ').includes(`${HIDE_NEXT_COMPUTER}=${account}`), () => false)
 
   useEffect(() => {
-    if (alreadyEmailed || !window.matchMedia('(pointer: coarse)').matches) return
+    if (hidden || alreadyEmailed || !window.matchMedia('(pointer: coarse)').matches) return
     void emailInstallLink(false).then((reply) => {
       setReply(reply)
       setState('ready')
     })
-  }, [alreadyEmailed])
+  }, [hidden, alreadyEmailed])
 
   async function send() {
     setState('sending')
@@ -38,11 +40,7 @@ export function NextComputer({ email, emailed: alreadyEmailed, account }: { emai
     setTimeout(() => setHide('gone'), 450)
   }
 
-  useEffect(() => {
-    if (hide === 'gone') router.refresh()
-  }, [hide, router])
-
-  if (hide === 'gone') return null
+  if (hide === 'gone' || (hide === 'no' && hidden)) return null
   return (
     // The negative margin takes back the dashboard's gap-8 as the card folds, so nothing jumps when it unmounts (#610).
     <div

@@ -617,9 +617,9 @@ export async function fetchFirstMonthOffer(accessToken: string): Promise<FirstMo
   }
 }
 
-// The layout of a hosted tailor (#131): counted in the tailor_run event, and
+// The layout of a tailor (#131): counted in the hosted tailor_run event, and
 // sourceHash is saved on a Pro account's copy for the dashboard's download.
-export interface TailorDesign { layout: 'yours' | 'cover-me'; fellBack: boolean; sourceHash?: string }
+export interface TailorDesign { layout: 'yours' | 'cover-me'; fellBack: boolean; sourceHash?: string; keepHeadline?: boolean }
 
 export async function tailorViaBackend(job: JobData, accessToken: string, compact = false, supplemental?: string, includeSummary = true, previous?: TailoredResume, onProgress?: (label: string) => void, localId?: string, design?: TailorDesign, look?: ResumeLook, signal?: AbortSignal, resumeId?: string): Promise<{ resume: TailoredResume; savedId?: string }> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/tailor`, {

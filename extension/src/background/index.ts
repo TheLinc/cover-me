@@ -386,8 +386,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
     const merged = [candidateContext, supplemental?.trim()].filter(Boolean).join('\n\n') || undefined
     // A result made with a one-off note holds the user's own input, like an
     // editor edit: marked so the next Regenerate keeps what the note added,
-    // even once the note box holds something else (#171). The hosted Pro
-    // copy on the server doesn't carry the mark.
+    // even once the note box holds something else (#171).
     const note = supplemental?.trim() || undefined
 
     await debugGroup('Tailor — scraped job + flags', {
@@ -457,7 +456,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       bulletsPerRole: parsed.experience?.map((e) => ({ role: e.title, bullets: e.bullets?.length })),
     })
 
-    const tailored = addTies(await finishDesign(await tailorResume({ job, resumeText: resumeData.text, parsed, supplemental: merged, previous: lastResult && previous, compact, includeSummary, ownDesign: design.design.layout === 'yours' && !design.design.fellBack, template: (await getResumeLook(source)).template }, settings.provider, apiKey, onProgress, signal), design), await getDeclinedTies())
+    const tailored = addTies(await finishDesign(await tailorResume({ job, resumeText: resumeData.text, parsed, supplemental: merged, previous: lastResult && previous, compact, includeSummary, ownDesign: design.design.layout === 'yours' && !design.design.fellBack, keepHeadline: design.design.keepHeadline, template: (await getResumeLook(source)).template }, settings.provider, apiKey, onProgress, signal), design), await getDeclinedTies())
     signal.throwIfAborted()
     await applySavedLook(tailored, source)
     if (note) tailored.hasEdits = true
