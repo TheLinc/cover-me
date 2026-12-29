@@ -39,7 +39,7 @@ The developer asked for resumes that get interviews, stay honest and are easy to
 
 - The writer cut a safety certificate from an electrician's resume and one from a site manager's. It can't leave out a certificate now (R7).
 - A count of years the person's own summary states ("8+ years") was changed to 6 by the check. The check now leaves it as written (R3).
-- A full stack developer's summary for a software engineer job kept the narrower title. It now opens with the posting's title when their work is that job at that level, as the developer decided on 2026-12-14 (R2).
+- A full stack developer's summary for a software engineer job kept the narrower title. It now opens with the posting's title when their work is that job at that level, as the developer decided on 2026-12-14 (R2). The first wording also called a 309A electrician an "Industrial Electrician", which the developer ruled out in #636. The rule names that now, and the eval fails on it.
 - "Payroll" came out six times: as a group's label, twice in the skills and in the bullets. A skill that repeats one of theirs now goes when the word is over its limit (R9, R10).
 - Not caught by any check: when the posting wrote "AP/AR", the person's "accounts payable" and "accounts receivable" both went. They stay now (R10).
 - Two cases asked for the resume's name for a skill ("Google Analytics 4", "guest recovery") where the writer had used the posting's ("GA4", "service recovery"), which R9 wants. The cases were changed, not the writer.

@@ -36,6 +36,7 @@ These are product choices, not research findings. They hold until the owner chan
 - **2026-12-11, changed 2026-12-28.** A year count the resume's own summary states is kept as written. When it states none, Cover Me's code may count the years from the dates of the jobs that show this kind of work. A model never does the arithmetic (R3, #653).
 - **2026-12-17.** The two main keywords appear once each in the summary, inside a fact rather than a list, when the applicant's own lines show them. This holds even when the resume already uses them 3 or more times, so either may go one over the cap above. Cover Me never swaps in a vague phrase to avoid naming a keyword. Keeping them out read as AI-written: one summary turned TypeScript into "typed foundations" (R12, R17, ai-tells.md V1).
 - **2026-12-14.** The summary opens with the posting's title, and the title line under the name uses it, whenever the candidate's own work supports it at the same level (R2). The owner keeps this because job seekers report it working and it reads as aimed at the job. The research is split on it (R2), so it rests on this decision, not on a source. Job titles in the experience section are never changed (R18).
+- **2026-12-28.** A licensed trade's title is used only when the applicant holds that trade's licence or a past job had that title. A posting that accepts the applicant's licence as an alternative doesn't earn the title (R2, R18, #636).
 
 ---
 

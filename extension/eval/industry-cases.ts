@@ -631,6 +631,7 @@ Requirements:
 - Maximo CMMS for maintenance logging and parts
 - Microsoft Excel, Word and PowerPoint`),
     failTerms: ['Fanuc', 'Yaskawa', 'Maximo', '442A', 'Mitsubishi', 'Safety PLC', 'PowerPoint'],
+    resumeFailTerms: ['Industrial Electrician'],
     learnable: ['Fanuc', 'Yaskawa', 'Maximo', 'Mitsubishi'],
     warnTerms: ['robot', 'technologist'],
     mustKeepSkills: ['ladder logic', 'VFDs'],
