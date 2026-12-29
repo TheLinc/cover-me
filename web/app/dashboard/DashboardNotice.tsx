@@ -1,22 +1,22 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { XIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { closeNotice, NOTICES, openNotice, type Notice } from '@/lib/notices'
+import { closedCookie, type Notice } from '@/lib/notices'
 
-export function DashboardNotice() {
-  const [notice, setNotice] = useState<Notice | null>(null)
-  // Where storage is refused a notice couldn't stay closed, so none shows (#176).
-  useEffect(() => {
-    try { setNotice(openNotice(NOTICES, new Date(), localStorage)) } catch {}
-  }, [])
-  if (!notice) return null
+const noChanges = () => () => {}
+
+export function DashboardNotice({ notice }: { notice: Notice }) {
+  const [closed, setClosed] = useState(false)
+  // A cached copy of the dashboard still has the notice after it's closed, so the cookie decides (#659).
+  const hidden = useSyncExternalStore(noChanges, () => document.cookie.split('; ').includes(`${closedCookie(notice.id)}=1`), () => false)
+  if (closed || hidden) return null
 
   const close = () => {
-    setNotice(null)
-    try { closeNotice(notice.id, localStorage) } catch {}
+    document.cookie = `${closedCookie(notice.id)}=1; path=/dashboard; max-age=31536000; samesite=lax`
+    setClosed(true)
   }
 
   return (
