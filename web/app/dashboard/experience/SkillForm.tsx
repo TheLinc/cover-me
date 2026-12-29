@@ -18,12 +18,13 @@ interface Edit { on?: boolean; offFor?: string; did?: string }
 
 export const failed = (message: string) => toast.error(message, { position: 'top-center' })
 
-function Place({ name, about, on, onPick, first, children }: {
+function Place({ name, about, on, onPick, first, note, children }: {
   name: string
   about: string
   on: boolean
   onPick: (on: boolean) => void
   first?: boolean
+  note?: string
   children: ReactNode
 }) {
   return (
@@ -36,6 +37,7 @@ function Place({ name, about, on, onPick, first, children }: {
         </span>
       </label>
       {on && <div className="flex flex-col gap-3 pb-4 pl-12 pr-4">{children}</div>}
+      {note && <p role="status" className={cn('pb-4 pl-12 pr-4 text-[13px] text-ink-2 [overflow-wrap:anywhere]', on && '-mt-1')}>{note}</p>}
     </div>
   )
 }
@@ -79,6 +81,10 @@ export function SkillForm({ skill: given, at, jobs, answers, saving, closeLabel,
     const edit = edits[key]
     return { job, key, old, on: edit?.offFor !== skillKey(skill) && (edit?.on || !!old), did: edit?.did ?? old?.did ?? '', shown: all || i < JOBS_SHOWN || !!old || !!edit }
   })
+  const lost = (old: Used | undefined, on: boolean, did: string) => {
+    if (given || !old?.did || (on && old.did === did.trim())) return
+    return `This ${on ? 'replaces' : 'removes'} what you saved before: ${old.did}`
+  }
   const more = places.filter((p) => !p.shown)
   const change = (key: string, edit: Edit) => setEdits((e) => ({ ...e, [key]: { ...e[key], ...edit } }))
   const changeOutside = (at: number, edit: Partial<typeof EMPTY>) => setOutside((o) => o.map((p, i) => (i === at ? { ...p, ...edit } : p)))
@@ -94,7 +100,7 @@ export function SkillForm({ skill: given, at, jobs, answers, saving, closeLabel,
     const picks = [...on.map((p) => p.job), ...named]
     if (picks.some((a, i) => picks.findIndex((b) => sameJob(a, b)) < i)) return failed('Two places have the same name. Put them in one.')
     if (picks.length > LIMITS.jobs) return failed(`A skill can have up to ${LIMITS.jobs} places. Untick one.`)
-    const drop = places.filter((p) => p.old && !p.on).map((p) => p.job)
+    const drop = places.filter((p) => p.old && !p.on && !named.some((n) => sameJob(n, p.job))).map((p) => p.job)
     if (answer?.have && !picked.length && !named.length && !drop.length) return onClose()
     onSave({ type: 'answer', skill, have: true, jobs: [...picked, ...named], drop })
   }
@@ -114,9 +120,8 @@ export function SkillForm({ skill: given, at, jobs, answers, saving, closeLabel,
           <p className="text-[13px] text-ink-2">{hint}</p>
         </div>
         {places.map(({ job, key, old, on, did, shown }, i) => shown && (
-          <Place key={i} name={job.company || job.title} about={job.outside ? 'Outside a job' : job.company && job.title} on={on} onPick={(on) => change(key, { on, offFor: on || !old ? undefined : skillKey(skill) })} first={!!given && !at && i === 0}>
+          <Place key={i} name={job.company || job.title} about={job.outside ? 'Outside a job' : job.company && job.title} on={on} onPick={(on) => change(key, { on, offFor: on || !old ? undefined : skillKey(skill) })} first={!!given && !at && i === 0} note={lost(old, on, did)}>
             <Did value={did} onChange={(did) => change(key, { did, on: true })} first={!!at && sameJob(at, job)} />
-            {!given && old?.did && old.did !== did.trim() && <p role="status" className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">This replaces what you saved before: {old.did}</p>}
           </Place>
         ))}
         {more.length > 0 && (

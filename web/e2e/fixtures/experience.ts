@@ -17,7 +17,7 @@ export function fakeExperience({ answers = [], asked = [], jobs = [], resumes = 
     if (c.type === 'answer') {
       const put = c.jobs ?? []
       const kept = c.have ? (old?.jobs ?? []).filter((j) => ![...put, ...(c.drop ?? [])].some((p) => sameJob(j, p))) : []
-      answers = [...others, { skill: old?.skill ?? c.skill, have: c.have, jobs: [...kept, ...put.map((p) => ({ ...p, did: p.did ?? old?.jobs.find((j) => sameJob(j, p))?.did ?? '' }))] }]
+      answers = [...others, { skill: old?.skill ?? c.skill, have: c.have, jobs: [...kept, ...put.map((p) => ({ ...p, did: p.did ?? (old?.jobs.find((j) => sameJob(j, p) && !c.drop?.some((d) => sameJob(d, p)))?.did ?? '') }))] }]
       asked = asked.filter((s) => !is(c.skill)(s))
     } else if (c.type === 'removeJob') {
       const left = (old?.jobs ?? []).filter((j) => !sameJob(j, c))

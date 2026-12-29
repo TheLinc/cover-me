@@ -346,6 +346,30 @@ test('a line rewritten under a saved skill stays when the skill is renamed', asy
   await expect(pine.getByText('Built the weekly report')).toBeVisible()
 })
 
+test('unticking a saved job while adding shows the line it removes', async ({ page }) => {
+  const { dialog, add, skill, tick, did } = await open(page, { jobs: JOBS, answers: [{ skill: 'Excel', have: true, jobs: [{ ...PINE, did: 'Built the weekly report' }] }] })
+  await add.click()
+  await tick('Harbor & Pine').click()
+  await did.fill('Wrote the stock macros')
+  await skill.fill('Excel')
+  await tick('Harbor & Pine').click()
+  await expect(dialog.getByText('This removes what you saved before: Built the weekly report')).toBeVisible()
+  await tick('Harbor & Pine').click()
+  await expect(dialog.getByText('This removes')).toHaveCount(0)
+})
+
+test('typing the name of a saved place instead of ticking it keeps its line', async ({ page }) => {
+  const { foodBank, dialog, add, skill, tick, what, save } = await open(page, { jobs: JOBS, answers: [{ skill: 'Excel', have: true, jobs: [{ ...FOOD_BANK, did: 'Built the donation sheet' }] }] })
+  await add.click()
+  await tick('Something else outside a job').click()
+  await what.fill(FOOD_BANK.company)
+  await skill.fill('Excel')
+  await tick(FOOD_BANK.company).click()
+  await save.click()
+  await expect(dialog).toHaveCount(0)
+  await expect(foodBank.getByText('Built the donation sheet')).toBeVisible()
+})
+
 test('Remove keeps a skill that another tab gave a job', async ({ page }) => {
   const { experience, pine, list, noPlace } = await open(page, { jobs: JOBS, answers: [{ skill: 'Excel', have: true, jobs: [] }] })
   experience.reply('POST', JSON.stringify({ type: 'answer', skill: 'Excel', have: true, jobs: [{ ...PINE, did: 'Built the weekly report' }] }))
