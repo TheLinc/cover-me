@@ -49,7 +49,7 @@ export function FactForm({ skill: givenSkill, job: givenJob, did: givenDid, jobs
 
   function describe(at: number, chosen: Job) {
     const line = savedLine(answers, skill, chosen)
-    setJob(chosen)
+    setJob({ company: chosen.company, title: chosen.title })
     setHasLine(Boolean(line))
     setDid(line || (hasLine ? '' : did))
     setAt(at)

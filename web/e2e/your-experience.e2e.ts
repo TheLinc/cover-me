@@ -245,7 +245,9 @@ test('answers yes and says where', async ({ page }) => {
   await test.step('Pick Harbor & Pine and say what they did', async () => {
     await quickbooks.getByRole('button', { name: 'Harbor & Pine' }).click()
     await quickbooks.getByLabel('What did you do there?').fill('Ran weekly invoicing for 40 clients')
+    const sent = page.waitForRequest('**/api/experience')
     await quickbooks.getByRole('button', { name: 'Save' }).click()
+    expect((await sent).postDataJSON().job).toEqual({ company: 'Harbor & Pine', title: 'Office Manager', did: 'Ran weekly invoicing for 40 clients' })
     await expect(quickbooks.getByText("Saved. We'll use it when a job asks for QuickBooks.")).toBeVisible()
     await expect(question('QuickBooks')).toHaveCount(0)
     await expect(question('SAP')).toBeVisible()
@@ -279,6 +281,17 @@ for (const how of ['Not now', 'Escape', 'Somewhere else']) {
     await expect(section).toHaveCount(0)
   })
 }
+
+test('says that was all of them when a skill is removed with its question open', async ({ page }) => {
+  const { knows } = await open(page, { jobs: JOBS, asked: ['QuickBooks', 'SAP'] })
+  const { section, about } = asking(page)
+  await about('QuickBooks').getByRole('button', { name: 'Yes' }).click()
+  await expect(about('QuickBooks').getByText('Which job was this at?')).toBeVisible()
+  await knows.getByRole('button', { name: 'Remove QuickBooks' }).click()
+  await expect(about('QuickBooks')).toHaveCount(0)
+  await about('SAP').getByRole('button', { name: 'No to SAP' }).click()
+  await expect(section.getByText("That's all of them. We'll ask when new ones come up.")).toBeVisible()
+})
 
 test('with no resume, a yes needs no second question', async ({ page }) => {
   await open(page, { asked: ['QuickBooks'] })

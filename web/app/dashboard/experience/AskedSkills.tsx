@@ -36,7 +36,7 @@ export function AskedSkills({ asked, answers, jobs, saving, save }: {
   const present = rows.filter((s) => asked.includes(s) || answerTo(s))
   if (!present.length) return null
   const shown = all ? present : present.slice(0, SHOWN)
-  const allDone = !asked.length && !where
+  const allDone = !asked.length && !present.some((s) => s === where)
 
   const saved = (skill: string) => `Saved. We'll use it when a job asks for ${skill}.`
   const stopped = (skill: string) => `We won't ask about ${skill} again.`

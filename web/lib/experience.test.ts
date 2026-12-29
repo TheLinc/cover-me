@@ -1,9 +1,19 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { experienceOpen, fetchExperience, groupByJob, jobLabel, savedLine } from './experience'
+import { experienceOpen, fetchExperience, groupByJob, jobLabel, LIMITS, savedLine } from './experience'
 
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
+})
+
+it('has the same limits and skill names as the backend', () => {
+  const [web, backend] = ['./experience.ts', '../../backend/supabase/functions/_shared/experience.ts'].map((f) => readFileSync(join(__dirname, f), 'utf8'))
+  const rule = (src: string) => src.match(/\.replace\(\/\^\(\?:microsoft.*/)?.[0].trim()
+  expect(rule(web)).toBeTruthy()
+  expect(rule(web)).toBe(rule(backend))
+  for (const [name, max] of Object.entries(LIMITS)) expect(backend).toContain(`${name}: ${max}`)
 })
 
 describe('groupByJob', () => {
