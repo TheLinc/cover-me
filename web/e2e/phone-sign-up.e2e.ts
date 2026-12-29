@@ -66,7 +66,7 @@ test('signing up with email on a phone sends the install link and says to go to 
     await expect(next).toContainText('cover-me.dev/install')
   })
   await test.step('Hide folds the card away for good on this phone and sends nothing', async () => {
-    // A slow dashboard refresh let the cached page bring the card back (#659).
+    // Holds any dashboard refetch, so the card has to stay gone without the server's help (#659).
     await page.route('**/dashboard?_rsc=*', async (route) => {
       await new Promise((r) => setTimeout(r, 3000))
       await route.continue().catch(() => {})
