@@ -1,5 +1,5 @@
 // Shared with the website. Edit here, then run `node scripts/sync-pdf.mjs`,
-// which copies this folder to web/lib/pdf/ (both builds fail on a stale copy).
+// which copies it to web/lib/pdf/ and the backend (both builds fail on a stale copy) (#27).
 //
 // Adobe's widths for the standard PDF fonts, in thousandths of the font size, for each
 // character jsPDF measures. jsPDF rounds them to tens, so a line it filled printed up to 2%

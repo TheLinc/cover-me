@@ -1,5 +1,5 @@
 // Shared with the website. Edit here, then run `node scripts/sync-pdf.mjs`,
-// which copies this folder to web/lib/pdf/ (both builds fail on a stale copy) (#27).
+// which copies it to web/lib/pdf/ and the backend (both builds fail on a stale copy) (#27).
 import { contactParts } from './contact.ts'
 import { asPrinted } from './groups.ts'
 import { CODES, WIDTHS } from './font-widths.ts'
@@ -184,12 +184,14 @@ const ACCENTS = /[\u0300-\u0337\u0339-\u036f]/g
 // 0x80-0x9F (Š š Ž ž Œ œ Ÿ, curly quotes, dashes, the bullet, the euro sign) (#190).
 const WIN_ANSI = /[\x09\x0A\x0D\x20-\x7E\u00A0-\u00FF\u20AC\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u017D\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u017E\u0178]/
 
+const PRINTS_AS_IS = /^[\n\x20-\x7E\u00A1-\u00AC\u00AE-\u00FF\u20AC\u2026\u2018\u2019\u201C\u201D\u2022\u2013\u2014]*$/
+
 // The standard PDF fonts only cover WinAnsi: anything outside it (a non-breaking
 // hyphen, an arrow, a zero-width space from a PDF upload) prints as garbage or
 // spreads letters apart, so it is swapped for its plain equivalent first. A
 // letter outside it loses its accent ("ń" prints as "n"), never the letter (#190).
 export function pdfSafe(text: unknown): string {
-  if (typeof text === 'string' && /^[\n\x20-\x7E]*$/.test(text)) return text
+  if (typeof text === 'string' && PRINTS_AS_IS.test(text)) return text
   return Array.from(String(text ?? '')
     .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD\uFE00-\uFE0F]/g, '')
     .replace(/[\u2010-\u2012\u2212]/g, '-')
@@ -244,7 +246,13 @@ export function laidOut<D extends Doc>(saved: TailoredResume, make: () => D): D 
   return full
 }
 
-export const resumePages = (resume: object): number => laidOut(resume as TailoredResume, () => new Measure()).getNumberOfPages()
+// Cutting a long resume to fit counts it over a hundred times, and the server allows 2 s of work, so one count keeps its wrapped lines for the next (#653).
+export function pageCounter(): (resume: object) => number {
+  const wrapped = new Map<string, string[]>()
+  return (resume) => laidOut(resume as TailoredResume, () => new Measure(wrapped)).getNumberOfPages()
+}
+
+export const resumePages = (resume: object): number => pageCounter()(resume)
 
 function drawResume<D extends Doc>(resume: TailoredResume, st: TemplateStyle, blank: D): D {
   const doc = exactWidths(blank)

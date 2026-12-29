@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf'
 import { expect, test } from 'vitest'
 import type { TailoredResume } from '../../types'
-import { contactLines, resumePages } from './layout'
+import { contactLines, pageCounter, resumePages } from './layout'
 import { type Doc, Measure } from './measure'
 import { RESUME_TEMPLATES, tailoredResumePdf } from './resume'
 
@@ -25,10 +25,11 @@ const made = (seed: number) => {
 
 test('pages counted without jsPDF are the pages the PDF has (R14, #653)', () => {
   const counts = new Set<number>()
+  const count = pageCounter()
   for (let seed = 1; seed <= 60; seed++) {
     for (const template of RESUME_TEMPLATES) {
       const resume = { ...made(seed * 7919).resume, template }
-      const pages = resumePages(resume)
+      const pages = count(resume)
       counts.add(pages)
       expect(pages, `${template} ${seed}`).toBe(tailoredResumePdf(resume).getNumberOfPages())
     }

@@ -56,6 +56,8 @@ interface Run {
   check?: object | Error | ((prompt: string) => object)
   match?: Partial<KeywordMatch>
   input?: Partial<TailorInput<ParsedResume>>
+  pages?: (resume: object) => number
+  ties?: Array<{ skill: string; via: string; points: number }>
 }
 const COOK = { title: 'Line Cook', company: 'Fonda', location: 'Austin, TX', dates: 'Jan 2020 – Dec 2022' }
 const BULLETS = ['Ran the grill station on weekend nights', 'Prepped sauces for a 40-item menu', 'Closed the line and logged waste', 'Trained new cooks on plating']
@@ -70,7 +72,7 @@ async function run(draft: { summary?: string; experience?: Array<{ bullets: Line
   const prompts: string[] = []
   const input: TailorInput<ParsedResume> = { job: { title: o.title ?? 'Cook', company: 'Acme', description: o.posting ?? 'Line cook for a busy kitchen.' }, resumeText: o.text ?? '', upload, ...o.input }
   const { resume, report } = await finishTailored(input, JSON.stringify({ ...draft, experience: flat('job', draft.experience ?? upload.experience.map((e) => ({ bullets: same(e.bullets) }))), ...(draft.projects && { projects: flat('project', draft.projects) }) }), {
-    pages: resumePages, ask: async (p) => {
+    pages: o.pages ?? resumePages, ties: Promise.resolve(o.ties), ask: async (p) => {
       prompts.push(p)
       if (o.check instanceof Error) throw o.check
       return JSON.stringify(typeof o.check === 'function' ? o.check(p) : { fixes: [], ...o.check })
@@ -400,7 +402,7 @@ describe('how many bullets are kept (R7, #653)', () => {
     expect(kept[0]).toBeGreaterThan(kept[2])
   })
 
-  test('spare bullets go only when that saves the page, and every job keeps one', async () => {
+  test('rank 3 bullets go only when that saves the page, and every job keeps one', async () => {
     const draft = (n: number) => ({ experience: long(years(2024, n, n, 4)).map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], rank: i > 0 ? 3 : 1 })) })) })
     const count = async (n: number) => (await run(draft(n), { upload: { experience: long(years(2024, n, n, 4)) } })).resume
     const near = await count(13)
@@ -429,6 +431,31 @@ describe('how many bullets are kept (R7, #653)', () => {
     const draft = (n: number, each: number) => { const experience = long(years(2024, n)); return run({ experience: experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], ...(i % each ? {} : { heading: `Duty ${i}` }) })) })) }, { upload: { experience } }) }
     expect((await draft(9, 3)).resume.experience[0].groups).toHaveLength(3)
     expect((await draft(30, 3)).resume.experience[0].groups).toBeUndefined()
+  })
+
+  test('a rank outside 1 to 3 never keeps a bullet from being cut', async () => {
+    const experience = long(years(2024, 40))
+    for (const rank of [0, 0.5, 1.5, 9]) {
+      const { resume } = await run({ experience: experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], rank })) })) }, { upload: { experience } })
+      expect(resumePages(resume), String(rank)).toBe(1)
+      expect(resumePages({ ...resume, experience: [{ ...resume.experience[0], bullets: [...resume.experience[0].bullets, experience[0].bullets[39]] }] }), String(rank)).toBe(2)
+    }
+  })
+
+  test('the pages are counted on what will print: tool ties, their own summary, and headings only where they show', async () => {
+    const experience = years(2024, 9)
+    const draft = { summary: '', skills: [{ skill: 'Excel' }], experience: experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], ...(i % 3 ? {} : { heading: `Duty ${i}` }) })) })) }
+    const measured = async (o: Run) => {
+      const seen: TailoredResume[] = []
+      await run(draft, { ...o, upload: { experience, skills: 'Excel' }, pages: (r) => { seen.push(r as TailoredResume); return 1 } })
+      return seen[0]
+    }
+    const shown = await measured({ ties: [{ skill: 'Spreadsheets', via: 'Excel', points: 5 }] })
+    expect(shown.skills).toMatch(/^Excel, .*Spreadsheets/)
+    expect(shown.experience[0].groups).toHaveLength(3)
+    for (const input of [{ ownDesign: true }, { mayHide: false }]) expect((await measured({ input })).experience[0].groups).toBeUndefined()
+    const previous = { ...resumeOf({ experience, skills: 'Excel' }), summary: 'Cook on nights.', hasEdits: true } as unknown as TailoredResume
+    expect((await measured({ input: { previous, compact: true, includeSummary: false } })).summary).toBe('Cook on nights.')
   })
 
   test('a cut bullet that still fits comes back in its own place', async () => {

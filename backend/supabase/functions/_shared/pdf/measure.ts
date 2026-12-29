@@ -25,7 +25,7 @@ export class Measure implements Doc {
   private pages = 1
   internal = { getFont: () => this.font }
 
-  constructor() {
+  constructor(private wrapped = new Map<string, string[]>()) {
     this.setFont('helvetica', 'normal')
   }
 
@@ -55,7 +55,13 @@ export class Measure implements Doc {
   getTextWidth(s: string) { return this.widthOf(s) * this.size }
 
   splitTextToSize(text: string, width: number): string[] {
-    const max = width / this.size
+    const key = `${this.font.fontName} ${this.font.fontStyle} ${width / this.size} ${text}`
+    const lines = this.wrapped.get(key) ?? this.wrap(text, width / this.size)
+    this.wrapped.set(key, lines)
+    return lines
+  }
+
+  private wrap(text: string, max: number): string[] {
     const space = this.widthOf(' ')
     return text.split(/\r?\n/).flatMap((paragraph) => {
       const lines: string[][] = [[]]

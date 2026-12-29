@@ -283,7 +283,7 @@ function linesFor(written: unknown[], own: string[], exact: boolean, mayBeEmpty 
     const from = (Array.isArray(b?.from) ? b.from : []).filter((n: unknown): n is number => Number.isInteger(n) && own[n as number] !== undefined)
     const heading = typeof b?.heading === 'string' ? b.heading.replace(/[:\s]+$/, '').trim() : ''
     if (heading && heading.length <= 60) group = heading
-    return text ? [{ text, from: [...new Set<number>(from)], ...(group && { group }), ...(typeof b?.rank === 'number' && { rank: b.rank }) }] : []
+    return text ? [{ text, from: [...new Set<number>(from)], ...(group && { group }), ...(typeof b?.rank === 'number' && { rank: Math.min(3, Math.max(1, Math.round(b.rank))) }) }] : []
   })
   if (!lines.length || (exact && lines.length !== own.length)) return own.map((text, i) => ({ text, from: [i] }))
   const closest = closestOriginals(own, lines.map((l) => l.text))
@@ -418,7 +418,7 @@ function fitPages(lines: Lines, over: () => boolean, jobs: number[], least: Keep
     drop(lines, over, jobs, rank, (kind, i) => (isNewest(kind, i) ? 4 : least(kind, i)))
   }
   cutRest()
-  for (const older of [1, 0]) drop(lines, over, jobs, 1, (kind, i) => (isNewest(kind, i) ? 2 : kind === 'projects' ? least(kind, i) : older))
+  for (const [first, older] of [[3, 3], [2, 2], [2, 1], [2, 0]]) drop(lines, over, jobs, 1, (kind, i) => (isNewest(kind, i) ? first : kind === 'projects' ? least(kind, i) : Math.min(older, least(kind, i))))
 }
 
 // A long line can go where a shorter one was enough, so whatever still fits comes back, the strongest first (R7, R14, #653).
@@ -808,7 +808,12 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   if (!edited || input.compact) {
     const ties = (await steps.ties ?? []).map(tieLabel)
     // Tool ties join the skills once the resume is back, so they take their room here (#455, #653).
-    const over = (pages: number) => steps.pages({ ...print(resume), ...inOrder(), template: input.ownDesign ? undefined : input.template, skills: [resume.skills, ...ties].filter(Boolean).join(', ') }) > pages
+    // An extension before 1.18 and the user's own Word file print no headings inside a job, so those take no room (#653).
+    const over = (pages: number) => {
+      const shown = keepSeen(print(resume), upload, base)
+      const experience = mayHide ? shown.experience : shown.experience.map((e) => ({ ...e, groups: undefined }))
+      return steps.pages({ ...shown, ...inOrder(), experience, template: input.ownDesign ? undefined : input.template, skills: [resume.skills, ...ties].filter(Boolean).join(', ') }) > pages
+    }
     const limit = pageLimit(base.experience.filter((_, i) => !student.has(i)), input.compact)
     const least: Keep = (kind, i) => (kind === 'projects' ? (mayHide && i > 0 ? 0 : 1) : !student.has(i) && !longOver(base.experience[i].dates, 5) ? 3 : 1)
     const cutNext = input.ownDesign || edited ? [] : list(draft.cutNext)

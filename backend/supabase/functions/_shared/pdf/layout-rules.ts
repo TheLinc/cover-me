@@ -1,5 +1,5 @@
 // Shared with the website. Edit here, then run `node scripts/sync-pdf.mjs`,
-// which copies this folder to web/lib/pdf/ (both builds fail on a stale copy).
+// which copies it to web/lib/pdf/ and the backend (both builds fail on a stale copy) (#27).
 //
 // Text patterns the PDF and Word layouts both read, kept here so the Word
 // module doesn't load jsPDF (#190).
