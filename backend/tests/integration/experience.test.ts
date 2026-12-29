@@ -73,7 +73,7 @@ describe('experience (#680)', () => {
     expect(resumes).toEqual([{ name: null, file: 'resume.pdf', uploaded: expect.any(String), read: true }])
   })
 
-  it('sends each resume's own name and its file, the picked one first', async () => {
+  it("sends each resume's own name and its file, the picked one first", async () => {
     const add = async (filename: string, name?: string) => expect((await callFunction('resume', {
       token: user.token,
       body: { id: randomUUID(), text: `${RESUME_TEXT}\n${filename}`, filename, name, select: true, parse: 'later', uploadedAt: '2026-12-03T12:00:00.000Z' },

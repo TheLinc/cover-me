@@ -286,6 +286,41 @@ test('adding a skill they already have starts from what is saved', async ({ page
   await expect(dental.getByText('Microsoft Excel', { exact: true })).toBeVisible()
 })
 
+test('naming the skill last shows its saved line instead of replacing it', async ({ page }) => {
+  const { pine, dental, add, skill, tick, did, save } = await open(page, { jobs: JOBS, answers: [{ skill: 'Excel', have: true, jobs: [{ ...PINE, did: 'Built the weekly report' }] }] })
+  await add.click()
+  await skill.fill('Gusto')
+  await tick('Harbor & Pine').click()
+  await did.fill('Ran payroll')
+  await tick('Lakeside Dental').click()
+  await skill.fill('Excel')
+  await expect(did.first()).toHaveValue('Built the weekly report')
+  await save.click()
+  await expect(dental.getByText('Excel', { exact: true })).toBeVisible()
+  await expect(pine.getByText('Built the weekly report')).toBeVisible()
+})
+
+test('two places with the same name are not saved over each other', async ({ page }) => {
+  const { experience, foodBank, dialog, add, skill, tick, did, what, save } = await open(page)
+  await add.click()
+  await skill.fill('Excel')
+  await tick('Outside a job').click()
+  await what.fill(FOOD_BANK.company)
+  await did.fill('Built the donation sheet')
+  await tick('Outside a job').click()
+  await tick('Outside a job').click()
+  await expect(did).toHaveValue('Built the donation sheet')
+  await dialog.getByRole('button', { name: 'Add another' }).click()
+  await what.last().fill('food bank volunteer')
+  await did.last().fill('Kept the rota')
+  await save.click()
+  await expect(page.getByText('Two places have the same name. Put them in one.')).toBeVisible()
+  expect(experience.saves()).toBe(0)
+  await what.last().fill('School fair')
+  await save.click()
+  await expect(foodBank.getByText('Built the donation sheet')).toBeVisible()
+})
+
 test('works from the keyboard', async ({ page }) => {
   const { experience, dialog, pine, add, skill, tick } = await open(page)
   await add.focus()
@@ -378,6 +413,39 @@ for (const how of ['Not now', 'Escape', 'Save']) {
     await expect(card).toHaveCount(0)
   })
 }
+
+test('the follow-up stays until its save is done', async ({ page }) => {
+  const { experience, pine } = await open(page, { jobs: JOBS, asked: ['QuickBooks'] })
+  const { yes, tick, did, save } = asking(page)
+  await yes.click()
+  await tick('Harbor & Pine').click()
+  await did.fill('Ran weekly invoicing')
+  let release = () => {}
+  const held = new Promise<void>((ok) => { release = ok })
+  await page.route('**/api/experience', async (route) => { await held; await route.continue() }, { times: 1 })
+  experience.failNextSave()
+  await save.click()
+  await page.keyboard.press('Escape')
+  release()
+  await expect(page.getByText("Couldn't save that. Try again.")).toBeVisible()
+  await expect(did).toHaveValue('Ran weekly invoicing')
+  await save.click()
+  await expect(pine.getByText('Ran weekly invoicing')).toBeVisible()
+})
+
+test('Undo on a no leaves the skill alone if they have added it since', async ({ page }) => {
+  const { pine, add, skill, tick, save } = await open(page, { jobs: JOBS, asked: ['SAP'] })
+  await asking(page).no.click()
+  await add.click()
+  await skill.fill('SAP')
+  await tick('Harbor & Pine').click()
+  await save.click()
+  await expect(pine.getByText('SAP', { exact: true })).toBeVisible()
+  const undone = page.waitForResponse('**/api/experience')
+  await page.getByRole('listitem').filter({ hasText: "We won't ask about SAP again." }).getByRole('button', { name: 'Undo' }).click()
+  await undone
+  await expect(pine.getByText('SAP', { exact: true })).toBeVisible()
+})
 
 test('goes to the next question when the skill is removed with its follow-up open', async ({ page }) => {
   const { noPlace } = await open(page, { jobs: JOBS, asked: ['QuickBooks', 'SAP'] })

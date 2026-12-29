@@ -18,10 +18,13 @@ export function AskedSkills({ asked, answers, jobs, saving, save, onFocus }: {
   save: (change: Change) => Promise<boolean>
   onFocus: (key: string) => void
 }) {
-  const [atStart] = useState(asked)
+  const [seen, setSeen] = useState(asked)
   const [where, setWhere] = useState<string | null>(null)
   const [said, setSaid] = useState('')
-  const done = atStart.filter((s) => !asked.includes(s)).length
+  const back = asked.filter((s) => !seen.includes(s))
+  if (back.length) setSeen([...back, ...seen])
+  if (where && !findAnswer(answers, where)?.have) setWhere(null)
+  const done = seen.filter((s) => !asked.includes(s)).length
   const skill = asked[0]
 
   function next(message: string) {
@@ -29,6 +32,8 @@ export function AskedSkills({ asked, answers, jobs, saving, save, onFocus }: {
     setSaid(message)
     onFocus('question')
   }
+
+  const later = () => { if (!saving) next('') }
 
   async function yes() {
     if (!(await save({ type: 'answer', skill, have: true }))) return
@@ -39,7 +44,7 @@ export function AskedSkills({ asked, answers, jobs, saving, save, onFocus }: {
   function offerUndo(skill: string) {
     toast(`We won't ask about ${skill} again.`, {
       duration: 10_000,
-      action: { label: 'Undo', onClick: async () => { if (await save({ type: 'forget', skill })) onFocus('question'); else offerUndo(skill) } },
+      action: { label: 'Undo', onClick: async () => { if (await save({ type: 'forget', skill, have: false })) onFocus('question'); else offerUndo(skill) } },
     })
   }
 
@@ -49,25 +54,24 @@ export function AskedSkills({ asked, answers, jobs, saving, save, onFocus }: {
     next('')
   }
 
-  const placing = where && findAnswer(answers, where)?.have ? where : null
-  if (!placing && !skill && !done) return null
+  if (!where && !skill && !done) return null
 
   return (
     <section aria-label="Jobs keep asking for this">
-      {placing ? (
-        <div className={cn(CARD, 'flex-col gap-1 border-brand bg-surface shadow-[0_18px_40px_-20px_rgba(79,70,229,0.5)]')} onKeyDown={(e) => { if (e.key === 'Escape') next('') }}>
-          <p className="text-[13px] font-medium text-brand-ink">{placing} is added</p>
+      {where ? (
+        <div className={cn(CARD, 'flex-col gap-1 border-brand bg-surface shadow-[0_18px_40px_-20px_rgba(79,70,229,0.5)]')} onKeyDown={(e) => { if (e.key === 'Escape') later() }}>
+          <p className="text-[13px] font-medium text-brand-ink">{where} is added</p>
           <SkillForm
-            key={placing}
-            skill={placing}
+            key={where}
+            skill={where}
             jobs={jobs}
             answers={answers}
             saving={saving}
             closeLabel="Not now"
             questionClass={QUESTION}
             hint="Pick any that fit. You can do this later."
-            onClose={() => next('')}
-            onSave={async (change) => { if (await save(change)) next(`Saved ${placing}.`) }}
+            onClose={later}
+            onSave={async (change) => { if (await save(change)) next(`Saved ${where}.`) }}
           />
         </div>
       ) : (

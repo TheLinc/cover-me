@@ -56,11 +56,26 @@ describe('answers', () => {
   it('a no clears the jobs, and forgetting it asks again', () => {
     const no = run({ type: 'answer', skill: 'SAP', have: true, jobs: [pine] }, { type: 'answer', skill: 'SAP', have: false })
     expect(no).toEqual({ answers: [{ skill: 'SAP', have: false, jobs: [] }], asked: [] })
-    expect(applyChange(no, { type: 'forget', skill: 'sap' })).toMatchObject({ next: { answers: [], asked: ['SAP'] } })
+    expect(applyChange(no, { type: 'forget', skill: 'sap', have: false })).toMatchObject({ next: { answers: [], asked: ['SAP'] } })
   })
 
   it('forgetting a yes does not ask about it', () => {
-    expect(run({ type: 'answer', skill: 'SAP', have: true }, { type: 'forget', skill: 'SAP' })).toEqual(EMPTY)
+    expect(run({ type: 'answer', skill: 'SAP', have: true }, { type: 'forget', skill: 'SAP', have: true })).toEqual(EMPTY)
+  })
+
+  it('forgets only the answer the page was showing, not a newer one', () => {
+    const yes = run({ type: 'answer', skill: 'SAP', have: true })
+    expect(applyChange(yes, { type: 'forget', skill: 'SAP', have: false })).toMatchObject({ next: yes })
+    const placed = run({ type: 'answer', skill: 'SAP', have: true, jobs: [pine] })
+    expect(applyChange(placed, { type: 'forget', skill: 'SAP', have: true })).toMatchObject({ next: placed })
+  })
+
+  it('keeps the saved line when a place comes without one, and clears it when it comes empty', () => {
+    const saved: Change = { type: 'answer', skill: 'Gusto', have: true, jobs: [pine] }
+    const again = (did?: string): Change => ({ type: 'answer', skill: 'Gusto', have: true, jobs: [{ company: pine.company, title: pine.title, did }] })
+    expect(run(saved, again()).answers[0].jobs).toEqual([pine])
+    expect(run(saved, again('')).answers[0].jobs).toEqual([{ ...pine, did: '' }])
+    expect(run(again()).answers[0].jobs).toEqual([{ ...pine, did: '' }])
   })
 })
 
@@ -119,6 +134,7 @@ describe('reading a change', () => {
     { type: 'answer', skill: 'x', have: true, jobs: [{ ...pine, company: 'y'.repeat(121) }] },
     { type: 'answer', skill: 'x', have: true, jobs: [{ ...pine, did: 'y'.repeat(201) }] },
     { type: 'removeJob', skill: 'x', company: '', title: '' },
+    { type: 'forget', skill: 'x' },
     { type: 'asked', skills: 'Excel' },
   ])('refuses %j', (v) => expect(readChange(v)).toBeNull())
 

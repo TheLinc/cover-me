@@ -10,7 +10,7 @@ import { groupByJob, jobLabel, type Change, type Fact, type Job, type Loaded, ty
 import { cn } from '@/lib/utils'
 import { AskedSkills } from './AskedSkills'
 import { CARET, FactRow, JobFacts, ResumeName, TILE } from './JobFacts'
-import { SkillForm } from './SkillForm'
+import { failed, SkillForm } from './SkillForm'
 
 // Back shows the page from the props Next kept, which are older than any save made since (#680).
 const latest = new WeakMap<Loaded, Saved>()
@@ -52,9 +52,9 @@ export function ExperienceClient({ loaded, title }: { loaded: Loaded; title: Rea
         latest.set(loaded, body)
         return true
       }
-      toast.error(body.code === 'FULL' ? 'Your list is full. Remove something first.' : "Couldn't save that. Try again.")
+      failed(body.code === 'FULL' ? 'Your list is full. Remove something first.' : "Couldn't save that. Try again.")
     } catch {
-      toast.error("Couldn't save that. Try again.")
+      failed("Couldn't save that. Try again.")
     } finally {
       busy.current = false
       setSaving(false)
@@ -76,7 +76,7 @@ export function ExperienceClient({ loaded, title }: { loaded: Loaded; title: Rea
 
   async function remove(skill: string, fact?: Fact) {
     const { company, title, outside } = fact ?? {}
-    if (!(await save(fact ? { type: 'removeJob', skill, company: company!, title: title!, outside } : { type: 'forget', skill }))) return
+    if (!(await save(fact ? { type: 'removeJob', skill, company: company!, title: title!, outside } : { type: 'forget', skill, have: true }))) return
     heading.current?.focus({ preventScroll: true })
     offerUndo(skill, { type: 'answer', skill, have: true, jobs: fact && [fact] })
   }
@@ -142,7 +142,7 @@ export function ExperienceClient({ loaded, title }: { loaded: Loaded; title: Rea
               {notAsking.map((skill) => (
                 <li key={skill} className="flex min-w-0 items-center gap-2.5 rounded-[18px] bg-panel px-3.5 py-1 [overflow-wrap:anywhere]">
                   {skill}
-                  <Button variant="link" className="h-auto shrink-0 p-0 py-1 text-[13px] [@media(pointer:coarse)]:py-2" onClick={async () => { if (await save({ type: 'forget', skill })) setFocus('question') }}>
+                  <Button variant="link" className="h-auto shrink-0 p-0 py-1 text-[13px] [@media(pointer:coarse)]:py-2" onClick={async () => { if (await save({ type: 'forget', skill, have: false })) setFocus('question') }}>
                     Ask again<span className="sr-only"> about {skill}</span>
                   </Button>
                 </li>
@@ -162,7 +162,7 @@ export function ExperienceClient({ loaded, title }: { loaded: Loaded; title: Rea
             const target = opener.current?.isConnected ? opener.current as HTMLElement : heading.current
             target?.focus({ preventScroll: true })
           }}
-          className="max-h-[92dvh] gap-5 overflow-y-auto border-0 bg-surface pb-0 max-sm:bottom-0 max-sm:left-0 max-sm:top-auto max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:rounded-3xl"
+          className="max-h-[92dvh] gap-5 overflow-y-auto border-0 bg-surface pb-0 max-sm:bottom-0 max-sm:left-0 max-sm:top-auto max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:slide-out-to-left-0 max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:slide-in-from-left-0 sm:rounded-3xl"
         >
           <DialogTitle className="pr-8 text-[20px] leading-snug text-ink [overflow-wrap:anywhere]">{editing.skill ? `Edit ${editing.skill}` : 'Add a skill'}</DialogTitle>
           <SkillForm

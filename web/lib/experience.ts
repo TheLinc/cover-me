@@ -1,16 +1,17 @@
 // These types, the limits and skillKey match backend/supabase/functions/_shared/experience.ts (#680).
 export interface Job { company: string; title: string; outside?: true }
 export interface Fact extends Job { did: string }
+export type Used = Job & { did?: string }
 export interface Answer { skill: string; have: boolean; jobs: Fact[] }
 export interface SavedResume { name: string | null; file: string; uploaded: string; read: boolean }
 export interface ResumeLines { from: number[]; lines: string[] }
 export interface ResumeJob { company: string; title: string; dates: string; resumeLines: ResumeLines[] }
 export type Change =
-  | { type: 'answer'; skill: string; have: boolean; jobs?: Fact[]; drop?: Job[] }
+  | { type: 'answer'; skill: string; have: boolean; jobs?: Used[]; drop?: Job[] }
   | ({ type: 'removeJob'; skill: string } & Job)
-  | { type: 'forget'; skill: string }
+  | { type: 'forget'; skill: string; have: boolean }
   | { type: 'asked'; skills: string[] }
-export const LIMITS = { skill: 80, company: 120, title: 120, did: 200 }
+export const LIMITS = { skill: 80, company: 120, title: 120, did: 200, jobs: 10 }
 
 export interface Saved { answers: Answer[]; asked: string[] }
 export interface Loaded extends Saved { jobs: ResumeJob[]; resumes: SavedResume[] }

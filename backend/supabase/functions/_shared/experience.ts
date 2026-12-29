@@ -2,14 +2,15 @@ import { isObject } from './history-upload.ts'
 
 export interface Job { company: string; title: string; outside?: true }
 export interface Fact extends Job { did: string }
+export type Used = Job & { did?: string }
 export interface Answer { skill: string; have: boolean; jobs: Fact[] }
 export interface Experience { answers: Answer[]; asked: string[] }
 export interface ResumeLines { from: number[]; lines: string[] }
 export interface ResumeJob { company: string; title: string; dates: string; resumeLines: ResumeLines[] }
 export type Change =
-  | { type: 'answer'; skill: string; have: boolean; jobs?: Fact[]; drop?: Job[] }
+  | { type: 'answer'; skill: string; have: boolean; jobs?: Used[]; drop?: Job[] }
   | ({ type: 'removeJob'; skill: string } & Job)
-  | { type: 'forget'; skill: string }
+  | { type: 'forget'; skill: string; have: boolean }
   | { type: 'asked'; skills: string[] }
 
 // The website checks the same limits and names in web/lib/experience.ts (#680).
@@ -36,8 +37,9 @@ function readJob(v: Record<string, unknown>): Job | null {
   return { company, title, ...(v.outside === true && { outside: true }) }
 }
 
-function readFact(v: Record<string, unknown>): Fact | null {
+function readUsed(v: Record<string, unknown>): Used | null {
   const job = readJob(v)
+  if (v.did === undefined) return job
   const did = readText(v.did, LIMITS.did)
   return job && did !== null ? { ...job, did } : null
 }
@@ -57,14 +59,15 @@ export function readChange(v: unknown): Change | null {
   }
   const skill = readText(v.skill, LIMITS.skill)
   if (!skill) return null
-  if (v.type === 'forget') return { type: 'forget', skill }
   if (v.type === 'removeJob') {
     const job = readJob(v)
     return job && { type: 'removeJob', skill, ...job }
   }
-  if (v.type !== 'answer' || typeof v.have !== 'boolean') return null
+  if (typeof v.have !== 'boolean') return null
+  if (v.type === 'forget') return { type: 'forget', skill, have: v.have }
+  if (v.type !== 'answer') return null
   if (!v.have) return { type: 'answer', skill, have: false }
-  const jobs = readList(v.jobs, readFact)
+  const jobs = readList(v.jobs, readUsed)
   const drop = readList(v.drop, readJob)
   return jobs && drop && { type: 'answer', skill, have: true, jobs, drop }
 }
@@ -91,12 +94,16 @@ export function applyChange(e: Experience, c: Change): { next: Experience; answe
 
   const asked = e.asked.filter((s) => skillKey(s) !== key)
   if (c.type === 'forget') {
-    return changed({ answers: others, asked: old && !old.have ? [old.skill, ...asked].slice(0, LIMITS.asked) : e.asked })
+    // The page that sent this can be older than an answer saved in another tab (#680).
+    if (!old || old.have !== c.have || old.jobs.length) return changed({})
+    return changed({ answers: others, asked: old.have ? e.asked : [old.skill, ...asked].slice(0, LIMITS.asked) })
   }
 
   const dropped = new Set(c.drop?.map(jobKey))
   const kept = c.have && old ? old.jobs.filter((j) => !dropped.has(jobKey(j))) : []
-  const jobs = [...new Map([...kept, ...(c.jobs ?? [])].map((j) => [jobKey(j), j])).values()]
+  const places = new Map(kept.map((j) => [jobKey(j), j]))
+  for (const job of c.jobs ?? []) places.set(jobKey(job), { ...job, did: job.did ?? places.get(jobKey(job))?.did ?? '' })
+  const jobs = [...places.values()]
   const answers = replace({ skill: old?.skill ?? c.skill, have: c.have, jobs })
   if (jobs.length > LIMITS.jobs || answers.length > LIMITS.answers) return 'full'
   return changed({ answers, asked }, asked.length < e.asked.length)
