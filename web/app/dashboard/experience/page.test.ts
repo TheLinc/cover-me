@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/supabase-server', () => ({ getServerUser: vi.fn() }))
+vi.mock('@/components/site/SiteNav', () => ({ SiteNav: () => null }))
+vi.mock('@/components/site/AccountMenu', () => ({ AccountMenu: () => null }))
+vi.mock('./ExperienceClient', () => ({ ExperienceClient: () => null }))
 
 afterEach(() => {
   vi.unstubAllEnvs()

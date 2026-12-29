@@ -69,7 +69,7 @@ export function FactForm({ skill: givenSkill, job: givenJob, did: givenDid, jobs
   return (
     <form
       ref={form}
-      aria-label={givenDid === undefined ? 'Add a skill or task' : `Edit ${givenSkill}`}
+      aria-label={givenDid === undefined ? 'Add a skill or task' : 'Edit a skill or task'}
       onSubmit={submit}
       onKeyDown={(e) => { if (e.key === 'Escape' && !saving) onClose() }}
       className="flex w-full min-w-0 flex-col gap-3 rounded-2xl bg-brand-tint p-4 sm:p-5"

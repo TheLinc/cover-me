@@ -12,8 +12,11 @@ import { FactRow, JobFacts, ROW, TEXT_BUTTON, TILE } from './JobFacts'
 
 type Given = Pick<ComponentProps<typeof FactForm>, 'skill' | 'job' | 'did'>
 
+// Back shows the page from the props Next kept, which are older than any save made since (#680).
+const latest = new WeakMap<Loaded, Saved>()
+
 export function ExperienceClient({ loaded }: { loaded: Loaded }) {
-  const [{ answers, asked }, setSaved] = useState<Saved>(loaded)
+  const [{ answers, asked }, setSaved] = useState<Saved>(latest.get(loaded) ?? loaded)
   const [saving, setSaving] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const [focus, setFocus] = useState<string | null>(null)
@@ -36,10 +39,14 @@ export function ExperienceClient({ loaded }: { loaded: Loaded }) {
     setSaving(true)
     try {
       const res = await fetch('/api/experience', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change) })
-      if (res.status === 401) window.location.assign('/auth?next=/dashboard/experience')
+      if (res.status === 401) {
+        window.location.assign('/auth?next=/dashboard/experience')
+        return false
+      }
       const body = await res.json()
       if (res.ok) {
         setSaved(body)
+        latest.set(loaded, body)
         return true
       }
       toast.error(body.code === 'FULL' ? 'Your list is full. Remove something first.' : "Couldn't save that. Try again.")

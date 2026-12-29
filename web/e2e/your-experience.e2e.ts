@@ -377,6 +377,34 @@ test("says it couldn't load, with nothing to edit", async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Add a skill or task' })).toHaveCount(0)
 })
 
+test('a saved answer is still there after Back', async ({ page }) => {
+  await open(page, { jobs: JOBS, asked: ['SAP', 'Excel'] })
+  const { about, question } = asking(page)
+  await about('SAP').getByRole('button', { name: 'No to SAP' }).click()
+  await expect(about('SAP').getByText("We won't ask about SAP again.")).toBeVisible()
+  await page.getByRole('link', { name: 'Applications' }).click()
+  await expect(page).toHaveURL(/\/dashboard\/applications/)
+  await page.goBack()
+  await expect(question('Excel')).toBeVisible()
+  await expect(question('SAP')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Ask again about SAP' })).toBeVisible()
+})
+
+test('being signed out goes to sign-in without an error first', async ({ page }) => {
+  const { add, form, name, button, did } = await open(page)
+  await page.route('**/api/experience', (route) => route.fulfill({ status: 401, json: { error: 'Not signed in' } }))
+  await page.route('**/auth?next=**', (route) => route.abort('aborted'))
+  await add.click()
+  await name('Excel')
+  await button('Harbor & Pine').click()
+  await did.fill('Built the weekly schedule')
+  const leaving = page.waitForRequest('**/auth?next=**')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await leaving
+  await page.waitForTimeout(500)
+  expect(await page.getByText("Couldn't save that. Try again.").count()).toBe(0)
+})
+
 test('signing in comes back to this page', async ({ page, context }) => {
   await context.clearCookies()
   await page.goto('/dashboard/experience')
