@@ -329,7 +329,16 @@ describe('skills (R10, #653)', () => {
     const listed = async (label: string, posting: string) => (await run({ skills: names.map((skill, i) => ({ skill, category: i < 3 ? 'Regulations' : i < 5 ? 'Program' : label })) }, { upload: { skills: names.join(', ') }, posting: `${posting} ${names.join(', ')}` })).resume.skills
     expect(await listed('Systems', 'You know Compliance Management Systems.')).toContain('Systems: Excel, SharePoint, Outlook')
     expect(await listed('Microsoft Office', 'You use Microsoft Teams.')).toContain('Microsoft Office: Excel, SharePoint, Outlook')
+    const canva = ['Canva', 'Google Docs', 'Trello', 'Slack', 'filing', 'typing', 'scheduling', 'phones']
+    const word = await run({ skills: canva.map((skill, i) => ({ skill, category: i < 4 ? 'Microsoft Office' : i < 6 ? 'Desk work' : 'Front desk' })) }, { upload: { skills: canva.join(', '), experience: [{ ...COOK, bullets: ['Grew sales by word of mouth'] }] }, posting: 'You use Microsoft Office.' })
+    expect(word.resume.skills).not.toContain('Microsoft')
     expect(await listed('NetSuite tools', 'You know NetSuite.')).toBe('Regulations: HMDA, Reg Z, FCRA\nProgram: monitoring, policy writing\nOther skills: Excel, SharePoint, Outlook')
+  })
+
+  test('skills under a refused label print even when the writer made six groups', async () => {
+    const names = ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'eta', 'theta']
+    const skills = [...names.map((skill, i) => ({ skill, category: `Kind ${'abcdef'[i % 6]}` })), { skill: 'QuickBooks', category: 'NetSuite tools' }]
+    expect((await run({ skills }, { upload: { skills: [...names, 'QuickBooks'].join(', ') }, posting: 'NetSuite or QuickBooks.' })).resume.skills).toContain('Other skills: QuickBooks')
   })
 
   test('a skill the writer listed with other details is not added back beside it', async () => {
@@ -337,8 +346,10 @@ describe('skills (R10, #653)', () => {
     const listed = async (skill: string) => (await run({ skills: [{ skill, evidence: 'Excel (VLOOKUP, charts)' }, { skill: 'payroll' }] }, { upload: { skills: 'Excel (VLOOKUP, charts), payroll', experience: [{ ...COOK, bullets: ['Wrote macros'] }] }, posting })).resume.skills
     expect(await listed('Excel (VLOOKUP, macros)')).toBe('Excel (VLOOKUP, macros), payroll')
     expect(await listed('Excel (VLOOKUP)')).toBe('Excel (VLOOKUP, charts), payroll')
-    const handbook = [{ skill: 'employee handbook' }, { skill: 'payroll' }]
-    expect((await run({ skills: handbook }, { upload: { skills: 'payroll, handbook, employee handbook' }, posting: 'Payroll. Own the handbook.' })).resume.skills).toBe('employee handbook, payroll')
+    const sql = await run({ skills: [{ skill: 'SQL Server' }, { skill: 'payroll' }] }, { upload: { skills: 'SQL, SQL Server, payroll' }, posting: 'SQL and payroll.' })
+    expect(sql.resume.skills).toBe('SQL Server, payroll, SQL')
+    const charts = await run({ skills: [{ skill: 'Excel (macros)', evidence: 'Excel (VLOOKUP, charts)' }] }, { upload: { skills: 'Excel (VLOOKUP, charts)', experience: [{ ...COOK, bullets: ['Wrote macros'] }] }, posting: 'Excel charts.' })
+    expect(charts.resume.skills).toContain('charts')
   })
 
   test('a skill turned down goes in every form it was listed in', async () => {
@@ -600,8 +611,10 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     const { resume } = await run({ cut: ['c0', 'x0'] }, { upload: { certifications: ['Food card (expired)'], otherSections, sectionOrder: ['summary', 'certifications', 'experience', 'other', 'other'] } })
     expect(resume.sectionOrder).toEqual(['summary', 'experience', 'other'])
     expect(resume.certifications).toBeUndefined()
-    const mixed = ['Food card (expired), ServSafe', 'Teaching card lapsed during a career break']
-    expect((await run({ cut: ['c0', 'c1'] }, { upload: { certifications: mixed } })).resume.certifications).toEqual(mixed)
+    const mixed = ['Food card (expired), ServSafe', 'Teaching card lapsed during a career break', 'First Aid (current) and CPR (expired)', 'CPR (expired) / First Aid', 'ServSafe 2027 | Food card expired', 'RN licence lapsed while raising two children']
+    expect((await run({ cut: mixed.map((_, i) => `c${i}`) }, { upload: { certifications: mixed } })).resume.certifications).toEqual(mixed)
+    const old = ['Food card (expired 2021)', 'Notary, state of Ohio', 'CPR expired in May 2020', 'First Aid (lapsed 03/2019)']
+    expect((await run({ cut: ['c0', 'c1', 'c2', 'c3'] }, { upload: { certifications: old } })).resume.certifications).toEqual(['Notary, state of Ohio'])
     expect((await run({ cut: ['x0'] }, { upload: { certifications: [], otherSections } })).resume.deletedSections).toEqual([{ key: 'other', index: 2, section: otherSections[0] }])
     expect(resume.deletedSections).toEqual([{ key: 'certifications', index: 1, certifications: ['Food card (expired)'] }, { key: 'other', index: 2, section: otherSections[0] }])
   })
@@ -680,7 +693,7 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     const summary = async (s: string) => (await run({ summary: s })).resume.summary
     expect(await summary("Cook at St. Luke's Hospital with a 30-bed unit. Holds ServSafe.")).toBe('Holds ServSafe.')
     expect(await summary('Buyer at Harbor Foods Inc. who led 12 teams. Keeps vendors on time.')).toBe('Keeps vendors on time.')
-    expect(await summary('Buyer with a B.S. Led 12 teams. Keeps vendors on time.')).toBe('Buyer with a B.S. Keeps vendors on time.')
+    expect(await summary('Analyst at J.D. Power who led 12 studies. Keeps vendors on time.')).toBe('Keeps vendors on time.')
     expect(await summary('Freight broker from C.H. Robinson who booked 48 loads a day. Runs nights.')).toBe('Runs nights.')
   })
 

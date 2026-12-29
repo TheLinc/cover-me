@@ -149,7 +149,7 @@ export function keepSeen<T extends Groundable>(merged: T, upload: Groundable, se
 }
 
 // "St. Luke's" and "Harbor Foods Inc. who led" don't end a sentence, and removing half of one prints a fragment (#653).
-export const sentences = (s: string) => s.split(/(?<=[.!?])(?<!\b(?:St|Mt|Ft|Dr|Mr|Mrs|Ms|No|vs|approx|e\.g|i\.e|(?<!\.)(?!(?:[ABM]\.[ASD]|J\.D|L\.A)\.)[A-Z]\.[A-Z]|(?:at|for|with|by) [A-Z])\.)\s+(?![a-z])/)
+export const sentences = (s: string) => s.split(/(?<=[.!?])(?<!\b(?:St|Mt|Ft|Dr|Mr|Mrs|Ms|No|vs|approx|e\.g|i\.e|[A-Z]\.[A-Z]|(?:at|for|with|by) [A-Z])\.)\s+(?![a-z])/)
 
 const UNITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
 const TENS = ['twenty', 'thirty', 'forty']
@@ -289,7 +289,7 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
     return [{ ...claim, ...(was && { was }) }]
   })
   // "NetSuite ERP" over QuickBooks claims a tool; "CRM" over Salesforce only says what it is (R1, R10, #653).
-  const officeApps = ['Excel', 'Word', 'PowerPoint', 'Outlook'].some((app) => mentions(candidate, app))
+  const officeApps = /\b(?:Excel|PowerPoint)\b/.test(candidate)
   const namesUnheld = (label: string) => !(officeApps && /^Microsoft (?:Office|365)$/i.test(label)) && [...jobOnly.filter((t) => namesTerm(label, t)), ...jobOnlyTerms(`x ${label}`, candidate).filter((t) => !plainWord(t))].some((t) => !TOOL_KIND.test(t))
   const labels = [...new Set(items.flatMap((i) => (i.category && i.category.length <= 40 && !/[:,]/.test(i.category) && !namesUnheld(i.category) ? [i.category] : [])))]
   const groups = skillGroups(originalSkills).length || keepAll || oneParagraph || items.length < 8 || labels.length < 2 ? skillGroups(originalSkills) : [...new Set([...labels, OTHER_SKILLS])].map((label) => ({ label, items: '' }))
@@ -298,7 +298,7 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
     const name = bareSkill(i.skill)
     if (items.some((k) => / and /i.test(k.skill) && k.skill.split(/ and /i).some((p) => skillName(p) === skillName(name)))) return []
     if (!mentions(jobDescription, name)) return []
-    if (items.some((k) => (skillName(k.skill) === skillName(name) ? details(k.skill).some((d) => !says(i.skill, d)) : says(k.skill, name)))) return []
+    if (items.some((k) => k.evidence && flat(k.evidence) === flat(i.skill) && skillName(k.skill) === skillName(name) && details(k.skill).some((d) => !says(i.skill, d)) && details(i.skill).every((d) => says(k.skill, d) || !mentions(jobDescription, d.trim())))) return []
     return [{ ...i, skill: items.some((k) => mentions(i.skill, k.skill)) ? name : i.skill }]
   }))
   const listed = withoutRepeats(keepAll ? items : items.filter((i) => !TRAIT.test(bareSkill(i.skill))), originalSkills ?? '', jobDescription)
@@ -402,7 +402,7 @@ function groupSkills(items: Array<{ skill: string; category?: string; evidence?:
       ?? groups[0].label
     const list = out.get(label)
     // Past the group cap, only lower-ranked skills are left: they go (#190).
-    if (capped && !list && out.size >= MAX_SKILL_GROUPS) continue
+    if (capped && !list && label !== OTHER_SKILLS && [...out.keys()].filter((l) => l !== OTHER_SKILLS).length >= MAX_SKILL_GROUPS) continue
     if (list?.some((s) => lower(s) === lower(item.skill))) continue
     out.set(label, [...(list ?? []), item.skill])
     ranked.push({ label, skill: item.skill })

@@ -312,7 +312,7 @@ function groupsOf(lines: Line[], theirs: boolean): BulletGroup[] {
 const KEEP_HEADING = /certif|licen[cs]|\btickets?\b|career break|\bleave\b|^(?:(?:professional|trade|other) )?qualifications$/i
 const KEEP_LINE = /certif|licen[cs]|\b(?:WHMIS|TDG|CPR|BLS|ACLS|PALS|OSHA|ServSafe|forklift)\b|first aid|food handl|\bCDL\b|red seal|HAZWOPER|\bCSCS\b|working at heights|fall (?:arrest|protection)|confined space|clearance|career break|caregiv|(?:parental|maternity|paternity|family) leave/i
 // A line that lists more than the expired card, or explains a break, is kept (R7, R18, #653).
-const lapsed = (s: string) => /\b(?:expired|lapsed)\b/i.test(s) && !/[,;]|\bbreak\b|\bleave\b/i.test(s)
+const lapsed = (s: string) => /\b(?:expired|lapsed)(?: (?:in|on|since))?(?: [a-z]{3,9}\.?)?(?: (?:\d\d?\/)?\d{4})?[).\s]*$/i.test(s) && !/[,;|/&]|\band\b/i.test(s.replace(/\d\/\d/g, ''))
 const DRIVING = /driver['’]?s?['’]? licen[cs]e/gi
 
 interface Rest { id: string; at: string; text?: string; section: number; entry?: number; line?: number; school?: number; cert?: number }
