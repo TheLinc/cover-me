@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import Stripe from 'stripe'
 import type { ApplicationDetail } from '../../lib/applications'
+import type { FakeExperience } from './experience'
 import { FAKE_URL, USER, WEBHOOK_SECRET } from './session'
 
 const CUSTOMER = 'cus_e2e'
@@ -12,6 +13,7 @@ export type FakeAccount = Awaited<ReturnType<typeof fakeProAccount>>
 export async function fakeProAccount(renewsAt: string, application?: ApplicationDetail) {
   let tier = 'hosted_pro'
   let cancelFails = false
+  let experience: FakeExperience | null = null
   let customer: string | null = CUSTOMER
   let schedule: { id: string } & Record<string, unknown> | null = null
   const sub = { id: 'sub_e2e', object: 'subscription', customer: CUSTOMER, status: 'active', metadata: {}, trial_end: null,
@@ -53,8 +55,10 @@ export async function fakeProAccount(renewsAt: string, application?: Application
     let body = ''
     for await (const chunk of req) body += chunk
     if (req.method === 'OPTIONS') return res.writeHead(204, CORS).end()
-    const reply = answer(new URL(req.url!, FAKE_URL), body)
-    res.writeHead(reply ? 200 : 404, { ...CORS, 'content-type': 'application/json' }).end(JSON.stringify(reply ?? { error: `No fake for ${req.url}` }))
+    const url = new URL(req.url!, FAKE_URL)
+    const own = url.pathname === '/functions/v1/experience' ? experience?.reply(req.method!, body) : undefined
+    const reply = own?.body ?? answer(url, body)
+    res.writeHead(own?.status ?? (reply ? 200 : 404), { ...CORS, 'content-type': 'application/json' }).end(JSON.stringify(reply ?? { error: `No fake for ${req.url}` }))
   })
   await new Promise<void>((resolve) => server.listen(Number(new URL(FAKE_URL).port), '127.0.0.1', resolve))
 
@@ -65,6 +69,9 @@ export async function fakeProAccount(renewsAt: string, application?: Application
         pause: { pause_at: seconds(pausesAt), status: { type: 'scheduled' } },
         resume: { resume_at: seconds(resumesAt), status: { type: 'scheduled' } },
       }] }
+    },
+    useExperience(fake: FakeExperience) {
+      experience = fake
     },
     removeStripeCustomer() {
       customer = null
