@@ -66,6 +66,11 @@ test('signing up with email on a phone sends the install link and says to go to 
     await expect(next).toContainText('cover-me.dev/install')
   })
   await test.step('Hide folds the card away for good on this phone and sends nothing', async () => {
+    // A slow dashboard refresh let the cached page bring the card back (#659).
+    await page.route('**/dashboard?_rsc=*', async (route) => {
+      await new Promise((r) => setTimeout(r, 3000))
+      await route.continue().catch(() => {})
+    })
     await next.getByRole('button', { name: 'Hide' }).click()
     await expect(next).toHaveCount(0)
     await page.getByRole('link', { name: 'Applications' }).first().click()
@@ -78,6 +83,7 @@ test('signing up with email on a phone sends the install link and says to go to 
     await expect(next).toHaveCount(0)
     await expect(page.getByText('Go Pro')).toBeHidden()
     expect(await emailsSent(page, email)).toBe(4)
+    await page.unroute('**/dashboard?_rsc=*')
   })
   await test.step('Hiding it for one account does not hide it for another account on the same phone', async () => {
     const [hidden] = (await page.context().cookies()).filter((c) => c.name === 'cm-hide-next-computer')
