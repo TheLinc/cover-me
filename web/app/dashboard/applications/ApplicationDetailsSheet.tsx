@@ -36,7 +36,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   const title = app.title || 'Untitled role'
   const menu = useRef<HTMLButtonElement>(null)
   const body = useRef<HTMLDivElement>(null)
-  const [deleting, setDeleting] = useState<{ id: string; kind: FileKind; from: HTMLButtonElement | null } | null>(null)
+  const [deleting, setDeleting] = useState<{ id: string; kind: FileKind; from: HTMLButtonElement } | null>(null)
   const [confirming, setConfirming] = useState(false)
   const documents = Math.max(app.coverLetters.length + app.tailoredResumes.length, detail ? detail.coverLetters.length + detail.tailoredResumes.length : 0)
 
@@ -144,7 +144,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
           title={deleting?.kind === 'resume' ? 'Delete this tailored resume?' : 'Delete this cover letter?'}
           description={`The job ${app.postingSavedAt ? 'and its saved posting stay' : 'stays'}. The extension may still have a copy in the browser you made it in.`}
           onDelete={removeFile}
-          onClosed={() => (deleting?.from?.isConnected ? deleting.from : body.current)?.focus({ preventScroll: true })}
+          onClosed={() => (deleting?.from.isConnected ? deleting.from : body.current)?.focus({ preventScroll: true })}
         />
       </SheetContent>
     </Sheet>

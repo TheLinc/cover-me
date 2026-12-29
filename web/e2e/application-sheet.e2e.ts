@@ -85,7 +85,7 @@ test("a Pro job reads like a ticket: its files attached, then the posting's text
 test('the focus outline goes around the whole file row, inside its rounded corners', async ({ page }) => {
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, postingSavedAt: JOB.createdAt })
   const file = sheet.getByRole('button', { name: /^Cover letter/ })
-  await sheet.getByRole('button', { name: /^Actions for tailored resume/ }).focus()
+  await sheet.getByRole('button', { name: /^Delete tailored resume/ }).focus()
   await page.keyboard.press('Tab')
   await expect(file).toBeFocused()
   const [outline, row] = await file.evaluate((el) => {
@@ -267,7 +267,6 @@ test("the job's logo and stage head the sheet, and Delete is in its menu", async
 
 async function chooseDelete(page: Page, sheet: Locator, file: RegExp) {
   await sheet.getByRole('button', { name: file }).click()
-  await page.getByRole('menuitem', { name: 'Delete' }).click()
   return page.getByRole('alertdialog')
 }
 
@@ -290,18 +289,18 @@ test('one letter or resume can be deleted, and the job stays', async ({ page }) 
   await page.getByRole('menuitemradio', { name: 'Interviewing' }).click()
   await expect(page.getByText('Moved to Interviewing')).toBeVisible()
 
-  await test.step('It asks first and says what stays, and Cancel goes back to the menu', async () => {
-    const dialog = await chooseDelete(page, sheet, /^Actions for cover letter, Dec 22/)
+  await test.step('It asks first and says what stays, and Cancel goes back to the trash button', async () => {
+    const dialog = await chooseDelete(page, sheet, /^Delete cover letter, Dec 22/)
     await expect(dialog).toContainText('Delete this cover letter?')
     await expect(dialog).toContainText('The job and its saved posting stay. The extension may still have a copy in the browser you made it in.')
     await dialog.getByRole('button', { name: 'Cancel' }).click()
-    await expect(file(/^Actions for cover letter, Dec 22/)).toBeFocused()
+    await expect(file(/^Delete cover letter, Dec 22/)).toBeFocused()
     expect(asked).toEqual([])
   })
 
   await test.step('A delete that fails says so and keeps the file', async () => {
     status = 500
-    const dialog = await chooseDelete(page, sheet, /^Actions for cover letter, Dec 22/)
+    const dialog = await chooseDelete(page, sheet, /^Delete cover letter, Dec 22/)
     await dialog.getByRole('button', { name: 'Delete' }).click()
     await expect(dialog.getByRole('alert')).toHaveText("Couldn't delete it. Try again.")
     status = 200
@@ -321,13 +320,13 @@ test('one letter or resume can be deleted, and the job stays', async ({ page }) 
   })
 
   await test.step('A file that cannot be opened can still be deleted', async () => {
-    const dialog = await chooseDelete(page, sheet, /^Actions for cover letter, Dec 20/)
+    const dialog = await chooseDelete(page, sheet, /^Delete cover letter, Dec 20/)
     await dialog.getByRole('button', { name: 'Delete' }).click()
     await expect(sheet.getByRole('button', { name: /^Cover letter/ })).toHaveCount(0)
   })
 
   await test.step('Deleting the last file leaves the posting, and takes the score off the board', async () => {
-    const dialog = await chooseDelete(page, sheet, /^Actions for tailored resume/)
+    const dialog = await chooseDelete(page, sheet, /^Delete tailored resume/)
     await expect(dialog).toContainText('Delete this tailored resume?')
     status = 404
     await dialog.getByRole('button', { name: 'Delete' }).click()
@@ -355,7 +354,7 @@ test('one letter or resume can be deleted, and the job stays', async ({ page }) 
 test('a job left with no files and no posting says how to make one', async ({ page }) => {
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, coverLetters: [] }, () => ({ json: { application: { ...DETAIL, coverLetters: [] } } }), '/dashboard')
   await page.route('**/api/applications?resume=r1', (route) => route.fulfill({ json: {} }))
-  const dialog = await chooseDelete(page, sheet, /^Actions for tailored resume/)
+  const dialog = await chooseDelete(page, sheet, /^Delete tailored resume/)
   await expect(dialog).toContainText('The job stays.')
   await dialog.getByRole('button', { name: 'Delete' }).click()
   await expect(sheet.getByText('No letters or resumes for this job.')).toBeVisible()
@@ -415,7 +414,7 @@ for (const [width, height] of [[1280, 720], [640, 700], [320, 568], [320, 500]])
   await sheet.getByRole('button', { name: /^Tailored resume/ }).click()
   await expect(sheet.getByText('Fernhill Dental')).toBeVisible()
   await sheet.getByRole('button', { name: /^Show 1 older/ }).focus()
-  for (const name of [/^Actions for cover letter/, /^Download cover letter/, /^Cover letter/, /^Actions for tailored resume/, /^Download tailored resume/, /^Tailored resume/]) {
+  for (const name of [/^Delete cover letter/, /^Download cover letter/, /^Cover letter/, /^Delete tailored resume/, /^Download tailored resume/, /^Tailored resume/]) {
     await page.keyboard.press('Shift+Tab')
     const control = sheet.getByRole('button', { name })
     await expect(control).toBeFocused()

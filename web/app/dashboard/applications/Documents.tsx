@@ -1,9 +1,9 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import Link from 'next/link'
-import { CaretDownIcon, DotsThreeVerticalIcon, DownloadSimpleIcon, FileTextIcon } from '@phosphor-icons/react/dist/ssr'
+import { CaretDownIcon, DownloadSimpleIcon, FileTextIcon, TrashIcon } from '@phosphor-icons/react/dist/ssr'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -49,7 +49,7 @@ export function Documents({ app, detail, failed, onRetry, onGone, onDelete }: {
   failed: boolean
   onRetry: () => void
   onGone: () => void
-  onDelete: (file: { id: string; kind: FileKind; from: HTMLButtonElement | null }) => void
+  onDelete: (file: { id: string; kind: FileKind; from: HTMLButtonElement }) => void
 }) {
   const [all, setAll] = useState(false)
   const [downloading, setDownloading] = useState<string[]>([])
@@ -128,12 +128,11 @@ function Row({ doc, date, busy, unreadable, open, onOpenChange, onDownload, onDe
   open: boolean
   onOpenChange: (open: boolean) => void
   onDownload: (format: Format) => void
-  onDelete: (from: HTMLButtonElement | null) => void
+  onDelete: (from: HTMLButtonElement) => void
   children: ReactNode
 }) {
   const name = doc.kind === 'resume' ? 'Tailored resume' : 'Cover letter'
   const { atsScore, editedAt } = doc.summary
-  const menu = useRef<HTMLButtonElement>(null)
   const label = `${name.toLowerCase()}, ${new Date(doc.createdAt).toLocaleDateString('en-US', date)}`
   const formats: [Format, string][] = doc.saved && 'design' in doc.saved && doc.saved.design
     ? [['docx', 'Word, your design'], ['pdf', 'PDF, Cover Me layout']]
@@ -162,7 +161,7 @@ function Row({ doc, date, busy, unreadable, open, onOpenChange, onDownload, onDe
               </span>
             )}
           </CollapsibleTrigger>
-          <div className="relative z-10 flex shrink-0 items-center gap-1">
+          <div className="relative z-10 flex shrink-0 items-center gap-2">
             {!unreadable && (doc.kind === 'letter' ? downloadButton : (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>{downloadButton}</DropdownMenuTrigger>
@@ -171,16 +170,9 @@ function Row({ doc, date, busy, unreadable, open, onOpenChange, onDownload, onDe
                 </DropdownMenuContent>
               </DropdownMenu>
             ))}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button ref={menu} variant="ghost" size="icon" className="h-8 w-8 text-ink-2" aria-label={`Actions for ${label}`}>
-                  <DotsThreeVerticalIcon size={18} weight="bold" aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => onDelete(menu.current)}>Delete</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-ink-2 hover:text-destructive" aria-label={`Delete ${label}`} title="Delete" onClick={(e) => onDelete(e.currentTarget)}>
+              <TrashIcon size={16} aria-hidden />
+            </Button>
           </div>
         </div>
         <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
