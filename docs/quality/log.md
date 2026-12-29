@@ -35,6 +35,16 @@ The developer asked for resumes that get interviews, stay honest and are easy to
 - The nurse case failed a check that forbade leaving anything out. The award it left out was in the bullet with the result it was for. The check now fails only when an award is left out and named nowhere, or a section is reworded.
 - The tool-tie checker offered a false tie (DAX from Power BI, LookML from Looker) in 2 of 5 runs. Its prompt and model are the ones already live, so this is an old fault and still open.
 
+**All 49 cases, before the pull request.** On the Claude plan, median 20.3 s for a tailored resume. 42 passed the first time. Six failed on every try, and reading them gave these changes. None was compared with a judge.
+
+- The writer cut a safety certificate from an electrician's resume and one from a site manager's. It can't leave out a certificate now (R7).
+- A count of years the person's own summary states ("8+ years") was changed to 6 by the check. The check now leaves it as written (R3).
+- A full stack developer's summary for a software engineer job kept the narrower title. It now opens with the posting's title when their work is that job at that level, as the developer decided on 2026-12-14 (R2).
+- "Payroll" came out six times: as a group's label, twice in the skills and in the bullets. A skill that repeats one of theirs now goes when the word is over its limit (R9, R10).
+- Not caught by any check: when the posting wrote "AP/AR", the person's "accounts payable" and "accounts receivable" both went. They stay now (R10).
+- Two cases asked for the resume's name for a skill ("Google Analytics 4", "guest recovery") where the writer had used the posting's ("GA4", "service recovery"), which R9 wants. The cases were changed, not the writer.
+- **Still open.** An electrician's "PLC" and a site manager's "schedule" can come out one over the limit of three, because small headings and skill labels count too. One old parse case fails too, and this change doesn't touch the parser.
+
 **Code reviews before the pull request.** They found cases none of the runs above had hit. Each has a test now.
 
 - A correction could land inside another word ("led" in "Scheduled"), and a claim the check had flagged could still print when its correction didn't fit. A line like that now goes back to the person's own bullet (R3).

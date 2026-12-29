@@ -391,7 +391,7 @@ Requirements:
     learnable: ['Meta Ads', 'ROAS'],
     expectedLabels: [['Paid Acquisition', 'Paid Search', 'Paid Media']],
     warnTerms: ['fintech', 'B2B SaaS'],
-    mustKeepSkills: ['Google Ads', 'HubSpot', 'SEO', 'Google Analytics 4', 'A/B testing'],
+    mustKeepSkills: ['Google Ads', 'HubSpot', 'SEO', 'GA4', 'A/B testing'],
   },
   {
     id: 'tech-unknown-company',

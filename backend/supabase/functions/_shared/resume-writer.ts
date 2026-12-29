@@ -176,7 +176,7 @@ ${JSON.stringify({ summary: last.summary, headline: last.headline, experience: l
 You're revising it, so keep every line and skill as it is there unless the notes add something that belongs in it. ${edited ? 'The applicant has edited it: what they wrote, added or deleted stays that way, and each job keeps the same number of bullets.' : 'The rules below are for the lines you change.'}
 ` : ''}
 SUMMARY. ${!includeSummary ? 'Leave "summary" empty.' : `Two to four sentences, ${compact ? '35 to 50' : '45 to 75'} words, never "I" or "my". This is where the recruiter decides, and it may be all they read. It says what the experience below adds up to for this employer, and doesn't repeat the bullets one by one.
-- The first sentence says who they are in their own field: their title or a plain name for their work, and their years. Use the posting's title only when their jobs show that work at that level.
+- The first sentence says who they are, and their years. Open with the posting's title when their jobs are that work at that level, even under a narrower title (a full stack developer is a software engineer). Otherwise use their own title or a plain name for their work.
 - When this job is a different occupation than their recent work, or the same one in a setting that needs other training (retail pharmacy to hospital), say in a few words what they're moving into. The same work for another kind of company isn't a move, so don't mention it. Someone just graduating is a new graduate. Work that already touches this job is said as what it is, with its own years ("two years in occupational medicine, working with injured workers and claims adjusters"), not as moving into it.
 - State what this employer screens for and they have: years in this kind of work, a licence or certification, a degree, the setting, and what another section says about a start date, remote work, travel, shifts or a language when the posting asks for it.
 - For the years, write ${YEARS} where the figure goes ("Buyer with ${YEARS} in food wholesale") and list in "yearsFrom" the numbers of the jobs that count. The figure is filled in from their dates. Count every job where this kind of work was a main part, whatever its title. If their own summary gives a year count for this work, use theirs as written instead. When this work began partway through a job (promoted from lube tech to line tech in 2018), give that job as {"job": 0, "since": "2018"}. Leave years out when the jobs that count come to under a year.
@@ -199,13 +199,13 @@ EXPERIENCE. For each job, in order:
 - Start with a verb. Past jobs in the past tense. In a current job, ongoing work in the present tense and finished results in the past.
 - A bullet that begins "Tech:" stays word for word.
 ${base.skills ? `
-SKILLS. Hard skills from the resume only, once each, ${compact ? '8 to 10' : '8 to 18'} of them, the posting's first and in its wording. Keep every one the posting asks for, even when a bullet names it too, and their own tool of a kind it asks for (HubSpot when it wants a CRM). Leave out a skill from another kind of work that this job never uses, and traits (organized, friendly, good communicator). Add "evidence" only to a skill the resume names in other words, holding those words, copied exactly: {"skill": "travel management", "evidence": "travel planning"}. When the posting asks for a kind of tool and they use one, name both: {"skill": "EHR (Epic)", "evidence": "Epic"}. A broader label is not that: one Kafka service doesn't show "distributed systems".${groups.length ? ` This resume groups its skills under ${groups.map((g) => `"${g.label}"`).join(', ')}: give each skill its group in "category", copied exactly, and drop a group with nothing for this job.` : ' Sort them into three to five groups, each with a plain label of one to three words in "category" ("Payroll", "Software"), the group this employer needs most first.'}
+SKILLS. Hard skills from the resume only, once each, ${compact ? '8 to 10' : '8 to 18'} of them, the posting's first and in its wording. Keep every one the posting asks for, even when a bullet names it too, and their own tool of a kind it asks for (HubSpot when it wants a CRM). Leave out a skill from another kind of work that this job never uses, and traits (organized, friendly, good communicator). Add "evidence" only to a skill the resume names in other words, holding those words, copied exactly: {"skill": "travel management", "evidence": "travel planning"}. When the posting asks for a kind of tool and they use one, name both: {"skill": "EHR (Epic)", "evidence": "Epic"}. A broader label is not that: one Kafka service doesn't show "distributed systems".${groups.length ? ` This resume groups its skills under ${groups.map((g) => `"${g.label}"`).join(', ')}: give each skill its group in "category", copied exactly, and drop a group with nothing for this job.` : ' Sort them into three to five groups, each with a plain label of one to three words in "category" ("Accounting", "Software") that is no skill in the list itself, the group this employer needs most first.'}
 ` : ''}
 TRUTH. ${truth(notes)}
 
 STYLE. The way a careful person writes about their own work. No stock phrases (results-driven, detail-oriented, proven track record, passionate, leveraged, spearheaded), no em dashes, no line that explains why something is relevant, no full stop at the end of a bullet, no "I", "my", "we", "our", "his" or "her" about the applicant. Say each thing once. No posting term more than three times, headings aside.
 
-Reply with JSON only. "experience" is one flat list of bullets, job by job in the resume's order. Each names its job by number in "job", and "from" lists the numbers of that job's bullets it is built from, with "heading" only where a group starts and "spare" only on a spare one.${projects.length ? ' "projects" is the same, with "project" for the number.' : ''}${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: the licence or certification the posting requires or the nearest one they hold in that trade, and for someone just graduating, the rotations, placements or internships that match this job. Add "skills" for a technical job (IT, software, data, engineering), where the tools are checked first. Leave it empty otherwise. "next" lists the headings of sections to put right after the jobs: volunteer, side or unpaid work that is closer to this job than some of their paid work.'}
+Reply with JSON only. "experience" is one flat list of bullets, job by job in the resume's order. Each names its job by number in "job", and "from" lists the numbers of that job's bullets it is built from, with "heading" only where a group starts and "spare" only on a spare one.${projects.length ? ' "projects" is the same, with "project" for the number.' : ''}${base.skills ? ' "skills" is always the full list, even when it matches theirs.' : ''}${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: the licence or certification the posting requires or the nearest one they hold in that trade, and for someone just graduating, the rotations, placements or internships that match this job. Add "skills" for a technical job (IT, software, data, engineering), where the tools are checked first. Leave it empty otherwise. "next" lists the headings of sections to put right after the jobs: volunteer, side or unpaid work that is closer to this job than some of their paid work.'}
 {"summary": "",${base.headline ? ' "headline": "",' : ''} "experience": [{"job": 0, "heading": "", "text": "", "from": [0], "spare": true}],${projects.length ? ' "projects": [{"project": 0, "text": "", "from": [0], "spare": true}],' : ''}${base.skills ? ` "skills": [{"skill": "", "category": ""}],` : ''} "yearsFrom": [0]${edited ? '' : `, "moveUp": []${rest.length ? ', "next": [], "cut": [], "cutNext": []' : ''}${underTen ? ', "studentJobs": []' : ''}`}}`
 }
 
@@ -288,12 +288,12 @@ function groupsOf(lines: Line[], theirs: boolean): BulletGroup[] {
   return lines.length >= 6 && starts.length > 1 && starts.every((g) => g.heading) ? starts : []
 }
 
-interface Rest { id: string; at: string; text?: string; section: number; entry?: number; line?: number; school?: number; cert?: number }
+interface Rest { id: string; at: string; text?: string; section: number; entry?: number; line?: number; school?: number }
+// Not a certificate: in live runs the writer cut WHMIS from an electrician's resume and First Aid from a site manager's, and each is one line (R7, #653).
 export function cuttable(r: Tailorable): Rest[] {
   const schools = (r as { education?: Array<{ institution?: string; bullets?: string[] }> }).education ?? []
   return [
     ...schools.flatMap((e, school) => (e.bullets ?? []).map((text, line) => ({ id: `s${school}b${line}`, at: e.institution ?? 'Education', text, section: -1, school, line }))),
-    ...((r as { certifications?: string[] }).certifications ?? []).map((text, cert) => ({ id: `c${cert}`, at: 'Certifications', text, section: -1, cert })),
     ...(r.otherSections ?? []).flatMap((o, section) => [
       { id: `x${section}`, at: o.heading, section },
       ...(o.lines ?? []).map((text, line) => ({ id: `x${section}b${line}`, at: o.heading, text, section, line })),
@@ -325,7 +325,6 @@ function withoutCut<T extends Tailorable>(r: T, cut: unknown): { resume: T; gone
     resume: {
       ...r,
       ...(education && { education: education.map((e, school) => ({ ...e, ...(e.bullets && { bullets: e.bullets.filter((_, line) => !out({ school, line })) }) })) }),
-      ...(certifications && { certifications: certifications.filter((_, cert) => !out({ cert })) }),
       ...(r.otherSections && { otherSections: others.filter((_, i) => kept[i]) }),
       ...(order && { sectionOrder: order }),
       ...(deleted.length && { deletedSections: [...(r.deletedSections ?? []), ...deleted] }),
@@ -427,7 +426,7 @@ ${job.description.slice(0, 15000)}
 THE TAILORED LINES:
 ${shown.join('\n')}
 ${resume.skills ? `SKILLS: ${resume.skills}\n` : ''}
-THE RULE: ${truth(notes)} A year count must fit the time worked in that kind of work. The summary may use the title of the job they're applying for only when it names work they've done at that level. It may also say what job, field or setting they're moving to: that's their plan, not a claim.
+THE RULE: ${truth(notes)} A year count must fit the time worked in that kind of work, except one the real resume states itself for the same work: that one stays as written. The summary may use the title of the job they're applying for only when it names work they've done at that level. It may also say what job, field or setting they're moving to: that's their plan, not a claim.
 
 Find every line that claims more than the real resume does, anything the applicant would have to take back in an interview: a bigger verb, a wider scope, a better number, an absolute it doesn't state (never, always, every), credit for a change it only reports, a cause or purpose it doesn't give, years stretched over work that began later, the posting's name for a formal process it doesn't show ("source selection" for comparing quotes), a fact moved from one job to another. Leave a line alone when it only puts the same fact in fewer or other words. For each, give the exact words that go too far, copied from the line, and what to put in their place, as few words as will do. The line has to read as a finished sentence with the new words in it. A bullet still starts with a verb and never says "we", and the summary still reads as finished sentences. Every true fact in the line stays, above all their title, years, a licence, certification or result. Different wording for the same fact is fine, and so are facts joined from the bullets a line is built from. List the skills the resume doesn't show.
 ${problems?.size ? `
@@ -731,8 +730,8 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     const shorten = (target: number) => {
       for (let n = 1; n <= cutNext.length && height() > target; n++) {
         trimmed = withoutCut(base, [...list(draft.cut), ...cutNext.slice(0, n)])
-        const { otherSections, sectionOrder, deletedSections, education, certifications } = trimmed.resume as T & { education?: unknown; certifications?: string[] }
-        resume = { ...resume, otherSections, sectionOrder, deletedSections, ...(education ? { education } : {}), ...(certifications && { certifications }) }
+        const { otherSections, sectionOrder, deletedSections, education } = trimmed.resume as T & { education?: unknown }
+        resume = { ...resume, otherSections, sectionOrder, deletedSections, ...(education ? { education } : {}) }
       }
       dropSpares(lines, height, target)
     }

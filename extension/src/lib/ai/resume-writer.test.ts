@@ -270,6 +270,7 @@ describe('skills (R10, #653)', () => {
 
   test("the posting's longer name for their tool gives back their own", async () => {
     expect(await skills([{ skill: 'AutoCAD Civil 3D' }, { skill: 'HydroCAD' }], 'Civil 3D, HydroCAD', 'You will use AutoCAD Civil 3D daily.')).toBe('Civil 3D, HydroCAD')
+    expect(await skills([{ skill: 'AP/AR', evidence: 'accounts payable, accounts receivable' }, { skill: 'payroll' }], 'payroll, accounts payable, accounts receivable', 'Handle AP/AR in QuickBooks Online.')).toBe('accounts payable, accounts receivable, payroll')
   })
 
   test('their own tool stays when the longer name for it is rejected, or nothing checked it', async () => {
@@ -516,9 +517,24 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     expect(ours.skills).toContain('\n')
   })
 
-  test('a certification with nothing for the job can be left out', async () => {
+  test('a certification is never left out', async () => {
     const upload = { certifications: ['ServSafe', 'Notary (expired)'] }
-    expect((await run({ cut: ['c1'] }, { upload })).resume.certifications).toEqual(['ServSafe'])
+    expect((await run({ cut: ['c1'] }, { upload })).resume.certifications).toEqual(['ServSafe', 'Notary (expired)'])
+  })
+
+  test('a skill that repeats their own one goes once the word is over its limit', async () => {
+    const skills = async (bullet: string) => (await run(
+      { experience: [{ bullets: [{ text: bullet, from: [0] }] }], skills: [{ skill: 'payroll' }, { skill: 'payroll tax reports' }, { skill: 'scheduling' }], summary: 'Office manager who ran payroll.' },
+      { upload: { experience: [{ ...job(2020, 2026, 0), bullets: [bullet] }], skills: 'payroll, scheduling' }, posting: 'payroll', match: { tier1Covered: ['payroll'], tier1Missing: [], tier2Covered: [], tier2Missing: [] } },
+    )).resume.skills
+    expect(await skills('Ran payroll for 14 staff and filed payroll tax reports')).toBe('payroll, scheduling')
+    expect(await skills('Filed payroll tax reports')).toBe('payroll, payroll tax reports, scheduling')
+  })
+
+  test('a group that only names itself joins the one above', async () => {
+    const names = ['Excel', 'QuickBooks', 'ADP', 'Outlook', 'benefits', 'onboarding', 'scheduling', 'payroll']
+    const skills = names.map((skill, i) => ({ skill, category: i < 4 ? 'Software' : i < 7 ? 'People' : 'Payroll' }))
+    expect((await run({ skills }, { upload: { skills: names.join(', ') }, posting: names.join(', ') })).resume.skills).toBe('Software: Excel, QuickBooks, ADP, Outlook\nPeople: benefits, onboarding, scheduling, payroll')
   })
 
   test('a student job with nothing for this one is left off only when no printed job is older', async () => {

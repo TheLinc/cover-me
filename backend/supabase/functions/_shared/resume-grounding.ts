@@ -257,10 +257,17 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
     const evidence = typeof rec.evidence === 'string' ? rec.evidence.trim() : ''
     // "EHR (Epic)" names the posting's kind of tool beside theirs, and the check decides whether it is one (R1, #653).
     const kind = !!evidence && named.endsWith(`(${evidence})`)
-    // The posting's "AutoCAD Civil 3D" is the resume's "Civil 3D" (#653).
-    const skill = (!kind && jobOnly.some((t) => namesTerm(named, t)) && own.find((s) => mentions(named, bareSkill(s)))) || named
     const category = typeof rec.category === 'string' ? rec.category.trim() : undefined
-    if (!skill) continue
+    if (!named) continue
+    // The posting's "AutoCAD Civil 3D" is the resume's "Civil 3D", and its "AP/AR" is their "accounts payable" and "accounts receivable" (#653).
+    const foreign = !kind && jobOnly.some((t) => namesTerm(named, t))
+    const inName = foreign && own.find((s) => mentions(named, bareSkill(s)))
+    const shown = foreign && !inName ? splitSkills(evidence).filter((e) => own.some((s) => flat(s) === flat(e))) : []
+    if (shown.length) {
+      items.push(...shown.map((s) => ({ skill: s, category })))
+      continue
+    }
+    const skill = inName || named
     if (mentions(candidate, skill)) items.push({ skill, category, evidence })
     else if (flat(evidence).length >= 2 && source.includes(flat(evidence))) items.push({ skill, claim: { skill, evidence }, category, evidence })
     else {
@@ -609,16 +616,17 @@ export function termUses(text: string, term: string): number {
 }
 
 const MAX_TERM_USES = 3
+const printed = (r: Groundable) => candidateText({ ...r, deletedSections: undefined })
+const namedTwice = (out: Groundable, own: string, main: string[]) => main.filter((t) => termUses(out.summary ?? '', t) && termUses(own, t)).slice(0, 2).map((t) => t.toLowerCase())
 
 // The prompt's cap alone didn't hold: the model adds terms to the summary and to bullets that never had them.
 // The applicant's own uses stay; one summary mention and the first bullet to gain the term go last (#558).
 // The two main job keywords keep one summary mention when the applicant's lines show them: avoiding them read as AI-written (#558).
 export function repeatedTerms(out: Groundable, original: Groundable, terms: string[], main: string[] = []): Map<LineId, string> {
   const flags = new Map<LineId, string>()
-  const printed = (r: Groundable) => candidateText({ ...r, deletedSections: undefined })
   const own = printed(original)
   const all = printed(out)
-  const named = main.filter((t) => termUses(out.summary ?? '', t) && termUses(own, t)).slice(0, 2).map((t) => t.toLowerCase())
+  const named = namedTwice(out, own, main)
   const bullets = (['experience', 'projects'] as const).flatMap((key) => (out[key] ?? []).flatMap((entry, i) => {
     const sources = originalsFor(entry.bullets, original[key]?.[i]?.bullets ?? [])
     return entry.bullets.map((text, k) => ({ id: `${key[0]}${i}b${k}`, text, source: sources[k] ?? '' }))
@@ -652,7 +660,15 @@ export function repeatedTerms(out: Groundable, original: Groundable, terms: stri
 }
 
 export function trimRepeats(r: Groundable, original: Groundable, terms: string[], main: string[]): void {
+  const own = printed(original)
+  const ownItems = ownSkillItems(original.skills ?? '').map((s) => s.toLowerCase())
   for (const term of terms) {
+    // "Payroll, payroll tax reporting": theirs stays, and the bullets already show the other (R9, R10, #653).
+    const most = Math.max(MAX_TERM_USES, termUses(own, term)) + (namedTwice(r, own, main).includes(term.toLowerCase()) ? 1 : 0)
+    const listed = ownSkillItems(r.skills ?? '').filter((s) => termUses(s, term))
+    for (const extra of listed.slice().reverse().filter((s) => !ownItems.includes(s.toLowerCase()) && !/[()]/.test(s)).slice(0, listed.length - 1)) {
+      if (termUses(printed(r), term) > most) r.skills = mapSkillLines(r.skills!, (items) => splitSkills(items).filter((s) => s !== extra).join(', '))
+    }
     const sentences = (r.summary ?? '').split(/(?<=[.!?])\s+/)
     for (let i = sentences.length - 1; i > 0 && repeatedTerms(r, original, [term], main).has('summary'); i--) {
       if (!termUses(sentences[i], term) || yearCounts(sentences[i]).length || original.summary?.includes(sentences[i])) continue
@@ -660,6 +676,8 @@ export function trimRepeats(r: Groundable, original: Groundable, terms: string[]
       r.summary = sentences.join(' ')
     }
   }
+  // "Payroll: payroll" on a line of its own joins the line above (R10, #653).
+  if (r.skills && !skillGroups(original.skills).length) r.skills = r.skills.replace(/\n([^:\n]+): (\1)(?=\n|$)/gi, ', $2')
 }
 
 const LEVEL_WORD = /^(senior|sr\.?|lead|staff|principal|i{1,3}|iv)$/i

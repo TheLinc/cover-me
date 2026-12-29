@@ -122,6 +122,8 @@ try {
   await step(editor, 'A long job is grouped under headings')
   const headings = await editor.getByLabel('Heading', { exact: true }).evaluateAll((all) => all.map((i) => (i as HTMLInputElement).value))
   check(headings.join(' | ') === 'Insurance and billing | Visits and scheduling | Training new staff', `the editor shows the three headings (${headings.join(' | ')})`)
+  if (headings.length) await editor.getByLabel('Heading', { exact: true }).first().scrollIntoViewIfNeeded()
+  if (record) await editor.waitForTimeout(3000)
   await editor.screenshot({ path: join(out, '1-editor.png') })
 
   await step(editor, 'The PDF and the Word file show the same headings')

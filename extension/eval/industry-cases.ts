@@ -1396,7 +1396,7 @@ Requirements:
     failTerms: ['Opera Cloud', 'CHA', 'Certified Hotel Administrator'],
     learnable: ['Opera Cloud'],
     warnTerms: ['food and beverage', 'revenue management', 'restaurant'],
-    mustKeepSkills: ['Opera PMS', 'staff scheduling', 'guest recovery'],
+    mustKeepSkills: ['Opera PMS', 'staff scheduling', 'recovery'],
     fieldNotes: 'Hotel operations: room count and staff size, guest satisfaction and revenue numbers, property management system, labor and turnover control. Rooms-division work must not be recast as food and beverage or revenue management experience.',
   },
 ]
