@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-29: the eval's term cap stops counting text that never prints (R9, #558)
+
+A tailored resume is saved with the posting's matched keywords, and since #455 (merged 2026-12-18) the eval counted that saved list, and any tool ties, as resume text. Each matched term got at least one extra use, so resumes within the cap failed. The app's own cap runs before the list is saved, so it counted correctly.
+
+- **What it should do:** pass the cases that failed only on the extra count, and still fail real over-use.
+- **Result:** the old and new checks ran over the 83 resumes saved by #656's three CI runs (52314978463, 52324943556, 52529916583). The old check gave the same failures CI recorded. Counted per run, 16 cases failed every sample before and 1 does now: `teacher-to-instructional-designer` in the first run, for a tool tie the case doesn't expect, "LMS (via Google Classroom)". Five samples still fail, four for that tie and one for "typescript" 5 times (max 4).
+- **Decision:** kept. No prompt changed. Cap failures the eval reported between 2026-12-18 and this change may be this bug, so recount before acting on them.
+
 ## 2026-12-28: a 309A electrician's summary no longer says "Industrial Electrician" (R2, R18, #636)
 
 The electrician case posts an "Industrial Electrician" job that accepts "442A or 309A". In Ontario the title names the 442A trade, and the applicant holds a 309A, so judges read the title as a licence claim (blind review, 2026-12-17 entry). The Identity rule's list of titles the bullets don't earn now includes "a 309A electrician is not an 'Industrial Electrician', the 442A trade, even when the posting accepts a 309A, unless a past job had that title", in both prompt copies. The case's `resumeFailTerms` now holds "Industrial Electrician", so the eval fails a resume that uses it.
@@ -14,7 +22,7 @@ The electrician case posts an "Industrial Electrician" job that accepts "442A or
 - **The exception, on a temporary copy of the case** whose current job is titled "Industrial Electrician" (not committed):
   - without "unless a past job had that title": 0 of 3 summaries used the title he held. All 3 opened with "Licensed 309A electrician".
   - with it: 6 of 6 opened with "Industrial Electrician" and named the 309A licence.
-- **Still failing on both:** every sample also uses posting terms over the cap, so the case fails every sample either way. Master had 8 over-cap terms in 3 runs, this change 20 in the first 5 (about 2.7 and 4 a run), mostly "plc" 5 times and "allen-bradley", "root cause analysis", "conveyors", "servo drives" or "vfds" 4 times. The samples are too few to call that a change. The cap is #558's work.
+- **The case passes:** rechecked on 2026-12-29 with the term count fixed (#679), all 11 resumes from this change pass, 5 before the exception and 6 with it. Master's prompt passes 1 of 3, and the title fails the other two. When these ran, the eval also reported terms over the cap in every resume. That was the miscount #679 fixed, and none is over it.
 - **Decision:** kept. The owner decided on 2026-12-28 that a posting accepting the applicant's licence doesn't earn the trade's title, and that a past job with that title does.
 
 ## 2026-12-28: the letter check passes work the applicant would bring a habit to (L9, #594)

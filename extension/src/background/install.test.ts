@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { WEB_URL } from '../lib/config'
-import { getWhatsNew, isPrivacyNewsPending, isSidePanelNewsPending, markPrivacyNewsSeen } from '../lib/storage'
+import { getWhatsNew, isPrivacyNewsPending, isResumesNewsPending, isSidePanelNewsPending, markPrivacyNewsSeen, markResumesNewsSeen } from '../lib/storage'
 import { handleInstalled, uninstallUrl, WELCOME_PATH } from './install'
 
 function fakeChrome(resume?: unknown, version = '1.4.0') {
@@ -81,6 +81,24 @@ describe('handleInstalled', () => {
     await handleInstalled({ reason: 'install' })
     await handleInstalled({ reason: 'update', previousVersion: '1.12.0' })
     expect(await isPrivacyNewsPending()).toBe(false)
+  })
+  test('someone who updates is told about several resumes once, and a new install never is (#650)', async () => {
+    fakeChrome(undefined, '1.18.0')
+    await handleInstalled({ reason: 'update', previousVersion: '1.17.0' })
+    expect(await isResumesNewsPending()).toBe(true)
+    await markResumesNewsSeen()
+    await handleInstalled({ reason: 'update', previousVersion: '1.18.0' })
+    expect(await isResumesNewsPending()).toBe(false)
+    fakeChrome(undefined, '1.18.0')
+    await handleInstalled({ reason: 'install' })
+    await handleInstalled({ reason: 'update', previousVersion: '1.18.0' })
+    expect(await isResumesNewsPending()).toBe(false)
+  })
+  test('someone who already closed the privacy notice still gets the one about several resumes (#650)', async () => {
+    fakeChrome(undefined, '1.18.0')
+    await markPrivacyNewsSeen()
+    await handleInstalled({ reason: 'update', previousVersion: '1.17.0' })
+    expect([await isPrivacyNewsPending(), await isResumesNewsPending()]).toEqual([false, true])
   })
   test('an own-key user from before keeps the privacy notice for when they return to their account (#462)', async () => {
     fakeChrome()
