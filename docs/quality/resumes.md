@@ -342,7 +342,7 @@ These are product choices, not research findings. They hold until the owner chan
 
 **Conflicts:** none of substance.
 
-**For the prompt:** keep the candidate's order, with three exceptions (#653). A licence or certification the posting requires, or a new graduate's matching placements, goes right after the summary (Yale; R20). So does the skills list for a technical job (R10, R20). Unpaid work closer to this job than some of the paid work goes right after the jobs, under its own heading (R20).
+**For the prompt:** keep the candidate's order, with two exceptions (#653). A licence or certification the posting requires, or a new graduate's matching placements, goes right after the summary (Yale; R20). Skills stay where they are, for technical jobs too (R10). Unpaid work closer to this job than some of the paid work goes right after the jobs, under its own heading (R20).
 
 ## R17. What recruiters look at, and for how long
 

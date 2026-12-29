@@ -7,7 +7,7 @@ import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules.ts'
 import { yearsOfWork } from './letter.ts'
 import { bareSkill, buildsOnEdits, candidateText, escapeRe, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, OTHER_SKILLS, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
 import { MAX_RESUME_CHARS } from './resume-parse.ts'
-import { offerTies, tieLabel, type OfferedTie } from './tool-ties.ts'
+import { offerTies, placeTie, type OfferedTie } from './tool-ties.ts'
 
 export const TAILOR_MODEL = 'claude-sonnet-5-6'
 export const TAILOR_EFFORT = 'medium'
@@ -808,13 +808,13 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   for (const kind of ['experience', 'projects'] as const) lines[kind] = lines[kind].map((list, i) => joinExtras(list, Math.max(1, base[kind]![i].bullets.length)))
   const inOrder = () => (edited ? {} : ordered(trimmed.resume, draft.moveUp, draft.next))
   if (!edited || input.compact) {
-    const ties = (await steps.ties ?? []).map(tieLabel)
-    // Tool ties join the skills once the resume is back, so they take their room here (#455, #653).
+    const ties = await steps.ties ?? []
+    // Tool ties are added once the resume is back, so they take their room here (#455, #653).
     // An extension before 1.18 and the user's own Word file print no headings inside a job, so those take no room (#653).
     const over = (pages: number) => {
-      const shown = keepSeen(print(resume), upload, base)
+      const shown = ties.reduce(placeTie, keepSeen(print(resume), upload, base))
       const experience = mayHide ? shown.experience : shown.experience.map((e) => ({ ...e, groups: undefined }))
-      return steps.pages({ ...shown, ...inOrder(), experience, template: input.ownDesign ? undefined : input.template, skills: resume.skills && [resume.skills, ...ties].join(', ') }) > pages
+      return steps.pages({ ...shown, ...inOrder(), experience, template: input.ownDesign ? undefined : input.template }) > pages
     }
     const limit = pageLimit(base.experience.filter((_, i) => !student.has(i)), input.compact)
     const least: Keep = (kind, i) => (kind === 'projects' ? (mayHide && i > 0 ? 0 : 1) : !student.has(i) && !longOver(base.experience[i].dates, 5) ? 3 : 1)
@@ -836,16 +836,26 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     const copyOf = (x: Lines): Lines => ({ experience: x.experience.map((l) => [...l]), projects: x.projects.map((l) => [...l]) })
     const all = copyOf(lines)
     const full = { resume, trimmed }
+    const restore = () => {
+      ;({ resume, trimmed } = full)
+      Object.assign(lines, copyOf(all))
+    }
     if (over(1) && printedLines(print(resume)) <= roomOf(input) * (early ? SPILL : SHORT_SPILL)) {
       shorten(1)
-      if (over(1)) {
-        ;({ resume, trimmed } = full)
-        Object.assign(lines, copyOf(all))
-      }
+      if (over(1)) restore()
     }
-    if (over(limit)) shorten(limit)
-    fitPages(lines, () => over(limit), jobs, least, () => cutUntil(limit, [...list(draft.cut), ...cutNext], others))
-    const target = over(1) ? limit : 1
+    const fit = (pages: number) => {
+      if (over(pages)) shorten(pages)
+      fitPages(lines, () => over(pages), jobs, least, () => cutUntil(pages, [...list(draft.cut), ...cutNext], others))
+      return !over(pages)
+    }
+    // Certificates and a user's own design can fill the limit by themselves. Cutting every bullet wouldn't meet it, so the next page is used (R7, R14, #653).
+    let most = limit
+    while (!fit(most)) {
+      restore()
+      most++
+    }
+    const target = over(1) ? most : 1
     refill(lines, all, () => over(target), jobs, least)
   }
   resume = keepSeen(print(resume), upload, base)

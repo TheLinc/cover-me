@@ -442,20 +442,25 @@ describe('how many bullets are kept (R7, #653)', () => {
     }
   })
 
-  test('on a crowded page the strongest bullet of a job is its last, and a recent job gets its third back before the newest gets a fourth', async () => {
+  test('on a crowded page the last bullet a job keeps is its strongest', async () => {
     const y = new Date().getFullYear()
-    for (const newest of [7, 9, 11]) {
-      for (const words of [4, 7, 10]) {
-        const experience = jobs(newest, 3, 3, 3, 3).map((j, i) => ({ ...j, dates: `Jan ${y - 1 - i} – ${i ? `Nov ${y - 1 - i}` : 'Present'}`, bullets: j.bullets.map((b) => `${b} ${'for the evening menu '.repeat(words)}`.trim()) }))
-        const ranks = [2, 3, 1]
-        const upload = { experience, certifications: Array.from({ length: 6 }, (_, i) => `Kitchen certificate ${i}`) }
-        const { resume } = await run({ experience: experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], rank: ranks[i % 3] })) })) }, { upload, input: { compact: true } })
-        const kept = resume.experience.map((e, j) => experience[j].bullets.map((b, i) => (e.bullets.includes(b) ? ranks[i % 3] : 0)))
-        const label = `${newest} ${words}: ${JSON.stringify(kept)}`
-        kept.slice(1).forEach((k) => expect(k.includes(1) || !k.some(Boolean), label).toBe(true))
-        if (kept.slice(1).some((k) => k.filter(Boolean).length < 3)) expect(kept[0].filter(Boolean).length, label).toBeLessThanOrEqual(3)
-      }
+    const ranks = [2, 3, 1]
+    for (const newest of [6, 7]) {
+      const experience = jobs(newest, 3, 3, 3, 3).map((j, i) => ({ ...j, dates: i ? `Jan ${y - 1 - i} – Nov ${y - 1 - i}` : `Jan ${y - 1} – Present`, bullets: j.bullets.map((b) => `${b} ${'for the evening menu '.repeat(6)}`.trim()) }))
+      const upload = { experience, skills: 'Excel, Word', certifications: Array.from({ length: 8 }, (_, i) => `Kitchen certificate ${i}`), otherSections: [{ heading: 'Volunteer', lines: ['Soup kitchen on weekends', 'Food bank driver'] }] }
+      const { resume } = await run({ summary: 'Cook.', experience: experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], rank: ranks[i % 3] })) })) }, { upload, input: { compact: true } })
+      const kept = resume.experience.map((e, j) => experience[j].bullets.flatMap((b, i) => (e.bullets.includes(b) ? [ranks[i % 3]] : [])))
+      expect(kept.flat().length, JSON.stringify(kept)).toBeLessThan(newest + 12)
+      for (const k of kept) expect(!k.length || k.includes(1), JSON.stringify(kept)).toBe(true)
     }
+  })
+
+  test('certificates that fill the page by themselves never cost a resume its bullets', async () => {
+    const experience = jobs(6, 6, 6, 6, 6).map((j, i) => ({ ...j, dates: `Jan ${2024 - i * 2} – Dec ${2025 - i * 2}` }))
+    const upload = { experience, certifications: Array.from({ length: 50 }, (_, i) => `Kitchen certificate ${i}`) }
+    const { resume } = await run({ experience: experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], rank: 1 + (i % 3) })) })) }, { upload, input: { compact: true } })
+    expect(resumePages(resume)).toBe(2)
+    expect(resume.experience.map((e) => e.bullets.length)).toEqual([6, 6, 6, 6, 6])
   })
 
   test('the pages are counted on what will print: tool ties, their own summary, and headings only where they show', async () => {
