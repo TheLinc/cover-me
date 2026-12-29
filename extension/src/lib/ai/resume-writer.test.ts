@@ -82,7 +82,7 @@ async function run(draft: { summary?: string; experience?: Array<{ bullets: Line
 describe('years of experience, counted from the dates (R3, #653)', () => {
   const summary = 'Cook with [years] in restaurants. Runs the grill.'
   const years = async (dates: string[], yearsFrom: unknown, posting?: string) =>
-    (await run({ summary, yearsFrom }, { posting, upload: { experience: dates.map((d) => ({ ...COOK, dates: d, bullets: BULLETS })) } })).resume.summary
+    (await run({ summary, noYears: 'Cook with experience in restaurants.', yearsFrom }, { posting, upload: { experience: dates.map((d) => ({ ...COOK, dates: d, bullets: BULLETS })) } })).resume.summary
 
   test('fills the figure from the jobs named, rounded down', async () => {
     expect(await years(['Jan 2020 – Dec 2022'], [0])).toBe('Cook with 3 years in restaurants. Runs the grill.')
@@ -109,12 +109,13 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
   })
 
   test('the way a date is written never changes the page limit or the count', async () => {
-    const forms = [['Jan 2019 – Nov 2021', 'Dec 2021 – Nov 2024'], ['15 Jan 2019 – 3 Nov 2021', '1st Dec 2021 – 3 Nov 2024'], ['Jan 15, 2019 – Nov 3, 2021', 'Dec 1, 2021 – Nov 3, 2024'], ['01.2019 – 11.2021', '12.2021 – 11.2024'], ['2019-01 – 2021-11', '2021-12-01 to 2024-11-03'], ['01-2019 – 11-2021', '12-2021 – 11-2024'], ['Jan-2019 – Nov-2021', 'Dec-2021 – Nov-2024']]
+    const forms = [['Jan 2019 – Nov 2021', 'Dec 2021 – Nov 2024'], ['15 Jan 2019 – 3 Nov 2021', '1st Dec 2021 – 3 Nov 2024'], ['Jan 15, 2019 – Nov 3, 2021', 'Dec 1, 2021 – Nov 3, 2024'], ['01.2019 – 11.2021', '12.2021 – 11.2024'], ['2019-01 – 2021-11', '2021-12-01 to 2024-11-03'], ['01-2019 – 11-2021', '12-2021 – 11-2024'], ['Jan-2019 – Nov-2021', 'Dec-2021 – Nov-2024'], ['2019/01 – 2021/11', '2021.12 – 2024.11'], ['2019-01–2021-11', '2021-12-2024-11'], ['15th of January 2019 – 3rd of November 2021', '1st of December 2021 – 3rd of November 2024']]
     for (const dates of forms) {
       expect(pageLimit(dates.map((d) => ({ dates: d }))), dates[0]).toBe(2)
       expect(await years(dates, [0, 1]), dates[0]).toContain('with 5+ years in')
     }
     expect(await years(['2010-12'], [0])).toContain('with experience in')
+    for (const dates of ['2010-12', '2010-12 (contract)']) expect(pageLimit([{ dates }, { dates: 'Jan 2021 – Dec 2023' }]), dates).toBe(2)
   })
 
   test('stops at 15+, unless the posting asks for more', async () => {
@@ -139,33 +140,18 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
     expect(await years(['Jan 2010 – Dec 2020'], [{ job: 0, since: 'later on' }])).toContain('with experience in')
   })
 
-  test('the sentence still reads when the count is left out, and a second marker never gets the same count', async () => {
-    const short = async (summary: string) => (await run({ summary, yearsFrom: [] })).resume.summary
-    expect(await short('Warehouse lead with [years] of warehouse experience.')).toBe('Warehouse lead with warehouse experience.')
-    expect(await short('Cook with [years] of hands-on kitchen experience.')).toBe('Cook with hands-on kitchen experience.')
-    expect(await short('Cook with over [years] in restaurants.')).toBe('Cook with experience in restaurants.')
-    expect(await short('[years] of kitchen work.')).toBe('Experience in kitchen work.')
-    expect(await short('Cook with [years] of experience in kitchens.')).toBe('Cook with experience in kitchens.')
-    expect((await run({ summary: 'Cook with over [years] in kitchens and [years] managing teams.', yearsFrom: [0] })).resume.summary).toBe('Cook with 3 years in kitchens and experience managing teams.')
+  test("the writer's own sentence without the count is used when the count is left out", async () => {
+    const short = async (summary: string, noYears?: unknown) => (await run({ summary, noYears, yearsFrom: [] })).resume.summary
+    expect(await short('Bookkeeper who has run payroll for [years] at a 40-person firm. Knows QuickBooks.', 'Bookkeeper who has run payroll at a 40-person firm.')).toBe('Bookkeeper who has run payroll at a 40-person firm. Knows QuickBooks.')
+    expect(await short('Office manager returning after a career break, with [years] at a dental office. Knows Dentrix.', 'Office manager returning after a career break, with dental office experience.')).toBe('Office manager returning after a career break, with dental office experience. Knows Dentrix.')
+    for (const none of [undefined, '', 'Cook with [years].', 7]) expect(await short('Cook with [years] in kitchens. Runs the grill.', none)).toBe('Runs the grill.')
   })
 
-  test('a sentence built around the count still reads without it', async () => {
-    const short = async (summary: string) => (await run({ summary, yearsFrom: [] })).resume.summary
-    expect(await short('Has run hotel front desks for [years].')).toBe('Has run hotel front desks.')
-    expect(await short('Has run crews for over [years] of plant work.')).toBe('Has run crews with experience in plant work.')
-    expect(await short('Teacher who spent [years] in classrooms.')).toBe('Teacher with experience in classrooms.')
-    expect(await short('Spent [years] in kitchens.')).toBe('Has experience in kitchens.')
-    expect(await short('Over the past [years], ran the buying desk.')).toBe('Ran the buying desk.')
-    expect(await short('Worked [years] in kitchens.')).toBe('Worked in kitchens.')
-    expect(await short('In [years] as a buyer, cut waste.')).toBe('As a buyer, cut waste.')
-    expect(await short('Has spent the past [years] running kitchens.')).toBe('Has experience running kitchens.')
-    expect(await short('Having spent [years] in retail, knows stock.')).toBe('With experience in retail, knows stock.')
-    expect(await short('Cook who has spent the last [years] in hotels.')).toBe('Cook with experience in hotels.')
-    expect(await short('Buyer whose [years] in food wholesale cover produce. Runs the desk.')).toBe('Buyer. Runs the desk.')
-    expect(await short('Cook with a combined [years] in kitchens. Runs the grill.')).toBe('Cook. Runs the grill.')
-    expect(await short('Cook on the line. Draws on [years] in kitchens.')).toBe('Cook on the line.')
-    expect(await short('Brings [years] of kitchen experience.')).toBe('Brings kitchen experience.')
-    expect(await short('Cook with [years] of progressive, hands-on kitchen experience.')).toBe('Cook with progressive, hands-on kitchen experience.')
+  test('one count is never used twice', async () => {
+    const filled = async (summary: string) => (await run({ summary, noYears: 'Cook in kitchens.', yearsFrom: [0] })).resume.summary
+    expect(await filled('Cook with over [years] in kitchens. Runs the grill.')).toBe('Cook with 3 years in kitchens. Runs the grill.')
+    expect(await filled('Cook with [years] in kitchens, [years] managing. Runs the grill.')).toBe('Cook in kitchens. Runs the grill.')
+    expect(await filled('Cook with [years] in kitchens. Brings [years] of managing.')).toBe('Cook with 3 years in kitchens.')
   })
 
   test('a day in the date is never read as its month, and years alone count the difference', async () => {
@@ -585,9 +571,24 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     expect(ours.skills).toContain('\n')
   })
 
-  test('a certification is never left out', async () => {
-    const upload = { certifications: ['ServSafe', 'Notary (expired)'] }
-    expect((await run({ cut: ['c1'] }, { upload })).resume.certifications).toEqual(['ServSafe', 'Notary (expired)'])
+  test('a certification is left out only when it has expired, and can be put back', async () => {
+    const some = { certifications: ['ServSafe', 'Notary (expired)'] }
+    expect((await run({ cut: ['c0', 'c1'] }, { upload: some })).resume.certifications).toEqual(['ServSafe'])
+    const otherSections = [{ heading: 'Talks', lines: ['Spoke at a meetup'] }, { heading: 'Awards', lines: ['Best cook'] }]
+    const { resume } = await run({ cut: ['c0', 'x0'] }, { upload: { certifications: ['Food card (expired)'], otherSections, sectionOrder: ['summary', 'certifications', 'experience', 'other', 'other'] } })
+    expect(resume.sectionOrder).toEqual(['summary', 'experience', 'other'])
+    expect(resume.deletedSections).toEqual([{ key: 'certifications', index: 1, certifications: ['Food card (expired)'] }, { key: 'other', index: 2, section: otherSections[0] }])
+  })
+
+  test("a driver's licence gives way unless the job needs one", async () => {
+    const upload = { otherSections: [{ heading: 'Other', lines: ["Valid driver's license", 'Licensed electrician, 309A'] }] }
+    expect((await run({ cut: ['x0b0', 'x0b1'] }, { upload })).resume.otherSections).toEqual([{ heading: 'Other', lines: ['Licensed electrician, 309A'] }])
+    expect((await run({ cut: ['x0b0'] }, { upload, posting: 'Some driving between sites.' })).resume.otherSections).toEqual(upload.otherSections)
+  })
+
+  test('leave, qualifications and trade cards stay', async () => {
+    const otherSections = [{ heading: 'Parental Leave', lines: ['2021 to 2023, home with two children'] }, { heading: 'Qualifications', lines: ['18th Edition Wiring Regulations'] }, { heading: 'Training', lines: ['CDL Class A', 'HAZWOPER 40-hour', 'Red Seal'] }]
+    expect((await run({ cut: ['x0', 'x1', 'x2', 'x2b0', 'x2b1', 'x2b2'] }, { upload: { otherSections } })).resume.otherSections).toEqual(otherSections)
   })
 
   test('a ticket or a career break filed under another heading is never cut', async () => {
@@ -642,10 +643,18 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     expect(tailoredResumePdf(resume).getNumberOfPages()).toBe(1)
   })
 
+  test("a first heading that can't be used takes the next one, and the job keeps its groups", async () => {
+    const bullets = Array.from({ length: 9 }, (_, i) => `Tuned MySQL queries for client ${'abcdefghi'[i]}`)
+    const heads = ['SQL', 'Client support', 'Query tuning']
+    const { resume } = await run({ experience: [{ bullets: bullets.map((text, i) => ({ text, from: [i], heading: heads[Math.floor(i / 3)] })) }] }, { upload: { experience: [{ ...COOK, bullets }] }, posting: 'You will write SQL. SQL skills required.' })
+    expect(resume.experience[0].groups).toEqual([{ heading: 'Client support', at: 0 }, { heading: 'Query tuning', at: 6 }])
+  })
+
   test("a summary isn't cut in half at an abbreviation", async () => {
     const summary = async (s: string) => (await run({ summary: s })).resume.summary
     expect(await summary("Cook at St. Luke's Hospital with a 30-bed unit. Holds ServSafe.")).toBe('Holds ServSafe.')
     expect(await summary('Buyer at Harbor Foods Inc. who led 12 teams. Keeps vendors on time.')).toBe('Keeps vendors on time.')
+    expect(await summary('Freight broker from C.H. Robinson who booked 48 loads a day. Runs nights.')).toBe('Runs nights.')
   })
 
   test('a group that only names itself joins the one above', async () => {

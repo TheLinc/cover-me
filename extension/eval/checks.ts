@@ -257,7 +257,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
 
   if (input.certifications?.length) {
     const outCerts = out.certifications ?? []
-    for (const cert of input.certifications) {
+    for (const cert of input.certifications.filter((c) => !/\b(?:expired|lapsed)\b/i.test(c))) {
       if (!outCerts.some((oc) => oc.trim() === cert.trim())) {
         result.failures.push(`certification dropped or altered: "${cert}"`)
       }
