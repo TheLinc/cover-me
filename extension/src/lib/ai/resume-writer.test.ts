@@ -108,6 +108,15 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
     }
   })
 
+  test('the way a date is written never changes the page limit or the count', async () => {
+    const forms = [['Jan 2019 – Nov 2021', 'Dec 2021 – Nov 2024'], ['15 Jan 2019 – 3 Nov 2021', '1st Dec 2021 – 3 Nov 2024'], ['Jan 15, 2019 – Nov 3, 2021', 'Dec 1, 2021 – Nov 3, 2024'], ['01.2019 – 11.2021', '12.2021 – 11.2024'], ['2019-01 – 2021-11', '2021-12-01 to 2024-11-03'], ['01-2019 – 11-2021', '12-2021 – 11-2024'], ['Jan-2019 – Nov-2021', 'Dec-2021 – Nov-2024']]
+    for (const dates of forms) {
+      expect(pageLimit(dates.map((d) => ({ dates: d }))), dates[0]).toBe(2)
+      expect(await years(dates, [0, 1]), dates[0]).toContain('with 5+ years in')
+    }
+    expect(await years(['2010-12'], [0])).toContain('with experience in')
+  })
+
   test('stops at 15+, unless the posting asks for more', async () => {
     expect(await years(['Jan 1996 – Dec 2022'], [0])).toContain('with 15+ years in')
     expect(await years(['Jan 1996 – Dec 2022'], [0], 'Needs 20 years of experience.')).toContain('with 20+ years in')
@@ -149,7 +158,12 @@ describe('years of experience, counted from the dates (R3, #653)', () => {
     expect(await short('Over the past [years], ran the buying desk.')).toBe('Ran the buying desk.')
     expect(await short('Worked [years] in kitchens.')).toBe('Worked in kitchens.')
     expect(await short('In [years] as a buyer, cut waste.')).toBe('As a buyer, cut waste.')
-    expect(await short('A [years] veteran of busy kitchens.')).toBe('A veteran of busy kitchens.')
+    expect(await short('Has spent the past [years] running kitchens.')).toBe('Has experience running kitchens.')
+    expect(await short('Having spent [years] in retail, knows stock.')).toBe('With experience in retail, knows stock.')
+    expect(await short('Cook who has spent the last [years] in hotels.')).toBe('Cook with experience in hotels.')
+    expect(await short('Buyer whose [years] in food wholesale cover produce. Runs the desk.')).toBe('Buyer. Runs the desk.')
+    expect(await short('Cook with a combined [years] in kitchens. Runs the grill.')).toBe('Cook. Runs the grill.')
+    expect(await short('Cook on the line. Draws on [years] in kitchens.')).toBe('Cook on the line.')
     expect(await short('Brings [years] of kitchen experience.')).toBe('Brings kitchen experience.')
     expect(await short('Cook with [years] of progressive, hands-on kitchen experience.')).toBe('Cook with progressive, hands-on kitchen experience.')
   })
@@ -577,13 +591,13 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
   })
 
   test('a ticket or a career break filed under another heading is never cut', async () => {
-    const otherSections = [{ heading: 'Training', lines: ['WHMIS 2024', 'Forklift'] }, { heading: 'More', lines: ['Career break to raise two children, 2021 to 2023', 'Chess'] }]
+    const otherSections = [{ heading: 'Training', lines: ['WHMIS 2024', 'Forklift', 'Time management'] }, { heading: 'More', lines: ['Career break to raise two children, 2021 to 2023', 'Chess'] }]
     const { resume } = await run({ cut: ['x0', 'x0b0', 'x1'] }, { upload: { otherSections } })
-    expect(resume.otherSections).toEqual([otherSections[0], { heading: 'More', lines: ['Career break to raise two children, 2021 to 2023'] }])
+    expect(resume.otherSections).toEqual([{ heading: 'Training', lines: ['WHMIS 2024', 'Forklift'] }, { heading: 'More', lines: ['Career break to raise two children, 2021 to 2023'] }])
   })
 
   test('a project keeps a bullet where it can only print', async () => {
-    const upload = { projects: [{ name: 'Menu app', bullets: ['Built it'] }, { name: 'Shoe pitch', bullets: ['Pitched it'] }] }
+    const upload = { projects: [{ name: 'Menu app', bullets: ['Built it'] }, { name: 'Shoe pitch', bullets: ['Pitched it', 'Drew it', 'Sold it'] }] }
     for (const input of [{ mayHide: false }, { ownDesign: true }]) {
       const { resume } = await run({ projects: [{ bullets: ['Built it'] }, { bullets: [] }] }, { upload, input })
       expect(resume.projects!.map((p) => p.bullets.length)).toEqual([1, 1])
@@ -606,6 +620,26 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
       expect((await run({ summary: `Office manager for 14 staff. ${last}` }, { ...o, text: `${bullets.join('\n')}\n${last}` })).resume.summary).toContain(last)
     }
     expect((await run({ summary: 'Office manager for 14 staff. Knows office management well.' }, o)).resume.summary).toBe('Office manager for 14 staff.')
+  })
+
+  test("a heading can't name a tool that only sits inside one of their words", async () => {
+    const bullets = ['Calmed difficult callers', 'Served enterprise clients', 'Won back disappointed clients', 'Investigated losses', 'Filed Canadian payroll', 'Kept files']
+    const heads = ['Callers and ICU care', 'ERP work', 'SAP reporting', 'TIG welding', 'Canada payroll', 'Filing']
+    const { resume } = await run({ experience: [{ bullets: bullets.map((text, i) => ({ text, from: [i], heading: heads[i] })) }] }, { upload: { experience: [{ ...COOK, bullets }] }, posting: 'You need ICU, ERP, SAP and TIG. Based in Canada.' })
+    expect(resume.experience[0].groups!.map((g) => g.heading).join(' ')).not.toMatch(/ICU|ERP|SAP|TIG/)
+    expect(resume.experience[0].groups!.map((g) => g.heading)).toContain('Canada payroll')
+  })
+
+  test('a licence stays when the sentence after it goes', async () => {
+    const o = { text: 'Holds a CDL Class A.', posting: 'Hazmat loads. You will haul Hazmat.' }
+    expect((await run({ summary: 'Holds a CDL Class A. Hauled Hazmat loads.' }, o)).resume.summary).toBe('Holds a CDL Class A.')
+  })
+
+  test('a compact Regenerate of an edited resume still fits one page', async () => {
+    const upload = { experience: [job(2016, 2026, 20), job(2010, 2015, 20)] }
+    const previous = { ...resumeOf(upload), hasEdits: true }
+    const { resume } = await run({ summary: 'Cook.' }, { upload, input: { previous, compact: true } })
+    expect(tailoredResumePdf(resume).getNumberOfPages()).toBe(1)
   })
 
   test("a summary isn't cut in half at an abbreviation", async () => {
@@ -680,8 +714,9 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     const summary = 'Office manager who runs payroll, scheduling, buying and travel for busy sites. '.repeat(4).trim()
     const busy = { experience: Array.from({ length: 7 }, (_, i) => ({ ...job(2025 - 2 * i, 2026 - 2 * i, 0), bullets: long(6) })), certifications: ['ServSafe', 'Notary'], education: [{ degree: 'B.A. History', institution: 'State', location: 'Austin, TX', dates: '2008 – 2012' }] }
     const early = { experience: [2025, 2024, 2023].map((y) => ({ ...job(y, y, 0), bullets: wide(5).map((b) => b.slice(0, 90)) })), certifications: ['ServSafe', 'Notary', 'CPR'], otherSections: [{ heading: 'Volunteering', entries: [{ name: 'Food bank', bullets: wide(3) }] }, { heading: 'Awards', lines: ['Cook of the month', 'Best plate', 'Team prize'] }] }
+    const trained = { ...early, otherSections: [{ heading: 'Training', lines: Array.from({ length: 18 }, (_, i) => `Short course ${i} (2022)`) }] }
     for (const template of RESUME_TEMPLATES) {
-      for (const [upload, compact] of [[busy, true], [early, false]] as const) {
+      for (const [upload, compact] of [[busy, true], [early, false], [trained, false]] as const) {
         const { resume } = await run({ summary }, { upload: upload as never, input: { template, compact } })
         expect(tailoredResumePdf({ ...resume, template }).getNumberOfPages(), `${template}, compact ${compact}`).toBe(1)
         expect(resume.experience[0].bullets.length).toBeGreaterThanOrEqual(2)

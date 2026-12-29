@@ -5,7 +5,7 @@
 import { coveredKeywords, matchLists, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules.ts'
 import { yearsOfWork } from './letter.ts'
-import { bareSkill, buildsOnEdits, candidateText, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
+import { bareSkill, buildsOnEdits, candidateText, escapeRe, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
 import { MAX_RESUME_CHARS } from './resume-parse.ts'
 import { offerTies, type OfferedTie } from './tool-ties.ts'
 
@@ -64,7 +64,17 @@ const entryLabel = (e: { title?: string; company?: string; name?: string; tech?:
   [e.title, e.company].filter(Boolean).join(', ') || [e.name, e.tech].filter(Boolean).join(', built with ')
 
 // "Since 2010" and "Sep-2010 – ongoing" are real (#374), and skipped they'd turn a long career into a short one. A year alone counts from its last month, so the total is never more than they can show (R3, #653).
-function rangeOf(dates = ''): string | undefined {
+function rangeOf(raw = ''): string | undefined {
+  const day = String.raw`\d{1,2}(?:st|nd|rd|th)?`
+  const year = String.raw`(?=(?:19|20)\d\d\b)`
+  // "15 Jan 2024", "Jan 15, 2024", "15.01.2024", "2024-01" and "Sep-2024" are all a month and a year. On its own, "2010-12" isn't (#653).
+  const months = raw
+    .replace(new RegExp(String.raw`\b${day}\s+(?=[A-Za-z]{3,9}\.?\s+${year})`, 'g'), '')
+    .replace(new RegExp(String.raw`\b([A-Za-z]{3,9}\.?)\s+${day},?\s+${year}`, 'g'), '$1 ')
+    .replace(new RegExp(String.raw`\b(\d{1,2})[.-](\d{1,2})[.-]${year}`, 'g'), '$1/$2/')
+    .replace(new RegExp(String.raw`\b(\d{1,2})[.-]${year}`, 'g'), '$1/')
+    .replace(new RegExp(String.raw`\b([A-Za-z]{3,9})-${year}`, 'g'), '$1 ')
+  const dates = /\S\s+\S/.test(months) ? months.replace(/\b((?:19|20)\d\d)-(0[1-9]|1[0-2])(?:-\d\d)?\b/g, '$2/$1') : months
   // "2019 – 2020" can be two months or two years; the difference is what a reader works out from it (R3, #653).
   const [, from, rest] = /^\s*((?:19|20)\d\d)\s*(?:[-–—]|\bto\b)\s*(.+)$/i.exec(dates) ?? []
   if (from && /^(?:19|20)\d\d\s*$/.test(rest) && Number(rest) > Number(from) && Number(rest) <= new Date().getFullYear()) return `Jan ${from} – Dec ${Number(rest) - 1}`
@@ -180,7 +190,7 @@ ${timeWorked(base.experience)}
 ${last ? `
 THE LAST VERSION YOU WROTE FOR THIS JOB:
 ${JSON.stringify({ summary: last.summary, headline: last.headline, experience: last.experience?.map((e) => e.bullets), projects: last.projects?.map((p) => p.bullets), skills: last.skills })}
-You're revising it, so keep every line and skill as it is there unless the notes add something that belongs in it. ${edited ? 'The applicant has edited it: what they wrote, added or deleted stays that way, and each job keeps the same number of bullets.' : 'The rules below are for the lines you change.'}
+You're revising it, so keep every line and skill as it is there unless the notes add something that belongs in it. ${edited ? 'The applicant has edited it: what they wrote, added or deleted stays that way' + (compact ? '.' : ', and each job keeps the same number of bullets.') : 'The rules below are for the lines you change.'}
 ` : ''}
 SUMMARY. ${!includeSummary ? 'Leave "summary" empty.' : `Two to four sentences, ${compact ? '35 to 50' : '45 to 75'} words, never "I" or "my". This is where the recruiter decides, and it may be all they read. It says what the experience below adds up to for this employer, and doesn't repeat the bullets one by one.
 - The first sentence says who they are, and their years. Open with the posting's title when their jobs are that work at that level, even under a narrower title (a full stack developer is a software engineer). A licensed trade's title is theirs only when they hold that trade's licence or a job of theirs had the title: a 309A electrician isn't an "Industrial Electrician", the 442A trade, even when the posting accepts a 309A. Otherwise use their own title or a plain name for their work.
@@ -294,9 +304,9 @@ function groupsOf(lines: Line[], theirs: boolean): BulletGroup[] {
   return lines.length >= 6 && starts.length > 1 && starts.every((g) => g.heading) ? starts : []
 }
 
-// A course list, a ticket or a career break filed under another heading is still one the applicant needs (R7, R18, #653).
-const KEEP_HEADING = /certif|licen[cs]|training|tickets?\b|credential|qualification|career break|leave\b/i
-const KEEP_LINE = /certif|licen[cs]|\bWHMIS\b|\bCPR\b|first aid|\bOSHA\b|career break|caregiv|(?:parental|maternity|paternity) leave/i
+// A ticket or a career break filed under another heading is still one the applicant needs (R7, R18, #653).
+const KEEP_HEADING = /certif|licen[cs]|\btickets?\b|career break/i
+const KEEP_LINE = /certif|licen[cs]|\b(?:WHMIS|TDG|CPR|BLS|ACLS|PALS|OSHA|ServSafe|forklift)\b|first aid|food handl|working at heights|fall (?:arrest|protection)|confined space|clearance|career break|caregiv|(?:parental|maternity|paternity) leave/i
 
 interface Rest { id: string; at: string; text?: string; section: number; entry?: number; line?: number; school?: number }
 // Not a certificate: in live runs the writer cut WHMIS from an electrician's resume and First Aid from a site manager's, and each is one line (R7, #653).
@@ -496,19 +506,26 @@ export function applyFixes(fixes: Checked['fixes'], id: string, was: string): st
 const CAN_HOLD = /(?:^|[,;(]\s*|\b(?:with|and|plus|has|have|had|brings?|bringing|offers?|offering|by|after|through|combines?|combining)\s)$/i
 const YEARS_AT = /(?:\b(?:over|more than|at least|nearly|almost|about|around|roughly|some) )?\[years\](?:['’]s?)?( of\b)?/i
 // "with [years] of warehouse experience" already names the experience; "[years] in kitchens" needs the word (#653).
-function withoutYears(sentence: string): string {
+function withoutYears(sentence: string, first: boolean): string {
   const count = String.raw`(?:(?:over|more than|at least|nearly|almost|about|around|roughly|some) )?\[years\]`
   let s = sentence
     .replace(/\[years\]-\w+ /gi, '')
     .replace(new RegExp(String.raw`\bfor (${count} of\b)`, 'gi'), 'with $1')
-    .replace(new RegExp(String.raw`\b(?:who )?(?:has |have )?spent (${count})`, 'gi'), (m, c: string) => `${/^who/i.test(m) ? 'with' : 'has'} ${c}`)
+    .replace(new RegExp(String.raw`\b(?:who )?(?:has |have |having )?spent (?:the (?:past|last) )?(${count})`, 'gi'), (m, c: string) => `${/^(?:who|having)/i.test(m) ? 'with' : 'has'} ${c}`)
   for (let m = YEARS_AT.exec(s); m; m = YEARS_AT.exec(s)) {
     const after = s.slice(m.index + m[0].length)
     const before = s.slice(0, m.index)
     // "Worked [years] in kitchens" or "Over the past [years], ran buying" has no place for the word (#653).
     if (!CAN_HOLD.test(before)) {
-      const start = before.replace(/,?\s*(?:\b(?:in|over|during|across|for|of|within|throughout)\s+)?(?:\b(?:the|these)\s+)?(?:\b(?:past|last)\s+)?$/i, '')
-      s = start ? `${start}${after}` : after.replace(/^[\s,]+/, '')
+      const start = before.replace(/,?\s*\b(?:in|over|during|across|for|within|throughout)\s+(?:(?:the|these)\s+)?(?:(?:past|last)\s+)?$/i, '')
+      const phrase = start !== before || /^over\b/i.test(m[0])
+      if (/\b(?:worked|working|served|serving)\s$/i.test(before)) s = before + after.trimStart()
+      else if (phrase && !start.trim()) s = after.replace(/^[\s,]+/, '')
+      else if (phrase && /^\s*(?:[.,;]|$)/.test(after)) s = start.trimEnd() + after
+      else {
+        const title = first && /^(.+?)(?:,|\s[-–—]|\s(?:who|whose|with|that|having)\b)/i.exec(before)?.[1]
+        return title ? `${title}.` : ''
+      }
       continue
     }
     const named = /^ (?:(?!(?:in|with|as|at|on|across|for|from|to)\b)[^\s.;]+ ){0,6}experience\b/i.test(after)
@@ -535,7 +552,7 @@ function fillYears(summary: string, yearsFrom: unknown, jobs: Array<{ dates?: st
   const about = posting.split(/\n|(?<=[.;])\s/).filter((l) => /experience/i.test(l)).join('\n')
   const most = Math.max(15, ...yearCounts(about))
   // The count covers one kind of work, so a second marker can't have it too (R3, #653).
-  const fill = (count?: string) => sentences(count ? summary.replace(YEARS_AT, `${count}$1`) : summary).map((s) => (YEARS_AT.test(s) ? withoutYears(s) : s)).join(' ')
+  const fill = (count?: string) => sentences(count ? summary.replace(YEARS_AT, `${count}$1`) : summary).map((s, i) => (YEARS_AT.test(s) ? withoutYears(s, i === 0) : s)).filter(Boolean).join(' ')
   if (years > most) return fill(`${most}+ years`)
   // A count below what the posting asks for only points at the gap, and "2 - 3 years" asks for two (R3, #653).
   const asked = about.replace(/\b(\w+)\s*(?:[-–—]|to)\s*\w+(?=\+?\s+(?:years?|yrs?)\b)/gi, '$1').split('\n').flatMap(yearCounts)
@@ -622,7 +639,11 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   const own = `${text}\n${candidate}`
   const lines: Lines = {
     experience: base.experience.map((e, i) => linesFor(linesOf(draft.experience, 'job', i), e.bullets, edited && !input.compact, i > 0 && (student.has(i) || (i > 1 && !edited && longOver(e.dates))))),
-    projects: (base.projects ?? []).map((p, i) => linesFor(linesOf(draft.projects, 'project', i), p.bullets, edited && !input.compact, !edited && mayHide && Array.isArray(draft.projects))),
+    projects: (base.projects ?? []).map((p, i) => {
+      const mayBeEmpty = !edited && Array.isArray(draft.projects)
+      const written = linesFor(linesOf(draft.projects, 'project', i), p.bullets, edited && !input.compact, mayBeEmpty)
+      return written.length || mayHide ? written : p.bullets.slice(0, 1).map((text) => ({ text, from: [0] }))
+    }),
   }
 
   if (edited) {
@@ -738,7 +759,6 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       listed += `, ${was}`
       return [was]
     })
-    // A label turned down goes too, and its skills join the line above (#653).
     if (!skillGroups(base.skills).length) resume.skills = resume.skills.split('\n').reduce((all, line) => {
       const [, label, items] = /^([^:,\n]{2,48}):\s*(.+)$/.exec(line) ?? []
       return label && isRefused(label) ? `${all}${all && ', '}${items}` : `${all}${all && '\n'}${line}`
@@ -763,17 +783,16 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     resume.summary = sentences(resume.summary).filter((s) => !invented(s)).join(' ').replace(/(?<=[^.!?])$/, '.')
   }
   // "Canada" over the applicant's "Canadian payroll" is their own fact in a heading (#653).
-  const near = own.toLowerCase()
-  const foreign = postingOnly.filter((t) => !near.includes(t.toLowerCase().slice(0, 5)))
+  const foreign = postingOnly.filter((t) => t.length < 5 || !new RegExp(`\\b${escapeRe(t.slice(0, 5))}`, 'i').test(own))
   // Only the words the resume doesn't back come out of a heading, so one of them can't cost the job all its headings (#653).
   const heading = (g: string) => (wrongFacts(g, foreign).length ? g.split(/,? and |, /).filter((p) => !wrongFacts(p, foreign).length).join(' and ').replace(/^[a-z]/, (c) => c.toUpperCase()) : g)
   if (!edited) eachLine(lines, (l, _, kind, i) => { l.group = (l.group && heading(l.group)) || lines[kind][i][lines[kind][i].indexOf(l) - 1]?.group })
   for (const kind of ['experience', 'projects'] as const) lines[kind] = lines[kind].map((list, i) => joinExtras(list, Math.max(1, base[kind]![i].bullets.length)))
-  if (!edited) {
+  if (!edited || input.compact) {
     const height = () => printedLines(print(resume))
     const page = roomOf(input)
     const limit = roomOf(input, pageLimit(base.experience.filter((_, i) => !student.has(i)), input.compact))
-    const cutNext = input.ownDesign ? [] : list(draft.cutNext)
+    const cutNext = input.ownDesign || edited ? [] : list(draft.cutNext)
     const cutUntil = (target: number, first: unknown[], ids: unknown[]) => {
       for (let n = 1; n <= ids.length && height() > target; n++) {
         trimmed = withoutCut(base, [...first, ...ids.slice(0, n)])
@@ -785,7 +804,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       cutUntil(target, list(draft.cut), cutNext)
       dropSpares(lines, height, target, jobs, mayHide)
     }
-    const others = input.ownDesign ? [] : cuttable(base).filter((x) => x.text).map((x) => x.id).reverse()
+    const others = input.ownDesign || edited ? [] : cuttable(base).filter((x) => x.text).map((x) => x.id).reverse()
     const full = { resume, trimmed, experience: lines.experience.map((l) => [...l]), projects: lines.projects.map((l) => [...l]) }
     if (height() > page && height() <= page * (early ? SPILL : SHORT_SPILL)) {
       shorten(page)

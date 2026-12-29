@@ -67,7 +67,12 @@ The developer asked for resumes that get interviews, stay honest and are easy to
 - A planned end date ("Sept 2025 – Aug 2029") counted years not worked yet. This also applies to letters (R3).
 - "Compact to one page" with seven jobs ran to two pages. The other sections now give way too, and last of all the oldest jobs' bullets (R14).
 - A group label could name a tool the person doesn't have (R1, R10), and a ticket under "Training" could be cut (R7).
-- When the count was left out, "Over the past [years]" and "Worked [years] in" still broke (R3).
+- When the count was left out, "Over the past [years]" and "Worked [years] in" still broke (R3). A sentence that has no place for the word now goes, and the first one keeps its title.
+- "15 Jan 2024 – 3 Nov 2025" and "2024-01 – 2025-11" were read by year only, so ten years of work got the one-page limit (R3, R14).
+- A heading could say "ICU" because the resume had "difficult" in it (R18).
+- "Compact to one page" was ignored on Regenerate after an edit (R14).
+
+The sixth and last round found one serious bug, a long course list under "Training" that pushed out job bullets. It came from a fix in the round before. The fixes from that last round have tests but no review of their own.
 
 **What research says about judging resumes.**
 
