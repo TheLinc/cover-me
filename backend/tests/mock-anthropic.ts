@@ -280,24 +280,26 @@ export function startMockAnthropic(port: number): Promise<Server> {
         res.writeHead(200, { 'content-type': 'application/json' })
         return res.end(messageJson(JSON.stringify({ unsupported: [], missing: [] }), body.model))
       }
+      const answer = (value: unknown) => {
+        const text = JSON.stringify(value)
+        res.writeHead(200, { 'content-type': body.stream ? 'text/event-stream' : 'application/json' })
+        return res.end(body.stream ? sseBody(text, body.thinking?.display === 'summarized') : messageJson(text, body.model))
+      }
       if (prompt.startsWith('RESUME MATCH.')) {
         const match = nextMatch ?? (persona?.delta as typeof MOCK_TAILOR_DELTA | undefined)?.keywordMatch ?? MOCK_TAILOR_DELTA.keywordMatch
         nextMatch = null
-        res.writeHead(200, { 'content-type': 'application/json' })
-        return res.end(messageJson(JSON.stringify(match), body.model))
+        return answer(match)
       }
       // "4 hours to 40 minutes" is the tailor output's invented metric (https://github.com/TheLinc/cover-me/commit/48b89133).
       if (prompt.startsWith('RESUME CHECK.')) {
         const line = /^(e\d+b\d+): [^\n]*4 hours to 40 minutes/m.exec(prompt)?.[1]
         const reply = nextCheck ?? { fixes: line ? [{ line, was: ', cutting run time from 4 hours to 40 minutes', now: '' }] : [], dropSkills: [] }
         nextCheck = null
-        res.writeHead(200, { 'content-type': 'application/json' })
-        return res.end(messageJson(JSON.stringify(reply), body.model))
+        return answer(reply)
       }
       if (prompt.startsWith('TOOL TIES')) {
         const i = prompt.includes('Supabase') ? /^(\d+)\. PostgreSQL$/m.exec(prompt)?.[1] : undefined
-        res.writeHead(200, { 'content-type': 'application/json' })
-        return res.end(messageJson(JSON.stringify({ ties: i ? [{ i: Number(i), skill: 'PostgreSQL', via: 'Supabase' }] : [] }), body.model))
+        return answer({ ties: i ? [{ i: Number(i), skill: 'PostgreSQL', via: 'Supabase' }] : [] })
       }
       if (body.stream) {
         if (dropNextStream) {
