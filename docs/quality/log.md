@@ -2,6 +2,30 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-29: cuts are measured on the real page, and skills stay below the jobs (R4, R7, R10, R14, R22, #653)
+
+The developer sent a long resume through the writer and got a short one back. Bullets had been cut while the page still had room, and the only bullet on mentoring went while the summary kept the claim. The page was an estimate, and code cut by position instead of by what the posting asks for.
+
+**What changed.**
+
+- Pages are counted with the exported PDF's own layout, on the server too. On 240 made-up resumes in four designs the count matched the real PDF every time.
+- Every bullet carries a rank from the writer. The strongest proof, the only proof of something the posting asks for and the only proof of a summary claim go last. A related job from the last five years keeps three bullets when it has them.
+- After cutting, any bullet that still fits comes back, the strongest first.
+- On a one-page resume the small headings inside a job go before any of its bullets.
+
+**Result.** The same 20 used jobs, Claude Opus 5.5 as the only judge, both orders, pass marks set first: no invented claim, not losing five or more jobs more than it won, no page overrun, and no cut bullet that would still fit. All four held.
+
+| Against | Won | Lost | Unclear |
+|---|---|---|---|
+| The version before this change | 10 | 6 | 4 |
+| The one that won 19 to 1 | 8 | 8 | 4 |
+
+Claims: 832 supported, 12 fair rewordings, 2 stretched, 0 invented. Both scores are level, since the same request sent twice has scored 12 to 7 against itself. The jobs had been used before, so this shows no loss and nothing more.
+
+**Skills near the top.** The writer had moved skills under the summary for technical jobs, on career advice alone. The same seven technical resumes were judged with only that section moved. Near the top won none, lost four and three were unclear. The rule set first was to stop the move at a gap of three, so skills now stay where the person had them, or last. Seven jobs and one judge is a small test.
+
+**Not measured.** Whether the judge misses the inner headings. One resume with eight bullets lost them and lost both comparisons.
+
 ## 2026-12-29: the rebuilt writer was judged again after its code reviews, and had got worse (R1, R2, R3, R7, R10, R14, #653)
 
 Six rounds of review fixes had changed some instructions, the page fitting and the skills handling since the writer beat the live version 19 to 1. The same 20 jobs were written again. They've been used before, so this looks for a loss and proves nothing new. Claude Opus 5.5 was the only judge, both orders, with the pass mark set first.

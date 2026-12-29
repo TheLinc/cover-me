@@ -607,7 +607,7 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     expect(r.sectionOrder).toEqual(['summary', 'experience', 'other', 'education', 'other'])
     expect(r.otherSections!.map((o) => o.heading)).toEqual(['Additional Experience', 'Hobbies'])
     expect(ordered(resumeOf() as never, [], ['Volunteer'])).toEqual({})
-    expect(ordered(resumeOf({ skills: 'DNS, DHCP' }) as never, ['skills'], []).sectionOrder!.slice(0, 2)).toEqual(['summary', 'skills'])
+    expect(ordered(resumeOf({ skills: 'DNS, DHCP' }) as never, ['skills'], [])).toEqual({})
   })
 
   const wide = (n: number) => Array.from({ length: n }, (_, i) => `Cooked dish ${i} ${'for the evening menu '.repeat(8)}`.trim())

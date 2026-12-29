@@ -226,7 +226,7 @@ TRUTH. ${truth(notes)}
 
 STYLE. The way a careful person writes about their own work. No stock phrases (results-driven, detail-oriented, proven track record, passionate, leveraged, spearheaded), no em dashes, no line that explains why something is relevant, no full stop at the end of a bullet, no "I", "my", "we", "our", "his" or "her" about the applicant. Say each thing once. No posting term more than three times, headings aside.
 
-Reply with JSON only. "experience" is one flat list of bullets, job by job in the resume's order. Each names its job by number in "job", and "from" lists the numbers of that job's bullets it is built from, with "heading" only where a group starts.${projects.length ? ' "projects" is the same, with "project" for the number.' : ''}${base.skills ? ' "skills" is always the full list, even when it matches theirs.' : ''}${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: the licence or certification the posting requires or the nearest one they hold in that trade, and for someone just graduating, the rotations, placements or internships that match this job. Add "skills" for a technical job (IT, software, data, engineering), where the tools are checked first. Leave it empty otherwise. "next" lists the headings of sections to put right after the jobs: volunteer, side or unpaid work that is closer to this job than some of their paid work.'}
+Reply with JSON only. "experience" is one flat list of bullets, job by job in the resume's order. Each names its job by number in "job", and "from" lists the numbers of that job's bullets it is built from, with "heading" only where a group starts.${projects.length ? ' "projects" is the same, with "project" for the number.' : ''}${base.skills ? ' "skills" is always the full list, even when it matches theirs.' : ''}${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: the licence or certification the posting requires or the nearest one they hold in that trade, and for someone just graduating, the rotations, placements or internships that match this job. Leave it empty otherwise. "next" lists the headings of sections to put right after the jobs: volunteer, side or unpaid work that is closer to this job than some of their paid work.'}
 {"summary": "", "noYears": "",${base.headline ? ' "headline": "",' : ''} "experience": [{"job": 0, "heading": "", "text": "", "from": [0], "rank": 1}],${projects.length ? ' "projects": [{"project": 0, "text": "", "from": [0], "rank": 2}],' : ''}${base.skills ? ` "skills": [{"skill": "", "category": ""}],` : ''} "yearsFrom": [0]${edited ? '' : `, "moveUp": []${rest.length ? ', "next": [], "cut": [], "cutNext": []' : ''}${underTen ? ', "studentJobs": []' : ''}`}}`
 }
 
@@ -877,13 +877,12 @@ export function movedUp(r: Tailorable, headings: unknown): Pick<Tailorable, 'sec
   const others = r.otherSections ?? []
   const named = others.filter((o) => up.includes(o.heading.trim().toLowerCase()))
   const certs = !!r.certifications?.length && up.some((h) => /licen[cs]|certif/.test(h) && !named.some((o) => o.heading.trim().toLowerCase() === h))
-  const skills = !!r.skills && up.includes('skills')
-  if (!named.length && !certs && !skills) return {}
+  if (!named.length && !certs) return {}
   let next = 0
-  const rest = (r.sectionOrder?.length ? r.sectionOrder : DEFAULT_SECTIONS).filter((s) => s !== 'summary' && !(certs && s === 'certifications') && !(skills && s === 'skills') && !(s === 'other' && named.includes(others[next++])))
+  const rest = (r.sectionOrder?.length ? r.sectionOrder : DEFAULT_SECTIONS).filter((s) => s !== 'summary' && !(certs && s === 'certifications') && !(s === 'other' && named.includes(others[next++])))
   return {
     otherSections: [...named, ...others.filter((o) => !named.includes(o))],
-    sectionOrder: ['summary', ...(certs ? ['certifications' as const] : []), ...(skills ? ['skills' as const] : []), ...named.map(() => 'other' as const), ...rest],
+    sectionOrder: ['summary', ...(certs ? ['certifications' as const] : []), ...named.map(() => 'other' as const), ...rest],
   }
 }
 
