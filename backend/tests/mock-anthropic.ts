@@ -154,20 +154,22 @@ function messageJson(text: string, model = 'mock') {
 }
 
 export const MOCK_THINKING = ['**Matching the posting**\n\nThe posting asks for Kafka.', ' The resume has data pipelines.']
+export const MOCK_TITLES = ['Reading the posting\n', 'Matching the resume\n']
+const thoughts = (display?: string) => (display === 'summarized' ? MOCK_THINKING : display === 'titles' ? ['', MOCK_TITLES[0], '', MOCK_TITLES[1]] : [])
 
 // Several deltas so the NDJSON relay forwards more than one; thinking comes first, as the real API sends it
 // (https://github.com/TheLinc/cover-me/commit/f2256d02).
-function sseBody(text: string, summarized = false): string {
+function sseBody(text: string, shown: string[] = []): string {
   const chunks = text.match(/[\s\S]{1,80}/g) ?? []
-  const thinking: unknown[] = summarized
+  const thinking: unknown[] = shown.length
     ? [
         { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } },
-        ...MOCK_THINKING.map((t) => ({ type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: t } })),
+        ...shown.map((t) => ({ type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: t } })),
         { type: 'content_block_delta', index: 0, delta: { type: 'signature_delta', signature: 'sig' } },
         { type: 'content_block_stop', index: 0 },
       ]
     : []
-  const at = summarized ? 1 : 0
+  const at = shown.length ? 1 : 0
   const events: unknown[] = [
     { type: 'message_start', message: { id: 'msg_mock', type: 'message', role: 'assistant', content: [] } },
     ...thinking,
@@ -283,7 +285,7 @@ export function startMockAnthropic(port: number): Promise<Server> {
       const answer = (value: unknown) => {
         const text = JSON.stringify(value)
         res.writeHead(200, { 'content-type': body.stream ? 'text/event-stream' : 'application/json' })
-        return res.end(body.stream ? sseBody(text, body.thinking?.display === 'summarized') : messageJson(text, body.model))
+        return res.end(body.stream ? sseBody(text, thoughts(body.thinking?.display)) : messageJson(text, body.model))
       }
       if (prompt.startsWith('RESUME MATCH.')) {
         const match = nextMatch ?? (persona?.delta as typeof MOCK_TAILOR_DELTA | undefined)?.keywordMatch ?? MOCK_TAILOR_DELTA.keywordMatch
@@ -313,7 +315,7 @@ export function startMockAnthropic(port: number): Promise<Server> {
         const parse = prompt.startsWith('You are a resume parser')
         const delta = letterWrite || parse ? undefined : nextDelta ?? persona?.delta ?? MOCK_TAILOR_DELTA
         if (!letterWrite && !parse) nextDelta = null
-        const sse = sseBody(letterWrite ? letter : JSON.stringify(parse ? parsed : delta), body.thinking?.display === 'summarized')
+        const sse = sseBody(letterWrite ? letter : JSON.stringify(parse ? parsed : delta), thoughts(body.thinking?.display))
         if (streamPause) {
           const ms = streamPause
           streamPause = 0

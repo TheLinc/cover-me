@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   admin, cacheParsedResume, callFunction, clearParsedResume, createUser, deleteUser, JOB, LONG_RESUME_TEXT, mockClaude, mockPosthog, quotaUsedToday, setQuotaUsedToday, setUsage, type TestUser, uploadResume,
 } from './helpers'
-import { MOCK_PARSED_RESUME, MOCK_REWRITTEN_BULLET, MOCK_TAILOR_DELTA, MOCK_THINKING } from '../mock-anthropic'
+import { MOCK_PARSED_RESUME, MOCK_REWRITTEN_BULLET, MOCK_TAILOR_DELTA, MOCK_TITLES } from '../mock-anthropic'
 
 type NdjsonEvent =
   | { type: 'start'; roles: number }
@@ -215,11 +215,10 @@ describe('tailor', () => {
     expect(efforts).toEqual({ 'Tailor this ': { effort: 'medium' }, 'RESUME MATCH': { effort: 'low' }, 'RESUME CHECK': { effort: 'low' } })
     for (const r of sonnet) {
       expect(r.model).toBe('claude-sonnet-5-6')
-      // The tailor call streams a thinking summary for the popup; the checks don't (#92).
-      expect(r.thinking).toEqual(r.stream ? { type: 'adaptive', display: 'summarized' } : { type: 'adaptive' })
+      expect(r.thinking).toEqual(r.stream ? { type: 'adaptive', display: 'titles' } : { type: 'adaptive' })
       expect(r.max_tokens).toBeGreaterThanOrEqual(8000)
       expect(r.fallbacks).toBe('default')
-      expect(r.betaHeader).toBe('server-side-fallback-2026-07-01')
+      expect(r.betaHeader).toBe(`server-side-fallback-2026-07-01${r.stream ? ',thinking-display-titles-2026-12-01' : ''}`)
     }
   })
 
@@ -313,7 +312,7 @@ describe('tailor', () => {
     const deltas = events.filter((e) => e.type === 'delta')
     expect(deltas.length).toBeGreaterThan(1)
     const thinking = events.filter((e) => e.type === 'thinking')
-    expect(thinking.map((e) => e.type === 'thinking' && e.text)).toEqual(MOCK_THINKING)
+    expect(thinking.map((e) => e.type === 'thinking' && e.text)).toEqual(MOCK_TITLES)
     expect(events.findIndex((e) => e.type === 'thinking')).toBeLessThan(events.findIndex((e) => e.type === 'delta'))
     const done = events.at(-1)
     expect(done?.type).toBe('done')
