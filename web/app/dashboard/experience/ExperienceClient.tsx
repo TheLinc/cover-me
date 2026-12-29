@@ -61,7 +61,6 @@ export function ExperienceClient({ loaded }: { loaded: Loaded }) {
 
   const form = (key: string, given: Given = {}) => open === key && (
     <FactForm
-      key={key}
       {...given}
       jobs={jobs}
       answers={answers}
@@ -83,7 +82,7 @@ export function ExperienceClient({ loaded }: { loaded: Loaded }) {
 
   return (
     <div ref={root} className="flex max-w-[720px] flex-col gap-10">
-      <AskedSkills asked={asked} answers={answers} jobs={jobs} saving={saving} save={save} />
+      <AskedSkills asked={asked} answers={answers} jobs={jobs} saving={saving} save={save} onFocus={setFocus} />
 
       <section aria-labelledby="knows" className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

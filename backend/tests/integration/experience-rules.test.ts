@@ -122,7 +122,7 @@ describe('resume jobs', () => {
 
   it('makes a messy parse safe to show and save', () => {
     const messy = [null, { company: null, title: 'x'.repeat(150), dates: null, bullets: null }, { company: null, title: '', dates: '', bullets: [] }, { company: 'Old\n Mill', title: '', dates: '', bullets: ['Filed', 7, ' '] }]
-    expect(resumeJobs([{ experience: messy as never }])).toEqual([
+    expect(resumeJobs([{ experience: messy }])).toEqual([
       { company: '', title: 'x'.repeat(120), dates: '', lines: [] },
       { company: 'Old Mill', title: '', dates: '', lines: ['Filed'] },
     ])

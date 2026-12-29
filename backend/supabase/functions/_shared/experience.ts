@@ -92,11 +92,11 @@ export function applyChange(e: Experience, c: Change): { next: Experience; answe
   return changed({ answers, asked }, asked.length < e.asked.length)
 }
 
-export function resumeJobs(resumes: { experience: { company: string; title: string; dates: string; bullets: string[] }[] }[]): ResumeJob[] {
+export function resumeJobs(resumes: { experience: unknown[] }[]): ResumeJob[] {
   // A parse is only checked for having a list of jobs, so any field in one can be missing or another type (#680).
   const text = (v: unknown, max = Infinity) => (typeof v === 'string' ? clean(v).slice(0, max).trimEnd() : '')
   const jobs = new Map<string, ResumeJob>()
-  for (const entry of resumes.flatMap((r) => r.experience as unknown[])) {
+  for (const entry of resumes.flatMap((r) => r.experience)) {
     if (!isObject(entry)) continue
     const job = { company: text(entry.company, LIMITS.company), title: text(entry.title, LIMITS.title) }
     if (!(job.company || job.title) || jobs.has(jobKey(job))) continue
