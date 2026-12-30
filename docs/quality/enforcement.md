@@ -187,13 +187,13 @@ Every doc type bans AI-sounding words, but each keeps its own list. See "Drifted
 
 ## Tailored resumes
 
-Current as of 2026-12-29 (#653), without line numbers. The prompt, the check, the match call and the code around them are all in `resume-writer.ts`, which the extension and the backend share. The code guards are in `resume-grounding.ts`.
+Current as of 2026-12-30 (#557), without line numbers. The prompt, the check, the match call and the code around them are all in `resume-writer.ts`, which the extension and the backend share. The code guards are in `resume-grounding.ts`.
 
 ### Pipeline (code)
 
 | Rule | Where | Source | Reason |
 |---|---|---|---|
-| One call writes (Sonnet 5.6, low, told to plan and not to draft while it thinks), one call checks and corrects it (Sonnet 5.6, low). The match score is its own call beside the writing (Sonnet 5.6, low), then tool ties (Sonnet 5.5, high) | resume-writer.ts `TAILOR_MODEL`, `TAILOR_EFFORT`, `CHECK_EFFORT`, `MATCH_EFFORT`; resume-tailor.ts and tailor/index.ts | #653 | Low and medium effort caught the same labelled claims, and low is about a second faster |
+| One call writes (Sonnet 5.6, low, told to plan and not to draft while it thinks), one call checks and corrects it (Sonnet 5.6, low). The match score is its own call beside the writing (Sonnet 5.6, low), then tool ties (Sonnet 5.5, high) | resume-writer.ts `TAILOR_MODEL`, `TAILOR_EFFORT`, `CHECK_EFFORT`, `MATCH_EFFORT`; resume-tailor.ts and tailor/index.ts | #653, #557 | The writer drafted the resume while thinking and then wrote it again; planning only, at low effort, is 6 to 7.5 s faster with level results. OpenAI own-key resumes don't get that wording. For the check, low and medium effort caught the same labelled claims, and low is about a second faster |
 | The model writes only the summary, headline, bullets and skills. Names, contact, titles, companies, dates, education, certifications and other sections come from the parse | resume-writer.ts `finishTailored`; checks.ts `checkTailored` (eval) | d7700ca5, #54 | So the model can never alter them |
 | Each line names the bullets it was built from, and the check reads the line beside them | resume-writer.ts `linesFor`, `buildCheckPrompt` | #653 | Joined bullets need all their sources checked |
 | Bad bullet output keeps the original bullets | resume-writer.ts `linesFor` | 30cd16db | Never a broken resume |

@@ -6,7 +6,9 @@ Newest first. Each entry says what was looked at, what was found, and what chang
 
 A tailored resume took about 30 seconds, and the writing call is most of it. About three quarters of what that call produces is thinking. It drafts the whole resume there and then writes it again. The prompt now says what to decide while thinking and to write only once, and the call runs at low effort instead of medium.
 
-This is a speed change, so the pass marks were that quality holds and the median drops by at least 4 seconds. They were written down before each round. The fixed 20 used jobs were written twice with each version. Two judges read them without knowing which was which, in both orders, and a win counts only when both orders agree.
+The freeze on 2026-12-29 says a writer change ships only if it wins on the fixed 20 jobs. This one doesn't win on quality. The developer asked for faster resumes that are no worse, so the pass marks were that quality holds and the median drops by at least 4 seconds. They were written down before the judging. Merging is the developer's call.
+
+The fixed 20 used jobs were written twice with each version. Two judges read them without knowing which was which, in both orders, and a win counts only when both orders agree.
 
 | Judge | Resumes | Faster version won | Lost | Unclear |
 |---|---|---|---|---|
@@ -20,18 +22,19 @@ This is a speed change, so the pass marks were that quality holds and the median
 |---|---|---|
 | 20 jobs, first drafts | 32.7 s | 25.2 s |
 | 20 jobs, second drafts | 29.3 s | 23.3 s |
-| 10 with 9 or 10 facts in the notes | 40.7 s | 29.0 s |
-| 5 one-page resumes | 31.6 s | 21.9 s |
-| 15 revisions of a finished resume | 31.2 s | 31.3 s |
+| 5 people with 9 or 10 facts in the notes, twice | 40.7 s | 29.0 s |
+| the same 5 people, one-page resumes | 31.6 s | 21.9 s |
+| the same 5 people, a finished resume revised, 3 times | 31.2 s | 31.3 s |
 
-- **Claims.** Over both rounds of the 20 jobs, Claude found 5 stretched claims in the faster version and 6 in the old one, and none invented. GPT-6.1 Sol read the second round: 1 stretched and 1 invented against 0 and 2. All three it called invented are "moving into a … role", which the prompt asks for when the job is a change of occupation.
-- **What stays on the resume.** Skills, bullets, certificates and other sections came out level. So did bullets under the wrong heading: 22 of 232 against 18 of 230. The notes' facts were used as often: 57 of 58 against 55 of 58.
+- **Claims.** Over both rounds of the 20 jobs, Claude found 5 stretched claims in the faster version and 6 in the old one, and none invented. GPT-6.1 Sol read the second round: 1 stretched and 1 invented against 0 and 2. All three it called invented are "moving into a … role", which the prompt asks for when the job is a change of occupation. With notes, Claude found 1 stretched claim against 0, and GPT-6.1 Sol none in either.
+- **What stays on the resume.** Skills, bullets, certificates and other sections came out level. So did bullets under the wrong heading, counted on the first drafts: 22 of 232 against 18 of 230. The notes' facts were used as often: 57 of 58 against 55 of 58.
 - **Revising isn't faster.** The writing step is about 3 seconds shorter, and the check varies by more than that. It kept 224 of 240 earlier bullets word for word, against 223.
+- **Edited resumes.** With two bullets rewritten by the applicant, both versions kept all 160 bullets word for word, on 5 people, full length and one page.
 - **Tried and dropped.** The wording at medium effort was no faster (34.0 s against 31.3 s on six jobs). Low effort without the wording saved 2.5 s.
 
 Own-key resumes on OpenAI keep the old prompt. The wording was tuned on Claude and wasn't tested there.
 
-Limits: the times are from the Claude plan and not the live server. The 20 jobs were used while the writer was built, and no employer has read any of these.
+Limits: the drafts and times are from the Claude plan and not the live server. If low effort plans less there, the `tailor step ms` log will show far fewer output tokens than the 2,600 measured here. Resumes with no summary, no skills section or the applicant's own Word design weren't tested. The 20 jobs were used while the writer was built, and no employer has read any of these.
 
 ## 2026-12-29: the writer is frozen, after a model test and two summary changes that missed (R1, R2, R3, #653)
 
