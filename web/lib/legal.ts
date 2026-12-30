@@ -1,1 +1,1 @@
-export const PRIVACY_EFFECTIVE = '2026-12-29'
+export const PRIVACY_EFFECTIVE = '2026-12-30'
