@@ -9,22 +9,17 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
-import { EMPTY_LOG, LOG_COLUMNS, inWeek, parseLog, shiftDays, toCsv, weekOf, type Entry, type Log, type Week, type WeekStart } from '@/lib/work-search-log'
+import { EMPTY_LOG, blank, field, fieldLabel, inWeek, missing, parseLog, printedFields, shiftDays, shownFields, stateRule, toCsv, weekOf, type Entry, type FieldKey, type Log, type Week } from '@/lib/work-search-log'
+import { STATES, type StateRule } from '@/lib/work-search-states'
 
 const KEY = 'cm-work-search-log'
-const METHODS = ['Online application', 'Email', 'In person', 'Phone call', 'Job fair or hiring event', 'Career center or workshop', 'Placement agency', 'Interview', 'Other']
-const RESULTS = ['No answer yet', 'Interview set', 'Interviewed', 'Attended', 'Not selected', 'Job offer', 'Other']
-const DAY = 'h-11 data-[state=on]:border-brand data-[state=on]:bg-brand data-[state=on]:text-white'
+const SUMMARY: FieldKey[] = ['job', 'activity', 'method', 'result']
 
-const label = Object.fromEntries(LOG_COLUMNS) as Record<keyof Omit<Entry, 'id'>, string>
 const today = () => {
   const now = new Date()
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
 }
-const blank = (date: string): Entry => ({ id: '', date, employer: '', job: '', contact: '', method: '', result: '' })
 
 function read(): Log | null {
   try {
@@ -58,8 +53,8 @@ const short = (iso: string, year = false) =>
 const weekday = (iso: string) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
 const range = (week: Week) => `${short(week.start, week.start.slice(0, 4) !== week.end.slice(0, 4))} to ${short(week.end, true)}`
 
-function download(entries: Entry[], name: string) {
-  const url = URL.createObjectURL(new Blob([toCsv(entries)], { type: 'text/csv;charset=utf-8' }))
+function download(entries: Entry[], state: string, name: string) {
+  const url = URL.createObjectURL(new Blob([toCsv(entries, state)], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
   a.href = url
   a.download = `${name}.csv`
@@ -107,15 +102,15 @@ export function WorkSearchLog() {
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    const entry = { ...draft, employer: draft.employer.trim(), job: draft.job.trim(), contact: draft.contact.trim() }
+    const entry = Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v.trim()])) as Entry
     const next = change((l) => ({
       ...l,
       entries: l.entries.some((x) => x.id === draft.id) ? l.entries.map((x) => (x.id === draft.id ? entry : x)) : [...l.entries, { ...entry, id: draft.id || `${Date.now()}-${Math.random()}` }],
     }))
-    const n = inWeek(next.entries, weekOf(entry.date, next.weekStart)).length
+    const n = inWeek(next.entries, weekOf(entry.date, next.state)).length
     setDay(entry.date)
     setDraft(blank(entry.date))
-    setMessage(`${draft.id ? 'Saved' : 'Added'}. ${count(n)} the week of ${short(weekOf(entry.date, next.weekStart).start)}.`)
+    setMessage(`${draft.id ? 'Saved' : 'Added'}. ${count(n)} the week of ${short(weekOf(entry.date, next.state).start)}.`)
   }
 
   function edit(entry: Entry) {
@@ -132,7 +127,9 @@ export function WorkSearchLog() {
   }
 
   const set = (key: keyof Entry) => (value: string) => setDraft((d) => ({ ...d, [key]: value }))
-  const week = log && day ? weekOf(day, log.weekStart) : null
+  const state = log?.state ?? ''
+  const rule = stateRule(state)
+  const week = log && day ? weekOf(day, state) : null
   const entries = log && week ? inWeek(log.entries, week) : []
   const thisWeek = week && today() >= week.start && today() <= week.end
 
@@ -145,30 +142,44 @@ export function WorkSearchLog() {
         </p>
       )}
 
+      <Card className="mb-4 rounded-[16px] p-6 max-sm:p-4">
+        <Field id="log-state" text="Which state pays your unemployment?">
+          <Choice id="log-state" value={state} onChange={(v) => change((l) => ({ ...l, state: v }))} options={STATES.map((s) => s.name)} placeholder="Choose your state" disabled={!log} />
+        </Field>
+        {rule ? <Rule rule={rule} /> : <p className="mt-3 text-[14px] text-ink-2">The log then shows the details your state asks for.</p>}
+      </Card>
+
       <Card className="rounded-[16px] p-6 max-sm:p-4">
-        <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={submit} className="grid items-end gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <h3 className="text-[18px] font-semibold text-ink">{draft.id ? 'Edit this activity' : 'Add a work search activity'}</h3>
-            <p className="mt-1 text-[14px] text-ink-2">Only the date and the employer or event are required.</p>
+            <p className="mt-1 text-[14px] text-ink-2">Fill in what you know now and add the rest later.{rule?.asks && ` We’ll list anything ${rule.name} asks for that is still blank.`}</p>
           </div>
-          <Field id="log-date" text={label.date}>
-            <Input id="log-date" type="date" required min="2000-01-01" max="2099-12-31" value={draft.date} onChange={(e) => set('date')(e.target.value)} className="block h-11 min-w-0 appearance-none" />
-          </Field>
-          <Field id="log-method" text={label.method}>
-            <Choice id="log-method" value={draft.method} onChange={set('method')} options={METHODS} />
-          </Field>
-          <Field id="log-employer" text={label.employer}>
-            <Input id="log-employer" ref={employer} required pattern=".*\S.*" title="Enter the employer or event" value={draft.employer} onChange={(e) => set('employer')(e.target.value)} autoComplete="off" className="h-11" />
-          </Field>
-          <Field id="log-job" text={label.job}>
-            <Input id="log-job" value={draft.job} onChange={(e) => set('job')(e.target.value)} autoComplete="off" className="h-11" />
-          </Field>
-          <Field id="log-contact" text={label.contact}>
-            <Input id="log-contact" value={draft.contact} onChange={(e) => set('contact')(e.target.value)} placeholder="Name, phone, email or web link" autoComplete="off" className="h-11" />
-          </Field>
-          <Field id="log-result" text={label.result}>
-            <Choice id="log-result" value={draft.result} onChange={set('result')} options={RESULTS} />
-          </Field>
+          {shownFields(draft, state).map(({ key, note }) => {
+            const { hint, options, type, inputMode } = field(key)
+            const id = `log-${key}`
+            return (
+              <Field key={key} id={id} text={fieldLabel(key, draft)} note={note}>
+                {options ? (
+                  <Choice id={id} value={draft[key]} onChange={set(key)} options={options} />
+                ) : (
+                  <Input
+                    id={id}
+                    ref={key === 'employer' ? employer : undefined}
+                    type={type ?? 'text'}
+                    inputMode={inputMode}
+                    value={draft[key]}
+                    onChange={(e) => set(key)(e.target.value)}
+                    placeholder={hint}
+                    autoComplete="off"
+                    className="block h-11 min-w-0 appearance-none"
+                    {...(key === 'date' && { required: true, min: '2000-01-01', max: '2099-12-31' })}
+                    {...(key === 'employer' && { required: true, pattern: '.*\\S.*', title: 'Enter a name' })}
+                  />
+                )}
+              </Field>
+            )
+          })}
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
             <Button type="submit" disabled={!log} className="h-11 max-sm:w-full">
               {!draft.id && <PlusIcon size={16} weight="bold" aria-hidden />}
@@ -183,14 +194,6 @@ export function WorkSearchLog() {
       <Card className="mt-4 min-h-[320px] rounded-[16px] p-6 max-sm:p-4">
         {log && week && (
           <>
-            <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-4">
-              <span id="log-week-start" className="text-[14px] font-medium text-ink">My week starts on</span>
-              <ToggleGroup type="single" variant="outline" aria-labelledby="log-week-start" value={String(log.weekStart)} onValueChange={(v) => v && change((l) => ({ ...l, weekStart: Number(v) as WeekStart }))}>
-                <ToggleGroupItem value="0" className={DAY}>Sunday</ToggleGroupItem>
-                <ToggleGroupItem value="1" className={DAY}>Monday</ToggleGroupItem>
-              </ToggleGroup>
-              <p className="text-[14px] text-ink-2">Match your state&apos;s week. New York&apos;s starts on Monday.</p>
-            </div>
             <div className="flex items-center justify-between gap-2">
               <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Previous week" onClick={() => setDay(shiftDays(day, -7))}><CaretLeftIcon size={16} weight="bold" aria-hidden /></Button>
               <div className="text-center">
@@ -204,17 +207,20 @@ export function WorkSearchLog() {
               <p className="my-6 rounded-[12px] bg-panel px-4 py-8 text-center text-ink-2">Nothing logged for this week yet.</p>
             ) : (
               <ul className="my-5 divide-y divide-line border-y border-line">
-                {entries.map((entry) => (
+                {entries.map((entry) => {
+                  const blanks = missing(entry, state)
+                  return (
                   <li key={entry.id} className={cn('flex items-start gap-2 py-3', entry.id === draft.id && 'bg-brand-tint')}>
                     <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       <p id={`${entry.id}-name`} className="font-semibold text-ink">{entry.employer}</p>
-                      <p className="text-[14px] text-ink-2">{[weekday(entry.date), entry.job, entry.method].filter(Boolean).join(' · ')}</p>
-                      {(entry.result || entry.contact) && <p className="text-[14px] text-ink-2">{[entry.result, entry.contact].filter(Boolean).join(' · ')}</p>}
+                      <p className="text-[14px] text-ink-2">{[weekday(entry.date), ...SUMMARY.map((k) => entry[k])].filter(Boolean).join(' · ')}</p>
+                      {blanks.length > 0 && <p className="mt-1 text-[14px] text-destructive">{state} also asks for: {blanks.join(', ')}.</p>}
                     </div>
                     <Button variant="ghost" size="icon" className="h-11 w-11" id={`${entry.id}-edit`} aria-label="Edit" aria-labelledby={`${entry.id}-edit ${entry.id}-name`} onClick={() => edit(entry)}><PencilSimpleIcon size={18} aria-hidden /></Button>
                     <Button variant="ghost" size="icon" className="h-11 w-11" id={`${entry.id}-delete`} aria-label="Delete" aria-labelledby={`${entry.id}-delete ${entry.id}-name`} onClick={() => { setDeleting(entry); setConfirming(true) }}><TrashIcon size={18} aria-hidden /></Button>
                   </li>
-                ))}
+                  )
+                })}
               </ul>
             )}
 
@@ -224,9 +230,9 @@ export function WorkSearchLog() {
                 : <><strong className="font-semibold text-ink">Download your log before you leave.</strong> This browser won&apos;t keep it. The file opens in Excel, Google Sheets or Numbers.</>}
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button className="h-11 max-sm:w-full" disabled={!entries.length} onClick={() => download(entries, `work-search-log-${week.start}`)}><DownloadSimpleIcon size={16} weight="bold" aria-hidden />Download this week</Button>
+              <Button className="h-11 max-sm:w-full" disabled={!entries.length} onClick={() => download(entries, state, `work-search-log-${week.start}`)}><DownloadSimpleIcon size={16} weight="bold" aria-hidden />Download this week</Button>
               <Button variant="outline" className="h-11 max-sm:w-full" disabled={!entries.length} onClick={printSheet}><PrinterIcon size={16} weight="bold" aria-hidden />Print this week</Button>
-              {log.entries.length > entries.length && <Button variant="outline" className="h-11 max-sm:w-full" onClick={() => download(log.entries, 'work-search-log-all-weeks')}><DownloadSimpleIcon size={16} weight="bold" aria-hidden />Download all weeks</Button>}
+              {log.entries.length > entries.length && <Button variant="outline" className="h-11 max-sm:w-full" onClick={() => download(log.entries, state, 'work-search-log-all-weeks')}><DownloadSimpleIcon size={16} weight="bold" aria-hidden />Download all weeks</Button>}
             </div>
           </>
         )}
@@ -240,26 +246,39 @@ export function WorkSearchLog() {
         onDelete={remove}
         onClosed={() => heading.current?.focus()}
       />
-      {week && createPortal(<PrintSheet week={week} entries={entries} />, document.body)}
+      {week && createPortal(<PrintSheet week={week} entries={entries} state={state} />, document.body)}
     </div>
   )
 }
 
 const count = (n: number) => (n === 1 ? '1 activity' : `${n} activities`)
 
-function Field({ id, text, children }: { id: string; text: string; children: React.ReactNode }) {
+function Rule({ rule }: { rule: StateRule }) {
+  return (
+    <div className="mt-4 text-[14px] text-ink-2">
+      <p className="text-[16px] font-semibold text-ink">Each week: {rule.week[0].toLowerCase() + rule.week.slice(1)}</p>
+      <p className="mt-1">{rule.more} {rule.keep}</p>
+      {rule.note && <p className="mt-2">{rule.note}</p>}
+      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        {rule.links.map(([text, href]) => <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="text-brand-strong underline underline-offset-[3px] hover:text-brand-deep max-sm:py-1.5">{text}</a>)}
+      </p>
+    </div>
+  )
+}
+
+function Field({ id, text, note, children }: { id: string; text: string; note?: string; children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor={id} className="text-[14px] text-ink">{text}</Label>
+      <Label htmlFor={id} className="text-[14px] text-ink">{text}{note && <span className="font-normal text-ink-2"> ({note})</span>}</Label>
       {children}
     </div>
   )
 }
 
-function Choice({ id, value, onChange, options }: { id: string; value: string; onChange: (v: string) => void; options: string[] }) {
+function Choice({ id, value, onChange, options, placeholder = 'Choose one', disabled }: { id: string; value: string; onChange: (v: string) => void; options: string[]; placeholder?: string; disabled?: boolean }) {
   return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger id={id} className="h-11 [@media(pointer:coarse)]:text-base"><SelectValue placeholder="Choose one" /></SelectTrigger>
+    <Select value={value} onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger id={id} className="h-11 [@media(pointer:coarse)]:text-base"><SelectValue placeholder={placeholder} /></SelectTrigger>
       <SelectContent>
         {options.map((o) => <SelectItem key={o} value={o} className="[@media(pointer:coarse)]:py-2.5 [@media(pointer:coarse)]:text-base">{o}</SelectItem>)}
       </SelectContent>
@@ -267,24 +286,33 @@ function Choice({ id, value, onChange, options }: { id: string; value: string; o
   )
 }
 
-function PrintSheet({ week, entries }: { week: Week; entries: Entry[] }) {
+const LINE = '____________________'
+
+function PrintSheet({ week, entries, state }: { week: Week; entries: Entry[]; state: string }) {
+  const lines = ['Name', ...(stateRule(state)?.lines?.split('|') ?? [])]
   return (
     <div className="print-sheet" aria-hidden>
-      <p className="text-[20px] font-semibold">Work search log</p>
-      <p className="mb-6 mt-1 text-[14px]">Week of {range(week)}</p>
-      <p className="mb-6 text-[14px]">Name: ______________________________</p>
-      <Table className="text-[12px]">
-        <TableHeader>
-          <TableRow>{LOG_COLUMNS.map(([key, text]) => <TableHead key={key} className="h-8 px-2 text-black">{text}</TableHead>)}</TableRow>
-        </TableHeader>
-        <TableBody>
-          {entries.map((e) => (
-            <TableRow key={e.id} className="break-inside-avoid">
-              {LOG_COLUMNS.map(([key]) => <TableCell key={key} className={cn('p-2 align-top', key === 'date' ? 'whitespace-nowrap' : !['method', 'result'].includes(key) && '[overflow-wrap:anywhere]')}>{key === 'date' ? short(e.date, true) : e[key]}</TableCell>)}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <p className="text-[20px] font-semibold">Work search log{state && `, ${state}`}</p>
+      <p className="mb-4 mt-1 text-[14px]">Week of {range(week)}. Week ending {short(week.end, true)}.</p>
+      <div className="mb-5 grid grid-cols-2 gap-x-6 gap-y-3 text-[13px]">{lines.map((l) => <p key={l}>{l}: {LINE}</p>)}</div>
+      {entries.map((e, i) => (
+        <div key={e.id} className="mb-3 break-inside-avoid border border-black p-3">
+          <p className="mb-2 text-[13px] font-semibold">{i + 1}. {e.employer}</p>
+          <dl className="grid grid-cols-3 gap-x-4 gap-y-1.5 text-[12px] leading-[1.35]">
+            {printedFields(e, state).map((key) => (
+              <div key={key} className="min-w-0 [overflow-wrap:anywhere]"><dt className="text-[11px]">{fieldLabel(key, e)}</dt><dd className="font-semibold">{value(e, key) || LINE}</dd></div>
+            ))}
+          </dl>
+        </div>
+      ))}
     </div>
   )
+}
+
+function value(e: Entry, key: FieldKey): string {
+  const { type } = field(key)
+  if (!e[key]) return ''
+  if (type === 'date') return short(e[key], true)
+  if (type === 'datetime-local') return e[key].replace('T', ' ')
+  return e[key]
 }

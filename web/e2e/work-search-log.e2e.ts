@@ -5,17 +5,21 @@ const GUIDE = '/guides/unemployment-work-search-log'
 
 test.use({ viewport: { width: 375, height: 760 }, hasTouch: true, isMobile: true })
 
-async function add(page: Page, employer: string, more: { job?: string; contact?: string; method?: string; result?: string } = {}) {
-  await page.getByLabel('Employer or event').fill(employer)
-  if (more.job) await page.getByLabel('Job title').fill(more.job)
-  if (more.contact) await page.getByLabel('Contact or job link').fill(more.contact)
-  for (const [label, option] of [['How you applied', more.method], ['Result', more.result]] as const) {
-    if (!option) continue
-    await page.getByLabel(label).tap()
-    await page.getByRole('option', { name: option }).tap()
-  }
+const box = (page: Page, label: string) => page.getByLabel(new RegExp(`^${label.replace('?', '\\?')}( \\(.*\\))?$`))
+
+async function choose(page: Page, label: string, option: string) {
+  await box(page, label).tap()
+  await page.getByRole('option', { name: option, exact: true }).tap()
+}
+
+const row = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name })
+
+async function add(page: Page, name: string, fill: Record<string, string> = {}, pick: Record<string, string> = {}) {
+  for (const [label, option] of Object.entries(pick)) await choose(page, label, option)
+  await box(page, pick['What you did'] ? 'Event, office or agency' : 'Employer').fill(name)
+  for (const [label, text] of Object.entries(fill)) await box(page, label).fill(text)
   await page.getByRole('button', { name: 'Add', exact: true }).tap()
-  await expect(page.getByRole('listitem').filter({ hasText: employer })).toBeVisible()
+  await expect(row(page, name)).toBeVisible()
 }
 
 async function downloaded(page: Page, button: string) {
@@ -37,68 +41,93 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
   })
 
+  await test.step('Choosing a state shows its rule and the boxes it asks for', async () => {
+    await expect(box(page, 'Pay rate')).toHaveCount(0)
+    await choose(page, 'Which state pays your unemployment?', 'Illinois')
+    await expect(box(page, 'Pay rate')).toBeVisible()
+    await expect(box(page, 'Hours')).toBeVisible()
+    await choose(page, 'Which state pays your unemployment?', 'Virginia')
+    await expect(page.getByText('Each week: at least 2 different employers')).toBeVisible()
+    await expect(box(page, 'Pay rate')).toHaveCount(0)
+    await expect(box(page, 'Fax')).toBeVisible()
+  })
+
   await test.step('Adding, editing and downloading sends nothing to a server', async () => {
     await page.waitForLoadState('networkidle')
     const requests: string[] = []
     page.on('request', (r) => { if (/^https?:/.test(r.url())) requests.push(`${r.method()} ${r.url()}`) })
 
-    await add(page, 'Harbor & Pine', { job: 'Office manager', contact: 'Dana Lee, hiring manager', method: 'Online application', result: 'No answer yet' })
-    await add(page, 'Lakeside Clinic', { job: 'Front desk, part time' })
-    await add(page, 'County job fair', { method: 'Job fair', result: 'Attended' })
+    await add(page, 'Harbor & Pine', { 'Job title or type of work': 'Office manager', 'Web address': 'harborpine.example' }, { 'How you did it': 'Online' })
+    await add(page, 'Lakeside Clinic')
+    await add(page, 'County job fair', { 'Where it was': '100 Main St, Richmond, VA 23219', 'What you did there': 'Met two employers' }, { 'What you did': 'Job fair or networking event' })
     await expect(page.getByText('3 activities this week')).toBeVisible()
+    await expect(row(page, 'County job fair')).not.toContainText('also asks for')
 
+    await expect(row(page, 'Harbor & Pine')).toContainText('Virginia also asks for: address, phone, result.')
     await page.getByRole('button', { name: 'Edit Harbor & Pine' }).tap()
-    await page.getByLabel('Result').tap()
-    await page.getByRole('option', { name: 'Interview set' }).tap()
+    await box(page, 'Address').fill('12 Harbor St, Norfolk, VA 23510')
+    await box(page, 'Phone').fill('757-555-0100')
+    await choose(page, 'Result', 'Interview set')
     await page.getByRole('button', { name: 'Save changes' }).tap()
-    await expect(page.getByRole('listitem').filter({ hasText: 'Harbor & Pine' })).toContainText('Interview set')
+    await expect(row(page, 'Harbor & Pine')).toContainText('Interview set')
+    await expect(row(page, 'Harbor & Pine')).not.toContainText('also asks for')
 
     await downloaded(page, 'Download this week')
     expect(requests).toEqual([])
   })
 
   await test.step('An activity with no employer or an impossible date is not added', async () => {
-    await page.getByLabel('Employer or event').fill('   ')
+    await box(page, 'Employer').fill('   ')
     await page.getByRole('button', { name: 'Add', exact: true }).tap()
-    await page.getByLabel('Employer or event').fill('Maple Street Bakery')
-    await page.getByLabel('Date').fill('20277-01-05')
+    await box(page, 'Employer').fill('Maple Street Bakery')
+    await box(page, 'Date').fill('20277-01-05')
     await page.getByRole('button', { name: 'Add', exact: true }).tap()
     await expect(page.getByText('3 activities this week')).toBeVisible()
   })
 
-  await test.step('After a reload, the download has all three', async () => {
+  await test.step('After a reload, the state is remembered and the download has all three', async () => {
     await page.reload()
     await expect(page.getByText('3 activities this week')).toBeVisible()
+    await expect(page.getByText('Each week: at least 2 different employers')).toBeVisible()
     const { name, csv } = await downloaded(page, 'Download this week')
     expect(name).toBe('work-search-log-2027-01-03.csv')
-    expect(csv.slice(1).trimEnd().split('\r\n')).toEqual([
-      'Date,Employer or event,Job title,Contact or job link,How you applied,Result',
-      '2027-01-05,Harbor & Pine,Office manager,"Dana Lee, hiring manager",Online application,Interview set',
-      '2027-01-05,Lakeside Clinic,"Front desk, part time",,,',
-      '2027-01-05,County job fair,,,Job fair or hiring event,Attended',
+    const [header, ...rows] = csv.slice(1).trimEnd().split('\r\n')
+    expect(header).toBe('Week ending,Date,What you did,"Employer, event or agency",Job title or type of work,How you did it,Address,Phone,Fax,Email,Web address,Person you contacted,Application or resume?,Result,Proof you kept,Notes')
+    expect(rows).toEqual([
+      '2027-01-09,2027-01-05,Applied for a job,Harbor & Pine,Office manager,Online,"12 Harbor St, Norfolk, VA 23510",757-555-0100,,,harborpine.example,,,Interview set,,',
+      '2027-01-09,2027-01-05,Applied for a job,Lakeside Clinic,,,,,,,,,,,,',
+      '2027-01-09,2027-01-05,Job fair or networking event,County job fair,,,"100 Main St, Richmond, VA 23219",,,,,,,,,Met two employers',
     ])
   })
 
-  await test.step('Printing shows only the week’s table', async () => {
+  await test.step('Printing shows only the week, with lines for what is still blank', async () => {
     await page.evaluate(() => { window.print = () => {} })
     await page.getByRole('button', { name: 'Print this week' }).tap()
     await page.emulateMedia({ media: 'print' })
-    await expect(page.locator('.print-sheet')).toContainText('Week of Jan 3 to Jan 9, 2027')
-    await expect(page.locator('.print-sheet tbody tr')).toHaveCount(3)
+    const sheet = page.locator('.print-sheet')
+    await expect(sheet).toContainText('Work search log, Virginia')
+    await expect(sheet).toContainText('Week of Jan 3 to Jan 9, 2027')
+    await expect(sheet.locator('dl')).toHaveCount(3)
+    await expect(sheet.locator('dl').nth(0)).not.toContainText('____')
+    await expect(sheet.locator('dl').nth(1)).toContainText('Person you contacted____')
     await expect(page.locator('main')).toBeHidden()
     await page.emulateMedia({ media: 'screen' })
     await expect(page.locator('main')).toBeVisible()
   })
 
-  await test.step('A week can start on Monday, and other weeks stay one tap away', async () => {
-    await page.getByRole('button', { name: 'Previous week' }).tap()
-    await page.getByRole('button', { name: 'Next week' }).tap()
-    await page.getByRole('radio', { name: 'Monday' }).tap()
+  await test.step('New York’s week starts on Monday, and other weeks stay one tap away', async () => {
+    await choose(page, 'Which state pays your unemployment?', 'New York')
     await expect(page.getByRole('heading', { name: 'Jan 4 to Jan 10, 2027' })).toBeVisible()
     await page.getByRole('button', { name: 'Previous week' }).tap()
     await expect(page.getByText('Nothing logged for this week yet.')).toBeVisible()
     expect((await downloaded(page, 'Download all weeks')).csv).toContain('Lakeside Clinic')
     await page.getByRole('button', { name: 'Next week' }).tap()
+  })
+
+  await test.step('A state whose list isn’t public says so', async () => {
+    await choose(page, 'Which state pays your unemployment?', 'South Carolina')
+    await expect(page.getByText('A log like ours does not count in South Carolina.').first()).toBeVisible()
+    await expect(page.getByText('South Carolina also asks for')).toHaveCount(0)
   })
 
   await test.step('An edit is kept even if another tab deleted the entry', async () => {
@@ -107,9 +136,9 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
       const log = JSON.parse(localStorage.getItem('cm-work-search-log')!)
       localStorage.setItem('cm-work-search-log', JSON.stringify({ ...log, entries: log.entries.filter((e: { employer: string }) => e.employer !== 'County job fair') }))
     })
-    await page.getByLabel('Job title').fill('Clerk')
+    await choose(page, 'Result', 'Completed')
     await page.getByRole('button', { name: 'Save changes' }).tap()
-    await expect(page.getByRole('listitem').filter({ hasText: 'County job fair' })).toContainText('Clerk')
+    await expect(row(page, 'County job fair')).toContainText('Completed')
   })
 
   await test.step('Deleting asks first', async () => {
