@@ -25,7 +25,8 @@ const QUALITY_QUESTION_ID = 'd003aad9-c2ef-475c-aa9c-b21a882041c3'
 const OTHER = 'Other' as const
 const REASONS = [
   "It didn't work on the job sites I use",
-  "The resumes or cover letters weren't good enough",
+  "The resumes weren't good enough",
+  "The cover letters weren't good enough",
   'Too expensive',
   'I hit the free limit',
   'Setting it up was too much work (account, resume, API key)',
@@ -79,6 +80,13 @@ const REPLIES: Partial<Record<Reason, ReactNode>> = {
 
 type FollowUpQuestion = { id: string; question: string; choices: string[] }
 
+// Splits a template or styling problem from a content one (#157)
+const QUALITY: FollowUpQuestion = {
+  id: QUALITY_QUESTION_ID,
+  question: 'What was wrong with it?',
+  choices: ['The design or layout looked wrong', 'The wording sounded generic or not like me', "It added things that aren't true", 'It left out things that matter'],
+}
+
 // One optional question on the thank-you screen, for the reasons that leave us guessing.
 // Its choices must match the question's in the PostHog survey. (#140)
 const FOLLOW_UPS: Partial<Record<Reason, FollowUpQuestion>> = {
@@ -92,12 +100,8 @@ const FOLLOW_UPS: Partial<Record<Reason, FollowUpQuestion>> = {
     question: 'What worried you most?',
     choices: ['Uploading my resume', 'Creating an account', 'Sending data to an AI company', 'The extension reading web pages'],
   },
-  // Splits a template or styling problem from a content one (#157)
-  "The resumes or cover letters weren't good enough": {
-    id: QUALITY_QUESTION_ID,
-    question: 'What was wrong with it?',
-    choices: ['The design or layout looked wrong', 'The wording sounded generic or not like me', "It added things that aren't true", 'It left out things that matter'],
-  },
+  "The resumes weren't good enough": QUALITY,
+  "The cover letters weren't good enough": QUALITY,
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const VERSION = /^\d+(\.\d+){0,3}$/
