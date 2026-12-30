@@ -1,7 +1,12 @@
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { callFunction } from './helpers'
 
-const FUNCTIONS = ['generate', 'tailor', 'resume', 'letters', 'applications', 'billing', 'email-preferences', 'support']
+const NOT_SIGNED_IN = ['ats-check', 'extension-removed', 'nudge', 'pro-thanks', 'scrape', 'site-request', 'site-watch']
+const FUNCTIONS = readdirSync(join(__dirname, '..', '..', 'supabase', 'functions'), { withFileTypes: true })
+  .filter((d) => d.isDirectory() && !d.name.startsWith('_') && !NOT_SIGNED_IN.includes(d.name))
+  .map((d) => d.name)
 
 describe('every function rejects unauthenticated requests', () => {
   for (const name of FUNCTIONS) {

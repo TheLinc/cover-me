@@ -1,8 +1,5 @@
-// Sentry's environment tag, from Vercel's own deployment kind rather than
-// NODE_ENV: preview deployments run with NODE_ENV=production and would
-// otherwise mix with real users. Off Vercel (local `pnpm dev`) it's
-// "development". Filter Sentry to "production" to see only real users.
-// The literal process.env reads let Next inline them into the browser bundle.
+// Previews run with NODE_ENV=production too, so NODE_ENV would mix them with real users. Next only inlines
+// literal process.env reads into the browser bundle: https://github.com/TheLinc/cover-me/commit/73dbc894
 export type SentryEnvironment = 'production' | 'preview' | 'development'
 
 export function sentryEnvironment(
@@ -17,7 +14,7 @@ export function sentryEnvironment(
 // an answer, sent to PostHog, and the extension-removed call (#126).
 const ACCOUNT_ID_PARAM = /([?&]u=)[^&#"\\\s]+/g
 
-// An event JSON can't hold (a cycle, a BigInt) goes unchanged, rather than Sentry dropping it on the throw
+// Sentry drops an event when its hook throws, which JSON does on a cycle or a BigInt (#106).
 export function dropSurveyAccountId<T>(event: T): T {
   try {
     const json = JSON.stringify(event)
@@ -33,9 +30,7 @@ type ServerEvent = {
   user?: { id?: string | number; email?: string; username?: string; ip_address?: string | null } | null
 }
 
-// beforeSend for the server and edge runtimes. Drops the request body (cover
-// letter or resume text), cookies and headers (auth tokens), cuts the user
-// down to the opaque id, and blanks the survey account id.
+// Sentry adds the request body to errors and performance events, and ours hold resume text and saved skills (#680).
 export function scrubServerEvent<T extends ServerEvent>(event: T): T {
   if (event.request) {
     delete event.request.data

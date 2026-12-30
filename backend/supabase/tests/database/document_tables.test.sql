@@ -27,7 +27,7 @@ select ok(
   not exists (
     select 1
     from unnest(array['anon', 'authenticated']) r(role),
-         unnest(array['public.resumes', 'public.cover_letters', 'public.job_applications', 'public.tailored_resumes']) t(tbl),
+         unnest(array['public.resumes', 'public.cover_letters', 'public.job_applications', 'public.tailored_resumes', 'public.experience']) t(tbl),
          unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) p(priv)
     where has_table_privilege(r.role, t.tbl, p.priv)
   ),
