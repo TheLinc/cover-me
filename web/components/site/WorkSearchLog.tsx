@@ -20,7 +20,10 @@ const RESULTS = ['No answer yet', 'Interview set', 'Interviewed', 'Attended', 'N
 const DAY = 'h-11 data-[state=on]:border-brand data-[state=on]:bg-brand data-[state=on]:text-white'
 
 const label = Object.fromEntries(LOG_COLUMNS) as Record<keyof Omit<Entry, 'id'>, string>
-const today = () => new Date().toLocaleDateString('en-CA')
+const today = () => {
+  const now = new Date()
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+}
 const blank = (date: string): Entry => ({ id: '', date, employer: '', job: '', contact: '', method: '', result: '' })
 
 function read(): Log | null {
@@ -107,7 +110,7 @@ export function WorkSearchLog() {
     const entry = { ...draft, employer: draft.employer.trim(), job: draft.job.trim(), contact: draft.contact.trim() }
     const next = change((l) => ({
       ...l,
-      entries: l.entries.some((x) => x.id === draft.id) ? l.entries.map((x) => (x.id === draft.id ? entry : x)) : [...l.entries, { ...entry, id: draft.id || crypto.randomUUID() }],
+      entries: l.entries.some((x) => x.id === draft.id) ? l.entries.map((x) => (x.id === draft.id ? entry : x)) : [...l.entries, { ...entry, id: draft.id || `${Date.now()}-${Math.random()}` }],
     }))
     const n = inWeek(next.entries, weekOf(entry.date, next.weekStart)).length
     setDay(entry.date)
@@ -189,12 +192,12 @@ export function WorkSearchLog() {
               <p className="text-[14px] text-ink-2">Match your state&apos;s week. New York&apos;s starts on Monday.</p>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Previous week" onClick={() => setDay(shiftDays(week.start, -7))}><CaretLeftIcon size={16} weight="bold" aria-hidden /></Button>
+              <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Previous week" onClick={() => setDay(shiftDays(day, -7))}><CaretLeftIcon size={16} weight="bold" aria-hidden /></Button>
               <div className="text-center">
                 <h3 ref={heading} tabIndex={-1} className="text-[17px] font-semibold text-ink outline-none">{range(week)}</h3>
                 <p className="text-[14px] text-ink-2">{count(entries.length)}{thisWeek ? ' this week' : ''}</p>
               </div>
-              <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Next week" onClick={() => setDay(shiftDays(week.start, 7))}><CaretRightIcon size={16} weight="bold" aria-hidden /></Button>
+              <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Next week" onClick={() => setDay(shiftDays(day, 7))}><CaretRightIcon size={16} weight="bold" aria-hidden /></Button>
             </div>
 
             {entries.length === 0 ? (
@@ -217,7 +220,7 @@ export function WorkSearchLog() {
 
             <p className="mb-4 text-[14px] text-ink-2">
               {saves
-                ? <><strong className="font-semibold text-ink">Download your log every week.</strong> It&apos;s saved only in this browser, and nothing is sent to Cover Me or anyone else. Clearing your browser deletes it. Safari may delete it if you don&apos;t open this page for a week. The file opens in Excel, Google Sheets or Numbers.</>
+                ? <><strong className="font-semibold text-ink">Download your log every week.</strong> It&apos;s saved only in this browser, and nothing is sent to Cover Me or anyone else. Clearing your browser or closing a private window deletes it. Safari may delete it if you don&apos;t open this page for a week. The file opens in Excel, Google Sheets or Numbers.</>
                 : <><strong className="font-semibold text-ink">Download your log before you leave.</strong> This browser won&apos;t keep it. The file opens in Excel, Google Sheets or Numbers.</>}
             </p>
             <div className="flex flex-wrap gap-3">

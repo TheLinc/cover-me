@@ -64,7 +64,7 @@ type State = { name: string; count: string; weekly?: string; record: string; lin
 const STATES: State[] = [
   {
     name: 'California',
-    count: 'No set number', weekly: 'The state\'s page says "Most people are required to search for suitable work and show they are trying to find a job."',
+    count: 'No set number', weekly: 'The state\'s page says "most people are required to search for suitable work and show they are trying to find a job."',
     record: 'Your award notice has your instructions. The state suggests keeping a record of dates and contacts.',
     links: [['EDD eligibility page', 'https://edd.ca.gov/en/unemployment/eligibility/']],
   },
@@ -112,7 +112,7 @@ const STATES: State[] = [
   },
   {
     name: 'New Jersey',
-    count: 'No set number', weekly: 'The state\'s page says "You must make an active search for work."',
+    count: 'No set number', weekly: 'The state\'s page says "you must make an active search for work and do all that is reasonable to secure reemployment."',
     record: 'The state can ask for your contacts at any time.',
     links: [
       ['Work search page', 'https://www.nj.gov/labor/myunemployment/before/about/howtoapply/worksearch.shtml'],
@@ -125,6 +125,7 @@ const STATES: State[] = [
     record: 'Reported when you claim. The week runs Monday to Sunday.',
     links: [
       ['Work search page', 'https://dol.ny.gov/services/ui/wsr'],
+      ['Weekly claim page', 'https://dol.ny.gov/services/ui/pfg/certify'],
       ['Record form WS5 (PDF)', 'https://forms.labor.ny.gov/DEWS/WS5.pdf'],
     ],
   },
@@ -205,7 +206,7 @@ export default function Page() {
                 Every state would have to require at least five work search activities for each week you claim, or use the points system below. Today, federal law says people on unemployment must be actively looking for work, but it sets no number. Each state picks its own.
               </p>
               <p>
-                A state could use points instead. Each activity would be worth one, two or three points, and you would need at least five points a week.
+                A state could use points instead. Each activity would be worth one, two or three points, and you would need at least five points a week. The Department is asking for comments on whether to keep this option.
               </p>
               <p>
                 The proposal would also change how you report. You would give the details of each activity when you claim the week, before that week is paid. States that take claims every two weeks could keep doing that, but each week would count on its own.

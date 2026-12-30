@@ -91,6 +91,8 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
   })
 
   await test.step('A week can start on Monday, and other weeks stay one tap away', async () => {
+    await page.getByRole('button', { name: 'Previous week' }).tap()
+    await page.getByRole('button', { name: 'Next week' }).tap()
     await page.getByRole('radio', { name: 'Monday' }).tap()
     await expect(page.getByRole('heading', { name: 'Jan 4 to Jan 10, 2027' })).toBeVisible()
     await page.getByRole('button', { name: 'Previous week' }).tap()
