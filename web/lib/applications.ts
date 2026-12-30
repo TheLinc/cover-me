@@ -130,6 +130,13 @@ export function postingHost(url: string): string | null {
   }
 }
 
+export function typedLink(text: string): string | null {
+  const link = text.trim()
+  if (!link) return ''
+  const address = /^[a-z][a-z\d+.-]*:(?!\d)/i.test(link) ? link : `https://${link}`
+  return postingHost(address)?.includes('.') ? address : null
+}
+
 export const SORTS = ['moved', 'newest', 'oldest', 'company'] as const
 export type Sort = typeof SORTS[number]
 export const SORT_LABEL: Record<Sort, string> = { moved: 'Recently moved', newest: 'Newest applied', oldest: 'Oldest applied', company: 'Company A to Z' }
@@ -165,4 +172,13 @@ export function fromDay(day: string): Date | undefined {
   date.setFullYear(y, m - 1, d)
   date.setHours(0, 0, 0, 0)
   return Number.isNaN(date.getTime()) ? undefined : date
+}
+
+// The time of day keeps two jobs from one date apart, because the list pages by this alone. A
+// device clock that runs fast would put today in the future, so the server dates today's (#661).
+export function appliedAt(day: string, now = new Date()): string | undefined {
+  const date = fromDay(day)
+  if (!date || day === toDay(now)) return undefined
+  date.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds())
+  return date.toISOString()
 }

@@ -55,6 +55,12 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(page)
 }
 
+export async function POST(req: NextRequest) {
+  const s = await signedIn()
+  if (!s) return notSignedIn()
+  return forward(s.token, 'POST', { add: '1' }, await req.json().catch(() => null))
+}
+
 export async function PATCH(req: NextRequest) {
   const s = await signedIn()
   if (!s) return notSignedIn()

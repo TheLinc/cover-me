@@ -1,0 +1,106 @@
+import { expect, test, type Page } from '@playwright/test'
+import { fakeProAccount, type FakeAccount } from './fixtures/account'
+import { fakeApplications } from './fixtures/applications'
+import { addSessionCookie } from './fixtures/session'
+
+const LINK = 'https://jobs.lever.co/harborpine/office-manager'
+
+let account: FakeAccount
+test.beforeEach(async ({ context, baseURL }) => {
+  account = await fakeProAccount('2027-01-16T15:00:00Z', undefined, 'hosted_free')
+  account.useApplications(fakeApplications())
+  await addSessionCookie(context, baseURL!)
+})
+test.afterEach(() => account.close())
+
+async function fillIn(page: Page, { title = 'Office Manager', company = 'Harbor & Pine', link = LINK } = {}) {
+  await page.getByRole('button', { name: 'Add a job' }).first().click()
+  const form = page.getByRole('dialog', { name: 'Add a job' })
+  await form.getByLabel('Job title').fill(title)
+  await form.getByLabel('Company').fill(company)
+  await form.getByLabel(/^Link/).fill(link)
+  return form
+}
+
+const jobs = (page: Page) => page.getByRole('article').filter({ hasText: 'Harbor & Pine' })
+
+test('someone adds a job they applied to without Cover Me', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+
+  await test.step('An empty list still offers Add a job', async () => {
+    await expect(page.getByText('No applications yet').last()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add a job' }).first()).toBeVisible()
+  })
+
+  await test.step('Today and Applied are filled in, and saving puts the job under Applied', async () => {
+    const form = await fillIn(page)
+    const now = new Date()
+    const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+    await expect(form.getByLabel('Date applied')).toHaveValue(today)
+    await expect(form.getByRole('combobox', { name: 'Stage' })).toHaveText('Applied')
+    await form.getByRole('button', { name: 'Add job' }).click()
+    await expect(form).toBeHidden()
+    await expect(page.getByRole('region', { name: /^Applied/ }).getByRole('article')).toContainText('Office Manager')
+  })
+
+  await test.step('It moves to Interviewing and stays there after a reload', async () => {
+    await jobs(page).getByRole('button', { name: 'Office Manager' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /Applied/ }).click()
+    await page.getByRole('menuitemradio', { name: 'Interviewing' }).click()
+    await expect(page.getByText('Moved to Interviewing')).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('region', { name: /^Interviewing/ }).getByRole('article')).toContainText('Office Manager')
+  })
+
+  await test.step('The same link says the job is already there and adds nothing', async () => {
+    const form = await fillIn(page, { title: 'Office lead' })
+    await form.getByRole('button', { name: 'Add job' }).click()
+    await expect(form.getByRole('alert')).toContainText('Office Manager at Harbor & Pine')
+    await form.getByRole('button', { name: 'Cancel' }).click()
+    await expect(jobs(page)).toHaveCount(1)
+  })
+
+  await test.step('It is in the list too, and a search finds it', async () => {
+    await page.getByRole('radio', { name: 'List' }).click()
+    await page.getByRole('searchbox').fill('harbor')
+    await expect(page.getByText('1 matches', { exact: true })).toBeVisible()
+    await expect(jobs(page)).toHaveCount(1)
+  })
+
+  await test.step('It can be deleted', async () => {
+    await jobs(page).getByRole('button', { name: 'Actions for Office Manager' }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+    await expect(jobs(page)).toHaveCount(0)
+  })
+})
+
+test('a link that is not a web address is caught before saving', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  const form = await fillIn(page, { link: 'javascript:alert(1)' })
+  await form.getByRole('button', { name: 'Add job' }).click()
+  await expect(form.getByLabel(/^Link/)).toHaveAttribute('aria-invalid', 'true')
+
+  await test.step('An address copied without https:// is fine', async () => {
+    await form.getByLabel(/^Link/).fill('jobs.lever.co/harborpine/office-manager')
+    await form.getByRole('button', { name: 'Add job' }).click()
+    await expect(form).toBeHidden()
+    await expect(jobs(page)).toHaveCount(1)
+  })
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('the button and form fit, and an earlier date and another stage are kept', async ({ page }) => {
+    await page.goto('/dashboard/applications')
+    const form = await fillIn(page)
+    await form.getByLabel('Date applied').fill('2026-10-05')
+    await form.getByRole('combobox', { name: 'Stage' }).click()
+    await page.getByRole('option', { name: 'Offer' }).click()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await form.getByRole('button', { name: 'Add job' }).click()
+    await expect(jobs(page)).toContainText('Applied Oct 5, 2026')
+    await expect(jobs(page).getByRole('button', { name: /Offer/ })).toBeVisible()
+  })
+})

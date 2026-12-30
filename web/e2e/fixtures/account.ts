@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import Stripe from 'stripe'
 import type { ApplicationDetail } from '../../lib/applications'
+import type { FakeApplications } from './applications'
 import type { FakeExperience } from './experience'
 import { FAKE_URL, USER, WEBHOOK_SECRET } from './session'
 
@@ -14,6 +15,7 @@ export async function fakeProAccount(renewsAt: string, application?: Application
   let tier: string = plan
   let cancelFails = false
   let experience: FakeExperience | null = null
+  let applications: FakeApplications | null = null
   let customer: string | null = CUSTOMER
   let schedule: { id: string } & Record<string, unknown> | null = null
   const sub = { id: 'sub_e2e', object: 'subscription', customer: CUSTOMER, status: 'active', metadata: {}, trial_end: null,
@@ -56,7 +58,8 @@ export async function fakeProAccount(renewsAt: string, application?: Application
     for await (const chunk of req) body += chunk
     if (req.method === 'OPTIONS') return res.writeHead(204, CORS).end()
     const url = new URL(req.url!, FAKE_URL)
-    const own = url.pathname === '/functions/v1/experience' ? experience?.reply(req.method!, body) : undefined
+    const own = url.pathname === '/functions/v1/experience' ? experience?.reply(req.method!, body)
+      : url.pathname === '/functions/v1/applications' ? applications?.reply(req.method!, url.searchParams, body) : undefined
     const reply = own?.body ?? answer(url, body)
     res.writeHead(own?.status ?? (reply ? 200 : 404), { ...CORS, 'content-type': 'application/json' }).end(JSON.stringify(reply ?? { error: `No fake for ${req.url}` }))
   })
@@ -72,6 +75,9 @@ export async function fakeProAccount(renewsAt: string, application?: Application
     },
     useExperience(fake: FakeExperience) {
       experience = fake
+    },
+    useApplications(fake: FakeApplications) {
+      applications = fake
     },
     removeStripeCustomer() {
       customer = null

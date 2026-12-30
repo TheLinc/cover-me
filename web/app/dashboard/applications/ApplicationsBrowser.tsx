@@ -11,6 +11,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { dayRange, PAGE_LIMIT, SORT_LABEL, SORTS, sortApplications, STAGE_LABEL, STAGES, type ApplicationSummary, type ApplicationsPage, type ApplicationsQuery, type Sort, type Stage, type StageState } from '@/lib/applications'
 import { GONE, GONE_MESSAGE, setStage } from '@/lib/application-actions'
 import { createLatestSearch } from '@/lib/latest-search'
+import { AddJob } from './AddJob'
 import { ApplicationCard } from './ApplicationCard'
 import { ApplicationsBoard } from './ApplicationsBoard'
 import { TileSkeletons } from './TileSkeletons'
@@ -56,6 +57,7 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
   // null until read from this device after mount, so the server render and
   // the first client render agree (#100).
   const [view, setView] = useState<View | null>(null)
+  const [added, setAdded] = useState(0)
   const [chosenSort, setChosenSort] = useState<Sort | null>(null)
 
   useEffect(() => {
@@ -101,7 +103,7 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
     setStatus('loading')
     if (loaded.current) search.schedule(query)
     else { loaded.current = true; search.now(query) }
-  }, [text, from, to])
+  }, [text, from, to, added])
 
   function retry() {
     if (!query) return
@@ -176,6 +178,14 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
     if (view === 'list') setStages([])
   }
 
+  function jobAdded() {
+    setText('')
+    setFrom('')
+    setTo('')
+    setStages([])
+    setAdded((n) => n + 1)
+  }
+
   const dimmed = status === 'loading'
 
   return (
@@ -184,18 +194,21 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
           sticks under the site header (h-16) from md up; on phones it would
           fill the screen (#27). */}
       <div className="z-10 -mx-5 flex flex-col gap-3 bg-background px-5 pb-3 pt-2 md:sticky md:top-16">
-        <div className="relative">
-          <MagnifyingGlassIcon size={20} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-subtle" aria-hidden />
-          <Input
-            id="app-search"
-            type="search"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            maxLength={100}
-            placeholder="Search company or job title"
-            aria-label="Search applications by company or job title"
-            className="h-14 rounded-full border-line bg-surface pl-14 pr-5 text-[16px] text-ink shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-18px_rgba(30,27,75,0.25)] placeholder:text-subtle focus-visible:ring-brand"
-          />
+        <div className="flex flex-col gap-3 md:flex-row">
+          <div className="relative md:flex-1">
+            <MagnifyingGlassIcon size={20} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-subtle" aria-hidden />
+            <Input
+              id="app-search"
+              type="search"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={100}
+              placeholder="Search company or job title"
+              aria-label="Search applications by company or job title"
+              className="h-14 rounded-full border-line bg-surface pl-14 pr-5 text-[16px] text-ink shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-18px_rgba(30,27,75,0.25)] placeholder:text-subtle focus-visible:ring-brand"
+            />
+          </div>
+          <AddJob onAdded={jobAdded} />
         </div>
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
           {/* One line that scrolls sideways when it doesn't fit, out to the

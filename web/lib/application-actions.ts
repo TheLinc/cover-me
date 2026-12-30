@@ -64,6 +64,18 @@ export async function setStage(id: string, stage: Stage): Promise<StageState> {
   return (await res.json()) as StageState
 }
 
+export async function addJob(job: { title: string; company: string; url: string; appliedAt?: string; stage: Stage }): Promise<'added' | 'limit' | { title: string | null; company: string | null }> {
+  const res = await call('/api/applications', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(job),
+  })
+  if (res.status === 409) return ((await res.json()) as { existing: { title: string | null; company: string | null } }).existing
+  if (res.status === 429) return 'limit'
+  if (!res.ok) throw new Error(String(res.status))
+  return 'added'
+}
+
 export async function deleteApplication(id: string): Promise<void> {
   const res = await call(`/api/applications?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
   if (!res.ok && res.status !== 404) throw new Error(String(res.status))
