@@ -1166,11 +1166,11 @@ img.posting-logo, img.recent-logo, img.result-logo { object-fit: contain; backgr
 .answer-job { max-width: 100%; padding: 7px 12px; border: 1px solid #4A4585; border-radius: var(--r-sm); background: transparent; color: var(--text); font: inherit; font-size: 12.5px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .answer-job:hover, .answer-job[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); }
 .answer-more { color: var(--accent-h); }
-.answer-did { display: flex; gap: 8px; }
-.answer-did .form-input { flex: 1; min-width: 0; }
-.answer-did .btn { width: auto; flex-shrink: 0; }
+.answer-did { display: flex; align-items: flex-start; gap: 8px; }
+.answer-did .form-input { flex: 1; min-width: 0; resize: none; field-sizing: content; }
+.answer-did .btn { width: auto; min-height: 38px; flex-shrink: 0; }
 .answer-status { overflow-wrap: anywhere; }
-.answer-remove, .answer-steps .answer-remove:hover { color: var(--text-3); }
+.cc-link-quiet, .answer-remove, .answer-steps .answer-remove:hover { color: var(--text-3); }
 .told-rows { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .missing-skills .told-rows { padding-top: 12px; border-top: 1px solid var(--border); }
 .told-rows > li { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; line-height: 1.45; }

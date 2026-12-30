@@ -54,9 +54,11 @@ describe('saving where a skill was used', () => {
 
 test('the list groups by job, then no job, then the ones not asked about', () => {
   const outside: Fact = { company: 'Food bank', title: '', outside: true, did: '' }
-  const list = toldUs([yes('QuickBooks', { ...PINE, did: 'Billed 40 clients' }, outside), yes('Salesforce'), no('SAP')])
+  const list = toldUs([yes('QuickBooks', { ...PINE, did: 'Billed 40 clients' }, outside), yes('Salesforce'), no('SAP')], jobButtons([PINE]))
   expect(list.groups.map((g) => [g.label, names(g.facts)])).toEqual([
     ['Harbor & Pine', ['QuickBooks']], ['Food bank (outside a job)', ['QuickBooks']], ['No job given', ['Salesforce']],
   ])
   expect(list.notAsking).toEqual(['SAP'])
+  const twice = jobButtons([PINE, { ...PINE, title: 'Office Assistant' }])
+  expect(toldUs([yes('Gusto', { ...PINE, did: '' })], twice).groups[0].label).toBe('Harbor & Pine, Office Manager')
 })

@@ -20,6 +20,8 @@ export function jobButtons(experience: { company?: string; title?: string }[]): 
   })
 }
 
+export const jobLabel = (jobs: JobButton[], job: Job) => jobs.find((b) => sameJob(b.job, job))?.label ?? jobName(job)
+
 export function placeChange(skill: string, from: Fact | undefined, to: Job | null, did = from?.did): Change {
   const moved = from && !(to && sameJob(from, to))
   return {
@@ -67,32 +69,34 @@ export default function AnswerSteps({ skill, status, jobs, used, onSave, onClose
     <div className="answer-steps" role="group" aria-label={skill}>
       {asking === 'job' ? <>
         {status && <p className="cc-muted answer-status" aria-live="polite">{status}</p>}
-        <h4 ref={question} tabIndex={-1}>Which job was this at? <span className="sr-only">{skill}</span></h4>
+        <h4 ref={question} tabIndex={-1}>Which job was this at? <span>(optional)</span><span className="sr-only"> {skill}</span></h4>
         <div className="answer-jobs">
           {(all ? jobs : jobs.slice(0, JOBS_SHOWN)).map(({ job, label }) => (
             <button key={label} type="button" className="answer-job" aria-pressed={!!at && sameJob(at, job)} onClick={() => void pick(job)}>{label}</button>
           ))}
-          {!all && jobs.length > JOBS_SHOWN && <button type="button" className="answer-job answer-more" onClick={() => setAll(true)}>More</button>}
+          {!all && jobs.length > JOBS_SHOWN && <button type="button" className="answer-job answer-more" onClick={() => setAll(true)}>More jobs</button>}
           <button type="button" className="answer-job" onClick={() => void pick(null)}>Somewhere else</button>
         </div>
       </> : <form onSubmit={(e) => { e.preventDefault(); void saveDid().then((ok) => { if (ok) onClose() }) }}>
         <p className="cc-muted answer-status" aria-live="polite">
-          <span aria-hidden="true">✓</span> Saved: {skill} at {jobName(at!)}. <button type="button" className="cc-link" onClick={() => setAsking('job')}>Change job</button>
+          <span aria-hidden="true">✓</span> Saved: {skill} at {jobLabel(jobs, at!)}. <button type="button" className="cc-link" onClick={() => setAsking('job')}>Change job</button>
         </p>
         <h4 ref={question} tabIndex={-1} id="answer-did">What did you do there? <span>(optional)</span></h4>
         <div className="answer-did">
-          <input
+          <textarea
             className="form-input"
+            rows={1}
             aria-labelledby="answer-did"
             placeholder="Example: billed 40 clients a week"
             maxLength={LIMITS.did}
             value={did}
-            onChange={(e) => setDid(e.target.value)}
+            onChange={(e) => setDid(e.target.value.replace(/\n/g, ' '))}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form!.requestSubmit() } }}
             onBlur={() => void saveDid()}
           />
           <button className={`btn btn-sm ${did.trim() ? 'btn-primary' : 'btn-secondary'}`}>{did.trim() ? 'Save' : 'Skip'}</button>
         </div>
-        <p className="cc-faint">One line lets Cover Me add it to your job history too.</p>
+        <p className="cc-faint">To show it under {jobLabel(jobs, at!)} too, say what you did.</p>
       </form>}
       <button type="button" className="cc-link answer-remove" onClick={onRemove}>{removeLabel}</button>
     </div>

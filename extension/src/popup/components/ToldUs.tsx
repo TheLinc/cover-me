@@ -5,19 +5,18 @@ import { ownedBy } from '../../lib/history'
 import { getTailoredHistory } from '../../lib/storage'
 import type { ResumeData } from '../../types'
 import { useSavedAnswers } from '../useSavedAnswers'
-import AnswerSteps, { jobButtons, sameJob } from './AnswerSteps'
+import AnswerSteps, { type JobButton, jobButtons, jobLabel } from './AnswerSteps'
 import { ChevronIcon, ListCheckIcon } from './icons'
 
 export const TOLD_OPEN_KEY = 'toldUsOpen'
 
 export interface ToldGroup { label: string; facts: { skill: string; fact?: Fact }[] }
 
-export function toldUs(answers: Answer[]): { groups: ToldGroup[]; notAsking: string[] } {
+export function toldUs(answers: Answer[], buttons: JobButton[]): { groups: ToldGroup[]; notAsking: string[] } {
   const yes = answers.filter((a) => a.have)
-  const buttons = jobButtons(yes.flatMap((a) => a.jobs.filter((j) => !j.outside)))
   const labelFor = (f: Fact) => f.outside
     ? `${f.company || f.title} (outside a job)`
-    : buttons.find(({ job }) => sameJob(job, f))!.label
+    : jobLabel(buttons, f)
   const groups = new Map<string, ToldGroup['facts']>()
   for (const { skill, jobs } of yes) for (const fact of jobs) groups.set(labelFor(fact), [...(groups.get(labelFor(fact)) ?? []), { skill, fact }])
   const none = yes.filter((a) => !a.jobs.length).map(({ skill }) => ({ skill }))
@@ -56,12 +55,12 @@ export default function ToldUs({ resumes }: { resumes: ResumeData[] }) {
 
   if (!saved || (!saved.answers.length && !removed)) return null
   const { answers, change } = saved
-  const { groups, notAsking } = toldUs(answers)
   const known = answers.filter((a) => a.have).length
   const jobs = jobButtons([
     ...tailored, ...resumes.flatMap((r) => r.parsed?.experience ?? []),
     ...answers.flatMap((a) => a.jobs.filter((j) => !j.outside)),
   ])
+  const { groups, notAsking } = toldUs(answers, jobs)
 
   function done() {
     setEditing(null)
@@ -85,7 +84,7 @@ export default function ToldUs({ resumes }: { resumes: ResumeData[] }) {
         <ChevronIcon />
       </summary>
       <div className="cc-body">
-        <p className="cc-muted">Cover Me adds these to your resumes, letters and answers when a job asks for them. The list grows as you answer, and it's kept in this browser.</p>
+        <p className="cc-muted">Cover Me adds these to your next resumes, letters and answers when a job asks for them. The list grows as you answer, and it's kept in this browser.</p>
         {removed && (
           <p className="cc-muted told-no" role="status">Removed {removed.skill}. <button type="button" className="cc-link" onClick={() => void change(removed.undo).then(() => setRemoved(null))}>Undo</button></p>
         )}
@@ -115,8 +114,8 @@ export default function ToldUs({ resumes }: { resumes: ResumeData[] }) {
                       />
                     ) : <>
                       <span className="told-what"><b>{skill}</b>{fact?.did && <span>{fact.did}</span>}</span>
-                      {!isCredential(skill) && !fact?.outside && jobs.length > 0 && <button type="button" className="cc-link" onClick={() => setEditing({ skill, fact })}>{fact ? 'Edit' : 'Add the job'}<span className="sr-only">: {skill}</span></button>}
-                      <button type="button" className="cc-link" onClick={() => void remove(skill, fact)}>Remove<span className="sr-only"> {skill}</span></button>
+                      {!isCredential(skill) && !fact?.outside && jobs.length > 0 && <button type="button" className="cc-link" onClick={() => setEditing({ skill, fact })}>{!fact ? 'Add the job' : fact.did ? 'Edit' : 'Add what you did'}<span className="sr-only">: {skill}</span></button>}
+                      <button type="button" className="cc-link cc-link-quiet" onClick={() => void remove(skill, fact)}>Remove<span className="sr-only"> {skill}</span></button>
                     </>}
                   </li>
                 )

@@ -5,7 +5,7 @@ import { jobKey } from '../../lib/history'
 import type { JobData, TailoredHistoryEntry, TailoredResume } from '../../types'
 import { useFocusWhenOpened } from '../useFocusWhenOpened'
 import type { SavedAnswers } from '../useSavedAnswers'
-import AnswerSteps, { jobButtons, jobName } from './AnswerSteps'
+import AnswerSteps, { jobButtons, jobLabel } from './AnswerSteps'
 import { andList, splitGaps } from './GapChips'
 import { ListCheckIcon, RegenerateIcon } from './icons'
 import { Reveal } from './TemplatePicker'
@@ -65,6 +65,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   const inputRef = useFocusWhenOpened<HTMLTextAreaElement>(open)
   const heading = useRef<HTMLHeadingElement>(null)
   const { owner, answers, change } = saved
+  const jobs = jobButtons(resume.experience)
   const canAdd = resume.skills !== undefined
   const canKeep = (skill: string) => !!owner && keepable(skill)
   const remembered = resume.fromAnswers ?? []
@@ -86,12 +87,9 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   const canRefuse = shown.filter((i) => unanswered.some(same(i)) && canKeep(i.skill)).map((i) => i.skill)
   const finished = !unanswered.length && (here.length > 0 || saidNoTo.length > 0)
   const rows = here.filter((i) => i.skill !== active && findAnswer(answers, i.skill))
-  const told = (skill: string) => findAnswer(answers, skill)!.jobs.find((j) => j.did && !j.outside)
-  const placed = rows.filter((i) => told(i.skill))
-  const one = placed.length === 1 ? placed[0].skill : null
-  const at = one && jobName(told(one)!)
-  const jobs = jobButtons(resume.experience)
+  const placed = rows.some((i) => findAnswer(answers, i.skill)!.jobs.some((j) => j.did && !j.outside))
   const known = answers.filter((a) => a.have).length
+  const tapThem = canAdd ? "Tap any you've used to add it to this resume." : "Tap any you've used."
   const cost = ownKey ? 'Runs on your own API key.' : 'Counts as 1 tailored resume.'
 
   async function keep(c: Change) {
@@ -133,6 +131,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   }
 
   const activeAnswer = active ? findAnswer(answers, active) : undefined
+  const gained = resume.addedSkills?.find((s) => s.skill === active)?.points
   return <>
     {remembered.length > 0 && (
       <section className="result-card remembered" aria-labelledby="remembered-head">
@@ -154,8 +153,8 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
               {finished
                 ? `Your next resumes, letters and answers use these when a job asks for them.${known > 1 ? ` That's ${known} things so far.` : ''}`
                 : remembered.length
-                  ? `${unanswered.length === 1 ? '1 new one' : `${unanswered.length} new ones`} this time. Tap any you've used.`
-                  : "This job asks for them and your resume doesn't show them. Tap any you've used. Cover Me remembers, so you only answer once."}
+                  ? `${chips.length === 1 ? '1 new one' : `${chips.length} new ones`} this time. ${tapThem}`
+                  : `This job asks for them and your resume doesn't show them. ${tapThem} Cover Me remembers, so you only answer once.`}
             </span>
           </span>
         </div>
@@ -175,11 +174,12 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
           {!all && chips.length > SHOWN_GAPS && <li><button type="button" className="chip chip-more" onClick={() => setAll(true)}>+{chips.length - SHOWN_GAPS} more</button></li>}
         </ul>
       )}
+      {!active && canRefuse.length > 0 && <button type="button" className="cc-link" onClick={() => void refuse()}>I haven&apos;t used {orList(canRefuse)}. Don&apos;t ask again.</button>}
       {active && activeAnswer && (
         <AnswerSteps
           key={active}
           skill={active}
-          status={canAdd ? `${active} is now in this resume's Skills section.` : 'Saved. This resume has no Skills section, so say which job and what you did to add it here.'}
+          status={canAdd ? `${active} is now in this resume's Skills section.${gained ? ` Your match went from ${resume.atsScore! - gained} to ${resume.atsScore}.` : ''}` : 'Saved. This resume has no Skills section, so say which job and what you did to add it here.'}
           jobs={jobs}
           used={activeAnswer.jobs[0]}
           onSave={keep}
@@ -195,26 +195,24 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
             return (
               <li key={skill}>
                 <span className="told-tick" aria-hidden="true">✓</span>
-                <span className="told-what"><b>{skill}</b>{job && <> at {jobName(job)}</>}{job?.did && <span>{job.did}</span>}</span>
+                <span className="told-what"><b>{skill}</b>{job && <> at {jobLabel(jobs, job)}</>}{job?.did && <span>{job.did}</span>}</span>
                 {isCredential(skill) || !jobs.length
                   ? <button type="button" className="cc-link" onClick={() => void takeOff(skill)}>Take off<span className="sr-only"> {skill}</span></button>
-                  : <button type="button" className="cc-link" onClick={() => setActive(skill)}>{job ? 'Edit' : 'Add the job'}<span className="sr-only">: {skill}</span></button>}
+                  : <button type="button" className="cc-link" onClick={() => setActive(skill)}>{!job ? 'Add the job' : job.did ? 'Edit' : 'Add what you did'}<span className="sr-only">: {skill}</span></button>}
               </li>
             )
           })}
         </ul>
       )}
-      {canRefuse.length > 0 && <button type="button" className="cc-link" onClick={() => void refuse()}>I haven&apos;t used {orList(canRefuse)}</button>}
       {saidNoTo.length > 0 && (
         <p className="cc-muted told-no" aria-live="polite">Won&apos;t ask again: {andList(saidNoTo, 6)}. <button type="button" className="cc-link" onClick={() => void undoNo()}>Undo</button></p>
       )}
       {error && <p className="error-box" role="alert">{error}</p>}
-      {placed.length > 0 && !active && <>
+      {placed && !active && <>
+        <p className="cc-muted">{canAdd && 'The skills you tapped are in your Skills section. '}What you did isn&apos;t on this resume yet.</p>
         {using}
-        <button type="button" className="btn btn-primary missing-update" onClick={onUpdate}><RegenerateIcon /><span>Add {one ?? 'these'} to my job history</span></button>
-        <p className="cc-faint">
-          {canAdd ? `${one ? `${one} is` : 'They are'} already in your Skills section. This also adds ${one ? 'it' : 'them'}` : `This adds ${one ? 'it' : 'them'}`} under {at ?? 'the jobs you picked'}. Takes about a minute. {cost}
-        </p>
+        <button type="button" className="btn btn-primary missing-update" onClick={onUpdate}><RegenerateIcon /><span>Add what you did to this resume</span></button>
+        <p className="cc-faint">Takes about a minute. {cost}</p>
       </>}
       <button type="button" className="cc-link" aria-expanded={open} aria-controls="tailor-supplemental" onClick={() => setOpen(v => !v)}>
         {chips.length ? 'Something else? Type it' : 'Missing something? Add it'}
@@ -230,7 +228,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
             value={value}
             onChange={e => onChange(e.target.value)}
           />
-          {(!placed.length || active) && using}
+          {(!placed || active) && using}
           <div className="composer-foot">
             <span className="composer-hint">For this job only. {cost}</span>
             <button type="button" className="btn btn-secondary btn-sm" onClick={onUpdate}>
