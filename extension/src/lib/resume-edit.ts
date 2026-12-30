@@ -1,6 +1,8 @@
 import { scoreFromMatch, strArr, type KeywordMatch } from './ai/ats-score'
 import { mapSkillLines, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
 import { canPlace, clearsRequirement, coverTies, placeTie, tieLabel, unplaceTie, type ToolTie } from './ai/tool-ties'
+import { answerFor, choices } from './facts'
+import { type Answer, skillKey } from './experience'
 import { contactParts } from './pdf/contact'
 import { asPrinted } from './pdf/groups'
 import { orderedSections, type PlacedSection, type StandardSection } from './pdf/sections'
@@ -161,11 +163,11 @@ function coverTerms(m: KeywordMatch, terms: string[]): KeywordMatch {
   return { ...m, tier1Covered, tier1Missing, tier2Covered, tier2Missing }
 }
 
-function skillPoints(r: TailoredResume, skill: string): number {
+function skillPoints(r: TailoredResume, gap: string): number {
   if (!r.atsMatch) return 0
   const ties = (r.toolTies ?? []).filter((t) => !t.removed)
-  const m = coverTerms(coverTies(r.atsMatch, ties), (r.addedSkills ?? []).map((s) => s.skill))
-  return scoreFromMatch(coverTerms(m, [skill])).score - scoreFromMatch(m).score
+  const m = coverTerms(coverTies(r.atsMatch, ties), (r.addedSkills ?? []).map((s) => s.gap ?? s.skill))
+  return scoreFromMatch(coverTerms(m, [gap])).score - scoreFromMatch(m).score
 }
 
 function lastLine(skills: string, skill: string): string {
@@ -176,20 +178,23 @@ function lastLine(skills: string, skill: string): string {
 }
 
 // A posting keyword the user says they have goes in the skills list in the posting's own words, so a search for it finds them (R8, #455).
-export function addSkill(r: TailoredResume, skill: string): TailoredResume {
-  if (r.skills === undefined || r.addedSkills?.some((s) => sameText(skill)(s.skill))) return r
-  const points = skillPoints(r, skill)
+export function addSkill(r: TailoredResume, skill: string, gap = skill): TailoredResume {
+  if (r.addedSkills?.some((s) => sameText(skill)(s.skill))) return r
+  // The writer can place a skill the match still calls missing, and listing it again would print it twice (#686).
+  const list = r.skills !== undefined && !mentions(r.skills, skill)
+  if (!list && !mentions(resumeText(r), skill)) return r
+  const points = skillPoints(r, gap)
   const atsScore = r.atsScore === undefined ? undefined : Math.min(100, r.atsScore + points)
-  const drop = (gaps: string[]) => gaps.filter((g) => !sameText(skill)(g))
+  const drop = (gaps: string[]) => gaps.filter((g) => !sameText(gap)(g))
   const listed = r.changes?.skills ?? { added: [], removed: [], reordered: false }
   return {
     ...r,
-    skills: lastLine(r.skills, skill),
+    ...(list && { skills: lastLine(r.skills!, skill) }),
     ...(atsScore !== undefined && { atsScore }),
     atsGaps: drop(r.atsGaps ?? []),
     ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: drop(r.atsGapsBeforeEdits) }),
-    ...(r.changes && { changes: { ...r.changes, skills: { ...listed, added: [...listed.added, skill] } } }),
-    addedSkills: [...(r.addedSkills ?? []), { skill, points: (atsScore ?? 0) - (r.atsScore ?? 0) }],
+    ...(list && r.changes && { changes: { ...r.changes, skills: { ...listed, added: [...listed.added, skill] } } }),
+    addedSkills: [...(r.addedSkills ?? []), { skill, points: (atsScore ?? 0) - (r.atsScore ?? 0), ...(gap !== skill && { gap }) }],
   }
 }
 
@@ -198,7 +203,7 @@ export function takeOffSkill(r: TailoredResume, skill: string): TailoredResume {
   if (!added) return r
   const skills = r.skills && mapSkillLines(r.skills, (line) => splitSkills(line).filter((i) => !sameText(skill)(i)).join(', '))
   const unlisted = { ...r, ...(r.skills !== undefined && { skills }) }
-  const gaps = remainingGaps([skill], unlisted)
+  const gaps = remainingGaps([skill], unlisted).length ? [added.gap ?? skill] : []
   const listed = r.changes?.skills
   return {
     ...unlisted,
@@ -208,6 +213,21 @@ export function takeOffSkill(r: TailoredResume, skill: string): TailoredResume {
     ...(r.changes && listed && { changes: { ...r.changes, skills: { ...listed, added: listed.added.filter((s) => !sameText(skill)(s)) } } }),
     addedSkills: r.addedSkills!.filter((s) => s !== added),
   }
+}
+
+// After a run, what people said on earlier jobs fills the missing skills as a tap would (R8, #686).
+export function applyAnswers(r: TailoredResume, answers: Answer[], sent: string[]): TailoredResume {
+  const used = [...sent]
+  let next = r
+  for (const gap of r.atsGaps ?? []) {
+    const answer = !r.atsRequirements?.includes(gap) && answerFor(answers, gap)
+    if (!answer) continue
+    next = addSkill(next, choices(gap).find((c) => skillKey(c) === skillKey(answer.skill))!, gap)
+    used.push(answer.skill)
+  }
+  const text = resumeText(next)
+  const fromAnswers = [...new Set(used)].filter((s) => mentions(text, s))
+  return fromAnswers.length ? { ...next, fromAnswers } : next
 }
 
 // A template or accent alone changes no text, so it leaves the resume unedited and its score current (#119).

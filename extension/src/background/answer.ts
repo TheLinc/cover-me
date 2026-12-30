@@ -11,6 +11,7 @@ import { answerJobs, groupLocalHistory, jobKey, madeForPosting, newestSource, ow
 import { getProfileLinks, LINK_LABELS, type LinkSlot } from '../lib/profile-links'
 import { accountResumeId } from '../lib/resume-sync'
 import { getJobPicks, jobResume, pickedFor } from '../lib/resumes'
+import { addFacts } from '../lib/saved-answers'
 import { getCandidateContext, getHistory, getResumes, getSession, getSettings, getTailoredHistory, resolveMode } from '../lib/storage'
 import type { JobData, ResumeData } from '../types'
 
@@ -92,8 +93,8 @@ export async function resumeForJob(job: JobData): Promise<ResumeData | undefined
 export async function writeAnswer({ job, question, maxLength, jobSource, revision }: AnswerRequest): Promise<AnswerResult> {
   try {
     const settings = await getSettings()
-    const supplemental = (await getCandidateContext()).trim() || undefined
     const resume = await resumeForJob(job)
+    const { notes: supplemental } = await addFacts([(await getCandidateContext()).trim()], { job, resumeText: resume?.text, use: 'text' })
     if (resolveMode(settings) === 'hosted') {
       const session = await ensureValidSession()
       if (!session) return { error: 'Sign in to your Cover Me account: open Cover Me from the toolbar, then Settings.' }

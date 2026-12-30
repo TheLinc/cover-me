@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { addSkill, addTie, addTies, chosenOrder, restoreBullet, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, takeOffSkill, undoTie, withSections } from './resume-edit'
+import { addSkill, addTie, addTies, applyAnswers, chosenOrder, restoreBullet, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, takeOffSkill, undoTie, withSections } from './resume-edit'
 import { getTailoredHistory } from './storage'
 import type { TailoredResume } from '../types'
 
@@ -490,5 +490,45 @@ describe('a skill the user says they have, from the posting (#455)', () => {
   test('needs a skills section to go in', () => {
     const none = { ...scored, skills: undefined }
     expect(addSkill(none, 'Kafka')).toBe(none)
+  })
+})
+
+describe('answers from earlier jobs on a finished resume (#686)', () => {
+  const yes = (skill: string) => ({ skill, have: true, jobs: [] })
+  const match = (missing: string[]) => ({ tier1Covered: ['Excel'], tier1Missing: missing, tier2Covered: [], tier2Missing: [], gatingGaps: [] })
+  const finished = (skills: string | undefined, gaps: string[]): TailoredResume => ({ ...resume, skills, atsScore: 50, atsGaps: gaps, atsMatch: match(gaps) })
+
+  test('clears a choice of two with the one they picked, and puts it back whole', () => {
+    const added = addSkill(finished('Excel', ['Tableau or Power BI']), 'Tableau', 'Tableau or Power BI')
+    expect(added).toMatchObject({ skills: 'Excel, Tableau', atsGaps: [] })
+    expect(added.atsScore).toBeGreaterThan(50)
+    expect(takeOffSkill(added, 'Tableau')).toMatchObject({ skills: 'Excel', atsGaps: ['Tableau or Power BI'], atsScore: 50 })
+  })
+
+  test('counts a skill the writer already listed without printing it twice', () => {
+    const done = applyAnswers(finished('Excel, QuickBooks', ['QuickBooks']), [yes('QuickBooks')], ['QuickBooks'])
+    expect(done).toMatchObject({ skills: 'Excel, QuickBooks', atsGaps: [], fromAnswers: ['QuickBooks'] })
+    expect(done.atsScore).toBeGreaterThan(50)
+  })
+
+  test("adds a saved skill the run still calls missing, in the posting's words", () => {
+    const done = applyAnswers(finished('Excel', ['Microsoft PowerPoint', 'SAP']), [yes('PowerPoint'), { ...yes('SAP'), have: false }], [])
+    expect(done).toMatchObject({ skills: 'Excel, Microsoft PowerPoint', atsGaps: ['SAP'], fromAnswers: ['PowerPoint'] })
+  })
+
+  test('names only the sent facts that reached the resume', () => {
+    expect(applyAnswers(finished('Excel', []), [yes('Gusto')], ['Gusto']).fromAnswers).toBeUndefined()
+  })
+
+  test('leaves a hard requirement alone', () => {
+    const r = { ...finished('Excel', ['Notary license']), atsRequirements: ['Notary license'] }
+    expect(applyAnswers(r, [yes('Notary license')], [])).toBe(r)
+  })
+
+  test('without a Skills section, counts a skill a bullet names and adds nothing else', () => {
+    const r = { ...finished(undefined, ['QuickBooks', 'SAP']), experience: [{ ...resume.experience[0], bullets: ['Billed 40 clients in QuickBooks'] }] }
+    const done = applyAnswers(r, [yes('QuickBooks'), yes('SAP')], ['QuickBooks', 'SAP'])
+    expect(done.skills).toBeUndefined()
+    expect(done).toMatchObject({ atsGaps: ['SAP'], fromAnswers: ['QuickBooks'] })
   })
 })
