@@ -782,9 +782,10 @@ export async function saveResumeEditToBackend(accessToken: string, id: string, r
 
 export type UseKind = 'letter' | 'resume'
 export type UseAction = 'copy' | 'pdf' | 'word' | 'edit'
+export type RatingAskAction = 'shown' | 'rate' | 'feedback' | 'dismiss'
 
 // keepalive: copying and then closing the popup is the usual case (#462).
-export async function recordUse(kind: UseKind, action: UseAction, changed?: number): Promise<void> {
+async function sendUse(use: Record<string, unknown>): Promise<void> {
   if (await getMode() !== 'hosted') return
   const session = await ensureValidSession()
   if (!session) return
@@ -792,9 +793,17 @@ export async function recordUse(kind: UseKind, action: UseAction, changed?: numb
     method: 'POST',
     keepalive: true,
     headers: { ...authHeaders(session.access_token), ...RESUME_FIELDS },
-    body: JSON.stringify({ kind, action, changed }),
+    body: JSON.stringify(use),
     signal: AbortSignal.timeout(5000),
   }).catch(() => {})
+}
+
+export async function recordUse(kind: UseKind, action: UseAction, changed?: number): Promise<void> {
+  await sendUse({ kind, action, changed })
+}
+
+export async function recordRatingAsk(action: RatingAskAction): Promise<void> {
+  await sendUse({ kind: 'rating', action })
 }
 
 // The section order the user chose in the editor, for the account's later
