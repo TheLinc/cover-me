@@ -308,6 +308,15 @@ export const GUIDES: Guide[] = [
     imageAlt:
       "Tools for job seekers after a layoff, from official and company sites on December 21, 2026. File for unemployment: your state's office, free. Keep health coverage: HealthCare.gov or COBRA, choose within 60 days. Free career help: an American Job Center. Find openings: LinkedIn and Indeed, free to search. Track applications: Huntr, Teal or a spreadsheet, free. Tailor the resume and letter: Cover Me, 10 free then 5 a week. Fill in forms: Simplify Copilot, free.",
   },
+  {
+    slug: 'unemployment-work-search-log',
+    title: 'Unemployment work search rule: the 5-a-week proposal and a free log',
+    description: "The US Department of Labor proposed at least five work search activities a week for unemployment. What would count, how to comment by January 11, 2027, each state's rule today and a free log. Checked December 30, 2026.",
+    date: '2026-12-30',
+    image: '/guides/unemployment-work-search-log.png',
+    imageAlt:
+      "Work search activities a week for unemployment, from each state's own site on December 30, 2026. The federal proposal, not in effect: at least 5. Florida: 5, or 3 in small counties. New York, Michigan, Georgia and Washington: 3. Ohio: 2. California: no set number. Comments on the proposal close January 11, 2027.",
+  },
 ]
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
