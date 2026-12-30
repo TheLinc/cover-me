@@ -164,14 +164,27 @@ test('the calendar stops at today, and closing it keeps the form', async ({ page
   await expect(dateApplied(page)).toBeFocused()
 })
 
+test('an earlier day can be picked with the keyboard alone', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await fillIn(page)
+  const now = new Date()
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+  await dateApplied(page).press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Date applied' }).getByRole('button', { name: /^Today.*selected/ })).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('grid')).toHaveCount(0)
+  await expect(dateApplied(page)).toHaveText(shown(yesterday))
+})
+
 test('on a phone held sideways the whole calendar can be reached', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })
   await page.goto('/dashboard/applications')
   await fillIn(page)
   await dateApplied(page).click()
-  const calendar = page.getByRole('dialog').filter({ has: page.getByRole('grid') }).last()
-  await expect(calendar).toBeInViewport({ ratio: 1 })
-  await page.locator('td[data-day] button:enabled').first().click()
+  await expect(page.getByRole('dialog', { name: 'Date applied' })).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: 'Go to the Previous Month' }).click()
+  await page.locator('td[data-day] button:enabled').last().click()
   await expect(page.getByRole('grid')).toHaveCount(0)
 })
 

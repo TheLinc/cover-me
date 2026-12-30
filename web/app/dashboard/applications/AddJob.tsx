@@ -143,8 +143,18 @@ function DateApplied({ id }: { id: string }) {
           {shown}<CalendarBlankIcon size={16} className="text-subtle" aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="max-h-[--radix-popover-content-available-height] w-auto overflow-y-auto border-line p-0" align="start" collisionPadding={8}>
-        <Calendar className="bg-surface" classNames={{ today: 'rounded-full bg-accent' }} mode="single" required selected={date} defaultMonth={date} endMonth={today} disabled={{ after: today }} onSelect={(d: Date) => { setDate(d); setOpen(false) }} autoFocus />
+      {/* In a production build the dialog's focus trap undoes Calendar's own autoFocus (#661). */}
+      <PopoverContent
+        aria-label="Date applied"
+        className="max-h-[--radix-popover-content-available-height] w-auto overflow-y-auto border-line p-0"
+        align="start"
+        collisionPadding={8}
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-selected-single="true"]')?.focus()
+        }}
+      >
+        <Calendar className="bg-surface" classNames={{ today: 'rounded-full bg-accent' }} mode="single" required selected={date} defaultMonth={date} endMonth={today} disabled={{ after: today }} onSelect={(d: Date) => { setDate(d); setOpen(false) }} />
       </PopoverContent>
     </Popover>
   )
