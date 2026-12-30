@@ -156,10 +156,20 @@ const STATES: State[] = [
   {
     name: 'Texas',
     count: 'Up to 5, set by county', weekly: 'Harris County (Houston) asks for 5.',
-    record: 'The state has its own log form.',
+    record: 'The state has its own log form. Send in a copy only if the state asks.',
     links: [
       ['Number by county', 'https://www.twc.texas.gov/programs/unemployment-benefits/required-number-work-search-activities-county'],
       ['Log form (PDF)', 'https://www.twc.texas.gov/sites/default/files/ui/docs/work-search-log-twc.pdf'],
+    ],
+  },
+  {
+    name: 'Virginia',
+    count: 'At least 2 different employers',
+    record: 'You report your contacts to the state. Keep your records for one year.',
+    links: [
+      ['Work search requirements', 'https://www.vec.virginia.gov/unemployed/benefits-information'],
+      ['Eligibility page', 'https://www.vec.virginia.gov/benefits-eligibility'],
+      ['Sample log (Excel)', 'https://www.vec.virginia.gov/sites/default/files/Sample-Work-Search-Log.xlsx'],
     ],
   },
   {
@@ -249,7 +259,7 @@ export default function Page() {
           ),
         },
         {
-          title: 'How many work searches a week 14 states ask for now',
+          title: `How many work searches a week ${STATES.length} states ask for now`,
           id: 'states',
           body: (
             <>
@@ -259,7 +269,7 @@ export default function Page() {
               <p>
                 If your state isn&rsquo;t listed, CareerOneStop, a US Department of Labor site, links to every state&rsquo;s unemployment office from its <a href="https://www.careeronestop.org/LocalHelp/UnemploymentBenefits/find-unemployment-benefits.aspx" {...ext}>unemployment benefits finder</a>.
               </p>
-              <GuideFigure caption={`Work search activities each week for unemployment, from each state's own site, checked ${CHECKED}. We read the Texas page through a search engine, because the state blocks visitors from some countries. Your claim papers and your state's site have the final word.`}>
+              <GuideFigure caption={`Work search activities each week for unemployment, from each state's own site, checked ${CHECKED}. Your claim papers and your state's site have the final word.`}>
                 <table className="w-full overflow-hidden rounded-[8px] border border-border bg-white text-[14px] leading-[1.5] max-sm:block" style={{ borderCollapse: 'collapse' }}>
                   <thead className="max-sm:sr-only">
                     <tr className="bg-elevated">

@@ -311,7 +311,7 @@ export const GUIDES: Guide[] = [
   {
     slug: 'unemployment-work-search-log',
     title: 'Unemployment work search rule: the 5-a-week proposal and a free log',
-    description: "The US Department of Labor proposed at least five work search activities a week for unemployment. What would count, how to comment by January 11, 2027, what 14 states ask for now and a free log. Checked December 30, 2026.",
+    description: "The US Department of Labor proposed at least five work search activities a week for unemployment. What would count, how to comment by January 11, 2027, what 15 states ask for now and a free log. Checked December 30, 2026.",
     date: '2026-12-30',
     image: '/guides/unemployment-work-search-log.png',
     imageAlt:
