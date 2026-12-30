@@ -315,7 +315,7 @@ export const GUIDES: Guide[] = [
     date: '2026-12-30',
     image: '/guides/unemployment-work-search-log.png',
     imageAlt:
-      "Work search activities a week for unemployment, from each state's own site on December 30, 2026. The federal proposal, not in effect: at least 5. Florida: 5, or 3 in small counties. New York, Michigan, Georgia and Washington: 3. Ohio: 2. California: no set number. Comments on the proposal close January 11, 2027.",
+      "Work search activities a week for unemployment, from each state's own site on December 30, 2026. The federal proposal, not in effect: at least 5. Florida: 5, or 3 in small counties. New York, Michigan, Georgia and Washington: 3. Ohio: 2. California: 1. Comments on the proposal close January 11, 2027.",
   },
 ]
 

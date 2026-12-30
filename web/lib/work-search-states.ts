@@ -33,7 +33,7 @@ export const STATES: StateRule[] = [
     name: 'Arizona', week: '4 activities, on 4 different days',
     asks: 'method address web phone|email person job result confirmation proof?', other: 'address|web method', lines: `${SSN}|${SIGN}`,
     keep: 'Enter them when you file each week. Keep your log and proof until 2 years after your claim begins.',
-    note: 'If you use the state’s paper log, it says plain paper is fine too.',
+    note: 'Arizona’s paper log form says you can use plain paper instead.',
     links: [['Work search page', 'https://des.az.gov/services/employment/unemployment-individual/work-search-and-eligibility-ui-benefits'], ['What to write down (PDF)', 'https://des.az.gov/sites/default/files/dl/UIB-1266A.pdf'], ['Log form UB-101-A', 'https://des.az.gov/digital-library/work-search-log-english-spanish']],
   },
   {
@@ -43,11 +43,11 @@ export const STATES: StateRule[] = [
     links: [['Handbook (PDF)', 'https://reemployment.arkansas.gov/wp-content/uploads/2026/12/UI-Handbook-2026-Restyled-2.pdf'], ['Weekly claim form (PDF)', 'https://dws.arkansas.gov/wp-content/uploads/ESD-ARK-502RB-wWork-Search-1.pdf']],
   },
   {
-    name: 'California', week: 'No set number', more: 'The state’s page says “most people are required to search for suitable work and show they are trying to find a job.”',
+    name: 'California', week: 'At least 1 activity', more: 'The state mails you a notice with the rules for your claim, and it may add specific requirements.',
     asks: 'address person job result',
-    keep: 'Keep a record of your job search dates and contacts. Your award notice has your instructions.',
-    note: 'These details come from the work search table on California’s paper claim form. The newest copy we could read is from 2004. If the state marks question 3 on your form, you must fill in that table.',
-    links: [['EDD eligibility page', 'https://edd.ca.gov/en/unemployment/eligibility/'], ['Claim form DE 4581CTO (PDF)', 'https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de4581cto.pdf']],
+    keep: 'You don’t send in your record each week, but keep it ready to show if the state asks. The state doesn’t say how long to keep it.',
+    note: 'These details come from the table on California’s paper claim form. If the state marked an X in the box under question 3 on that form, you must fill in the table. If you claim online, the state’s Work Search Record screen is optional.',
+    links: [['Work search page', 'https://edd.ca.gov/en/unemployment/return-to-work/'], ['Claim guide DE 1275B (PDF)', 'https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de1275b.pdf'], ['Claim form DE 4581CTO (PDF)', 'https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de4581cto.pdf']],
   },
   {
     name: 'Colorado', week: 'No set number', more: 'The state’s page suggests 3 to 5 in one place and at least 5 in another.',

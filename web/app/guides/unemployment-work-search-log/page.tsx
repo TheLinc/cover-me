@@ -40,7 +40,7 @@ const faqJsonLd = {
   mainEntity: [
     question(
       'How many jobs do I have to apply for to get unemployment?',
-      "It depends on your state. Each state sets its own number today. Florida asks for 5 contacts, New York for 3 activities and Ohio for 2. Some states, such as California, set no number on their page. A proposed federal rule would set a minimum of 5 a week everywhere, or 5 points in states that score activities by points. It isn't final.",
+      "It depends on your state. Each state sets its own number today. Florida asks for 5 contacts, New York for 3 activities and Ohio for 2. Some states, such as Illinois, set no number on their page. A proposed federal rule would set a minimum of 5 a week everywhere, or 5 points in states that score activities by points. It isn't final.",
     ),
     question(
       'Is there a new unemployment work search rule for 2027?',
