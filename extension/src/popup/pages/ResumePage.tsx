@@ -12,6 +12,7 @@ import { getCachedTier, getMode, getResumes, getSession, MAX_RESUMES, updateResu
 import type { AppMode, DesignCheck, ResumeData } from '../../types'
 import { ChevronIcon, FileTypeIcon, LockIcon, PlusIcon } from '../components/icons'
 import ResumeCard from '../components/ResumeCard'
+import ToldUs from '../components/ToldUs'
 import { KeepChooser, ReplaceChooser } from '../components/ResumeChoosers'
 import { nextTemplate, Reveal, Sketch, TemplateChoices, templateName, useTemplatesUnlocked } from '../components/TemplatePicker'
 import { swapScreen } from '../swapScreen'
@@ -310,6 +311,8 @@ export default function ResumePage({ hideHeader = false }: { hideHeader?: boolea
       {error && (
         <div className="error-box resume-error">{error}</div>
       )}
+
+      {!hideHeader && <ToldUs resumes={resumes} />}
     </div>
   )
 }

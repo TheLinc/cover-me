@@ -1150,7 +1150,40 @@ img.posting-logo, img.recent-logo, img.result-logo { object-fit: contain; backgr
 .chip-pick { border: 1px solid #4A4585; background: transparent; color: var(--text); font: inherit; font-size: 11px; line-height: inherit; cursor: pointer; }
 .chip-pick:hover { border-color: var(--accent); }
 .chip-picked { border-color: var(--accent); background: var(--accent-dim); color: #fff; }
-.missing-update { gap: 8px; }
+.missing-skills h3:focus, .told-us h3:focus, .answer-steps h4:focus { outline: none; }
+.missing-skills .chip-pick { font-size: 12px; padding: 4px 11px; }
+.missing-skills .chip-picked { border-color: color-mix(in srgb, var(--success) 60%, transparent); background: var(--success-dim); color: var(--success); }
+.remembered { flex-direction: row; align-items: flex-start; gap: 10px; background: color-mix(in srgb, var(--success) 7%, var(--surface)); border-color: color-mix(in srgb, var(--success) 38%, var(--border)); }
+.remembered > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.remembered h3 { font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+.remembered > .cc-link { flex-shrink: 0; line-height: 19px; }
+.remembered-tick, .told-tick, .answer-status > span { color: var(--success); font-weight: 600; }
+.answer-steps { scroll-margin-bottom: 84px; display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.answer-steps form { display: flex; flex-direction: column; gap: 10px; }
+.answer-steps h4 { font-size: 13.5px; font-weight: 600; }
+.answer-steps h4 > span { font-weight: 400; color: var(--text-3); }
+.answer-jobs { display: flex; flex-wrap: wrap; gap: 8px; }
+.answer-job { max-width: 100%; padding: 7px 12px; border: 1px solid #4A4585; border-radius: var(--r-sm); background: transparent; color: var(--text); font: inherit; font-size: 12.5px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.answer-job:hover, .answer-job[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); }
+.answer-more { color: var(--accent-h); }
+.answer-did { display: flex; gap: 8px; }
+.answer-did .form-input { flex: 1; min-width: 0; }
+.answer-did .btn { width: auto; flex-shrink: 0; }
+.answer-status { overflow-wrap: anywhere; }
+.answer-remove, .answer-steps .answer-remove:hover { color: var(--text-3); }
+.told-rows { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.missing-skills .told-rows { padding-top: 12px; border-top: 1px solid var(--border); }
+.told-rows > li { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; line-height: 1.45; }
+.told-rows > li > .cc-link { flex-shrink: 0; align-self: auto; }
+.told-rows > li > .answer-steps { flex: 1; min-width: 0; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.told-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.told-what b { font-weight: 600; }
+.told-what > span { display: block; color: var(--text-2); }
+.told-job { margin-bottom: 4px; font-size: 12px; font-weight: 600; color: var(--text-3); overflow-wrap: anywhere; }
+.told-no .cc-link { white-space: nowrap; }
+.told-us { margin-top: 16px; }
+.missing-update { gap: 8px; white-space: normal; line-height: 1.3; overflow-wrap: anywhere; }
+.missing-update > svg { flex-shrink: 0; }
 .missing-bare { padding: 0 2px; border: none; background: none; }
 .missing-skills > .template-reveal { margin: -4px -2px 0; }
 .missing-skills .composer { margin: 0 2px 2px; scroll-margin-bottom: 72px; }
