@@ -207,8 +207,8 @@ serveHosted('applications', async (req) => {
     if (search.to) query = query.lt('created_at', search.to)
     if (search.stages.length > 0) query = query.in('stage', search.stages)
     // The full list is the extension's history, which lists documents. A job
-    // with none here (tracked while free, #101) would sit there empty beside
-    // the browser's copy of the same letter.
+    // with none here would sit there empty, or beside the browser's copy of the
+    // same letter (#101).
     if (!search.summary) query = query.or('cover_letters.not.is.null,tailored_resumes.not.is.null')
     // ponytail: created_at alone as the cursor (to the microsecond). Two of one user's applications
     // in the same microsecond would page past one; use (created_at, id) if seen.

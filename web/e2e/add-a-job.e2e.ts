@@ -75,6 +75,13 @@ test('someone adds a job they applied to without Cover Me', async ({ page }) => 
   })
 })
 
+test('the dashboard of a new account leads to adding a job', async ({ page }) => {
+  await page.goto('/dashboard')
+  await page.getByRole('link', { name: 'Add a job' }).click()
+  await expect(page).toHaveURL(/\/dashboard\/applications$/)
+  await expect(page.getByRole('button', { name: 'Add a job' }).first()).toBeVisible()
+})
+
 test('a link that is not a web address is caught before saving', async ({ page }) => {
   await page.goto('/dashboard/applications')
   const form = await fillIn(page, { link: 'javascript:alert(1)' })

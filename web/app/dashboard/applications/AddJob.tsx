@@ -57,7 +57,7 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
           : `${name} is already in your list. To add it as a separate job, add the posting's link.`)
       }
     } catch {
-      setError("The job didn't save. What you typed is still here, so you can try again.")
+      setError("We couldn't confirm the job saved. What you typed is still here, so you can try again.")
     } finally {
       setSaving(false)
     }
