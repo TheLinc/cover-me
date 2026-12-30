@@ -10,7 +10,7 @@ import { MAX_RESUME_CHARS } from './resume-parse.ts'
 import { offerTies, placeTie, type OfferedTie } from './tool-ties.ts'
 
 export const TAILOR_MODEL = 'claude-sonnet-5-6'
-export const TAILOR_EFFORT = 'medium'
+export const TAILOR_EFFORT = 'low'
 export const CHECK_EFFORT = 'low'
 export const MATCH_EFFORT = 'low'
 
@@ -147,7 +147,8 @@ function timeWorked(jobs: Array<{ title?: string; company?: string; dates?: stri
   return `${jobs.map((j, i) => `- job ${i}, ${entryLabel(j)}: ${worked([j])?.total ?? 'no dates'}`).join('\n')}\nAll jobs together: ${all.total}`
 }
 
-export function buildPrompt<T extends Tailorable>(input: TailorInput<T>): string {
+// Claude drafts the whole resume while it thinks and then writes it again, unless told not to. Not tested on OpenAI's model (#557).
+export function buildPrompt<T extends Tailorable>(input: TailorInput<T>, planFirst = true): string {
   const { job, compact, includeSummary = true } = input
   const { base, edited, text, notes } = facts(input)
   const projects = base.projects ?? []
@@ -225,7 +226,9 @@ SKILLS. Hard skills from the resume only, once each, ${compact ? '8 to 10' : '8 
 TRUTH. ${truth(notes)}
 
 STYLE. The way a careful person writes about their own work. No stock phrases (results-driven, detail-oriented, proven track record, passionate, leveraged, spearheaded), no em dashes, no line that explains why something is relevant, no full stop at the end of a bullet, no "I", "my", "we", "our", "his" or "her" about the applicant. Say each thing once. No posting term more than three times, headings aside.
-
+${planFirst ? `
+HOW TO WORK. Think only to decide: their title, which jobs count toward the years, the groups, and what to leave out. Then write the reply. Don't draft the summary, bullets or skills while you think, and don't go over them again before replying: each line is checked afterwards.
+` : ''}
 Reply with JSON only. "experience" is one flat list of bullets, job by job in the resume's order. Each names its job by number in "job", and "from" lists the numbers of that job's bullets it is built from, with "heading" only where a group starts.${projects.length ? ' "projects" is the same, with "project" for the number.' : ''}${base.skills ? ' "skills" is always the full list, even when it matches theirs.' : ''}${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: the licence or certification the posting requires or the nearest one they hold in that trade, and for someone just graduating, the rotations, placements or internships that match this job. Leave it empty otherwise. "next" lists the headings of sections to put right after the jobs: volunteer, side or unpaid work that is closer to this job than some of their paid work.'}
 {"summary": "", "noYears": "",${base.headline ? ' "headline": "",' : ''} "experience": [{"job": 0, "heading": "", "text": "", "from": [0], "rank": 1}],${projects.length ? ' "projects": [{"project": 0, "text": "", "from": [0], "rank": 2}],' : ''}${base.skills ? ` "skills": [{"skill": "", "category": ""}],` : ''} "yearsFrom": [0]${edited ? '' : `, "moveUp": []${rest.length ? ', "next": [], "cut": [], "cutNext": []' : ''}${underTen ? ', "studentJobs": []' : ''}`}}`
 }

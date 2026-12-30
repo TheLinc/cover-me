@@ -1,4 +1,4 @@
-// #653. Usage, from extension/ after `vite build --mode localdb`:
+// #653, #557. Usage, from extension/ after `vite build --mode localdb`:
 //   pnpm e2e:resume-writer [--out <dir>] [--record]
 import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -68,6 +68,7 @@ function gate() {
   return { held: new Promise<void>((r) => { release = r }), release: () => release() }
 }
 const [writing, checking] = [gate(), gate()]
+let writeCall: { effort?: string; plansFirst: boolean } | undefined
 
 const x = await launchExtension({ headless: false, ...(record && { videoDir: out }) })
 const popup: Page = await x.ctx.newPage()
@@ -101,10 +102,13 @@ async function download(page: Page, kind: 'PDF' | 'Word'): Promise<string> {
 try {
   await popup.setViewportSize({ width: 420, height: 800 })
   await x.ctx.route('https://api.anthropic.com/**', async (route) => {
-    const body = route.request().postDataJSON() as { messages: { content: string | { text?: string }[] }[] }
+    const body = route.request().postDataJSON() as { output_config?: { effort?: string }; messages: { content: string | { text?: string }[] }[] }
     const content = body.messages[0].content
     const prompt = typeof content === 'string' ? content : content.map((c) => c.text ?? '').join('\n')
-    if (prompt.startsWith('Tailor this resume')) await writing.held
+    if (prompt.startsWith('Tailor this resume')) {
+      writeCall = { effort: body.output_config?.effort, plansFirst: prompt.includes('Think only to decide') }
+      await writing.held
+    }
     if (prompt.startsWith('RESUME CHECK.')) await checking.held
     const delta = { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: JSON.stringify(answer(prompt)) } }
     await route.fulfill({ status: 200, contentType: 'text/event-stream', body: `data: ${JSON.stringify(delta)}\n\ndata: {"type":"message_stop"}\n\n` })
@@ -128,6 +132,7 @@ try {
   await generateFromPastedJob(popup, job, 'Tailor Resume to Job')
   await popup.getByText('Comparing your resume with the posting').waitFor()
   await popup.screenshot({ path: join(out, '0-planning.png') })
+  check(writeCall?.effort === 'low' && writeCall.plansFirst, `Claude is asked to plan and then write once, at low effort (${JSON.stringify(writeCall)})`)
   writing.release()
   await popup.locator('.step[aria-current="step"]', { hasText: 'Check and score' }).waitFor()
   await popup.screenshot({ path: join(out, '0-checking.png') })

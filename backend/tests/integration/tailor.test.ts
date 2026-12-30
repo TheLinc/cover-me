@@ -212,7 +212,7 @@ describe('tailor', () => {
     const sonnet = requests.filter((r) => !r.messages[0].content.startsWith('You are a resume parser'))
     expect(parse.map((r) => r.model)).toEqual(['claude-haiku-5-5'])
     const efforts = Object.fromEntries(sonnet.map((r) => [r.messages[0].content.slice(0, 12), r.output_config]))
-    expect(efforts).toEqual({ 'Tailor this ': { effort: 'medium' }, 'RESUME MATCH': { effort: 'low' }, 'RESUME CHECK': { effort: 'low' } })
+    expect(efforts).toEqual({ 'Tailor this ': { effort: 'low' }, 'RESUME MATCH': { effort: 'low' }, 'RESUME CHECK': { effort: 'low' } })
     for (const r of sonnet) {
       expect(r.model).toBe('claude-sonnet-5-6')
       expect(r.thinking).toEqual(r.stream ? { type: 'adaptive', display: 'titles' } : { type: 'adaptive' })

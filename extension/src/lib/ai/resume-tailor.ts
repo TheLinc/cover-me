@@ -33,7 +33,7 @@ export async function tailorResume(options: TailorOptions, provider: AIProvider,
   // linksKept and parseVersion only mark the stored parse as current (#238, #401).
   const { linksKept: _k, parseVersion: _v, ...parsed } = stored
   const input: TailorInput<ParsedResume> = { ...rest, upload: parsed }
-  const prompt = buildPrompt(input)
+  const prompt = buildPrompt(input, provider === 'claude')
 
   await debugGroup('Tailor — full prompt sent to model (BYOK)', {
     provider,

@@ -2,6 +2,37 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-30: the resume writer plans first, then writes once (R1, R3, #557)
+
+A tailored resume took about 30 seconds, and the writing call is most of it. About three quarters of what that call produces is thinking. It drafts the whole resume there and then writes it again. The prompt now says what to decide while thinking and to write only once, and the call runs at low effort instead of medium.
+
+This is a speed change, so the pass marks were that quality holds and the median drops by at least 4 seconds. They were written down before each round. The fixed 20 used jobs were written twice with each version. Two judges read them without knowing which was which, in both orders, and a win counts only when both orders agree.
+
+| Judge | Resumes | Faster version won | Lost | Unclear |
+|---|---|---|---|---|
+| Claude Opus 5.5 | 20 jobs, first drafts | 5 | 5 | 10 |
+| Claude Opus 5.5 | 20 jobs, second drafts | 6 | 6 | 8 |
+| GPT-6.1 Sol | 20 jobs, second drafts | 2 | 2 | 16 |
+| Claude Opus 5.5 | 10 with the applicant's own notes | 3 | 2 | 5 |
+| GPT-6.1 Sol | 10 with the applicant's own notes | 1 | 1 | 8 |
+
+| Median time, write and check | Before | After |
+|---|---|---|
+| 20 jobs, first drafts | 32.7 s | 25.2 s |
+| 20 jobs, second drafts | 29.3 s | 23.3 s |
+| 10 with 9 or 10 facts in the notes | 40.7 s | 29.0 s |
+| 5 one-page resumes | 31.6 s | 21.9 s |
+| 15 revisions of a finished resume | 31.2 s | 31.3 s |
+
+- **Claims.** Over both rounds of the 20 jobs, Claude found 5 stretched claims in the faster version and 6 in the old one, and none invented. GPT-6.1 Sol read the second round: 1 stretched and 1 invented against 0 and 2. All three it called invented are "moving into a … role", which the prompt asks for when the job is a change of occupation.
+- **What stays on the resume.** Skills, bullets, certificates and other sections came out level. So did bullets under the wrong heading: 22 of 232 against 18 of 230. The notes' facts were used as often: 57 of 58 against 55 of 58.
+- **Revising isn't faster.** The writing step is about 3 seconds shorter, and the check varies by more than that. It kept 224 of 240 earlier bullets word for word, against 223.
+- **Tried and dropped.** The wording at medium effort was no faster (34.0 s against 31.3 s on six jobs). Low effort without the wording saved 2.5 s.
+
+Own-key resumes on OpenAI keep the old prompt. The wording was tuned on Claude and wasn't tested there.
+
+Limits: the times are from the Claude plan and not the live server. The 20 jobs were used while the writer was built, and no employer has read any of these.
+
 ## 2026-12-29: the writer is frozen, after a model test and two summary changes that missed (R1, R2, R3, #653)
 
 The developer asked whether the work was still getting better or going back and forth, and agreed to one last change to the summary, then a freeze. From here a writer change ships only if it wins on the fixed set of 20 used jobs. Something seen on one resume goes on a list.
