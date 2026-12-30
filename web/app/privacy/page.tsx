@@ -331,7 +331,7 @@ export default function PrivacyPage() {
                 browser storage. In Hosted mode (Free and Pro), every job you generate a letter or
                 resume for is also saved to your account on our backend: its job title, company, posting
                 address, dates, application stage and the posting&apos;s description as it was the first time you generated for it,
-                so you can track it and reread the posting on the dashboard from any device. A job you add yourself on the
+                or the one you pasted on the dashboard if you pasted one before that, so you can track it and reread the posting on the dashboard from any device. A job you add yourself on the
                 dashboard is saved to your account on our backend too, with its job title, company, posting address if you give one,
                 the date you applied, its stage, and the job description if you paste one. The description of every saved job is encrypted.
                 When the posting showed the employer&apos;s logo, the logo&apos;s address is saved too, and your dashboard and the extension load the logo from that address. On Hosted Free the letters and resumes themselves are not stored on our backend;
@@ -814,7 +814,7 @@ export default function PrivacyPage() {
                   name: 'Vercel',
                   url: 'https://vercel.com/legal/privacy-policy',
                   when: 'Anyone who visits cover-me.dev',
-                  receives: 'Standard web server access logs (IP address, browser, requested URL) for every page of cover-me.dev. Vercel also runs the website\'s server code: for anyone signed in to the dashboard it reads your email, profile picture link, sign-up date, plan, generation count and whether the install link was emailed from our backend to build the page; for signed-in users it passes your saved applications (the job details, including the posting\'s description, and on Pro your cover letters and tailored resumes) from our backend to your browser; and it receives Stripe\'s billing notifications (your customer ID, subscription status, the checkout details Stripe holds and any cancellation reason). It stores none of these.',
+                  receives: 'Standard web server access logs (IP address, browser, requested URL) for every page of cover-me.dev. Vercel also runs the website\'s server code: for anyone signed in to the dashboard it reads your email, profile picture link, sign-up date, plan, generation count and whether the install link was emailed from our backend to build the page; for signed-in users it passes your saved applications (the job details, including the posting\'s description, and on Pro your cover letters and tailored resumes) from our backend to your browser, and passes any job you add on the dashboard, with the description if you pasted one, from your browser to our backend; and it receives Stripe\'s billing notifications (your customer ID, subscription status, the checkout details Stripe holds and any cancellation reason). It stores none of these.',
                 },
                 {
                   name: 'ChatFeatured',

@@ -14,7 +14,7 @@ import { appliedAt, MAX_DESCRIPTION, STAGE_LABEL, STAGES, toDay, typedLink, type
 import { addJob } from '@/lib/application-actions'
 
 const LABEL = 'text-[13px] font-medium normal-case tracking-normal text-ink'
-const BOX = 'rounded-xl border-line bg-surface px-3.5 placeholder:text-subtle [@media(pointer:coarse)]:text-base'
+const BOX = 'rounded-xl border-line bg-surface px-3.5 placeholder:text-subtle aria-[invalid=true]:border-destructive [@media(pointer:coarse)]:text-base'
 const FIELD = `h-11 ${BOX}`
 
 export function AddJob({ onAdded }: { onAdded: () => void }) {
@@ -78,7 +78,7 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
       <DialogTrigger asChild>
         <Button className="h-12 shrink-0 px-6 text-[15px] md:h-14"><PlusIcon size={16} weight="bold" aria-hidden />Add a job</Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] scroll-pb-24 overflow-y-auto">
+      <DialogContent onInteractOutside={(e) => e.preventDefault()} className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] scroll-pb-24 overflow-y-auto">
         <DialogHeader className="text-left">
           <DialogTitle>Add a job</DialogTitle>
           <DialogDescription>Track a job you applied to without the extension.</DialogDescription>
@@ -112,13 +112,13 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-description`} className={LABEL}>Job description <span className="font-normal text-ink-2">(optional)</span></Label>
-            <Textarea id={`${id}-description`} name="description" rows={3} placeholder="Paste the text of the job posting here" aria-invalid={tooLong > 0 || undefined} aria-describedby={`${id}-description-note`} className={BOX} />
+            <Textarea id={`${id}-description`} name="description" rows={3} placeholder="Paste the text of the job posting here" aria-invalid={tooLong > 0 || undefined} aria-describedby={`${id}-description-note`} className={`max-h-48 [field-sizing:content] ${BOX}`} />
             {tooLong > 0
-              ? <p ref={(el) => el?.scrollIntoView({ block: 'nearest' })} id={`${id}-description-note`} role="alert" className="text-[13px] text-destructive">This is {tooLong.toLocaleString('en-US')} characters too long. Cut the company background or the legal text at the bottom.</p>
+              ? <p ref={(el) => el?.scrollIntoView({ block: 'nearest' })} id={`${id}-description-note`} role="alert" className="text-[13px] text-destructive">This is {tooLong.toLocaleString('en-US')} characters over the {MAX_DESCRIPTION.toLocaleString('en-US')} limit. Cut the company background, benefits or legal text, and keep the duties and requirements.</p>
               : <p id={`${id}-description-note`} className="text-[13px] text-ink-2">Companies often take a posting down before the interview. This keeps your own copy.</p>}
           </div>
           {error && <p ref={(el) => el?.scrollIntoView({ block: 'nearest' })} role="alert" className="text-[13px] text-destructive [overflow-wrap:anywhere]">{error}</p>}
-          <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 flex-row justify-end gap-2 bg-background px-6 pb-6 pt-2 sm:space-x-0">
+          <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 flex-row justify-end gap-2 border-t border-line bg-background px-6 pb-6 pt-4 sm:space-x-0">
             <DialogClose asChild><Button type="button" variant="outline" disabled={saving}>Cancel</Button></DialogClose>
             <Button type="submit" aria-disabled={saving} className="aria-disabled:opacity-50">{saving ? <><Spinner className="size-3.5" />Adding</> : 'Add job'}</Button>
           </DialogFooter>

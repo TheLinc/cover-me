@@ -90,13 +90,15 @@ test('a pasted job description is kept with the job', async ({ page }) => {
   await test.step('Text over the limit says how much to cut, and nothing is saved', async () => {
     await description.fill('a'.repeat(17_310))
     await form.getByRole('button', { name: 'Add job' }).click()
-    await expect(form.getByRole('alert')).toContainText('2,310 characters too long')
+    await expect(form.getByRole('alert')).toContainText('2,310 characters over the 15,000 limit')
     await expect(description).toBeFocused()
   })
 
   await test.step('A shorter one is saved, and shows under Job posting', async () => {
     await description.fill('Harbor & Pine is hiring an office manager.\n\nYou will run a team of 30.')
     await expect(form.getByRole('alert')).toHaveCount(0)
+    await page.mouse.click(5, 5)
+    await expect(description).toHaveValue(/team of 30/)
     await form.getByRole('button', { name: 'Add job' }).click()
     await expect(form).toBeHidden()
     await jobs(page).getByRole('button', { name: 'Office Manager' }).click()

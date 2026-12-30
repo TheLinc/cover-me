@@ -6,7 +6,7 @@ export const STAGES = ['applied', 'interviewing', 'offer', 'closed'] as const
 export type Stage = typeof STAGES[number]
 export const STAGE_LABEL: Record<Stage, string> = { applied: 'Applied', interviewing: 'Interviewing', offer: 'Offer', closed: 'Closed' }
 
-// Must match backend/supabase/functions/_shared/add-job.ts (#661).
+// Must match backend/supabase/functions/_shared/job-input.ts (#661).
 export const MAX_DESCRIPTION = 15_000
 
 export const PRO_LINE = 'Your letters and resumes on any device with Pro'

@@ -3,12 +3,12 @@ import { isStage, type Stage } from './application-search.ts'
 import { encrypt } from './encrypt.ts'
 import { isObject } from './history-upload.ts'
 import { findJobApplication } from './job-application.ts'
+import { MAX_DESCRIPTION } from './job-input.ts'
 
 export interface NewJob { title: string; company: string; url?: string; appliedAt?: string; stage: Stage; description?: string }
 
 const MAX_NAME = 200
 const MAX_LINK = 2_048
-const MAX_DESCRIPTION = 15_000
 const PER_DAY = 100
 
 function readName(v: unknown): string | null {
