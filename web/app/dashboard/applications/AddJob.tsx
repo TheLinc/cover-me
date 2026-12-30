@@ -1,12 +1,14 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
-import { PlusIcon } from '@phosphor-icons/react/dist/ssr'
+import { CalendarBlankIcon, PlusIcon } from '@phosphor-icons/react/dist/ssr'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Calendar } from '@/components/ui/calendar'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
@@ -100,7 +102,7 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
           <div className="grid gap-x-3 gap-y-4 min-[360px]:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor={`${id}-date`} className={LABEL}>Date applied</Label>
-              <Input id={`${id}-date`} name="date" type="date" required defaultValue={toDay(new Date())} min="2000-01-01" max={toDay(new Date())} className={`${FIELD} [&::-webkit-calendar-picker-indicator]:ml-auto`} />
+              <DateApplied id={`${id}-date`} />
             </div>
             <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor={`${id}-stage`} className={LABEL}>Stage</Label>
@@ -125,5 +127,25 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function DateApplied({ id }: { id: string }) {
+  const [open, setOpen] = useState(false)
+  const [date, setDate] = useState(() => new Date())
+  const today = new Date()
+  const shown = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return (
+    <Popover modal open={open} onOpenChange={setOpen}>
+      <input type="hidden" name="date" value={toDay(date)} />
+      <PopoverTrigger asChild>
+        <Button id={id} variant="outline" aria-label={`Date applied: ${shown}`} className={`justify-between font-normal ${FIELD}`}>
+          {shown}<CalendarBlankIcon size={16} className="text-subtle" aria-hidden />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0" align="start" collisionPadding={8}>
+        <Calendar mode="single" required selected={date} defaultMonth={date} endMonth={today} disabled={{ after: today }} onSelect={(d: Date) => { setDate(d); setOpen(false) }} autoFocus />
+      </PopoverContent>
+    </Popover>
   )
 }

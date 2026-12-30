@@ -24,6 +24,9 @@ async function fillIn(page: Page, { title = 'Office Manager', company = 'Harbor 
 
 const jobs = (page: Page) => page.getByRole('article').filter({ hasText: 'Harbor & Pine' })
 
+const shown = (date: Date) => date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+const dateApplied = (page: Page) => page.getByRole('dialog', { name: 'Add a job' }).getByRole('button', { name: /^Date applied/ })
+
 test('someone adds a job they applied to without Cover Me', async ({ page }) => {
   await page.goto('/dashboard/applications')
 
@@ -34,9 +37,7 @@ test('someone adds a job they applied to without Cover Me', async ({ page }) => 
 
   await test.step('Today and Applied are filled in, and saving puts the job under Applied', async () => {
     const form = await fillIn(page)
-    const now = new Date()
-    const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
-    await expect(form.getByLabel('Date applied')).toHaveValue(today)
+    await expect(dateApplied(page)).toHaveText(shown(new Date()))
     await expect(form.getByRole('combobox', { name: 'Stage' })).toHaveText('Applied')
     await form.getByRole('button', { name: 'Add job' }).click()
     await expect(form).toBeHidden()
@@ -149,18 +150,37 @@ test('on a small phone the buttons never cover the description box in use', asyn
   expect(box.y + box.height).toBeLessThanOrEqual(buttons.y)
 })
 
+test('the calendar stops at today, and closing it keeps the form', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  const form = await fillIn(page)
+  await dateApplied(page).click()
+  const now = new Date()
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+  await expect(page.locator('td[data-day]:has(button:enabled)').last()).toHaveAttribute('data-day', today)
+  await expect(page.getByRole('button', { name: 'Go to the Next Month' })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('grid')).toHaveCount(0)
+  await expect(form.getByLabel('Job title')).toHaveValue('Office Manager')
+  await expect(dateApplied(page)).toBeFocused()
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
   test('the button and form fit, and an earlier date and another stage are kept', async ({ page }) => {
     await page.goto('/dashboard/applications')
     const form = await fillIn(page)
-    await form.getByLabel('Date applied').fill('2026-10-05')
+    const now = new Date()
+    const earlier = new Date(now.getFullYear(), now.getMonth() - 1, 5)
+    await dateApplied(page).click()
+    await page.getByRole('button', { name: 'Go to the Previous Month' }).click()
+    await page.getByRole('button', { name: earlier.toLocaleDateString('en-US', { month: 'long' }) + ' 5th' }).click()
+    await expect(dateApplied(page)).toHaveText(shown(earlier))
     await form.getByRole('combobox', { name: 'Stage' }).click()
     await page.getByRole('option', { name: 'Offer' }).click()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await form.getByRole('button', { name: 'Add job' }).click()
-    await expect(jobs(page)).toContainText('Applied Oct 5, 2026')
+    await expect(jobs(page)).toContainText(`Applied ${shown(earlier)}`)
     await expect(jobs(page).getByRole('button', { name: /Offer/ })).toBeVisible()
   })
 })
