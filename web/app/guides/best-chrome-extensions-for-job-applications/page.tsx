@@ -271,7 +271,7 @@ export default function Page() {
                 <li>Attach your new resume and letter, check every field, and press submit yourself.</li>
               </ol>
               <p>
-                With a free account, Cover Me puts the job on your dashboard under Applied, and you move it to Interviewing, Offer or Closed. You can also add jobs you applied to without it by typing the title and company. To save jobs before you apply, or keep notes and interview dates, add Huntr or Teal.
+                With a free account, Cover Me puts the job on your dashboard under Applied, and you move it to Interviewing, Offer or Closed. You can also add jobs you applied to without it by typing the title and company. To save jobs before you apply, or keep notes and contacts, add Huntr or Teal.
               </p>
             </>
           ),
