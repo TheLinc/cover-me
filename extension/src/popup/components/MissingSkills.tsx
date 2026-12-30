@@ -154,7 +154,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
               {finished
                 ? `Your next resumes, letters and answers use these when a job asks for them.${known > 1 ? ` That's ${known} things so far.` : ''}`
                 : remembered.length
-                  ? `${unanswered.length === 1 ? 'Only 1 new one' : `Only ${unanswered.length} new ones`} this time. Tap any you've used.`
+                  ? `${unanswered.length === 1 ? '1 new one' : `${unanswered.length} new ones`} this time. Tap any you've used.`
                   : "This job asks for them and your resume doesn't show them. Tap any you've used. Cover Me remembers, so you only answer once."}
             </span>
           </span>
