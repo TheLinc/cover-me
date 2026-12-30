@@ -179,9 +179,7 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
   }
 
   function jobAdded() {
-    setText('')
-    setFrom('')
-    setTo('')
+    clearFilters()
     setStages([])
     setAdded((n) => n + 1)
   }

@@ -59,18 +59,16 @@ export async function addJob(supabase: SupabaseClient, userId: string, { title, 
   if (limitError) throw limitError
   if (!allowed) return { status: 429, body: { error: 'Too many jobs added today' } }
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from('job_applications')
     .insert({
       user_id: userId, title, company, url, stage,
       ...(appliedAt && { created_at: appliedAt }),
       ...(stage !== 'applied' && { stage_changed_at: new Date().toISOString() }),
     })
-    .select('id')
-    .single()
   // Two saves at once can both find nothing; the unique index on the link refuses the second (#661).
   const beaten = error?.code === '23505' && await existing()
   if (beaten) return beaten
   if (error) throw error
-  return { status: 200, body: { id: data.id as string } }
+  return { status: 200, body: { ok: true } }
 }

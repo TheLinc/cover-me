@@ -15,7 +15,7 @@ export function fakeApplications() {
         if (existing) return reply({ error: 'Already in your list', existing: { title: existing.title, company: existing.company } }, 409)
         const job = { id: `job-${jobs.length + 1}`, title, company, url, createdAt: appliedAt ?? new Date().toISOString(), stage, stageChangedAt: null, coverLetters: [], tailoredResumes: [] }
         jobs = [job, ...jobs]
-        return reply({ id: job.id })
+        return reply({ ok: true })
       }
       if (method === 'PATCH') {
         const change = { stage: JSON.parse(body).stage, stageChangedAt: new Date().toISOString() }
