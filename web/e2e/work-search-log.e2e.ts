@@ -112,7 +112,35 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
     await expect(sheet.locator('dl').nth(1)).toContainText('Person you contacted____')
     await expect(page.locator('main')).toBeHidden()
     await page.emulateMedia({ media: 'screen' })
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+    await expect(page.locator('html')).not.toHaveClass(/print-log/)
     await expect(page.locator('main')).toBeVisible()
+  })
+
+  await test.step('Editing one entry doesn’t lose a half-typed new one, and a choice can be undone', async () => {
+    await box(page, 'Employer').fill('Maple Street Bakery')
+    await page.getByRole('button', { name: 'Edit Harbor & Pine' }).tap()
+    await expect(box(page, 'Employer')).toHaveValue('Harbor & Pine')
+    await page.getByRole('button', { name: 'Cancel' }).tap()
+    await expect(box(page, 'Employer')).toHaveValue('Maple Street Bakery')
+    await expect(box(page, 'Employer')).toBeFocused()
+    await choose(page, 'Result', 'Hired')
+    await choose(page, 'Result', 'Leave blank')
+    await expect(box(page, 'Result')).toHaveText('Choose one')
+    await box(page, 'Employer').fill('')
+  })
+
+  await test.step('Entries added in two tabs are all kept', async () => {
+    const other = await page.context().newPage()
+    await other.clock.setFixedTime(new Date('2027-01-05T15:00:00'))
+    await other.goto(GUIDE)
+    await add(other, 'Second Tab Cafe')
+    await expect(row(page, 'Second Tab Cafe')).toBeVisible()
+    await other.getByRole('button', { name: 'Delete Second Tab Cafe' }).tap()
+    await other.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).tap()
+    await expect(row(page, 'Second Tab Cafe')).toHaveCount(0)
+    await expect(page.getByText('3 activities this week')).toBeVisible()
+    await other.close()
   })
 
   await test.step('New York’s week starts on Monday, and other weeks stay one tap away', async () => {

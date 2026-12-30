@@ -40,6 +40,7 @@ describe('missing', () => {
     expect(missing(entry({ method: 'Online' }), 'North Carolina')).toEqual(['web address'])
     expect(missing(entry({ method: 'In person', address: '1 Pine St' }), 'North Carolina')).toEqual([])
     expect(missing(entry(), 'North Carolina')).toEqual(['how you did it'])
+    for (const method of FIELDS.method.options) expect(missing(entry({ method }), 'North Carolina'), method).toHaveLength(1)
   })
 
   it('asks for the place and what you did at an event, and not for a job title', () => {
@@ -69,6 +70,11 @@ describe('missing', () => {
     expect(missing(entry({ ...base, method: 'In person' }), 'Montana')).toEqual([])
   })
 
+  it('names a detail once when an either-or group already covers it', () => {
+    expect(missing(entry({ method: 'In person' }), 'Michigan')).toEqual(['address', 'job title or type of work or job number', 'result'])
+    expect(missing(entry({ method: 'Online' }), 'Utah').filter((m) => m.includes('web address'))).toEqual(['web address'])
+  })
+
   it('says nothing when no state is chosen or its list is unknown', () => {
     expect(missing(entry(), '')).toEqual([])
     expect(missing(entry(), 'Alabama')).toEqual([])
@@ -94,6 +100,7 @@ describe('shownFields', () => {
 
   it('keeps a filled box on screen after the state changes', () => {
     expect(keys(entry({ pay: '$22 an hour' }), 'Ohio')).toContain('pay')
+    expect(shownFields(entry(), 'Ohio', ['pay']).map((f) => f.key)).toContain('pay')
   })
 })
 
@@ -157,6 +164,13 @@ describe('toCsv', () => {
 
   it('never drops a box that has something in it', () => {
     expect(toCsv([entry({ pay: '$22 an hour' })], 'Ohio')).toContain('$22 an hour')
+  })
+
+  it('keeps every digit of a job number, and leaves other numbers alone', () => {
+    const csv = toCsv([entry({ jobId: '00123', phone: '5550100', confirmation: '12345678901234567' })], '')
+    expect(csv).toContain(",'00123,")
+    expect(csv).toContain(",'12345678901234567,")
+    expect(csv).toContain(',5550100,')
   })
 
   it('quotes commas, quotes and line breaks', () => {

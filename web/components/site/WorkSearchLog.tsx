@@ -77,6 +77,8 @@ export function WorkSearchLog() {
   const [message, setMessage] = useState('')
   const [deleting, setDeleting] = useState<Entry | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [used, setUsed] = useState<FieldKey[]>([])
+  const unfinished = useRef<Entry | null>(null)
   const employer = useRef<HTMLInputElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
@@ -85,12 +87,16 @@ export function WorkSearchLog() {
     setSaves(canStore())
     setDay(today())
     setDraft(blank(today()))
+  }, [])
+
+  useEffect(() => {
+    if (!saves) return
     const sync = (e: StorageEvent) => {
       if (e.key === KEY || e.key === null) setLog(read() ?? EMPTY_LOG)
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
-  }, [])
+  }, [saves])
 
   function change(edit: (log: Log) => Log) {
     // Read again first, so an entry added in another tab isn't overwritten (#542).
@@ -98,6 +104,16 @@ export function WorkSearchLog() {
     setLog(next)
     setSaves(write(next))
     return next
+  }
+
+  function open(entry: Entry) {
+    setDraft(entry)
+    setUsed([])
+  }
+
+  function closeEdit() {
+    open(unfinished.current ?? blank(today()))
+    unfinished.current = null
   }
 
   function submit(e: FormEvent) {
@@ -109,24 +125,29 @@ export function WorkSearchLog() {
     }))
     const n = inWeek(next.entries, weekOf(entry.date, next.state)).length
     setDay(entry.date)
-    setDraft(blank(entry.date))
-    setMessage(`${draft.id ? 'Saved' : 'Added'}. ${count(n)} the week of ${short(weekOf(entry.date, next.state).start)}.`)
+    if (draft.id) closeEdit()
+    else open(blank(entry.date))
+    setMessage(`${draft.id ? 'Saved' : 'Added'}. ${count(n)} in the week of ${short(weekOf(entry.date, next.state).start)}.`)
   }
 
   function edit(entry: Entry) {
-    setDraft(entry)
+    if (!draft.id) unfinished.current = draft
+    open(entry)
     setMessage('')
     employer.current?.focus()
   }
 
   async function remove() {
     change((l) => ({ ...l, entries: l.entries.filter((x) => x.id !== deleting?.id) }))
-    if (draft.id === deleting?.id) setDraft(blank(today()))
+    if (draft.id === deleting?.id) closeEdit()
     setMessage('')
     setConfirming(false)
   }
 
-  const set = (key: keyof Entry) => (value: string) => setDraft((d) => ({ ...d, [key]: value }))
+  const set = (key: FieldKey) => (value: string) => {
+    setDraft((d) => ({ ...d, [key]: value }))
+    setUsed((keys) => [...keys, key])
+  }
   const state = log?.state ?? ''
   const rule = stateRule(state)
   const week = log && day ? weekOf(day, state) : null
@@ -146,7 +167,7 @@ export function WorkSearchLog() {
         <Field id="log-state" text="Which state pays your unemployment?">
           <Choice id="log-state" value={state} onChange={(v) => change((l) => ({ ...l, state: v }))} options={STATES.map((s) => s.name)} placeholder="Choose your state" disabled={!log} />
         </Field>
-        {rule ? <Rule rule={rule} /> : <p className="mt-3 text-[14px] text-ink-2">The log then shows the details your state asks for.</p>}
+        {rule ? <Rule rule={rule} /> : <p className="mt-3 text-[14px] text-ink-2">Then the log shows the details your state asks for.</p>}
       </Card>
 
       <Card className="rounded-[16px] p-6 max-sm:p-4">
@@ -155,13 +176,13 @@ export function WorkSearchLog() {
             <h3 className="text-[18px] font-semibold text-ink">{draft.id ? 'Edit this activity' : 'Add a work search activity'}</h3>
             <p className="mt-1 text-[14px] text-ink-2">Fill in what you know now and add the rest later.{rule?.asks && ` We’ll list anything ${rule.name} asks for that is still blank.`}</p>
           </div>
-          {shownFields(draft, state).map(({ key, note }) => {
+          {shownFields(draft, state, used).map(({ key, note }) => {
             const { hint, options, type, inputMode } = field(key)
             const id = `log-${key}`
             return (
               <Field key={key} id={id} text={fieldLabel(key, draft)} note={note}>
                 {options ? (
-                  <Choice id={id} value={draft[key]} onChange={set(key)} options={options} />
+                  <Choice id={id} value={draft[key]} onChange={set(key)} options={options} clearable={key !== 'activity'} />
                 ) : (
                   <Input
                     id={id}
@@ -185,7 +206,7 @@ export function WorkSearchLog() {
               {!draft.id && <PlusIcon size={16} weight="bold" aria-hidden />}
               {draft.id ? 'Save changes' : 'Add'}
             </Button>
-            {draft.id && <Button type="button" variant="ghost" className="h-11 max-sm:w-full" onClick={() => setDraft(blank(today()))}>Cancel</Button>}
+            {draft.id && <Button type="button" variant="ghost" className="h-11 max-sm:w-full" onClick={() => { closeEdit(); employer.current?.focus() }}>Cancel</Button>}
             <p role="status" className="text-[14px] text-ink-2">{message}</p>
           </div>
         </form>
@@ -196,7 +217,7 @@ export function WorkSearchLog() {
           <>
             <div className="flex items-center justify-between gap-2">
               <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Previous week" onClick={() => setDay(shiftDays(day, -7))}><CaretLeftIcon size={16} weight="bold" aria-hidden /></Button>
-              <div className="text-center">
+              <div className="text-center" aria-live="polite">
                 <h3 ref={heading} tabIndex={-1} className="text-[17px] font-semibold text-ink outline-none">{range(week)}</h3>
                 <p className="text-[14px] text-ink-2">{count(entries.length)}{thisWeek ? ' this week' : ''}</p>
               </div>
@@ -275,12 +296,14 @@ function Field({ id, text, note, children }: { id: string; text: string; note?: 
   )
 }
 
-function Choice({ id, value, onChange, options, placeholder = 'Choose one', disabled }: { id: string; value: string; onChange: (v: string) => void; options: string[]; placeholder?: string; disabled?: boolean }) {
+const CLEAR = 'Leave blank'
+
+function Choice({ id, value, onChange, options, placeholder = 'Choose one', disabled, clearable }: { id: string; value: string; onChange: (v: string) => void; options: string[]; placeholder?: string; disabled?: boolean; clearable?: boolean }) {
   return (
-    <Select value={value} onValueChange={onChange} disabled={disabled}>
+    <Select value={value} onValueChange={(v) => onChange(v === CLEAR ? '' : v)} disabled={disabled}>
       <SelectTrigger id={id} className="h-11 [@media(pointer:coarse)]:text-base"><SelectValue placeholder={placeholder} /></SelectTrigger>
       <SelectContent>
-        {options.map((o) => <SelectItem key={o} value={o} className="[@media(pointer:coarse)]:py-2.5 [@media(pointer:coarse)]:text-base">{o}</SelectItem>)}
+        {[...options, ...(clearable && value ? [CLEAR] : [])].map((o) => <SelectItem key={o} value={o} className="[@media(pointer:coarse)]:py-2.5 [@media(pointer:coarse)]:text-base">{o}</SelectItem>)}
       </SelectContent>
     </Select>
   )

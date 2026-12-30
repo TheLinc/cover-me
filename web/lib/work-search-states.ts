@@ -19,7 +19,7 @@ const SIGN = 'Signature|Date signed'
 export const STATES: StateRule[] = [
   {
     name: 'Alabama', week: '3 employer contacts', more: 'Don’t list the same employer again unless they have since told you they are hiring.', asks: null,
-    keep: 'You give your contacts when you certify each week.',
+    keep: 'Report them when you certify each week.',
     note: 'Alabama lists the details only inside its online claim, so we could not read them. Our log shows the details most states ask for.',
     links: [['State rule', 'https://admincode.alaleg.gov/administrative-code/480-4-3-.15']],
   },
@@ -98,7 +98,7 @@ export const STATES: StateRule[] = [
   {
     name: 'Idaho', week: 'At least 5 actions',
     asks: 'method address email|web person phone job jobId|confirmation nextStep proof?', other: 'method address|web nextStep',
-    keep: 'Report when you certify. Keep the log for yourself.',
+    keep: 'Report when you certify. Keep your log, and don’t send it in.',
     note: 'If you can’t get a phone number, Idaho asks you to write the reason in the phone box.',
     links: [['Requirements', 'https://www.labor.idaho.gov/unemployment-benefits/work-search-requirements/'], ['Log form (PDF)', 'https://www.labor.idaho.gov/wp-content/uploads/2026/09/Work-search-log.pdf']],
   },
@@ -131,7 +131,7 @@ export const STATES: StateRule[] = [
   {
     name: 'Kentucky', week: '5 activities', more: 'At least 3 must be applications or interviews.',
     asks: 'address person method phone|email|fax|web job result proof', other: 'address|web person proof',
-    keep: 'Report every two weeks. Keep proof for a year after your claim expires, which is 2 years from the day you filed.',
+    keep: 'Report every two weeks. Keep proof until 2 years after the day you filed. That is a year after your claim expires.',
     links: [['Claimant guide (PDF)', 'https://kcc.ky.gov/career/Documents/PAM400.pdf']],
   },
   {
@@ -203,7 +203,7 @@ export const STATES: StateRule[] = [
     asks: 'address phone|web person job method result', other: 'address|web result', lines: ID,
     keep: 'Report when you certify each week, and keep your record.',
     note: 'A 2021 state page also asks about any job you were offered or turned down. Write that in the notes.',
-    links: [['2021 questions (PDF)', 'https://detr.nv.gov/content/media/RESEA_FAQ_ENG_SPA_FIN_330.pdf'], ['Handbook (PDF)', 'https://detr.nv.gov/content/media/DETR_250032_001_Claimant_Handbook_EN_v3_8_2026.pdf'], ['Record form (PDF)', 'https://detr.nv.gov/Content/Media/NUCS_4482_Work_Search_Record_English.pdf']],
+    links: [['2021 questions and answers (PDF)', 'https://detr.nv.gov/content/media/RESEA_FAQ_ENG_SPA_FIN_330.pdf'], ['Handbook (PDF)', 'https://detr.nv.gov/content/media/DETR_250032_001_Claimant_Handbook_EN_v3_8_2026.pdf'], ['Record form (PDF)', 'https://detr.nv.gov/Content/Media/NUCS_4482_Work_Search_Record_English.pdf']],
   },
   {
     name: 'New Hampshire', week: 'No set number', more: 'Your local office may give you one.',
@@ -266,7 +266,7 @@ export const STATES: StateRule[] = [
     links: [['Handbook (PDF)', 'https://unemployment.oregon.gov/uploads/docs/UIPUB350-EN.pdf'], ['Record form (PDF)', 'https://unemployment.oregon.gov/uploads/docs/FORM2554-EN.pdf']],
   },
   {
-    name: 'Pennsylvania', week: '2 job applications and 1 other activity', more: 'Starting the third week of your benefit year. If you work part time and get a reduced payment, you need only 1 application that week.',
+    name: 'Pennsylvania', week: '2 job applications and 1 other activity', more: 'This starts in the third week of your benefit year. If you work part time and get a reduced payment, you need only 1 application that week.',
     asks: 'person phone|email method job? result proof?', other: 'address person phone|email', lines: `${LAST4}|${SIGN}`,
     keep: 'Keep your record for 2 years. Send it only if the state asks.',
     note: 'You can use your own record in Pennsylvania if it has the same details as form UC-304. If you worked part time or were excused that week, use the state’s form, which has boxes for that.',
@@ -322,7 +322,7 @@ export const STATES: StateRule[] = [
   {
     name: 'Virginia', week: 'At least 2 different employers',
     asks: 'address phone fax? email|web person job result',
-    keep: 'Report with your weekly claim. Keep your records for one year. If you file by phone, you also send written details every four weeks on the form the state gives you.',
+    keep: 'Report with your weekly claim. Keep your records for one year. If you file by phone, you also send written details every 4 weeks on the form the state gives you.',
     note: 'Virginia’s sample log has no separate boxes for the address, fax number, and email or web address, but its written rule asks for them. Our log follows the written rule.',
     links: [['Work search requirements', 'https://www.vec.virginia.gov/unemployed/benefits-information'], ['Eligibility page', 'https://www.vec.virginia.gov/benefits-eligibility'], ['Sample log (Excel)', 'https://www.vec.virginia.gov/sites/default/files/Sample-Work-Search-Log.xlsx']],
   },
@@ -347,7 +347,7 @@ export const STATES: StateRule[] = [
     links: [['Work search page', 'https://dwd.wisconsin.gov/ui/claimant/handbook/maintaining'], ['Log form (Word file)', 'https://dwd.wisconsin.gov/sites/default/files/2026-01/ucb-12-e.doc']],
   },
   {
-    name: 'Wyoming', week: 'At least 2 activities', more: 'The state’s questions page says to contact at least two employers each week, so use different ones.',
+    name: 'Wyoming', week: 'At least 2 activities', more: 'The state’s questions page says to contact at least 2 employers each week, so use different ones.',
     asks: 'address|web phone method person job jobId applied result',
     keep: 'Keep your record. The state may ask for it.',
     links: [['Questions and answers', 'https://dws.wyo.gov/dws-division/unemployment-insurance/claimants/faq2/'], ['Log form', 'https://drive.google.com/file/d/1SdvY7bQjVWKO0MpjWbZHAPmxFt3fkeB-/view']],

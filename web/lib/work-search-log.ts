@@ -22,11 +22,11 @@ export const FIELDS = {
   web: { label: 'Web address', inputMode: 'url' },
   person: { label: 'Person you contacted', hint: 'First and last name, and job title' },
   jobId: { label: 'Job number', hint: 'From the job post' },
-  confirmation: { label: 'Confirmation number', hint: 'Or “confirmation email”' },
+  confirmation: { label: 'Confirmation number', hint: 'Or write “confirmation email”' },
   applied: { label: 'Application or resume?', options: ['Application', 'Resume', 'Both', 'No'] },
   contactKind: { label: 'New or follow-up contact', options: ['New', 'Follow-up'] },
-  pay: { label: 'Pay rate' },
-  hours: { label: 'Hours' },
+  pay: { label: 'Pay rate', hint: 'What the job pays or you asked for' },
+  hours: { label: 'Hours', hint: 'Such as 40 a week' },
   occupation: { label: 'Occupation', hint: 'The kind of work, such as office support' },
   interest: { label: 'Your interest in the job', hint: 'Such as very interested' },
   shifts: { label: 'Shifts you can work' },
@@ -36,7 +36,7 @@ export const FIELDS = {
   startDate: { label: 'Start date, if hired', type: 'date' },
   nextStep: { label: 'Next step' },
   learned: { label: 'How you found the job' },
-  proof: { label: 'Proof you kept', hint: 'Such as a confirmation email or screenshot' },
+  proof: { label: 'Proof you kept', hint: 'Such as an email or screenshot' },
   notes: { label: 'Notes' },
 } satisfies Record<string, Kind>
 
@@ -73,12 +73,12 @@ function needs(e: Entry, state: string): Need[] {
     return {
       keys: names === 'contact' ? [REACHED_BY[e.method]].filter(Boolean) : (names.split('|') as FieldKey[]),
       optional: token.endsWith('?'),
-      always: token.endsWith('!') || isOther(e),
+      always: token.endsWith('!') || token === 'contact' || isOther(e),
     }
   })
 }
 
-export function shownFields(e: Entry, state: string): { key: FieldKey; note: string }[] {
+export function shownFields(e: Entry, state: string, used: FieldKey[] = []): { key: FieldKey; note: string }[] {
   const all = needs(e, state)
   const asked = all.filter((n) => !n.optional)
   const always: FieldKey[] = ['date', 'activity', 'employer', ...(isOther(e) ? [] : ['method' as const])]
@@ -89,7 +89,7 @@ export function shownFields(e: Entry, state: string): { key: FieldKey; note: str
     if (!group) return 'if any'
     return group.keys.length > 2 ? 'or another contact detail' : `or ${fieldLabel(group.keys.find((k) => k !== key)!, e).toLowerCase()}`
   }
-  return FIELD_KEYS.filter((k) => shown.has(k) || e[k]).map((key) => ({ key, note: note(key) }))
+  return FIELD_KEYS.filter((k) => shown.has(k) || e[k] || used.includes(k)).map((key) => ({ key, note: note(key) }))
 }
 
 export const fieldLabel = (key: FieldKey, e?: Entry) =>
@@ -98,9 +98,10 @@ export const fieldLabel = (key: FieldKey, e?: Entry) =>
 function gaps(e: Entry, state: string): FieldKey[][] {
   if (!stateRule(state)?.asks) return []
   const applies = (k: FieldKey) => NEEDS_METHOD[k]?.includes(e.method) ?? true
-  return needs(e, state)
+  const open = needs(e, state)
     .filter((n) => !n.optional && n.keys.length > 0 && !n.keys.some((k) => e[k]) && (n.always || n.keys.some(applies)))
     .map((n) => n.keys)
+  return open.filter((group) => !open.some((g) => g.length < group.length && g.every((k) => group.includes(k))))
 }
 
 export const missing = (e: Entry, state: string): string[] =>
@@ -156,9 +157,9 @@ export function parseLog(json: string | null): Log {
   }
 }
 
-// Spreadsheets run a cell that starts with = + - or @ as a formula: https://owasp.org/www-community/attacks/CSV_Injection
+// The quote mark also saves the zeros and last digits of a long job number (#542). Spreadsheets run a cell that starts with = + - or @ as a formula: https://owasp.org/www-community/attacks/CSV_Injection
 function cell(text: string): string {
-  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
+  const safe = /^([=+\-@\t\r]|0\d+$|\d{16,}$)/.test(text) ? `'${text}` : text
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
 }
 

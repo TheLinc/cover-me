@@ -48,7 +48,7 @@ const faqJsonLd = {
     ),
     question(
       'What do I need to write down for each work search?',
-      "It depends on your state. Most ask for the date, the employer's name, address and phone or web address, how you made contact, the job and the result. Many also ask for the person you contacted or the job number. Illinois also asks for the pay and hours you wanted. Choose your state in the log on this page to see its list.",
+      "It depends on your state. Most ask for the date, the employer's name, address and phone or web address, how you made contact, the job and the result. Most also ask for the person you contacted, and some ask for the job number. A few ask for more. Illinois, for example, wants the pay and hours you asked for. Choose your state in the log on this page to see its list.",
     ),
     question(
       'What counts as a work search activity?',
@@ -81,12 +81,12 @@ export default function Page() {
           <li>The US Department of Labor proposed a rule on November 10, 2026: at least five work search activities a week, or five points in states that use points, reported before each week is paid. It is not final, and it could change or never take effect.</li>
           <li>For now, your state&rsquo;s own number applies. <a href="#states">See what each state asks for now</a>.</li>
           <li>Anyone can <a href="#comment">comment on the proposal</a> at regulations.gov on or before January 11, 2027.</li>
-          <li>The <a href="#log">free log on this page</a> shows the details your state asks for and what you still have blank. It saves in your browser, and you can print it or download a spreadsheet. You still report on your state&rsquo;s own site or form.</li>
+          <li>The <a href="#log">free log on this page</a> shows the details your state asks for and which ones you still need to fill in. It saves in your browser, and you can print it or download a spreadsheet. You still report on your state&rsquo;s own site or form.</li>
         </ul>
       }
       intro={
         <p>
-          The facts about the proposal come from the rule itself in the Federal Register. The state facts come from each state&rsquo;s own unemployment site, checked on {CHECKED}. States change their rules, so check yours before you rely on this. This is general information, not legal advice. We make Cover Me, a resume tool, and we take no side on the rule.
+          The facts about the proposal come from the rule itself in the Federal Register. The state facts come from each state&rsquo;s own unemployment site, rules or forms, checked on {CHECKED}. States change their rules, so check yours before you rely on this. This is general information, not legal advice. We make Cover Me, a resume tool, and we take no side on the rule.
         </p>
       }
       sections={[
