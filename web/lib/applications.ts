@@ -134,7 +134,9 @@ export function typedLink(text: string): string | null {
   const link = text.trim()
   if (!link) return ''
   const address = /^[a-z][a-z\d+.-]*:(?!\d)/i.test(link) ? link : `https://${link}`
-  return postingHost(address)?.includes('.') ? address : null
+  if (!postingHost(address)?.includes('.')) return null
+  const { username, href } = new URL(address)
+  return username || href.length > 2048 ? null : address
 }
 
 export const SORTS = ['moved', 'newest', 'oldest', 'company'] as const

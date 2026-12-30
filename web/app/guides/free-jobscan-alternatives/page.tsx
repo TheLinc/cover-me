@@ -134,7 +134,7 @@ export default function Page() {
                 Cover Me is a Chrome extension that works on the job posting you have open on <Link href="/for/linkedin">LinkedIn</Link>, <Link href="/for/indeed">Indeed</Link>, <Link href="/for/greenhouse">Greenhouse</Link>, <Link href="/for/lever">Lever</Link>, <Link href="/for/workday">Workday</Link> or <Link href="/for/ashby">Ashby</Link>, or on a posting you paste in. One click rewrites your bullets, summary and skills in the posting&rsquo;s words and shows an <Link href="/guides/what-is-an-ats-score">ATS score</Link> out of 100 with every keyword you&rsquo;re still missing. Another click writes a matching cover letter. A check removes any skill your original resume doesn&rsquo;t support, so the score never goes up because of something you haven&rsquo;t done.
               </p>
               <p>
-                The free account gives 10 generations to start, then 5 a week, with no credit card. Pro is $15 a month for up to 25 a day. Every job you generate for also goes on a simple board of each application&rsquo;s stage. Cover Me has no resume builder or LinkedIn profile review, and it doesn&rsquo;t apply for you.
+                The free account gives 10 generations to start, then 5 a week, with no credit card. Pro is $15 a month for up to 25 a day. Every job you generate for also goes on a simple board of each application&rsquo;s stage, and you can add other jobs to it by hand. Cover Me has no resume builder or LinkedIn profile review, and it doesn&rsquo;t apply for you.
               </p>
             </>
           ),

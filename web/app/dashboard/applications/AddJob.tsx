@@ -84,7 +84,7 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-link`} className={LABEL}>Link to the posting <span className="font-normal text-ink-2">(optional)</span></Label>
-            <Input id={`${id}-link`} name="link" inputMode="url" maxLength={2048} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="https://harborandpine.example/jobs/12" aria-invalid={badLink || undefined} aria-describedby={badLink ? `${id}-link-error` : undefined} className={FIELD} />
+            <Input id={`${id}-link`} name="link" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="https://harborandpine.example/jobs/12" aria-invalid={badLink || undefined} aria-describedby={badLink ? `${id}-link-error` : undefined} className={FIELD} />
             {badLink && <p id={`${id}-link-error`} role="alert" className="text-[13px] text-destructive">That isn&apos;t a web address. Copy the link from your browser&apos;s address bar.</p>}
           </div>
           <div className="grid gap-x-3 gap-y-4 min-[360px]:grid-cols-2">

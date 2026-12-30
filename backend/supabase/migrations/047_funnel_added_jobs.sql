@@ -1,6 +1,5 @@
--- A job_applications row used to mean something was generated for it. People can
--- now add a job by hand (#661), so activated reads the letters and resumes instead.
--- A free account's generations are in rate_limits.
+-- A job_applications row doesn't mean something was generated: people add jobs by
+-- hand (#661). A free account's generations are only in rate_limits.
 create or replace view public.funnel_weekly
 with (security_invoker = true) as
 select

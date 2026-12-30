@@ -49,7 +49,6 @@ export async function addJob(supabase: SupabaseClient, userId: string, { title, 
   const already = await existing()
   if (already) return already
 
-  // The scrape limiter's counter, keyed by a hash of the account (#661).
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`add-job:${userId}`)))
   const { data: allowed, error: limitError } = await supabase.rpc('check_scrape_rate_limit', {
     p_ip_hash: Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join(''),
