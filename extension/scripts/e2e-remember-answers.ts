@@ -106,6 +106,7 @@ async function until(ok: () => Promise<boolean>, what: string) {
   }
   check(true, what)
 }
+const focused = () => popup.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.textContent}`)
 let shots = 0
 async function shot() {
   await popup.waitForTimeout(400)
@@ -139,6 +140,7 @@ try {
   await chip('QuickBooks').click()
   await card.getByRole('heading', { name: /Which job was this at/ }).waitFor()
   await until(async () => (await latest()).skills === 'Excel, Scheduling, QuickBooks', 'QuickBooks is in Skills right away')
+  check(await focused() === 'H4 Which job was this at? QuickBooks', `keyboard focus moves to the question (${await focused()})`)
   await shot()
   await button('Harbor & Pine').click()
   await card.getByLabel(/What did you do there/).waitFor()
@@ -147,6 +149,7 @@ try {
   await shot()
   await button('Save').click()
   await until(async () => (await answers()).QuickBooks === 'Harbor & Pine: Billed 40 clients a week', 'what they did is saved')
+  await until(async () => await focused() === 'H3 Have you used any of these?', 'and focus goes back to the card')
 
   await step('Tapping Tableau covers "Tableau or Power BI"')
   await chip('Tableau').click()
