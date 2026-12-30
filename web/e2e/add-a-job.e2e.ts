@@ -164,6 +164,17 @@ test('the calendar stops at today, and closing it keeps the form', async ({ page
   await expect(dateApplied(page)).toBeFocused()
 })
 
+test('on a phone held sideways the whole calendar can be reached', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('/dashboard/applications')
+  await fillIn(page)
+  await dateApplied(page).click()
+  const calendar = page.getByRole('dialog').filter({ has: page.getByRole('grid') }).last()
+  await expect(calendar).toBeInViewport({ ratio: 1 })
+  await page.locator('td[data-day] button:enabled').first().click()
+  await expect(page.getByRole('grid')).toHaveCount(0)
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 

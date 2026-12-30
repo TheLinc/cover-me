@@ -139,12 +139,12 @@ function DateApplied({ id }: { id: string }) {
     <Popover modal open={open} onOpenChange={setOpen}>
       <input type="hidden" name="date" value={toDay(date)} />
       <PopoverTrigger asChild>
-        <Button id={id} variant="outline" aria-label={`Date applied: ${shown}`} className={`justify-between font-normal ${FIELD}`}>
+        <Button id={id} variant="outline" aria-label={`Date applied: ${shown}`} className={`justify-between font-normal text-foreground ${FIELD}`}>
           {shown}<CalendarBlankIcon size={16} className="text-subtle" aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start" collisionPadding={8}>
-        <Calendar mode="single" required selected={date} defaultMonth={date} endMonth={today} disabled={{ after: today }} onSelect={(d: Date) => { setDate(d); setOpen(false) }} autoFocus />
+      <PopoverContent className="max-h-[--radix-popover-content-available-height] w-auto overflow-y-auto border-line p-0" align="start" collisionPadding={8}>
+        <Calendar className="bg-surface" classNames={{ today: 'rounded-full bg-accent' }} mode="single" required selected={date} defaultMonth={date} endMonth={today} disabled={{ after: today }} onSelect={(d: Date) => { setDate(d); setOpen(false) }} autoFocus />
       </PopoverContent>
     </Popover>
   )
