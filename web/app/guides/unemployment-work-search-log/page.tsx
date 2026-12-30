@@ -180,7 +180,7 @@ export default function Page() {
       guide={guide}
       lede={
         <span className="[&_a]:text-brand-strong [&_a]:underline [&_a]:underline-offset-[3px]">
-          A November 10, 2026 proposal from the US Department of Labor would make every state require at least five work search activities, or five points&rsquo; worth, for each week you claim unemployment. Nothing has changed yet. <a href="#states">See what your state asks for now</a>, or go to the <a href="#log">free log</a>.
+          A November 10, 2026 proposal from the US Department of Labor would make every state require at least five work search activities, or five points&rsquo; worth, for each week you claim unemployment. Nothing has changed yet. <a href="#states">See your state&rsquo;s rule</a>, or use the <a href="#log">free log</a>.
         </span>
       }
       tldr={
