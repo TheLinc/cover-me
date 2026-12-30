@@ -140,10 +140,11 @@ function DateApplied({ id }: { id: string }) {
       <input type="hidden" name="date" value={toDay(date)} />
       <PopoverTrigger asChild>
         <Button id={id} variant="outline" aria-label={`Date applied: ${shown}`} className={`justify-between font-normal text-foreground ${FIELD}`}>
-          {shown}<CalendarBlankIcon size={16} className="text-subtle" aria-hidden />
+          {shown}<CalendarBlankIcon size={16} className="text-subtle max-[389px]:hidden" aria-hidden />
         </Button>
       </PopoverTrigger>
-      {/* In a production build the dialog's focus trap undoes Calendar's own autoFocus (#661). */}
+      {/* In a production build the dialog's focus trap undoes Calendar's own autoFocus.
+          The scroll waits a frame because the popover gets its height limit after it opens (#661). */}
       <PopoverContent
         aria-label="Date applied"
         className="max-h-[--radix-popover-content-available-height] w-auto overflow-y-auto border-line p-0"
@@ -151,7 +152,9 @@ function DateApplied({ id }: { id: string }) {
         collisionPadding={8}
         onOpenAutoFocus={(e) => {
           e.preventDefault()
-          ;(e.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-selected-single="true"]')?.focus()
+          const day = (e.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-selected-single="true"]')
+          day?.focus()
+          requestAnimationFrame(() => day?.scrollIntoView({ block: 'nearest' }))
         }}
       >
         <Calendar className="bg-surface" classNames={{ today: 'rounded-full bg-accent' }} mode="single" required selected={date} defaultMonth={date} endMonth={today} disabled={{ after: today }} onSelect={(d: Date) => { setDate(d); setOpen(false) }} />

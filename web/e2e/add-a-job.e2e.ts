@@ -158,6 +158,9 @@ test('the calendar stops at today, and closing it keeps the form', async ({ page
   const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
   await expect(page.locator('td[data-day]:has(button:enabled)').last()).toHaveAttribute('data-day', today)
   await expect(page.getByRole('button', { name: 'Go to the Next Month' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Go to the Previous Month' }).click()
+  const lastMonth = new Date(now.getFullYear(), now.getMonth(), 0)
+  await expect(page.locator('td[data-day] button')).toHaveCount(lastMonth.getDate())
   await page.keyboard.press('Escape')
   await expect(page.getByRole('grid')).toHaveCount(0)
   await expect(form.getByLabel('Job title')).toHaveValue('Office Manager')
@@ -175,14 +178,18 @@ test('an earlier day can be picked with the keyboard alone', async ({ page }) =>
   await page.keyboard.press('Enter')
   await expect(page.getByRole('grid')).toHaveCount(0)
   await expect(dateApplied(page)).toHaveText(shown(yesterday))
+  await expect(dateApplied(page)).toBeFocused()
 })
 
 test('on a phone held sideways the whole calendar can be reached', async ({ page }) => {
+  const now = new Date()
+  await page.clock.setFixedTime(new Date(now.getFullYear(), now.getMonth(), 0, 12))
   await page.setViewportSize({ width: 844, height: 390 })
   await page.goto('/dashboard/applications')
   await fillIn(page)
   await dateApplied(page).click()
   await expect(page.getByRole('dialog', { name: 'Date applied' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: /^Today.*selected/ })).toBeInViewport({ ratio: 1 })
   await page.getByRole('button', { name: 'Go to the Previous Month' }).click()
   await page.locator('td[data-day] button:enabled').last().click()
   await expect(page.getByRole('grid')).toHaveCount(0)
@@ -190,6 +197,13 @@ test('on a phone held sideways the whole calendar can be reached', async ({ page
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('the date fits its button on a narrow phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.goto('/dashboard/applications')
+    await fillIn(page)
+    expect(await dateApplied(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  })
 
   test('the button and form fit, and an earlier date and another stage are kept', async ({ page }) => {
     await page.goto('/dashboard/applications')
