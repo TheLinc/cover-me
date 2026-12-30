@@ -46,7 +46,7 @@ const faqJsonLd = {
     ),
     question(
       'What counts as a work search activity?',
-      "For now, your state's own page says what counts. Under the federal proposal, every state would count job applications, job interviews, skills tests, signing up with a placement agency, staying in touch with one and contacting your union for a referral. States could also choose to count job fairs, workshops, career center services and certification exams.",
+      "For now, your state's own page says what counts. Under the federal proposal, every state would count contacting an employer about work, which includes job applications, interviews and skills tests. It would also count signing up with a placement agency, staying in touch with one and contacting your union for a referral. States could also choose to count job fairs, workshops, career center services and certification exams.",
     ),
     question(
       'How do I comment on the proposed unemployment work search rule?',
@@ -122,7 +122,7 @@ const STATES: State[] = [
   {
     name: 'New York',
     count: 'At least 3 activities', weekly: 'Part-time work counts as one.',
-    record: 'Reported when you claim. The week runs Monday to Sunday.',
+    record: 'Keep a record, and report when you claim. The week runs Monday to Sunday.',
     links: [
       ['Work search page', 'https://dol.ny.gov/services/ui/wsr'],
       ['Weekly claim page', 'https://dol.ny.gov/services/ui/pfg/certify'],
@@ -291,6 +291,7 @@ export default function Page() {
             <>
               <p>Under the proposal, every state would have to count these:</p>
               <ul>
+                <li>Contacting an employer about work, in writing, online, by phone or in person</li>
                 <li>Applying for a job</li>
                 <li>A job interview</li>
                 <li>A skills test for an employer or at an American Job Center</li>
@@ -310,7 +311,7 @@ export default function Page() {
             <>
               <p>These people would meet the rule without five activities:</p>
               <ul>
-                <li>People in training their state has approved</li>
+                <li>People making good progress in training their state has approved</li>
                 <li>People in a Registered Apprenticeship</li>
                 <li>People in a self-employment assistance program</li>
                 <li>People in a short-time compensation program, also called work share</li>
@@ -319,7 +320,7 @@ export default function Page() {
               <p>States could also choose to excuse these cases:</p>
               <ul>
                 <li>A definite date to go back to your employer within 8 weeks of being laid off</li>
-                <li>A new job that starts within 4 weeks</li>
+                <li>A job offer you accepted that starts within 4 weeks</li>
                 <li>Jury duty that keeps you from doing the activities</li>
                 <li>An emergency hospital stay that keeps you from doing the activities</li>
                 <li>A federally declared major disaster</li>
