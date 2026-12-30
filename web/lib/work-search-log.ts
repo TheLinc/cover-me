@@ -9,7 +9,7 @@ export const LOG_COLUMNS = [
   ['date', 'Date'],
   ['employer', 'Employer or event'],
   ['job', 'Job title'],
-  ['contact', 'Contact'],
+  ['contact', 'Contact or job link'],
   ['method', 'How you applied'],
   ['result', 'Result'],
 ] as const

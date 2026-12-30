@@ -8,7 +8,7 @@ test.use({ viewport: { width: 375, height: 760 }, hasTouch: true, isMobile: true
 async function add(page: Page, employer: string, more: { job?: string; contact?: string; method?: string; result?: string } = {}) {
   await page.getByLabel('Employer or event').fill(employer)
   if (more.job) await page.getByLabel('Job title').fill(more.job)
-  if (more.contact) await page.getByLabel('Contact', { exact: true }).fill(more.contact)
+  if (more.contact) await page.getByLabel('Contact or job link').fill(more.contact)
   for (const [label, option] of [['How you applied', more.method], ['Result', more.result]] as const) {
     if (!option) continue
     await page.getByLabel(label).tap()
@@ -53,6 +53,9 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
     await page.getByRole('button', { name: 'Save changes' }).tap()
     await expect(page.getByRole('listitem').filter({ hasText: 'Harbor & Pine' })).toContainText('Interview set')
 
+    // Sentry is off in this run. In production it records these attributes of whatever is clicked (#542).
+    await expect(page.locator(['aria-label', 'title', 'alt', 'name', 'type'].map((a) => `[${a}*="Harbor"]`).join())).toHaveCount(0)
+
     await downloaded(page, 'Download this week')
     expect(requests).toEqual([])
   })
@@ -63,7 +66,7 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
     const { name, csv } = await downloaded(page, 'Download this week')
     expect(name).toBe('work-search-log-2027-01-03.csv')
     expect(csv.slice(1).trimEnd().split('\r\n')).toEqual([
-      'Date,Employer or event,Job title,Contact,How you applied,Result',
+      'Date,Employer or event,Job title,Contact or job link,How you applied,Result',
       '2027-01-05,Harbor & Pine,Office manager,"Dana Lee, hiring manager",Online application,Interview set',
       '2027-01-05,Lakeside Clinic,"Front desk, part time",,Online application,',
       '2027-01-05,County job fair,,,Job fair or hiring event,Attended',
@@ -92,6 +95,7 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
 
   await test.step('Deleting asks first', async () => {
     await page.getByRole('button', { name: 'Delete Lakeside Clinic' }).tap()
+    await expect(page.getByRole('alertdialog')).toContainText('Lakeside Clinic, Tue, Jan 5')
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).tap()
     await expect(page.getByText('2 activities this week')).toBeVisible()
     await page.reload()

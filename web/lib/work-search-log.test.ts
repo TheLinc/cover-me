@@ -46,7 +46,7 @@ describe('toCsv', () => {
     const csv = toCsv([entry({ date: '2027-01-06', employer: 'Café Sol' }), entry()])
     expect(csv.startsWith('\uFEFF')).toBe(true)
     expect(csv.slice(1).split('\r\n')).toEqual([
-      'Date,Employer or event,Job title,Contact,How you applied,Result',
+      'Date,Employer or event,Job title,Contact or job link,How you applied,Result',
       '2027-01-05,Harbor & Pine,Office manager,Ana Ruiz,Online,Applied',
       '2027-01-06,Café Sol,Office manager,Ana Ruiz,Online,Applied',
       '',
