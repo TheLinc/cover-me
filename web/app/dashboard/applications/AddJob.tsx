@@ -78,7 +78,7 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
       <DialogTrigger asChild>
         <Button className="h-12 shrink-0 px-6 text-[15px] md:h-14"><PlusIcon size={16} weight="bold" aria-hidden />Add a job</Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] scroll-pb-24 overflow-y-auto">
         <DialogHeader className="text-left">
           <DialogTitle>Add a job</DialogTitle>
           <DialogDescription>Track a job you applied to without the extension.</DialogDescription>
@@ -114,10 +114,10 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
             <Label htmlFor={`${id}-description`} className={LABEL}>Job description <span className="font-normal text-ink-2">(optional)</span></Label>
             <Textarea id={`${id}-description`} name="description" rows={3} placeholder="Paste the text of the job posting here" aria-invalid={tooLong > 0 || undefined} aria-describedby={`${id}-description-note`} className={BOX} />
             {tooLong > 0
-              ? <p ref={(el) => el?.scrollIntoView({ block: 'nearest' })} id={`${id}-description-note`} role="alert" className="scroll-mb-24 text-[13px] text-destructive">This is {tooLong.toLocaleString('en-US')} characters too long. Cut the company background or the legal text at the bottom.</p>
+              ? <p ref={(el) => el?.scrollIntoView({ block: 'nearest' })} id={`${id}-description-note`} role="alert" className="text-[13px] text-destructive">This is {tooLong.toLocaleString('en-US')} characters too long. Cut the company background or the legal text at the bottom.</p>
               : <p id={`${id}-description-note`} className="text-[13px] text-ink-2">Companies often take a posting down before the interview. This keeps your own copy.</p>}
           </div>
-          {error && <p ref={(el) => el?.scrollIntoView({ block: 'nearest' })} role="alert" className="scroll-mb-24 text-[13px] text-destructive [overflow-wrap:anywhere]">{error}</p>}
+          {error && <p ref={(el) => el?.scrollIntoView({ block: 'nearest' })} role="alert" className="text-[13px] text-destructive [overflow-wrap:anywhere]">{error}</p>}
           <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 flex-row justify-end gap-2 bg-background px-6 pb-6 pt-2 sm:space-x-0">
             <DialogClose asChild><Button type="button" variant="outline" disabled={saving}>Cancel</Button></DialogClose>
             <Button type="submit" aria-disabled={saving} className="aria-disabled:opacity-50">{saving ? <><Spinner className="size-3.5" />Adding</> : 'Add job'}</Button>

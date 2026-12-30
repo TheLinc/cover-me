@@ -129,6 +129,17 @@ test('a link that is not a web address is caught before saving', async ({ page }
   })
 })
 
+test('on a small phone the buttons never cover the description box in use', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/dashboard/applications')
+  const form = await fillIn(page)
+  const description = form.getByLabel(/^Job description/)
+  await description.fill('Harbor & Pine is hiring an office manager.')
+  const box = (await description.boundingBox())!
+  const buttons = (await form.getByRole('button', { name: 'Add job' }).boundingBox())!
+  expect(box.y + box.height).toBeLessThanOrEqual(buttons.y)
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
