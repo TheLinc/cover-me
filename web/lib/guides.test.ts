@@ -359,7 +359,7 @@ describe('the Teal alternatives guide', () => {
   it("closes with a list that says what Cover Me's board leaves out", async () => {
     const items = section(await render(), 'which-teal-alternative-should-you-use').match(/<li>.*?<\/li>/g) ?? []
     expect(items.length).toBeGreaterThanOrEqual(3)
-    expect(items.join('')).toMatch(/board only holds the jobs you use it for/)
+    expect(items.join('')).toMatch(/board holds every job you make a letter or resume for.*t save jobs for later/)
   }, 20_000)
 })
 

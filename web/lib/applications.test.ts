@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { dayRange, fetchApplications, fromDay, newest, postingHost, queryFromParams, sortApplications, toDay, type ApplicationSummary } from './applications'
+import { appliedAt, dayRange, fetchApplications, fromDay, newest, postingHost, queryFromParams, sortApplications, toDay, typedLink, type ApplicationSummary } from './applications'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -75,13 +75,10 @@ describe('dayRange', () => {
     expect(dayRange('2026-10-03', '')).toEqual({ from: new Date(2026, 9, 3).toISOString() })
     expect(dayRange('', '')).toEqual({})
   })
-  // A date field accepts years up to 275760, and new Date(y, …) reads 0-99
-  // as 1900-1999.
   it('ignores five-digit years, and keeps two-digit years as typed', () => {
     expect(dayRange('', '275760-09-12')).toEqual({})
     expect(dayRange('10000-01-01', '')).toEqual({})
     expect(dayRange('', '9999-12-31')).toEqual({})
-    // East of UTC, local midnight on 1 January of year 1 is still year 0 in UTC.
     expect(dayRange('0001-01-01', '')?.from?.startsWith('0000')).not.toBe(true)
     const y99 = new Date(0)
     y99.setFullYear(99, 0, 1)
@@ -98,10 +95,10 @@ describe('sortApplications', () => {
     id, title: 'Role', company, url: '', createdAt, stage: 'applied', stageChangedAt, coverLetters: [], tailoredResumes: [],
   })
   const list = [
-    app('a', 'beta', '2026-10-01T00:00:00Z', '2026-10-20T00:00:00Z'), // applied first, moved last week
-    app('b', 'Acme', '2026-10-10T00:00:00Z'), // never moved
-    app('c', '', '2026-10-05T00:00:00Z', '2026-10-06T00:00:00Z'), // no company
-    app('d', 'acme', '2026-10-15T00:00:00Z'), // never moved, newest
+    app('a', 'beta', '2026-10-01T00:00:00Z', '2026-10-20T00:00:00Z'),
+    app('b', 'Acme', '2026-10-10T00:00:00Z'),
+    app('c', '', '2026-10-05T00:00:00Z', '2026-10-06T00:00:00Z'),
+    app('d', 'acme', '2026-10-15T00:00:00Z'),
   ]
   const ids = (sort: Parameters<typeof sortApplications>[1]) => sortApplications(list, sort).map((a) => a.id)
 
@@ -121,5 +118,30 @@ describe('sortApplications', () => {
   it('leaves the list it was given alone', () => {
     sortApplications(list, 'newest')
     expect(list.map((a) => a.id)).toEqual(['a', 'b', 'c', 'd'])
+  })
+})
+
+describe('typedLink', () => {
+  it.each([
+    ['', ''],
+    ['  https://jobs.lever.co/x/1 ', 'https://jobs.lever.co/x/1'],
+    ['www.linkedin.com/jobs/view/1', 'https://www.linkedin.com/jobs/view/1'],
+    ['careers.example.com:8080/1', 'https://careers.example.com:8080/1'],
+  ])('reads %j as %j', (typed, link) => expect(typedLink(typed)).toBe(link))
+
+  it.each(['javascript:alert(1)', 'mailto:pat@example.com', 'pat@example.com', 'Harbor & Pine', 'harborpine'])('refuses %j', (typed) => {
+    expect(typedLink(typed)).toBeNull()
+  })
+})
+
+describe('appliedAt', () => {
+  const now = new Date(2026, 11, 30, 15, 4, 5, 678)
+
+  it("leaves today to the server, whose clock can't be ahead of itself", () => {
+    expect(appliedAt('2026-12-30', now)).toBeUndefined()
+  })
+
+  it('puts the time of day on an earlier date, so two jobs from one day differ', () => {
+    expect(new Date(appliedAt('2026-10-05', now)!)).toEqual(new Date(2026, 9, 5, 15, 4, 5, 678))
   })
 })

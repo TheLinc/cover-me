@@ -160,8 +160,8 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
         title="Delete this application?"
         // A free account can still have documents on the server, kept from when it was Pro (#101).
         description={pro || app.coverLetters.length + app.tailoredResumes.length > 0
-          ? 'Its letters and tailored resumes are deleted too.'
-          : 'It comes off your board. Letters and resumes in the extension stay there.'}
+          ? 'Its letters, tailored resumes and saved job posting are deleted too.'
+          : `It comes off your board${app.postingSavedAt ? ', and its saved job posting is deleted' : ''}. Letters and resumes in the extension stay there.`}
         disabled={busy !== null}
         onDelete={remove}
         onClosed={() => deletedFrom.current?.focus()}
