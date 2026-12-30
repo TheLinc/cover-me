@@ -82,6 +82,17 @@ test('the dashboard of a new account leads to adding a job', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Add a job' }).first()).toBeVisible()
 })
 
+test('a job added with a search and a filter on still shows', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await page.getByRole('radio', { name: 'List' }).click()
+  await page.getByRole('searchbox').fill('fernhill')
+  await page.getByRole('button', { name: 'Closed', exact: true }).click()
+  const form = await fillIn(page)
+  await form.getByRole('button', { name: 'Add job' }).click()
+  await expect(jobs(page)).toHaveCount(1)
+  await expect(page.getByRole('searchbox')).toHaveValue('')
+})
+
 test('a link that is not a web address is caught before saving', async ({ page }) => {
   await page.goto('/dashboard/applications')
   const form = await fillIn(page, { link: 'javascript:alert(1)' })
