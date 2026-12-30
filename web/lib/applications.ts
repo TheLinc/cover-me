@@ -8,6 +8,8 @@ export const STAGE_LABEL: Record<Stage, string> = { applied: 'Applied', intervie
 
 // Must match backend/supabase/functions/_shared/job-input.ts (#661).
 export const MAX_DESCRIPTION = 15_000
+// Must match backend/supabase/functions/_shared/add-job.ts (#661).
+export const MAX_LINK = 2_048
 
 export const PRO_LINE = 'Your letters and resumes on any device with Pro'
 
@@ -138,8 +140,7 @@ export function typedLink(text: string): string | null {
   if (!link) return ''
   const address = /^[a-z][a-z\d+.-]*:(?!\d)/i.test(link) ? link : `https://${link}`
   if (!postingHost(address)?.includes('.')) return null
-  const { username, href } = new URL(address)
-  return username || href.length > 2048 ? null : address
+  return new URL(address).username ? null : address
 }
 
 export const SORTS = ['moved', 'newest', 'oldest', 'company'] as const

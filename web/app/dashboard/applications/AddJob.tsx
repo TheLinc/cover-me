@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
-import { appliedAt, MAX_DESCRIPTION, STAGE_LABEL, STAGES, toDay, typedLink, type Stage } from '@/lib/applications'
+import { appliedAt, MAX_DESCRIPTION, MAX_LINK, STAGE_LABEL, STAGES, toDay, typedLink, type Stage } from '@/lib/applications'
 import { addJob } from '@/lib/application-actions'
 
 const LABEL = 'text-[13px] font-medium normal-case tracking-normal text-ink'
@@ -20,13 +20,13 @@ const FIELD = `h-11 ${BOX}`
 export function AddJob({ onAdded }: { onAdded: () => void }) {
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [badLink, setBadLink] = useState(false)
+  const [badLink, setBadLink] = useState('')
   const [tooLong, setTooLong] = useState(0)
   const [error, setError] = useState('')
   const id = useId()
 
   function clearErrors() {
-    setBadLink(false)
+    setBadLink('')
     setTooLong(0)
     setError('')
   }
@@ -38,8 +38,8 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
     const data = new FormData(form)
     const typed = (name: string) => String(data.get(name)).trim()
     const url = typedLink(typed('link'))
-    if (url === null) {
-      setBadLink(true)
+    if (url === null || (url && new URL(url).href.length > MAX_LINK)) {
+      setBadLink(url ? 'This link is too long to save. Leave the box empty to add the job without it.' : "That isn't a web address. Copy the link from your browser's address bar.")
       form.querySelector<HTMLElement>('[name="link"]')?.focus()
       return
     }
@@ -94,8 +94,8 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-link`} className={LABEL}>Link to the posting <span className="font-normal text-ink-2">(optional)</span></Label>
-            <Input id={`${id}-link`} name="link" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="https://harborandpine.example/jobs/12" aria-invalid={badLink || undefined} aria-describedby={badLink ? `${id}-link-error` : undefined} className={FIELD} />
-            {badLink && <p id={`${id}-link-error`} role="alert" className="text-[13px] text-destructive">That isn&apos;t a web address. Copy the link from your browser&apos;s address bar.</p>}
+            <Input id={`${id}-link`} name="link" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="https://harborandpine.example/jobs/12" aria-invalid={badLink !== '' || undefined} aria-describedby={badLink ? `${id}-link-error` : undefined} className={FIELD} />
+            {badLink && <p id={`${id}-link-error`} role="alert" className="text-[13px] text-destructive">{badLink}</p>}
           </div>
           <div className="grid gap-x-3 gap-y-4 min-[360px]:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-1.5">

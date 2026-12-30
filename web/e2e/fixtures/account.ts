@@ -54,7 +54,7 @@ export async function fakeProAccount(renewsAt: string, application?: Application
   }
 
   const server = createServer(async (req, res) => {
-    // Kept open, the site would reuse it for the next test's server on this port and get ECONNRESET (#691).
+    // Kept open, the site may reuse it for the next test's server on this port and get ECONNRESET (#691).
     res.setHeader('connection', 'close')
     let body = ''
     for await (const chunk of req) body += chunk

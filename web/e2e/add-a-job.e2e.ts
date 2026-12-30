@@ -122,6 +122,13 @@ test('a link that is not a web address is caught before saving', async ({ page }
   const form = await fillIn(page, { link: 'javascript:alert(1)' })
   await form.getByRole('button', { name: 'Add job' }).click()
   await expect(form.getByLabel(/^Link/)).toHaveAttribute('aria-invalid', 'true')
+  await expect(form.getByRole('alert')).toContainText("That isn't a web address")
+
+  await test.step('A link too long to save says so', async () => {
+    await form.getByLabel(/^Link/).fill(`https://jobs.example.com/1?from=${'é'.repeat(400)}`)
+    await form.getByRole('button', { name: 'Add job' }).click()
+    await expect(form.getByRole('alert')).toContainText('too long to save')
+  })
 
   await test.step('An address copied without https:// is fine', async () => {
     await form.getByLabel(/^Link/).fill('jobs.lever.co/harborpine/office-manager')

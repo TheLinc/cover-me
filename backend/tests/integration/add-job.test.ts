@@ -73,10 +73,16 @@ describe('adding a job by hand (#661)', () => {
     ['a character Postgres cannot store', { title: 'Office\u0000Manager' }],
     ['a description over the limit', { description: 'a'.repeat(15_001) }],
     ['a description that is not text', { description: 5 }],
-    ['a request over the size limit', { description: 'a'.repeat(100_000) }],
   ])('refuses %s and adds nothing', async (_, bad) => {
     const u = await user()
     expect((await add(u, { ...JOB, ...bad })).status).toBe(400)
+    expect((await page(u)).applications).toEqual([])
+  })
+
+  it('refuses a request over the size limit', async () => {
+    const u = await user()
+    const res = await add(u, { ...JOB, extra: 'a'.repeat(100_000) })
+    expect(res.status).toBe(400)
     expect((await page(u)).applications).toEqual([])
   })
 

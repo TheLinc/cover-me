@@ -30,6 +30,14 @@ describe('addJob', () => {
     answer(502, { error: 'Could not reach applications' })
     await expect(addJob(job)).rejects.toThrow('502')
   })
+
+  it('stays on the form when refused, so nothing typed is lost', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('window', { location: { assign, pathname: '/dashboard/applications' } })
+    answer(403, { error: 'Pro only' })
+    await expect(Promise.race([addJob(job), new Promise((r) => setTimeout(r, 100))])).rejects.toThrow('403')
+    expect(assign).not.toHaveBeenCalled()
+  })
 })
 
 describe('loadDetail', () => {
