@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Change, type Fact, type Job, LIMITS } from '../../lib/experience'
+import { type Change, type Fact, type Job, LIMITS, resumeJobs } from '../../lib/experience'
 
 const JOBS_SHOWN = 4
 
@@ -8,12 +8,8 @@ export interface JobButton { label: string; job: Job }
 export const jobName = (j: Job) => j.company || j.title
 export const sameJob = (a: Job, b: Job) => a.company.toLowerCase() === b.company.toLowerCase() && a.title.toLowerCase() === b.title.toLowerCase() && !a.outside === !b.outside
 
-export function jobButtons(experience: { company?: string; title?: string }[]): JobButton[] {
-  const jobs: Job[] = []
-  for (const e of experience) {
-    const job = { company: (e.company ?? '').trim().slice(0, LIMITS.company), title: (e.title ?? '').trim().slice(0, LIMITS.title) }
-    if (jobName(job) && !jobs.some((j) => sameJob(j, job))) jobs.push(job)
-  }
+export function jobButtons(experience: unknown[]): JobButton[] {
+  const jobs = resumeJobs([{ experience }]).map(({ company, title }): Job => ({ company, title }))
   return jobs.map((job) => {
     const repeated = jobs.filter((j) => jobName(j).toLowerCase() === jobName(job).toLowerCase()).length > 1
     return { job, label: repeated && job.company && job.title ? `${job.company}, ${job.title}` : jobName(job) }

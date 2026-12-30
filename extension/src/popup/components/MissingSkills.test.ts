@@ -2,7 +2,7 @@ import { describe, expect, it, test } from 'vitest'
 import type { Answer, Fact } from '../../lib/experience'
 import type { TailoredHistoryEntry } from '../../types'
 import { jobButtons, placeChange } from './AnswerSteps'
-import { openItems, saidNo, seenBefore, untap } from './MissingSkills'
+import { hasDetail, openItems, saidNo, seenBefore, untap } from './MissingSkills'
 import { toldUs } from './ToldUs'
 
 const PINE = { company: 'Harbor & Pine', title: 'Office Manager' }
@@ -40,9 +40,14 @@ test('a second tap forgets what was just said, and keeps an answer made for seve
   expect(untap(yes('SAP', { ...PINE, did: '' }, { ...DENTAL, did: '' }))).toBeNull()
 })
 
+test('a run is offered only for a line under a job this resume has', () => {
+  const answer = yes('Gusto', { ...PINE, did: 'ran payroll' })
+  expect([hasDetail(answer, jobButtons([PINE])), hasDetail(answer, jobButtons([DENTAL])), hasDetail(yes('Gusto', { ...PINE, did: '' }), jobButtons([PINE]))]).toEqual([true, false, false])
+})
+
 test('job buttons show the employer, and the title too when an employer repeats', () => {
   const twice = { company: 'Harbor & Pine', title: 'Office Assistant' }
-  expect(jobButtons([PINE, twice, DENTAL, DENTAL, { company: '', title: 'Freelance bookkeeper' }, {}]).map((b) => b.label))
+  expect(jobButtons([PINE, twice, DENTAL, DENTAL, { company: '', title: 'Freelance bookkeeper' }, {}, null, { company: 4 }]).map((b) => b.label))
     .toEqual(['Harbor & Pine, Office Manager', 'Harbor & Pine, Office Assistant', 'Lakeside Dental', 'Freelance bookkeeper'])
 })
 

@@ -383,7 +383,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
     fitLayout()
 
     const candidateContext = (await getCandidateContext()).trim()
-    const { notes, answers, sent } = await addFacts([candidateContext, supplemental?.trim() ?? ''], { job, resumeText: resumeData?.text, use: 'resume', last: lastResult })
+    const { notes, answers, sent } = await addFacts([candidateContext, supplemental?.trim() ?? ''], { job, resumeText: resumeData?.text, use: 'resume', last: lastResult && { ...lastResult, ...(lastResult.source?.uploadedAt !== source?.uploadedAt && { experience: [] }) } })
     const finish = async (r: TailoredResume) => finishSkills(r, await getDeclinedTies(), answers, sent)
     // A result made with a one-off note holds the user's own input, like an
     // editor edit: marked so the next Regenerate keeps what the note added,

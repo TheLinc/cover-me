@@ -2,10 +2,11 @@ import { useRef, useState, type ReactNode } from 'react'
 import { type Answer, type Change, skillKey } from '../../lib/experience'
 import { choices, findAnswer, isCredential, keepable, usedChoice } from '../../lib/facts'
 import { jobKey } from '../../lib/history'
+import { showsSkill } from '../../lib/resume-edit'
 import type { JobData, TailoredHistoryEntry, TailoredResume } from '../../types'
 import { useFocusWhenOpened } from '../useFocusWhenOpened'
 import type { SavedAnswers } from '../useSavedAnswers'
-import AnswerSteps, { jobButtons, jobLabel } from './AnswerSteps'
+import AnswerSteps, { type JobButton, jobButtons, jobLabel, sameJob } from './AnswerSteps'
 import { andList, splitGaps } from './GapChips'
 import { ListCheckIcon, RegenerateIcon } from './icons'
 import { Reveal } from './TemplatePicker'
@@ -40,6 +41,8 @@ export function untap(answer: Answer): Change | null {
     : { type: 'forget', skill: answer.skill, have: true }
 }
 
+// A run can only write what they did under a job this resume has (#686).
+export const hasDetail = (answer: Answer, jobs: JobButton[]) => answer.jobs.some((j) => j.did && !j.outside && jobs.some((b) => sameJob(b.job, j)))
 const orList = (items: string[]) => (items.length > 4
   ? `${items.slice(0, 3).join(', ')} or the other ${items.length - 3}`
   : items.length > 1 ? `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}` : items[0])
@@ -60,6 +63,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
 }) {
   const [active, setActive] = useState<string | null>(null)
   const [saidNoTo, setSaidNoTo] = useState<string[]>([])
+  const [given, setGiven] = useState<string[]>([])
   const [error, setError] = useState('')
   const [all, setAll] = useState(false)
   const [open, setOpen] = useState(() => value.trim() !== '')
@@ -69,25 +73,28 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   const jobs = jobButtons(resume.experience)
   const canAdd = resume.skills !== undefined
   const canKeep = (skill: string) => !!owner && keepable(skill)
-  const remembered = resume.fromAnswers ?? []
-  const wasRemembered = (skill: string) => remembered.some(same(skill))
+  const remembered = (resume.fromAnswers ?? []).filter((s) => showsSkill(resume, s))
+  const wasRemembered = (skill: string) => !!resume.fromAnswers?.some(same(skill))
 
   const here = once([
-    ...(resume.addedSkills ?? []).map((s) => s.skill).filter((s) => !wasRemembered(s)),
+    ...(resume.addedSkills ?? []).map((s) => s.skill).filter((s) => !wasRemembered(s) && showsSkill(resume, s)),
     ...(canAdd ? [] : gaps.flatMap((gap) => usedChoice(answers, gap) ?? [])),
   ])
   const unanswered = openItems(gaps, answers, seen, canAdd).filter((s) => canAdd || canKeep(s))
+  // With no Skills section a saved Yes changes nothing here, so only one given on this card can be tapped off (#686).
+  const picked = here.filter((s) => canAdd || given.some(same(s)))
   // Kept in first-seen order, so a chip doesn't jump when it's added or taken off (#455).
   const order = useRef<string[]>([])
-  for (const i of [...unanswered, ...here]) if (!order.current.some(same(i))) order.current.push(i)
-  const chips = order.current.filter((i) => unanswered.some(same(i)) || here.some(same(i)))
+  for (const i of [...unanswered, ...picked]) if (!order.current.some(same(i))) order.current.push(i)
+  const chips = order.current.filter((i) => unanswered.some(same(i)) || picked.some(same(i)))
   const shown = all ? chips : chips.slice(0, SHOWN_GAPS)
   const canRefuse = shown.filter((s) => unanswered.some(same(s)) && canKeep(s) && !findAnswer(answers, s))
   const finished = !unanswered.length && here.every((s) => findAnswer(answers, s)) && (here.length > 0 || saidNoTo.length > 0)
   const rows = here.filter((s) => s !== active && findAnswer(answers, s))
-  const details = rows.some((s) => findAnswer(answers, s)!.jobs.some((j) => j.did && !j.outside))
+  const details = rows.some((s) => hasDetail(findAnswer(answers, s)!, jobs))
   const licenses = canAdd ? [] : rows.filter(isCredential)
   const placed = details || licenses.length > 0
+  const earlier = !canAdd && here.length > 0 && !picked.length && !saidNoTo.length
   const known = answers.filter((a) => a.have).length
   const tapThem = canAdd ? "Tap any you've used to add it to this resume." : "Tap any you've used."
   const cost = ownKey ? 'Runs on your own API key.' : 'Counts as 1 tailored resume.'
@@ -100,9 +107,10 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
 
   async function tap(skill: string) {
     const answer = findAnswer(answers, skill)
-    if (here.some(same(skill))) return !canAdd && answer?.jobs.some((j) => j.did) ? setActive(skill) : takeOff(skill)
+    if (here.some(same(skill))) return takeOff(skill)
     onAdd(skill, gaps.filter((gap) => choices(gap).some(same(skill))), !!answer)
     if (answer || !canKeep(skill) || !await keep({ type: 'answer', skill, have: true })) return
+    setGiven((before) => [...before, skill])
     setActive(isCredential(skill) || !jobs.length ? null : skill)
   }
 
@@ -152,9 +160,13 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
         <div className="card-head">
           <span className="card-icon card-icon-add" aria-hidden="true"><ListCheckIcon /></span>
           <span className="card-title">
-            <h3 id="missing-head" ref={heading} tabIndex={-1}>{finished ? 'Got it. Cover Me will remember.' : 'Have you used any of these?'}</h3>
+            <h3 id="missing-head" ref={heading} tabIndex={-1}>{!finished ? 'Have you used any of these?' : earlier ? "You've told us about these" : 'Got it. Cover Me will remember.'}</h3>
             <span className="card-sub">
-              {finished
+              {finished && earlier
+                ? "This resume has no Skills section, so a skill shows once you say what you did with it."
+                : finished && !here.length
+                ? "You can change this under What you've told us on the Resume tab."
+                : finished
                 ? `Your next resumes, letters and answers use these when a job asks for them.${known > 1 ? ` That's ${known} things so far.` : ''}`
                 : remembered.length
                   ? `${chips.length === 1 ? '1 new one' : `${chips.length} new ones`} this time. ${tapThem}`
@@ -189,7 +201,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
           onSave={keep}
           onClose={close}
           onRemove={() => void takeOff(active)}
-          removeLabel={`Take ${active} off`}
+          removeLabel={canAdd ? `Take ${active} off` : `Remove ${active}`}
         />
       )}
       {rows.length > 0 && (
@@ -201,7 +213,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
                 <span className="told-tick" aria-hidden="true">✓</span>
                 <span className="told-what"><b>{skill}</b>{job && <> at {jobLabel(jobs, job)}</>}{job?.did && <span>{job.did}</span>}</span>
                 {isCredential(skill) || !jobs.length
-                  ? <button type="button" className="cc-link" onClick={() => void takeOff(skill)}>Take off<span className="sr-only"> {skill}</span></button>
+                  ? picked.some(same(skill)) && <button type="button" className="cc-link" onClick={() => void takeOff(skill)}>Take off<span className="sr-only"> {skill}</span></button>
                   : <button type="button" className="cc-link" onClick={() => setActive(skill)}>{!job ? 'Add the job' : job.did ? 'Edit' : 'Add what you did'}<span className="sr-only">: {skill}</span></button>}
               </li>
             )

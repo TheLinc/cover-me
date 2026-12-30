@@ -208,6 +208,14 @@ try {
     await chrome.storage.local.set({ savedAnswers })
   })
 
+  await step('Saying no to all of them')
+  await tailor({ ...clinic, company: 'Fairview Clinic', missing: ['Asana', 'Jira'] })
+  await button("I haven't used Asana or Jira").click()
+  await card.getByText("You can change this under What you've told us on the Resume tab.").waitFor()
+  await shot()
+  await button('Undo').click()
+  await chip('Asana').waitFor()
+
   await step('A cover letter and a posting that asks for none of it')
   await make(clinic, 'Generate Cover Letter')
   await popup.locator('.letter-gap-notice').waitFor({ timeout: 15000 }).catch(() => {})
@@ -220,6 +228,7 @@ try {
   await step('A resume with no Skills section needs a job and a line for each skill')
   const bare = { ...parsed, skills: undefined, sectionOrder: ['experience'] } as unknown as ParsedResume
   await tailor({ ...clinic, company: 'Hillside Clinic' }, bare)
+  check(await chip('QuickBooks').count() === 0, 'a skill saved on another job is not a chip that a tap would forget')
   await chip('Gusto').click()
   await card.getByText('This resume has no Skills section, so say which job and what you did to add it here.').waitFor()
   await shot()

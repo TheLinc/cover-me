@@ -1,8 +1,8 @@
 import { scoreFromMatch, strArr, type KeywordMatch } from './ai/ats-score'
-import { escapeRe, mapSkillLines, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
+import { mapSkillLines, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
 import { canPlace, clearsRequirement, coverTies, placeTie, tieLabel, unplaceTie, type ToolTie } from './ai/tool-ties'
 import { findAnswer, isCredential, namesSkill, usedChoice } from './facts'
-import { type Answer } from './experience'
+import { type Answer, skillKey } from './experience'
 import { contactParts } from './pdf/contact'
 import { asPrinted } from './pdf/groups'
 import { orderedSections, type PlacedSection, type StandardSection } from './pdf/sections'
@@ -177,13 +177,19 @@ function lastLine(skills: string, skill: string): string {
   return [...lines.slice(0, -1), end].join('\n')
 }
 
+export const showsSkill = (r: TailoredResume, skill: string) => namesSkill(resumeText(r), skill)
+
+const listsSkill = (r: TailoredResume, skill: string) => (r.skills ?? '').split(/\n+/)
+  .flatMap((line) => splitSkills(line.replace(/^[^:,]{2,48}:\s*/, '')))
+  .some((item) => skillKey(item.replace(/\s*\(.*\)$/, '')) === skillKey(skill))
+
 // A posting keyword the user says they have goes in the skills list in the posting's own words, so a search for it finds them (R8, #455).
 export function addSkill(r: TailoredResume, skill: string, gap = skill, known = false): TailoredResume {
   if (r.addedSkills?.some((s) => sameText(skill)(s.skill) && sameText(gap)(s.gap ?? s.skill))) return r
   // The writer can place a skill the match still calls missing, and listing it again would print it twice (#686).
-  const named = mentions(resumeText(r), skill)
-  const list = r.skills !== undefined && !(named && isCredential(skill)) && !new RegExp(`(^|[^A-Za-z0-9])${escapeRe(skill)}($|[^A-Za-z0-9+#])`, 'i').test(r.skills)
-  if (!list && !named) return r
+  const has = listsSkill(r, skill) || (isCredential(skill) && showsSkill(r, skill))
+  const list = r.skills !== undefined && !has
+  if (!list && !has && !showsSkill(r, skill)) return r
   const points = skillPoints(r, gap)
   const atsScore = r.atsScore === undefined ? undefined : Math.min(100, r.atsScore + points)
   const drop = (gaps: string[]) => gaps.filter((g) => !sameText(gap)(g))
@@ -204,7 +210,7 @@ export function takeOffSkill(r: TailoredResume, skill: string): TailoredResume {
   if (!added.length) return r
   const skills = r.skills && mapSkillLines(r.skills, (line) => splitSkills(line).filter((i) => !sameText(skill)(i)).join(', '))
   const unlisted = { ...r, ...(r.skills !== undefined && { skills }) }
-  const gaps = remainingGaps([skill], unlisted).length ? added.map((s) => s.gap ?? skill) : []
+  const gaps = !showsSkill({ ...unlisted, skills: undefined }, skill) ? added.map((s) => s.gap ?? skill) : []
   const listed = r.changes?.skills
   return {
     ...unlisted,
@@ -236,8 +242,7 @@ export function applyAnswers(r: TailoredResume, answers: Answer[], sent: string[
     next = addSkill(next, skill, gap)
     used.push(findAnswer(answers, skill)!.skill)
   }
-  const text = resumeText(next)
-  const fromAnswers = [...new Set(used)].filter((s) => namesSkill(text, s))
+  const fromAnswers = [...new Set(used)].filter((s) => showsSkill(next, s))
   return fromAnswers.length ? { ...next, fromAnswers } : next
 }
 

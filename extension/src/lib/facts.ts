@@ -36,7 +36,7 @@ function factLine(skill: string, { company, title, did, outside }: Fact): string
   return `${where.charAt(0).toUpperCase()}${where.slice(1)}, my work included ${skill}${did ? `: ${did.replace(/[.\s]+$/, '')}` : ''}.`
 }
 
-export function pickFacts({ answers, description, last, resumeText, use, notes }: {
+export function pickFacts({ answers, description: posting, last, resumeText, use, notes }: {
   answers: Answer[]
   description: string
   last?: TailoredResume
@@ -44,6 +44,7 @@ export function pickFacts({ answers, description, last, resumeText, use, notes }
   use: 'resume' | 'text'
   notes: string
 }): { notes: string; skills: string[] } {
+  const description = posting.replace(/\bexcel at\b/gi, '')
   const keys = (terms: string[] = []) => terms.flatMap(choices).map(skillKey)
   const m = last?.atsMatch
   const open = new Set(keys([...(last?.atsGaps ?? []), ...(last?.addedSkills ?? []).map((s) => s.skill)]))

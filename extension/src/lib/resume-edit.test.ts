@@ -532,6 +532,17 @@ describe('answers from earlier jobs on a finished resume (#686)', () => {
   test('a certificate the writer already placed is not listed again', () =>
     expect(addSkill({ ...finished('Excel', ['Notary license']), certifications: ['Notary license'] }, 'Notary license')).toMatchObject({ skills: 'Excel', atsGaps: [] }))
 
+  test('a word inside another entry is not the skill', () => {
+    const added = addSkill(finished('Word processing, Scheduling', ['Word']), 'Word')
+    expect(added.skills).toBe('Word processing, Scheduling, Word')
+    expect(takeOffSkill(added, 'Word').skills).toBe('Word processing, Scheduling')
+    const r = { ...finished(undefined, ['Teams']), experience: [{ ...resume.experience[0], bullets: ['Managed teams of 5'] }] }
+    expect(addSkill(r, 'Teams')).toBe(r)
+  })
+
+  test('an entry with a detail in brackets is not listed twice', () =>
+    expect(addSkill(finished('Office: Excel (pivot tables), Scheduling', ['Microsoft Excel']), 'Microsoft Excel').skills).toBe('Office: Excel (pivot tables), Scheduling'))
+
   test('lists C next to C++', () => expect(addSkill(finished('C++, C#', ['C']), 'C').skills).toBe('C++, C#, C'))
 
   test('a No keeps off the skill another tool would show', () => {

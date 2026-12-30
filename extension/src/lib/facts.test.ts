@@ -31,6 +31,7 @@ test.each(['resume', 'text'] as const)('a certificate reads as something they ha
 describe('which facts go', () => {
   it('sends nothing for an everyday word', () => {
     expect(pick([yes('Word'), yes('Teams')], 'You will spread the word and work across teams.').skills).toEqual([])
+    expect(pick([yes('Excel')], 'Excel at customer service.').skills).toEqual([])
     expect(pick([yes('Microsoft Word')], 'Strong Word skills').skills).toEqual(['Microsoft Word'])
     expect(pick([yes('Word')], 'Strong Microsoft Word skills').skills).toEqual(['Word'])
   })
