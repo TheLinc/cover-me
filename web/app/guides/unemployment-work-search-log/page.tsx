@@ -71,6 +71,7 @@ export default function Page() {
   return (
     <GuideArticle
       guide={guide}
+      minutes={8}
       lede={
         <span className="[&_a]:text-brand-strong [&_a]:underline [&_a]:underline-offset-[3px]">
           A November 10, 2026 proposal from the US Department of Labor would make every state require at least five work search activities, or five points&rsquo; worth, for each week you claim unemployment. Nothing has changed yet. <a href="#states">See your state&rsquo;s rule</a>, or use the <a href="#log">free log</a>.
@@ -161,7 +162,7 @@ export default function Page() {
                         <th scope="row" className={`${td} text-left font-semibold !text-foreground max-sm:text-[16px]`}>{s.name}</th>
                         <td className={td}><strong className="block font-semibold text-foreground">{s.week}</strong>{s.more}</td>
                         <td className={td}>
-                          {s.asks ? <>{asksFor(s.name)}. </> : <>{s.note} </>}{s.keep}
+                          {s.asks && <>{asksFor(s.name)}. </>}{s.keep}{s.note && <span className="mt-1 block">{s.note}</span>}
                           <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                             {s.links.map(([text, href]) => <a key={href} href={href} {...ext} className="text-brand-strong underline underline-offset-[3px] hover:text-brand-deep max-sm:py-1.5">{text}</a>)}
                           </span>

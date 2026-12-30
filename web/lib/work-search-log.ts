@@ -113,11 +113,13 @@ export function printedFields(e: Entry, state: string): FieldKey[] {
   return FIELD_KEYS.filter((k) => k !== 'employer' && (e[k] || open.includes(k)))
 }
 
+const oneOf = (names: string[]) => (names.length > 2 ? `one contact detail (${names.slice(0, -1).join(', ')} or ${names[names.length - 1]})` : names.join(' or '))
+
 export function asksFor(state: string): string {
   const asks = stateRule(state)?.asks
   if (!asks) return ''
   const say = (k: string) => (k === 'contact' ? 'the address, phone, email or web address you used' : FIELDS[k as FieldKey].label.toLowerCase())
-  const names = ['date', 'employer', ...asks.split(' ').filter((t) => !t.endsWith('?')).map((t) => t.replace('!', '').split('|').map(say).join(' or '))]
+  const names = ['date', 'employer', ...asks.split(' ').filter((t) => !t.endsWith('?')).map((t) => oneOf(t.replace('!', '').split('|').map(say)))]
   const text = names.join(', ')
   return text[0].toUpperCase() + text.slice(1)
 }

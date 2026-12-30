@@ -116,6 +116,7 @@ it('prints what is filled in, plus a line for each detail the state still needs'
 
 it('describes a state’s list in words', () => {
   expect(asksFor('North Carolina')).toBe('Date, employer, how you did it, the address, phone, email or web address you used')
+  expect(asksFor('Texas')).toContain('one contact detail (address, email or web address), phone')
   expect(asksFor('Alabama')).toBe('')
 })
 
