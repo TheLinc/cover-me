@@ -15,7 +15,7 @@ declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
-const MAX_NEW_JOB_BYTES = 16_384
+const MAX_NEW_JOB_BYTES = 80_000
 const USE_KINDS = ['letter', 'resume']
 const USE_ACTIONS = ['copy', 'pdf', 'word', 'edit']
 const USE_CHANGED = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it } from 'vitest'
-import { callFunction, createUser, deleteUser, type TestUser } from './helpers'
+import { admin, callFunction, createUser, deleteUser, type TestUser } from './helpers'
 
-type Listed = { id: string; title: string; company: string; url: string; createdAt: string; stage: string; stageChangedAt: string | null }
+type Listed = { id: string; title: string; company: string; url: string; createdAt: string; stage: string; stageChangedAt: string | null; postingSavedAt?: string }
 
 const JOB = { title: 'Office Manager', company: 'Harbor & Pine', url: 'https://jobs.lever.co/harborpine/1', stage: 'applied' }
 
@@ -37,6 +37,26 @@ describe('adding a job by hand (#661)', () => {
     expect(Math.abs(Date.parse(job.createdAt) - before)).toBeLessThan(60_000)
   })
 
+  const posting = async (u: TestUser, id: string) => callFunction('applications', { token: u.token, query: { posting: id } })
+
+  it.each(['hosted_free', 'hosted_pro'] as const)('%s: a pasted description is saved encrypted, and only its owner can read it', async (tier) => {
+    const [u, other] = [await user(tier), await user()]
+    const description = `Harbor & Pine is hiring.\n\n${'é'.repeat(14_900)}`
+    expect((await add(u, { ...JOB, description: `  ${description}\n` })).status).toBe(200)
+    const [job] = (await page(u)).applications
+    expect(Date.now() - Date.parse(job.postingSavedAt!)).toBeLessThan(60_000)
+    expect(await (await posting(u, job.id)).json()).toEqual({ posting: description })
+    expect((await posting(other, job.id)).status).toBe(404)
+    const { data } = await admin.from('job_applications').select('description_encrypted').eq('id', job.id).single()
+    expect(data!.description_encrypted).not.toContain('Harbor')
+  })
+
+  it.each([undefined, '', '  \n '])('a description of %j saves the job without one', async (description) => {
+    const u = await user()
+    expect((await add(u, { ...JOB, description })).status).toBe(200)
+    expect((await page(u)).applications[0].postingSavedAt).toBeUndefined()
+  })
+
   it.each([
     ['a javascript: link', { url: 'javascript:alert(1)' }],
     ['a data: link', { url: 'data:text/html,hi' }],
@@ -51,7 +71,9 @@ describe('adding a job by hand (#661)', () => {
     ['a blank title', { title: '  ' }],
     ['no company', { company: undefined }],
     ['a character Postgres cannot store', { title: 'Office\u0000Manager' }],
-    ['a request over the size limit', { company: 'a'.repeat(20_000) }],
+    ['a description over the limit', { description: 'a'.repeat(15_001) }],
+    ['a description that is not text', { description: 5 }],
+    ['a request over the size limit', { description: 'a'.repeat(100_000) }],
   ])('refuses %s and adds nothing', async (_, bad) => {
     const u = await user()
     expect((await add(u, { ...JOB, ...bad })).status).toBe(400)

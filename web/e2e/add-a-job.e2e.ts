@@ -82,6 +82,28 @@ test('the dashboard of a new account leads to adding a job', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Add a job' }).first()).toBeVisible()
 })
 
+test('a pasted job description is kept with the job', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  const form = await fillIn(page)
+  const description = form.getByLabel(/^Job description/)
+
+  await test.step('Text over the limit says how much to cut, and nothing is saved', async () => {
+    await description.fill('a'.repeat(17_310))
+    await form.getByRole('button', { name: 'Add job' }).click()
+    await expect(form.getByRole('alert')).toContainText('2,310 characters too long')
+    await expect(description).toBeFocused()
+  })
+
+  await test.step('A shorter one is saved, and shows under Job posting', async () => {
+    await description.fill('Harbor & Pine is hiring an office manager.\n\nYou will run a team of 30.')
+    await expect(form.getByRole('alert')).toHaveCount(0)
+    await form.getByRole('button', { name: 'Add job' }).click()
+    await expect(form).toBeHidden()
+    await jobs(page).getByRole('button', { name: 'Office Manager' }).click()
+    await expect(page.getByRole('dialog').getByRole('region', { name: 'Job posting' })).toContainText('You will run a team of 30.')
+  })
+})
+
 test('a job added with a search and a filter on still shows', async ({ page }) => {
   await page.goto('/dashboard/applications')
   await page.getByRole('radio', { name: 'List' }).click()

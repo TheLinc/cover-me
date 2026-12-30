@@ -64,7 +64,7 @@ export async function setStage(id: string, stage: Stage): Promise<StageState> {
   return (await res.json()) as StageState
 }
 
-export async function addJob(job: { title: string; company: string; url: string; appliedAt?: string; stage: Stage }): Promise<'added' | 'limit' | { title: string | null; company: string | null }> {
+export async function addJob(job: { title: string; company: string; url: string; appliedAt?: string; stage: Stage; description?: string }): Promise<'added' | 'limit' | { title: string | null; company: string | null }> {
   const res = await call('/api/applications', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

@@ -1,12 +1,14 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { isStage, type Stage } from './application-search.ts'
+import { encrypt } from './encrypt.ts'
 import { isObject } from './history-upload.ts'
 import { findJobApplication } from './job-application.ts'
 
-export interface NewJob { title: string; company: string; url?: string; appliedAt?: string; stage: Stage }
+export interface NewJob { title: string; company: string; url?: string; appliedAt?: string; stage: Stage; description?: string }
 
 const MAX_NAME = 200
 const MAX_LINK = 2_048
+const MAX_DESCRIPTION = 15_000
 const PER_DAY = 100
 
 function readName(v: unknown): string | null {
@@ -38,10 +40,13 @@ export function parseNewJob(v: unknown): NewJob | { error: string } {
   if (appliedAt === null) return { error: 'Invalid date' }
   const stage = v.stage ?? 'applied'
   if (!isStage(stage)) return { error: 'Invalid stage' }
-  return { title, company, url, appliedAt, stage }
+  if (v.description !== undefined && typeof v.description !== 'string') return { error: 'Invalid description' }
+  const description = v.description?.trim()
+  if (description && description.length > MAX_DESCRIPTION) return { error: 'Invalid description' }
+  return { title, company, url, appliedAt, stage, description }
 }
 
-export async function addJob(supabase: SupabaseClient, userId: string, { title, company, url, appliedAt, stage }: NewJob) {
+export async function addJob(supabase: SupabaseClient, userId: string, { title, company, url, appliedAt, stage, description }: NewJob) {
   const existing = async () => {
     const found = await findJobApplication(supabase, userId, { title, company, url })
     return found && { status: 409, body: { error: 'Already in your list', existing: { title: found.title, company: found.company } } }
@@ -63,6 +68,7 @@ export async function addJob(supabase: SupabaseClient, userId: string, { title, 
     .insert({
       user_id: userId, title, company, url, stage,
       ...(appliedAt && { created_at: appliedAt }),
+      ...(description && { description_encrypted: await encrypt(description), description_saved_at: new Date().toISOString() }),
       ...(stage !== 'applied' && { stage_changed_at: new Date().toISOString() }),
     })
   // Two saves at once can both find nothing; the unique index on the link refuses the second (#661).
