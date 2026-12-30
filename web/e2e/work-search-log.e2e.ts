@@ -61,16 +61,17 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
     await add(page, 'Lakeside Clinic')
     await add(page, 'County job fair', { 'Where it was': '100 Main St, Richmond, VA 23219', 'What you did there': 'Met two employers' }, { 'What you did': 'Job fair or networking event' })
     await expect(page.getByText('3 activities this week')).toBeVisible()
-    await expect(row(page, 'County job fair')).not.toContainText('also asks for')
+    await expect(row(page, 'County job fair')).not.toContainText('Still blank')
+    await expect(page.getByText('Virginia rule: at least 2 different employers')).toBeVisible()
 
-    await expect(row(page, 'Harbor & Pine')).toContainText('Virginia also asks for: address, phone, result.')
-    await page.getByRole('button', { name: 'Edit Harbor & Pine' }).tap()
+    await expect(row(page, 'Harbor & Pine')).toContainText('Still blank: address, phone, result. Virginia asks for these.')
+    await page.getByRole('button', { name: 'Add missing details Harbor & Pine' }).tap()
     await box(page, 'Address').fill('12 Harbor St, Norfolk, VA 23510')
     await box(page, 'Phone').fill('757-555-0100')
     await choose(page, 'Result', 'Interview set')
     await page.getByRole('button', { name: 'Save changes' }).tap()
     await expect(row(page, 'Harbor & Pine')).toContainText('Interview set')
-    await expect(row(page, 'Harbor & Pine')).not.toContainText('also asks for')
+    await expect(row(page, 'Harbor & Pine')).not.toContainText('Still blank')
 
     await downloaded(page, 'Download this week')
     expect(requests).toEqual([])
@@ -92,11 +93,11 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
     const { name, csv } = await downloaded(page, 'Download this week')
     expect(name).toBe('work-search-log-2027-01-03.csv')
     const [header, ...rows] = csv.slice(1).trimEnd().split('\r\n')
-    expect(header).toBe('Week ending,Date,What you did,"Employer, event or agency",Job title or type of work,How you did it,Address,Phone,Fax,Email,Web address,Person you contacted,Application or resume?,Result,Proof you kept,Notes')
+    expect(header).toBe('Week ending,Date,What you did,"Employer, event or agency",Job title or type of work,How you did it,Address,Phone,Fax,Email,Web address,Person you contacted,Result,Proof you kept,Notes')
     expect(rows).toEqual([
-      '2027-01-09,2027-01-05,Applied for a job,Harbor & Pine,Office manager,Online,"12 Harbor St, Norfolk, VA 23510",757-555-0100,,,harborpine.example,,,Interview set,,',
-      '2027-01-09,2027-01-05,Applied for a job,Lakeside Clinic,,,,,,,,,,,,',
-      '2027-01-09,2027-01-05,Job fair or networking event,County job fair,,,"100 Main St, Richmond, VA 23219",,,,,,,,,Met two employers',
+      '2027-01-09,2027-01-05,Applied for a job,Harbor & Pine,Office manager,Online,"12 Harbor St, Norfolk, VA 23510",757-555-0100,,,harborpine.example,,Interview set,,',
+      '2027-01-09,2027-01-05,Applied for a job,Lakeside Clinic,,,,,,,,,,,',
+      '2027-01-09,2027-01-05,Job fair or networking event,County job fair,,,"100 Main St, Richmond, VA 23219",,,,,,,,Met two employers',
     ])
   })
 
@@ -155,7 +156,7 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
   await test.step('A state whose list isn’t public says so', async () => {
     await choose(page, 'Which state pays your unemployment?', 'South Carolina')
     await expect(page.getByText('A log like ours does not count in South Carolina.').first()).toBeVisible()
-    await expect(page.getByText('South Carolina also asks for')).toHaveCount(0)
+    await expect(page.getByText('Still blank')).toHaveCount(0)
   })
 
   await test.step('An edit is kept even if another tab deleted the entry', async () => {

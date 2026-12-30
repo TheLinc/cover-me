@@ -51,17 +51,19 @@ export const field = (key: FieldKey): Kind => FIELDS[key]
 export const blank = (date: string): Entry => ({ ...Object.fromEntries(FIELD_KEYS.map((k) => [k, ''])), id: '', date, activity: ACTIVITIES.job[0] }) as Entry
 
 const MOST_STATES = 'address phone email? web person job jobId? method result confirmation? proof?'
-const OTHER = 'method? address? web? person? phone? email? applied? result? proof? notes'
+const OTHER = 'address? web? person? phone? result? proof? notes'
 const REACHED_BY: Record<string, FieldKey> = { Online: 'web', Email: 'email', Phone: 'phone', 'In person': 'address', Mail: 'address', Fax: 'fax', 'Video call': 'web' }
 const NEEDS_METHOD: Partial<Record<FieldKey, string[]>> = {
   person: ['', 'Phone', 'In person', 'Video call'],
-  web: ['Online'],
+  web: ['Online', 'Video call'],
   jobId: ['Online'],
   confirmation: ['Online', 'Email'],
 }
 
 export const stateRule = (name: string) => STATES.find((s) => s.name === name)
 export const isOther = (e: Entry) => ACTIVITIES.other.includes(e.activity)
+
+const applies = (k: FieldKey, e: Entry) => NEEDS_METHOD[k]?.includes(e.method) ?? true
 
 type Need = { keys: FieldKey[]; optional: boolean; always: boolean }
 
@@ -84,8 +86,8 @@ export function shownFields(e: Entry, state: string, used: FieldKey[] = []): { k
   const always: FieldKey[] = ['date', 'activity', 'employer', ...(isOther(e) ? [] : ['method' as const])]
   const shown = new Set([...always, ...all.flatMap((n) => n.keys)])
   const note = (key: FieldKey) => {
-    if (always.includes(key) || asked.some((n) => n.keys.length === 1 && n.keys[0] === key)) return ''
-    const group = asked.find((n) => n.keys.includes(key))
+    if (always.includes(key) || asked.some((n) => n.keys.length === 1 && n.keys[0] === key && (n.always || applies(key, e)))) return ''
+    const group = asked.find((n) => n.keys.length > 1 && n.keys.includes(key))
     if (!group) return 'if any'
     return group.keys.length > 2 ? 'or another contact detail' : `or ${fieldLabel(group.keys.find((k) => k !== key)!, e).toLowerCase()}`
   }
@@ -97,9 +99,8 @@ export const fieldLabel = (key: FieldKey, e?: Entry) =>
 
 function gaps(e: Entry, state: string): FieldKey[][] {
   if (!stateRule(state)?.asks) return []
-  const applies = (k: FieldKey) => NEEDS_METHOD[k]?.includes(e.method) ?? true
   const open = needs(e, state)
-    .filter((n) => !n.optional && n.keys.length > 0 && !n.keys.some((k) => e[k]) && (n.always || n.keys.some(applies)))
+    .filter((n) => !n.optional && n.keys.length > 0 && !n.keys.some((k) => e[k]) && (n.always || n.keys.some((k) => applies(k, e))))
     .map((n) => n.keys)
   return open.filter((group) => !open.some((g) => g.length < group.length && g.every((k) => group.includes(k))))
 }
@@ -159,7 +160,7 @@ export function parseLog(json: string | null): Log {
 
 // The quote mark also saves the zeros and last digits of a long job number (#542). Spreadsheets run a cell that starts with = + - or @ as a formula: https://owasp.org/www-community/attacks/CSV_Injection
 function cell(text: string): string {
-  const safe = /^([=+\-@\t\r]|0\d+$|\d{16,}$)/.test(text) ? `'${text}` : text
+  const safe = /^([=+\-@\t\r]|0\d+$|\d{12,}$|\d+E\d+$)/.test(text) ? `'${text}` : text
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
 }
 

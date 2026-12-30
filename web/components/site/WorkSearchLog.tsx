@@ -147,6 +147,7 @@ export function WorkSearchLog() {
   const set = (key: FieldKey) => (value: string) => {
     setDraft((d) => ({ ...d, [key]: value }))
     setUsed((keys) => [...keys, key])
+    setMessage('')
   }
   const state = log?.state ?? ''
   const rule = stateRule(state)
@@ -165,9 +166,9 @@ export function WorkSearchLog() {
 
       <Card className="mb-4 rounded-[16px] p-6 max-sm:p-4">
         <Field id="log-state" text="Which state pays your unemployment?">
-          <Choice id="log-state" value={state} onChange={(v) => change((l) => ({ ...l, state: v }))} options={STATES.map((s) => s.name)} placeholder="Choose your state" disabled={!log} />
+          <Choice id="log-state" value={state} onChange={(v) => { change((l) => ({ ...l, state: v })); setMessage('') }} options={STATES.map((s) => s.name)} placeholder="Choose your state" disabled={!log} />
         </Field>
-        {rule ? <Rule rule={rule} /> : <p className="mt-3 text-[14px] text-ink-2">Then the log shows the details your state asks for.</p>}
+        {rule ? <Rule rule={rule} /> : <p className="mt-3 text-[14px] text-ink-2">Choose your state first. Then the log shows the details it asks for.</p>}
       </Card>
 
       <Card className="rounded-[16px] p-6 max-sm:p-4">
@@ -218,8 +219,9 @@ export function WorkSearchLog() {
             <div className="flex items-center justify-between gap-2">
               <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Previous week" onClick={() => setDay(shiftDays(day, -7))}><CaretLeftIcon size={16} weight="bold" aria-hidden /></Button>
               <div className="text-center" aria-live="polite">
-                <h3 ref={heading} tabIndex={-1} className="text-[17px] font-semibold text-ink outline-none">{range(week)}</h3>
+                <h3 ref={heading} tabIndex={-1} className="text-balance text-[17px] font-semibold text-ink outline-none">{range(week)}</h3>
                 <p className="text-[14px] text-ink-2">{count(entries.length)}{thisWeek ? ' this week' : ''}</p>
+                {rule && <p className="text-[14px] text-ink-2">{state} rule: {lower(rule.week)}</p>}
               </div>
               <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Next week" onClick={() => setDay(shiftDays(day, 7))}><CaretRightIcon size={16} weight="bold" aria-hidden /></Button>
             </div>
@@ -235,9 +237,14 @@ export function WorkSearchLog() {
                     <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       <p id={`${entry.id}-name`} className="font-semibold text-ink">{entry.employer}</p>
                       <p className="text-[14px] text-ink-2">{[weekday(entry.date), ...SUMMARY.map((k) => entry[k])].filter(Boolean).join(' · ')}</p>
-                      {blanks.length > 0 && <p className="mt-1 text-[14px] text-destructive">{state} also asks for: {blanks.join(', ')}.</p>}
+                      {blanks.length > 0 && (
+                        <>
+                          <p className="mt-1 text-[14px] text-destructive">Still blank: {blanks.join(', ')}. {state} asks for {blanks.length > 1 ? 'these' : 'this'}.</p>
+                          <Button variant="link" id={`${entry.id}-fill`} aria-labelledby={`${entry.id}-fill ${entry.id}-name`} disabled={!!draft.id} className="h-auto p-0 text-[14px] underline max-sm:min-h-11" onClick={() => edit(entry)}>Add missing details</Button>
+                        </>
+                      )}
                     </div>
-                    <Button variant="ghost" size="icon" className="h-11 w-11" id={`${entry.id}-edit`} aria-label="Edit" aria-labelledby={`${entry.id}-edit ${entry.id}-name`} onClick={() => edit(entry)}><PencilSimpleIcon size={18} aria-hidden /></Button>
+                    <Button variant="ghost" size="icon" className="h-11 w-11" id={`${entry.id}-edit`} aria-label="Edit" aria-labelledby={`${entry.id}-edit ${entry.id}-name`} disabled={!!draft.id} onClick={() => edit(entry)}><PencilSimpleIcon size={18} aria-hidden /></Button>
                     <Button variant="ghost" size="icon" className="h-11 w-11" id={`${entry.id}-delete`} aria-label="Delete" aria-labelledby={`${entry.id}-delete ${entry.id}-name`} onClick={() => { setDeleting(entry); setConfirming(true) }}><TrashIcon size={18} aria-hidden /></Button>
                   </li>
                   )
@@ -247,8 +254,8 @@ export function WorkSearchLog() {
 
             <p className="mb-4 text-[14px] text-ink-2">
               {saves
-                ? <><strong className="font-semibold text-ink">Download your log every week.</strong> It&apos;s saved only in this browser, and nothing is sent to Cover Me or anyone else. Clearing your browser or closing a private window deletes it. Safari may delete it if you don&apos;t open this page for a week. The file opens in Excel, Google Sheets or Numbers.</>
-                : <><strong className="font-semibold text-ink">Download your log before you leave.</strong> This browser won&apos;t keep it. The file opens in Excel, Google Sheets or Numbers.</>}
+                ? <><strong className="font-semibold text-ink">Download your log every week.</strong> It&apos;s saved only in this browser, and nothing is sent to Cover Me or anyone else. Clearing your browser or closing a private window deletes it. Safari may delete it if you don&apos;t open this page for a week. Keep the file as your record, and use it when you report to your state. It opens in Excel, Google Sheets or Numbers.</>
+                : <><strong className="font-semibold text-ink">Download your log before you leave.</strong> This browser won&apos;t keep it. Keep the file as your record, and use it when you report to your state. It opens in Excel, Google Sheets or Numbers.</>}
             </p>
             <div className="flex flex-wrap gap-3">
               <Button className="h-11 max-sm:w-full" disabled={!entries.length} onClick={() => download(entries, state, `work-search-log-${week.start}`)}><DownloadSimpleIcon size={16} weight="bold" aria-hidden />Download this week</Button>
@@ -272,12 +279,13 @@ export function WorkSearchLog() {
   )
 }
 
+const lower = (text: string) => text[0].toLowerCase() + text.slice(1)
 const count = (n: number) => (n === 1 ? '1 activity' : `${n} activities`)
 
 function Rule({ rule }: { rule: StateRule }) {
   return (
     <div className="mt-4 text-[14px] text-ink-2">
-      <p className="text-[16px] font-semibold text-ink">Each week: {rule.week[0].toLowerCase() + rule.week.slice(1)}</p>
+      <p className="text-[16px] font-semibold text-ink">Each week: {lower(rule.week)}</p>
       <p className="mt-1">{rule.more} {rule.keep}</p>
       {rule.note && <p className="mt-2">{rule.note}</p>}
       <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">

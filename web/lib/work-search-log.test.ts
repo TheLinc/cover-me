@@ -40,6 +40,7 @@ describe('missing', () => {
     expect(missing(entry({ method: 'Online' }), 'North Carolina')).toEqual(['web address'])
     expect(missing(entry({ method: 'In person', address: '1 Pine St' }), 'North Carolina')).toEqual([])
     expect(missing(entry(), 'North Carolina')).toEqual(['how you did it'])
+    expect(missing(entry({ method: 'Video call' }), 'Oklahoma')).toContain('web address')
     for (const method of FIELDS.method.options) expect(missing(entry({ method }), 'North Carolina'), method).toHaveLength(1)
   })
 
@@ -92,9 +93,13 @@ describe('shownFields', () => {
   it('says which boxes are either-or and which may be left blank', () => {
     const notes = (e: Entry, state: string) => Object.fromEntries(shownFields(e, state).map((f) => [f.key, f.note]))
     expect(notes(entry(), 'Virginia')).toMatchObject({ phone: '', email: 'or web address', web: 'or email', fax: 'if any', notes: 'if any' })
-    expect(notes(entry(), 'Utah')).toMatchObject({ web: '', phone: 'or another contact detail' })
+    expect(notes(entry(), 'Utah')).toMatchObject({ web: 'or another contact detail', phone: 'or another contact detail' })
+    expect(notes(entry({ method: 'Online' }), 'Utah').web).toBe('')
+    expect(notes(entry({ method: 'Online' }), 'Virginia').person).toBe('if any')
+    expect(notes(entry({ method: 'Phone' }), 'Virginia').person).toBe('')
     const fair = entry({ activity: 'Job fair or networking event' })
-    expect(notes(fair, 'Virginia')).toMatchObject({ method: 'if any', address: 'or web address', notes: '' })
+    expect(notes(fair, 'Virginia')).toMatchObject({ person: 'if any', address: 'or web address', notes: '' })
+    expect(notes(fair, 'Virginia')).not.toHaveProperty('method')
     expect(notes(fair, 'Texas').method).toBe('')
   })
 
@@ -171,6 +176,7 @@ describe('toCsv', () => {
     expect(csv).toContain(",'00123,")
     expect(csv).toContain(",'12345678901234567,")
     expect(csv).toContain(',5550100,')
+    expect(toCsv([entry({ jobId: '12345E10' })], '')).toContain(",'12345E10,")
   })
 
   it('quotes commas, quotes and line breaks', () => {
