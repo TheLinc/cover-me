@@ -30,11 +30,11 @@ export const STATES: StateRule[] = [
     links: [['Work search page', 'https://labor.alaska.gov/unemployment/work_search.htm'], ['State rule', 'https://www.akleg.gov/basis/aac.asp#8.85.352'], ['Log form (PDF)', 'https://labor.alaska.gov/unemployment/documents/work_search_log.pdf']],
   },
   {
-    name: 'Arizona', week: '4 job contacts, on 4 different days',
-    asks: 'method address phone person job result', lines: `${SSN}|${SIGN}`,
-    keep: 'Bring your log to any interview with the state. Your claim papers say how to report.',
-    note: 'These details come from the state’s 2017 log form, the newest we found. The form says you can use plain paper.',
-    links: [['State law', 'https://www.azleg.gov/ars/23/00771.htm'], ['Log form UB-101-A', 'https://des.az.gov/digital-library/work-search-log-english-spanish']],
+    name: 'Arizona', week: '4 activities, on 4 different days',
+    asks: 'method address web phone|email person job result confirmation proof?', other: 'address|web method', lines: `${SSN}|${SIGN}`,
+    keep: 'Enter them when you file each week. Keep your log and proof until 2 years after your claim begins.',
+    note: 'If you use the state’s paper log, it says plain paper is fine too.',
+    links: [['Work search page', 'https://des.az.gov/services/employment/unemployment-individual/work-search-and-eligibility-ui-benefits'], ['What to write down (PDF)', 'https://des.az.gov/sites/default/files/dl/UIB-1266A.pdf'], ['Log form UB-101-A', 'https://des.az.gov/digital-library/work-search-log-english-spanish']],
   },
   {
     name: 'Arkansas', week: '5 activities',
