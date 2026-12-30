@@ -28,5 +28,8 @@ test('the uninstall survey asks about resumes and cover letters separately', asy
   await test.step('Picking resumes asks the same question', async () => {
     await answer(page, "The resumes weren't good enough")
     await expect(page.getByText('What was wrong with it?')).toBeVisible()
+    await page.getByRole('radio', { name: 'The design or layout looked wrong' }).check()
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.getByText('Thanks, that helps.')).toBeVisible()
   })
 })

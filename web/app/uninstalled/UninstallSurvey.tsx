@@ -78,6 +78,8 @@ const REPLIES: Partial<Record<Reason, ReactNode>> = {
   'I found a job or stopped looking': <p>Congratulations.</p>,
 }
 
+// One optional question on the thank-you screen, for the reasons that leave us guessing.
+// Its choices must match the question's in the PostHog survey. (#140)
 type FollowUpQuestion = { id: string; question: string; choices: string[] }
 
 // Splits a template or styling problem from a content one (#157)
@@ -87,8 +89,6 @@ const QUALITY: FollowUpQuestion = {
   choices: ['The design or layout looked wrong', 'The wording sounded generic or not like me', "It added things that aren't true", 'It left out things that matter'],
 }
 
-// One optional question on the thank-you screen, for the reasons that leave us guessing.
-// Its choices must match the question's in the PostHog survey. (#140)
 const FOLLOW_UPS: Partial<Record<Reason, FollowUpQuestion>> = {
   'Too expensive': {
     id: PRICE_QUESTION_ID,
