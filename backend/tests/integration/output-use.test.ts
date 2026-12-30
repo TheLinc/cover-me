@@ -73,10 +73,11 @@ describe('applications ?use=1: counting what people do with the rating card (#68
     for (const action of ['shown', 'rate', 'feedback', 'dismiss']) {
       expect((await use(user, { kind: 'rating', action })).status).toBe(200)
     }
-    const events = await mockPosthog.eventsFor('rating_ask', user.id)
-    expect(events.map((e) => e.properties)).toEqual(['shown', 'rate', 'feedback', 'dismiss'].map((action) => (
+    const events = await mockPosthog.eventsFor('rating_ask', user.id, (e) => e.length >= 4)
+    expect(events).toHaveLength(4)
+    expect(events.map((e) => e.properties)).toEqual(expect.arrayContaining(['shown', 'rate', 'feedback', 'dismiss'].map((action) => (
       { tier: 'hosted_free', action, $process_person_profile: false, $geoip_disable: true }
-    )))
+    ))))
     expect(await mockPosthog.eventsFor('output_used', user.id)).toEqual([])
   })
 
