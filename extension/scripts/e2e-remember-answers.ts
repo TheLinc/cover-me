@@ -35,7 +35,7 @@ const plain: Job = { title: 'Front Desk Lead', company: 'Mapleton Hotel', missin
 let current = office
 let current_resume = parsed
 const prompts: string[] = []
-const FACT = 'At Harbor & Pine, as Office Manager, I used QuickBooks: Billed 40 clients a week.'
+const FACT = 'At Harbor & Pine, as Office Manager, my work included QuickBooks: Billed 40 clients a week.'
 
 function answer(prompt: string): object | string {
   if (prompt.startsWith('TOOL TIES')) return { ties: [] }
@@ -180,10 +180,10 @@ try {
 
   await step('A week later, another job asks for QuickBooks, SAP and two new skills')
   await tailor(clinic)
-  await popup.getByRole('heading', { name: 'Cover Me remembered 1 thing you told it' }).waitFor()
+  await popup.getByRole('heading', { name: 'Cover Me remembered 1 thing you told us' }).waitFor()
   check(sent().includes(FACT), 'the next resume gets the fact without asking')
-  check(!/not the summary: Tableau|used Tableau/.test(sent()), 'a skill this job does not ask for stays out')
-  check(!/(used|summary:) SAP/.test(sent()), 'a No never goes to the writer')
+  check(!/not the summary: Tableau|included Tableau/.test(sent()), 'a skill this job does not ask for stays out')
+  check(!/(included|summary:) SAP/.test(sent()), 'a No never goes to the writer')
   check((await chips()).join() === '+ Gusto,+ Workday', `it asks only about the new skills (${(await chips()).join()})`)
   await popup.locator('.remembered').scrollIntoViewIfNeeded()
   await shot()
@@ -194,18 +194,23 @@ try {
   await until(async () => sent().includes(FACT), 'the letter gets the fact')
   check(await popup.locator('.letter-gap-notice', { hasText: 'SAP' }).count() === 0, 'the letter does not ask about SAP either')
   await tailor(plain)
-  check(!/I used |For the skills list only/.test(sent()), 'a job that names none of the skills gets no facts')
+  check(!/my work included |For the skills list only/.test(sent()), 'a job that names none of the skills gets no facts')
   check(await popup.locator('.remembered').count() === 0, 'and nothing says it was remembered')
 
-  await step('A resume with no Skills section needs a job for each skill')
+  await step('A resume with no Skills section needs a job and a line for each skill')
   const bare = { ...parsed, skills: undefined, sectionOrder: ['experience'] } as unknown as ParsedResume
   await tailor({ ...clinic, company: 'Hillside Clinic' }, bare)
   await chip('Gusto').click()
-  await card.getByText('This resume has no Skills section, so pick a job to add it here.').waitFor()
+  await card.getByText('This resume has no Skills section, so say which job and what you did to add it here.').waitFor()
   await shot()
   await button('Lakeside Dental').click()
   await button('Skip').click()
-  check(await button(/to my job history/).isVisible(), 'a skill with a job can be added to it')
+  await card.getByText('Gusto at Lakeside Dental').waitFor()
+  check(await button(/to my job history/).count() === 0, 'a job with no line has nothing to add to the job history')
+  await button(/^Edit ?: Gusto$/).click()
+  await card.getByLabel(/What did you do there/).fill('Ran payroll for 12 staff')
+  await button('Save').click()
+  await button('Add Gusto to my job history').waitFor()
 
   await step('The Resume tab lists everything, to change or remove')
   await popup.getByRole('button', { name: 'See all' }).click()
@@ -222,7 +227,7 @@ try {
   await told.getByRole('button', { name: 'Remove Gusto' }).click()
   await until(async () => !('Gusto' in await answers()), 'Remove forgets it')
   await told.getByRole('button', { name: 'Undo' }).click()
-  await until(async () => (await answers()).Gusto === 'Lakeside Dental: ', 'Undo brings it back')
+  await until(async () => (await answers()).Gusto === 'Lakeside Dental: Ran payroll for 12 staff', 'Undo brings it back')
   await told.getByRole('button', { name: 'Ask again about SAP' }).click()
   await until(async () => !('SAP' in await answers()), 'Ask again clears the No')
   await shot()

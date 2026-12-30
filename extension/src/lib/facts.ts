@@ -27,7 +27,7 @@ const onResume = (resumeText: string, { company, title }: Job) => [company, titl
 function factLine(skill: string, { company, title, did, outside }: Fact): string {
   const at = [company && `at ${company}`, title && `as ${title}`].filter(Boolean).join(', ')
   const where = outside ? `outside a job (${company || title})` : at
-  return `${where.charAt(0).toUpperCase()}${where.slice(1)}, I used ${skill}${did ? `: ${did.replace(/[.\s]+$/, '')}` : ''}.`
+  return `${where.charAt(0).toUpperCase()}${where.slice(1)}, my work included ${skill}${did ? `: ${did.replace(/[.\s]+$/, '')}` : ''}.`
 }
 
 export function pickFacts({ answers, description, last, resumeText, use, notes }: {
@@ -49,9 +49,10 @@ export function pickFacts({ answers, description, last, resumeText, use, notes }
     const key = skillKey(skill)
     const name = MICROSOFT.find((n) => n.toLowerCase() === key) ?? skill
     if (!scored.has(key) && !namesTerm(description, name)) return []
-    const places = jobs.filter((j) => (j.outside ? use === 'text' : onResume(resumeText, j)))
+    // With no detail the writer made up what the skill was used for, so it stays in Skills (docs/quality/log.md, 2026-12-30, #686).
+    const places = jobs.filter((j) => (use === 'text' ? j.outside || onResume(resumeText, j) : !j.outside && j.did && onResume(resumeText, j)))
     const order = (open.has(key) ? 0 : 4) + (namesTerm(required, name) ? 0 : 2) + (places.length ? 0 : 1)
-    const bare = use === 'text' ? `I have used ${skill}.` : `For the skills list only, not the summary: ${skill}.`
+    const bare = use === 'text' ? `${isCredential(skill) ? 'I have' : 'My work has included'} ${skill}.` : `For the skills list only, not the summary: ${skill}.`
     return (places.length ? places.map((p) => factLine(skill, p)) : [bare]).map((line) => ({ skill, line, order }))
   }).sort((a, b) => a.order - b.order).slice(0, MAX_FACTS)
 

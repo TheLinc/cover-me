@@ -13,17 +13,20 @@ const pick = (answers: Answer[], description: string, more: Partial<Parameters<t
 const FOOD_BANK: Fact = { company: 'Food bank volunteer', title: '', outside: true, did: 'tracked donations' }
 const SKILL_ONLY = 'For the skills list only, not the summary: QuickBooks.'
 test.each<[string, Fact[], string, string]>([
-  ['a job with a line', [at(PINE, 'ran weekly invoicing for 40 clients.')], 'At Harbor & Pine, as Office Manager, I used QuickBooks: ran weekly invoicing for 40 clients.', 'same'],
-  ['a job with no line', [at(PINE)], 'At Harbor & Pine, as Office Manager, I used QuickBooks.', 'same'],
-  ['no title', [at({ company: 'Harbor & Pine', title: '' })], 'At Harbor & Pine, I used QuickBooks.', 'same'],
-  ['no employer', [at({ company: '', title: 'Receptionist' })], 'As Receptionist, I used QuickBooks.', 'same'],
-  ['a job this resume leaves out', [at({ company: 'Brightline', title: 'Clerk' }, 'closed the books')], SKILL_ONLY, 'I have used QuickBooks.'],
-  ['no job', [], SKILL_ONLY, 'I have used QuickBooks.'],
-  ['outside a job', [FOOD_BANK], SKILL_ONLY, 'Outside a job (Food bank volunteer), I used QuickBooks: tracked donations.'],
+  ['a job with a line', [at(PINE, 'ran weekly invoicing for 40 clients.')], 'At Harbor & Pine, as Office Manager, my work included QuickBooks: ran weekly invoicing for 40 clients.', 'same'],
+  ['a job with no line', [at(PINE)], SKILL_ONLY, 'At Harbor & Pine, as Office Manager, my work included QuickBooks.'],
+  ['no title', [at({ company: 'Harbor & Pine', title: '' }, 'did billing')], 'At Harbor & Pine, my work included QuickBooks: did billing.', 'same'],
+  ['no employer', [at({ company: '', title: 'Receptionist' }, 'did billing')], 'As Receptionist, my work included QuickBooks: did billing.', 'same'],
+  ['a job this resume leaves out', [at({ company: 'Brightline', title: 'Clerk' }, 'closed the books')], SKILL_ONLY, 'My work has included QuickBooks.'],
+  ['no job', [], SKILL_ONLY, 'My work has included QuickBooks.'],
+  ['outside a job', [FOOD_BANK], SKILL_ONLY, 'Outside a job (Food bank volunteer), my work included QuickBooks: tracked donations.'],
 ])('%s', (_, jobs, resume, text) => {
   expect(pick([yes('QuickBooks', ...jobs)], 'QuickBooks needed')).toEqual({ notes: resume, skills: ['QuickBooks'] })
   expect(pick([yes('QuickBooks', ...jobs)], 'QuickBooks needed', { use: 'text' }).notes).toBe(text === 'same' ? resume : text)
 })
+
+test('a certificate reads as something they have', () =>
+  expect(pick([yes('Notary license')], 'Notary license a plus', { use: 'text' }).notes).toBe('I have Notary license.'))
 
 describe('which facts go', () => {
   it('sends nothing for an everyday word', () => {
@@ -34,7 +37,7 @@ describe('which facts go', () => {
   it('never sends a No', () => expect(pick([{ skill: 'SAP', have: false, jobs: [] }], 'SAP needed', { notes: 'Hi' })).toEqual({ notes: 'Hi', skills: [] }))
   it('sends 10 at most: must-haves, then facts with a job, then bare names', () => {
     const extra = Array.from({ length: 11 }, (_, i) => `Tool${i}`)
-    const answers = [...extra.map((s) => yes(s)), yes('Gusto'), yes('Xero', at(PINE))]
+    const answers = [...extra.map((s) => yes(s)), yes('Gusto'), yes('Xero', at(PINE, 'closed the books'))]
     const { skills } = pick(answers, `Gusto required. Preferred: ${extra.join(', ')}, Xero`)
     expect(skills).toHaveLength(10)
     expect(skills.slice(0, 3)).toEqual(['Gusto', 'Xero', 'Tool0'])
@@ -51,7 +54,7 @@ describe('which facts go', () => {
     expect(pick([yes('Gusto'), yes('Briefing senior leadership'), yes('Power BI')], 'Gusto. Present to executives', { last }).skills)
       .toEqual(['Briefing senior leadership', 'Power BI', 'Gusto'])
   })
-  it('writes the saved spelling', () => expect(pick([yes('Gusto', at(PINE, 'moved payroll to gusto'))], 'payroll in Gusto').notes).toContain('I used Gusto: moved'))
+  it('writes the saved spelling', () => expect(pick([yes('Gusto', at(PINE, 'moved payroll to gusto'))], 'payroll in Gusto').notes).toContain('my work included Gusto: moved'))
 })
 
 test.each([

@@ -86,16 +86,17 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   const canRefuse = shown.filter((i) => unanswered.some(same(i)) && canKeep(i.skill)).map((i) => i.skill)
   const finished = !unanswered.length && (here.length > 0 || saidNoTo.length > 0)
   const rows = here.filter((i) => i.skill !== active && findAnswer(answers, i.skill))
-  const placed = rows.filter((i) => findAnswer(answers, i.skill)!.jobs.length)
+  const told = (skill: string) => findAnswer(answers, skill)!.jobs.find((j) => j.did && !j.outside)
+  const placed = rows.filter((i) => told(i.skill))
   const one = placed.length === 1 ? placed[0].skill : null
-  const at = one && jobName(findAnswer(answers, one)!.jobs[0])
+  const at = one && jobName(told(one)!)
   const jobs = jobButtons(resume.experience)
   const known = answers.filter((a) => a.have).length
   const cost = ownKey ? 'Runs on your own API key.' : 'Counts as 1 tailored resume.'
 
   async function keep(c: Change) {
     const ok = await change(c)
-    setError(ok ? '' : 'Your list is full. Remove something from it on the Resume tab first.')
+    setError(ok ? '' : "Your saved answers are full. Remove one under What you've told us on the Resume tab.")
     return ok
   }
 
@@ -139,7 +140,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
       <section className="result-card remembered" aria-labelledby="remembered-head">
         <span className="remembered-tick" aria-hidden="true">✓</span>
         <div>
-          <h3 id="remembered-head">Cover Me remembered {remembered.length === 1 ? '1 thing' : `${remembered.length} things`} you told it</h3>
+          <h3 id="remembered-head">Cover Me remembered {remembered.length === 1 ? '1 thing' : `${remembered.length} things`} you told us</h3>
           <p className="cc-muted">{andList(remembered, 6)} {remembered.length === 1 ? 'is' : 'are'} already on this resume.</p>
         </div>
         <button type="button" className="cc-link" onClick={onSeeAll}>See all</button>
@@ -153,7 +154,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
             <h3 id="missing-head" ref={heading} tabIndex={-1}>{finished ? 'Got it. Cover Me will remember.' : 'Have you used any of these?'}</h3>
             <span className="card-sub">
               {finished
-                ? `Your next resumes and letters use what you told us when a job asks for it.${known > 1 ? ` That's ${known} things so far.` : ''}`
+                ? `Your next resumes, letters and answers use these when a job asks for them.${known > 1 ? ` That's ${known} things so far.` : ''}`
                 : remembered.length
                   ? `${unanswered.length === 1 ? 'Only 1 new one' : `Only ${unanswered.length} new ones`} this time. Tap any you've used.`
                   : "This job asks for them and your resume doesn't show them. Tap any you've used. Cover Me remembers, so you only answer once."}
@@ -180,7 +181,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
         <AnswerSteps
           key={active}
           skill={active}
-          status={canAdd ? `${active} is now in this resume's Skills section.` : 'Saved. This resume has no Skills section, so pick a job to add it here.'}
+          status={canAdd ? `${active} is now in this resume's Skills section.` : 'Saved. This resume has no Skills section, so say which job and what you did to add it here.'}
           jobs={jobs}
           used={activeAnswer.jobs[0]}
           onSave={keep}
@@ -214,7 +215,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
         {using}
         <button type="button" className="btn btn-primary missing-update" onClick={onUpdate}><RegenerateIcon /><span>Add {one ?? 'these'} to my job history</span></button>
         <p className="cc-faint">
-          {canAdd ? `${one ? `${one} is` : 'They are'} already in your Skills section. This also writes ${one ? 'it' : 'them'}` : `This writes ${one ? 'it' : 'them'}`} under {at ?? 'the jobs you picked'}, in about a minute. {cost}
+          {canAdd ? `${one ? `${one} is` : 'They are'} already in your Skills section. This also adds ${one ? 'it' : 'them'}` : `This adds ${one ? 'it' : 'them'}`} under {at ?? 'the jobs you picked'}. Takes about a minute. {cost}
         </p>
       </>}
       <button type="button" className="cc-link" aria-expanded={open} aria-controls="tailor-supplemental" onClick={() => setOpen(v => !v)}>
@@ -227,7 +228,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
             id="tailor-supplemental"
             className="composer-input"
             aria-label="Experience to add"
-            placeholder={'Add real experience not on your resume\ne.g. "2yr GraphQL from freelance, AWS cert in progress"'}
+            placeholder={'Add real experience not on your resume\nExample: "ran payroll for 30 staff, notary since 2022"'}
             value={value}
             onChange={e => onChange(e.target.value)}
           />

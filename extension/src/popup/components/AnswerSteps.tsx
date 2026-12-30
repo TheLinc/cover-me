@@ -92,6 +92,7 @@ export default function AnswerSteps({ skill, status, jobs, used, onSave, onClose
           />
           <button className={`btn btn-sm ${did.trim() ? 'btn-primary' : 'btn-secondary'}`}>{did.trim() ? 'Save' : 'Skip'}</button>
         </div>
+        <p className="cc-faint">One line lets Cover Me add it to your job history too.</p>
       </form>}
       <button type="button" className="cc-link answer-remove" onClick={onRemove}>{removeLabel}</button>
     </div>

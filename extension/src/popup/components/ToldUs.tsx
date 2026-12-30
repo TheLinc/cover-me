@@ -86,7 +86,7 @@ export default function ToldUs({ resumes }: { resumes: ResumeData[] }) {
         <ChevronIcon />
       </summary>
       <div className="cc-body">
-        <p className="cc-muted">Cover Me adds these to your resumes, letters and answers when a job asks for them. It keeps growing as you answer.</p>
+        <p className="cc-muted">Cover Me adds these to your resumes, letters and answers when a job asks for them. The list grows as you answer, and it's kept in this browser.</p>
         {removed && (
           <p className="cc-muted told-no" role="status">Removed {removed.skill}. <button type="button" className="cc-link" onClick={() => void change(removed.undo).then(() => setRemoved(null))}>Undo</button></p>
         )}

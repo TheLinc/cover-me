@@ -111,7 +111,7 @@ test('a right-click answer uses the saved skills the posting asks for (R3, #686)
   const { writeAnswer } = await import('./answer')
   const job = { title: 'Clerk', company: 'Lakeside Dental', description: 'You will use QuickBooks daily.', url: 'https://jobs.example/1' }
   await expect(writeAnswer({ job, question: 'What tools do you use?', jobSource: 'page' })).resolves.toEqual({ answer: 'Yes.' })
-  expect(answerViaBackend).toHaveBeenCalledWith('t', expect.objectContaining({ supplemental: 'At Harbor & Pine, as Office Manager, I used QuickBooks: billed 40 clients a week.' }))
+  expect(answerViaBackend).toHaveBeenCalledWith('t', expect.objectContaining({ supplemental: 'At Harbor & Pine, as Office Manager, my work included QuickBooks: billed 40 clients a week.' }))
   vi.doUnmock('../lib/auth')
   vi.doUnmock('../lib/resume-sync')
 })
