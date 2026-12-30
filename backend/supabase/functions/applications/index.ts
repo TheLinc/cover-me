@@ -19,6 +19,7 @@ const MAX_NEW_JOB_BYTES = 16_384
 const USE_KINDS = ['letter', 'resume']
 const USE_ACTIONS = ['copy', 'pdf', 'word', 'edit']
 const USE_CHANGED = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+const RATING_ASK_ACTIONS = ['shown', 'rate', 'feedback', 'dismiss']
 
 const FULL_SELECT = `
   id, title, company, url, logo, created_at, stage, stage_changed_at,
@@ -291,6 +292,13 @@ serveHosted('applications', async (req) => {
       use = JSON.parse(await readBody(req, 200) ?? '')
     } catch {
       return json({ error: 'Invalid request body' }, 400)
+    }
+    if (isObject(use) && use.kind === 'rating') {
+      if (!RATING_ASK_ACTIONS.includes(use.action as string) || Object.keys(use).some((k) => !['kind', 'action'].includes(k))) {
+        return json({ error: 'Invalid use' }, 400)
+      }
+      EdgeRuntime.waitUntil(captureUsage(supabase, 'rating_ask', userId, { action: use.action }))
+      return json({ ok: true })
     }
     if (
       !isObject(use) || !USE_KINDS.includes(use.kind as string) || !USE_ACTIONS.includes(use.action as string) ||

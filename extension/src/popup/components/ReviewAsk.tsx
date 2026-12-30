@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { recordRatingAsk } from '../../lib/auth'
 import { WEB_URL } from '../../lib/config'
 import { countShowingWhenSeen, nextShowing, type ReviewAsk as Asked } from '../../lib/review-ask'
 import { getGenerationCount, getHistory, getReviewAsk, getTailoredHistory, saveReviewAsk } from '../../lib/storage'
@@ -29,7 +30,10 @@ export default function ReviewAsk({ onClose }: { onClose: () => void }) {
     if (!showing) return
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
     ref.current?.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'auto' })
-    const counter = countShowingWhenSeen(() => void saveReviewAsk(showing))
+    const counter = countShowingWhenSeen(() => {
+      void saveReviewAsk(showing)
+      void recordRatingAsk('shown')
+    })
     seen.current = counter.now
     return counter.cancel
   }, [showing])
@@ -46,8 +50,8 @@ export default function ReviewAsk({ onClose }: { onClose: () => void }) {
       <p id="review-ask-title" className="review-ask-title">Is Cover Me saving you time?</p>
       <p>A rating on the Chrome Web Store helps other job seekers find it.</p>
       <div className="review-ask-actions">
-        <a className="btn btn-primary btn-sm" href={tagged(RATE_URL, 'card')} target="_blank" rel="noreferrer" onClick={() => { endReviewAsk(); onClose() }}><StarIcon />Rate Cover Me</a>
-        <a className="btn btn-ghost btn-sm" href={tagged(`${WEB_URL}/support`, 'card')} target="_blank" rel="noreferrer" onClick={close}>Send feedback</a>
+        <a className="btn btn-primary btn-sm" href={tagged(RATE_URL, 'card')} target="_blank" rel="noreferrer" onClick={() => { endReviewAsk(); void recordRatingAsk('rate'); onClose() }}><StarIcon />Rate Cover Me</a>
+        <a className="btn btn-ghost btn-sm" href={tagged(`${WEB_URL}/support`, 'card')} target="_blank" rel="noreferrer" onClick={() => { void recordRatingAsk('feedback'); close() }}>Send feedback</a>
         <button
           className="review-ask-dismiss"
           onClick={() => {
@@ -57,6 +61,7 @@ export default function ReviewAsk({ onClose }: { onClose: () => void }) {
             const near = [card.nextElementSibling, card.previousElementSibling].map((el) => el?.querySelector<HTMLElement>(controls)).find(Boolean)
               ?? [...document.querySelectorAll<HTMLElement>(controls)].find((el) => !card.contains(el) && card.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
             near?.focus()
+            void recordRatingAsk('dismiss')
             close()
           }}
         >
