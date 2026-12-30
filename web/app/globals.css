@@ -351,7 +351,6 @@ img, svg, video { display: block; }
 .guide-quote,
 .guide-md blockquote { margin-block: 1rem; border-left: 3px solid var(--brand); border-radius: 0 8px 8px 0; background: var(--brand-tint); padding: 0.75rem 1.25rem; font-size: 15.5px; line-height: 1.65; color: var(--ink); }
 
-/* Work search log: its Print button prints one week's table and nothing else on the page (#542). */
 .print-sheet { display: none; }
 @media print {
   html.print-log body > * { display: none !important; }

@@ -26,7 +26,7 @@ export function weekOf(iso: string, weekStart: WeekStart): Week {
   return { start, end: shiftDays(start, 6) }
 }
 
-const byDate = (entries: Entry[]) => entries.toSorted((a, b) => a.date.localeCompare(b.date))
+const byDate = (entries: Entry[]) => [...entries].sort((a, b) => a.date.localeCompare(b.date))
 
 export function inWeek(entries: Entry[], week: Week): Entry[] {
   return byDate(entries.filter((e) => e.date >= week.start && e.date <= week.end))
@@ -47,10 +47,8 @@ export function parseLog(json: string | null): Log {
 }
 
 // Spreadsheets run a cell that starts with = + - or @ as a formula: https://owasp.org/www-community/attacks/CSV_Injection
-const isFormula = (text: string) => /^[=+\-@\t\r]/.test(text) && !/^[+-]?[\d\s().-]+$/.test(text)
-
 function cell(text: string): string {
-  const safe = isFormula(text) ? `'${text}` : text
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
 }
 

@@ -57,11 +57,11 @@ describe('toCsv', () => {
     expect(toCsv([entry({ employer: 'Pine, "Harbor"\nInc' })])).toContain('"Pine, ""Harbor""\nInc"')
   })
 
-  it('stops a pasted formula from running in a spreadsheet, and leaves phone numbers alone', () => {
-    const csv = toCsv([entry({ employer: '=HYPERLINK("x")', job: '@SUM(A1)', contact: '+1 (555) 010-0100', result: "-1+cmd|'x'!A0" })])
+  it('stops a pasted formula from running in a spreadsheet, including one Excel reads in a phone number', () => {
+    const csv = toCsv([entry({ employer: '=HYPERLINK("x")', job: '@SUM(A1)', contact: '+1-555-010-0100', result: "-1+cmd|'x'!A0" })])
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`)
     expect(csv).toContain("'@SUM(A1)")
-    expect(csv).toContain(',+1 (555) 010-0100,')
+    expect(csv).toContain(",'+1-555-010-0100,")
     expect(csv).toContain("'-1+cmd")
   })
 })

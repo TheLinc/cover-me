@@ -53,11 +53,17 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
     await page.getByRole('button', { name: 'Save changes' }).tap()
     await expect(page.getByRole('listitem').filter({ hasText: 'Harbor & Pine' })).toContainText('Interview set')
 
-    // Sentry is off in this run. In production it records these attributes of whatever is clicked (#542).
-    await expect(page.locator(['aria-label', 'title', 'alt', 'name', 'type'].map((a) => `[${a}*="Harbor"]`).join())).toHaveCount(0)
-
     await downloaded(page, 'Download this week')
     expect(requests).toEqual([])
+  })
+
+  await test.step('An activity with no employer or an impossible date is not added', async () => {
+    await page.getByLabel('Employer or event').fill('   ')
+    await page.getByRole('button', { name: 'Add', exact: true }).tap()
+    await page.getByLabel('Employer or event').fill('Maple Street Bakery')
+    await page.getByLabel('Date').fill('20277-01-05')
+    await page.getByRole('button', { name: 'Add', exact: true }).tap()
+    await expect(page.getByText('3 activities this week')).toBeVisible()
   })
 
   await test.step('After a reload, the download has all three', async () => {
@@ -68,7 +74,7 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
     expect(csv.slice(1).trimEnd().split('\r\n')).toEqual([
       'Date,Employer or event,Job title,Contact or job link,How you applied,Result',
       '2027-01-05,Harbor & Pine,Office manager,"Dana Lee, hiring manager",Online application,Interview set',
-      '2027-01-05,Lakeside Clinic,"Front desk, part time",,Online application,',
+      '2027-01-05,Lakeside Clinic,"Front desk, part time",,,',
       '2027-01-05,County job fair,,,Job fair or hiring event,Attended',
     ])
   })
@@ -89,8 +95,19 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Jan 4 to Jan 10, 2027' })).toBeVisible()
     await page.getByRole('button', { name: 'Previous week' }).tap()
     await expect(page.getByText('Nothing logged for this week yet.')).toBeVisible()
-    expect((await downloaded(page, 'Download every week')).csv).toContain('Lakeside Clinic')
+    expect((await downloaded(page, 'Download all weeks')).csv).toContain('Lakeside Clinic')
     await page.getByRole('button', { name: 'Next week' }).tap()
+  })
+
+  await test.step('An edit is kept even if another tab deleted the entry', async () => {
+    await page.getByRole('button', { name: 'Edit County job fair' }).tap()
+    await page.evaluate(() => {
+      const log = JSON.parse(localStorage.getItem('cm-work-search-log')!)
+      localStorage.setItem('cm-work-search-log', JSON.stringify({ ...log, entries: log.entries.filter((e: { employer: string }) => e.employer !== 'County job fair') }))
+    })
+    await page.getByLabel('Job title').fill('Clerk')
+    await page.getByRole('button', { name: 'Save changes' }).tap()
+    await expect(page.getByRole('listitem').filter({ hasText: 'County job fair' })).toContainText('Clerk')
   })
 
   await test.step('Deleting asks first', async () => {

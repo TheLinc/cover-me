@@ -21,13 +21,22 @@ export default defineConfig(
     },
   },
   {
-    files: ['app/dashboard/experience/**/*.tsx'],
+    files: ['app/dashboard/experience/**/*.tsx', 'components/site/WorkSearchLog.tsx'],
     ignores: ['**/*.test.tsx'],
     rules: {
       'no-restricted-syntax': ['error', {
         selector: "JSXAttribute[name.name='aria-label'] :matches(JSXExpressionContainer > .expression, ConditionalExpression > .consequent, ConditionalExpression > .alternate):matches(TemplateLiteral, Identifier, MemberExpression, CallExpression, BinaryExpression, LogicalExpression)",
         message: "Sentry's click breadcrumbs copy aria-label, so a skill or employer in one ends up in error reports (#680). Use fixed text in aria-label. To name the skill for screen readers, put it in a <span className=\"sr-only\"> or point aria-labelledby at visible text.",
       }],
+    },
+  },
+  {
+    files: ['app/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}', 'lib/**/*.ts'],
+    rules: {
+      'no-restricted-properties': ['error', ...['toSorted', 'toReversed', 'toSpliced'].map((property) => ({
+        property,
+        message: 'Safari 15 lacks this method and Next.js adds no polyfill, so the page crashes on older iPhones (#542). Copy first, then change the copy: [...list].sort(), [...list].reverse() or [...list].splice().',
+      }))],
     },
   },
   {

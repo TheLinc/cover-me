@@ -38,15 +38,15 @@ const faqJsonLd = {
   mainEntity: [
     question(
       'How many jobs do I have to apply for to get unemployment?',
-      "It depends on your state. Each state sets its own number today. Florida asks for 5 contacts, New York for 3 activities and Ohio for 2. Some states, such as California, set no number on their page. A proposed federal rule would make it at least 5 a week everywhere, but it isn't final.",
+      "It depends on your state. Each state sets its own number today. Florida asks for 5 contacts, New York for 3 activities and Ohio for 2. Some states, such as California, set no number on their page. A proposed federal rule would set a minimum of 5 a week everywhere, or 5 points in states that score activities by points. It isn't final.",
     ),
     question(
       'Is there a new unemployment work search rule for 2027?',
-      'There is a proposal, not a new rule. The US Department of Labor published it on November 10, 2026. It would require at least five work search activities a week. No final rule has been published. If one is, the Department proposes giving states a year to follow it.',
+      'There is a proposal, not a new rule. The US Department of Labor published it on November 10, 2026. It would require at least five work search activities a week, or five points in states that score activities by points. No final rule has been published. If one is, the Department proposes giving states a year from its effective date to follow it, but expects them to stop giving warnings sooner.',
     ),
     question(
       'What counts as a work search activity?',
-      "For now, your state's own page says what counts. Under the federal proposal, every state would count job applications, job interviews, skills tests, signing up with a placement agency and contacting your union for a referral. States could also choose to count job fairs, workshops, career center services and certification exams.",
+      "For now, your state's own page says what counts. Under the federal proposal, every state would count job applications, job interviews, skills tests, signing up with a placement agency, staying in touch with one and contacting your union for a referral. States could also choose to count job fairs, workshops, career center services and certification exams.",
     ),
     question(
       'How do I comment on the proposed unemployment work search rule?',
@@ -164,7 +164,7 @@ const STATES: State[] = [
   {
     name: 'Washington',
     count: '3 activities',
-    record: 'Keep a written log.',
+    record: "Keep a written log with everything the state's own log asks for. The state may deny benefits if your log is missing or not complete.",
     links: [
       ['Requirements', 'https://esd.wa.gov/get-financial-help/unemployment-benefits/weekly-unemployment-claims/job-search-requirements'],
       ['Job search log (PDF)', 'https://esd.wa.gov/media/pdf/1045/esd-job-search-log-251110-accessiblepdf'],
@@ -178,10 +178,14 @@ export default function Page() {
   return (
     <GuideArticle
       guide={guide}
-      lede="A November 10, 2026 proposal from the US Department of Labor would make every state require at least five work search activities for each week you claim unemployment. Nothing has changed yet. Follow your own state's rule today, and use the free log below."
+      lede={
+        <span className="[&_a]:text-brand-strong [&_a]:underline [&_a]:underline-offset-[3px]">
+          A November 10, 2026 proposal from the US Department of Labor would make every state require at least five work search activities, or five points&rsquo; worth, for each week you claim unemployment. Nothing has changed yet. <a href="#states">See what your state asks for now</a>, or go to the <a href="#log">free log</a>.
+        </span>
+      }
       tldr={
         <ul className="list-disc space-y-2 pl-5 text-[16px] leading-[1.65] text-ink marker:text-brand [&_a]:text-brand-strong [&_a]:underline [&_a]:underline-offset-[3px]">
-          <li>The US Department of Labor proposed a rule on November 10, 2026: at least five work search activities a week, reported before each week is paid. It is not final, and it could change or never take effect.</li>
+          <li>The US Department of Labor proposed a rule on November 10, 2026: at least five work search activities a week, or five points in states that use points, reported before each week is paid. It is not final, and it could change or never take effect.</li>
           <li>For now, your state&rsquo;s own number applies. <a href="#states">See what {STATES.length} states ask for now</a>.</li>
           <li>Anyone can <a href="#comment">comment on the proposal</a> at regulations.gov on or before January 11, 2027.</li>
           <li>The <a href="#log">free log on this page</a> keeps your job contacts week by week, in your browser, to print or download as a spreadsheet. You still report on your state&rsquo;s own site or form.</li>
@@ -198,10 +202,10 @@ export default function Page() {
           body: (
             <>
               <p>
-                Every state would have to require at least five work search activities for each week you claim. Today, federal law says people on unemployment must be actively looking for work, but it sets no number. Each state picks its own.
+                Every state would have to require at least five work search activities for each week you claim, or use the points system below. Today, federal law says people on unemployment must be actively looking for work, but it sets no number. Each state picks its own.
               </p>
               <p>
-                A state could use points instead. Each activity would be worth one, two or three points, and you would need five points a week.
+                A state could use points instead. Each activity would be worth one, two or three points, and you would need at least five points a week.
               </p>
               <p>
                 The proposal would also change how you report. You would give the details of each activity when you claim the week, before that week is paid. States that take claims every two weeks could keep doing that, but each week would count on its own.
@@ -223,7 +227,7 @@ export default function Page() {
                 No. It is a proposed rule, published November 10, 2026. No final rule has been published, and the proposal could change or never take effect.
               </p>
               <p>
-                If it does become final, the Department proposes giving states one year from the final rule&rsquo;s effective date to follow it. Until then, your state&rsquo;s current rule is the one you have to meet. <a href="#states">The table below</a> shows what {STATES.length} states ask for now.
+                If it does become final, the Department proposes giving states one year from the final rule&rsquo;s effective date to follow it. Until your state changes its rule, the current one is the one you have to meet. One part could come sooner: the Department expects states that give a warning for a missed week to stop when the final rule is published, or as soon as they can change their law. <a href="#states">The table below</a> shows what {STATES.length} states ask for now.
               </p>
             </>
           ),
@@ -238,13 +242,13 @@ export default function Page() {
               </p>
               <WorkSearchLog />
               <p>
-                Michigan and Idaho both say to save proof, such as confirmation emails and screenshots.
+                Some states ask for more than this log does, such as an employer&rsquo;s address, so check your state&rsquo;s form. Michigan and Idaho both say to save proof, such as confirmation emails and screenshots.
               </p>
             </>
           ),
         },
         {
-          title: 'How many work searches a week each state asks for now',
+          title: 'How many work searches a week 14 states ask for now',
           id: 'states',
           body: (
             <>
@@ -289,7 +293,8 @@ export default function Page() {
                 <li>Applying for a job</li>
                 <li>A job interview</li>
                 <li>A skills test for an employer or at an American Job Center</li>
-                <li>Signing up with a placement agency and staying in touch with it</li>
+                <li>Signing up with a placement agency</li>
+                <li>Staying in touch with a placement agency</li>
                 <li>Contacting your union for a job referral</li>
               </ul>
               <p>
@@ -312,10 +317,10 @@ export default function Page() {
               </ul>
               <p>States could also choose to excuse these cases:</p>
               <ul>
-                <li>A definite date to go back to your employer within 8 weeks</li>
+                <li>A definite date to go back to your employer within 8 weeks of being laid off</li>
                 <li>A new job that starts within 4 weeks</li>
-                <li>Jury duty</li>
-                <li>Being in the hospital for an emergency</li>
+                <li>Jury duty that keeps you from doing the activities</li>
+                <li>An emergency hospital stay that keeps you from doing the activities</li>
                 <li>A federally declared major disaster</li>
                 <li>Federal workers in a government shutdown</li>
                 <li>A first claim filed less than 72 hours before the week ends</li>

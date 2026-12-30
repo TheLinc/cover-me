@@ -107,11 +107,11 @@ export function WorkSearchLog() {
     const entry = { ...draft, employer: draft.employer.trim(), job: draft.job.trim(), contact: draft.contact.trim() }
     const next = change((l) => ({
       ...l,
-      entries: draft.id ? l.entries.map((x) => (x.id === draft.id ? entry : x)) : [...l.entries, { ...entry, id: crypto.randomUUID() }],
+      entries: l.entries.some((x) => x.id === draft.id) ? l.entries.map((x) => (x.id === draft.id ? entry : x)) : [...l.entries, { ...entry, id: draft.id || crypto.randomUUID() }],
     }))
     const n = inWeek(next.entries, weekOf(entry.date, next.weekStart)).length
     setDay(entry.date)
-    setDraft({ ...blank(entry.date), method: draft.id ? '' : entry.method })
+    setDraft(blank(entry.date))
     setMessage(`${draft.id ? 'Saved' : 'Added'}. ${count(n)} the week of ${short(weekOf(entry.date, next.weekStart).start)}.`)
   }
 
@@ -149,13 +149,13 @@ export function WorkSearchLog() {
             <p className="mt-1 text-[14px] text-ink-2">Only the date and the employer or event are required.</p>
           </div>
           <Field id="log-date" text={label.date}>
-            <Input id="log-date" type="date" required value={draft.date} onChange={(e) => set('date')(e.target.value)} className="block h-11 min-w-0 appearance-none" />
+            <Input id="log-date" type="date" required min="2000-01-01" max="2099-12-31" value={draft.date} onChange={(e) => set('date')(e.target.value)} className="block h-11 min-w-0 appearance-none" />
           </Field>
           <Field id="log-method" text={label.method}>
             <Choice id="log-method" value={draft.method} onChange={set('method')} options={METHODS} />
           </Field>
           <Field id="log-employer" text={label.employer}>
-            <Input id="log-employer" ref={employer} required value={draft.employer} onChange={(e) => set('employer')(e.target.value)} autoComplete="off" className="h-11" />
+            <Input id="log-employer" ref={employer} required pattern=".*\S.*" title="Enter the employer or event" value={draft.employer} onChange={(e) => set('employer')(e.target.value)} autoComplete="off" className="h-11" />
           </Field>
           <Field id="log-job" text={label.job}>
             <Input id="log-job" value={draft.job} onChange={(e) => set('job')(e.target.value)} autoComplete="off" className="h-11" />
@@ -180,6 +180,14 @@ export function WorkSearchLog() {
       <Card className="mt-4 min-h-[320px] rounded-[16px] p-6 max-sm:p-4">
         {log && week && (
           <>
+            <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-4">
+              <span id="log-week-start" className="text-[14px] font-medium text-ink">My week starts on</span>
+              <ToggleGroup type="single" variant="outline" aria-labelledby="log-week-start" value={String(log.weekStart)} onValueChange={(v) => v && change((l) => ({ ...l, weekStart: Number(v) as WeekStart }))}>
+                <ToggleGroupItem value="0" className={DAY}>Sunday</ToggleGroupItem>
+                <ToggleGroupItem value="1" className={DAY}>Monday</ToggleGroupItem>
+              </ToggleGroup>
+              <p className="text-[14px] text-ink-2">Match your state&apos;s week. New York&apos;s starts on Monday.</p>
+            </div>
             <div className="flex items-center justify-between gap-2">
               <Button variant="outline" size="icon" className="h-11 w-11" aria-label="Previous week" onClick={() => setDay(shiftDays(week.start, -7))}><CaretLeftIcon size={16} weight="bold" aria-hidden /></Button>
               <div className="text-center">
@@ -200,7 +208,6 @@ export function WorkSearchLog() {
                       <p className="text-[14px] text-ink-2">{[weekday(entry.date), entry.job, entry.method].filter(Boolean).join(' · ')}</p>
                       {(entry.result || entry.contact) && <p className="text-[14px] text-ink-2">{[entry.result, entry.contact].filter(Boolean).join(' · ')}</p>}
                     </div>
-                    {/* Sentry records a clicked element's aria-label, so the employer's name comes from the visible text instead (#542). */}
                     <Button variant="ghost" size="icon" className="h-11 w-11" id={`${entry.id}-edit`} aria-label="Edit" aria-labelledby={`${entry.id}-edit ${entry.id}-name`} onClick={() => edit(entry)}><PencilSimpleIcon size={18} aria-hidden /></Button>
                     <Button variant="ghost" size="icon" className="h-11 w-11" id={`${entry.id}-delete`} aria-label="Delete" aria-labelledby={`${entry.id}-delete ${entry.id}-name`} onClick={() => { setDeleting(entry); setConfirming(true) }}><TrashIcon size={18} aria-hidden /></Button>
                   </li>
@@ -210,22 +217,13 @@ export function WorkSearchLog() {
 
             <p className="mb-4 text-[14px] text-ink-2">
               {saves
-                ? <><strong className="font-semibold text-ink">Download your log every week.</strong> It&apos;s saved only in this browser, and nothing is sent to Cover Me or anyone else. Clearing your browser deletes it. Safari can delete it if you use Safari for seven days without opening this page. The file opens in Excel, Google Sheets or Numbers.</>
+                ? <><strong className="font-semibold text-ink">Download your log every week.</strong> It&apos;s saved only in this browser, and nothing is sent to Cover Me or anyone else. Clearing your browser deletes it. Safari may delete it if you don&apos;t open this page for a week. The file opens in Excel, Google Sheets or Numbers.</>
                 : <><strong className="font-semibold text-ink">Download your log before you leave.</strong> This browser won&apos;t keep it. The file opens in Excel, Google Sheets or Numbers.</>}
             </p>
             <div className="flex flex-wrap gap-3">
               <Button className="h-11 max-sm:w-full" disabled={!entries.length} onClick={() => download(entries, `work-search-log-${week.start}`)}><DownloadSimpleIcon size={16} weight="bold" aria-hidden />Download this week</Button>
               <Button variant="outline" className="h-11 max-sm:w-full" disabled={!entries.length} onClick={printSheet}><PrinterIcon size={16} weight="bold" aria-hidden />Print this week</Button>
-              {log.entries.length > entries.length && <Button variant="outline" className="h-11 max-sm:w-full" onClick={() => download(log.entries, 'work-search-log-all-weeks')}>Download every week</Button>}
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4">
-              <span id="log-week-start" className="text-[14px] font-medium text-ink">My week starts on</span>
-              <ToggleGroup type="single" variant="outline" aria-labelledby="log-week-start" value={String(log.weekStart)} onValueChange={(v) => v && change((l) => ({ ...l, weekStart: Number(v) as WeekStart }))}>
-                <ToggleGroupItem value="0" className={DAY}>Sunday</ToggleGroupItem>
-                <ToggleGroupItem value="1" className={DAY}>Monday</ToggleGroupItem>
-              </ToggleGroup>
-              <p className="text-[14px] text-ink-2">Match your state&apos;s week. New York&apos;s starts on Monday.</p>
+              {log.entries.length > entries.length && <Button variant="outline" className="h-11 max-sm:w-full" onClick={() => download(log.entries, 'work-search-log-all-weeks')}><DownloadSimpleIcon size={16} weight="bold" aria-hidden />Download all weeks</Button>}
             </div>
           </>
         )}
