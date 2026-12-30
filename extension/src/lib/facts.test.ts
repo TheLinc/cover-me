@@ -34,6 +34,8 @@ describe('which facts go', () => {
     expect(pick([yes('Microsoft Word')], 'Strong Word skills').skills).toEqual(['Microsoft Word'])
     expect(pick([yes('Word')], 'Strong Microsoft Word skills').skills).toEqual(['Word'])
   })
+  it('takes a short employer name only as a whole word', () =>
+    expect(pick([yes('QuickBooks', at({ company: 'EY', title: 'Office Manager' }, 'closed the books'))], 'QuickBooks', { resumeText: 'Office Manager, Lakeside Dental. They promoted me.' }).notes).toBe(SKILL_ONLY))
   it('never sends a No', () => expect(pick([{ skill: 'SAP', have: false, jobs: [] }], 'SAP needed', { notes: 'Hi' })).toEqual({ notes: 'Hi', skills: [] }))
   it('sends 10 at most: must-haves, then facts with a job, then bare names', () => {
     const extra = Array.from({ length: 11 }, (_, i) => `Tool${i}`)
@@ -63,6 +65,8 @@ test.each([
   ['SAP or Oracle experience', ['SAP', 'Oracle']],
   ['QuickBooks or similar', ['QuickBooks']],
   ['QuickBooks', ['QuickBooks']],
+  ['Salesforce, HubSpot, or similar CRM', ['Salesforce', 'HubSpot']],
+  ['Tableau, Power BI, or a similar tool', ['Tableau', 'Power BI']],
   ['PL/SQL', ['PL/SQL']],
   ['CI/CD', ['CI/CD']],
   ['written or verbal reports', ['written or verbal reports']],
@@ -70,4 +74,4 @@ test.each([
 
 test.each([['Notary license', true], ['PMP certification', true], ["Bachelor's degree", true], ['Office administration', false], ['Master scheduling', false]])(
   '%s is a credential: %s', (skill, is) => expect(isCredential(skill)).toBe(is))
-test.each([['QuickBooks', true], ['3+ years of Excel', false], ['x'.repeat(81), false]])('%s can be kept: %s', (skill, is) => expect(keepable(skill)).toBe(is))
+test.each([['QuickBooks', true], ['Month-end close', true], ['Year-end reporting', true], ['3+ years of Excel', false], ['Two years of payroll', false], ['x'.repeat(81), false]])('%s can be kept: %s', (skill, is) => expect(keepable(skill)).toBe(is))

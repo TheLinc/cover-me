@@ -10,7 +10,7 @@ import { saveResumeLook, type ResumeLook } from '../../lib/resume-template'
 import { downloadResumeWord, usesDesign } from '../../lib/design'
 import { getJobPicks, jobResume, pickedFor, pickForJob, selectResume, sendChanges, sourceResume } from '../../lib/resumes'
 import { getCandidateContext, getResumes, getTailoredHistory, MAX_RESUMES, resolveMode, saveCandidateContext, setTieDeclined } from '../../lib/storage'
-import { madeForPosting, newestSource, ownedBy } from '../../lib/history'
+import { madeForPosting, newestSource, madeBy } from '../../lib/history'
 import { tabAccess, type TabAccess } from '../../lib/tab-access'
 import { leftPage, pageKey, runKey } from '../../lib/tab-state'
 import AccessCard from '../components/AccessCard'
@@ -458,7 +458,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   const saved = useSavedAnswers()
   const [history, setHistory] = useState<TailoredHistoryEntry[] | null>(null)
   useEffect(() => {
-    if (saved) void getTailoredHistory().then((all) => setHistory(all.filter(ownedBy(saved.owner ?? undefined))))
+    if (saved) void getTailoredHistory().then((all) => setHistory(all.filter(madeBy(saved.owner))))
   }, [tailoredEntryId, saved?.owner])
   const seen = saved && history && tailoredJob ? seenBefore(history, tailoredJob, saved.asked) : null
 
@@ -1388,7 +1388,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                   />
                   {saved && seen && (
                     <MissingSkills
-                      key={tailoredEntryId}
+                      key={`${saved.owner} ${tailoredEntryId}`}
                       gaps={gaps.keywords}
                       resume={tailoredResume}
                       saved={saved}

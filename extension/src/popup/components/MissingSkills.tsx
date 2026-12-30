@@ -29,7 +29,6 @@ export function openItems(gaps: string[], answers: Answer[], seen: Set<string>):
   return items.sort((a, b) => known(a) - known(b))
 }
 
-// Taking a chip off again undoes what was just said, but not an answer kept for several jobs (#686).
 export function untap(answer: Answer): Change | null {
   if (answer.jobs.length > 1) return null
   const [job] = answer.jobs
@@ -85,7 +84,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   const chips = order.current.filter((i) => unanswered.some(same(i)) || here.some(same(i)))
   const shown = all ? chips : chips.slice(0, SHOWN_GAPS)
   const canRefuse = shown.filter((i) => unanswered.some(same(i)) && canKeep(i.skill)).map((i) => i.skill)
-  const finished = !unanswered.length && (here.length > 0 || saidNoTo.length > 0)
+  const finished = !unanswered.length && here.every((i) => findAnswer(answers, i.skill)) && (here.length > 0 || saidNoTo.length > 0)
   const rows = here.filter((i) => i.skill !== active && findAnswer(answers, i.skill))
   const placed = rows.some((i) => findAnswer(answers, i.skill)!.jobs.some((j) => j.did && !j.outside))
   const known = answers.filter((a) => a.have).length
@@ -119,8 +118,10 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   }
 
   async function refuse() {
-    for (const skill of canRefuse) if (!await keep({ type: 'answer', skill, have: false })) return
-    setSaidNoTo((before) => [...before, ...canRefuse])
+    for (const skill of canRefuse) {
+      if (!await keep({ type: 'answer', skill, have: false })) return
+      setSaidNoTo((before) => [...before, skill])
+    }
     close()
   }
 
@@ -154,12 +155,12 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
                 ? `Your next resumes, letters and answers use these when a job asks for them.${known > 1 ? ` That's ${known} things so far.` : ''}`
                 : remembered.length
                   ? `${chips.length === 1 ? '1 new one' : `${chips.length} new ones`} this time. ${tapThem}`
-                  : `This job asks for them and your resume doesn't show them. ${tapThem} Cover Me remembers, so you only answer once.`}
+                  : `This job asks for them and your resume doesn't show them. ${tapThem}${owner ? ' Cover Me remembers, so you only answer once.' : ''}`}
             </span>
           </span>
         </div>
       )}
-      {unanswered.length > 0 && (
+      {!finished && chips.length > 0 && (
         <ul className="chips">
           {shown.map((i) => {
             const on = here.some(same(i))

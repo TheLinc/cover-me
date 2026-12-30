@@ -7,7 +7,7 @@ import type { Page } from 'playwright'
 import { freePort, serveTestFunctions } from '../../backend/scripts/serve-test-functions.mjs'
 import { startMockAnthropic } from '../../backend/tests/mock-anthropic'
 import { generateFromPastedJob, launchExtension } from './e2e'
-import { account, deleteAccounts, type Account } from './e2e-accounts'
+import { account, API, deleteAccounts, type Account } from './e2e-accounts'
 
 let failed = 0
 function check(ok: boolean, what: string) {
@@ -31,9 +31,9 @@ popup.setDefaultTimeout(30_000)
 
 async function as(a: Account) {
   await popup.evaluate(async ({ session, text }) => {
-    const { savedAnswers } = await chrome.storage.local.get('savedAnswers')
+    const kept = await chrome.storage.local.get(['savedAnswers', 'tailoredHistory'])
     await chrome.storage.local.clear()
-    await chrome.storage.local.set({ ...(savedAnswers && { savedAnswers }), session, settings: { mode: 'hosted' }, activePage: 'generate', pageReadAgreed: true, resume: { text, filename: 'resume.txt', updatedAt: new Date().toISOString() } })
+    await chrome.storage.local.set({ ...kept, session, settings: { mode: 'hosted' }, activePage: 'generate', pageReadAgreed: true, resume: { text, filename: 'resume.txt', updatedAt: new Date().toISOString() } })
   }, { session: a.session, text: RESUME })
   await popup.reload()
 }
@@ -47,7 +47,7 @@ const card = popup.locator('#missing-skills')
 const kafka = card.locator('.chip-pick', { hasText: 'Kafka' })
 
 try {
-  const [first, second] = [await account(), await account()]
+  const [first, second] = [await account('hosted_pro'), await account()]
   await popup.setViewportSize({ width: 420, height: 800 })
   await popup.goto(x.popupUrl)
 
@@ -65,6 +65,9 @@ try {
   await as(first)
   check((await make('Tailor Resume to Job')).includes(FACT), 'the next resume gets it too')
   check(await popup.getByText('Cover Me remembered 1 thing you told us').isVisible() && await kafka.count() === 0, 'and Kafka is not asked about again')
+
+  const saved = await (await fetch(`${API}/functions/v1/applications`, { headers: { Authorization: `Bearer ${first.session.access_token}`, 'X-Resume-Fields': '4' } })).text()
+  check(saved.includes('"fromAnswers":["Kafka"]'), "the account's copy lists it too")
 
   await as(second)
   check(!(await make('Tailor Resume to Job')).includes('my work included'), "another account on the same browser never gets the first one's answers")

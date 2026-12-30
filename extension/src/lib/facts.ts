@@ -1,5 +1,5 @@
-import { namesTerm } from './ai/resume-grounding'
-import { type Answer, type Fact, type Job, skillKey } from './experience'
+import { mentions, namesTerm } from './ai/resume-grounding'
+import { type Answer, type Fact, type Job, LIMITS, skillKey } from './experience'
 import type { TailoredResume } from '../types'
 
 const MAX_FACTS = 10
@@ -8,12 +8,12 @@ const MAX_NOTES = 10_000
 const MICROSOFT = ['Excel', 'Word', 'PowerPoint', 'Outlook', 'Teams', 'OneNote', 'SharePoint', 'Visio']
 
 export const isCredential = (skill: string) => /\b(?:certif|licen[cs]|credential|degree|diploma|bachelor|master['’]?s\b)/i.test(skill)
-export const keepable = (skill: string) => skill.length <= 80 && !/(?:\b|\d)(?:yrs?|years?|months?)\b/i.test(skill)
+export const keepable = (skill: string) => skill.length <= LIMITS.skill && !/\d\s*\+?[\s-]*(?:yrs?|years?|months?)\b|\byears\b/i.test(skill)
 
 // A slash is part of a name as often as it is a choice ("PL/SQL", "CI/CD"), so only "or" splits (#577).
 export function choices(gap: string): string[] {
-  const text = gap.replace(/,?\s+or\s+(?:similar|equivalent|other|another)\b.*$/i, '')
-  if (!/\bor\b/i.test(text)) return [text]
+  const text = gap.replace(/,?\s+or\s+(?:an?\s+)?(?:similar|equivalent|comparable|other|another)\b.*$/i, '')
+  if (!/\bor\b/i.test(gap)) return [text]
   const parts = text.replace(/\s+(?:experience|skills?|knowledge|software)$/i, '').split(/\s*,\s*(?:or\s+)?|\s+or\s+/i).filter(Boolean)
   return parts.every((p) => /^[A-Z0-9]/.test(p)) ? parts : [text]
 }
@@ -21,8 +21,11 @@ export function choices(gap: string): string[] {
 export const findAnswer = (answers: Answer[], skill: string) => answers.find((a) => skillKey(a.skill) === skillKey(skill))
 export const usedChoice = (answers: Answer[], gap: string) => choices(gap).find((c) => findAnswer(answers, c)?.have)
 
+const shortName = (skill: string) => MICROSOFT.find((n) => n.toLowerCase() === skillKey(skill)) ?? skill
+export const namesSkill = (text: string, skill: string) => (MICROSOFT.includes(shortName(skill)) ? namesTerm(text, shortName(skill)) : mentions(text, skill))
+
 const flat = (text: string) => text.replace(/\s+/g, ' ').toLowerCase()
-const onResume = (resumeText: string, { company, title }: Job) => [company, title].every((name) => flat(resumeText).includes(flat(name)))
+const onResume = (resumeText: string, { company, title }: Job) => [company, title].every((name) => !name || mentions(flat(resumeText), flat(name)))
 
 function factLine(skill: string, { company, title, did, outside }: Fact): string {
   const at = [company && `at ${company}`, title && `as ${title}`].filter(Boolean).join(', ')
@@ -47,7 +50,7 @@ export function pickFacts({ answers, description, last, resumeText, use, notes }
 
   const facts = answers.filter((a) => a.have).flatMap(({ skill, jobs }) => {
     const key = skillKey(skill)
-    const name = MICROSOFT.find((n) => n.toLowerCase() === key) ?? skill
+    const name = shortName(skill)
     if (!scored.has(key) && !namesTerm(description, name)) return []
     // With no detail the writer made up what the skill was used for, so it stays in Skills (docs/quality/log.md, 2026-12-30, #686).
     const places = jobs.filter((j) => (use === 'text' ? j.outside || onResume(resumeText, j) : !j.outside && j.did && onResume(resumeText, j)))

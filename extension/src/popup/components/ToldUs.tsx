@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { type Answer, type Change, type Fact, skillKey } from '../../lib/experience'
 import { isCredential } from '../../lib/facts'
-import { ownedBy } from '../../lib/history'
+import { madeBy } from '../../lib/history'
 import { getTailoredHistory } from '../../lib/storage'
 import type { ResumeData } from '../../types'
 import { useSavedAnswers } from '../useSavedAnswers'
@@ -37,7 +37,9 @@ export default function ToldUs({ resumes }: { resumes: ResumeData[] }) {
 
   useEffect(() => {
     if (!saved) return
-    void getTailoredHistory().then((all) => setTailored(all.find(ownedBy(saved.owner ?? undefined))?.resume.experience ?? []))
+    setRemoved(null)
+    setEditing(null)
+    void getTailoredHistory().then((all) => setTailored(all.find(madeBy(saved.owner))?.resume.experience ?? []))
   }, [saved?.owner])
 
   useEffect(() => {
@@ -86,7 +88,7 @@ export default function ToldUs({ resumes }: { resumes: ResumeData[] }) {
       <div className="cc-body">
         <p className="cc-muted">Cover Me adds these to your next resumes, letters and answers when a job asks for them. The list grows as you answer, and it's kept in this browser.</p>
         {removed && (
-          <p className="cc-muted told-no" role="status">Removed {removed.skill}. <button type="button" className="cc-link" onClick={() => void change(removed.undo).then(() => setRemoved(null))}>Undo</button></p>
+          <p className="cc-muted told-no" role="status">Removed {removed.skill}. <button type="button" className="cc-link" onClick={() => void change(removed.undo).then((ok) => ok && setRemoved(null))}>Undo</button></p>
         )}
         {groups.map(({ label, facts }) => (
           <section key={label} aria-label={label}>

@@ -212,6 +212,8 @@ export interface TailoredHistoryEntry {
   // saved there. If that save didn't go through, History retries it without
   // asking (entries from before the upgrade still wait for the user's Save) (#24).
   saveTo?: string
+  // The account id, or 'own-key', whose saved answers this run used (#686).
+  madeBy?: string
 }
 
 export interface ApplicationRecord {

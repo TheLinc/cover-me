@@ -1,7 +1,7 @@
 import { scoreFromMatch, strArr, type KeywordMatch } from './ai/ats-score'
-import { mapSkillLines, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
+import { escapeRe, mapSkillLines, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
 import { canPlace, clearsRequirement, coverTies, placeTie, tieLabel, unplaceTie, type ToolTie } from './ai/tool-ties'
-import { findAnswer, usedChoice } from './facts'
+import { findAnswer, namesSkill, usedChoice } from './facts'
 import { type Answer } from './experience'
 import { contactParts } from './pdf/contact'
 import { asPrinted } from './pdf/groups'
@@ -22,7 +22,7 @@ function resumeText(saved: TailoredResume): string {
     ...(r.certifications ?? []),
     ...(r.otherSections ?? []).flatMap((s) => [s.heading, ...(s.lines ?? []),
       ...(s.entries ?? []).flatMap((e) => [e.name, e.subtitle, e.link, e.dates, ...(e.bullets ?? [])])]),
-  ].filter(Boolean).join('\n').toLowerCase()
+  ].filter(Boolean).join('\n')
 }
 
 // The ATS gaps an edit hasn't filled: a gap goes once its keyword appears in
@@ -181,7 +181,7 @@ function lastLine(skills: string, skill: string): string {
 export function addSkill(r: TailoredResume, skill: string, gap = skill): TailoredResume {
   if (r.addedSkills?.some((s) => sameText(skill)(s.skill))) return r
   // The writer can place a skill the match still calls missing, and listing it again would print it twice (#686).
-  const list = r.skills !== undefined && !mentions(r.skills, skill)
+  const list = r.skills !== undefined && !new RegExp(`(^|[^A-Za-z0-9])${escapeRe(skill)}($|[^A-Za-z0-9+#])`, 'i').test(r.skills)
   if (!list && !mentions(resumeText(r), skill)) return r
   const points = skillPoints(r, gap)
   const atsScore = r.atsScore === undefined ? undefined : Math.min(100, r.atsScore + points)
@@ -215,7 +215,17 @@ export function takeOffSkill(r: TailoredResume, skill: string): TailoredResume {
   }
 }
 
-// After a run, what people said on earlier jobs fills the missing skills as a tap would (R8, #686).
+// Scores, file details and skills taken from the posting would read as the user's own words on Regenerate (#119, #131, #401, #461, #686).
+export function draftToRevise(r: TailoredResume): TailoredResume {
+  const { sourceHash: _h, designFellBack: _f, source: _s, template: _t, accent: _a, changes: _c, fromAnswers: _fa, addedSkills: _as, ...draft } = r
+  return draft
+}
+
+export function finishSkills(r: TailoredResume, declined: ToolTie[], answers: Answer[], sent: string[]): TailoredResume {
+  const saidNo = (r.toolTies ?? []).filter((t) => findAnswer(answers, t.skill)?.have === false)
+  return applyAnswers(addTies(r, [...declined, ...saidNo]), answers, sent)
+}
+
 export function applyAnswers(r: TailoredResume, answers: Answer[], sent: string[]): TailoredResume {
   const used = [...sent]
   let next = r
@@ -226,7 +236,7 @@ export function applyAnswers(r: TailoredResume, answers: Answer[], sent: string[
     used.push(findAnswer(answers, skill)!.skill)
   }
   const text = resumeText(next)
-  const fromAnswers = [...new Set(used)].filter((s) => mentions(text, s))
+  const fromAnswers = [...new Set(used)].filter((s) => namesSkill(text, s))
   return fromAnswers.length ? { ...next, fromAnswers } : next
 }
 

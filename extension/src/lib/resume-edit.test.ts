@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { addSkill, addTie, addTies, applyAnswers, chosenOrder, restoreBullet, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, takeOffSkill, undoTie, withSections } from './resume-edit'
+import { addSkill, addTie, addTies, applyAnswers, chosenOrder, draftToRevise, finishSkills, restoreBullet, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, takeOffSkill, undoTie, withSections } from './resume-edit'
 import { getTailoredHistory } from './storage'
+import { trustedNotes } from './ai/resume-grounding'
 import type { TailoredResume } from '../types'
 
 const resume: TailoredResume = {
@@ -514,6 +515,24 @@ describe('answers from earlier jobs on a finished resume (#686)', () => {
   test("adds a saved skill the run still calls missing, in the posting's words", () => {
     const done = applyAnswers(finished('Excel', ['Microsoft PowerPoint', 'SAP']), [yes('PowerPoint'), { ...yes('SAP'), have: false }], [])
     expect(done).toMatchObject({ skills: 'Excel, Microsoft PowerPoint', atsGaps: ['SAP'], fromAnswers: ['PowerPoint'] })
+  })
+
+  test("remembers one the posting names without 'Microsoft'", () => {
+    const done = applyAnswers(finished('QuickBooks', ['Excel']), [yes('Microsoft Excel')], [])
+    expect(done).toMatchObject({ skills: 'QuickBooks, Excel', fromAnswers: ['Microsoft Excel'] })
+  })
+
+  test('lists C next to C++', () => expect(addSkill(finished('C++, C#', ['C']), 'C').skills).toBe('C++, C#, C'))
+
+  test('a No keeps off the skill another tool would show', () => {
+    const r = { ...finished('Supabase', ['PostgreSQL']), toolTies: [{ skill: 'PostgreSQL', via: 'Supabase', points: 9 }] }
+    expect(finishSkills(r, [], [], []).skills).toBe('Supabase, PostgreSQL (via Supabase)')
+    expect(finishSkills(r, [], [{ ...yes('PostgreSQL'), have: false }], []).skills).toBe('Supabase')
+  })
+
+  test('Regenerate never gets the half of a choice they left out', () => {
+    const added = addSkill(finished('Excel', ['Tableau or Power BI']), 'Tableau', 'Tableau or Power BI')
+    expect(trustedNotes(undefined, { ...draftToRevise(added), hasEdits: true })).not.toContain('Power BI')
   })
 
   test('names only the sent facts that reached the resume', () => {
