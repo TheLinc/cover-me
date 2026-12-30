@@ -950,7 +950,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   const reviewUnderScore = !!tailoredResume && (scoreRose(tailoredResume.atsScore, tailoredResume.atsScoreBefore) || (tailoredResume.atsScore ?? 0) >= 80)
   const postingTitle = tailorState === 'done' && tailoredResume && tailoredJob ? postingTitleInSummary(tailoredResume, tailoredJob.title) : undefined
   const gaps = splitGaps(tailoredResume?.atsGaps ?? [], tailoredResume?.atsRequirements)
-  const missing = saved && seen ? openItems(gaps.keywords, saved.answers, seen).length : 0
+  const missing = saved && seen ? openItems(gaps.keywords, saved.answers, seen, tailoredResume?.skills !== undefined).length : 0
   const firstYears = gaps.requirements.findIndex((r) => requirementText(r).years)
 
   const status = !setupComplete ? ''
@@ -1393,7 +1393,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                       resume={tailoredResume}
                       saved={saved}
                       seen={seen}
-                      onAdd={({ skill, gap }) => void updateResume((r) => addSkill(r, skill, gap))}
+                      onAdd={(skill, forGaps, known) => void updateResume((r) => forGaps.reduce((next, gap) => addSkill(next, skill, gap, known), r))}
                       onTakeOff={(skill) => void updateResume((r) => takeOffSkill(r, skill))}
                       onSeeAll={() => void chrome.storage.local.set({ [TOLD_OPEN_KEY]: true }).then(() => onNavigate('resume'))}
                       value={supplemental}

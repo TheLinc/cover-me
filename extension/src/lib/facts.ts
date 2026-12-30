@@ -7,7 +7,7 @@ const MAX_FACTS = 10
 const MAX_NOTES = 10_000
 const MICROSOFT = ['Excel', 'Word', 'PowerPoint', 'Outlook', 'Teams', 'OneNote', 'SharePoint', 'Visio']
 
-export const isCredential = (skill: string) => /\b(?:certif|licen[cs]|credential|degree|diploma|bachelor|master['’]?s\b)/i.test(skill)
+export const isCredential = (skill: string) => /\b(?:certificat(?:es?|ions?)|certified\b(?! (?:payroll|mail))|licen[cs](?:es?|ed|ure)|credentials?|degree|diploma|bachelor['’]?s?|master['’]?s)\b/i.test(skill)
 export const keepable = (skill: string) => skill.length <= LIMITS.skill && !/\d\s*\+?[\s-]*(?:yrs?|years?|months?)\b|\byears\b/i.test(skill)
 
 // A slash is part of a name as often as it is a choice ("PL/SQL", "CI/CD"), so only "or" splits (#577).
@@ -24,8 +24,11 @@ export const usedChoice = (answers: Answer[], gap: string) => choices(gap).find(
 const shortName = (skill: string) => MICROSOFT.find((n) => n.toLowerCase() === skillKey(skill)) ?? skill
 export const namesSkill = (text: string, skill: string) => (MICROSOFT.includes(shortName(skill)) ? namesTerm(text, shortName(skill)) : mentions(text, skill))
 
-const flat = (text: string) => text.replace(/\s+/g, ' ').toLowerCase()
-const onResume = (resumeText: string, { company, title }: Job) => [company, title].every((name) => !name || mentions(flat(resumeText), flat(name)))
+const flat = (text = '') => text.replace(/[‘’]/g, "'").replace(/[‐-―]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase()
+const sameName = (a?: string, b?: string) => flat(a) === flat(b)
+const onResume = (resumeText: string, last: TailoredResume | undefined, { company, title }: Job) =>
+  [company, title].every((name) => !name || mentions(flat(resumeText), flat(name)))
+  || !!last?.experience?.some((e) => sameName(e.company, company) && sameName(e.title, title))
 
 function factLine(skill: string, { company, title, did, outside }: Fact): string {
   const at = [company && `at ${company}`, title && `as ${title}`].filter(Boolean).join(', ')
@@ -53,9 +56,9 @@ export function pickFacts({ answers, description, last, resumeText, use, notes }
     const name = shortName(skill)
     if (!scored.has(key) && !namesTerm(description, name)) return []
     // With no detail the writer made up what the skill was used for, so it stays in Skills (docs/quality/log.md, 2026-12-30, #686).
-    const places = jobs.filter((j) => (use === 'text' ? j.outside || onResume(resumeText, j) : !j.outside && j.did && onResume(resumeText, j)))
+    const places = jobs.filter((j) => (use === 'text' ? j.outside || onResume(resumeText, last, j) : !j.outside && j.did && onResume(resumeText, last, j)))
     const order = (open.has(key) ? 0 : 4) + (namesTerm(required, name) ? 0 : 2) + (places.length ? 0 : 1)
-    const bare = use === 'text' ? `${isCredential(skill) ? 'I have' : 'My work has included'} ${skill}.` : `For the skills list only, not the summary: ${skill}.`
+    const bare = isCredential(skill) ? `I have ${skill}.` : use === 'text' ? `I have experience with ${skill}.` : `For the skills list only, not the summary: ${skill}.`
     return (places.length ? places.map((p) => factLine(skill, p)) : [bare]).map((line) => ({ skill, line, order }))
   }).sort((a, b) => a.order - b.order).slice(0, MAX_FACTS)
 

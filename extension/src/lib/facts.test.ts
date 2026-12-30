@@ -17,16 +17,16 @@ test.each<[string, Fact[], string, string]>([
   ['a job with no line', [at(PINE)], SKILL_ONLY, 'At Harbor & Pine, as Office Manager, my work included QuickBooks.'],
   ['no title', [at({ company: 'Harbor & Pine', title: '' }, 'did billing')], 'At Harbor & Pine, my work included QuickBooks: did billing.', 'same'],
   ['no employer', [at({ company: '', title: 'Receptionist' }, 'did billing')], 'As Receptionist, my work included QuickBooks: did billing.', 'same'],
-  ['a job this resume leaves out', [at({ company: 'Brightline', title: 'Clerk' }, 'closed the books')], SKILL_ONLY, 'My work has included QuickBooks.'],
-  ['no job', [], SKILL_ONLY, 'My work has included QuickBooks.'],
+  ['a job this resume leaves out', [at({ company: 'Brightline', title: 'Clerk' }, 'closed the books')], SKILL_ONLY, 'I have experience with QuickBooks.'],
+  ['no job', [], SKILL_ONLY, 'I have experience with QuickBooks.'],
   ['outside a job', [FOOD_BANK], SKILL_ONLY, 'Outside a job (Food bank volunteer), my work included QuickBooks: tracked donations.'],
 ])('%s', (_, jobs, resume, text) => {
   expect(pick([yes('QuickBooks', ...jobs)], 'QuickBooks needed')).toEqual({ notes: resume, skills: ['QuickBooks'] })
   expect(pick([yes('QuickBooks', ...jobs)], 'QuickBooks needed', { use: 'text' }).notes).toBe(text === 'same' ? resume : text)
 })
 
-test('a certificate reads as something they have', () =>
-  expect(pick([yes('Notary license')], 'Notary license a plus', { use: 'text' }).notes).toBe('I have Notary license.'))
+test.each(['resume', 'text'] as const)('a certificate reads as something they have: %s', (use) =>
+  expect(pick([yes('Notary license')], 'Notary license a plus', { use }).notes).toBe('I have Notary license.'))
 
 describe('which facts go', () => {
   it('sends nothing for an everyday word', () => {
@@ -36,6 +36,12 @@ describe('which facts go', () => {
   })
   it('takes a short employer name only as a whole word', () =>
     expect(pick([yes('QuickBooks', at({ company: 'EY', title: 'Office Manager' }, 'closed the books'))], 'QuickBooks', { resumeText: 'Office Manager, Lakeside Dental. They promoted me.' }).notes).toBe(SKILL_ONLY))
+  it('finds a job whose title they edited, or whose apostrophe differs', () => {
+    const edited = { company: 'Harbor & Pine', title: 'Office Manager and Bookkeeper' }
+    const last = { experience: [edited] } as TailoredResume
+    expect(pick([yes('QuickBooks', at(edited, 'did billing'))], 'QuickBooks', { last }).notes).toContain('At Harbor & Pine, as Office Manager and Bookkeeper')
+    expect(pick([yes('QuickBooks', at({ company: "Macy's", title: '' }, 'did billing'))], 'QuickBooks', { resumeText: 'Clerk, Macy’s' }).notes).toContain("At Macy's")
+  })
   it('never sends a No', () => expect(pick([{ skill: 'SAP', have: false, jobs: [] }], 'SAP needed', { notes: 'Hi' })).toEqual({ notes: 'Hi', skills: [] }))
   it('sends 10 at most: must-haves, then facts with a job, then bare names', () => {
     const extra = Array.from({ length: 11 }, (_, i) => `Tool${i}`)
@@ -72,6 +78,6 @@ test.each([
   ['written or verbal reports', ['written or verbal reports']],
 ])('%s offers %j', (gap, want) => expect(choices(gap)).toEqual(want))
 
-test.each([['Notary license', true], ['PMP certification', true], ["Bachelor's degree", true], ['Office administration', false], ['Master scheduling', false]])(
+test.each([['Notary license', true], ['PMP certification', true], ["Bachelor's degree", true], ['Office administration', false], ['Master scheduling', false], ['Certified Medical Assistant', true], ['Provider credentialing', false], ['Certified payroll', false], ['Software licensing', false]])(
   '%s is a credential: %s', (skill, is) => expect(isCredential(skill)).toBe(is))
 test.each([['QuickBooks', true], ['Month-end close', true], ['Year-end reporting', true], ['3+ years of Excel', false], ['Two years of payroll', false], ['x'.repeat(81), false]])('%s can be kept: %s', (skill, is) => expect(keepable(skill)).toBe(is))

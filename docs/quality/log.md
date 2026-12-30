@@ -18,6 +18,8 @@ Five made-up office workers were written with no saved skills and with 9 or 10, 
 
 "I used mentoring" also led to "Coached a junior assistant for a year (mentoring)", so the notes now say "my work included mentoring".
 
+A code review then found two notes that claimed too much or too little, so two bare ones changed. A skill with no job now reaches letters and answers as "I have experience with Slack." (it was "My work has included Slack.", and nobody said it was at work). A certificate goes everywhere as "I have Notary license." instead of "For the skills list only". Three more resumes and three letters for the office manager: the license was in Skills and the summary of all three resumes, and no letter or resume stated anything the person had not said.
+
 **With saved skills against without.** Ten pairs, both orders, a win needs both orders, pass marks written first. The question was which resume makes a hiring manager more likely to invite the person.
 
 | Judge | With | Without | Unclear |

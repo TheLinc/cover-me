@@ -84,8 +84,9 @@ export interface TailoredResume {
   toolTies?: Array<{ skill: string; via: string; points: number; gaps?: string[]; removed?: boolean }>
   // The posting's keywords as scored, so a skill the user adds is counted without a model call (#455).
   atsMatch?: { tier1Covered: string[]; tier1Missing: string[]; tier2Covered: string[]; tier2Missing: string[]; gatingGaps: string[] }
-  // gap is the requirement the skill cleared, when that has other words: "Tableau or Power BI" (#686).
-  addedSkills?: Array<{ skill: string; points: number; gap?: string }>
+  // gap is the requirement the skill cleared, when that has other words: "Tableau or Power BI".
+  // known means they told us on another job, so taking it off here doesn't forget it (#686).
+  addedSkills?: Array<{ skill: string; points: number; gap?: string; known?: boolean }>
   fromAnswers?: string[]
   // What tailoring changed (#461): bullets against the version it started from,
   // keywords against the upload, like the score gain. Missing on older resumes.

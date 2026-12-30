@@ -429,7 +429,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
         ...(pro ? { saveTo: session.user.id } : {}),
       })
       // The account saved the server's copy, before ties and saved answers went on (#455, #686).
-      if (pro && (tailored.toolTies || resume.fromAnswers)) await saveResumeEditToBackend(session.access_token, localId, resume).catch(() => {})
+      if (pro && (tailored.toolTies || resume.addedSkills || resume.fromAnswers)) await saveResumeEditToBackend(session.access_token, localId, resume).catch(() => {})
       await setTailorJob(tabId, { id, status: 'done', job, resume, startedAt, entryId: localId, note })
       return { success: true, resume, job }
     }

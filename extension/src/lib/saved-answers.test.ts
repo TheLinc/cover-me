@@ -46,7 +46,7 @@ test('a run signed in to one account never gets another account\'s facts', async
   hosted('user-2')
   expect((await addFacts(['About me', ''], { job, use: 'text' })).notes).toBe('About me')
   hosted('user-1')
-  expect((await addFacts(['About me', ''], { job, use: 'text' })).notes).toBe('About me\n\nMy work has included QuickBooks.')
+  expect((await addFacts(['About me', ''], { job, use: 'text' })).notes).toBe('About me\n\nI have experience with QuickBooks.')
   hosted()
   expect((await addFacts(['About me', ''], { job, use: 'text' })).notes).toBe('About me')
 })

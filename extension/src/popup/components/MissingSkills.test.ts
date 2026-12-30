@@ -15,9 +15,13 @@ const names = (items: { skill: string }[]) => items.map((i) => i.skill)
 
 describe('which skills the card asks about', () => {
   it('puts the ones an earlier job asked for first, then keeps the order', () =>
-    expect(names(openItems(['SAP', 'Gusto', 'QuickBooks'], [], new Set(['quickbooks'])))).toEqual(['QuickBooks', 'SAP', 'Gusto']))
+    expect(openItems(['SAP', 'Gusto', 'QuickBooks'], [], new Set(['quickbooks']), true)).toEqual(['QuickBooks', 'SAP', 'Gusto']))
   it('leaves out a skill answered No, and a whole choice once one option is a Yes', () =>
-    expect(names(openItems(['SAP', 'Tableau or Power BI', 'Asana or Trello'], [no('sap'), yes('Power BI'), no('Asana')], new Set()))).toEqual(['Trello']))
+    expect(openItems(['SAP', 'Tableau or Power BI', 'Asana or Trello'], [no('sap'), yes('Power BI'), no('Asana')], new Set(), false)).toEqual(['Trello']))
+  it('offers a skill they said Yes to on another job while this resume lacks it', () =>
+    expect(openItems(['SAP', 'QuickBooks'], [yes('QuickBooks', { ...PINE, did: 'x' })], new Set(), true)).toEqual(['QuickBooks', 'SAP']))
+  it('offers a skill once when two requirements name it', () =>
+    expect(openItems(['Asana or Trello', 'Asana or Monday.com'], [], new Set(), true)).toEqual(['Asana', 'Trello', 'Monday.com']))
   it('says No to a choice only when every option was', () => {
     expect(saidNo([no('Asana')], 'Asana or Trello')).toBe(false)
     expect(saidNo([no('Asana'), no('Trello')], 'Asana or Trello')).toBe(true)

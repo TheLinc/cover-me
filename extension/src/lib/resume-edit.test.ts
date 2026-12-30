@@ -522,6 +522,16 @@ describe('answers from earlier jobs on a finished resume (#686)', () => {
     expect(done).toMatchObject({ skills: 'QuickBooks, Excel', fromAnswers: ['Microsoft Excel'] })
   })
 
+  test('one skill clears every requirement that names it, and taking it off puts them back', () => {
+    const r = finished('Excel', ['Asana or Trello', 'Asana or Monday.com'])
+    const done = applyAnswers(r, [yes('Asana')], [])
+    expect(done).toMatchObject({ skills: 'Excel, Asana', atsGaps: [], fromAnswers: ['Asana'] })
+    expect(takeOffSkill(done, 'Asana')).toMatchObject({ skills: 'Excel', atsGaps: r.atsGaps, atsScore: 50, addedSkills: [] })
+  })
+
+  test('a certificate the writer already placed is not listed again', () =>
+    expect(addSkill({ ...finished('Excel', ['Notary license']), certifications: ['Notary license'] }, 'Notary license')).toMatchObject({ skills: 'Excel', atsGaps: [] }))
+
   test('lists C next to C++', () => expect(addSkill(finished('C++, C#', ['C']), 'C').skills).toBe('C++, C#, C'))
 
   test('a No keeps off the skill another tool would show', () => {

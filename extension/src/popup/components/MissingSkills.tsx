@@ -12,8 +12,6 @@ import { Reveal } from './TemplatePicker'
 
 const SHOWN_GAPS = 12
 
-export interface Item { skill: string; gap: string }
-
 export function seenBefore(history: TailoredHistoryEntry[], job: Pick<JobData, 'url' | 'company' | 'title'>, asked: string[]): Set<string> {
   const others = history.filter((e) => jobKey(e.job) !== jobKey(job))
   return new Set([...asked, ...others.flatMap((e) => splitGaps(e.resume.atsGaps ?? [], e.resume.atsRequirements).keywords.flatMap(choices))].map(skillKey))
@@ -21,12 +19,17 @@ export function seenBefore(history: TailoredHistoryEntry[], job: Pick<JobData, '
 
 export const saidNo = (answers: Answer[], gap: string) => choices(gap).every((c) => findAnswer(answers, c)?.have === false)
 
-export function openItems(gaps: string[], answers: Answer[], seen: Set<string>): Item[] {
-  const items = gaps.filter((gap) => !usedChoice(answers, gap))
-    .flatMap((gap) => choices(gap).map((skill) => ({ skill, gap })))
-    .filter(({ skill }) => !findAnswer(answers, skill))
-  const known = (i: Item) => (seen.has(skillKey(i.skill)) ? 0 : 1)
-  return items.sort((a, b) => known(a) - known(b))
+const same = (a: string) => (b: string) => skillKey(a) === skillKey(b)
+const once = (skills: string[]) => skills.filter((s, i) => skills.findIndex(same(s)) === i)
+
+// A resume made before the person answered can still miss a skill they said Yes to, so that one is offered again (#686).
+export function openItems(gaps: string[], answers: Answer[], seen: Set<string>, canAdd: boolean): string[] {
+  const items = gaps.flatMap((gap) => {
+    const used = usedChoice(answers, gap)
+    return used ? (canAdd ? [used] : []) : choices(gap).filter((skill) => !findAnswer(answers, skill))
+  })
+  const order = (skill: string) => (findAnswer(answers, skill) || seen.has(skillKey(skill)) ? 0 : 1)
+  return once(items).sort((a, b) => order(a) - order(b))
 }
 
 export function untap(answer: Answer): Change | null {
@@ -37,7 +40,6 @@ export function untap(answer: Answer): Change | null {
     : { type: 'forget', skill: answer.skill, have: true }
 }
 
-const same = (a: Item) => (b: Item) => a.skill === b.skill && a.gap === b.gap
 const orList = (items: string[]) => (items.length > 4
   ? `${items.slice(0, 3).join(', ')} or the other ${items.length - 3}`
   : items.length > 1 ? `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}` : items[0])
@@ -47,7 +49,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   resume: TailoredResume
   saved: SavedAnswers
   seen: Set<string>
-  onAdd: (item: Item) => void
+  onAdd: (skill: string, gaps: string[], known: boolean) => void
   onTakeOff: (skill: string) => void
   onSeeAll: () => void
   value: string
@@ -68,25 +70,24 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   const canAdd = resume.skills !== undefined
   const canKeep = (skill: string) => !!owner && keepable(skill)
   const remembered = resume.fromAnswers ?? []
-  const wasRemembered = (skill: string) => remembered.some((r) => skillKey(r) === skillKey(skill))
+  const wasRemembered = (skill: string) => remembered.some(same(skill))
 
-  const here: Item[] = [
-    ...(resume.addedSkills ?? []).filter((s) => !wasRemembered(s.skill)).map((s) => ({ skill: s.skill, gap: s.gap ?? s.skill })),
-    ...gaps.flatMap((gap) => {
-      const skill = usedChoice(answers, gap)
-      return skill ? [{ skill, gap }] : []
-    }),
-  ]
-  const unanswered = openItems(gaps, answers, seen).filter((i) => canAdd || canKeep(i.skill))
+  const here = once([
+    ...(resume.addedSkills ?? []).map((s) => s.skill).filter((s) => !wasRemembered(s)),
+    ...(canAdd ? [] : gaps.flatMap((gap) => usedChoice(answers, gap) ?? [])),
+  ])
+  const unanswered = openItems(gaps, answers, seen, canAdd).filter((s) => canAdd || canKeep(s))
   // Kept in first-seen order, so a chip doesn't jump when it's added or taken off (#455).
-  const order = useRef<Item[]>([])
+  const order = useRef<string[]>([])
   for (const i of [...unanswered, ...here]) if (!order.current.some(same(i))) order.current.push(i)
   const chips = order.current.filter((i) => unanswered.some(same(i)) || here.some(same(i)))
   const shown = all ? chips : chips.slice(0, SHOWN_GAPS)
-  const canRefuse = shown.filter((i) => unanswered.some(same(i)) && canKeep(i.skill)).map((i) => i.skill)
-  const finished = !unanswered.length && here.every((i) => findAnswer(answers, i.skill)) && (here.length > 0 || saidNoTo.length > 0)
-  const rows = here.filter((i) => i.skill !== active && findAnswer(answers, i.skill))
-  const placed = rows.some((i) => findAnswer(answers, i.skill)!.jobs.some((j) => j.did && !j.outside))
+  const canRefuse = shown.filter((s) => unanswered.some(same(s)) && canKeep(s) && !findAnswer(answers, s))
+  const finished = !unanswered.length && here.every((s) => findAnswer(answers, s)) && (here.length > 0 || saidNoTo.length > 0)
+  const rows = here.filter((s) => s !== active && findAnswer(answers, s))
+  const details = rows.some((s) => findAnswer(answers, s)!.jobs.some((j) => j.did && !j.outside))
+  const licenses = canAdd ? [] : rows.filter(isCredential)
+  const placed = details || licenses.length > 0
   const known = answers.filter((a) => a.have).length
   const tapThem = canAdd ? "Tap any you've used to add it to this resume." : "Tap any you've used."
   const cost = ownKey ? 'Runs on your own API key.' : 'Counts as 1 tailored resume.'
@@ -97,16 +98,18 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
     return ok
   }
 
-  async function tap(item: Item) {
-    if (here.some(same(item))) return takeOff(item.skill)
-    onAdd(item)
-    if (!canKeep(item.skill) || !await keep({ type: 'answer', skill: item.skill, have: true })) return
-    setActive(isCredential(item.skill) || !jobs.length ? null : item.skill)
+  async function tap(skill: string) {
+    const answer = findAnswer(answers, skill)
+    if (here.some(same(skill))) return !canAdd && answer?.jobs.some((j) => j.did) ? setActive(skill) : takeOff(skill)
+    onAdd(skill, gaps.filter((gap) => choices(gap).some(same(skill))), !!answer)
+    if (answer || !canKeep(skill) || !await keep({ type: 'answer', skill, have: true })) return
+    setActive(isCredential(skill) || !jobs.length ? null : skill)
   }
 
   async function takeOff(skill: string) {
     const answer = findAnswer(answers, skill)
-    const undo = answer && untap(answer)
+    const known = resume.addedSkills?.some((s) => same(skill)(s.skill) && s.known)
+    const undo = answer && !known && untap(answer)
     if (undo) await change(undo)
     onTakeOff(skill)
     close()
@@ -132,7 +135,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   }
 
   const activeAnswer = active ? findAnswer(answers, active) : undefined
-  const gained = resume.addedSkills?.find((s) => s.skill === active)?.points
+  const gained = (resume.addedSkills ?? []).filter((s) => s.skill === active).reduce((sum, s) => sum + s.points, 0)
   return <>
     {remembered.length > 0 && (
       <section className="result-card remembered" aria-labelledby="remembered-head">
@@ -165,9 +168,9 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
           {shown.map((i) => {
             const on = here.some(same(i))
             return (
-              <li key={`${i.gap} ${i.skill}`}>
+              <li key={i}>
                 <button type="button" className={on ? 'chip chip-pick chip-picked' : 'chip chip-pick'} aria-pressed={on} onClick={() => void tap(i)}>
-                  <span aria-hidden="true">{on ? '✓' : '+'}</span> {i.skill}
+                  <span aria-hidden="true">{on ? '✓' : '+'}</span> {i}
                 </button>
               </li>
             )
@@ -191,7 +194,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
       )}
       {rows.length > 0 && (
         <ul className="told-rows">
-          {rows.map(({ skill }) => {
+          {rows.map((skill) => {
             const { jobs: [job] } = findAnswer(answers, skill)!
             return (
               <li key={skill}>
@@ -210,9 +213,9 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
       )}
       {error && <p className="error-box" role="alert">{error}</p>}
       {placed && !active && <>
-        <p className="cc-muted">{canAdd && 'The skills you tapped are in your Skills section. '}What you did isn&apos;t on this resume yet.</p>
+        <p className="cc-muted">{details ? <>{canAdd && 'The skills you tapped are in your Skills section. '}What you did isn&apos;t on this resume yet.</> : <>{andList(licenses, 6)} {licenses.length > 1 ? "aren't" : "isn't"} on this resume yet.</>}</p>
         {using}
-        <button type="button" className="btn btn-primary missing-update" onClick={onUpdate}><RegenerateIcon /><span>Add what you did to this resume</span></button>
+        <button type="button" className="btn btn-primary missing-update" onClick={onUpdate}><RegenerateIcon /><span>{details ? 'Add what you did to this resume' : `Add ${licenses.length > 1 ? 'them' : 'it'} to this resume`}</span></button>
         <p className="cc-faint">Takes about a minute. {cost}</p>
       </>}
       <button type="button" className="cc-link" aria-expanded={open} aria-controls="tailor-supplemental" onClick={() => setOpen(v => !v)}>
