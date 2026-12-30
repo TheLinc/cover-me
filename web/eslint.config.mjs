@@ -21,6 +21,16 @@ export default defineConfig(
     },
   },
   {
+    files: ['app/dashboard/experience/**/*.tsx'],
+    ignores: ['**/*.test.tsx'],
+    rules: {
+      'no-restricted-syntax': ['error', {
+        selector: "JSXAttribute[name.name='aria-label'] :matches(JSXExpressionContainer > .expression, ConditionalExpression > .consequent, ConditionalExpression > .alternate):matches(TemplateLiteral, Identifier, MemberExpression, CallExpression, BinaryExpression, LogicalExpression)",
+        message: "Sentry's click breadcrumbs copy aria-label, so a skill or employer in one ends up in error reports (#680). Use fixed text in aria-label. To name the skill for screen readers, put it in a <span className=\"sr-only\"> or point aria-labelledby at visible text.",
+      }],
+    },
+  },
+  {
     files: ['app/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}'],
     ignores: ['app/layout.tsx'],
     rules: {

@@ -464,6 +464,7 @@ supabase functions deploy tailor
 supabase functions deploy resume
 supabase functions deploy letters
 supabase functions deploy applications
+supabase functions deploy experience
 supabase functions deploy billing
 supabase functions deploy email-preferences
 supabase functions deploy nudge

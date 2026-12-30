@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { dropSurveyAccountId, scrubServerEvent, sentryEnvironment } from './sentry-env'
+
+const init = vi.hoisted(() => vi.fn())
+vi.mock('@sentry/nextjs', () => ({ init }))
 
 describe('sentryEnvironment', () => {
   it("uses Vercel's deployment kind, so previews never mix with production", () => {
@@ -27,6 +30,15 @@ describe('dropSurveyAccountId', () => {
   it('leaves an event without it unchanged', () => {
     const event = { request: { url: 'https://www.cover-me.dev/?menu=1' } }
     expect(dropSurveyAccountId(event)).toBe(event)
+  })
+})
+
+describe.each(['server', 'edge'])('the %s Sentry config', (runtime) => {
+  it.each(['beforeSend', 'beforeSendTransaction'])('%s drops what the request sent', async (hook) => {
+    vi.resetModules()
+    await import(`../sentry.${runtime}.config.ts`)
+    const event = { request: { url: 'https://www.cover-me.dev/api/experience', data: '{"skill":"QuickBooks"}' } }
+    expect(init.mock.lastCall?.[0][hook](event)).toEqual({ request: { url: 'https://www.cover-me.dev/api/experience' } })
   })
 })
 

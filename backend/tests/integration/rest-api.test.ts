@@ -41,7 +41,7 @@ describe('REST API as a signed-in free user', () => {
     expect(await quotaUsedToday(user.id)).toBe(5)
   })
 
-  it.each(['resumes', 'cover_letters', 'job_applications', 'tailored_resumes'])('cannot read or write %s', async (table) => {
+  it.each(['resumes', 'cover_letters', 'job_applications', 'tailored_resumes', 'experience'])('cannot read or write %s', async (table) => {
     const read = await db.from(table).select('*').limit(1)
     expect(read.error?.code).toBe('42501')
     const write = await db.from(table).insert({ user_id: user.id })
