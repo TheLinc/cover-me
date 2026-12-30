@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { type Answer, type Change, skillKey } from '../../lib/experience'
-import { answerFor, choices, findAnswer, isCredential, keepable } from '../../lib/facts'
+import { choices, findAnswer, isCredential, keepable, usedChoice } from '../../lib/facts'
 import { jobKey } from '../../lib/history'
 import type { JobData, TailoredHistoryEntry, TailoredResume } from '../../types'
 import { useFocusWhenOpened } from '../useFocusWhenOpened'
@@ -22,7 +22,7 @@ export function seenBefore(history: TailoredHistoryEntry[], job: Pick<JobData, '
 export const saidNo = (answers: Answer[], gap: string) => choices(gap).every((c) => findAnswer(answers, c)?.have === false)
 
 export function openItems(gaps: string[], answers: Answer[], seen: Set<string>): Item[] {
-  const items = gaps.filter((gap) => !answerFor(answers, gap))
+  const items = gaps.filter((gap) => !usedChoice(answers, gap))
     .flatMap((gap) => choices(gap).map((skill) => ({ skill, gap })))
     .filter(({ skill }) => !findAnswer(answers, skill))
   const known = (i: Item) => (seen.has(skillKey(i.skill)) ? 0 : 1)
@@ -34,7 +34,7 @@ export function untap(answer: Answer): Change | null {
   if (answer.jobs.length > 1) return null
   const [job] = answer.jobs
   return job
-    ? { type: 'removeJob', skill: answer.skill, company: job.company, title: job.title, ...(job.outside && { outside: true as const }) }
+    ? { type: 'removeJob', skill: answer.skill, ...job }
     : { type: 'forget', skill: answer.skill, have: true }
 }
 
@@ -73,8 +73,8 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   const here: Item[] = [
     ...(resume.addedSkills ?? []).filter((s) => !wasRemembered(s.skill)).map((s) => ({ skill: s.skill, gap: s.gap ?? s.skill })),
     ...gaps.flatMap((gap) => {
-      const answer = answerFor(answers, gap)
-      return answer ? [{ skill: choices(gap).find((c) => skillKey(c) === skillKey(answer.skill))!, gap }] : []
+      const skill = usedChoice(answers, gap)
+      return skill ? [{ skill, gap }] : []
     }),
   ]
   const unanswered = openItems(gaps, answers, seen).filter((i) => canAdd || canKeep(i.skill))
@@ -121,15 +121,13 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   }
 
   async function refuse() {
-    const names = canRefuse
-    for (const skill of names) if (!await keep({ type: 'answer', skill, have: false })) return
-    setSaidNoTo((before) => [...before, ...names])
-    setActive(null)
-    heading.current?.focus({ preventScroll: true })
+    for (const skill of canRefuse) if (!await keep({ type: 'answer', skill, have: false })) return
+    setSaidNoTo((before) => [...before, ...canRefuse])
+    close()
   }
 
   async function undoNo() {
-    for (const skill of [...saidNoTo].reverse()) await change({ type: 'forget', skill, have: false })
+    for (const skill of saidNoTo) await change({ type: 'forget', skill, have: false })
     setSaidNoTo([])
     heading.current?.focus({ preventScroll: true })
   }

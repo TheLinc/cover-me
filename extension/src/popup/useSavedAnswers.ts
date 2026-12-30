@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { type Change, EMPTY, type Experience } from '../lib/experience'
+import { type Change, type Experience } from '../lib/experience'
 import { answersOwner, changeAnswers, getAnswers, type Owner } from '../lib/saved-answers'
 
 export interface SavedAnswers extends Experience {
@@ -31,7 +31,7 @@ export function useSavedAnswers(): SavedAnswers | null {
   if (!saved) return null
   const { owner, list } = saved
   return {
-    ...EMPTY, ...list, owner,
+    ...list, owner,
     change: async (c) => {
       const next = owner ? await changeAnswers(owner, c) : 'full'
       if (next !== 'full') setSaved({ owner, list: next })

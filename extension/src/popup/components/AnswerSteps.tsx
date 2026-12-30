@@ -6,7 +6,7 @@ const JOBS_SHOWN = 4
 export interface JobButton { label: string; job: Job }
 
 export const jobName = (j: Job) => j.company || j.title
-const sameJob = (a: Job, b: Job) => a.company.toLowerCase() === b.company.toLowerCase() && a.title.toLowerCase() === b.title.toLowerCase() && !a.outside === !b.outside
+export const sameJob = (a: Job, b: Job) => a.company.toLowerCase() === b.company.toLowerCase() && a.title.toLowerCase() === b.title.toLowerCase() && !a.outside === !b.outside
 
 export function jobButtons(experience: { company?: string; title?: string }[]): JobButton[] {
   const jobs: Job[] = []
@@ -25,7 +25,7 @@ export function placeChange(skill: string, from: Fact | undefined, to: Job | nul
   return {
     type: 'answer', skill, have: true,
     jobs: to ? [{ ...to, ...(did !== undefined && { did }) }] : [],
-    drop: moved ? [{ company: from.company, title: from.title, ...(from.outside && { outside: true as const }) }] : [],
+    drop: moved ? [from] : [],
   }
 }
 

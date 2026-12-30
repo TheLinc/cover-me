@@ -32,7 +32,7 @@ test('a skill was seen before only on another job, and never a hard requirement'
 
 test('a second tap forgets what was just said, and keeps an answer made for several jobs', () => {
   expect(untap(yes('SAP'))).toEqual({ type: 'forget', skill: 'SAP', have: true })
-  expect(untap(yes('SAP', { ...PINE, did: 'x' }))).toEqual({ type: 'removeJob', skill: 'SAP', ...PINE })
+  expect(untap(yes('SAP', { ...PINE, did: 'x' }))).toEqual({ type: 'removeJob', skill: 'SAP', ...PINE, did: 'x' })
   expect(untap(yes('SAP', { ...PINE, did: '' }, { ...DENTAL, did: '' }))).toBeNull()
 })
 
@@ -45,7 +45,7 @@ test('job buttons show the employer, and the title too when an employer repeats'
 describe('saving where a skill was used', () => {
   const at = { ...PINE, did: 'ran payroll' }
   it('moves the line along when the job changes', () =>
-    expect(placeChange('Gusto', at, DENTAL)).toEqual({ type: 'answer', skill: 'Gusto', have: true, jobs: [{ ...DENTAL, did: 'ran payroll' }], drop: [PINE] }))
+    expect(placeChange('Gusto', at, DENTAL)).toEqual({ type: 'answer', skill: 'Gusto', have: true, jobs: [{ ...DENTAL, did: 'ran payroll' }], drop: [at] }))
   it('keeps one place when only the line changes', () =>
     expect(placeChange('Gusto', at, PINE, 'ran payroll for 14')).toEqual({ type: 'answer', skill: 'Gusto', have: true, jobs: [{ ...PINE, did: 'ran payroll for 14' }], drop: [] }))
   it('"Somewhere else" keeps the skill without a job', () =>

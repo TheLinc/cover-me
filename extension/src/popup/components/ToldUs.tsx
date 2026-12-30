@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Answer, type Change, type Fact, type Job, skillKey } from '../../lib/experience'
+import { type Answer, type Change, type Fact, skillKey } from '../../lib/experience'
 import { isCredential } from '../../lib/facts'
 import { ownedBy } from '../../lib/history'
 import { getTailoredHistory } from '../../lib/storage'
 import type { ResumeData } from '../../types'
 import { useSavedAnswers } from '../useSavedAnswers'
-import AnswerSteps, { jobButtons } from './AnswerSteps'
+import AnswerSteps, { jobButtons, sameJob } from './AnswerSteps'
 import { ChevronIcon, ListCheckIcon } from './icons'
 
 export const TOLD_OPEN_KEY = 'toldUsOpen'
@@ -17,7 +17,7 @@ export function toldUs(answers: Answer[]): { groups: ToldGroup[]; notAsking: str
   const buttons = jobButtons(yes.flatMap((a) => a.jobs.filter((j) => !j.outside)))
   const labelFor = (f: Fact) => f.outside
     ? `${f.company || f.title} (outside a job)`
-    : buttons.find(({ job }) => job.company.toLowerCase() === f.company.toLowerCase() && job.title.toLowerCase() === f.title.toLowerCase())!.label
+    : buttons.find(({ job }) => sameJob(job, f))!.label
   const groups = new Map<string, ToldGroup['facts']>()
   for (const { skill, jobs } of yes) for (const fact of jobs) groups.set(labelFor(fact), [...(groups.get(labelFor(fact)) ?? []), { skill, fact }])
   const none = yes.filter((a) => !a.jobs.length).map(({ skill }) => ({ skill }))
@@ -69,8 +69,7 @@ export default function ToldUs({ resumes }: { resumes: ResumeData[] }) {
   }
 
   async function remove(skill: string, fact?: Fact) {
-    const at: Job | undefined = fact && { company: fact.company, title: fact.title, ...(fact.outside && { outside: true as const }) }
-    await change(at ? { type: 'removeJob', skill, ...at } : { type: 'forget', skill, have: true })
+    await change(fact ? { type: 'removeJob', skill, ...fact } : { type: 'forget', skill, have: true })
     setRemoved({ skill, undo: { type: 'answer', skill, have: true, jobs: fact ? [fact] : [] } })
     done()
   }

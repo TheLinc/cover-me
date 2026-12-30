@@ -19,7 +19,7 @@ export function choices(gap: string): string[] {
 }
 
 export const findAnswer = (answers: Answer[], skill: string) => answers.find((a) => skillKey(a.skill) === skillKey(skill))
-export const answerFor = (answers: Answer[], gap: string) => choices(gap).map((c) => findAnswer(answers, c)).find((a) => a?.have)
+export const usedChoice = (answers: Answer[], gap: string) => choices(gap).find((c) => findAnswer(answers, c)?.have)
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').toLowerCase()
 const onResume = (resumeText: string, { company, title }: Job) => [company, title].every((name) => flat(resumeText).includes(flat(name)))

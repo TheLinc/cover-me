@@ -1,7 +1,7 @@
 import { scoreFromMatch, strArr, type KeywordMatch } from './ai/ats-score'
 import { mapSkillLines, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
 import { canPlace, clearsRequirement, coverTies, placeTie, tieLabel, unplaceTie, type ToolTie } from './ai/tool-ties'
-import { answerFor, choices } from './facts'
+import { findAnswer, usedChoice } from './facts'
 import { type Answer, skillKey } from './experience'
 import { contactParts } from './pdf/contact'
 import { asPrinted } from './pdf/groups'
@@ -220,10 +220,10 @@ export function applyAnswers(r: TailoredResume, answers: Answer[], sent: string[
   const used = [...sent]
   let next = r
   for (const gap of r.atsGaps ?? []) {
-    const answer = !r.atsRequirements?.includes(gap) && answerFor(answers, gap)
-    if (!answer) continue
-    next = addSkill(next, choices(gap).find((c) => skillKey(c) === skillKey(answer.skill))!, gap)
-    used.push(answer.skill)
+    const skill = !r.atsRequirements?.includes(gap) && usedChoice(answers, gap)
+    if (!skill) continue
+    next = addSkill(next, skill, gap)
+    used.push(findAnswer(answers, skill)!.skill)
   }
   const text = resumeText(next)
   const fromAnswers = [...new Set(used)].filter((s) => mentions(text, s))
