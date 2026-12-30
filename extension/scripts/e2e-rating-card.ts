@@ -75,7 +75,8 @@ try {
   await showCard(popup)
   await ratingCounts(1)
   const [store] = await Promise.all([x.ctx.waitForEvent('page'), card(popup).getByRole('link', { name: 'Rate Cover Me' }).click()])
-  check(store.url().startsWith('https://chromewebstore.google.com/detail/bpbnopjgjbimdjjdolhkgimllbgamgpi/reviews'), 'the store\'s review page opens')
+  const opened = await store.waitForURL(/^https:\/\/chromewebstore\.google\.com\/detail\/([^/]+\/)?bpbnopjgjbimdjjdolhkgimllbgamgpi\/reviews/, { waitUntil: 'commit' }).then(() => true, () => false)
+  check(opened, 'the store\'s review page opens')
   await store.close()
   check(await ratingCounts(1).then((c) => JSON.stringify(c) === JSON.stringify([{ body: { kind: 'rating', action: 'rate' }, status: 200 }])),
     '"Rate Cover Me" sends one "rate" count')
