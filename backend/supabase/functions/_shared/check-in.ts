@@ -31,7 +31,8 @@ export async function checkIn(supabase: SupabaseClient, userId: string, { answer
 
   const now = new Date().toISOString()
   const save = async (change: object) => {
-    const { data } = await supabase.from('job_applications').update(change).eq('id', id).eq('stage', stage).select('id').throwOnError()
+    const { data, error } = await supabase.from('job_applications').update(change).eq('id', id).eq('stage', stage).select('id')
+    if (error) throw error
     return { saved: data.length > 0 }
   }
   if (answer === 'applied') {

@@ -99,7 +99,7 @@ describe('applications ?checkin=1: whether someone applied and heard back (#540)
     await checkIn(u, JOB)
     await checkIn(u, { ...JOB, answer: 'rejected' })
     await checkIn(u, { ...JOB, answer: 'rejected', undo: true })
-    expect((await mockPosthog.eventsFor('checkin_answered', u.id)).map((e) => e.properties)).toEqual([
+    expect((await mockPosthog.eventsFor('checkin_answered', u.id, (events) => events.length > 1)).map((e) => e.properties)).toEqual([
       { tier: 'hosted_free', answer: 'rejected', $process_person_profile: false, $geoip_disable: true },
       { tier: 'hosted_free', answer: 'rejected', undo: true, $process_person_profile: false, $geoip_disable: true },
     ])
