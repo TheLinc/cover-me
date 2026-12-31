@@ -104,7 +104,7 @@ export default function Page() {
       tldr={[
         'Teal+ costs $13 every 7 days, $29 every 30 days or $79 every 90 days. Its free plan tracks unlimited jobs. Its free AI is a one-time set of credits: 5 bullets, 2 summaries and 2 cover letters.',
         `To tailor your resume to each job posting for free, use Cover Me. It rewrites the whole resume and writes the cover letter, with ${L.free_starter} free generations to start and then ${L.free_weekly} a week.`,
-        'To track jobs for free, use Huntr (up to 100 jobs) or Simplify, or stay with Teal. Cover Me also keeps a board, but it only holds the jobs you use it for.',
+        'To track jobs for free, use Huntr (up to 100 jobs) or Simplify, or stay with Teal. Cover Me also keeps a board of every job you make a letter or resume for, plus any you add by hand, but it cannot save a job to apply to later.',
         "In a test of what these tools write, Teal's AI summaries got the applicant's years of experience wrong on both resumes it wrote. Read any AI tool's resume against your original before you send it.",
       ]}
       intro={
@@ -260,7 +260,7 @@ export default function Page() {
           body: (
             <>
               <ul>
-                <li><strong>You want your resume tailored to each job posting.</strong> Use Cover Me, which we make. It rewrites the whole resume for the posting and writes a matching cover letter on its free plan. Its board only holds the jobs you use it for, so it isn&rsquo;t a full tracker.</li>
+                <li><strong>You want your resume tailored to each job posting.</strong> Use Cover Me, which we make. It rewrites the whole resume for the posting and writes a matching cover letter on its free plan. Its board holds every job you make a letter or resume for, plus any you add after applying, but it can&rsquo;t save jobs for later and has no notes or contacts, so it isn&rsquo;t a full tracker.</li>
                 <li><strong>You want to track every job you save.</strong> Use Huntr for up to 100 jobs free, or stay with Teal, whose free tracker has no cap.</li>
                 <li><strong>You keep filling in the same application forms.</strong> Use Simplify Copilot. Its free autofill has no limit.</li>
                 <li><strong>You want a keyword score before you apply.</strong> Use Jobscan&rsquo;s 5 free scans a month, or one of the <Link href="/guides/best-free-ats-resume-checkers">free ATS resume checkers</Link>.</li>

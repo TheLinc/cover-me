@@ -10,7 +10,7 @@ vi.mock('@/lib/supabase-server', () => ({
   }),
 }))
 
-const { DELETE, GET, PATCH } = await import('./route')
+const { DELETE, GET, PATCH, POST } = await import('./route')
 
 let fetchMock: ReturnType<typeof vi.fn>
 beforeEach(() => {
@@ -48,6 +48,17 @@ describe('/api/applications', () => {
   it('GET with file asks the function for that Word file', async () => {
     await GET(new NextRequest(`http://localhost/api/applications?file=${'a'.repeat(64)}`))
     expect(String(call()[0])).toBe(`https://x.supabase.co/functions/v1/applications?file=${'a'.repeat(64)}`)
+  })
+
+  it('POST forwards a job added by hand and the function status (#661)', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ existing: { title: 'Office Manager' } }), { status: 409 }))
+    const job = { title: 'Office Manager', company: 'Harbor & Pine' }
+    const res = await POST(new NextRequest('http://localhost/api/applications', { method: 'POST', body: JSON.stringify(job) }))
+    expect(res.status).toBe(409)
+    const [url, init] = call()
+    expect(String(url)).toBe('https://x.supabase.co/functions/v1/applications?add=1')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body as string)).toEqual(job)
   })
 
   it('PATCH forwards the stage and the function status', async () => {
