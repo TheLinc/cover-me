@@ -1,9 +1,9 @@
 // The writer never emits "keywordMatch": the function sends it when the writing ends, for older builds too (#653).
 export function deriveTailorProgress(buffer: string, roleCount: number): string {
   if (buffer.includes('"keywordMatch"')) return 'Checking it against your resume…'
-  if (buffer.includes('"skills"')) return 'Optimizing skills…'
-  if (buffer.includes('"projects"')) return 'Tailoring projects…'
-  const ex = buffer.indexOf('"experience"')
+  if (/"skills"\s*:/.test(buffer)) return 'Optimizing skills…'
+  if (/"projects"\s*:/.test(buffer)) return 'Tailoring projects…'
+  const ex = buffer.search(/"experience"\s*:/)
   if (ex !== -1) {
     const started = Number(buffer.slice(ex).match(/"job":\s*\d+/g)?.pop()?.replace(/\D/g, '') ?? 0) + 1
     if (roleCount > 1) {
@@ -12,7 +12,7 @@ export function deriveTailorProgress(buffer: string, roleCount: number): string 
     }
     return 'Rewriting experience…'
   }
-  if (buffer.includes('"summary"')) return 'Writing your summary…'
+  if (/"summary"\s*:/.test(buffer)) return 'Writing your summary…'
   return 'Analyzing the job posting…'
 }
 

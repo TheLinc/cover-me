@@ -299,7 +299,8 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
       if (!first) return ''
       rest = rest.slice(first.length + 1)
     }
-    return rest === side || (!SMALL_WORDS.has(rest.split(' ')[0].toLowerCase()) && /^[A-Za-z][A-Za-z ]*$/.test(rest) && !TOOL_KIND.test(rest.replace(/^[a-z]/, (c) => c.toUpperCase()))) ? rest : ''
+    if (TOOL_KIND.test(rest.replace(/^[a-z]/, (c) => c.toUpperCase()))) return ''
+    return rest === side || (!SMALL_WORDS.has(rest.split(' ')[0].toLowerCase()) && /^[A-Za-z][A-Za-z ]*$/.test(rest)) ? rest : ''
   }
   const heldLabel = (label: string) => (unheld(label).length ? label.split(/\s+(?:and|&|\/)\s+/i).map(heldSide).filter(Boolean).join(' and ').replace(/^[a-z](?=[a-z])/, (c) => c.toUpperCase()) : label)
   if (!skillGroups(originalSkills).length) for (const i of items) if (i.category) i.category = heldLabel(i.category) || undefined

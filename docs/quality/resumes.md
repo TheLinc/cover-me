@@ -38,6 +38,8 @@ These are product choices, not research findings. They hold until the owner chan
 - **2026-12-14.** The summary opens with the posting's title, and the title line under the name uses it, whenever the candidate's own work supports it at the same level (R2). The owner keeps this because job seekers report it working and it reads as aimed at the job. The research is split on it (R2), so it rests on this decision, not on a source. Job titles in the experience section are never changed (R18).
 - **2026-12-28.** A licensed trade's title is used only when the applicant holds that trade's licence or a past job had that title. A posting that accepts the applicant's licence as an alternative doesn't earn the title (R2, R18, #636).
 - **2026-12-29.** A current certificate with nothing to do with the job may be left out (R7, R14, #653).
+- **2026-12-31.** A project's first bullet says what the project is and does, and it is the last of that project's bullets to go when the page is full. No source covers it: the developer couldn't tell from a tailored resume what one of their own projects was (R7, #557).
+- **2026-12-31.** Cover Me adds no headings inside a job. The research below still allows them (R22, #557).
 
 ---
 
@@ -444,7 +446,7 @@ A licensed trade's title is a licence claim, even when the posting lists the app
 
 ## R22. Small headings inside a long job
 
-**Rule.** When a job has enough bullets that a reader has to hunt through them, group them under three to five short headings, one for each main duty the posting asks about. Say what the person ran (team, sites, budget) first when the job was leading one. Keep dates and employers as they are. This is a chronological resume with headings in it, not a functional one.
+**Rule.** Off in Cover Me since 2026-12-31 (developer decision, #557). What the sources support: when a job has enough bullets that a reader has to hunt through them, group them under three to five short headings, one for each main duty the posting asks about. Say what the person ran (team, sites, budget) first when the job was leading one. Keep dates and employers as they are. This is a chronological resume with headings in it, not a functional one.
 
 **Consensus:** moderate. Career offices suggest it for experienced people, and reading research backs headings for skimming. Nobody has measured whether it brings more interviews, or how many bullets call for it.
 

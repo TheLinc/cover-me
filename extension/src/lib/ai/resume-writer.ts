@@ -477,6 +477,7 @@ function refill(lines: Lines, all: Lines, over: () => boolean, jobs: number[], l
       for (const line of all[kind][i]) {
         const kept = lines[kind][i]
         if (kept.includes(line) || rankOf(line) !== rank || (short && kept.length >= least(kind, i))) continue
+        if (kind === 'projects' && line !== all[kind][i][0] && !kept.includes(all[kind][i][0])) continue
         lines[kind][i] = all[kind][i].filter((l) => l === line || kept.includes(l))
         if (over()) lines[kind][i] = kept
       }
@@ -713,9 +714,11 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       const mayBeEmpty = !edited && Array.isArray(draft.projects)
       const written = linesFor(linesOf(draft.projects, 'project', i), p.bullets, edited && !input.compact, mayBeEmpty)
       // Their own Word file prints the tools line only as a bullet (#131).
-      const besideTech = input.ownDesign || edited ? [] : written.filter((l) => !printsAsTech(p, l.text))
-      if (besideTech.length) return besideTech
-      return written.length || mayHide ? written : p.bullets.slice(0, 1).map((text) => ({ text, from: [0] }))
+      const twice = (t: string) => !input.ownDesign && !edited && printsAsTech(p, t)
+      const kept = written.filter((l) => !twice(l.text))
+      if (kept.length || (mayHide && !written.length)) return kept
+      const n = Math.max(0, p.bullets.findIndex((t) => !twice(t)))
+      return p.bullets.slice(n, n + 1).map((text) => ({ text, from: [n] }))
     }),
   }
 
@@ -813,9 +816,9 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   }
   for (const { kind, entry, n } of previous ? [] : proofOf(draft.proof, base)) {
     const own = lines[kind][entry], text = base[kind]![entry].bullets[n]
-    const shown = own.find((l) => l.from.includes(n))
-    if (shown) shown.rank = 1
-    else {
+    const shown = own.filter((l) => l.from.includes(n))
+    for (const l of shown) l.rank = 1
+    if (!shown.length) {
       own.splice(place(own, kind, n), 0, { text: own.some((l) => l.text.endsWith('.')) ? text : text.replace(/\.$/, ''), from: [n], rank: 1 })
       report.restored.push(text)
     }
@@ -873,6 +876,8 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     }).join(' ').replace(/(?<=[^.!?])$/, '.')
   }
   for (const kind of ['experience', 'projects'] as const) lines[kind] = lines[kind].map((list, i) => joinExtras(list, Math.max(1, base[kind]![i].bullets.length)))
+  // A project without the line that says what it is makes no sense, so that line goes last (developer decision, #557).
+  for (const [opener, ...rest] of lines.projects) if (opener) opener.rank = Math.min(...[opener, ...rest].map(rankOf))
   const inOrder = () => (edited ? {} : ordered(trimmed.resume, draft.moveUp, draft.next))
   if (!edited || input.compact) {
     const ties = await steps.ties ?? []
@@ -987,7 +992,7 @@ export function ordered(r: Tailorable, up: unknown, next: unknown): Pick<Tailora
   }
 }
 
-type Entry = { bullets: string[]; title?: string; company?: string; name?: string }
+type Entry = { bullets: string[]; title?: string; company?: string; name?: string; tech?: string }
 type Changeable = { summary?: string; headline?: string; skills?: string; experience: Entry[]; projects?: Entry[] }
 
 // ponytail: the listed bullets keep their wording, so they stop at a fixed size, or a long resume would pass the 50,000-character limit on saved resumes (#461); the counts stay exact.
@@ -1004,7 +1009,7 @@ export function tailorChanges(base: Changeable, tailored: Changeable, lines?: Li
     room -= item.at.length + (item.to?.length ?? 0) + (item.from?.length ?? 0) + 40
     if (room >= 0) bullets.push(item)
   }
-  const compare = (at: string, orig: string[], out: string[], written?: Line[]) => {
+  const compare = (at: string, orig: string[], out: string[], written?: Line[], project?: { tech?: string }) => {
     const from = written?.length === out.length && written.every((l) => l.from.length)
       ? written.map((l) => [...l.from].sort((a, b) => a - b))
       : closestOriginals(orig, out).map((n) => (n === undefined ? [] : [n]))
@@ -1022,13 +1027,13 @@ export function tailorChanges(base: Changeable, tailored: Changeable, lines?: Li
     })
     const used = new Set(from.flat())
     orig.forEach((b, i) => {
-      if (used.has(i)) return
+      if (used.has(i) || printsAsTech(project, b)) return
       trimmed++
       list({ at, from: b })
     })
   }
   base.experience.forEach((e, i) => compare([e.title, e.company].filter(Boolean).join(', '), e.bullets, tailored.experience[i]?.bullets ?? [], lines?.experience[i]))
-  base.projects?.forEach((p, i) => compare(p.name ?? '', p.bullets, tailored.projects?.[i]?.bullets ?? [], lines?.projects[i]))
+  base.projects?.forEach((p, i) => compare(p.name ?? '', p.bullets, tailored.projects?.[i]?.bullets ?? [], lines?.projects[i], p))
   for (const x of gone) {
     if (!x.text) continue
     trimmed++

@@ -18,7 +18,7 @@ const reply = async (prompt: unknown) => {
   return text.startsWith('Tailor this') ? '{"summary": "", "experience": [{"job": 0, "text": "Ran the front desk", "from": [0]}]}' : '{}'
 }
 
-test('Claude writes at low effort and is told to plan without drafting; the OpenAI prompt is unchanged (#557)', async () => {
+test('Claude writes at low effort and is told to plan without drafting; OpenAI gets the same prompt without that part (#557)', async () => {
   vi.mocked(streamSonnet).mockImplementation(reply)
   vi.mocked(callOpenAI).mockImplementation(reply)
   await tailorResume({ job: JOB, resumeText: 'Sam Lee', parsed: PARSED }, 'claude', 'sk-test')
