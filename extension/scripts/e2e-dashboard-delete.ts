@@ -172,6 +172,11 @@ async function freePlan() {
     check(await dontShow.isChecked() === false, "a tick of Don't show this again followed by Cancel doesn't count")
     await dontShow.check()
     await question.getByRole('button', { name: 'Delete' }).click()
+    await popup.waitForTimeout(2_500)
+    await facilities.getByRole('button', { name: 'Undo' }).click()
+    await facilities.getByRole('button', { name: 'Delete' }).click()
+    await popup.waitForTimeout(2_500)
+    check(await facilities.getByRole('button', { name: 'Undo' }).isVisible(), 'a second delete of the same job gets its own five seconds of Undo')
     await facilities.getByRole('button', { name: 'Undo' }).click()
     await popup.reload()
     await openHistory(popup, isJobList)
@@ -225,13 +230,25 @@ async function freePlan() {
     await becomes(popup, both('Night Auditor'), 'only Night Auditor is left')
     await popup.screenshot({ path: join(out, 'free-3-history.png') })
 
-    step('Signed out, a delete reaches only this browser, so it goes ahead with Undo and no question')
-    await popup.evaluate(() => chrome.storage.local.remove(['session', 'deleteWarningOff']))
-    await popup.reload()
-    await popup.getByRole('button', { name: 'History' }).click()
-    await popup.locator('.job-card', { hasText: 'Night Auditor' }).getByRole('button', { name: 'Delete' }).click()
-    await popup.getByRole('button', { name: 'Undo' }).waitFor()
-    check(await question.count() === 0, 'signed out, Delete does not ask')
+    step('With an own key or signed out, a delete reaches only this browser, so it goes ahead with Undo and no question')
+    await popup.evaluate(async () => {
+      const { settings } = await chrome.storage.local.get('settings')
+      await chrome.storage.local.set({ settings: { ...settings, mode: 'byok' } })
+      await chrome.storage.local.remove('deleteWarningOff')
+    })
+    for (const who of ['own key', 'signed out']) {
+      if (who === 'signed out') await popup.evaluate(async () => {
+        const { settings } = await chrome.storage.local.get('settings')
+        await chrome.storage.local.set({ settings: { ...settings, mode: 'hosted' } })
+        await chrome.storage.local.remove('session')
+      })
+      await popup.reload()
+      await popup.getByRole('button', { name: 'History' }).click()
+      await popup.locator('.job-card', { hasText: 'Night Auditor' }).getByRole('button', { name: 'Delete' }).click()
+      await popup.getByRole('button', { name: 'Undo' }).waitFor()
+      check(await question.count() === 0, `${who}: Delete does not ask`)
+      await popup.getByRole('button', { name: 'Undo' }).click()
+    }
   } catch (err) {
     for (const [i, p] of x.ctx.pages().entries()) await p.screenshot({ path: join(out, `free-failed-${i}.png`) }).catch(() => {})
     throw err
@@ -371,6 +388,17 @@ try {
   await popup.keyboard.press('Escape')
   await question.waitFor({ state: 'hidden' })
   check(await popup.locator('.job-card', { hasText: 'Facilities Lead' }).getByRole('button', { name: 'Delete' }).evaluate((b) => b === document.activeElement), 'Escape closes the question and puts the focus back on Delete')
+  const slowSave = async (route: Route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    await popup.waitForTimeout(1_500)
+    await route.abort()
+  }
+  await popup.route(`${API}/functions/v1/applications`, slowSave)
+  await popup.getByRole('button', { name: 'Save to my account' }).click()
+  check(await del.isDisabled(), 'Delete is off while files are being saved to the account')
+  await popup.getByText("Couldn't save them").waitFor()
+  check(await del.isEnabled(), 'Delete is on again when the save fails')
+  await popup.unroute(`${API}/functions/v1/applications`, slowSave)
   await addSavedJob(pro.id, { title: 'Studio Coordinator', company: 'Harbor & Pine', url: jobFor('Studio Coordinator').url })
   await openHistory(popup)
   await popup.locator('.job-card', { hasText: 'Studio Coordinator' }).filter({ hasText: 'Only in this browser' }).getByRole('button', { name: 'Delete' }).click()

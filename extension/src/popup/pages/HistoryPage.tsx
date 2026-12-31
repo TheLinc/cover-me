@@ -118,15 +118,15 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
   async function saveLocal() {
     if (uploading) return
     setUploadNote(null)
-    const session = await ensureValidSession()
-    if (!session) {
-      setUploadNote({ text: 'Sign in again in Settings to save them.', error: true })
-      return
-    }
     setUploading(true)
     setAsking(null)
-    await markUploadAsked(session.user.id)
+    const session = await ensureValidSession()
     try {
+      if (!session) {
+        setUploadNote({ text: 'Sign in again in Settings to save them.', error: true })
+        return
+      }
+      await markUploadAsked(session.user.id)
       const [letters, tailored] = await Promise.all([getHistory(), getTailoredHistory()])
       const l = letters.filter(unclaimed(session.user.id))
       const t = tailored.filter(unclaimed(session.user.id))
@@ -135,7 +135,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
       setUploadNote({ text: uploadMessage(uploadSummary(l, t, result)), error: false })
       await load()
     } catch (err) {
-      if (err instanceof UploadError && err.status === 403) {
+      if (session && err instanceof UploadError && err.status === 403) {
         setUpload(null)
         await refreshTier(session)
       } else {
@@ -225,7 +225,10 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
   const finishRef = useRef(deleteFinished)
   finishRef.current = deleteFinished
 
-  function askDelete(group: JobGroup) {
+  function clickDelete(group: JobGroup, clicks: number) {
+    // The second click of a double-click on another card's Delete, which moved under the pointer (#682).
+    if (clicks > 1) return
+    if (!warnsOnDelete || group.localOnly) return startDelete(group)
     setAsking(group.key)
     requestAnimationFrame(() => document.getElementById(`job-${cardKey(group)}`)?.scrollIntoView({ block: 'nearest' }))
   }
@@ -256,9 +259,10 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     }
     deletePort().postMessage(msg)
     setDeleteError(null)
-    setDeleting((d) => [...d, { key: group.key, undo: true }])
+    const started = { key: group.key, undo: true }
+    setDeleting((d) => [...d, started])
     // Ends a little before the worker's timer, so an Undo click always reaches it first (#342).
-    setTimeout(() => setDeleting((d) => d.map((x) => (x.key === group.key ? { ...x, undo: false } : x))), UNDO_MS - 500)
+    setTimeout(() => setDeleting((d) => d.map((x) => (x === started ? { ...x, undo: false } : x))), UNDO_MS - 500)
     if (expandedKey === cardKey(group)) setExpandedKey(null)
   }
 
@@ -460,11 +464,14 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
                       </button>
                     )}
                     {/* The account's cards replace these with new keys, so a delete begun now would lose its Undo (#682). */}
-                    {asking !== group.key && (
-                      <button className="btn btn-ghost btn-sm job-card-delete" onClick={() => (warnsOnDelete && !group.localOnly ? askDelete(group) : startDelete(group))} disabled={syncing || uploading || warnsOnDelete === null}>
-                        Delete
-                      </button>
-                    )}
+                    <button
+                      className="btn btn-ghost btn-sm job-card-delete"
+                      style={{ visibility: asking === group.key ? 'hidden' : undefined }}
+                      onClick={(e) => clickDelete(group, e.detail)}
+                      disabled={syncing || uploading || warnsOnDelete === null}
+                    >
+                      Delete
+                    </button>
                   </div>
                   {asking === group.key && <DeleteQuestion onCancel={() => cancelDelete(group)} onDelete={(dontShowAgain) => confirmDelete(group, dontShowAgain)} />}
                 </div>
