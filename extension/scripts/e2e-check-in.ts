@@ -169,9 +169,9 @@ try {
   await openBoard()
   check((await column('Interviewing').getByRole('article').textContent())!.includes('Office Manager'), 'Office Manager is in Interviewing')
 
-  step('Two more jobs, asked at the top when the letter is not on screen')
+  step('Two more jobs, asked at the top when the letter is not on screen, and again at a copy')
   for (const j of [FERN, OAKLINE]) await addSavedJob(user.id, { title: j.title, company: j.company, url: j.url })
-  const letters: CoverLetter[] = [FERN, OAKLINE].map((j) => ({ id: j.url, job: j, letter: 'Dear team', createdAt: new Date(now - DAY).toISOString(), account: user.id }))
+  const letters: CoverLetter[] = [FERN, OAKLINE].map((j) => ({ id: j.url, job: j, letter: 'Dear team', createdAt: new Date(Date.now() - DAY).toISOString(), account: user.id }))
   await panel.evaluate(async (more) => {
     const { history = [] } = await chrome.storage.local.get('history')
     await chrome.storage.local.set({ history: [...more, ...history] })
@@ -182,9 +182,26 @@ try {
     await openPanel(MINUTE, j.url)
     await asks('Did you apply?')
     await card.getByText(`${j.title} at ${j.company}`).waitFor()
-    if (j === FERN) await shot('4a-reopened-posting')
-    await answer('Yes')
-    await card.getByText(/^Good luck!/).waitFor()
+    if (j === OAKLINE) {
+      await answer('Yes')
+      await card.getByText(/^Good luck!/).waitFor()
+      continue
+    }
+    await shot('4a-reopened-posting')
+    await panel.clock.setFixedTime(Date.now())
+    await panel.evaluate(() => {
+      new MutationObserver(() => { if (document.querySelector('.applied-row .is-shown')) document.title = 'asked' }).observe(document.body, { subtree: true, childList: true, attributes: true })
+    })
+    await panel.getByRole('button', { name: 'Generate Cover Letter' }).click()
+    await buttons.getByRole('button', { name: 'Copy' }).waitFor({ timeout: 60_000 })
+    await quiet('no question on the new letter before it is copied')
+    check(await panel.title() !== 'asked', 'the question left open does not flash over the new letter')
+    await panel.clock.setFixedTime(Date.now())
+    await buttons.getByRole('button', { name: 'Copy' }).click()
+    await rowAnswer('Yes')
+    await row.getByRole('link', { name: 'My applications' }).waitFor()
+    await panel.getByRole('button', { name: 'Write another' }).click()
+    await quiet('the confirmation goes away with the letter')
   }
 
   step('Rejected closes the job with the reason')

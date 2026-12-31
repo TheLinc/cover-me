@@ -40,6 +40,7 @@ export function useCheckIn(page: CheckInJob | null | undefined) {
     const q = shown.current
     if (!q || busy.current) return false
     busy.current = true
+    turn.current++
     setSaving(true)
     setFailed(false)
     const saved = await save(q).catch(() => null)

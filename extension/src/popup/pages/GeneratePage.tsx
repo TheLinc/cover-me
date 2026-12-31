@@ -1056,7 +1056,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   const checkIn = useCheckIn(pageJob)
   const resultShown = !running && (state === 'done' || tailorState === 'done')
   const askingApplied = checkIn.question?.kind === 'applied'
-  useEffect(() => { if (!resultShown && askingApplied && checkIn.said) checkIn.close() }, [resultShown])
+  useEffect(() => { if (askingApplied && (running || (!resultShown && checkIn.said))) checkIn.close() }, [running, resultShown])
   // A good score is the moment to ask, so the card goes right under it. (#266)
   const reviewUnderScore = !!tailoredResume && (scoreRose(tailoredResume.atsScore, tailoredResume.atsScoreBefore) || (tailoredResume.atsScore ?? 0) >= 80)
   const postingTitle = tailorState === 'done' && tailoredResume && tailoredJob ? postingTitleInSummary(tailoredResume, tailoredJob.title) : undefined
