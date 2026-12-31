@@ -14,8 +14,8 @@ interface Job {
 // The limits the extension reads logos with (extension/src/content/logo.ts) and the column checks (#427).
 const httpsUrl = (v: unknown) => (typeof v === 'string' && v.length <= 2_048 && v.startsWith('https://') && URL.canParse(v) ? v : null)
 
-type Found = { id: string; title: string | null; company: string | null; logo: string | null; description_saved_at: string | null; url: string | null }
-const FOUND = 'id, title, company, logo, description_saved_at, url'
+type Found = { id: string; title: string | null; company: string | null; logo: string | null; description_saved_at: string | null; description_from_form: boolean; url: string | null }
+const FOUND = 'id, title, company, logo, description_saved_at, description_from_form, url'
 
 export async function findJobApplication(
   supabase: SupabaseClient,
@@ -68,7 +68,7 @@ export async function findOrCreateJobApplication(
   const logo = httpsUrl(job.logo)
 
   const posting = job.description?.trim()
-    ? { description_encrypted: await encrypt(job.description), description_saved_at: new Date().toISOString() }
+    ? { description_encrypted: await encrypt(job.description), description_saved_at: new Date().toISOString(), description_from_form: isFormPage(url ?? '') }
     : null
 
   const found = await findJobApplication(supabase, userId, { title, company, url })
@@ -84,9 +84,9 @@ export async function findOrCreateJobApplication(
       const { error } = await supabase.from('job_applications').update({ title, ...(company && company !== 'Unknown Company' ? { company } : {}) }).eq('id', found.id)
       if (error) reportError('Job application name', error)
     }
-    // The first version stays: it's the one the person applied with (#546).
-    if (posting && !found.description_saved_at) {
-      const { error } = await supabase.from('job_applications').update(posting).eq('id', found.id).is('description_saved_at', null)
+    // The first version stays: it's the one the person applied with (#546). A form's can be only its labels, so the posting's replaces it (#670).
+    if (posting && (!found.description_saved_at || (found.description_from_form && !posting.description_from_form))) {
+      const { error } = await supabase.from('job_applications').update(posting).eq('id', found.id).or('description_saved_at.is.null,description_from_form.is.true')
       if (error) reportError('Job application posting', error)
     }
     return found.id
