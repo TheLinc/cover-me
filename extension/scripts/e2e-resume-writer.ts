@@ -41,6 +41,7 @@ const parsed = {
 } as unknown as ParsedResume
 const job = { title: 'Patient Services Coordinator', company: 'Harbor & Pine', description: 'Harbor & Pine is hiring a patient services coordinator to book visits in Epic, verify insurance and train new desk staff. '.repeat(3) }
 const INVENTED = ' and won an award for it'
+const HEADINGS = ['Visits and scheduling', 'Training new staff', 'Billing and supplies']
 
 function answer(prompt: string): object {
   if (prompt.startsWith('RESUME CHECK.')) {
@@ -49,12 +50,14 @@ function answer(prompt: string): object {
   }
   if (prompt.startsWith('RESUME MATCH.')) return { tier1Covered: ['Epic', 'Insurance verification'], tier1Missing: [], tier2Covered: [], tier2Missing: [], gatingGaps: [] }
   if (prompt.startsWith('TOOL TIES')) return { ties: [] }
-  const bullet = (from: number, text = clinic[from]) => ({ job: 0, heading: 'Front desk', text, from: [from] })
+  const bullet = (from: number, heading = '', text = clinic[from]) => ({ job: 0, heading, text, from: [from] })
   return {
     proof: [{ asks: 'verify insurance', job: 0, bullets: [2] }],
     summary: 'Medical receptionist with [years] at a clinic with four doctors.', yearsFrom: [0],
     experience: [
-      bullet(1), bullet(7), bullet(0), bullet(4, clinic[4] + INVENTED), bullet(5),
+      bullet(1, HEADINGS[0]), bullet(7), bullet(0),
+      bullet(4, HEADINGS[1], clinic[4] + INVENTED), bullet(5),
+      bullet(3, HEADINGS[2]), bullet(6),
       { job: 1, text: parsed.experience[1].bullets[0], from: [0] },
     ],
     skills: [{ skill: 'Insurance verification' }, { skill: 'Epic' }, { skill: 'Scheduling' }],
@@ -147,7 +150,7 @@ try {
   await editor.goto(x.popupUrl.replace('popup/index.html', `editor/index.html?id=${encodeURIComponent(id)}`))
   await editor.getByRole('textbox', { name: 'Bullet 1' }).first().waitFor()
 
-  await step(editor, 'The insurance bullet the job asks for is back, though the draft dropped it, and the job has no headings')
+  await step(editor, "The job asks for insurance checks. The AI's draft left that bullet out and put headings in the job")
   const shown = await editor.getByRole('textbox', { name: /^bullet \d+$/i }).evaluateAll((all) => all.map((i) => (i as HTMLTextAreaElement).value))
   check(shown.filter((b) => b === clinic[2]).length === 1, `the editor shows the insurance bullet once (${shown.length} bullets)`)
   check((await editor.getByLabel('Heading', { exact: true }).count()) === 0, 'the editor shows no headings inside a job')
@@ -160,7 +163,7 @@ try {
   const word = await download(editor, 'Word')
   for (const [kind, text] of [['PDF', pdf], ['Word', word]]) {
     check(text.includes(clinic[2]), `the ${kind} has the insurance bullet`)
-    check(!text.includes('Front desk'), `the ${kind} has no headings inside a job`)
+    check(!HEADINGS.some((h) => text.includes(h)), `the ${kind} has no headings inside a job`)
     check(text.includes('with 6 years at a clinic'), `the ${kind} counts six years from the job's own dates`)
     check(!text.includes('award'), `the ${kind} leaves out the award the model made up`)
     check(!text.includes('Camp Counselor'), `the ${kind} leaves off the summer camp job`)
