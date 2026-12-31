@@ -786,7 +786,7 @@ export async function fetchSavedJobs(accessToken: string): Promise<SavedJob[]> {
     for (const job of applications) jobs.set(job.id, job)
     if (!hasMore) return [...jobs.values()]
     if (jobs.size === had) throw new Error('Invalid response from server.')
-    // The server returns jobs from before this time, and two can share one, so the next page overlaps this one.
+    // The server returns jobs from before this time, and two can share one, so pages overlap (#682).
     before = new Date(Date.parse(applications[applications.length - 1].createdAt) + 1).toISOString()
   }
 }
