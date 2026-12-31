@@ -84,6 +84,13 @@ describe('guessing the columns', () => {
     expect(guess(['Title', 'Company', 'Applied', 'Date'], ['Clerk', 'Fernhill', 'Yes', '2026-12-01']).columns.date).toBe(3)
   })
 
+  it('a date column is found by name when its first rows are blank or none can be read', () => {
+    const wishes = Array.from({ length: 60 }, (_, i) => [`Clerk ${i}`, 'Fernhill', ''])
+    expect(guess(['Title', 'Company', 'Date Applied'], ...wishes, ['Cook', 'Fernhill', '2026-01-02']).columns.date).toBe(2)
+    expect(guess(['Title', 'Company', 'Date Applied'], ['Cook', 'Fernhill', '3 weeks ago'], ['Clerk', 'Fernhill', '46000']).columns.date).toBe(2)
+    expect(guess(['Title', 'Company', 'Applied'], ['Cook', 'Fernhill', 'Yes']).columns.date).toBeNull()
+  })
+
   it('reads a list without a header from what is in it', () => {
     const rows = [['Harbor & Pine', 'Office Manager', 'Applied', '2026-12-01', 'https://jobs.lever.co/harborpine/1'], ['Fernhill', 'Sales Assistant', 'Rejected', '2026-12-02', 'https://jobs.lever.co/fernhill/2']]
     expect(guess(...rows)).toEqual({ header: false, columns: { title: 1, company: 0, link: 4, date: 3, stage: 2 } })
@@ -95,8 +102,8 @@ describe('guessing the columns', () => {
 })
 
 describe('readDates', () => {
-  const read = (values: string[], prefer: 'month' | 'day' = 'month') => readDates(values, prefer, TODAY)
-  const days = (values: string[], prefer?: 'month' | 'day') => read(values, prefer).dates.map((d) => ('day' in d ? d.day : d.problem))
+  const read = (values: string[], usual: 'month' | 'day' = 'month', chosen: 'month' | 'day' | null = null) => readDates(values, usual, chosen, TODAY)
+  const days = (values: string[]) => read(values).dates.map((d) => ('day' in d ? d.day : d.problem))
 
   it.each(['2026-03-04', '2026/3/4', '2026.03.04', '2026-03-04 09:15', '2026-03-04T09:15:00', 'Mar 4, 2026', 'March 4th, 2026', 'march 4 2026', '4 March 2026', '4-Mar-26', '4-Mar-2026', 'Wed, Mar 4, 2026', 'Wednesday 4th March 2026', 'Mar 4, 2026, 9:15 AM', 'Mar 4, 2026 at 9:15 AM', '4. Mar 2026', 'Mar. 4 2026'])('%s', (value) => {
     expect(read([value])).toEqual({ dates: [{ day: '2026-03-04' }], order: 'month', unsure: null })
@@ -107,7 +114,7 @@ describe('readDates', () => {
     expect(days([at.toISOString()])).toEqual(['2026-03-04'])
   })
 
-  it.each(['2026-03-04T00:00:00.000Z', '2026-03-04T00:00:00Z', '2026-03-04T00:00:00+00:00', '2026-03-04T00:00Z'])('%s is a day saved without a time, so it stays that day everywhere', (value) => {
+  it.each(['2026-03-04T00:00:00.000Z', '2026-03-04T00:00:00Z', '2026-03-04T00:00:00+00:00', '2026-03-04T00:00Z', '2026-03-04 00:00:00Z', '2026-03-04 00:00:00+00:00'])('%s is a day saved without a time, so it stays that day everywhere', (value) => {
     expect(days([value])).toEqual(['2026-03-04'])
   })
 
@@ -116,9 +123,9 @@ describe('readDates', () => {
     expect(read(['03/04/26', '12/25/26'], 'day')).toMatchObject({ dates: [{ day: '2026-03-04' }, { day: '2026-12-25' }], order: 'month', unsure: null })
   })
 
-  it('a day still to come settles it too: nobody applied next month', () => {
-    expect(read(['01/02/2027', '02/01/2027'], 'day')).toMatchObject({ unsure: '01/02/2027' })
-    expect(read(['04/01/2027'], 'month')).toMatchObject({ dates: [{ day: '2027-01-04' }], order: 'day', unsure: null })
+  it('a day still to come is only a hint: it starts on the other reading, asks, and does as it is told', () => {
+    expect(read(['04/01/2027', '03/04/2026'])).toEqual({ dates: [{ day: '2027-01-04' }, { day: '2026-04-03' }], order: 'day', unsure: '04/01/2027' })
+    expect(read(['04/01/2027', '03/04/2026'], 'month', 'month')).toEqual({ dates: [{ problem: 'future' }, { day: '2026-03-04' }], order: 'month', unsure: '04/01/2027' })
   })
 
   it('when no row settles it, it says so and reads them as asked', () => {
@@ -147,7 +154,7 @@ describe('readStage', () => {
     ['Applied', 'applied'], ['', 'applied'], ['Submitted', 'applied'],
     ['Interview', 'interviewing'], ['Interviewing', 'interviewing'], ['Phone screen', 'interviewing'], ['2nd Interview', 'interviewing'],
     ['Offer', 'offer'], ['Offered', 'offer'], ['Accepted', 'offer'],
-    ['Rejected', 'closed'], ['Withdrawn', 'closed'], ['I withdrew', 'closed'], ['Declined', 'closed'], ['ARCHIVED', 'closed'], ['Closed', 'closed'], ['Offer declined', 'closed'], ['Rejected after interview', 'closed'], ['Not selected', 'closed'], ['No response', 'closed'], ['Not accepted', 'closed'], ['No offer', 'closed'],
+    ['Rejected', 'closed'], ['Withdrawn', 'closed'], ['I withdrew', 'closed'], ['Declined', 'closed'], ['ARCHIVED', 'closed'], ['Closed', 'closed'], ['Offer declined', 'closed'], ['Rejected after interview', 'closed'], ['Not selected', 'closed'], ['No response', 'closed'], ['Not accepted', 'closed'], ['No offer', 'closed'], ['No response yet', 'applied'], ['Interview - no response yet', 'interviewing'],
     ['Saved', 'saved'], ['Wishlist', 'saved'], ['Wish list', 'saved'], ['Bookmarked', 'saved'], ['Recently viewed', 'saved'], ['To apply', 'saved'], ['Not applied', 'saved'], ["Haven't applied", 'saved'], ['Not submitted', 'saved'], ['Unapplied', 'saved'], ['Applying', 'saved'],
     ['Phase 2', null],
   ])('%j is %j', (text, stage) => expect(readStage(text)).toBe(stage))
@@ -156,7 +163,7 @@ describe('readStage', () => {
 describe('readJobs', () => {
   const ALL: Columns = { title: 0, company: 1, link: 2, date: 3, stage: 4 }
   const LINK = 'https://jobs.lever.co/harborpine/1'
-  const one = (row: string[], columns = ALL) => readJobs([row], columns, 'month', TODAY).jobs[0]
+  const one = (row: string[], columns = ALL) => readJobs([row], columns, 'month', null, TODAY).jobs[0]
 
   it('a good row is ready to send', () => {
     expect(one([' Office  Manager\n(nights) ', 'Harbor & Pine', 'jobs.lever.co/harborpine/1', '2026-12-01', 'Phone screen']))
@@ -178,6 +185,7 @@ describe('readJobs', () => {
     [['Clerk', 'Fernhill', '', '2027-02-01', ''], 'The date is in the future'],
     [['a'.repeat(201), 'Fernhill', '', '', ''], 'The job title is over 200 characters'],
     [['Clerk', 'a'.repeat(201), '', '', ''], 'The company is over 200 characters'],
+    [['Cl\u0081erk', 'Fernhill', '', '', ''], "The job title has a character we can't save"],
   ])("%j can't be added: %s", (row, ...problems) => {
     expect(one(row)).toMatchObject({ kind: 'problem', notes: problems, fix: problems.map((p) => FIELDS.find((f) => p.includes(f))) })
   })

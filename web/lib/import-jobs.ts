@@ -3,6 +3,7 @@ import { MAX_LINK, toDay, typedLink, type Stage } from './applications'
 // Must match backend/supabase/functions/_shared/import-jobs.ts and add-job.ts (#661).
 export const MAX_IMPORT = 500
 const MAX_NAME = 200
+const UNSAVABLE = /[\p{Cc}\p{Cs}]/u
 
 export const FIELDS = ['title', 'company', 'link', 'date', 'stage'] as const
 export type Field = typeof FIELDS[number]
@@ -60,11 +61,12 @@ const NAMES: Record<Field, RegExp[]> = {
   date: [/^(date )?(applied|submitted)( (on|at|date))?$|^(application|submission) date$|^date (of application|sent)$/, /^(date )?(created|added|saved)( (on|at|date))?$|^creation date$/, /^date$/],
   stage: [/^((application|job|current) )?(status|stage)$/, /^(list|list name|column|phase|progress|outcome|result)$/],
 }
+const YES_NO = /^(y|yes|n|no|true|false|x|✓|✔)$/i
 const JOB_WORDS = /\b(manager|assistant|analyst|engineer|developer|designer|coordinator|specialist|director|associate|administrator|representative|supervisor|clerk|nurse|teacher|accountant|consultant|technician|officer|lead|head|intern|driver|cook|sales|marketing|operations)\b/i
 const LINKED = /^(https?:\/\/|www\.)/i
 
 const named = (cell: string) => cell.toLowerCase().replace(/[^a-z]+/g, ' ').trim()
-const readableDate = (cell: string) => Boolean(blankIfNone(cell)) && 'day' in readDates([cell], 'month').dates[0]
+const readableDate = (cell: string) => Boolean(blankIfNone(cell)) && 'day' in readDates([cell]).dates[0]
 
 export function hasHeader(rows: string[][]): boolean {
   const first = rows[0] ?? []
@@ -77,14 +79,17 @@ export function guessColumns(rows: string[][], header: boolean): Columns {
   const columns: Columns = { title: null, company: null, link: null, date: null, stage: null }
   const width = rows[0]?.length ?? 0
   const share = (column: number, test: (cell: string) => boolean) => {
-    const cells = rows.slice(header ? 1 : 0, 50).map((r) => r[column]).filter(blankIfNone)
+    const cells = rows.slice(header ? 1 : 0).map((r) => r[column]).filter(blankIfNone).slice(0, 50)
     return cells.length ? cells.filter(test).length / cells.length : 0
   }
   if (header) {
     const names = rows[0].map(named)
     for (const field of FIELDS) {
-      const fits = (i: number) => field !== 'date' || rows.length === 1 || share(i, readableDate) > 0
-      for (const re of NAMES[field]) columns[field] ??= names.map((n, i) => (re.test(n) && fits(i) ? i : -1)).find((i) => i >= 0) ?? null
+      const byName = (fits: (column: number) => boolean) => {
+        for (const re of NAMES[field]) columns[field] ??= names.map((n, i) => (re.test(n) && fits(i) ? i : -1)).find((i) => i >= 0) ?? null
+      }
+      if (field === 'date') byName((i) => share(i, readableDate) > 0)
+      byName((i) => field !== 'date' || share(i, (c) => YES_NO.test(c)) === 0)
     }
     return columns
   }
@@ -114,7 +119,7 @@ const NUMBERS = new RegExp(`^(\\d{1,2})([-/.])(\\d{1,2})\\2(\\d{4}|\\d{2})${TIME
 const MONTH_DAY = new RegExp(`${WEEKDAY}([a-z]{3,9})\\.?[\\s-]+(\\d{1,2})(?:st|nd|rd|th)?${YEAR}${TIME}`, 'i')
 const DAY_MONTH = new RegExp(`${WEEKDAY}(\\d{1,2})(?:st|nd|rd|th|\\.)?[\\s-]+(?:of\\s+)?([a-z]{3,9})\\.?${YEAR}${TIME}`, 'i')
 const ZONED = /\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$/
-const NO_TIME = /T00:00(:00(\.0+)?)?(Z|\+00:?00)$/
+const NO_TIME = /[T ]00:00(:00(\.0+)?)?(Z|\+00:?00)$/
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
 
 function realDay(year: number, month: number, day: number): string | null {
@@ -123,7 +128,7 @@ function realDay(year: number, month: number, day: number): string | null {
   return full > 1970 && date.getMonth() === month - 1 && date.getDate() === day ? toDay(date) : null
 }
 
-export function readDates(values: string[], prefer: DayOrder, now = new Date()): { dates: ReadDate[]; order: DayOrder; unsure: string | null } {
+export function readDates(values: string[], usual: DayOrder = 'month', chosen: DayOrder | null = null, now = new Date()): { dates: ReadDate[]; order: DayOrder; unsure: string | null } {
   const today = toDay(now)
   const cells = values.map((value) => {
     const text = blankIfNone(value)
@@ -133,8 +138,9 @@ export function readDates(values: string[], prefer: DayOrder, now = new Date()):
   const open = cells.flatMap(({ either }) => (either && either.month !== either.day ? [either] : []))
   const only = (test: (day: string | null) => boolean) => new Set(open.flatMap((e): DayOrder[] => (test(e.month) === test(e.day) ? [] : test(e.month) ? ['month'] : ['day'])))
   const possible = only((d) => d !== null)
-  const settled = possible.size ? possible : only((d) => d !== null && d <= today)
-  const order = settled.size === 1 ? [...settled][0] : prefer
+  const past = only((d) => d !== null && d <= today)
+  const settled = possible.size === 1
+  const order = settled ? [...possible][0] : chosen ?? (possible.size === 0 && past.size === 1 ? [...past][0] : usual)
 
   const written = (text: string): ReadDate => {
     const iso = YEAR_FIRST.exec(text)
@@ -163,19 +169,19 @@ export function readDates(values: string[], prefer: DayOrder, now = new Date()):
     const read: ReadDate = either ? (day ? { day } : { problem: 'unreadable' }) : written(text)
     return 'day' in read && read.day > today ? { problem: 'future' } : read
   })
-  const example = settled.size === 1 ? null : cells.find(({ either: e }) => e && e.month && e.day && e.month !== e.day)?.text
+  const example = settled ? null : cells.find(({ either: e }) => e && e.month && e.day && e.month !== e.day)?.text
   return { dates, order, unsure: example ?? null }
 }
 
 export function readStage(text: string): Stage | 'saved' | null {
   const said = text.toLowerCase().replace(/[^a-z]+/g, ' ').trim()
   if (!said) return 'applied'
-  if (/reject|withdr|declin|archiv|closed|not (selected|interested|accepted|hired)|no (offer|interview)|no (response|reply|longer)|ghosted|unsuccessful|turned down|expired/.test(said)) return 'closed'
+  if (/reject|withdr|declin|archiv|closed|not (selected|interested|accepted|hired)|no (offer|interview)|no (response|reply)(?! yet)|no longer|ghosted|unsuccessful|turned down|expired/.test(said)) return 'closed'
   if (/\bsaved\b|wish ?list|bookmark|recently viewed|^viewed$|^interested$|(not|haven t|didn t|never) (yet )?(applied|submitted)|\bunapplied\b|\bto apply\b|applying|not started/.test(said)) return 'saved'
   if (/offer|negotiat|hired/.test(said)) return 'offer'
   if (/interview|phone screen|screening|on ?site|assessment/.test(said)) return 'interviewing'
   if (/accepted/.test(said)) return 'offer'
-  return /applied|submitted|application (sent|viewed)|review|pending|waiting|in progress/.test(said) ? 'applied' : null
+  return /applied|submitted|application (sent|viewed)|review|pending|waiting|in progress|no (response|reply) yet/.test(said) ? 'applied' : null
 }
 
 export interface ImportRow {
@@ -191,9 +197,9 @@ export interface ImportRow {
   oddStage: boolean
 }
 
-export function readJobs(rows: string[][], columns: Columns, prefer: DayOrder, now = new Date()) {
+export function readJobs(rows: string[][], columns: Columns, usual: DayOrder, chosen: DayOrder | null = null, now = new Date()) {
   const cell = (row: string[], field: Field) => (columns[field] === null ? '' : row[columns[field]] ?? '')
-  const { dates, order, unsure } = readDates(rows.map((r) => cell(r, 'date')), prefer, now)
+  const { dates, order, unsure } = readDates(rows.map((r) => cell(r, 'date')), usual, chosen, now)
 
   const jobs = rows.map((row, i): ImportRow => {
     const title = cell(row, 'title').replace(/\s+/g, ' ').trim()
@@ -207,6 +213,8 @@ export function readJobs(rows: string[][], columns: Columns, prefer: DayOrder, n
       ['company', !company && 'No company'],
       ['title', title.length > MAX_NAME && `The job title is over ${MAX_NAME} characters`],
       ['company', company.length > MAX_NAME && `The company is over ${MAX_NAME} characters`],
+      ['title', UNSAVABLE.test(title) && 'The job title has a character we can\'t save'],
+      ['company', UNSAVABLE.test(company) && 'The company has a character we can\'t save'],
       ['link', url === null ? "The link isn't a web address" : url && new URL(url).href.length > MAX_LINK && 'The link is too long'],
       ['date', 'problem' in date && (date.problem === 'future' ? 'The date is in the future' : `We can't read the date "${cell(row, 'date').slice(0, 40)}"`)],
     ]

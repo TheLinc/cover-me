@@ -28,12 +28,15 @@ type Listed = ImportRow & { id: number; typed?: { field: Field; value: string }[
 type Outcome = { added: number; skipped: Listed[]; failed: Listed[]; rest: Listed[]; next: Listed[]; limited: boolean; unticked: number }
 
 const REFUSED: Record<string, string> = {
-  existing: 'Already in Cover Me',
-  repeat: 'The same job as another row in this import',
   limit: "Over today's limit of 500 imported jobs. Import it tomorrow",
   'Invalid link': "The link isn't a web address",
   'Invalid date': "We can't use this date",
   'Invalid title or company': "We can't save this job title or company",
+}
+
+const SKIPPED: Record<string, [string, string]> = {
+  existing: ['Already in Cover Me', 'This link is already in Cover Me'],
+  repeat: ['Another row has the same title and company', 'Another row has the same link'],
 }
 
 const jobs = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'job' : 'jobs'}`
@@ -52,7 +55,8 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
   const [back, setBack] = useState(false)
   const [header, setHeader] = useState(true)
   const [columns, setColumns] = useState<Columns>({ title: null, company: null, link: null, date: null, stage: null })
-  const [prefer, setPrefer] = useState<DayOrder>('month')
+  const [usual, setUsual] = useState<DayOrder>('month')
+  const [dayOrder, setDayOrder] = useState<DayOrder | null>(null)
   const [choices, setChoices] = useState<ReadonlyMap<number, boolean>>(new Map())
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -73,8 +77,8 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
 
   const read = useMemo(() => {
     const from = header ? 1 : 0
-    const { jobs, order, unsure } = readJobs((rows ?? []).slice(from), columns, prefer)
-    const before = readJobs(original.slice(from), columns, prefer).jobs
+    const { jobs, order, unsure } = readJobs((rows ?? []).slice(from), columns, usual, dayOrder)
+    const before = readJobs(original.slice(from), columns, usual, dayOrder).jobs
     return {
       order,
       unsure,
@@ -83,7 +87,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
         return { ...job, id, ...(fields.length > 0 && { typed: fields.map((field) => ({ field, value: job.row[columns[field]!] })) }) }
       }),
     }
-  }, [rows, original, header, columns, prefer])
+  }, [rows, original, header, columns, usual, dayOrder])
   const groups = useMemo(() => {
     const kind = (k: ImportRow['kind']) => read.list.filter((job) => job.kind === k)
     return { ready: kind('ready'), saved: kind('saved'), problem: kind('problem'), toFix: read.list.filter((job) => job.typed) }
@@ -123,7 +127,8 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
     if (problem) return
     setHeader(found)
     setColumns(guessColumns(parsed, found))
-    setPrefer(localOrder())
+    setUsual(localOrder())
+    setDayOrder(null)
     show(parsed, list)
   }
 
@@ -140,7 +145,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
 
   function goOn() {
     const table = [...(header ? [rows![0]] : []), ...outcome!.next.map((job) => job.row)]
-    setPrefer(read.order)
+    setDayOrder(read.order)
     show(table, toTable(table))
   }
 
@@ -196,8 +201,8 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
       const results = await importJobs(chosen.map(({ title, company, url, day, stage }, i) => ({ title, company, url, appliedAt: appliedAt(day, new Date(now - i)), stage })))
       const refused = chosen.flatMap((job, i) => {
         if (results[i] === 'added') return []
-        const skip = results[i] === 'existing' || results[i] === 'repeat'
-        return [{ skip, job: { ...job, kind: skip ? job.kind : 'problem' as const, notes: [REFUSED[results[i]] ?? "We couldn't save this row"] } }]
+        const skip = SKIPPED[results[i]]
+        return [{ skip: Boolean(skip), job: { ...job, kind: skip ? job.kind : 'problem' as const, notes: [skip?.[job.url ? 1 : 0] ?? REFUSED[results[i]] ?? "We couldn't save this row"] } }]
       })
       const failed = [...refused.filter((r) => !r.skip).map((r) => r.job), ...groups.problem]
       const rest = groups.ready.filter((job) => !ticked.has(job.id) && !choices.has(job.id))
@@ -315,7 +320,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
               <div className="flex flex-col gap-2.5 rounded-xl bg-brand-tint px-4 py-3">
                 <p id={`${id}-order`} className="text-[13px] font-medium text-ink">Which date is {read.unsure} in your list?</p>
                 <p className="text-[13px] text-ink-2">We'll read all your dates this way.</p>
-                <RadioGroup aria-labelledby={`${id}-order`} value={prefer} onValueChange={(v) => setPrefer(v as DayOrder)} className="flex flex-wrap gap-x-5 gap-y-2">
+                <RadioGroup aria-labelledby={`${id}-order`} value={read.order} onValueChange={(v) => setDayOrder(v as DayOrder)} className="flex flex-wrap gap-x-5 gap-y-2">
                   {(['month', 'day'] as const).map((order) => {
                     const [date] = readDates([read.unsure!], order).dates
                     return (

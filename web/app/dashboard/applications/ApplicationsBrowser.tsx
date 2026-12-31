@@ -43,8 +43,6 @@ async function load(query: ApplicationsQuery, signal: AbortSignal): Promise<Appl
   return res.json()
 }
 
-// Every application matching the search and dates loads at once (up to
-// LIST_LIMIT), so the page sorts them and filters by stage itself (#100).
 export function ApplicationsBrowser({ pro }: { pro: boolean }) {
   const [text, setText] = useState('')
   const [from, setFrom] = useState('')

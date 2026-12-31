@@ -87,7 +87,7 @@ test('someone imports a CSV file, sees the jobs on the board and in the list, an
     await choose(page, CSV)
     await dialog(page).getByRole('button', { name: 'Add 4 jobs' }).click()
     await expect(dialog(page).getByRole('heading', { name: 'No new jobs added' })).toBeVisible()
-    await expect(dialog(page).getByRole('region', { name: 'Skipped' }).getByText('Already in Cover Me')).toHaveCount(4)
+    await expect(dialog(page).getByRole('region', { name: 'Skipped' }).getByText(/already in Cover Me/i)).toHaveCount(4)
     await dialog(page).getByRole('button', { name: 'Done' }).click()
     await page.reload()
     await expect(cards(page)).toHaveCount(4)
