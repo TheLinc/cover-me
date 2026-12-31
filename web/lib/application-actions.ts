@@ -88,6 +88,7 @@ export async function editJob(id: string, job: { title: string; company: string;
   if (res.status === 409) return { existing: ((await res.json()) as { existing: Existing }).existing }
   if (!res.ok) throw new Error(res.status === 404 ? GONE : String(res.status))
   postings.delete(id)
+  details.delete(id)
   return { saved: (await res.json()) as JobEdit }
 }
 

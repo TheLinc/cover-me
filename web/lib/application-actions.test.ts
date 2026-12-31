@@ -66,6 +66,17 @@ describe('editJob', () => {
     await expect(editJob('a1', job)).rejects.toThrow('500')
   })
 
+  it('reads the detail again after an edit, so a download has the new title', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ application: { ...detail, id: 'renamed' } }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ title: 'New', company: 'C', url: '', createdAt: '2026-10-01T00:00:00Z' }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ application: { ...detail, id: 'renamed', title: 'New' } }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect((await loadDetail(summary('renamed'))).title).toBe('T')
+    await editJob('renamed', { ...job, title: 'New' })
+    expect((await loadDetail(summary('renamed'))).title).toBe('New')
+  })
+
   it('reads the posting again after a new description is saved', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ posting: 'Old' }), { status: 200 }))

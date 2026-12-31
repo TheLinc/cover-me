@@ -70,6 +70,7 @@ export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, t
       form.querySelector<HTMLElement>('[name="description"]')?.focus()
       return
     }
+    if (typed('title').length > 200 || typed('company').length > 200) return setError('The job title and company can be up to 200 characters each. Shorten the longer one to save.')
     const day = typed('date')
     const fields = { title: typed('title'), company: typed('company'), url, description }
     const inList = (found: { title: string | null; company: string | null }) => {
@@ -125,7 +126,7 @@ export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, t
         className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] scroll-pb-24 overflow-y-auto">
         <DialogHeader className="text-left">
           <DialogTitle>{job ? 'Edit job' : 'Add a job'}</DialogTitle>
-          <DialogDescription>{job ? 'Correct what you typed when you added it.' : 'Track a job you applied to without the extension.'}</DialogDescription>
+          <DialogDescription>{job ? "Correct the job's details." : 'Track a job you applied to without the extension.'}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} onChange={clearErrors} className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-col gap-1.5">

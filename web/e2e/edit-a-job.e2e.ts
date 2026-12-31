@@ -112,4 +112,5 @@ test('a job made with a letter can be corrected from its card menu', async ({ pa
   await form.getByRole('button', { name: 'Save changes' }).click()
   await expect(form).toBeHidden()
   await expect(job(page, 'Fernhill Gardens')).toContainText('Wedding Events Coordinator')
+  await expect(job(page, 'Fernhill Gardens')).toContainText(`Applied ${shown(new Date('2026-12-01T15:00:00.000Z'))}`)
 })
