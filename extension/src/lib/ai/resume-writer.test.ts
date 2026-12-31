@@ -248,6 +248,15 @@ describe('the resume check (#653)', () => {
     expect(resume.skills).toBe('grill')
   })
 
+  test('a wrong figure in one clause never costs the summary its opening sentence', async () => {
+    const summary = 'Line cook running the grill every night, moving into a Cook role. Preps sauces.'
+    const after = async (now: string) => (await run({ summary }, { check: { fixes: [{ line: 'summary', was: 'every night', now }] } })).resume.summary
+    expect(await after('every night, 77 of them on sauces,')).toBe(summary)
+    expect(await after('77 nights')).toBe('Preps sauces.')
+    expect(await after('every night, 77 of them on sauces, and closing')).toBe('Preps sauces.')
+    expect(await after('most nights,')).toBe(summary.replace('every night', 'most nights'))
+  })
+
   test('a figure from nowhere goes to the check, and the line goes back to theirs if it stays', async () => {
     const bullets = [{ text: 'Ran the grill station for 300 covers', from: [0] }, ...same(BULLETS).slice(1)]
     const { resume, report, prompt } = await run({ experience: [{ bullets }] })

@@ -591,7 +591,7 @@ export function applyFixes(fixes: Checked['fixes'], id: string, was: string): st
     now = next
   }
   if (!own.length) return was
-  const tidy = now.replace(/\s+([,.;])(?=\s|$)/g, '$1').replace(/\s{2,}/g, ' ').replace(/^[\s,;]+|[\s,;]+$/g, '')
+  const tidy = now.replace(/\s+([,.;])(?=\s|$)/g, '$1').replace(/,(?:\s*,)+/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,;]+|[\s,;]+$/g, '')
   return (/^[A-Z]/.test(was) ? tidy.replace(/^[a-z]/, (c) => c.toUpperCase()) : tidy) || undefined
 }
 
@@ -900,7 +900,14 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     })
   }
   if (resume.summary) {
-    resume.summary = sentences(resume.summary).filter((s) => !invented(withoutGoal(s, job.title))).join(' ').replace(/(?<=[^.!?])$/, '.')
+    const wrong = (s: string) => invented(withoutGoal(s, job.title))
+    resume.summary = sentences(resume.summary).flatMap((s, k) => {
+      if (!wrong(s)) return [s]
+      // The opening sentence holds the title and years, so only the clause with the wrong figure goes (R3, #557).
+      const [first, ...rest] = s.split(/,\s+/)
+      const right = rest.filter((c) => !wrong(c))
+      return k || wrong(first) || /,\s+(?:and|or|including|which|who|such)\b/.test(s) ? [] : [[first, ...right].join(', ').replace(/(?<=[^.!?])$/, '.')]
+    }).join(' ').replace(/(?<=[^.!?])$/, '.')
   }
   cleanHeadings()
   for (const kind of ['experience', 'projects'] as const) lines[kind] = lines[kind].map((list, i) => joinExtras(list, Math.max(1, base[kind]![i].bullets.length)))
