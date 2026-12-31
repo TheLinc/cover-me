@@ -38,12 +38,17 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
   await test.step('The layoff guide links to the log', async () => {
     await page.goto('/guides/best-tools-for-job-seekers-after-a-layoff')
     await page.getByRole('link', { name: 'free work search log' }).tap()
-    await expect(page.getByRole('heading', { name: 'Free weekly work search log' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Free weekly unemployment work search log' })).toBeVisible()
   })
 
   await test.step('The page fits a 375 px phone with no sideways scroll', async () => {
     await expect(page.getByText('Nothing logged for this week yet.')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+  })
+
+  await test.step('Tapping a state in the short table goes to its details', async () => {
+    await page.getByRole('link', { name: 'Texas', exact: true }).tap()
+    await expect(page.getByText('It is 5 in 164 of the 254 counties')).toBeInViewport()
   })
 
   await test.step('Choosing a state shows its rule and the boxes it asks for', async () => {

@@ -310,12 +310,12 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'unemployment-work-search-log',
-    title: 'Unemployment work search rule: the 5-a-week proposal and a free log',
-    description: "The US Department of Labor proposed at least five work search activities a week for unemployment. What would count, how to comment by January 11, 2027, what each state asks for now and a free log. Checked December 30, 2026.",
+    title: "Free work search log for unemployment, with every state's rule",
+    description: 'A free weekly log that shows the details your state asks for, how many work searches all 50 states and DC require, what counts, and where the federal 5-a-week proposal stands. Checked December 30, 2026.',
     date: '2026-12-30',
     image: '/guides/unemployment-work-search-log.png',
     imageAlt:
-      "Work search activities a week for unemployment, from each state's own site on December 30, 2026. The federal proposal, not in effect: at least 5. Florida: 5, or 3 in small counties. New York, Michigan, Georgia and Washington: 3. Ohio: 2. California: 1. Comments on the proposal close January 11, 2027.",
+      'Card listing how many work searches a week states require for unemployment: 8 states ask for 5, 6 ask for 4, 17 ask for 3, 9 states and DC ask for 2, 5 ask for 1, and 5 set no number. Checked December 30, 2026.',
   },
 ]
 

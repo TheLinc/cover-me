@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_LOG, FIELDS, asksFor, blank, inWeek, missing, parseLog, printedFields, shiftDays, shownFields, stateRule, toCsv, weekOf, type Entry } from './work-search-log'
+import { EMPTY_LOG, FIELDS, asksFor, blank, inWeek, missing, parseLog, perWeek, printedFields, shiftDays, shownFields, stateRule, toCsv, weekOf, type Entry } from './work-search-log'
 import { STATES } from './work-search-states'
 
 const entry = (over: Partial<Entry> = {}): Entry => ({ ...blank('2027-01-05'), id: 'a', employer: 'Harbor & Pine', ...over })
@@ -22,6 +22,11 @@ describe('states', () => {
       else for (const key of `${s.asks} ${s.other ?? ''}`.trim().replace(/[?!]/g, '').split(/[ |]/)) expect(key === 'contact' || key in FIELDS, `${s.name}: ${key}`).toBe(true)
     }
   })
+})
+
+it('counts states by weekly number, as the guide’s text and picture say', () => {
+  expect([5, 4, 3, 2, 1, 0].map((n) => STATES.filter((s) => perWeek(s) === n).length)).toEqual([8, 6, 17, 10, 5, 5])
+  expect(STATES.filter((s) => perWeek(s) === 5).map((s) => s.name)).toEqual(['Arkansas', 'Florida', 'Idaho', 'Kentucky', 'Louisiana', 'Nebraska', 'Oregon', 'Texas'])
 })
 
 describe('missing', () => {
@@ -194,5 +199,5 @@ describe('toCsv', () => {
 })
 
 it('has a rule for the state a reader picks', () => {
-  expect(stateRule('Texas')?.week).toBe('Up to 5, set by county')
+  expect(stateRule('Texas')?.week).toBe('5 in most counties')
 })

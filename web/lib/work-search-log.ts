@@ -1,4 +1,4 @@
-import { STATES } from './work-search-states'
+import { STATES, type StateRule } from './work-search-states'
 
 export const ACTIVITIES = {
   job: ['Applied for a job', 'Had an interview', 'Contacted an employer about work'],
@@ -59,6 +59,8 @@ const NEEDS_METHOD: Partial<Record<FieldKey, string[]>> = {
   jobId: ['Online'],
   confirmation: ['Online', 'Email'],
 }
+
+export const perWeek = (s: StateRule) => Number(s.week.match(/\d/)?.[0] ?? 0)
 
 export const stateRule = (name: string) => STATES.find((s) => s.name === name)
 export const isOther = (e: Entry) => ACTIVITIES.other.includes(e.activity)

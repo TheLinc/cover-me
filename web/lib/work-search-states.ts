@@ -266,7 +266,7 @@ export const STATES: StateRule[] = [
     links: [['Handbook (PDF)', 'https://unemployment.oregon.gov/uploads/docs/UIPUB350-EN.pdf'], ['Record form (PDF)', 'https://unemployment.oregon.gov/uploads/docs/FORM2554-EN.pdf']],
   },
   {
-    name: 'Pennsylvania', week: '2 job applications and 1 other activity', more: 'This starts in the third week of your benefit year. If you work part time and get a reduced payment, you need only 1 application that week.',
+    name: 'Pennsylvania', week: '3 activities', more: 'At least 2 must be job applications. This starts in the third week of your benefit year. If you work part time and get a reduced payment, you need only 1 application that week.',
     asks: 'person phone|email method job? result proof?', other: 'address person phone|email', lines: `${LAST4}|${SIGN}`,
     keep: 'Keep your record for 2 years. Send it only if the state asks.',
     note: 'You can use your own record in Pennsylvania if it has the same details as form UC-304. If you worked part time or were excused that week, use the state’s form, which has boxes for that.',
@@ -300,10 +300,10 @@ export const STATES: StateRule[] = [
     links: [['State video of the claim', 'https://www.youtube.com/watch?v=NsAzqUbzVCk'], ['Eligibility page', 'https://www.tn.gov/workforce/unemployment/apply-for-benefits-redirect-2/do-i-qualify.html']],
   },
   {
-    name: 'Texas', week: 'Up to 5, set by county', more: 'Your letter from the state gives your number. Harris County (Houston) asks for 5.',
+    name: 'Texas', week: '5 in most counties', more: 'The state sets the number by county. It is 5 in 164 of the 254 counties, and 1 to 4 in the rest. Your letter from the state gives yours.',
     asks: 'job address|email|web phone person method email? fax? result startDate?', other: 'job address|email|web method result', lines: `${SSN}|Number of required searches`,
     keep: 'Keep your log for 2 years. Send in a copy only if the state asks.',
-    note: 'You can use your own log in Texas if it has the same details as the state’s form.',
+    note: 'You can use your own log in Texas if it has the same details as the state’s form. Texas took its online claims system down in December 2026. While it is down, the state says you can request a payment by phone at 800-558-8321.',
     links: [['Work search page', 'https://www.twc.texas.gov/work-search'], ['Number by county', 'https://www.twc.texas.gov/programs/unemployment-benefits/required-number-work-search-activities-county'], ['Log form (PDF)', 'https://www.twc.texas.gov/sites/default/files/ui/docs/work-search-log-twc.pdf']],
   },
   {
