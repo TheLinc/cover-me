@@ -120,8 +120,9 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     setUploadNote(null)
     setUploading(true)
     setAsking(null)
-    const session = await ensureValidSession()
+    let session: AuthSession | null = null
     try {
+      session = await ensureValidSession()
       if (!session) {
         setUploadNote({ text: 'Sign in again in Settings to save them.', error: true })
         return
