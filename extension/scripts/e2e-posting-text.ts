@@ -269,7 +269,7 @@ try {
 
   step('The privacy page says the posting is saved and encrypted')
   const privacy = await (await fetch(`${WEB}/privacy`)).text()
-  check(privacy.includes('description as it was the first time you generated for it'), 'the privacy page says the description is saved')
+  check(privacy.includes('description, or the one you pasted on the dashboard'), 'the privacy page says the description is saved')
   check(privacy.includes('description of every saved job is encrypted'), 'the privacy page says the description is encrypted')
 } catch (err) {
   console.log('functions log:', log().slice(-4000))
