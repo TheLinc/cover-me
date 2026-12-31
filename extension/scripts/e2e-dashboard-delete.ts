@@ -129,10 +129,13 @@ async function freePlan() {
     const old = '2026-01-05T10:00:00.000Z'
     for (const title of ['Travel Coordinator', 'Facilities Lead']) await addSavedJob(free.id, { title, company: 'Harbor & Pine', url: `${jobFor(title).url}?utm_source=board` })
     const titles = ['Travel Coordinator', 'Facilities Lead', 'Night Auditor']
-    await popup.waitForFunction(async () => !!(await chrome.storage.local.get('resume')).resume?.accountId, null, { polling: 250 })
     const source = await popup.evaluate(async () => {
-      const { resume } = await chrome.storage.local.get('resume')
-      return { filename: resume.filename, uploadedAt: resume.uploadedAt ?? resume.updatedAt }
+      for (let i = 0; i < 80; i++) {
+        const { resume } = await chrome.storage.local.get('resume')
+        if (resume?.accountId) return { filename: resume.filename, uploadedAt: resume.uploadedAt ?? resume.updatedAt }
+        await new Promise((r) => setTimeout(r, 250))
+      }
+      throw new Error('the resume never synced')
     })
     await addLocally(popup,
       titles.map((t) => ({ ...letterFor(t, old), source })),
