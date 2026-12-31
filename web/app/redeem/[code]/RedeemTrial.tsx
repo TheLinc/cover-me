@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { LocalDate } from '@/app/dashboard/LocalDate'
@@ -43,7 +44,10 @@ export function RedeemTrial({ code, email }: { code: string; email: string }) {
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button asChild size="lg">
-            <a href={storeUrl('redeem')} target="_blank" rel="noreferrer">Add to Chrome</a>
+            <a href={storeUrl('redeem')} target="_blank" rel="noreferrer">
+              <GoogleChromeLogoIcon size={18} aria-hidden />
+              Add to Chrome
+            </a>
           </Button>
           <Button asChild size="lg" variant="outline">
             <Link href="/dashboard">Go to dashboard</Link>
