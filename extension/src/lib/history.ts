@@ -4,7 +4,7 @@ import { sourceResume } from './resumes'
 import { HISTORY_LIMIT, TAILORED_HISTORY_LIMIT } from './storage'
 import type { SavedJob, UploadResult } from './auth'
 
-export interface SavedPosting { text: string; savedAt: string }
+export interface SavedPosting { text: string; savedAt: string; fromForm?: true }
 
 export interface JobGroup {
   key: string
@@ -54,8 +54,13 @@ export function newestSource(group: JobGroup | null): ResumeSource | undefined {
 }
 
 // The first one, as on the server, though this browser may have dropped its oldest entries (#546).
-const firstPosting = (kept: SavedPosting | undefined, { job, createdAt }: { job: JobData; createdAt: string }) =>
-  job.description?.trim() && !(kept && kept.savedAt <= createdAt) ? { text: job.description, savedAt: createdAt } : kept
+// A form's can be only its labels, so any read from the posting comes before it (#670).
+function firstPosting(kept: SavedPosting | undefined, { job, createdAt }: { job: JobData; createdAt: string }): SavedPosting | undefined {
+  if (!job.description?.trim()) return kept
+  const fromForm = isFormPage(job.url) || undefined
+  if (kept && (kept.fromForm === fromForm ? kept.savedAt <= createdAt : fromForm)) return kept
+  return { text: job.description, savedAt: createdAt, fromForm }
+}
 
 export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHistoryEntry[]): JobGroup[] {
   const map = new Map<string, JobGroup>()
