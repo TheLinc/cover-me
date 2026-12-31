@@ -1,10 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowSquareOutIcon, DotsThreeVerticalIcon } from '@phosphor-icons/react/dist/ssr'
+import { ArrowSquareOutIcon, DotsThreeVerticalIcon, PencilSimpleIcon } from '@phosphor-icons/react/dist/ssr'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { postingHost, type ApplicationDetail, type ApplicationSummary, type FileKind, type Stage } from '@/lib/applications'
 import { deleteFile, GONE, loadDetail, withoutDeleted } from '@/lib/application-actions'
@@ -102,8 +102,13 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
                 <> · <a href={app.url} target="_blank" rel="noreferrer" className="font-medium text-brand-strong [overflow-wrap:anywhere] underline-offset-4 hover:underline">{host}<ArrowSquareOutIcon size={12} className="ml-1 inline" aria-hidden /></a></>
               )}
             </SheetDescription>
-            <div className="mt-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <StageMenu title={title} stage={app.stage} onChange={onStageChange} busy={busy !== null} saving={busy === 'stage'} align="start" />
+              {onEdit && (
+                <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-full px-3 font-medium" disabled={busy !== null} onClick={onEdit}>
+                  <PencilSimpleIcon size={14} aria-hidden />Edit
+                </Button>
+              )}
             </div>
           </div>
           <DropdownMenu>
@@ -113,7 +118,6 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {onEdit && <><DropdownMenuItem disabled={busy !== null} onSelect={onEdit}>Edit job</DropdownMenuItem><DropdownMenuSeparator /></>}
               <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busy !== null} onSelect={() => onDelete(menu.current)}>Delete</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

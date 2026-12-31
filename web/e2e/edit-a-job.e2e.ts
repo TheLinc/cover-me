@@ -31,9 +31,7 @@ async function addJob(page: Page, title = 'Ofice Manger') {
 
 async function openEdit(page: Page, title: string) {
   await job(page).getByRole('button', { name: title }).click()
-  const sheet = page.getByRole('dialog', { name: title })
-  await sheet.getByRole('button', { name: `Actions for ${title}` }).click()
-  await page.getByRole('menuitem', { name: 'Edit job' }).click()
+  await page.getByRole('dialog', { name: title }).getByRole('button', { name: 'Edit', exact: true }).click()
   return page.getByRole('dialog', { name: 'Edit job' })
 }
 
@@ -96,10 +94,19 @@ test('a link another job already has is refused, and nothing changes', async ({ 
   await expect(page.getByText('Office Lead')).toHaveCount(0)
 })
 
-test('a job with a letter has no Edit job', async ({ page }) => {
+test('Edit job is in the card menu too, and a job with a letter has neither', async ({ page }) => {
   await page.goto('/dashboard/applications')
-  await job(page, 'Fernhill Gardens').getByRole('button', { name: 'Events Coordinator' }).click()
-  await page.getByRole('dialog', { name: 'Events Coordinator' }).getByRole('button', { name: 'Actions for Events Coordinator' }).click()
+  await addJob(page, 'Office Manager')
+  await page.getByRole('radio', { name: 'List' }).click()
+  await job(page).getByRole('button', { name: 'Actions for Office Manager' }).click()
+  await page.getByRole('menuitem', { name: 'Edit job' }).click()
+  await expect(page.getByRole('dialog', { name: 'Edit job' }).getByLabel('Job title')).toHaveValue('Office Manager')
+  await page.getByRole('dialog', { name: 'Edit job' }).getByRole('button', { name: 'Cancel' }).click()
+
+  await job(page, 'Fernhill Gardens').getByRole('button', { name: 'Actions for Events Coordinator' }).click()
   await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible()
   await expect(page.getByRole('menuitem', { name: 'Edit job' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await job(page, 'Fernhill Gardens').getByRole('button', { name: 'Events Coordinator', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Events Coordinator' }).getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
 })

@@ -76,7 +76,7 @@ export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, t
       const name = [found.title || 'Untitled role', found.company].filter(Boolean).join(' at ')
       const verb = job ? 'save' : 'add'
       if (!url) return setError(`${name} is already in your list. To ${verb} it as a separate job, add the posting's link.`)
-      setBadLink(`This link is already in your list as ${name}. Is this a different job? Clear the link and ${verb} it without one.`)
+      setBadLink(`This link is already in your list as ${name}. Paste this job's own link, or clear the box to ${verb} it without one.`)
       form.querySelector<HTMLElement>('[name="link"]')?.focus()
     }
     clearErrors()
