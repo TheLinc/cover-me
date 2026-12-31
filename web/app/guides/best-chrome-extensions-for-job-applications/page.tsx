@@ -279,7 +279,7 @@ export default function Page() {
                 <strong>Jobright Autofill</strong> says it supports &ldquo;MyWorkdayJobs, Greenhouse, Lever, iCIMS, Ashby, Workable and more&rdquo;, and that with autofill you &ldquo;review, edit, and submit&rdquo; each form yourself (<a href="https://jobright.ai/job-autofill" {...ext}>autofill page</a>). Its separate AI Agent can submit applications for you, with limited use on the free plan. Jobright doesn&rsquo;t publish its free limits or prices before you sign in. Its upgrade page, checked for the <Link href="/guides/jobright-review">Jobright review</Link> on November 21, 2026, gave a free account 4 autofills, 2 AI resumes and 2 cover letters a day. On December 7, 2026, it listed Turbo at $17.99 a week or $49.99 a month. That review also compares it with Simplify.
               </p>
               <p>
-                JobWizard was on this list until December 31, 2026. It is shutting down, and <Link href="/guides/jobwizard-shutting-down">what to do if you used JobWizard</Link> covers getting your data and what to use instead.
+                JobWizard was on this list until December 31, 2026, when it told its users it is shutting down. Our guide on <Link href="/guides/jobwizard-shutting-down">what to do if you used JobWizard</Link> covers getting your data and what to use instead.
               </p>
             </>
           ),

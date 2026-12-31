@@ -374,6 +374,7 @@ describe('the JobWizard shutdown guide', () => {
   it('gives the last day to ask for your data, the address to email and the closing date', async () => {
     const text = (await render()).replace(/<[^>]+>/g, '')
     expect(text).toContain('January 9, 2027')
+    expect(text).toContain('15:59 UTC, 10:59 a.m. Eastern, 7:59 a.m. Pacific')
     expect(text).toContain('January 10, 2027')
     expect(text).toContain('support@jobwizard.ai')
     expect(text).toContain('@apply.jobwizard.ai')
@@ -383,13 +384,22 @@ describe('the JobWizard shutdown guide', () => {
     expect((await render()).replace(/<[^>]+>/g, '')).toMatch(/Cover Me (doesn(\u2019|&#x27;)t|does not) fill in/)
   }, 20_000)
 
+  it.each([
+    ['best-chrome-extensions-for-job-applications', 'Eight', 8],
+    ['simplify-copilot-alternatives', 'Six', 7],
+  ])('%s counts its tools as %s, matching the %i rows in its table', async (of, count, rows) => {
+    const table = (await render(of)).match(/<tbody>(.*?)<\/tbody>/)![1]
+    expect(table.match(/<tr/g)).toHaveLength(rows)
+    expect(GUIDES.find((g) => g.slug === of)!.description).toContain(`${count} `)
+  }, 20_000)
+
   it.each(['best-chrome-extensions-for-job-applications', 'simplify-copilot-alternatives', 'best-ai-cover-letter-generators', 'ai-cover-letter-tools-judged-by-ai'])(
     '%s links to it and no longer sends readers to sign up for JobWizard',
     async (of) => {
       const html = await render(of)
       expect(html).toContain('href="/guides/jobwizard-shutting-down"')
       expect(html).not.toMatch(/href="https:\/\/(jobwizard\.ai|chromewebstore\.google\.com\/detail\/jobwizard)/)
-      expect(html).not.toMatch(/JobWizard(\u2019s free plan)? (gives|lists|fills|is the closest)/)
+      expect(html).not.toMatch(/JobWizard[^.<]{0,60}\b30\b|JobWizard(['\u2019]s free plan| is the closest)/)
     },
     20_000,
   )

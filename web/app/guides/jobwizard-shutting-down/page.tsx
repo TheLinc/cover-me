@@ -61,7 +61,7 @@ const faqJsonLd = {
       name: 'What is the best JobWizard alternative?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `It depends on what you used it for. To fill in application forms, Simplify Copilot is free with no limit. For one extension that fills forms and writes, Jobright gave a free account 4 autofills, 2 AI resumes and 2 cover letters a day on December 7, 2026. To track jobs, Huntr's free plan holds up to 100. To tailor your resume and write a cover letter for each posting, Cover Me, which we make, gives ${L.free_starter} free to start, then ${L.free_weekly} a week. Cover Me doesn't fill in forms or submit applications.`,
+        text: `It depends on what you used it for. To fill in application forms, Simplify Copilot is free with no limit. For forms and writing in one account, Jobright gave free users 4 autofills, 2 AI resumes and 2 cover letters a day when we checked in November and December 2026. To track jobs, Huntr's free plan holds up to 100. To tailor your resume and write a cover letter for each posting, Cover Me, which we make, gives ${L.free_starter} free to start, then ${L.free_weekly} a week. Cover Me doesn't fill in forms or submit applications.`,
       },
     },
     {
@@ -77,7 +77,7 @@ const faqJsonLd = {
       name: "How do I stop JobWizard's Gmail forwarding?",
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "If you set up JobWizard's email tracking, Gmail forwards your job emails to it. JobWizard's help page says you disconnect by deleting that forwarding rule in Gmail.",
+        text: "If you set up JobWizard's email tracking, Gmail forwards your job emails to it. JobWizard's Gmail page says you disconnect by deleting that forwarding rule in Gmail.",
       },
     },
   ],
@@ -94,7 +94,7 @@ type Row = { job: string; tool: string; free: string; paid: string }
 const TOOLS: Row[] = [
   { job: 'Filling in forms', tool: 'Simplify Copilot', free: 'Autofill with no limit on Workday, Greenhouse, iCIMS, Taleo, Lever and more; job tracker that can connect to Gmail', paid: 'Simplify+ $19.99 a week or $39.99 a month, for AI resumes, letters and answers' },
   { job: 'Tracking applications', tool: 'Huntr', free: 'Up to 100 jobs, unlimited autofill, 2 tailored resumes', paid: 'Pro $40 a month' },
-  { job: 'One extension that does both', tool: 'Jobright', free: '4 autofills, 2 AI resumes and 2 cover letters a day', paid: 'Turbo $17.99 a week or $49.99 a month' },
+  { job: 'Forms and writing in one account', tool: 'Jobright', free: '4 autofills, 2 AI resumes and 2 cover letters a day', paid: 'Turbo $17.99 a week or $49.99 a month' },
   { job: 'Tailoring resumes and writing letters', tool: 'Cover Me', free: `${L.free_starter} resumes or letters to start, then ${L.free_weekly} a week; answers counted apart`, paid: 'Pro $15 a month' },
 ]
 
@@ -116,11 +116,11 @@ export default function Page() {
         'To get your profile, resumes, saved answers and application history, email support@jobwizard.ai from your account’s address by January 9, 2027, 10:59 a.m. Eastern.',
         'If you applied with an @apply.jobwizard.ai address, change it to your regular email in each employer’s portal now, or you could miss an interview invitation.',
         'Paid plans won’t renew, and JobWizard says it has refunded eligible payments. You don’t need to do anything.',
-        'Pick a replacement by what you used JobWizard for. Simplify Copilot fills in forms, Huntr tracks jobs, and Cover Me writes the resume and letter. Jobright does forms and writing in one extension, with daily limits.',
+        'Pick a replacement by what you used JobWizard for. Simplify Copilot fills in forms, Huntr tracks jobs, and Cover Me writes the resume and letter. Jobright does forms and writing in one account, with daily limits.',
       ]}
       intro={
         <p>
-          Every JobWizard date and step here comes from the email it sent its users on {CHECKED}, and from its <a href="https://jobwizard.ai/pricing" {...ext}>pricing page</a>, which now says &ldquo;JobWizard has stopped selling paid plans&rdquo; and that you can still sign in to manage your account. The email gives no reason for closing. We make Cover Me, so weigh its place here with that in mind. Other tools&rsquo; limits and prices come from their own pages, checked {CHECKED}, except Jobright&rsquo;s, from the <Link href="/guides/jobright-review">Jobright review</Link> (December 7).
+          The dates, the data request and the refund details come from the email JobWizard sent its users on {CHECKED}. On the same day its <a href="https://jobwizard.ai/pricing" {...ext}>pricing page</a> said &ldquo;JobWizard has stopped selling paid plans&rdquo; and that you can still sign in to manage your account. The email gives no reason for closing. We make Cover Me, so weigh its place here with that in mind. Other tools&rsquo; limits and prices come from their own pages, checked {CHECKED}, except Jobright&rsquo;s, which it shows only after sign-in and which we read in November and December 2026 (see the <Link href="/guides/jobright-review">Jobright review</Link>).
         </p>
       }
       sections={[
@@ -177,7 +177,7 @@ export default function Page() {
               <p>
                 JobWizard filled in forms, answered custom questions, wrote cover letters, scored your match, tracked applications and tracked email. The easiest way to replace it is to pick by the job you used it for.
               </p>
-              <GuideFigure caption={`JobWizard alternatives by what you used it for, from each company’s own pages on ${CHECKED}. Jobright’s figures are from December 7, after sign-in.`}>
+              <GuideFigure caption={`JobWizard alternatives by what you used it for, from each company’s own pages on ${CHECKED}. Jobright’s figures are from November and December 2026, after sign-in.`}>
                 <div className="overflow-x-auto">
                   <table className={table} style={{ borderCollapse: 'collapse' }}>
                     <thead>
@@ -208,13 +208,13 @@ export default function Page() {
                 <strong>Huntr</strong>&rsquo;s free plan tracks up to 100 jobs and includes unlimited autofill and 2 tailored resumes. Pro is $40 a month (<a href="https://huntr.co/pricing" {...ext}>Huntr pricing</a>).
               </p>
               <p>
-                <strong>Jobright</strong> is the closest to one extension that fills forms and writes. On December 7, 2026, a free account got 4 autofills, 2 AI resumes and 2 cover letters a day, and Turbo cost $17.99 a week or $49.99 a month.
+                <strong>Jobright</strong> covers both forms and writing in one account, on top of its own job board. When we checked in November and December 2026, a free account got 4 autofills, 2 AI resumes and 2 cover letters a day. Turbo cost $17.99 a week or $49.99 a month on December 7, 2026.
               </p>
               <p>
                 <strong>Cover Me</strong>, which we make, works on the job posting you have open. It tailors your resume, writes a cover letter, and drafts answers to written application questions for you to edit. The free plan gives {L.free_starter} resumes or letters to start, then {L.free_weekly} a week, and {L.answer_starter} answers to start, then {L.answer_weekly} a week, counted apart. Pro is $15 a month. It holds up to 5 saved resumes. Cover Me doesn&rsquo;t fill in application forms and doesn&rsquo;t submit them, so it isn&rsquo;t a full JobWizard replacement.
               </p>
               <p>
-                If you want free autofill and free writing, use two extensions: Simplify Copilot for the form, and Cover Me for the resume, letter and answers. Both have free plans, and Simplify&rsquo;s own AI writing costs $39.99 a month. The <Link href="/guides/simplify-copilot-alternatives">Simplify Copilot alternatives</Link> and the <Link href="/guides/best-chrome-extensions-for-job-applications">best Chrome extensions for job applications</Link> compare more tools.
+                If you want free autofill and free writing, use two extensions: Simplify Copilot for the form, and Cover Me for the resume, letter and answers. Both have free plans, and Simplify&rsquo;s own AI writing starts at $19.99 a week. The <Link href="/guides/simplify-copilot-alternatives">Simplify Copilot alternatives</Link> and the <Link href="/guides/best-chrome-extensions-for-job-applications">best Chrome extensions for job applications</Link> compare more tools.
               </p>
             </>
           ),

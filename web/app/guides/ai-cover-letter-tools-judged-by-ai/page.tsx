@@ -400,7 +400,7 @@ export default function Page() {
               <ul>
                 <li>You need one letter now and don&rsquo;t want an account: Enhancv. Add a line near the top about why you want this job.</li>
                 <li>You want to use a chatbot: of the three here, Claude had the fewest stretched claims, though the checker was also Claude. Ask it to keep the letter under 300 words.</li>
-                <li>You apply to a lot of jobs in Chrome: Jobright, whose free account got 2 letters a day on December 7, 2026.</li>
+                <li>You write letters most days and want to stay free: Jobright, whose free account gave 2 a day in December 2026.</li>
                 <li>
                   You want the letter and a resume tailored to the same job: <a href={STORE} {...ext}>Cover Me</a>, which we built for that. It reads the job page you have open, so there&rsquo;s no prompt to write. Its free plan gives {L.free_starter} to start and then {L.free_weekly} a week.
                 </li>

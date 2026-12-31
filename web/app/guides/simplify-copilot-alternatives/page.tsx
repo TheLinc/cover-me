@@ -37,7 +37,7 @@ const faqJsonLd = {
       name: 'What is the best alternative to Simplify Copilot?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `For autofill with free AI in one extension, Jobright: on December 7, 2026, its free plan gave 4 autofills, 2 AI resumes and 2 cover letters a day, and it fills Workday, Greenhouse, Lever, iCIMS and Ashby forms. For free autofill with a job tracker, Huntr. For a tailored resume, cover letter and answers to application questions written from your resume, Cover Me, which you can use alongside Simplify's free autofill: ${L.free_starter} generations and ${L.answer_starter} answers to start, then ${L.free_weekly} of each a week.`,
+        text: `For autofill with free AI in one account, Jobright: when we checked in November and December 2026, its free plan gave 4 autofills, 2 AI resumes and 2 cover letters a day, and it fills Workday, Greenhouse, Lever, iCIMS and Ashby forms. For free autofill with a job tracker, Huntr. For a tailored resume, cover letter and answers to application questions written from your resume, Cover Me, which you can use alongside Simplify's free autofill: ${L.free_starter} generations and ${L.answer_starter} answers to start, then ${L.free_weekly} of each a week.`,
       },
     },
     {
@@ -110,18 +110,18 @@ export default function Page() {
       tldr={[
         "Simplify's autofill, tracker and resume builder are free with no limit. AI answers, tailoring and cover letters need Simplify+: $19.99 a week, $39.99 a month or $89.99 every 3 months.",
         `To get Simplify+'s AI writing free, keep Simplify for the forms and add Cover Me. It writes the tailored resume, cover letter and answers to application questions: ${L.free_starter} generations and ${L.answer_starter} answers to start, then ${L.free_weekly} of each a week. Pro is $15 a month, against $39.99 for Simplify+.`,
-        'For one extension that fills forms and writes, Jobright is the closest swap: on December 7, 2026, a free account got 4 autofills, 2 AI resumes and 2 cover letters a day on Workday, Greenhouse, Lever, iCIMS, Ashby and Workable, and its autofill leaves submitting to you.',
+        'For forms and writing in one account, Jobright is the closest swap: when we checked in November and December 2026, a free account got 4 autofills, 2 AI resumes and 2 cover letters a day. It fills forms on Workday, Greenhouse, Lever, iCIMS, Ashby and Workable, and leaves submitting to you.',
       ]}
       intro={
         <p>
-          We make Cover Me, so weigh its place in this list with that in mind. Every other fact comes from each tool&rsquo;s own site, help center and Chrome Web Store listing, checked on {CHECKED}, except Jobright&rsquo;s limits and prices, which it shows only after sign-in and which come from the <Link href="/guides/jobright-review">Jobright review</Link> (December 7). I didn&rsquo;t install the other extensions, so the hiring sites listed are the ones each maker names.
+          We make Cover Me, so weigh its place in this list with that in mind. Every other fact comes from each tool&rsquo;s own site, help center and Chrome Web Store listing, checked on {CHECKED}, except Jobright&rsquo;s limits and prices, which it shows only after sign-in and which come from the <Link href="/guides/jobright-review">Jobright review</Link> (November and December 2026). I didn&rsquo;t install the other extensions, so the hiring sites listed are the ones each maker names.
         </p>
       }
       sections={[
         {
           title: 'Simplify Copilot alternatives at a glance',
           body: (
-            <GuideFigure caption={`Where each tool fills forms, its free plan and lowest prices, and whether it can submit an application for you, from each maker’s own site on ${CHECKED}. Jobright’s figures are from December 7, after sign-in.`}>
+            <GuideFigure caption={`Where each tool fills forms, its free plan and lowest prices, and whether it can submit an application for you, from each maker’s own site on ${CHECKED}. Jobright’s figures are from November and December 2026, after sign-in.`}>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[600px] text-[13.5px] bg-white border border-border rounded-[8px] overflow-hidden" style={{ borderCollapse: 'collapse' }}>
                   <thead>
@@ -166,14 +166,14 @@ export default function Page() {
           ),
         },
         {
-          title: '1. Jobright: the closest swap, on a job board that matches you',
+          title: '1. Jobright: the closest swap, with its own job board',
           body: (
             <>
               <p>
-                Jobright is a job board first: it suggests openings that match your resume, and its extension fills forms on Workday, Greenhouse, Lever, iCIMS, Ashby and Workable, leaving you to &ldquo;review, edit, and submit&rdquo; (<a href="https://jobright.ai/job-autofill" {...ext}>autofill page</a>). Its extension has 300,000 users and a 5.0 rating. On December 7, 2026, a free account got 4 autofills, 2 AI resumes and 2 cover letters a day, and Turbo cost $17.99 a week or $49.99 a month. Its separate AI Agent can submit applications for you. The <Link href="/guides/jobright-review">Jobright review</Link> compares Jobright and Simplify in detail.
+                Jobright is a job board first: it suggests openings that match your resume, and its extension fills forms on Workday, Greenhouse, Lever, iCIMS, Ashby and Workable, leaving you to &ldquo;review, edit, and submit&rdquo; (<a href="https://jobright.ai/job-autofill" {...ext}>autofill page</a>). Its extension has 300,000 users and a 5.0 rating. When we checked in November and December 2026, a free account got 4 autofills, 2 AI resumes and 2 cover letters a day. Turbo cost $17.99 a week or $49.99 a month on December 7, 2026. Its separate AI Agent can submit applications for you. The <Link href="/guides/jobright-review">Jobright review</Link> compares Jobright and Simplify in detail.
               </p>
               <p>
-                JobWizard was on this list until December 31, 2026. It is shutting down, and <Link href="/guides/jobwizard-shutting-down">what to do if you used JobWizard</Link> covers getting your data and what to use instead.
+                JobWizard was on this list until December 31, 2026, when it told its users it is shutting down. Our guide on <Link href="/guides/jobwizard-shutting-down">what to do if you used JobWizard</Link> covers getting your data and what to use instead.
               </p>
             </>
           ),
@@ -219,7 +219,7 @@ export default function Page() {
           title: 'Which one should you use?',
           body: (
             <p>
-              If Simplify&rsquo;s autofill works for you and you only want the writing for free, keep it and add Cover Me for the resume, letter and answers. If you&rsquo;d rather have one extension that fills forms and writes, Jobright gives 4 autofills, 2 AI resumes and 2 cover letters a day free. For the jobs you care most about, Cover Me tailors the resume and writes the letter for the same posting, and its letters did better in <Link href="/guides/ai-cover-letter-tools-judged-by-ai">our study</Link>. If you track a lot of applications, Huntr pairs free autofill with a tracker. If you mostly apply on Workday, check that the tool names it: Jobright and Simplify do, and Careerflow&rsquo;s own pages disagree. For more extensions, including keyword checkers, see the <Link href="/guides/best-chrome-extensions-for-job-applications">best Chrome extensions for job applications</Link>, and if you&rsquo;re leaving Teal too, the <Link href="/guides/teal-alternatives">Teal alternatives</Link>.
+              If Simplify&rsquo;s autofill works for you and you only want the writing for free, keep it and add Cover Me for the resume, letter and answers. If you&rsquo;d rather have forms and writing in one account, Jobright gives 4 autofills, 2 AI resumes and 2 cover letters a day free. For the jobs you care most about, Cover Me tailors the resume and writes the letter for the same posting, and its letters did better in <Link href="/guides/ai-cover-letter-tools-judged-by-ai">our study</Link>. If you track a lot of applications, Huntr pairs free autofill with a tracker. If you mostly apply on Workday, check that the tool names it: Jobright and Simplify do, and Careerflow&rsquo;s own pages disagree. For more extensions, including keyword checkers, see the <Link href="/guides/best-chrome-extensions-for-job-applications">best Chrome extensions for job applications</Link>, and if you&rsquo;re leaving Teal too, the <Link href="/guides/teal-alternatives">Teal alternatives</Link>.
             </p>
           ),
         },

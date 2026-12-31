@@ -505,7 +505,7 @@ export default function Page() {
               <li>Cover Letter Copilot took the posting and the resume without an account, then asked me to sign in when I pressed Generate. Its free plan lists 1 letter a day.</li>
               <li>Rezi&rsquo;s AI answered &ldquo;Cover letter writing is available with a paid plan&rdquo; on November 26.</li>
               <li>Enhancv, JobWizard and Jobright weren&rsquo;t in the November test. They wrote letters for the <Link href="/guides/ai-cover-letter-tools-judged-by-ai">December study</Link>, where you can read them in full.</li>
-              <li>JobWizard was in the free table until December 31, 2026. It is shutting down, and <Link href="/guides/jobwizard-shutting-down">what to do if you used JobWizard</Link> covers getting your data and what to use instead. Its results in the December study stay as they were.</li>
+              <li>JobWizard was in the free table until December 31, 2026, when it told its users it is shutting down. Our guide on <Link href="/guides/jobwizard-shutting-down">what to do if you used JobWizard</Link> covers getting your data and what to use instead. Its results in the December study stay as they were.</li>
               <li>I haven&rsquo;t tested CoverDoc.ai, Resume Worded, Huntr or Resume.io. Their rows come from their own pages. CoverDoc.ai looks up news about the company and works it into the letter.</li>
               <li>Left out: cover letter builders that fill a template without reading the job posting, and tools whose letters need a paid plan with no free trial.</li>
               <li>
@@ -554,7 +554,7 @@ export default function Page() {
               <ul>
                 <li>One letter, no account: Enhancv. Add a line near the top about why you want this job. AIApply&rsquo;s generator page had the fewest problems of the four signed-out tools in November.</li>
                 <li>A chatbot: Claude, which needs a free account. Ask it to keep the letter under 300 words.</li>
-                <li>A lot of free letters in Chrome: Jobright, at 2 a day.</li>
+                <li>The most free letters with a stated limit: Jobright, at 2 a day.</li>
                 <li>A letter for every application without pasting: Cover Me in Chrome, which writes from the posting you have open and the resume you uploaded once.</li>
               </ul>
               <p>
