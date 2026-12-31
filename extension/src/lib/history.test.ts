@@ -43,6 +43,24 @@ describe('groupLocalHistory', () => {
     expect(g.posting).toEqual({ text: 'Runs the Portland studio.', savedAt: '2026-10-02T00:00:00Z' })
   })
 
+  test("a job first read from its apply page shows the posting's text once that was read, and keeps it (#670)", () => {
+    const posting = 'https://apply.workable.com/harborpine/j/0A1B/'
+    const read = (id: string, url: string, description: string, createdAt: string) => ({ id, job: { ...job(url), description }, letter: 'x', createdAt })
+    const form = read('l1', `${posting}apply/`, 'First name. Last name.', '2026-10-01T00:00:00Z')
+    const formAgain = read('l2', `${posting}apply/`, 'First name. Phone.', '2026-10-02T00:00:00Z')
+    const real = read('l3', posting, 'Runs the Portland studio.', '2026-10-03T00:00:00Z')
+    const edited = read('l4', posting, 'Rewritten by the employer.', '2026-10-04T00:00:00Z')
+    const formLast = read('l5', `${posting}apply/`, 'First name. Email.', '2026-10-05T00:00:00Z')
+    const shown = (...letters: typeof form[]) => {
+      const { text, savedAt } = groupLocalHistory(letters, [])[0].posting!
+      return [text, savedAt]
+    }
+    expect(shown(formAgain, form)).toEqual(['First name. Last name.', '2026-10-01T00:00:00Z'])
+    for (const order of [[formLast, edited, real, formAgain, form], [form, formAgain, real, edited, formLast]]) {
+      expect(shown(...order)).toEqual(['Runs the Portland studio.', '2026-10-03T00:00:00Z'])
+    }
+  })
+
   test('a job whose entries have no posting text has no posting (#546)', () => {
     const [g] = groupLocalHistory([{ id: 'l1', job: job('https://jobs.example/1'), letter: 'x', createdAt: '2026-10-01T00:00:00Z' }], [])
     expect(g.posting).toBeUndefined()
@@ -160,6 +178,13 @@ describe('withSources', () => {
     )
     expect(g.coverLetters[0].source).toEqual(local)
     expect(g.tailoredResumes.map((t) => t.resume.source)).toEqual([local, fromServer])
+  })
+
+  test("an account's job first read from its apply page takes the posting's text too (#670)", () => {
+    const letter = (id: string, url: string, description: string, createdAt: string) => ({ id, job: { ...job(url), description }, letter: 'x', createdAt })
+    const letters = [letter('l2', 'https://jobs.example/a', 'Runs the Portland studio.', '2026-10-02T00:00:00Z'), letter('l1', 'https://jobs.example/a/apply', 'First name. Last name.', '2026-10-01T00:00:00Z')]
+    const [g] = withSources([{ ...server[0], coverLetters: letters }], letters, [])
+    expect(g.posting).toEqual({ text: 'Runs the Portland studio.', savedAt: '2026-10-02T00:00:00Z' })
   })
 
   test("an account's job takes the posting text saved here with its own letters and resumes (#546)", () => {

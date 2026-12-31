@@ -16,6 +16,7 @@ import { applySavedLook, getResumeLook } from '../lib/resume-template'
 import { draftToRevise, finishSkills } from '../lib/resume-edit'
 import { askRepeated, syncAnswers } from '../lib/answers-sync'
 import { addFacts } from '../lib/saved-answers'
+import { lastFrom } from '../lib/facts'
 import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getDeclinedTies, getHistory, getResumes, getSession, getSettings, hasAgreedToPageRead, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
 import { handleInstalled, uninstallUrl } from './install'
 import { DELETE_PORT, handleDeletePort } from './delete'
@@ -388,7 +389,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
     fitLayout()
 
     const candidateContext = (await getCandidateContext()).trim()
-    const { notes, answers, sent } = await addFacts([candidateContext, supplemental?.trim() ?? ''], { job, resumeText: resumeData?.text, use: 'resume', last: lastResult && { ...lastResult, ...(lastResult.source?.uploadedAt !== source?.uploadedAt && { experience: [] }) } })
+    const { notes, answers, sent } = await addFacts([candidateContext, supplemental?.trim() ?? ''], { job, resumeText: resumeData?.text, use: 'resume', last: lastFrom(lastResult, source?.uploadedAt) })
     const finish = async (r: TailoredResume) => finishSkills(r, await getDeclinedTies(), answers, sent)
     // A result made with a one-off note holds the user's own input, like an
     // editor edit: marked so the next Regenerate keeps what the note added,
