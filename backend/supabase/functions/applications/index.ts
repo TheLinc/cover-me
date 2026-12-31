@@ -282,6 +282,7 @@ serveHosted('applications', async (req) => {
         return json({ error: 'Failed to update application' }, 500)
       }
     }
+    if (raw.length > 1024) return json({ error: 'Request too large' }, 400)
     const stage = (body as { stage?: unknown } | null)?.stage
     if (!isStage(stage)) return json({ error: 'Invalid request body' }, 400)
     const { data, error } = await supabase

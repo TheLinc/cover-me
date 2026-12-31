@@ -60,7 +60,7 @@ export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, t
     const typed = (name: string) => String(data.get(name)).trim()
     const url = typedLink(typed('link'))
     if (url === null || (url && new URL(url).href.length > MAX_LINK)) {
-      setBadLink(url ? 'This link is too long to save. Leave the box empty to add the job without it.' : "That isn't a web address. Copy the link from your browser's address bar.")
+      setBadLink(url ? `This link is too long to save. Leave the box empty to ${job ? 'save' : 'add'} the job without it.` : "That isn't a web address. Copy the link from your browser's address bar.")
       form.querySelector<HTMLElement>('[name="link"]')?.focus()
       return
     }
