@@ -18,7 +18,7 @@ The developer opened one example from the faster writer (the entry below) and sa
 
 What changed:
 - **The plan.** It now settles how many bullets each heading holds and which results go in the summary. On its own that wasn't enough: with a close variant of the wording, one draft in 20 still came out as two groups.
-- **The check sorts a lopsided job again.** Code counts the groups after it has taken out any heading the resume doesn't back, because that can join two groups. It uses the check's answer only when every bullet is in it once and the sizes fit. All 6 bad drafts came out right.
+- **The check sorts a lopsided job again.** Code counts the groups after it has taken out any heading the resume doesn't back, because that can join two groups. It uses the check's answer only when every bullet is in it once and the sizes fit. The 6 bad drafts were each sorted three times, and all 18 came out right.
 - **Headings and semicolons.** Code asks the check to fix a heading that is too long, too short or names three duties, and a semicolon the writer added.
 - **The eval** fails a resume with more than five bullets under one heading.
 
@@ -34,8 +34,10 @@ Two judges compared the finished PDFs' text with the old writer's, blind and in 
 
 - **Claims.** Claude found 3 stretched and none invented in the second drafts, against 4 and none.
 - **Bullets under the wrong heading.** 20 of 228, against 19 of 226.
+- **After code review** the 20 jobs were written twice more. Over all 80 drafts of this version, none had a lopsided job, and none needed the second sort. The median of the last 40 was 23.5 s. These later drafts were read, all 20 of the last round line by line, but not judged. The fixes in between only act on cases the judged drafts didn't have.
+- **Semicolons.** One rewrite changed tense halfway ("Coordinate a conference, and ran its budget"), so the instruction now asks for one tense. All 23 drafts it touched were redone, and each reads well.
 - **Two marks were missed.** The check corrects more lines than it did for the old writer, small ones such as "Negotiate" for a finished contract. They are fixed before anything prints. And 5 of 10 summaries written with the applicant's notes hold fewer figures, while 2 hold more. Read side by side, most were small counts, some now spelled out, but three lost a real one (a $410,000 budget, and 12 contracts twice).
-- **Seen in both versions.** The VP of operations came out on one page in one draft and two in the other, and lost a board seat on the short one. Nothing here changes that.
+- **Seen in both versions.** The VP of operations came out on one page in one draft and two in the other, and lost a board seat on the short one. Nothing here changes that. The office manager's skills list QuickBooks twice in both versions.
 
 **The first judging below was flawed.** The judges' text left out the education and certification sections, in old and new alike. Judged again on the finished PDFs, that version had 6 won, 4 lost and 10 unclear with Claude and 1, 1 and 18 with GPT-6.1 Sol on the second drafts, then 5, 1 and 4 and 1, 1 and 8 with notes. In CI's 15 resumes the median was 15.8 s, against 17.6 to 18.8 s in the three runs before it.
 

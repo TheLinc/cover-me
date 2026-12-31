@@ -626,10 +626,15 @@ describe('how many bullets are kept (R7, #653)', () => {
 
     test('an answer with the same heading twice, or one too short or too long, is ignored', async () => {
       const asWritten = (await run(draft([8, 4]), { upload })).resume.experience[0]
-      for (const names of [['Kitchen work', 'Kitchen work', 'Stock counts'], ['Work', 'Grill line', 'Stock counts'], ['Grill, prep and closing', 'Grill line', 'Stock counts']]) {
+      for (const names of [['Kitchen work', 'Kitchen work', 'Stock counts'], ['Work', 'Grill line', 'Stock counts'], ['Grill and prep and closing nightly', 'Grill line', 'Stock counts']]) {
         const check = { groups: sorted(good).groups.map((g, k) => ({ ...g, heading: names[k] })) }
         expect((await run(draft([8, 4]), { upload, check })).resume.experience[0]).toEqual(asWritten)
       }
+    })
+
+    test('a good sort is kept when one heading has a comma', async () => {
+      const check = { groups: sorted(good).groups.map((g, k) => ({ ...g, heading: ['Grill, prep and closing', 'Grill line', 'Stock counts'][k] })) }
+      expect((await run(draft([8, 4]), { upload, check })).resume.experience[0].groups).toHaveLength(3)
     })
 
     test('bullets the check brings back go where there is room, sorted or not', async () => {
@@ -668,9 +673,17 @@ describe('how many bullets are kept (R7, #653)', () => {
     const headsOf = (r: { resume: TailoredResume }) => r.resume.experience[0].groups?.map((g) => g.heading)
 
     test('a heading is never renamed to one the job already has', async () => {
-      for (const [heads, fix] of [[['Grill line', 'Prep work', 'Stock counts'], { line: 'e0b4h', was: 'Prep work', now: 'Grill line' }], [['Duty', 'Prep work', 'Stock counts'], { line: 'e0b0h', was: 'Duty', now: 'Prep work' }]] as const) {
-        expect(headsOf(await run(thirds([...heads]), { upload, check: { fixes: [fix] } }))).toEqual(heads)
-      }
+      const renamed = async (heads: string[], fix: object) => headsOf(await run(thirds(heads), { upload, check: { fixes: [fix] } }))
+      expect(await renamed(['Duty', 'Prep work', 'Stock counts'], { line: 'e0b0h', was: 'Duty', now: 'Prep work' })).toEqual(['Duty', 'Prep work', 'Stock counts'])
+    })
+
+    test('a heading the check calls false never prints, even when its new name is taken', async () => {
+      const { resume } = await run(thirds(['Led kitchen team', 'Kitchen work', 'Stock counts']), { upload, check: { fixes: [{ line: 'e0b0h', was: 'Led kitchen team', now: 'Kitchen work' }] } })
+      expect(headsOf({ resume })).toEqual(['Kitchen work', 'Stock counts'])
+    })
+
+    test('a heading used twice in one job is sorted again', async () => {
+      expect((await run(thirds(['Grill line', 'Stock counts', 'Grill line']), { upload })).prompt).toContain('SORT AGAIN')
     })
 
     test("the job's first bullet, brought back, goes where there is room too", async () => {

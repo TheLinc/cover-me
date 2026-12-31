@@ -316,9 +316,10 @@ function groupsOf(lines: Line[], theirs: boolean): BulletGroup[] {
 const GROUP_MAX = 5
 const SORT_FROM = 8
 const wellGrouped = (sizes: number[]) => sizes.length >= 3 && sizes.length <= 5 && sizes.every((n) => n >= 2 && n <= GROUP_MAX)
-const plainHeading = (h: string) => h === 'Results' || (!h.includes(',') && [2, 3, 4, 5].includes(h.split(/\s+/).length))
+const rightLength = (h: string) => h === 'Results' || [2, 3, 4, 5].includes(h.split(/\s+/).length)
 export const groupSizes = (groups: BulletGroup[], bullets: number) => groups.map((g, k) => (groups[k + 1]?.at ?? bullets) - g.at)
-const badlyGrouped = (lines: Line[]) => lines.length >= SORT_FROM && lines.length <= 25 && !wellGrouped(groupSizes(groupsOf(lines, false), lines.length))
+const distinct = (groups: Array<{ heading: string }>) => new Set(groups.map((g) => g.heading)).size === groups.length
+const badlyGrouped = (lines: Line[]) => lines.length >= SORT_FROM && lines.length <= 25 && !(wellGrouped(groupSizes(groupsOf(lines, false), lines.length)) && distinct(groupsOf(lines, false)))
 
 // A ticket or a career break filed under another heading is still one the applicant needs (R7, R18, #653).
 const KEEP_HEADING = /certif|licen[cs]|\btickets?\b|career break|\bleave\b|^(?:(?:professional|trade|other) )?qualifications$/i
@@ -541,7 +542,7 @@ LEFT OUT of the tailored resume:
 ${out.map((b) => `${b.id}: ${b.text}`).join('\n')}
 Bring one back only when it's the one proof of something the posting asks for that no line above shows. At most three, usually none. Write it like the lines around it.
 ` : ''}${regroup.length ? `
-SORT AGAIN the bullets of ${regroup.map((i) => `job ${i} (e${i}b0 to e${i}b${lines.experience[i].length - 1})`).join(' and ')}, whose groups are too few or too long to scan. Put them in three to five groups by kind of work, two to five bullets in each and every bullet in exactly one, the kind this employer needs most first. The two bullets that open the job now stay first, unless their group moves. Each heading is two to five plain words for the one duty its bullets show, in the posting's words where the resume shows them, never a catch-all of several. List them in "groups", in order.
+SORT AGAIN the bullets of ${regroup.map((i) => `job ${i} (e${i}b0 to e${i}b${lines.experience[i].length - 1})`).join(' and ')}, whose groups are too few or too long to scan. Put them in three to five groups by kind of work, two to five bullets in each and every bullet in exactly one, the kind this employer needs most first. The two bullets that open the job now stay first, unless their group moves. Each heading is two to five plain words, with no comma and none used twice, for the one duty its bullets show, in the posting's words where the resume shows them, never a catch-all of several. List them in "groups", in order.
 ` : ''}
 Reply with JSON only, with nothing in a list when there's nothing to fix: {"fixes": [{"line": "e0b0", "was": "exact words from that line", "now": "the words to put there"}], "dropSkills": [""]${out.length ? ', "restore": [{"line": "e0x5", "text": ""}]' : ''}${regroup.length ? `, "groups": [{"job": ${regroup[0]}, "heading": "", "lines": ["e${regroup[0]}b0"]}]` : ''}}`
 }
@@ -783,9 +784,9 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   eachLine(lines, (l, id) => wrongFacts(l.text, postingOnly).forEach((why) => note(id, why)))
 
   if (!edited) eachLine(lines, (l, id, kind, i) => {
-    if (l.text.includes(';') && !l.from.some((n) => base[kind]![i].bullets[n].includes(';'))) note(id, 'joins two points with a semicolon, so make it one plain sentence')
+    if (l.text.includes(';') && !l.from.some((n) => base[kind]![i].bullets[n].includes(';'))) note(id, 'joins two points with a semicolon, so make it one sentence that reads well aloud, with its verbs in one tense')
     const heading = l.group !== lines[kind][i][lines[kind][i].indexOf(l) - 1]?.group ? l.group : undefined
-    if (heading && kind === 'experience' && printsHeadings(lines.experience[i]) && !regroup.includes(i) && !plainHeading(heading)) note(`${id}h`, 'has to name the main duty of its bullets in two to five plain words')
+    if (heading && kind === 'experience' && printsHeadings(lines.experience[i]) && !regroup.includes(i) && (heading.includes(',') || !rightLength(heading))) note(`${id}h`, 'has to name the main duty of its bullets in two to five plain words')
   })
 
   const report: TailorReport = { checkFailed: false, fixed: [], reverted: [], removed: [...claimed.dropped], restored: [] }
@@ -823,7 +824,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       if (l.group && !edited && checked.fixes.some((f) => f.line === `${id}h`)) {
         const name = applyFixes(checked.fixes, `${id}h`, l.group)
         const taken = lines[kind][i].some((x) => x.group === name || (x.group && renamed.get(`${kind}${i}${x.group}`) === name))
-        renamed.set(`${kind}${i}${l.group}`, name ? (taken ? l.group : name) : problems.has(`${id}h`) ? l.group : undefined)
+        renamed.set(`${kind}${i}${l.group}`, name && !taken ? name : problems.has(`${id}h`) ? l.group : undefined)
       }
     })
     eachLine(lines, (l, _, kind, i) => {
@@ -832,10 +833,10 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     })
     for (const i of regroup) {
       const own = lines.experience[i]
-      const parts = checked.groups.filter((g) => g.job === i && plainHeading(g.heading) && heading(g.heading) === g.heading)
+      const parts = checked.groups.filter((g) => g.job === i && rightLength(g.heading) && heading(g.heading) === g.heading)
         .map((g) => ({ heading: g.heading, lines: g.lines.flatMap((id) => own.filter((_, k) => id === `e${i}b${k}`)) }))
       const sorted = parts.flatMap((g) => g.lines)
-      if (!wellGrouped(parts.map((g) => g.lines.length)) || new Set(parts.map((g) => g.heading)).size !== parts.length || sorted.length !== own.length || new Set(sorted).size !== own.length) continue
+      if (!wellGrouped(parts.map((g) => g.lines.length)) || !distinct(parts) || sorted.length !== own.length || new Set(sorted).size !== own.length) continue
       for (const g of parts) for (const l of g.lines) l.group = g.heading
       lines.experience[i] = sorted
     }
