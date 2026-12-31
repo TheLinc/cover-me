@@ -44,7 +44,11 @@ export default function AnswerSteps({ skill, status, jobs, used, onSave, onClose
   const question = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     question.current?.focus({ preventScroll: true })
-    question.current?.closest('.answer-steps')?.scrollIntoView({ block: 'nearest' })
+    const show = () => question.current?.closest('.answer-steps')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    show()
+    // The card may still be growing, and a page this short can't scroll all the way until it has (#686).
+    const t = setTimeout(show, 280)
+    return () => clearTimeout(t)
   }, [asking])
 
   async function pick(job: Job | null) {

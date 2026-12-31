@@ -5,6 +5,7 @@ import { madeBy } from '../../lib/history'
 import { getTailoredHistory } from '../../lib/storage'
 import type { ResumeData } from '../../types'
 import { useSavedAnswers } from '../useSavedAnswers'
+import { useSmoothHeight } from '../useSmoothHeight'
 import AnswerSteps, { type JobButton, jobButtons, jobLabel } from './AnswerSteps'
 import { ChevronIcon, ListCheckIcon } from './icons'
 
@@ -33,6 +34,7 @@ export default function ToldUs({ resumes }: { resumes: ResumeData[] }) {
   const [editing, setEditing] = useState<{ skill: string; fact?: Fact } | null>(null)
   const [removed, setRemoved] = useState<{ skill: string; undo: Change } | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
+  const list = useSmoothHeight<HTMLDivElement>()
   const ready = !!saved?.answers.length
 
   useEffect(() => {
@@ -85,7 +87,7 @@ export default function ToldUs({ resumes }: { resumes: ResumeData[] }) {
         </span>
         <ChevronIcon />
       </summary>
-      <div className="cc-body">
+      <div className="cc-body" ref={list}>
         <p className="cc-muted">Cover Me adds these to your next resumes, letters and answers when a job asks for them. The list grows as you answer, and it's kept in this browser.</p>
         {removed && (
           <p className="cc-muted told-no" role="status">Removed {removed.skill}. <button type="button" className="cc-link" onClick={() => void change(removed.undo).then((ok) => ok && setRemoved(null))}>Undo</button></p>

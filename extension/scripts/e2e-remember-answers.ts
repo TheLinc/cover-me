@@ -107,6 +107,27 @@ async function until(ok: () => Promise<boolean>, what: string) {
   check(true, what)
 }
 const focused = () => popup.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.textContent}`)
+// A hidden browser paints about once a second, so this reads the animation the card starts, not its frames (#686).
+async function smooth(act: () => Promise<unknown>, what: string) {
+  const height = () => card.evaluate((el) => Math.round(el.getBoundingClientRect().height))
+  await popup.waitForTimeout(1500)
+  await card.evaluate((el) => {
+    const moves: string[] = []
+    Object.assign(window, { moves })
+    const { animate } = Element.prototype
+    el.animate = (frames, options) => {
+      moves.push((frames as Keyframe[]).map((f) => parseInt(String(f.height))).join())
+      return animate.call(el, frames, options)
+    }
+  })
+  const from = await height()
+  await act()
+  await popup.waitForTimeout(1500)
+  await card.evaluate((el) => el.getAnimations().forEach((a) => a.finish()))
+  const to = await height()
+  const moves = await popup.evaluate(() => (window as unknown as { moves: string[] }).moves)
+  check(from !== to && moves[0]?.startsWith(`${from},`) && moves[moves.length - 1].endsWith(`,${to}`), `${what} (${from} to ${to}, animated ${moves.join(' then ')})`)
+}
 let shots = 0
 async function shot() {
   await popup.waitForTimeout(400)
@@ -137,7 +158,7 @@ try {
   await shot()
 
   await step('One tap adds QuickBooks to this resume. Then it asks which job')
-  await chip('QuickBooks').click()
+  await smooth(() => chip('QuickBooks').click(), 'the card grows smoothly to the question')
   await card.getByRole('heading', { name: /Which job was this at/ }).waitFor()
   await until(async () => (await latest()).skills === 'Excel, Scheduling, QuickBooks', 'QuickBooks is in Skills right away')
   check(await focused() === 'H4 Which job was this at? (optional) QuickBooks', `keyboard focus moves to the question (${await focused()})`)
@@ -147,7 +168,7 @@ try {
   await until(async () => (await answers()).QuickBooks === 'Harbor & Pine: ', 'the job is saved with the tap')
   await card.getByLabel(/What did you do there/).fill('Billed 40 clients a week')
   await shot()
-  await button('Save').click()
+  await smooth(() => button('Save').click(), 'and to what was saved')
   await until(async () => (await answers()).QuickBooks === 'Harbor & Pine: Billed 40 clients a week', 'what they did is saved')
   await until(async () => await focused() === 'H3 Have you used any of these?', 'and focus goes back to the card')
 

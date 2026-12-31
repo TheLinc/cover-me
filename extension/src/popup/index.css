@@ -1147,7 +1147,7 @@ img.posting-logo, img.recent-logo, img.result-logo { object-fit: contain; backgr
 .cc-at { margin-bottom: 3px; font-size: 11px; font-weight: 600; color: var(--text-3); }
 
 .missing-skills .chips { gap: 6px; }
-.chip-pick { border: 1px solid #4A4585; background: transparent; color: var(--text); font: inherit; font-size: 11px; line-height: inherit; cursor: pointer; }
+.chip-pick { transition: background 0.18s, border-color 0.18s, color 0.18s; border: 1px solid #4A4585; background: transparent; color: var(--text); font: inherit; font-size: 11px; line-height: inherit; cursor: pointer; }
 .chip-pick:hover { border-color: var(--accent); }
 .chip-picked { border-color: var(--accent); background: var(--accent-dim); color: #fff; }
 .missing-skills h3:focus, .told-us h3:focus, .answer-steps h4:focus { outline: none; }
@@ -1159,6 +1159,8 @@ img.posting-logo, img.recent-logo, img.result-logo { object-fit: contain; backgr
 .remembered > .cc-link { flex-shrink: 0; line-height: 19px; }
 .remembered-tick, .told-tick, .answer-status > span { color: var(--success); font-weight: 600; }
 .answer-steps { scroll-margin-bottom: 84px; display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.answer-steps > *, .missing-skills .told-rows > li, .missing-skills > .cc-muted, .missing-skills > .cc-faint, .missing-skills > .cc-link, .missing-skills > .missing-update { animation: stage-in 0.26s var(--ease-out); }
+@keyframes stage-in { from { opacity: 0.3; transform: translateY(8px); } }
 .answer-steps form { display: flex; flex-direction: column; gap: 10px; }
 .answer-steps h4 { font-size: 13.5px; font-weight: 600; }
 .answer-steps h4 > span { font-weight: 400; color: var(--text-3); }
@@ -1888,7 +1890,7 @@ textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 .nav-item:focus-visible { outline-offset: -3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .spinner, .spin, .step, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo, .page, .page.slide-left, .page.slide-right, .generate-cta.slide-left, .generate-cta.slide-right, .manual-form.slide-left, .manual-form.slide-right, .access-card.nudge, .recent-row, .access-waiting, .made-before { animation: none; }
+  .spinner, .spin, .step, .step-spinner, .posting-reading .posting-bar, .posting-reading .posting-logo, .page, .page.slide-left, .page.slide-right, .generate-cta.slide-left, .generate-cta.slide-right, .manual-form.slide-left, .manual-form.slide-right, .access-card.nudge, .recent-row, .access-waiting, .made-before, .answer-steps > *, .missing-skills .told-rows > li, .missing-skills > .cc-muted, .missing-skills > .cc-faint, .missing-skills > .cc-link, .missing-skills > .missing-update { animation: none; }
   .switch, .switch::after, .context-panel, .nav-bar, .job-card-reveal, .job-card-reveal > div, .chevron, .step-thought, .tailor-details::details-content, .setting-details::details-content, .what-changed::details-content, .wc-row details::details-content, .setting-summary { transition: none; }
   .tailor-details[open]::details-content, .setting-details[open]::details-content, .what-changed[open]::details-content, .wc-row details[open]::details-content { transition: none; }
   .job-card-arrived { animation-timing-function: steps(1, end); }

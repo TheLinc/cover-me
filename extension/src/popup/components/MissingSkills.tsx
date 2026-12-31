@@ -5,6 +5,7 @@ import { jobKey } from '../../lib/history'
 import { showsSkill } from '../../lib/resume-edit'
 import type { JobData, TailoredHistoryEntry, TailoredResume } from '../../types'
 import { useFocusWhenOpened } from '../useFocusWhenOpened'
+import { useSmoothHeight } from '../useSmoothHeight'
 import type { SavedAnswers } from '../useSavedAnswers'
 import AnswerSteps, { type JobButton, jobButtons, jobLabel, sameJob } from './AnswerSteps'
 import { andList, splitGaps } from './GapChips'
@@ -69,6 +70,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   const [open, setOpen] = useState(() => value.trim() !== '')
   const inputRef = useFocusWhenOpened<HTMLTextAreaElement>(open)
   const heading = useRef<HTMLHeadingElement>(null)
+  const card = useSmoothHeight<HTMLElement>()
   const { owner, answers, change } = saved
   const jobs = jobButtons(resume.experience)
   const canAdd = resume.skills !== undefined
@@ -155,7 +157,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
         <button type="button" className="cc-link" onClick={onSeeAll}>See all</button>
       </section>
     )}
-    <section className={chips.length || finished ? 'result-card missing-skills' : 'missing-skills missing-bare'} id="missing-skills" aria-labelledby={chips.length || finished ? 'missing-head' : undefined}>
+    <section ref={card} className={chips.length || finished ? 'result-card missing-skills' : 'missing-skills missing-bare'} id="missing-skills" aria-labelledby={chips.length || finished ? 'missing-head' : undefined}>
       {(chips.length > 0 || finished) && (
         <div className="card-head">
           <span className="card-icon card-icon-add" aria-hidden="true"><ListCheckIcon /></span>
