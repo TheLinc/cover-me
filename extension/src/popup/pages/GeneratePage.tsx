@@ -24,6 +24,7 @@ import LetterGapNotice, { unaddedGaps } from '../components/LetterGapNotice'
 import { ChevronIcon, EditIcon, ListCheckIcon, RegenerateIcon } from '../components/icons'
 import PageReadNotice from '../components/PageReadNotice'
 import PostingCard, { PostingMain, ResultJob } from '../components/PostingCard'
+import AppliedRow from '../components/AppliedRow'
 import NewsStack from '../components/NewsStack'
 import ProgressSteps from '../components/ProgressSteps'
 import ReviewAsk from '../components/ReviewAsk'
@@ -37,6 +38,7 @@ import { GenerateOffer } from '../components/FirstMonthOffer'
 import type { AuthSession, CoverJob, GenerateResponse, JobData, ResumeData, ResumeSource, Settings, ScrapeFailure, ScrapeResponse, TailorJob, TailorResponse, TailoredResume } from '../../types'
 import type { Navigate } from '../App'
 import { swapScreen } from '../swapScreen'
+import { useCheckIn } from '../useCheckIn'
 import { LAYOUT_OPEN_KEY } from './ResumePage'
 
 type State = 'idle' | 'loading' | 'done' | 'error'
@@ -665,7 +667,8 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   useEffect(() => setReviewAt(null), [state, tailorState])
 
   // An error on either side includes having just hit the allowance: no ask then (#266).
-  function askForReview(at: 'letter' | 'resume') {
+  async function askAfterUse(at: 'letter' | 'resume', used: JobData | null) {
+    if (used) await checkIn.ask(used)
     if (state === 'error' || tailorState === 'error') return
     setReviewAt(at)
   }
@@ -681,21 +684,21 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
     setPasteTip(true)
     setTimeout(() => setCopied(false), 2000)
     void recordLetterUse('copy')
-    askForReview('letter')
+    void askAfterUse('letter', job)
   }
 
   function downloadPdf() {
     if (!job) return
     downloadCoverLetterPdf(letter, job, createdAt)
     void recordLetterUse('pdf')
-    askForReview('letter')
+    void askAfterUse('letter', job)
   }
 
   function downloadResumePdf() {
     if (!tailoredResume || !tailoredJob) return
     downloadTailoredResumePdf(tailoredResume, tailoredJob.title)
     void recordUse('resume', 'pdf')
-    askForReview('resume')
+    void askAfterUse('resume', tailoredJob)
   }
 
   async function pickLook(look: ResumeLook) {
@@ -721,7 +724,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
     if (!tailoredResume || !tailoredJob) return
     await downloadResumeWord(tailoredResume, tailoredJob.title)
     void recordUse('resume', 'word')
-    askForReview('resume')
+    void askAfterUse('resume', tailoredJob)
   }
 
   function addToLetterNote(line: string) {
@@ -1050,6 +1053,10 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   const running = state === 'loading' || tailorState === 'loading'
   const pageJob = showStart ? posting : running ? undefined : (state === 'done' && job) || (tailorState === 'done' && tailoredJob) || undefined
   const bothDone = state === 'done' && tailorState === 'done'
+  const checkIn = useCheckIn(pageJob)
+  const resultShown = !running && (state === 'done' || tailorState === 'done')
+  const askingApplied = checkIn.question?.kind === 'applied'
+  useEffect(() => { if (!resultShown && askingApplied && checkIn.said) checkIn.close() }, [resultShown])
   // A good score is the moment to ask, so the card goes right under it. (#266)
   const reviewUnderScore = !!tailoredResume && (scoreRose(tailoredResume.atsScore, tailoredResume.atsScoreBefore) || (tailoredResume.atsScore ?? 0) >= 80)
   const postingTitle = tailorState === 'done' && tailoredResume && tailoredJob ? postingTitleInSummary(tailoredResume, tailoredJob.title) : undefined
@@ -1071,7 +1078,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
       <OtherTabRuns runs={otherRuns} />
 
       {/* After setup, so a new user's first screen stays the checklist. (#242) */}
-      {setupLoaded && setupComplete && <NewsStack hosted={appMode === 'hosted'} resumeCount={resumes?.length ?? 0} page={pageJob} onAddResume={() => onNavigate('resume')} />}
+      {setupLoaded && setupComplete && <NewsStack hosted={appMode === 'hosted'} resumeCount={resumes?.length ?? 0} checkIn={checkIn} asksHere={!askingApplied || (!resultShown && !running)} onAddResume={() => onNavigate('resume')} />}
 
       {!setupLoaded && null}
 
@@ -1397,39 +1404,42 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                       <span>Click the cover letter box on the page and press <kbd>{pasteKeys}</kbd>. This panel stays open.</span>
                     </p>
                   </Reveal>
-                  <div className="letter-actions">
-                    <button className="btn btn-primary" onClick={copy}>
-                      {copied ? (
-                        <>
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                          Copied!
-                        </>
-                      ) : (
-                        <>
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
-                          </svg>
-                          Copy
-                        </>
-                      )}
-                    </button>
-                    <button className="btn btn-secondary btn-compact" onClick={downloadPdf}>
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-                        <polyline points="7 10 12 15 17 10" />
-                        <line x1="12" y1="15" x2="12" y2="3" />
-                      </svg>
-                      PDF
-                    </button>
-                    <button className="btn btn-ghost" onClick={bothDone ? resetAll : resetToNew}>
-                      {bothDone ? 'Next job' : 'Write another'}
-                    </button>
+                  <div className="result-bar">
+                    <AppliedRow checkIn={checkIn} />
+                    <div className="letter-actions">
+                      <button className="btn btn-primary" onClick={copy}>
+                        {copied ? (
+                          <>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            Copied!
+                          </>
+                        ) : (
+                          <>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                            </svg>
+                            Copy
+                          </>
+                        )}
+                      </button>
+                      <button className="btn btn-secondary btn-compact" onClick={downloadPdf}>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                          <polyline points="7 10 12 15 17 10" />
+                          <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                        PDF
+                      </button>
+                      <button className="btn btn-ghost" onClick={bothDone ? resetAll : resetToNew}>
+                        {bothDone ? 'Next job' : 'Write another'}
+                      </button>
+                    </div>
                   </div>
                   {/* Under the row, so "Copied!" stays in view on a long letter. (#266) */}
-                  {reviewAt === 'letter' && <ReviewAsk onClose={() => setReviewAt(null)} />}
+                  {!askingApplied && reviewAt === 'letter' && <ReviewAsk onClose={() => setReviewAt(null)} />}
                 </div>
               )}
 
@@ -1482,7 +1492,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                       )}
                     </div>
                   )}
-                  {reviewAt === 'resume' && reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}
+                  {!askingApplied && reviewAt === 'resume' && reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}
                   <ChangesCard
                     resume={tailoredResume}
                     postingTitle={postingTitle}
@@ -1504,26 +1514,29 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
                   {tailoredResume.designFellBack && (
                     <p className="hint">Your file&apos;s layout couldn&apos;t be edited safely, so this one uses the Cover Me layout.</p>
                   )}
-                  {reviewAt === 'resume' && !reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}
+                  {!askingApplied && reviewAt === 'resume' && !reviewUnderScore && <ReviewAsk onClose={() => setReviewAt(null)} />}
                   {tailoredEntryId && !tailoredResume.sourceHash && (
                     <TemplatePicker value={tailoredResume.template} unlocked={templatesOpen} onChange={(template) => void pickLook({ template })} accent={tailoredResume.accent} onAccent={(accent) => void pickLook({ accent })} />
                   )}
-                  <div className="letter-actions">
-                    <DownloadMenu
-                      options={tailoredResume.sourceHash
-                        ? [{ label: 'Word', note: 'Your design', onSelect: () => void downloadResumeDocx() }, { label: 'PDF', note: 'Cover Me layout', onSelect: downloadResumePdf }]
-                        : [{ label: 'PDF', onSelect: downloadResumePdf }, { label: 'Word', onSelect: () => void downloadResumeDocx() }]}
-                    />
-                    {/* Not for "Your design": its Word file takes only some edits, and the user can edit it in Word. (#118) */}
-                    {tailoredEntryId && !tailoredResume.sourceHash && (
-                      <button className="btn btn-secondary btn-compact" onClick={() => void openResumeEditor(tailoredEntryId)}>
-                        <EditIcon />
-                        Edit
+                  <div className="result-bar">
+                    <AppliedRow checkIn={checkIn} />
+                    <div className="letter-actions">
+                      <DownloadMenu
+                        options={tailoredResume.sourceHash
+                          ? [{ label: 'Word', note: 'Your design', onSelect: () => void downloadResumeDocx() }, { label: 'PDF', note: 'Cover Me layout', onSelect: downloadResumePdf }]
+                          : [{ label: 'PDF', onSelect: downloadResumePdf }, { label: 'Word', onSelect: () => void downloadResumeDocx() }]}
+                      />
+                      {/* Not for "Your design": its Word file takes only some edits, and the user can edit it in Word. (#118) */}
+                      {tailoredEntryId && !tailoredResume.sourceHash && (
+                        <button className="btn btn-secondary btn-compact" onClick={() => void openResumeEditor(tailoredEntryId)}>
+                          <EditIcon />
+                          Edit
+                        </button>
+                      )}
+                      <button className="btn btn-ghost" onClick={bothDone ? resetAll : resetTailor}>
+                        {bothDone ? 'Next job' : 'Tailor another'}
                       </button>
-                    )}
-                    <button className="btn btn-ghost" onClick={bothDone ? resetAll : resetTailor}>
-                      {bothDone ? 'Next job' : 'Tailor another'}
-                    </button>
+                    </div>
                   </div>
                 </div>
               )}

@@ -1,6 +1,6 @@
 import type { JobData } from '../types'
 import { checkInWithAccount } from './auth'
-import { groupLocalHistory, jobKey, madeForPosting, ownedBy } from './history'
+import { groupLocalHistory, jobKey, madeForPosting, ownedBy, type JobGroup } from './history'
 import { getHistory, getMode, getSession, getTailoredHistory, withLock } from './storage'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -21,7 +21,8 @@ interface CheckIn {
   done?: boolean
 }
 
-export type Question = { job: CheckInJob; account?: string } & ({ kind: 'applied' } | { kind: 'reply'; appliedAt: string; last: boolean })
+export interface Made { what: 'Letter made' | 'Resume made'; at: string }
+export type Question = { job: CheckInJob; account?: string; logo?: string; made?: Made } & ({ kind: 'applied' } | { kind: 'reply'; appliedAt: string; last: boolean })
 
 // Two accounts can use one browser, and each has its own answers (#540).
 const idOf = (job: CheckInJob, account?: string) => `${account ?? ''}|${jobKey(job)}`
@@ -41,22 +42,46 @@ const forget = (matches: (id: string, c: CheckIn) => boolean) =>
 
 export const forgetCheckIns = (key: string) => forget((_, c) => jobKey(c.job) === key)
 
-export async function nextQuestion(page: CheckInJob | null): Promise<Question | null> {
+async function jobsMade(page: CheckInJob | null) {
   const [letters, tailored, mode, session] = await Promise.all([getHistory(), getTailoredHistory(), getMode(), getSession()])
   const account = mode === 'hosted' ? session?.user?.id : undefined
   if (mode === 'hosted' && !account) return null
   const mine = ownedBy(account)
   const groups = groupLocalHistory(letters.filter(mine), tailored.filter(mine))
-  const made = page && (groups.find((g) => jobKey(g) === jobKey(page)) ?? madeForPosting(groups, page))
-  const now = Date.now()
-  if (made && now - Date.parse(made.latestAt) < JUST_MADE) return null
+  return { mode, account, groups, made: page && (groups.find((g) => jobKey(g) === jobKey(page)) ?? madeForPosting(groups, page)) }
+}
 
+const jobOf = ({ title, company, url }: CheckInJob): CheckInJob => ({ title, company, url })
+
+const shownWith = (g?: JobGroup): Pick<Question, 'logo' | 'made'> =>
+  g ? { logo: g.logo, made: { what: g.coverLetters.length ? 'Letter made' : 'Resume made', at: g.latestAt } } : {}
+
+// Copying or downloading asks at once, whatever "Not yet" or the five minutes say (#540).
+export async function askApplied(page: CheckInJob): Promise<Question | null> {
+  const found = await jobsMade(page)
+  if (!found?.made) return null
+  const { made, account } = found
+  const before = (await getCheckIns())[idOf(made, account)]
+  if (before?.appliedAt || before?.done) return null
+  await save({ job: jobOf(made), account, askAt: Date.now() })
+  const question = await nextQuestion(page)
+  return question?.kind === 'applied' ? question : null
+}
+
+export async function nextQuestion(page: CheckInJob | null): Promise<Question | null> {
+  const found = await jobsMade(page)
+  if (!found) return null
+  const { mode, account, groups, made } = found
+  const now = Date.now()
   const all = await getCheckIns()
   const onPage = made && all[idOf(made, account)]
+  const askHere = made && (!onPage || (!onPage.appliedAt && !onPage.done && onPage.askAt <= now))
+  const madeAt = made ? Date.parse(made.latestAt) : 0
+  const copied = askHere && !!onPage && onPage.askAt >= madeAt
+  if (made && !copied && now - madeAt < JUST_MADE) return null
+
   const due = Object.values(all).find((c) => c.account === account && c.appliedAt && !c.done && c.askAt <= now)
-  const ask = made && (!onPage || (!onPage.appliedAt && !onPage.done && onPage.askAt <= now))
-    ? { job: { title: made.title, company: made.company, url: made.url }, account, askAt: now }
-    : due
+  const ask = askHere ? { job: jobOf(made), account, askAt: now } : due
   if (!ask) return null
 
   if (mode === 'hosted') {
@@ -78,7 +103,8 @@ export async function nextQuestion(page: CheckInJob | null): Promise<Question | 
     }
   }
   const { job, appliedAt } = ask
-  return appliedAt ? { kind: 'reply', job, account, appliedAt, last: !!ask.askedOnce } : { kind: 'applied', job, account }
+  const shown = { job, account, ...shownWith(groups.find((g) => jobKey(g) === jobKey(job))) }
+  return appliedAt ? { ...shown, kind: 'reply', appliedAt, last: !!ask.askedOnce } : { ...shown, kind: 'applied' }
 }
 
 const recordOf = (q: Question) => ({ job: q.job, account: q.account, ...(q.kind === 'reply' && { appliedAt: q.appliedAt }) })

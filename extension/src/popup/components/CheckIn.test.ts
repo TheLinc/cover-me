@@ -1,31 +1,46 @@
 import { parseHTML } from 'linkedom'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Question } from '../../lib/check-in'
 
 const answerQuestion = vi.fn()
 const undoAnswer = vi.fn()
-vi.mock('../../lib/check-in', () => ({ answerQuestion, undoAnswer }))
+const nextQuestion = vi.fn()
+const askApplied = vi.fn()
+vi.mock('../../lib/check-in', () => ({ answerQuestion, undoAnswer, nextQuestion, askApplied }))
 const { default: CheckIn } = await import('./CheckIn')
+const { default: AppliedRow } = await import('./AppliedRow')
+const { useCheckIn } = await import('../useCheckIn')
+type CheckInState = import('../useCheckIn').CheckInState
 
 const question: Question = { kind: 'reply', job: { title: 'Office Manager', company: 'Harbor & Pine', url: '' }, account: 'user-1', appliedAt: '2026-12-20T12:00:00Z', last: false }
 let card: HTMLElement
 let unmount: () => void
+let state: CheckInState
+const page = { title: 'Office Manager', company: 'Harbor & Pine', url: '' }
+
+function Panel() {
+  state = useCheckIn(page)
+  const { question } = state
+  if (question?.kind === 'reply') return createElement(CheckIn, { question, checkIn: state, onDismiss: state.close })
+  return createElement(AppliedRow, { checkIn: state })
+}
 
 beforeEach(async () => {
   const { window, document } = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>')
   Object.assign(globalThis, { window, document, IS_REACT_ACT_ENVIRONMENT: true })
+  nextQuestion.mockReset().mockResolvedValue(question)
   answerQuestion.mockReset().mockResolvedValue(true)
   undoAnswer.mockReset().mockResolvedValue(true)
   card = document.getElementById('root') as unknown as HTMLElement
   const root = createRoot(card)
   unmount = () => root.unmount()
-  await act(async () => { root.render(createElement(CheckIn, { question, onDismiss: () => {} })) })
+  await act(async () => { root.render(createElement(Panel)) })
 })
 afterEach(() => { act(() => unmount()) })
 
-const press = (label: string) => act(async () => { [...card.querySelectorAll('button')].find((b) => b.textContent === label)!.click() })
+const press = (label: string) => act(async () => { [...card.querySelectorAll('button')].find((b) => b.textContent === label && !b.closest('[inert]'))!.click() })
 const alert = () => card.querySelector('[role=alert]')?.textContent
 
 it('keeps the question when an answer cannot be saved', async () => {
@@ -53,4 +68,82 @@ it('Undo brings the question back, and says so when it fails', async () => {
   expect(undoAnswer).toHaveBeenLastCalledWith(question, 'rejected')
   expect(card.textContent).toContain('Did Harbor & Pine get back to you?')
   expect(alert()).toBeUndefined()
+})
+
+describe('above the Copy and Download buttons', () => {
+  const applied: Question = { kind: 'applied', job: question.job, account: 'user-1' }
+  const isOpen = () => !!card.querySelector('.template-reveal.is-shown')
+  let pointerOver = false
+  const pane = () => card.querySelector('.applied-pane:not([inert])')!.textContent
+
+  beforeEach(async () => {
+    vi.useFakeTimers()
+    askApplied.mockReset().mockResolvedValue(applied)
+    await act(async () => { state.close() })
+    expect(isOpen()).toBe(false)
+    pointerOver = false
+    card.querySelector<HTMLElement>('.applied-row')!.matches = () => pointerOver
+    await act(async () => { await state.ask(page) })
+  })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('opens at a copy, says what a Yes did, then closes by itself', async () => {
+    expect(isOpen()).toBe(true)
+    expect(pane()).toContain('Did you apply?')
+    await press('Yes')
+    expect(answerQuestion).toHaveBeenLastCalledWith(applied, 'applied')
+    expect(pane()).toContain('Marked as applied')
+    await act(async () => { vi.advanceTimersByTime(5_900) })
+    expect(isOpen()).toBe(true)
+    await act(async () => { vi.advanceTimersByTime(100) })
+    expect(isOpen()).toBe(false)
+  })
+
+  it('waits to close while the pointer is over it', async () => {
+    await press('Yes')
+    pointerOver = true
+    await act(async () => { vi.advanceTimersByTime(30_000) })
+    expect(isOpen()).toBe(true)
+    pointerOver = false
+    await act(async () => { vi.advanceTimersByTime(6_000) })
+    expect(isOpen()).toBe(false)
+  })
+
+  it('stays open until they answer, and keeps an answer in progress when they copy again', async () => {
+    await act(async () => { vi.advanceTimersByTime(60_000) })
+    expect(isOpen()).toBe(true)
+    await press('Yes')
+    await act(async () => { await state.ask(page) })
+    expect(askApplied).toHaveBeenCalledOnce()
+    expect(pane()).toContain('Marked as applied')
+  })
+
+  it('Not yet and the × close it, each saving its own answer', async () => {
+    await press('Not yet')
+    expect(answerQuestion).toHaveBeenLastCalledWith(applied, 'not_yet')
+    expect(isOpen()).toBe(false)
+    await act(async () => { await state.ask(page) })
+    await act(async () => { card.querySelector<HTMLElement>('[aria-label="Stop asking about this job"]')!.click() })
+    expect(answerQuestion).toHaveBeenLastCalledWith(applied, 'stop')
+    expect(isOpen()).toBe(false)
+  })
+
+  it('Undo brings the question back, and a Yes that fails says so', async () => {
+    await press('Yes')
+    await press('Undo')
+    expect(undoAnswer).toHaveBeenLastCalledWith(applied, 'applied')
+    expect(pane()).toContain('Did you apply?')
+    answerQuestion.mockRejectedValueOnce(new Error('offline'))
+    await press('Yes')
+    expect(alert()).toBe("Couldn't save that. Try again.")
+    expect(pane()).toContain('Did you apply?')
+  })
+
+  it('has no link to applications with your own key', async () => {
+    expect(card.querySelector('a')).not.toBeNull()
+    askApplied.mockResolvedValue({ ...applied, account: undefined })
+    await act(async () => { state.close() })
+    await act(async () => { await state.ask(page) })
+    expect(card.querySelector('a')).toBeNull()
+  })
 })

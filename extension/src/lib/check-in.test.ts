@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { CoverLetter } from '../types'
-import { answerQuestion, forgetCheckIns, nextQuestion, undoAnswer, type Answer, type SentAnswer } from './check-in'
+import { answerQuestion, askApplied, forgetCheckIns, nextQuestion, undoAnswer, type Answer, type SentAnswer } from './check-in'
 import { jobKey } from './history'
 
 const DAY = 86_400_000
@@ -105,6 +105,37 @@ test('says nothing about a letter written in the last five minutes', async () =>
   expect(await nextQuestion(job)).toBeNull()
   vi.setSystemTime(NOW + 60_000)
   expect(await nextQuestion(job)).toMatchObject({ kind: 'applied' })
+})
+
+test('copying or downloading asks at once, even seconds after the letter is made', async () => {
+  data.history = [letter(job, { createdAt: new Date(NOW - 30_000).toISOString() })]
+  expect(await askApplied(job)).toMatchObject({ kind: 'applied', made: { what: 'Letter made', at: '2026-12-31T14:59:30.000Z' } })
+  expect(await nextQuestion(job)).toMatchObject({ kind: 'applied' })
+})
+
+test('a new letter for the same job waits for its own copy or five minutes', async () => {
+  await askApplied(job)
+  vi.setSystemTime(NOW + 60_000)
+  data.history = [letter(job, { createdAt: new Date(NOW + 60_000).toISOString() })]
+  expect(await nextQuestion(job)).toBeNull()
+  expect(await askApplied(job)).toMatchObject({ kind: 'applied' })
+})
+
+test('Not yet comes back at the next copy or download, or the next day', async () => {
+  await answer('not_yet', job)
+  expect(await nextQuestion(job)).toBeNull()
+  expect(await askApplied(job)).toMatchObject({ kind: 'applied' })
+})
+
+test('copying asks nothing about a job they already answered, or made nothing for', async () => {
+  expect(await askApplied(other)).toBeNull()
+  await answer('applied', job)
+  expect(await askApplied(job)).toBeNull()
+  later(8)
+  expect(await askApplied(job)).toBeNull()
+  data.checkIns = {}
+  await answer('stop', job)
+  expect(await askApplied(job)).toBeNull()
 })
 
 test('own-key mode sends no request, even with a session', async () => {

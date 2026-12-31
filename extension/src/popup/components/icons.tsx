@@ -179,3 +179,23 @@ export function MoreIcon() {
     </svg>
   )
 }
+
+const ANSWER_PATHS = {
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  sent: <path d="M21.5 2.500L11 13M21.5 2.500L15 21.500l-4-8.5-8.5-4z" />,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 7.500L12 13l8.5-5.5" /></>,
+  interview: <><rect x="3" y="4.5" width="18" height="16.5" rx="2.5" /><path d="M16 2.500v4M8 2.500v4M3 10h18M9 15.500l2 2 4-4" /></>,
+  rejected: <><path d="M21 11V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h7" /><path d="M3.5 7.500L12 13l8.5-5.500M16 16l5 5M21 16l-5 5" /></>,
+  waiting: <path d="M6 3h12M6 21h12M7 3v3.500c0 2 5 4 5 5.500s-5 3.5-5 5.500V21M17 3v3.500c0 2-5 4-5 5.500s5 3.5 5 5.500V21" />,
+  closed: <><rect x="3" y="4" width="18" height="5" rx="1.5" /><path d="M5 9v9a2 2 0 002 2h10a2 2 0 002-2V9M10 13h4" /></>,
+  undo: <><path d="M9 14L4 9l5-5" /><path d="M4 9h10.500a5.5 5.5 0 010 11H11" /></>,
+  board: <><rect x="3" y="4" width="5" height="16" rx="1.5" /><rect x="10" y="4" width="5" height="10" rx="1.5" /><rect x="17" y="4" width="4" height="13" rx="1.5" /></>,
+}
+export type AnswerIconName = keyof typeof ANSWER_PATHS
+
+export function AnswerIcon({ name, size = 14 }: { name: AnswerIconName; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ANSWER_PATHS[name]}</svg>
+  )
+}
