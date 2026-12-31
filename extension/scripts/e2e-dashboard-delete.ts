@@ -200,7 +200,8 @@ try {
   await openHistory(popup)
   await popup.locator('.job-card', { hasText: 'Facilities Lead' }).waitFor()
   check(await popup.locator('.job-card', { hasText: 'Front Desk Lead' }).count() === 0, 'Front Desk Lead is older than the 30 jobs History fetches')
-  for (const kept of ['Front Desk Lead letter', 'Front Desk Lead resume']) check(left.includes(kept), `${kept} stays: the account still holds it`)
+  const after = await stored(popup)
+  for (const kept of ['Front Desk Lead letter', 'Front Desk Lead resume']) check(after.includes(kept), `${kept} stays: the account still holds it`)
 
   step('The deleted resume still shows where it was open, with no error')
   await editor.bringToFront()

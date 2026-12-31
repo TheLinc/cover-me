@@ -766,8 +766,8 @@ export async function fetchApplicationsFromBackend(accessToken: string): Promise
 }
 
 // Overwrites the account's copy of a tailored resume edited in the editor tab
-// (#118). 404 means the account doesn't hold it (made before Pro, or kept by
-// another account): the browser's copy is the only one, which is fine.
+// (#118). 404 means the account doesn't hold it (made before Pro, kept by another
+// account, or deleted on the dashboard), so there's no copy there to update (#682).
 // keepalive: a save in flight, or sent as the tab closes, still lands.
 // ponytail: keepalive bodies share 64 KB per page. A typical resume is
 // 5-15 KB, plus up to 12 KB of change list (#461); a huge one, or two saves
