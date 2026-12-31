@@ -28,7 +28,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   busy: string | null
   onStageChange: (stage: Stage) => void
   onDelete: (from: HTMLButtonElement | null) => void
-  onEdit?: () => void
+  onEdit: () => void
   onFileDeleted: () => void
 }) {
   const [detail, setDetail] = useState<ApplicationDetail | null>(null)
@@ -104,11 +104,9 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
             </SheetDescription>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <StageMenu title={title} stage={app.stage} onChange={onStageChange} busy={busy !== null} saving={busy === 'stage'} align="start" />
-              {onEdit && (
-                <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-full px-3 font-medium" disabled={busy !== null} onClick={onEdit}>
-                  <PencilSimpleIcon size={14} aria-hidden />Edit
-                </Button>
-              )}
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-full px-3 font-medium" disabled={busy !== null} onClick={onEdit}>
+                <PencilSimpleIcon size={14} aria-hidden />Edit
+              </Button>
             </div>
           </div>
           <DropdownMenu>

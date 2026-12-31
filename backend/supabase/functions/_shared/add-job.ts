@@ -81,18 +81,7 @@ export async function addJob(supabase: SupabaseClient, userId: string, { title, 
   return { status: 200, body: { ok: true } }
 }
 
-// Only a job with no letter or resume: generations find their job by its title, company and link (#690).
 export async function editJob(supabase: SupabaseClient, userId: string, id: string, { title, company, url, appliedAt, description }: NewJob) {
-  const { data: row, error: readError } = await supabase
-    .from('job_applications')
-    .select('cover_letters(id), tailored_resumes(id)')
-    .eq('id', id)
-    .eq('user_id', userId)
-    .maybeSingle()
-  if (readError) throw readError
-  if (!row) return { status: 404, body: { error: 'Not found' } }
-  if (row.cover_letters.length > 0 || row.tailored_resumes.length > 0) return { status: 409, body: { error: 'Has letters or resumes' } }
-
   const taken = async () => {
     const found = await findJobApplication(supabase, userId, { title, company, url })
     return found && found.id !== id && inList(found)

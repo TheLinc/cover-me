@@ -144,7 +144,6 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, o
   }
 
   const company = app.company || 'Unknown company'
-  const editable = app.coverLetters.length + app.tailoredResumes.length === 0
   const score = app.tailoredResumes[0]?.atsScore ?? null
 
   const dialogs = (
@@ -163,7 +162,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, o
         busy={busy}
         onStageChange={changeStage}
         onDelete={confirmDelete}
-        onEdit={editable ? () => setEditing(true) : undefined}
+        onEdit={() => setEditing(true)}
         onFileDeleted={() => setApp(withoutDeleted)}
       />
 
@@ -180,7 +179,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, o
         onClosed={() => deletedFrom.current?.focus()}
       />
 
-      {editable && <JobDialog job={app} open={editing} onOpenChange={setEditing} onSaved={saved} onGone={() => leave(GONE_MESSAGE)} />}
+      <JobDialog job={app} open={editing} onOpenChange={setEditing} onSaved={saved} onGone={() => leave(GONE_MESSAGE)} />
     </>
   )
 
@@ -249,7 +248,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, o
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => setDetailsOpen(true)}>View details</DropdownMenuItem>
-              {editable && <DropdownMenuItem onSelect={() => setEditing(true)}>Edit job</DropdownMenuItem>}
+              <DropdownMenuItem onSelect={() => setEditing(true)}>Edit job</DropdownMenuItem>
               {host && (
                 <DropdownMenuItem asChild>
                   <a href={app.url} target="_blank" rel="noreferrer">

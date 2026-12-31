@@ -247,14 +247,14 @@ describe('correcting a job added by hand (#690)', () => {
     expect((await callFunction('applications', { method: 'PATCH', query: { id: job.id }, body: EDIT })).status).toBe(401)
   })
 
-  it('a job with a letter is not changed, since the next letter finds it by its title, company and link', async () => {
+  it('a job made with a letter can be corrected too, and keeps its letter', async () => {
     const u = await createUser('hosted_pro')
     users.push(u)
-    const letter = await callFunction('letters', { token: u.token, body: { id: randomUUID(), job: { title: JOB.title, company: JOB.company, url: JOB.url }, letter: 'Dear Harbor & Pine', createdAt: new Date().toISOString() } })
+    const letter = await callFunction('letters', { token: u.token, body: { id: randomUUID(), job: { title: 'Submit your application', company: JOB.company, url: JOB.url }, letter: 'Dear Harbor & Pine', createdAt: new Date().toISOString() } })
     expect(letter.status).toBe(200)
     const [job] = await list(u)
-    expect((await edit(u, job.id, EDIT)).status).toBe(409)
-    expect((await list(u))[0]).toEqual(job)
+    expect((await edit(u, job.id, { ...EDIT, url: JOB.url })).status).toBe(200)
+    expect((await list(u))[0]).toMatchObject({ id: job.id, title: EDIT.title, coverLetters: [expect.anything()] })
   })
 
   it('a stage on its own still only moves the job', async () => {

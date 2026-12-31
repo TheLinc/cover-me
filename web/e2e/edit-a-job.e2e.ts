@@ -102,19 +102,14 @@ test('a link another job already has is refused, and nothing changes', async ({ 
   await expect(page.getByText('Office Lead')).toHaveCount(0)
 })
 
-test('Edit job is in the card menu too, and a job with a letter has neither', async ({ page }) => {
+test('a job made with a letter can be corrected from its card menu', async ({ page }) => {
   await page.goto('/dashboard/applications')
-  await addJob(page, 'Office Manager')
   await page.getByRole('radio', { name: 'List' }).click()
-  await job(page).getByRole('button', { name: 'Actions for Office Manager' }).click()
-  await page.getByRole('menuitem', { name: 'Edit job' }).click()
-  await expect(page.getByRole('dialog', { name: 'Edit job' }).getByLabel('Job title')).toHaveValue('Office Manager')
-  await page.getByRole('dialog', { name: 'Edit job' }).getByRole('button', { name: 'Cancel' }).click()
-
   await job(page, 'Fernhill Gardens').getByRole('button', { name: 'Actions for Events Coordinator' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible()
-  await expect(page.getByRole('menuitem', { name: 'Edit job' })).toHaveCount(0)
-  await page.keyboard.press('Escape')
-  await job(page, 'Fernhill Gardens').getByRole('button', { name: 'Events Coordinator', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Events Coordinator' }).getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
+  await page.getByRole('menuitem', { name: 'Edit job' }).click()
+  const form = page.getByRole('dialog', { name: 'Edit job' })
+  await form.getByLabel('Job title').fill('Wedding Events Coordinator')
+  await form.getByRole('button', { name: 'Save changes' }).click()
+  await expect(form).toBeHidden()
+  await expect(job(page, 'Fernhill Gardens')).toContainText('Wedding Events Coordinator')
 })
