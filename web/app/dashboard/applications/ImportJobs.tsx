@@ -343,7 +343,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
                   'Any that are already in Cover Me are skipped.',
                   noDate > 0 && `${noDate === 1 ? '1 ticked job has no date, so it' : `${noDate.toLocaleString('en-US')} ticked jobs have no date, so they`} will say applied today.`,
                   oddStage > 0 && `${oddStage === 1 ? "1 has a stage we don't know, so it goes" : `${oddStage.toLocaleString('en-US')} have a stage we don't know, so they go`} under Applied.`,
-                ].filter(Boolean).join(' ')} />
+                ].filter(Boolean).join('\n')} />
               </>
             )}
             {error && <Problem>{error}</Problem>}
@@ -399,7 +399,7 @@ function Group({ list, title, note, ticked, onTick, onEdit }: { list: Listed[]; 
           </Button>
         )}
       </div>
-      {note && <p className="text-[13px] text-ink-2">{note}</p>}
+      {note && <p className="whitespace-pre-line text-[13px] text-ink-2">{note}</p>}
       <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
         {shown.map((job) => <Row key={job.id} job={job} ticked={ticked && ticked.has(job.id)} onTick={onTick} onEdit={onEdit} />)}
       </ul>
@@ -411,8 +411,9 @@ function Group({ list, title, note, ticked, onTick, onEdit }: { list: Listed[]; 
 const Row = memo(function Row({ job, ticked, onTick, onEdit }: { job: Listed; ticked?: boolean; onTick?: (ids: number[], on: boolean) => void; onEdit?: Edit }) {
   const id = useId()
   const details = [job.company, job.kind !== 'saved' && STAGE_LABEL[job.stage], job.day && shownDay(job.day), postingHost(job.url)].filter(Boolean).join(' · ')
-  const notes = onEdit && ticked && job.notes.length === 0 ? ['Fixed. It will be added.'] : job.kind === 'saved' && !ticked ? job.notes.slice(0, 1) : job.notes
-  const tone = job.kind === 'problem' ? 'text-destructive' : ticked === undefined ? 'text-ink-2' : 'text-gap-ink'
+  const fixed = onEdit && ticked && job.notes.length === 0
+  const notes = fixed ? ['Fixed. It will be added.'] : job.kind === 'saved' && !ticked ? job.notes.slice(0, 1) : job.notes
+  const tone = job.kind === 'problem' ? 'text-destructive' : fixed || ticked === undefined ? 'text-ink-2' : 'text-gap-ink'
   return (
     <li className="flex items-start gap-3 px-3.5 py-3">
       {ticked !== undefined && <Checkbox id={id} className={`mt-0.5 ${TICK}`} checked={ticked} disabled={job.kind === 'problem'} onCheckedChange={(on) => onTick?.([job.id], on === true)} />}
