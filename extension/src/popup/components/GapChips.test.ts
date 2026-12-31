@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextLimit, requirementText, splitGaps, usedNote } from './GapChips'
+import { nextLimit, requirementText, splitGaps } from './GapChips'
 
 describe('splitGaps', () => {
   it('shows each unmet requirement once, apart from the keywords', () => {
@@ -73,13 +73,5 @@ describe('requirementText', () => {
 
   it('keeps any other wording as the model wrote it', () => {
     expect(requirementText("Bachelor's degree in nursing required")).toEqual({ asks: "Bachelor's degree in nursing required", years: false })
-  })
-})
-
-describe('usedNote (#455)', () => {
-  it('turns tapped skills into a line of real experience, after what the user typed', () => {
-    expect(usedNote(['zod'], '')).toBe('I have used zod.')
-    expect(usedNote(['zod', 'RAG', 'Elixir'], '2yr GraphQL from freelance ')).toBe('2yr GraphQL from freelance\nI have used zod, RAG and Elixir.')
-    expect(usedNote([], ' AWS cert in progress')).toBe('AWS cert in progress')
   })
 })

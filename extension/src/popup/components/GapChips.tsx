@@ -37,9 +37,6 @@ export const andList = (items: string[], max = Infinity) =>
   items.length > max ? `${items.slice(0, max).join(', ')} and ${items.length - max} more`
     : items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0] ?? ''
 
-export const usedNote = (picked: string[], typed: string) =>
-  [typed.trim(), picked.length ? `I have used ${andList(picked)}.` : ''].filter(Boolean).join('\n')
-
 // Matched keywords aren't stored, so only the gaps show (#19).
 export default function GapChips({ gaps: all, requirements: saved, rows = MAX_ROWS }: { gaps: string[]; requirements?: string[]; rows?: number }) {
   const { requirements, keywords: gaps } = splitGaps(all, saved)

@@ -1,4 +1,6 @@
-import { isObject } from './history-upload.ts'
+// Mirrored byte for byte: extension/src/lib/experience.ts ⇄ backend/supabase/functions/_shared/experience.ts (#686)
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 export interface Job { company: string; title: string; outside?: true }
 export interface Fact extends Job { did: string }

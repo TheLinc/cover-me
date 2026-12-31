@@ -287,9 +287,13 @@ export default function PrivacyPage() {
               <Li>
                 <strong className="text-foreground">Facts you add.</strong>{' '}
                 Anything you type to give the AI more context, such as a referrer&apos;s name or
-                experience missing from your resume, is saved in your browser and sent with each
-                generation request: to our server in Hosted mode, or to your AI provider with your own
-                key.
+                experience missing from your resume, is saved in your browser and sent with every
+                request for a resume, letter or answer: to our server in Hosted mode, or to your AI
+                provider with your own key. From version 1.18.0, when a job asks for a skill your
+                resume doesn&apos;t show, you can tap whether you&apos;ve used it, pick which job it was
+                at and type what you did there. Those answers are saved in your browser too, not in
+                your account. A request for a resume, letter or answer includes only the skills that
+                job asks for, sent the same way. Skills you say you haven&apos;t used are never sent.
               </Li>
               <Li>
                 <strong className="text-foreground">Requests to hear back about a site (Hosted mode, signed in, only if you tick the box).</strong>{' '}
@@ -526,7 +530,7 @@ export default function PrivacyPage() {
                 <li>Extracted resume text and parsed resume structure</li>
                 <li>Application history: cover letters and tailored resumes grouped by job</li>
                 <li>JWT session tokens (Hosted mode)</li>
-                <li>Facts you add for your letters, such as a referrer&apos;s name</li>
+                <li>Facts you add, such as a referrer&apos;s name. From 1.18.0, also your answers about skills: whether you&apos;ve used each one, at which job, and what you did there</li>
                 <li>Cached account tier to avoid redundant network requests</li>
                 <li>Transient in-flight generation state so results survive closing Cover Me mid-generation</li>
                 <li>The last inputs and results for each tab, so they&apos;re still there when you go back to that tab. From version 1.15.0 they&apos;re deleted when the tab closes or Chrome restarts</li>

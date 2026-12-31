@@ -13,7 +13,9 @@ import { debugGroup } from '../lib/debug'
 import { resumeSource } from '../lib/resume-file'
 import { sourceResume } from '../lib/resumes'
 import { applySavedLook, getResumeLook } from '../lib/resume-template'
-import { addTies } from '../lib/resume-edit'
+import { draftToRevise, finishSkills } from '../lib/resume-edit'
+import { addFacts } from '../lib/saved-answers'
+import { lastFrom } from '../lib/facts'
 import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getDeclinedTies, getHistory, getResumes, getSession, getSettings, hasAgreedToPageRead, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
 import { handleInstalled, uninstallUrl } from './install'
 import { DELETE_PORT, handleDeletePort } from './delete'
@@ -150,8 +152,8 @@ async function failCover(tabId: number, id: string, job: JobData, startedAt: num
 async function recordTailored(
   job: JobData,
   resume: TailoredResume,
-  id: string = crypto.randomUUID(),
-  owner?: Pick<TailoredHistoryEntry, 'account' | 'saveTo' | 'savedJob'>,
+  id: string,
+  owner: Pick<TailoredHistoryEntry, 'account' | 'saveTo' | 'savedJob'> & { madeBy: string },
 ): Promise<void> {
   await addToTailoredHistory({ id, job, resume, createdAt: new Date().toISOString(), ...owner }).catch(() => {})
 }
@@ -366,8 +368,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
   const source = resumeData && resumeSource(resumeData)
   // A result made from another resume isn't a draft of this one (#650).
   const lastResult = last?.source && resumeData && sourceResume(await getResumes(), last.source)?.id !== resumeData.id ? undefined : last
-  // Which file a result came from (#131, #401), its PDF template and accent (#119) and its change list (#461) aren't resume content for the model to revise
-  const { sourceHash: _h, designFellBack: _f, source: _s, template: _t, accent: _a, changes: _c, ...previous } = lastResult ?? {} as TailoredResume
+  const previous = lastResult && draftToRevise(lastResult)
   try {
     const settings = await getSettings()
 
@@ -383,7 +384,8 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
     fitLayout()
 
     const candidateContext = (await getCandidateContext()).trim()
-    const merged = [candidateContext, supplemental?.trim()].filter(Boolean).join('\n\n') || undefined
+    const { notes, answers, sent } = await addFacts([candidateContext, supplemental?.trim() ?? ''], { job, resumeText: resumeData?.text, use: 'resume', last: lastFrom(lastResult, source?.uploadedAt) })
+    const finish = async (r: TailoredResume) => finishSkills(r, await getDeclinedTies(), answers, sent)
     // A result made with a one-off note holds the user's own input, like an
     // editor edit: marked so the next Regenerate keeps what the note added,
     // even once the note box holds something else (#171).
@@ -415,20 +417,21 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       if (source) source.resumeId = accountId
       const localId = crypto.randomUUID()
       const tier = checkedTier(session)
-      const { resume: tailored, savedId, jobId } = await tailorViaBackend(job, session.access_token, compact, merged, includeSummary, lastResult && previous, onProgress, localId, design.design, await getResumeLook(source), signal, accountId)
-      const resume = { ...addTies(await finishDesign(tailored, design), await getDeclinedTies()), ...(source ? { source } : {}) }
+      const { resume: tailored, savedId, jobId } = await tailorViaBackend(job, session.access_token, compact, notes, includeSummary, previous, onProgress, localId, design.design, await getResumeLook(source), signal, accountId)
+      const resume = { ...await finish(await finishDesign(tailored, design)), ...(source ? { source } : {}) }
       signal.throwIfAborted()
       if (note) resume.hasEdits = true
       // Awaited first: uploadDesignIfPro reads the cached tier (#182)
       const pro = (await tier) === 'hosted_pro'
       if (resume.sourceHash) void uploadDesignIfPro(session)
       await recordTailored(job, resume, localId, {
+        madeBy: session.user.id,
         ...(savedId === localId ? { account: session.user.id } : {}),
         ...(pro ? { saveTo: session.user.id } : {}),
         savedJob: { id: jobId, account: session.user.id },
       })
-      // The account saved the ties the tailor suggested, before the extension added or skipped them (#455).
-      if (pro && tailored.toolTies) await saveResumeEditToBackend(session.access_token, localId, resume).catch(() => {})
+      // The account saved the server's copy, before ties and saved answers went on (#455, #686).
+      if (pro && (tailored.toolTies || resume.addedSkills || resume.fromAnswers)) await saveResumeEditToBackend(session.access_token, localId, resume).catch(() => {})
       await setTailorJob(tabId, { id, status: 'done', job, resume, startedAt, entryId: localId, note })
       return { success: true, resume, job }
     }
@@ -457,13 +460,13 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       bulletsPerRole: parsed.experience?.map((e) => ({ role: e.title, bullets: e.bullets?.length })),
     })
 
-    const tailored = addTies(await finishDesign(await tailorResume({ job, resumeText: resumeData.text, parsed, supplemental: merged, previous: lastResult && previous, compact, includeSummary, ownDesign: design.design.layout === 'yours' && !design.design.fellBack, keepHeadline: design.design.keepHeadline, template: (await getResumeLook(source)).template }, settings.provider, apiKey, onProgress, signal), design), await getDeclinedTies())
+    const tailored = await finish(await finishDesign(await tailorResume({ job, resumeText: resumeData.text, parsed, supplemental: notes, previous, compact, includeSummary, ownDesign: design.design.layout === 'yours' && !design.design.fellBack, keepHeadline: design.design.keepHeadline, template: (await getResumeLook(source)).template }, settings.provider, apiKey, onProgress, signal), design))
     signal.throwIfAborted()
     await applySavedLook(tailored, source)
     if (note) tailored.hasEdits = true
     tailored.source = source
     const entryId = crypto.randomUUID()
-    await recordTailored(job, tailored, entryId)
+    await recordTailored(job, tailored, entryId, { madeBy: 'own-key' })
     await setTailorJob(tabId, { id, status: 'done', job, resume: tailored, startedAt, entryId, note })
     return { success: true, resume: tailored, job }
   } catch (err) {
@@ -496,7 +499,7 @@ async function generateFromJob(tabId: number, job: JobData, supplemental?: strin
     const settings = await getSettings()
 
     const candidateContext = (await getCandidateContext()).trim()
-    const merged = [candidateContext, supplemental?.trim()].filter(Boolean).join('\n\n') || undefined
+    const { notes } = await addFacts([candidateContext, supplemental?.trim() ?? ''], { job, resumeText: resume?.text, use: 'text' })
     const userId = (await getSession())?.user?.id
     const recent = recentLines((await getHistory()).filter(ownedBy(userId)).slice(0, 5).map((e) => e.letter))
 
@@ -518,7 +521,7 @@ async function generateFromJob(tabId: number, job: JobData, supplemental?: strin
       }
       const accountId = await accountResumeId(session, resume)
       const source = resume && { ...resumeSource(resume), resumeId: accountId }
-      const [{ letter, jobId, ...gaps }, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal, onProgress, accountId), checkedTier(session)])
+      const [{ letter, jobId, ...gaps }, tier] = await Promise.all([generateViaBackend(job, session.access_token, notes, recent, signal, onProgress, accountId), checkedTier(session)])
       signal.throwIfAborted()
       const pro = tier === 'hosted_pro'
       const entry: CoverLetter = {
@@ -548,7 +551,7 @@ async function generateFromJob(tabId: number, job: JobData, supplemental?: strin
     }
 
     const apiKey = await decryptApiKey(settings.apiKey)
-    const letter = await generateCoverLetter(job, resume.text, settings.provider, apiKey, merged, recent, signal, onProgress)
+    const letter = await generateCoverLetter(job, resume.text, settings.provider, apiKey, notes, recent, signal, onProgress)
     signal.throwIfAborted()
     const entry: CoverLetter = {
       id: crypto.randomUUID(),
@@ -558,7 +561,7 @@ async function generateFromJob(tabId: number, job: JobData, supplemental?: strin
       source: resumeSource(resume),
     }
     await addToHistory(entry)
-    await setCoverJob(tabId, { id, status: 'done', job, letter, ...letterGaps(resume.text, job, merged), source: entry.source, createdAt: entry.createdAt, startedAt })
+    await setCoverJob(tabId, { id, status: 'done', job, letter, ...letterGaps(resume.text, job, notes), source: entry.source, createdAt: entry.createdAt, startedAt })
     return { success: true, letter, job }
   } catch (err) {
     if (signal.aborted) return endCancelled(runKey('coverJob', tabId), id)

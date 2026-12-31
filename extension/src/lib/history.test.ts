@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import type { ResumeData } from '../types'
-import { unclaimed, accountUpdates, capWarning, checkSavedJobs, cardKeyOf, jobMadeLine, madeForPosting, notHeld, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
+import type { ResumeData, TailoredHistoryEntry } from '../types'
+import { unclaimed, accountUpdates, capWarning, checkSavedJobs, cardKeyOf, jobMadeLine, madeBy, madeForPosting, notHeld, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
 
 const job = (url: string, company = 'Northwind', title = 'Engineer') => ({ title, company, url, description: '' })
 const resume = { name: 'Pat', phone: '', email: '', website: '', experience: [], education: [] }
@@ -467,6 +467,12 @@ describe('filterGroups', () => {
     expect(titles('   ')).toHaveLength(3)
     expect(titles('zzz', (g) => g.company === 'Contoso')).toEqual(['Data Engineer'])
   })
+})
+
+test('madeBy leaves out what a Free account or an own key made for someone else (#686)', () => {
+  const entries = [{ madeBy: 'u1' }, { madeBy: 'u2' }, { madeBy: 'own-key' }, { id: 'old' }, { account: 'u2' }] as TailoredHistoryEntry[]
+  expect(entries.filter(madeBy('u1'))).toEqual([{ madeBy: 'u1' }, { id: 'old' }])
+  expect(entries.filter(madeBy(null))).toEqual([{ id: 'old' }])
 })
 
 // Another account's letters on a shared browser aren't this user's to send (#453).
