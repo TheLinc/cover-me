@@ -74,13 +74,10 @@ export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, t
     const fields = { title: typed('title'), company: typed('company'), url, description }
     const inList = (found: { title: string | null; company: string | null }) => {
       const name = [found.title || 'Untitled role', found.company].filter(Boolean).join(' at ')
-      setError(job
-        ? (url
-            ? `This link is already in your list as ${name}. Check the link, or clear it to save the job without one.`
-            : `${name} is already in your list. Add the posting's link to keep them apart.`)
-        : (url
-            ? `This link is already in your list as ${name}. Is this a different job? Clear the link and add it without one.`
-            : `${name} is already in your list. To add it as a separate job, add the posting's link.`))
+      const verb = job ? 'save' : 'add'
+      setError(url
+        ? `This link is already in your list as ${name}. Is this a different job? Clear the link and ${verb} it without one.`
+        : `${name} is already in your list. To ${verb} it as a separate job, add the posting's link.`)
     }
     clearErrors()
     setSaving(true)
@@ -104,7 +101,7 @@ export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, t
         inList(result)
       }
     } catch (e) {
-      if (job && e instanceof Error && e.message === GONE) {
+      if (e instanceof Error && e.message === GONE) {
         onOpenChange(false)
         return onGone?.()
       }
