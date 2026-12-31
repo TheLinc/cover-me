@@ -46,8 +46,10 @@ function check(ok: boolean, what: string) {
 }
 const step = (name: string) => console.log(`Step: ${name}`)
 
-async function openHistory(popup: Page) {
+async function openHistory(popup: Page, plan: 'Free' | 'Pro') {
+  const loaded = plan === 'Pro' && popup.waitForResponse((r) => r.url().startsWith(`${API}/functions/v1/applications`))
   await popup.getByRole('button', { name: 'History' }).click()
+  await loaded
   await popup.getByText('Syncing…').waitFor({ state: 'hidden', timeout: 30_000 })
 }
 
@@ -99,7 +101,7 @@ async function rereadPosting(plan: 'Free' | 'Pro', a: Account) {
 
     step(`${plan}: after writing a letter, History shows the posting it was written for`)
     await writeLetter(popup, job)
-    await openHistory(popup)
+    await openHistory(popup, plan)
     const card = popup.locator('.job-card', { hasText: 'Office Manager' })
     await card.waitFor()
     const open = card.getByRole('button', { name: 'Posting' })
@@ -158,7 +160,7 @@ async function rereadPosting(plan: 'Free' | 'Pro', a: Account) {
     await writeLetter(popup, job)
     drawer = await dashboardPosting(site)
     check(await drawer.getByText(FIRST).isVisible() && await drawer.getByText(EDITED).count() === 0, `${plan}: the dashboard still shows the posting the first letter was written for`)
-    await openHistory(popup)
+    await openHistory(popup, plan)
     const again = popup.locator('.job-card', { hasText: 'Office Manager' })
     if (offered) {
       await again.getByRole('button', { name: 'Posting' }).click()
@@ -185,7 +187,7 @@ async function rereadPosting(plan: 'Free' | 'Pro', a: Account) {
     await generateFromPastedJob(popup, { title: 'Studio Coordinator', company: 'Harbor & Pine', description: 'Harbor & Pine is hiring a studio coordinator for its Salem office. '.repeat(5) })
     await another(popup).waitFor({ timeout: 60_000 })
     check((await savedJobs(a.id)).length === before, 'With your own API key, the letter saves no job to the server')
-    await openHistory(popup)
+    await openHistory(popup, plan)
     const own = popup.locator('.job-card', { hasText: 'Studio Coordinator' })
     await own.waitFor()
     check(await own.getByRole('button', { name: 'Posting' }).isVisible(), 'With your own API key, History still shows the posting from this browser')
@@ -218,7 +220,7 @@ async function startOnApplyPage(plan: 'Free' | 'Pro', a: Account) {
       await writeLetter(popup, job)
     }
     const shows = async (title: string, text: string, gone: string[], n: number) => {
-      await openHistory(popup)
+      await openHistory(popup, plan)
       const card = popup.locator('.job-card', { hasText: title })
       await card.getByRole('button', { name: 'Posting' }).click()
       const drawer = await dashboardPosting(site, title)
