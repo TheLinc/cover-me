@@ -1,15 +1,15 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { CaretLeftIcon, CaretRightIcon, DownloadSimpleIcon, PencilSimpleIcon, PlusIcon, PrinterIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react/dist/ssr'
 import { DeleteDialog } from '@/app/dashboard/applications/DeleteDialog'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
 import { EMPTY_LOG, blank, field, fieldLabel, inWeek, missing, parseLog, printedFields, shiftDays, shownFields, stateRule, toCsv, weekOf, type Entry, type FieldKey, type Log, type Week } from '@/lib/work-search-log'
 import { STATES, type StateRule } from '@/lib/work-search-states'
 
@@ -73,20 +73,17 @@ export function WorkSearchLog() {
   const [log, setLog] = useState<Log | null>(null)
   const [saves, setSaves] = useState(true)
   const [day, setDay] = useState('')
-  const [draft, setDraft] = useState<Entry>(blank(''))
   const [message, setMessage] = useState('')
   const [deleting, setDeleting] = useState<Entry | null>(null)
   const [confirming, setConfirming] = useState(false)
-  const [used, setUsed] = useState<FieldKey[]>([])
-  const unfinished = useRef<Entry | null>(null)
-  const employer = useRef<HTMLInputElement>(null)
+  const [editing, setEditing] = useState<Entry | null>(null)
+  const [editorOpen, setEditorOpen] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
     setLog(read() ?? EMPTY_LOG)
     setSaves(canStore())
     setDay(today())
-    setDraft(blank(today()))
   }, [])
 
   useEffect(() => {
@@ -106,53 +103,38 @@ export function WorkSearchLog() {
     return next
   }
 
-  function open(entry: Entry) {
-    setDraft(entry)
-    setUsed([])
-  }
-
-  function closeEdit() {
-    open(unfinished.current ?? blank(today()))
-    unfinished.current = null
-  }
-
-  function submit(e: FormEvent) {
-    e.preventDefault()
-    const entry = Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v.trim()])) as Entry
+  function save(entry: Entry) {
     const next = change((l) => ({
       ...l,
-      entries: l.entries.some((x) => x.id === draft.id) ? l.entries.map((x) => (x.id === draft.id ? entry : x)) : [...l.entries, { ...entry, id: draft.id || `${Date.now()}-${Math.random()}` }],
+      entries: l.entries.some((x) => x.id === entry.id) ? l.entries.map((x) => (x.id === entry.id ? entry : x)) : [...l.entries, { ...entry, id: entry.id || `${Date.now()}-${Math.random()}` }],
     }))
-    const n = inWeek(next.entries, weekOf(entry.date, next.state)).length
     setDay(entry.date)
-    if (draft.id) closeEdit()
-    else open(blank(entry.date))
-    setMessage(`${draft.id ? 'Saved' : 'Added'}. ${count(n)} in the week of ${short(weekOf(entry.date, next.state).start)}.`)
+    return next
+  }
+
+  function add(entry: Entry) {
+    const next = save(entry)
+    const added = weekOf(entry.date, next.state)
+    setMessage(`Added. ${count(inWeek(next.entries, added).length)} in the week of ${short(added.start)}.`)
   }
 
   function edit(entry: Entry) {
-    if (!draft.id) unfinished.current = draft
-    open(entry)
+    setEditing(entry)
+    setEditorOpen(true)
     setMessage('')
-    employer.current?.focus()
   }
 
   async function remove() {
     change((l) => ({ ...l, entries: l.entries.filter((x) => x.id !== deleting?.id) }))
-    if (draft.id === deleting?.id) closeEdit()
     setMessage('')
     setConfirming(false)
   }
 
-  const set = (key: FieldKey) => (value: string) => {
-    setDraft((d) => ({ ...d, [key]: value }))
-    setUsed((keys) => [...keys, key])
-    setMessage('')
-  }
   const state = log?.state ?? ''
   const rule = stateRule(state)
   const week = log && day ? weekOf(day, state) : null
   const entries = log && week ? inWeek(log.entries, week) : []
+  const tip = `Fill in what you know now and add the rest later.${rule?.asks ? ` We’ll list anything ${rule.name} asks for that is still blank.` : ''}`
   const thisWeek = week && today() >= week.start && today() <= week.end
 
   return (
@@ -172,45 +154,12 @@ export function WorkSearchLog() {
       </Card>
 
       <Card className="rounded-[16px] p-6 max-sm:p-4">
-        <form onSubmit={submit} className="grid items-end gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <h3 className="text-[18px] font-semibold text-ink">{draft.id ? 'Edit this activity' : 'Add a work search activity'}</h3>
-            <p className="mt-1 text-[14px] text-ink-2">Fill in what you know now and add the rest later.{rule?.asks && ` We’ll list anything ${rule.name} asks for that is still blank.`}</p>
-          </div>
-          {shownFields(draft, state, used).map(({ key, note }) => {
-            const { hint, options, type, inputMode } = field(key)
-            const id = `log-${key}`
-            return (
-              <Field key={key} id={id} text={fieldLabel(key, draft)} note={note}>
-                {options ? (
-                  <Choice id={id} value={draft[key]} onChange={set(key)} options={options} clearable={key !== 'activity'} />
-                ) : (
-                  <Input
-                    id={id}
-                    ref={key === 'employer' ? employer : undefined}
-                    type={type ?? 'text'}
-                    inputMode={inputMode}
-                    value={draft[key]}
-                    onChange={(e) => set(key)(e.target.value)}
-                    placeholder={hint}
-                    autoComplete="off"
-                    className="block h-11 min-w-0 appearance-none"
-                    {...(key === 'date' && { required: true, min: '2000-01-01', max: '2099-12-31' })}
-                    {...(key === 'employer' && { required: true, pattern: '.*\\S.*', title: 'Enter a name' })}
-                  />
-                )}
-              </Field>
-            )
-          })}
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <Button type="submit" disabled={!log} className="h-11 max-sm:w-full">
-              {!draft.id && <PlusIcon size={16} weight="bold" aria-hidden />}
-              {draft.id ? 'Save changes' : 'Add'}
-            </Button>
-            {draft.id && <Button type="button" variant="ghost" className="h-11 max-sm:w-full" onClick={() => { closeEdit(); employer.current?.focus() }}>Cancel</Button>}
-            <p role="status" className="text-[14px] text-ink-2">{message}</p>
-          </div>
-        </form>
+        <h3 className="text-[18px] font-semibold text-ink">Add a work search activity</h3>
+        <p className="mb-4 mt-1 text-[14px] text-ink-2">{tip}</p>
+        <EntryForm key={log ? 'ready' : 'loading'} start={blank(day)} state={state} onChange={() => setMessage('')} onSave={add}>
+          <Button type="submit" disabled={!log} className="h-11 max-sm:w-full"><PlusIcon size={16} weight="bold" aria-hidden />Add</Button>
+          <p role="status" className="text-[14px] text-ink-2">{message}</p>
+        </EntryForm>
       </Card>
 
       <Card className="mt-4 min-h-[320px] rounded-[16px] p-6 max-sm:p-4">
@@ -233,18 +182,18 @@ export function WorkSearchLog() {
                 {entries.map((entry) => {
                   const blanks = missing(entry, state)
                   return (
-                  <li key={entry.id} className={cn('flex items-start gap-2 py-3', entry.id === draft.id && 'bg-brand-tint')}>
+                  <li key={entry.id} className="flex items-start gap-2 py-3">
                     <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       <p id={`${entry.id}-name`} className="font-semibold text-ink">{entry.employer}</p>
                       <p className="text-[14px] text-ink-2">{[weekday(entry.date), ...SUMMARY.map((k) => entry[k])].filter(Boolean).join(' · ')}</p>
                       {blanks.length > 0 && (
                         <>
                           <p className="mt-1 text-[14px] text-destructive">Still blank: {blanks.join(', ')}. {state} asks for {blanks.length > 1 ? 'these' : 'this'}.</p>
-                          <Button variant="link" id={`${entry.id}-fill`} aria-labelledby={`${entry.id}-fill ${entry.id}-name`} disabled={!!draft.id} className="h-auto p-0 text-[14px] underline max-sm:min-h-11" onClick={() => edit(entry)}>Add missing details</Button>
+                          <Button variant="link" id={`${entry.id}-fill`} aria-labelledby={`${entry.id}-fill ${entry.id}-name`} className="h-auto p-0 text-[14px] underline max-sm:min-h-11" onClick={() => edit(entry)}>Add missing details</Button>
                         </>
                       )}
                     </div>
-                    <Button variant="ghost" size="icon" className="h-11 w-11" id={`${entry.id}-edit`} aria-label="Edit" aria-labelledby={`${entry.id}-edit ${entry.id}-name`} disabled={!!draft.id} onClick={() => edit(entry)}><PencilSimpleIcon size={18} aria-hidden /></Button>
+                    <Button variant="ghost" size="icon" className="h-11 w-11" id={`${entry.id}-edit`} aria-label="Edit" aria-labelledby={`${entry.id}-edit ${entry.id}-name`} onClick={() => edit(entry)}><PencilSimpleIcon size={18} aria-hidden /></Button>
                     <Button variant="ghost" size="icon" className="h-11 w-11" id={`${entry.id}-delete`} aria-label="Delete" aria-labelledby={`${entry.id}-delete ${entry.id}-name`} onClick={() => { setDeleting(entry); setConfirming(true) }}><TrashIcon size={18} aria-hidden /></Button>
                   </li>
                   )
@@ -266,6 +215,25 @@ export function WorkSearchLog() {
         )}
       </Card>
 
+      <Dialog open={editorOpen} onOpenChange={setEditorOpen}>
+        <DialogContent
+          className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto focus:outline-none max-sm:w-[calc(100vw-2rem)] max-sm:p-4"
+          onInteractOutside={(e) => e.preventDefault()}
+          onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }}
+          onCloseAutoFocus={(e) => { e.preventDefault(); document.getElementById(`${editing?.id}-edit`)?.focus() }}
+        >
+          <div className="pr-8">
+            <DialogTitle className="text-[18px] text-ink">Edit this activity</DialogTitle>
+            <DialogDescription className="mt-1 text-[14px] text-ink-2">{tip}</DialogDescription>
+          </div>
+          {editing && (
+            <EntryForm key={editing.id} start={editing} state={state} onSave={(entry) => { save(entry); setEditorOpen(false) }}>
+              <Button type="submit" className="h-11 max-sm:w-full">Save changes</Button>
+              <Button type="button" variant="ghost" className="h-11 max-sm:w-full" onClick={() => setEditorOpen(false)}>Cancel</Button>
+            </EntryForm>
+          )}
+        </DialogContent>
+      </Dialog>
       <DeleteDialog
         open={confirming}
         onOpenChange={setConfirming}
@@ -292,6 +260,57 @@ function Rule({ rule }: { rule: StateRule }) {
         {rule.links.map(([text, href]) => <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="text-brand-strong underline underline-offset-[3px] hover:text-brand-deep max-sm:py-1.5">{text}</a>)}
       </p>
     </div>
+  )
+}
+
+function EntryForm({ start, state, onChange, onSave, children }: { start: Entry; state: string; onChange?: () => void; onSave: (entry: Entry) => void; children: React.ReactNode }) {
+  const [draft, setDraft] = useState(start)
+  const [used, setUsed] = useState<FieldKey[]>([])
+  const form = useId()
+
+  const set = (key: FieldKey) => (value: string) => {
+    setDraft((d) => ({ ...d, [key]: value }))
+    setUsed((keys) => [...keys, key])
+    onChange?.()
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    const entry = Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v.trim()])) as Entry
+    onSave(entry)
+    if (entry.id) return
+    setDraft(blank(entry.date))
+    setUsed([])
+  }
+
+  return (
+    <form onSubmit={submit} className="grid items-end gap-4 sm:grid-cols-2">
+      {shownFields(draft, state, used).map(({ key, note }) => {
+        const { hint, options, type, inputMode } = field(key)
+        const id = `${form}-${key}`
+        return (
+          <Field key={key} id={id} text={fieldLabel(key, draft)} note={note}>
+            {options ? (
+              <Choice id={id} value={draft[key]} onChange={set(key)} options={options} clearable={key !== 'activity'} />
+            ) : (
+              <Input
+                id={id}
+                type={type ?? 'text'}
+                inputMode={inputMode}
+                value={draft[key]}
+                onChange={(e) => set(key)(e.target.value)}
+                placeholder={hint}
+                autoComplete="off"
+                className="block h-11 min-w-0 appearance-none"
+                {...(key === 'date' && { required: true, min: '2000-01-01', max: '2099-12-31' })}
+                {...(key === 'employer' && { required: true, pattern: '.*\\S.*', title: 'Enter a name' })}
+              />
+            )}
+          </Field>
+        )
+      })}
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">{children}</div>
+    </form>
   )
 }
 

@@ -1,14 +1,16 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const GUIDE = '/guides/unemployment-work-search-log'
 
 test.use({ viewport: { width: 375, height: 760 }, hasTouch: true, isMobile: true })
 
-const box = (page: Page, label: string) => page.getByLabel(new RegExp(`^${label.replace('?', '\\?')}( \\(.*\\))?$`))
+const box = (page: Page | Locator, label: string) => page.getByLabel(new RegExp(`^${label.replace('?', '\\?')}( \\(.*\\))?$`))
 
-async function choose(page: Page, label: string, option: string) {
-  await box(page, label).tap()
+const editor = (page: Page) => page.getByRole('dialog', { name: 'Edit this activity' })
+
+async function choose(page: Page, label: string, option: string, form: Page | Locator = page) {
+  await box(form, label).tap()
   await page.getByRole('option', { name: option, exact: true }).tap()
 }
 
@@ -66,10 +68,11 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
 
     await expect(row(page, 'Harbor & Pine')).toContainText('Still blank: address, phone, result. Virginia asks for these.')
     await page.getByRole('button', { name: 'Add missing details Harbor & Pine' }).tap()
-    await box(page, 'Address').fill('12 Harbor St, Norfolk, VA 23510')
-    await box(page, 'Phone').fill('757-555-0100')
-    await choose(page, 'Result', 'Interview set')
+    await box(editor(page), 'Address').fill('12 Harbor St, Norfolk, VA 23510')
+    await box(editor(page), 'Phone').fill('757-555-0100')
+    await choose(page, 'Result', 'Interview set', editor(page))
     await page.getByRole('button', { name: 'Save changes' }).tap()
+    await expect(editor(page)).toHaveCount(0)
     await expect(row(page, 'Harbor & Pine')).toContainText('Interview set')
     await expect(row(page, 'Harbor & Pine')).not.toContainText('Still blank')
 
@@ -118,13 +121,23 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
     await expect(page.locator('main')).toBeVisible()
   })
 
-  await test.step('Editing one entry doesn’t lose a half-typed new one, and a choice can be undone', async () => {
+  await test.step('Editing one entry leaves a half-typed new one on screen, and a choice can be undone', async () => {
     await box(page, 'Employer').fill('Maple Street Bakery')
     await page.getByRole('button', { name: 'Edit Harbor & Pine' }).tap()
-    await expect(box(page, 'Employer')).toHaveValue('Harbor & Pine')
-    await page.getByRole('button', { name: 'Cancel' }).tap()
+    await expect(box(editor(page), 'Employer')).toHaveValue('Harbor & Pine')
+    await expect(box(page.locator('main'), 'Employer')).toHaveValue('Maple Street Bakery')
+    await page.touchscreen.tap(187, 4)
+    await box(editor(page), 'Job title or type of work').fill('Front desk')
+    await page.getByRole('button', { name: 'Save changes' }).tap()
+    await expect(row(page, 'Harbor & Pine')).toContainText('Front desk')
+    await expect(page.getByRole('button', { name: 'Edit Harbor & Pine' })).toBeFocused()
     await expect(box(page, 'Employer')).toHaveValue('Maple Street Bakery')
-    await expect(box(page, 'Employer')).toBeFocused()
+    await page.getByRole('button', { name: 'Edit Harbor & Pine' }).tap()
+    await box(editor(page), 'Employer').fill('Changed my mind')
+    await page.getByRole('button', { name: 'Cancel' }).tap()
+    await expect(editor(page)).toHaveCount(0)
+    await expect(row(page, 'Harbor & Pine')).toBeVisible()
+    await expect(box(page, 'Employer')).toHaveValue('Maple Street Bakery')
     await choose(page, 'Result', 'Hired')
     await choose(page, 'Result', 'Leave blank')
     await expect(box(page, 'Result')).toHaveText('Choose one')
@@ -165,7 +178,7 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
       const log = JSON.parse(localStorage.getItem('cm-work-search-log')!)
       localStorage.setItem('cm-work-search-log', JSON.stringify({ ...log, entries: log.entries.filter((e: { employer: string }) => e.employer !== 'County job fair') }))
     })
-    await choose(page, 'Result', 'Completed')
+    await choose(page, 'Result', 'Completed', editor(page))
     await page.getByRole('button', { name: 'Save changes' }).tap()
     await expect(row(page, 'County job fair')).toContainText('Completed')
   })
