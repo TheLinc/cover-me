@@ -5,16 +5,28 @@ import type { JobData, TailoredResume } from '../types'
 
 export type Owner = string
 
-// Two people can use one browser, so each list is kept under its account, apart from own-key answers (#686).
-type Saved = Record<Owner, { list: Experience }>
+export const OWN_KEY = 'own-key'
 
-async function all(): Promise<Saved> {
+// Two people can use one browser, so each list is kept under its account, apart from own-key answers (#686).
+// An account's changes wait in unsent until the worker has sent them (#687).
+export interface Entry { list: Experience; unsent?: Change[] }
+type Saved = Record<Owner, Entry>
+
+export async function all(): Promise<Saved> {
   const { savedAnswers } = await chrome.storage.local.get('savedAnswers')
   return (savedAnswers as Saved) ?? {}
 }
 
+export function changeSaved<T>(change: (saved: Saved) => { saved?: Saved; result: T } | Promise<{ saved?: Saved; result: T }>): Promise<T> {
+  return withLock('saved-answers', async () => {
+    const { saved, result } = await change(await all())
+    if (saved) await chrome.storage.local.set({ savedAnswers: saved })
+    return result
+  })
+}
+
 export async function answersOwner(): Promise<Owner | null> {
-  if (resolveMode(await getSettings()) === 'byok') return 'own-key'
+  if (resolveMode(await getSettings()) === 'byok') return OWN_KEY
   return (await getSession())?.user?.id ?? null
 }
 
@@ -23,12 +35,12 @@ export async function getAnswers(owner: Owner | null): Promise<Experience> {
 }
 
 export function changeAnswers(owner: Owner, change: Change): Promise<Experience | 'full'> {
-  return withLock('saved-answers', async () => {
-    const saved = await all()
-    const result = applyChange(saved[owner]?.list ?? EMPTY, change)
-    if (result === 'full') return result
-    await chrome.storage.local.set({ savedAnswers: { ...saved, [owner]: { ...saved[owner], list: result.next } } })
-    return result.next
+  return changeSaved((saved) => {
+    const entry = saved[owner] ?? { list: EMPTY }
+    const result = applyChange(entry.list, change)
+    if (result === 'full') return { result }
+    const unsent = owner === OWN_KEY ? undefined : [...entry.unsent ?? [], change]
+    return { saved: { ...saved, [owner]: { ...entry, list: result.next, ...(unsent && { unsent }) } }, result: result.next }
   })
 }
 
