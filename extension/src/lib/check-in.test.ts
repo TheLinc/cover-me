@@ -113,6 +113,12 @@ test('copying or downloading asks at once, even seconds after the letter is made
   expect(await nextQuestion(job)).toMatchObject({ kind: 'applied' })
 })
 
+test('the letter keeps its own date when a resume came later', async () => {
+  data.history = [letter(job, { createdAt: new Date(NOW - 9 * DAY).toISOString() })]
+  data.tailoredHistory = [{ id: 't1', job, resume: {}, createdAt: new Date(NOW - DAY).toISOString(), account: letter().account }]
+  expect(await askApplied(job)).toMatchObject({ made: { what: 'Letter made', at: new Date(NOW - 9 * DAY).toISOString() } })
+})
+
 test('a new letter for the same job waits for its own copy or five minutes', async () => {
   await askApplied(job)
   vi.setSystemTime(NOW + 60_000)

@@ -5,7 +5,7 @@ import { getHistory, getMode, getSession, getTailoredHistory, withLock } from '.
 
 const DAY = 24 * 60 * 60 * 1000
 const REPLY_WAIT = 7 * DAY
-// Nobody has applied yet with a letter that was just written (#540).
+// Nobody has applied yet with a letter that was just written and not copied or downloaded (#540).
 const JUST_MADE = 5 * 60 * 1000
 
 export type CheckInJob = Pick<JobData, 'title' | 'company' | 'url'>
@@ -53,8 +53,11 @@ async function jobsMade(page: CheckInJob | null) {
 
 const jobOf = ({ title, company, url }: CheckInJob): CheckInJob => ({ title, company, url })
 
-const shownWith = (g?: JobGroup): Pick<Question, 'logo' | 'made'> =>
-  g ? { logo: g.logo, made: { what: g.coverLetters.length ? 'Letter made' : 'Resume made', at: g.latestAt } } : {}
+function shownWith(g?: JobGroup): Pick<Question, 'logo' | 'made'> {
+  if (!g) return {}
+  const letter = g.coverLetters[0]
+  return { logo: g.logo, made: letter ? { what: 'Letter made', at: letter.createdAt } : { what: 'Resume made', at: g.latestAt } }
+}
 
 export async function askApplied(page: CheckInJob): Promise<Question | null> {
   const found = await jobsMade(page)

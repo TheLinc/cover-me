@@ -109,6 +109,19 @@ describe('above the Copy and Download buttons', () => {
     expect(isOpen()).toBe(false)
   })
 
+  it('stays open while an Undo saves, and long enough to read that it failed', async () => {
+    await press('Yes')
+    let fail = () => {}
+    undoAnswer.mockReturnValueOnce(new Promise((_, reject) => { fail = () => reject(new Error('offline')) }))
+    await press('Undo')
+    await act(async () => { vi.advanceTimersByTime(9_000) })
+    expect(isOpen()).toBe(true)
+    await act(async () => { fail() })
+    await act(async () => { vi.advanceTimersByTime(5_000) })
+    expect(alert()).toBe("Couldn't undo that. Try again.")
+    expect(isOpen()).toBe(true)
+  })
+
   it('stays open until they answer, and keeps an answer in progress when they copy again', async () => {
     await act(async () => { vi.advanceTimersByTime(60_000) })
     expect(isOpen()).toBe(true)
