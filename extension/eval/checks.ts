@@ -6,7 +6,7 @@ import type { EvalCase } from './fixtures'
 import { extractNumbers, isStyleOnly, lintLetter } from '../src/lib/ai/letter-lint'
 import { candidateText, MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills, termUses, withoutGoal } from '../src/lib/ai/resume-grounding'
 import { shownInSection, urlCore } from '../src/lib/ai/resume-parse'
-import { pageLimit } from '../src/lib/ai/resume-writer'
+import { groupSizes, pageLimit } from '../src/lib/ai/resume-writer'
 import { tieLabel } from '../src/lib/ai/tool-ties'
 import { resumePages } from '../src/lib/pdf/layout'
 
@@ -364,6 +364,11 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
       }
     }
   }
+
+  out.experience.forEach((e, i) => {
+    const sizes = groupSizes(e.groups ?? [], e.bullets.length)
+    if (sizes.some((n) => n > 5) || (sizes.length && sizes.length < 3 && e.bullets.length >= 8)) result.failures.push(`experience[${i}] has headings over groups of ${sizes.join(', ')} (three to five groups, five at most in each)`)
+  })
 
   // One tense per earlier role: the line check fixes mixed roles, so any left
   // are misses, or a noun opener ("Member of...") the heuristic reads as present (#198).

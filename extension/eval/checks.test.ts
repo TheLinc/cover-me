@@ -47,6 +47,17 @@ test('a career break they explained has to stay, and a teacher is never called a
   expect(failures(teacher, 'Science teacher moving into instructional design.')).toEqual([])
 })
 
+test('headings over a lopsided job fail (R22, #557)', () => {
+  const c = CASES.find((x) => x.id === 'vp-operations-to-coo')!
+  const failures = (starts: number[]) => {
+    const experience = [{ ...c.parsed.experience[0], bullets: Array.from({ length: 12 }, (_, i) => `Ran line ${i}`), groups: starts.map((at) => ({ heading: `Duty at ${at}`, at })) }]
+    return checkTailored({ ...c.parsed, experience } as TailoredResume, c).failures.filter((f) => f.includes('headings over'))
+  }
+  expect(failures([0, 8])).toEqual(['experience[0] has headings over groups of 8, 4 (three to five groups, five at most in each)'])
+  expect(failures([0, 6, 9])).toHaveLength(1)
+  for (const fine of [[], [0, 4, 8], [0, 2, 7]]) expect(failures(fine)).toEqual([])
+})
+
 describe('bullets the tailor keeps and drops (#653)', () => {
   const failures = (id: string, keep: (b: string) => boolean) => {
     const c = CASES.find((x) => x.id === id)!

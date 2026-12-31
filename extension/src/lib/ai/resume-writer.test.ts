@@ -630,16 +630,17 @@ describe('how many bullets are kept (R7, #653)', () => {
     })
   })
 
-  test('a semicolon the writer added and a heading of six words go to the check, their own semicolon does not (R16, R22, #557)', async () => {
+  test('a semicolon the writer added and a heading of one word or six go to the check, their own semicolon does not (R16, R22, #557)', async () => {
     const mine = 'Closed the line; logged waste'
     const upload = { experience: [{ ...COOK, bullets: [...BULLETS.slice(0, 2), mine, 'Ordered stock', 'Ran expo', 'Set the rota'] }] }
     const text = ['Ran the grill; trained cooks', BULLETS[1], mine, 'Ordered stock', 'Ran expo', 'Set the rota']
-    const heads: Record<number, string> = { 0: 'Grill, prep and closing the whole kitchen', 3: 'Stock' }
+    const heads: Record<number, string> = { 0: 'Results', 2: 'Grill, prep and closing the whole kitchen', 4: 'Stock' }
     const { prompt } = await run({ experience: [{ bullets: text.map((t, i) => ({ text: t, from: [i], ...(heads[i] && { heading: heads[i] }) })) }] as never }, { upload })
     const asks = prompt.split('ALSO FIX')[1]
     expect(asks).toMatch(/e0b0: joins two points/)
-    expect(asks).toMatch(/e0b0h: is too long/)
-    expect(asks).not.toMatch(/e0b2: |e0b3h: /)
+    expect(asks).toMatch(/e0b2h: has to name/)
+    expect(asks).toMatch(/e0b4h: has to name/)
+    expect(asks).not.toMatch(/e0b2: |e0b0h: /)
   })
 
   test('a reply with no bullets at all is refused', async () => {

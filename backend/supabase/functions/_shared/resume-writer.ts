@@ -313,10 +313,8 @@ function groupsOf(lines: Line[], theirs: boolean): BulletGroup[] {
 
 // Writing once, with no second look, left 5 of 38 long jobs with a group of six or more, or only two groups (R22, #557).
 const wellGrouped = (sizes: number[]) => sizes.length >= 3 && sizes.length <= 5 && sizes.every((n) => n >= 2 && n <= 5)
-function badlyGrouped(lines: Line[]): boolean {
-  const groups = groupsOf(lines, false)
-  return lines.length >= 8 && lines.length <= 25 && !wellGrouped(groups.map((g, k) => (groups[k + 1]?.at ?? lines.length) - g.at))
-}
+export const groupSizes = (groups: BulletGroup[], bullets: number) => groups.map((g, k) => (groups[k + 1]?.at ?? bullets) - g.at)
+const badlyGrouped = (lines: Line[]) => lines.length >= 8 && lines.length <= 25 && !wellGrouped(groupSizes(groupsOf(lines, false), lines.length))
 
 // A ticket or a career break filed under another heading is still one the applicant needs (R7, R18, #653).
 const KEEP_HEADING = /certif|licen[cs]|\btickets?\b|career break|\bleave\b|^(?:(?:professional|trade|other) )?qualifications$/i
@@ -779,7 +777,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   if (!edited) eachLine(lines, (l, id, kind, i) => {
     if (l.text.includes(';') && !l.from.some((n) => base[kind]![i].bullets[n].includes(';'))) note(id, 'joins two points with a semicolon, so make it one plain sentence')
     const heading = l.group !== lines[kind][i][lines[kind][i].indexOf(l) - 1]?.group ? l.group : undefined
-    if (heading && !(kind === 'experience' && regroup.includes(i)) && (heading.includes(',') || heading.split(/\s+/).length > 5)) note(`${id}h`, 'is too long for a heading, so name its main duty in two to five words')
+    if (heading && !(kind === 'experience' && regroup.includes(i)) && heading !== 'Results' && (heading.includes(',') || ![2, 3, 4, 5].includes(heading.split(/\s+/).length))) note(`${id}h`, 'has to name the main duty of its bullets in two to five plain words')
   })
 
   const report: TailorReport = { checkFailed: false, fixed: [], reverted: [], removed: [...claimed.dropped], restored: [] }
