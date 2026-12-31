@@ -242,6 +242,14 @@ pnpm trial-links 5 --note "reddit launch" --prod   # production, asks you to typ
 
 Each link (`/redeem/<code>`) gives one account a free week of Pro with no card, then drops it back to free unless it upgrades. One gift trial per account. `--days` (default 30) is how long an unused link works. The note is stored in `trial_codes`, so redemptions per batch can be counted there. To revoke an unused link, delete its row.
 
+#### Importing job listings
+
+```bash
+JOBS_DATABASE_URL=<connection string for the jobs_importer role> pnpm import:jobs
+```
+
+`.github/workflows/import-jobs.yml` runs this every day at 16:17 UTC. It fills the `jobs` table with office job postings in the US and Canada from [Stapply](https://stapply.ai)'s free files, updates the ones it has, and removes the ones that closed. `jobs_importer` can only fill the import tables and run the merge. Give it a password with `alter role jobs_importer password '...'` (letters and digits only) and save the connection string, with `?sslmode=require` on the end, as the `JOBS_DATABASE_URL` secret on GitHub.
+
 #### Telling users a site now works
 
 ```bash
