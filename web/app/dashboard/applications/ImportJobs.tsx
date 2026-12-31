@@ -22,7 +22,6 @@ const MAX_FILE_BYTES = 5_000_000
 const MAX_ROWS = 2_000
 const PREVIEWED = 10
 const FIELD_LABEL: Record<Field, string> = { title: 'Job title', company: 'Company', link: 'Link', date: 'Date applied', stage: 'Stage' }
-const NAMES_HINT = 'If the first one is your column names, tick the box above.'
 const NOT_TEXT = "That isn't a CSV file. If it's an Excel or Numbers file, open it, select the rows with your jobs, copy them, and paste them below."
 
 type Listed = ImportRow & { id: number; typed?: { field: Field; value: string }[] }
@@ -235,7 +234,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
   }
 
   const columnName = (i: number) => (header ? rows![0][i] : rows!.find((r) => r[i])?.[i].slice(0, 30)) || `Column ${i + 1}`
-  const sample = (i: number | null) => (header && i !== null && original.slice(1).find((r) => r[i])?.[i].slice(0, 60)) || ''
+  const sample = (i: number | null) => (i !== null && original.slice(1).find((r) => r[i])?.[i].slice(0, 60)) || ''
   const unused = rows ? rows[0].map((_, i) => i).filter((i) => !Object.values(columns).includes(i)) : []
 
   return (
@@ -323,9 +322,10 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
                 })}
               </div>
               <div className="flex min-h-6 items-center gap-2.5">
-                <Checkbox id={`${id}-header`} className={TICK} checked={header} onCheckedChange={(on) => rename(on === true)} />
+                <Checkbox id={`${id}-header`} aria-describedby={header ? undefined : `${id}-first`} className={TICK} checked={header} onCheckedChange={(on) => rename(on === true)} />
                 <Label htmlFor={`${id}-header`} className="text-[13px] font-normal normal-case tracking-normal text-ink">The first row is column names, not a job</Label>
               </div>
+              {!header && <p id={`${id}-first`} className="-mt-2 pl-[26px] text-[13px] text-ink-2 [overflow-wrap:anywhere]">First row: {rows![0].filter(Boolean).join(', ').slice(0, 120)}</p>}
               {named && unused.length > 0 && <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">Not imported: {unused.map(columnName).join(', ')}. Keep your own copy if you need {unused.length === 1 ? 'it' : 'them'}.</p>}
             </fieldset>
 
@@ -349,10 +349,9 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
 
             {named && (
               <>
-                <Group list={groups.toFix} title={groups.problem.length > 0 ? `${jobs(groups.problem.length)} can't be added yet` : 'All fixed'} note={`${!header && groups.problem[0]?.id === 0 ? `${NAMES_HINT} ` : ''}Fix them here. You can also empty a link or a date to go without it.`} ticked={ticked} onTick={tick} onEdit={edit} />
+                <Group list={groups.toFix} title={groups.problem.length > 0 ? `${jobs(groups.problem.length)} can't be added yet` : 'All fixed'} note={`Fix them here.${groups.toFix.some((job) => job.typed!.some(({ field }) => field === 'link' || field === 'date')) ? ' You can also empty a link or a date to go without it.' : ''}`} ticked={ticked} onTick={tick} onEdit={edit} />
                 <Group list={saved} title={`${jobs(saved.length)} not applied to yet`} note="Cover Me tracks jobs you've applied to, so these are left out. Tick one to add it under Applied." ticked={ticked} onTick={tick} />
                 <Group list={ready} title={`${jobs(ready.length)} ready to add`} ticked={ticked} onTick={tick} note={[
-                  !header && ready[0]?.id === 0 && NAMES_HINT,
                   groups.ready.length > MAX_IMPORT && `You can import ${MAX_IMPORT} jobs a day, so only the first ${MAX_IMPORT} are ticked. Bring this list back tomorrow for the rest.`,
                   'Any that are already in Cover Me are skipped.',
                   noDate > 0 && `${noDate === 1 ? '1 ticked job has no date, so it' : `${noDate.toLocaleString('en-US')} ticked jobs have no date, so they`} will say applied today.`,

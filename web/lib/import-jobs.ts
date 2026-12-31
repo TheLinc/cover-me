@@ -64,6 +64,7 @@ const NAMES: Record<Field, RegExp[]> = {
 const YES_NO = /^(y|yes|n|no|true|false|x|✓|✔)$/i
 const JOB_WORDS = /\b(manager|assistant|analyst|engineer|developer|designer|coordinator|specialist|director|associate|administrator|representative|supervisor|clerk|nurse|teacher|accountant|consultant|technician|officer|lead|head|intern|driver|cook|sales|marketing|operations|receptionist|bookkeeper|secretary|cashier|planner|recruiter|advisor|paralegal|controller)\b/i
 const isJob = (cell: string) => JOB_WORDS.test(cell)
+const hasWords = (cell: string) => /\p{L}/u.test(cell)
 const LINKED = /^(https?:\/\/|www\.)/i
 
 const named = (cell: string) => cell.replace(/\(.*?\)/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z]+/g, ' ').trim()
@@ -73,7 +74,12 @@ export function hasHeader(rows: string[][]): boolean {
   const first = rows[0] ?? []
   if (first.some((c) => LINKED.test(c) || readableDate(c))) return false
   const found = (field: Field) => first.some((c) => NAMES[field].some((re) => re.test(named(c))))
-  return found('title') || found('company') || FIELDS.filter(found).length > 1
+  if (found('title') || found('company') || FIELDS.filter(found).length > 1) return true
+  const unlikeTheRest = (_: string, column: number) => {
+    const rest = rows.slice(1).map((r) => r[column]).filter(blankIfNone)
+    return rest.length > 0 && rest.every((c) => !hasWords(c) || LINKED.test(c) || readableDate(c))
+  }
+  return first.every((c) => hasWords(c) && !/\d/.test(c) && !isJob(c)) && first.some(unlikeTheRest)
 }
 
 export function guessColumns(rows: string[][], header: boolean): Columns {
@@ -92,7 +98,10 @@ export function guessColumns(rows: string[][], header: boolean): Columns {
       if (field === 'date') byName((i) => share(i, readableDate) > 0)
       byName((i) => field !== 'date' || share(i, (c) => YES_NO.test(c)) === 0)
     }
-    return columns
+    if (columns.title !== null && columns.company !== null) return columns
+    const found = guessColumns(rows.slice(1), false)
+    const used = Object.values(columns)
+    return Object.fromEntries(FIELDS.map((f) => [f, columns[f] ?? (used.includes(found[f]) ? null : found[f])])) as Columns
   }
   const left = Array.from({ length: width }, (_, i) => i)
   const take = (test: (cell: string) => boolean) => {
@@ -103,10 +112,7 @@ export function guessColumns(rows: string[][], header: boolean): Columns {
   columns.link = take((c) => LINKED.test(c))
   columns.date = take((c) => readableDate(c) && !NO_YEAR.test(c)) ?? take(readableDate)
   columns.stage = take((c) => c.length < 30 && readStage(c) !== null)
-  const words = left.filter((i) => share(i, (c) => !/\p{L}/u.test(c)) <= 0.5)
-  const title = words.reduce<number | null>((a, b) => (share(b, isJob) > (a === null ? 0.5 : share(a, isJob)) ? b : a), null)
-  if (title !== null) return { ...columns, title, company: words.find((i) => i !== title) ?? null }
-  const [a = null, b = null] = words
+  const [a = null, b = null] = left.filter((i) => share(i, hasWords) > 0.5)
   const swap = a !== null && b !== null && share(b, isJob) > share(a, isJob)
   return { ...columns, title: swap ? b : a, company: swap ? a : b }
 }

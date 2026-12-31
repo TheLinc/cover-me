@@ -105,9 +105,25 @@ describe('guessing the columns', () => {
     expect(guess(['Office Manager', 'Harbor & Pine', '52000', 'Rejected'], ['Clerk', 'Fernhill', '48000', 'Interview'])).toMatchObject({ header: false, columns: { title: 0, company: 1, stage: 3 } })
   })
 
-  it('numbers are never a title or a company, and the title can be any column', () => {
-    expect(guess(['Ref', 'Code', 'Notes'], ['12', 'Harbor & Pine', 'Office Manager'], ['13', 'Fernhill', 'Receptionist'])).toMatchObject({ header: false, columns: { title: 2, company: 1 } })
+  it('numbers and blank columns are never a title or a company', () => {
+    expect(guess(['12', 'Harbor & Pine', 'Office Manager'], ['13', 'Fernhill', 'Receptionist']).columns).toMatchObject({ title: 2, company: 1 })
+    expect(guess(['', 'Harbor & Pine', 'Office Manager']).columns).toMatchObject({ title: 2, company: 1 })
     expect(guess(['12', '40'], ['13', '41']).columns).toMatchObject({ title: null, company: null })
+  })
+
+  it('a first row of unknown names is still names when a column under it holds only numbers, dates or links', () => {
+    expect(guess(['Ref', 'Who', 'What'], ['12', 'Harbor & Pine', 'Office Manager'])).toMatchObject({ header: true, columns: { title: 2, company: 1 } })
+    expect(guess(['Where', 'What', 'When'], ['Fernhill', 'Clerk', '2026-12-01'], ['Cedar Market', 'Cook', ''])).toMatchObject({ header: true, columns: { title: 1, company: 0, date: 2 } })
+    expect(guess(['Place', 'Work', 'Web'], ['Fernhill', 'Clerk', 'https://a.example/1'])).toMatchObject({ header: true, columns: { link: 2 } })
+  })
+
+  it('a first job without a readable date is not taken for names', () => {
+    expect(guess(['Office Manager', 'Harbor & Pine', 'last week'], ['Clerk', 'Fernhill', '2026-12-01']).header).toBe(false)
+    expect(guess(['Barista', 'Blue Cup', ''], ['Clerk', 'Fernhill', '2026-12-01']).header).toBe(false)
+  })
+
+  it.each([['Operations'], ['Spoke to the manager'], ['Dana Reed, Recruiter']])('a third column saying %j does not become the title', (third) => {
+    expect(guess(['Office Manager', 'Harbor & Pine', third], ['Barista', 'Blue Cup', third]).columns).toMatchObject({ title: 0, company: 1 })
   })
 
   it('a rating like 4/5 is not taken for the date when another column has whole dates', () => {

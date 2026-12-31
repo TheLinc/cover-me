@@ -129,11 +129,15 @@ test('rows pasted from a spreadsheet: columns can be corrected and the date ques
     ['Fernhill', 'Sales Assistant', '05/06/2026', 'Phase 3'],
   ])
 
-  await test.step('Saying the first row is names keeps the columns already found or chosen', async () => {
+  await test.step('Names it does not know are still read as names, and its columns stay as found or chosen', async () => {
+    const first = dialog(page).getByRole('checkbox', { name: /^The first row/ })
+    await expect(first).toBeChecked()
     await dialog(page).getByRole('combobox', { name: 'Stage' }).click()
     await page.getByRole('option', { name: 'Where it is', exact: true }).click()
-    await dialog(page).getByRole('checkbox', { name: /^The first row/ }).click()
-    await expect(dialog(page).getByRole('checkbox', { name: /^The first row/ })).toBeChecked()
+    await first.click()
+    await expect(first).toHaveAccessibleDescription('First row: Where, What, When, Where it is')
+    await first.click()
+    await expect(first).toBeChecked()
     for (const [field, name] of [['Job title', 'What'], ['Company', 'Where'], ['Date applied', 'When'], ['Stage', 'Where it is']]) {
       await expect(dialog(page).getByRole('combobox', { name: field })).toHaveText(name)
     }
