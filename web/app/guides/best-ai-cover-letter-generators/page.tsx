@@ -49,7 +49,7 @@ const faqJsonLd = {
       name: 'Is there a free AI cover letter generator with no sign-up?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Yes. Enhancv, AIApply and Grammarly each write a letter on their generator pages without an account, and ChatGPT and Gemini also work signed out. AIApply asks you to sign up only to download or save the letter. Claude, JobWizard, Jobright, Teal, Huntr, Resume Worded, Resume.io and Cover Me need an account. JobWizard gives 30 free letters a week, Jobright 2 a day, and Cover Me 10 to start, then 5 a week. Checked in November and December 2026.",
+        text: "Yes. Enhancv, AIApply and Grammarly each write a letter on their generator pages without an account, and ChatGPT and Gemini also work signed out. AIApply asks you to sign up only to download or save the letter. Claude, Jobright, Teal, Huntr, Resume Worded, Resume.io and Cover Me need an account. Jobright gives 2 free letters a day, and Cover Me 10 to start, then 5 a week. Checked in November and December 2026.",
       },
     },
     {
@@ -149,7 +149,6 @@ const FREE: { group: string; rows: { tool: string; free: string; account: ReactN
           </>
         ),
       },
-      { tool: 'JobWizard', free: '30 a week', account: 'Yes, and Chrome', paid: 'Plus, $19.99 for 30 days', source: src('https://jobwizard.ai/pricing', 'JobWizard pricing') },
       {
         tool: 'Jobright',
         free: '2 a day, as shown in the app',
@@ -361,7 +360,7 @@ export default function Page() {
         'Closest to sounding human: Cover Me and Claude. In the same study, judges said Cover Me’s letters used plain sentences with no clichés 153 times out of 156. Claude came second and ChatGPT got 0 of 24.',
         'Best with no account: Enhancv’s free generator. An AI checker found nothing made up or stretched in its four December letters.',
         'Best chatbot, in my opinion: Claude, with the AI its free plan uses. In November it also listed what to fix before sending, such as the certification the applicant lacked.',
-        'Most free letters with a stated number: JobWizard, 30 a week. Jobscan, Kickresume, Rezi, Simplify and Careerflow only write AI letters on a paid plan.',
+        'Most free letters with a stated number: Jobright, 2 a day. Jobscan, Kickresume, Rezi, Simplify and Careerflow only write AI letters on a paid plan.',
         'Check the facts before you send: Jobscan and Grammarly understated a nurse’s experience, and Teal said an applicant was working toward an accounting license that isn’t on the resume.',
       ]}
       intro={
@@ -506,6 +505,7 @@ export default function Page() {
               <li>Cover Letter Copilot took the posting and the resume without an account, then asked me to sign in when I pressed Generate. Its free plan lists 1 letter a day.</li>
               <li>Rezi&rsquo;s AI answered &ldquo;Cover letter writing is available with a paid plan&rdquo; on November 26.</li>
               <li>Enhancv, JobWizard and Jobright weren&rsquo;t in the November test. They wrote letters for the <Link href="/guides/ai-cover-letter-tools-judged-by-ai">December study</Link>, where you can read them in full.</li>
+              <li>JobWizard was in the free table until December 31, 2026. It is shutting down, and <Link href="/guides/jobwizard-shutting-down">what to do if you used JobWizard</Link> covers getting your data and what to use instead. Its results in the December study stay as they were.</li>
               <li>I haven&rsquo;t tested CoverDoc.ai, Resume Worded, Huntr or Resume.io. Their rows come from their own pages. CoverDoc.ai looks up news about the company and works it into the letter.</li>
               <li>Left out: cover letter builders that fill a template without reading the job posting, and tools whose letters need a paid plan with no free trial.</li>
               <li>
@@ -554,7 +554,7 @@ export default function Page() {
               <ul>
                 <li>One letter, no account: Enhancv. Add a line near the top about why you want this job. AIApply&rsquo;s generator page had the fewest problems of the four signed-out tools in November.</li>
                 <li>A chatbot: Claude, which needs a free account. Ask it to keep the letter under 300 words.</li>
-                <li>A lot of free letters in Chrome: JobWizard, at 30 a week. Add the greeting and your name.</li>
+                <li>A lot of free letters in Chrome: Jobright, at 2 a day.</li>
                 <li>A letter for every application without pasting: Cover Me in Chrome, which writes from the posting you have open and the resume you uploaded once.</li>
               </ul>
               <p>

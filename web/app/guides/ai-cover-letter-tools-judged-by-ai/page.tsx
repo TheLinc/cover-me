@@ -311,6 +311,9 @@ export default function Page() {
               <p>
                 The shortest letters, at 218 words on average. None of the four had a greeting or a name at the end, so add both. It&rsquo;s a Chrome extension that reads the job page you have open. The made-up ads aren&rsquo;t on any real site, so I showed each one on a job site&rsquo;s page in my own browser and opened JobWizard there. When I pasted an ad into its box instead, the letter named neither the company nor the job.
               </p>
+              <p>
+                On December 31, 2026, JobWizard told its users it is shutting down. <Link href="/guides/jobwizard-shutting-down">What to do if you used JobWizard</Link> covers getting your data and what to use instead.
+              </p>
 
               <h3>Jobright</h3>
               <Opening>
@@ -397,9 +400,9 @@ export default function Page() {
               <ul>
                 <li>You need one letter now and don&rsquo;t want an account: Enhancv. Add a line near the top about why you want this job.</li>
                 <li>You want to use a chatbot: of the three here, Claude had the fewest stretched claims, though the checker was also Claude. Ask it to keep the letter under 300 words.</li>
-                <li>You apply to a lot of jobs in Chrome: JobWizard, for its 30 free letters a week. Add the greeting and your name.</li>
+                <li>You apply to a lot of jobs in Chrome: Jobright, whose free account got 2 letters a day on December 7, 2026.</li>
                 <li>
-                  You want the letter and a resume tailored to the same job: <a href={STORE} {...ext}>Cover Me</a>, which we built for that. It reads the job page you have open, so there&rsquo;s no prompt to write. Its free plan is smaller than JobWizard&rsquo;s, at {L.free_starter} to start and then {L.free_weekly} a week.
+                  You want the letter and a resume tailored to the same job: <a href={STORE} {...ext}>Cover Me</a>, which we built for that. It reads the job page you have open, so there&rsquo;s no prompt to write. Its free plan gives {L.free_starter} to start and then {L.free_weekly} a week.
                 </li>
               </ul>
               <p>

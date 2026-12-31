@@ -1,0 +1,253 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { GuideArticle, GuideFigure, ext } from '@/components/site/GuideArticle'
+import { getGuide } from '@/lib/guides'
+import { PLAN_LIMITS as L } from '@/lib/limits'
+
+const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
+const guide = getGuide('jobwizard-shutting-down')
+const CHECKED = 'December 31, 2026'
+
+export const metadata: Metadata = {
+  title: { absolute: 'JobWizard Is Shutting Down: What to Do and What to Use' },
+  description: guide.description,
+  alternates: { canonical: `${BASE}/guides/${guide.slug}` },
+  openGraph: {
+    title: 'JobWizard is shutting down: what to do | Cover Me',
+    description: guide.description,
+    url: `${BASE}/guides/${guide.slug}`,
+    siteName: 'Cover Me',
+    type: 'article',
+    images: [{ url: `${BASE}${guide.image}`, width: 1600, height: 900, alt: guide.imageAlt }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'JobWizard is shutting down: what to do | Cover Me',
+    description: guide.description,
+    images: [`${BASE}${guide.image}`],
+  },
+}
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Is JobWizard shutting down?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. JobWizard emailed its users on December 31, 2026 to say it is winding down and has stopped selling paid plans. It set paid features to end on December 31, 2026 at 16:00 UTC (11:00 a.m. Eastern), and it plans to finish shutting down on January 10, 2027. The email gives no reason.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How do I export my JobWizard data?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Email support@jobwizard.ai from the address linked to your JobWizard account and ask for a copy of your profile, resumes, saved answers and application history. The deadline is January 9, 2027 at 23:59 Beijing time, which is 15:59 UTC, 10:59 a.m. Eastern or 7:59 a.m. Pacific. JobWizard says it will process every request it receives by then, even after the service closes.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Will I get a JobWizard refund?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'JobWizard says it has turned off automatic renewal and issued refunds for eligible payments to the original payment method, and that you don’t need to do anything. Its email doesn’t say which payments are eligible.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What is the best JobWizard alternative?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: `It depends on what you used it for. To fill in application forms, Simplify Copilot is free with no limit. For one extension that fills forms and writes, Jobright gave a free account 4 autofills, 2 AI resumes and 2 cover letters a day on December 7, 2026. To track jobs, Huntr's free plan holds up to 100. To tailor your resume and write a cover letter for each posting, Cover Me, which we make, gives ${L.free_starter} free to start, then ${L.free_weekly} a week. Cover Me doesn't fill in forms or submit applications.`,
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What happens to applications I sent with an @apply.jobwizard.ai email?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: "Those employers have the @apply.jobwizard.ai address as your contact email. JobWizard says forwarding may stop as it closes, so you could miss an interview invitation or an offer. Sign in to each employer's application portal and change your contact email to your regular one as soon as you can. If a portal won't let you, email the recruiter from your regular address and name the job.",
+      },
+    },
+    {
+      '@type': 'Question',
+      name: "How do I stop JobWizard's Gmail forwarding?",
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: "If you set up JobWizard's email tracking, Gmail forwards your job emails to it. JobWizard's help page says you disconnect by deleting that forwarding rule in Gmail.",
+      },
+    },
+  ],
+}
+
+const DATES = [
+  { date: 'December 31, 2026', time: '16:00 UTC, 11:00 a.m. Eastern, 8:00 a.m. Pacific (January 1, 00:00 Beijing time)', what: 'Paid features end. JobWizard has already stopped selling paid plans.' },
+  { date: 'January 9, 2027', time: '15:59 UTC, 10:59 a.m. Eastern, 7:59 a.m. Pacific (23:59 Beijing time)', what: 'Deadline to email support@jobwizard.ai for a copy of your data.' },
+  { date: 'January 10, 2027', time: 'Not given', what: 'JobWizard plans to finish shutting down.' },
+]
+
+type Row = { job: string; tool: string; free: string; paid: string }
+
+const TOOLS: Row[] = [
+  { job: 'Filling in forms', tool: 'Simplify Copilot', free: 'Autofill with no limit on Workday, Greenhouse, iCIMS, Taleo, Lever and more; job tracker that can connect to Gmail', paid: 'Simplify+ $19.99 a week or $39.99 a month, for AI resumes, letters and answers' },
+  { job: 'Tracking applications', tool: 'Huntr', free: 'Up to 100 jobs, unlimited autofill, 2 tailored resumes', paid: 'Pro $40 a month' },
+  { job: 'One extension that does both', tool: 'Jobright', free: '4 autofills, 2 AI resumes and 2 cover letters a day', paid: 'Turbo $17.99 a week or $49.99 a month' },
+  { job: 'Tailoring resumes and writing letters', tool: 'Cover Me', free: `${L.free_starter} resumes or letters to start, then ${L.free_weekly} a week; answers counted apart`, paid: 'Pro $15 a month' },
+]
+
+const th = 'text-left px-4 py-3 font-bold text-muted-foreground border-b border-border'
+const td = 'px-4 py-3 text-muted-foreground border-b border-border align-top'
+const table = 'w-full min-w-[600px] text-[13.5px] bg-white border border-border rounded-[8px] overflow-hidden'
+
+export default function Page() {
+  return (
+    <GuideArticle
+      guide={guide}
+      lede={
+        <>
+          JobWizard is shutting down and plans to finish closing on January 10, 2027. Ask for a copy of your data before January 9. Simplify Copilot fills in forms for free, and Cover Me, which we make, tailors resumes and writes cover letters.
+        </>
+      }
+      tldr={[
+        'JobWizard emailed its users on December 31, 2026. It set paid features to end that day, and it plans to finish shutting down on January 10, 2027.',
+        'To get your profile, resumes, saved answers and application history, email support@jobwizard.ai from your account’s address by January 9, 2027, 10:59 a.m. Eastern.',
+        'If you applied with an @apply.jobwizard.ai address, change it to your regular email in each employer’s portal now, or you could miss an interview invitation.',
+        'Paid plans won’t renew, and JobWizard says it has refunded eligible payments. You don’t need to do anything.',
+        'Pick a replacement by what you used JobWizard for. Simplify Copilot fills in forms, Huntr tracks jobs, and Cover Me writes the resume and letter. Jobright does forms and writing in one extension, with daily limits.',
+      ]}
+      intro={
+        <p>
+          Every JobWizard date and step here comes from the email it sent its users on {CHECKED}, and from its <a href="https://jobwizard.ai/pricing" {...ext}>pricing page</a>, which now says &ldquo;JobWizard has stopped selling paid plans&rdquo; and that you can still sign in to manage your account. The email gives no reason for closing. We make Cover Me, so weigh its place here with that in mind. Other tools&rsquo; limits and prices come from their own pages, checked {CHECKED}, except Jobright&rsquo;s, from the <Link href="/guides/jobright-review">Jobright review</Link> (December 7).
+        </p>
+      }
+      sections={[
+        {
+          title: 'When JobWizard shuts down',
+          body: (
+            <GuideFigure caption={`The dates in JobWizard’s email to its users, ${CHECKED}. It gives its times in Beijing time.`}>
+              <div className="overflow-x-auto">
+                <table className={table} style={{ borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr className="bg-elevated">
+                      <th className={th}>Date</th>
+                      <th className={th}>Time</th>
+                      <th className={th}>What happens</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {DATES.map((row) => (
+                      <tr key={row.date}>
+                        <td className={`${td} font-medium !text-foreground whitespace-nowrap`}>{row.date}</td>
+                        <td className={td}>{row.time}</td>
+                        <td className={td}>{row.what}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </GuideFigure>
+          ),
+        },
+        {
+          title: 'What to do before January 9, 2027',
+          body: (
+            <ol>
+              <li>
+                <strong>Ask for a copy of your data.</strong> Email support@jobwizard.ai from the address linked to your JobWizard account. Ask for your profile, resumes, saved answers and application history. The deadline is January 9, 2027 at 23:59 Beijing time, which is 15:59 UTC, 10:59 a.m. Eastern or 7:59 a.m. Pacific. JobWizard says it will process every request it receives by then, even after the service closes.
+              </li>
+              <li>
+                <strong>Change any @apply.jobwizard.ai email on your applications.</strong> If you applied with one, the employer has it as your contact email, and JobWizard says forwarding may stop as it closes. Sign in to each employer&rsquo;s application portal and change it to your regular email as soon as you can. On Workday, only you can change it; a recruiter can&rsquo;t (<a href="https://kb.wisconsin.edu/workday/152462" {...ext}>University of Wisconsin help page</a>). If a portal won&rsquo;t let you, email the recruiter from your regular address and name the job you applied for.
+              </li>
+              <li>
+                <strong>Delete the Gmail forwarding rule.</strong> If you set up JobWizard&rsquo;s email tracking, Gmail forwards your job emails to it. Its <a href="https://jobwizard.ai/features/gmail-integration" {...ext}>Gmail page</a> says you disconnect by deleting that forwarding rule in Gmail.
+              </li>
+              <li>
+                <strong>Save your resumes and letters yourself.</strong> While you can still sign in, keep your own copy of any resume, cover letter or answer you want to reuse, so you aren&rsquo;t relying only on the data request.
+              </li>
+            </ol>
+          ),
+        },
+        {
+          title: 'What to use instead of JobWizard',
+          body: (
+            <>
+              <p>
+                JobWizard filled in forms, answered custom questions, wrote cover letters, scored your match, tracked applications and tracked email. The easiest way to replace it is to pick by the job you used it for.
+              </p>
+              <GuideFigure caption={`JobWizard alternatives by what you used it for, from each company’s own pages on ${CHECKED}. Jobright’s figures are from December 7, after sign-in.`}>
+                <div className="overflow-x-auto">
+                  <table className={table} style={{ borderCollapse: 'collapse' }}>
+                    <thead>
+                      <tr className="bg-elevated">
+                        <th className={th}>If you used JobWizard for</th>
+                        <th className={th}>Use</th>
+                        <th className={th}>Free plan</th>
+                        <th className={th}>Paid from</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {TOOLS.map((row) => (
+                        <tr key={row.tool}>
+                          <td className={td}>{row.job}</td>
+                          <td className={`px-4 py-3 font-medium border-b border-border align-top ${row.tool === 'Cover Me' ? 'text-brand-light' : 'text-foreground'}`}>{row.tool}</td>
+                          <td className={td}>{row.free}</td>
+                          <td className={td}>{row.paid}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </GuideFigure>
+              <p>
+                <strong>Simplify Copilot</strong> fills in application forms for free, with &ldquo;no limit on how many applications you can submit&rdquo;, on Workday, Greenhouse, iCIMS, Taleo, Avature, Lever and SmartRecruiters (<a href="https://simplify.jobs/copilot" {...ext}>Copilot page</a>). Its free job tracker can also connect to Gmail. AI resumes, cover letters and answers to custom questions need Simplify+, at $19.99 a week or $39.99 a month (<a href="https://help.simplify.jobs/articles/5623502-whats-included-in-simplify-features-and-pricing" {...ext}>Simplify help center</a>).
+              </p>
+              <p>
+                <strong>Huntr</strong>&rsquo;s free plan tracks up to 100 jobs and includes unlimited autofill and 2 tailored resumes. Pro is $40 a month (<a href="https://huntr.co/pricing" {...ext}>Huntr pricing</a>).
+              </p>
+              <p>
+                <strong>Jobright</strong> is the closest to one extension that fills forms and writes. On December 7, 2026, a free account got 4 autofills, 2 AI resumes and 2 cover letters a day, and Turbo cost $17.99 a week or $49.99 a month.
+              </p>
+              <p>
+                <strong>Cover Me</strong>, which we make, works on the job posting you have open. It tailors your resume, writes a cover letter, and drafts answers to written application questions for you to edit. The free plan gives {L.free_starter} resumes or letters to start, then {L.free_weekly} a week, and {L.answer_starter} answers to start, then {L.answer_weekly} a week, counted apart. Pro is $15 a month. It holds up to 5 saved resumes. Cover Me doesn&rsquo;t fill in application forms and doesn&rsquo;t submit them, so it isn&rsquo;t a full JobWizard replacement.
+              </p>
+              <p>
+                If you want free autofill and free writing, use two extensions: Simplify Copilot for the form, and Cover Me for the resume, letter and answers. Both have free plans, and Simplify&rsquo;s own AI writing costs $39.99 a month. The <Link href="/guides/simplify-copilot-alternatives">Simplify Copilot alternatives</Link> and the <Link href="/guides/best-chrome-extensions-for-job-applications">best Chrome extensions for job applications</Link> compare more tools.
+              </p>
+            </>
+          ),
+        },
+        {
+          title: 'Subscriptions and refunds',
+          body: (
+            <p>
+              JobWizard says it has turned off automatic renewal and issued refunds for eligible payments to the original payment method, and that you don&rsquo;t need to do anything. The email doesn&rsquo;t say which payments are eligible. If you expected a refund and don&rsquo;t see one, email support@jobwizard.ai.
+            </p>
+          ),
+        },
+        {
+          title: 'Moving your application list',
+          body: (
+            <>
+              <p>
+                The email doesn&rsquo;t say what format your application history will come in. Once you have it, here is where it can go:
+              </p>
+              <ul>
+                <li>Careerflow&rsquo;s tracker can <a href="https://help.careerflow.ai/en/articles/10151776-how-to-bulk-import-jobs" {...ext}>bulk import jobs from a spreadsheet</a>, but its free tracker holds up to 10 jobs, according to its help center.</li>
+                <li>Cover Me keeps a board of every job you use it for. You can add a job you already applied to by typing the title, company, date and stage. It has no spreadsheet import, so this suits a short list.</li>
+                <li>A spreadsheet of your own holds any number of jobs, and you keep it whatever happens to a tool.</li>
+              </ul>
+            </>
+          ),
+        },
+      ]}
+      faq={faqJsonLd}
+      cta={{
+        title: 'Tailor your resume and letter on the posting, free',
+        body: `A free account gets ${L.free_starter} generations to start, then ${L.free_weekly} a week. No credit card required.`,
+      }}
+    />
+  )
+}
