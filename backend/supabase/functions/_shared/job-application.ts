@@ -14,6 +14,42 @@ interface Job {
 // The limits the extension reads logos with (extension/src/content/logo.ts) and the column checks (#427).
 const httpsUrl = (v: unknown) => (typeof v === 'string' && v.length <= 2_048 && v.startsWith('https://') && URL.canParse(v) ? v : null)
 
+type Found = { id: string; title: string | null; company: string | null; logo: string | null; description_saved_at: string | null; url: string | null }
+const FOUND = 'id, title, company, logo, description_saved_at, url'
+
+export async function findJobApplication(
+  supabase: SupabaseClient,
+  userId: string,
+  { title, company, url }: { title?: string | null; company?: string | null; url?: string | null },
+): Promise<Found | null> {
+  if (url) {
+    const key = postingKey(url)
+    // LIKE only narrows the list, so its wildcards can stay unescaped; the key decides (#649).
+    const part = key.replace(/^(linkedin|indeed):|^workday:.*\/|[?#].*$/g, '').slice(0, 200)
+    const { data, error } = await supabase
+      .from('job_applications')
+      .select(FOUND)
+      .eq('user_id', userId)
+      .or(`url.eq.${JSON.stringify(url)},url.like.${JSON.stringify(`%${part}%`)}`)
+      .order('created_at')
+    if (error) throw new Error(`Failed to find job application: ${error.message}`)
+    // Entries duplicated before #649 are left alone, so more than one can match.
+    return data.find((a) => postingKey(a.url) === key) ?? null
+  }
+  if (!company && !title) return null
+  let q = supabase
+    .from('job_applications')
+    .select(FOUND)
+    .eq('user_id', userId)
+    .is('url', null)
+  if (company) q = q.eq('company', company)
+  if (title)   q = q.eq('title', title)
+  const { data, error } = await q.maybeSingle()
+  // PGRST116: more than one match. Nothing makes company and title unique (#624).
+  if (error && error.code !== 'PGRST116') throw new Error(`Failed to find job application: ${error.message}`)
+  return data
+}
+
 // ponytail: not concurrency-safe. A letter and a tailored resume for the same
 // posting finishing in the same instant can collide on the unique URL index;
 // generate and tailor treat that as non-fatal (and the extension retries a Pro
@@ -35,33 +71,7 @@ export async function findOrCreateJobApplication(
     ? { description_encrypted: await encrypt(job.description), description_saved_at: new Date().toISOString() }
     : null
 
-  let found: { id: string; logo: string | null; description_saved_at: string | null; url?: string } | null = null
-  if (url) {
-    const key = postingKey(url)
-    // LIKE only narrows the list, so its wildcards can stay unescaped; the key decides (#649).
-    const part = key.replace(/^(linkedin|indeed):|^workday:.*\/|[?#].*$/g, '').slice(0, 200)
-    const { data, error } = await supabase
-      .from('job_applications')
-      .select('id, logo, description_saved_at, url')
-      .eq('user_id', userId)
-      .or(`url.eq.${JSON.stringify(url)},url.like.${JSON.stringify(`%${part}%`)}`)
-      .order('created_at')
-    if (error) throw new Error(`Failed to find job application: ${error.message}`)
-    // Entries duplicated before #649 are left alone, so more than one can match.
-    found = data.find((a) => postingKey(a.url) === key) ?? null
-  } else if (company || title) {
-    let q = supabase
-      .from('job_applications')
-      .select('id, logo, description_saved_at')
-      .eq('user_id', userId)
-      .is('url', null)
-    if (company) q = q.eq('company', company)
-    if (title)   q = q.eq('title', title)
-    const { data, error } = await q.maybeSingle()
-    // PGRST116: more than one match. Nothing makes company and title unique (#624).
-    if (error && error.code !== 'PGRST116') throw new Error(`Failed to find job application: ${error.message}`)
-    found = data
-  }
+  const found = await findJobApplication(supabase, userId, { title, company, url })
   if (found?.id) {
     // Signed-in LinkedIn logo addresses expire within weeks, so a new read's address replaces the
     // old one. An upload carries an older read (createdAt), which only fills a missing logo (#427).

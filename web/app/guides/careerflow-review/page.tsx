@@ -97,7 +97,7 @@ const COMPARISON: { feature: string; coverMe: string; them: string }[] = [
   { feature: 'Resume tailoring', coverMe: 'One click on the posting, with an ATS match score and missing keywords shown before you use it', them: 'Careerflow says one tailored resume is free; the one-click optimizer is Premium' },
   { feature: 'Cover letters', coverMe: 'Included on the free plan', them: 'Premium only' },
   { feature: 'Invented skills', coverMe: 'A check removes skills your original resume does not support', them: 'Not described on its pages' },
-  { feature: 'Job tracker', coverMe: 'A board of the jobs you make a letter or resume for, tracked by stage', them: 'Kanban tracker for jobs saved from 45+ sites, 10 jobs on the free plan' },
+  { feature: 'Job tracker', coverMe: 'A board by stage of the jobs you make a letter or resume for, plus any you add by hand', them: 'Kanban tracker for jobs saved from 45+ sites, 10 jobs on the free plan' },
   { feature: 'LinkedIn profile', coverMe: 'No', them: 'Profile score on the free plan, AI rewrite on Premium' },
   { feature: 'Pricing', coverMe: 'Free for 10, then 5 a week · Pro $15 a month for 25 a day', them: 'Premium $23.99 a month, or $14.41 a month billed yearly' },
   { feature: 'Open source', coverMe: 'Yes, MIT licensed', them: 'No' },

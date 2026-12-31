@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { ApplicationCard } from './ApplicationCard'
 
 const EMPTY: Record<Stage, string> = {
-  applied: 'New applications from the extension start here.',
+  applied: 'New applications start here.',
   interviewing: 'Move a card here when you get an interview.',
   offer: 'Move a card here when you get an offer.',
   closed: 'Rejected, withdrawn or no reply. Move a card here to close it.',

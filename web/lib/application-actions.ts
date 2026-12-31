@@ -5,9 +5,9 @@ import type { PdfJob, TailoredResume } from './pdf/types'
 
 // A 403 is a Pro account that lapsed mid-visit. The promise never settles once the page is
 // leaving, so no error flashes on the way out (#101).
-async function call(path: string, init?: RequestInit): Promise<Response> {
+async function call(path: string, init?: RequestInit, proOnly = true): Promise<Response> {
   const res = await fetch(path, init)
-  const leaveTo = res.status === 401 ? `/auth?next=${encodeURIComponent(window.location.pathname)}` : res.status === 403 ? '/dashboard' : null
+  const leaveTo = res.status === 401 ? `/auth?next=${encodeURIComponent(window.location.pathname)}` : proOnly && res.status === 403 ? '/dashboard' : null
   if (leaveTo) {
     window.location.assign(leaveTo)
     return new Promise(() => {})
@@ -62,6 +62,18 @@ export async function setStage(id: string, stage: Stage): Promise<StageState> {
   })
   if (!res.ok) throw new Error(res.status === 404 ? GONE : String(res.status))
   return (await res.json()) as StageState
+}
+
+export async function addJob(job: { title: string; company: string; url: string; appliedAt?: string; stage: Stage; description?: string }): Promise<'added' | 'limit' | { title: string | null; company: string | null }> {
+  const res = await call('/api/applications', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(job),
+  }, false)
+  if (res.status === 409) return ((await res.json()) as { existing: { title: string | null; company: string | null } }).existing
+  if (res.status === 429) return 'limit'
+  if (!res.ok) throw new Error(String(res.status))
+  return 'added'
 }
 
 export async function deleteApplication(id: string): Promise<void> {
