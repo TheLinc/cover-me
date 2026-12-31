@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import type { ResumeData } from '../types'
 import { accountUpdates, capWarning, checkSavedJobs, cardKeyOf, jobMadeLine, madeForPosting, notHeld, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
 
 const job = (url: string, company = 'Northwind', title = 'Engineer') => ({ title, company, url, description: '' })
@@ -469,12 +470,24 @@ describe('entries checked against the jobs in the account (#682)', () => {
       entry('theirs', undefined, { id: 'j0', account: 'u2' }),
       entry('never seen in the account'),
     ]
-    expect(checkSavedJobs(entries, jobs, 'u1')).toEqual({ deleted: ['gone'], savedJobs: {} })
+    expect(checkSavedJobs(entries, jobs, 'u1', [])).toEqual({ deleted: ['gone'], savedJobs: {} })
   })
 
+  const source = { filename: 'Pat.pdf', uploadedAt: '2026-09-30' }
+  const resumes = [{ filename: 'Pat.pdf', uploadedAt: '2026-09-30', accountId: 'u1' }, { filename: 'Sam.pdf', uploadedAt: '2026-09-30', accountId: 'u2' }] as ResumeData[]
+
   test('one made before jobs were remembered gets its job by posting, or by title and company without one', () => {
-    const entries = [entry('a', job('https://jobs.example/1')), entry('b', job('', 'Northwind', 'Clerk')), entry('c', job('', 'Northwind', 'Engineer'))]
-    expect(checkSavedJobs(entries, jobs, 'u1')).toEqual({ deleted: [], savedJobs: { a: { id: 'j1', account: 'u1' }, b: { id: 'j2', account: 'u1' } } })
+    const entries = [
+      { ...entry('a', job('https://jobs.example/1')), source },
+      { ...entry('b', job('', 'Northwind', 'Clerk')), resume: { ...resume, source } },
+      { ...entry('c', job('', 'Northwind', 'Engineer')), source },
+    ]
+    expect(checkSavedJobs(entries, jobs, 'u1', resumes)).toEqual({ deleted: [], savedJobs: { a: { id: 'j1', account: 'u1' }, b: { id: 'j2', account: 'u1' } } })
+  })
+
+  test("on a shared browser, another person's letter for the same posting is not taken for this account's", () => {
+    const entries = [{ ...entry('theirs', job('https://jobs.example/1')), source: { ...source, filename: 'Sam.pdf' } }, entry('unknown', job('https://jobs.example/1'))]
+    expect(checkSavedJobs(entries, jobs, 'u1', resumes)).toEqual({ deleted: [], savedJobs: {} })
   })
 })
 

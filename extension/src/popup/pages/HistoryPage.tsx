@@ -5,7 +5,7 @@ import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { openResumeEditor } from '../../lib/resume-edit'
 import { downloadStoredFile, fromLine } from '../../lib/resume-file'
 import { accountUpdates, capWarning, cardKeyOf, checkSavedJobs, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, notHeld, ownedBy, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup, type SavedPosting } from '../../lib/history'
-import { deleteFromHistory, deleteFromTailoredHistory, getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts, setSavedJobs } from '../../lib/storage'
+import { deleteFromHistory, deleteFromTailoredHistory, getDesignHashes, getHistory, getMode, getResumes, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts, setSavedJobs } from '../../lib/storage'
 import type { AuthSession, CoverLetter, CoverLetterEntry, ResumeSource, TailoredHistoryEntry } from '../../types'
 import DashboardLink from '../components/DashboardLink'
 import DownloadMenu from '../components/DownloadMenu'
@@ -64,8 +64,8 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     // Read before the account's list, so a letter finished in between isn't taken for one whose job is gone (#682).
     const [letters, tailored] = [(await getHistory()).filter(mine), (await getTailoredHistory()).filter(mine)]
     if (letters.length + tailored.length === 0) return
-    const jobs = await fetchSavedJobs(session.access_token)
-    const [l, t] = [checkSavedJobs(letters, jobs, session.user.id), checkSavedJobs(tailored, jobs, session.user.id)]
+    const [jobs, resumes] = await Promise.all([fetchSavedJobs(session.access_token), getResumes()])
+    const [l, t] = [checkSavedJobs(letters, jobs, session.user.id, resumes), checkSavedJobs(tailored, jobs, session.user.id, resumes)]
     await deleteFromHistory(...l.deleted)
     await deleteFromTailoredHistory(...t.deleted)
     await setSavedJobs({ ...l.savedJobs, ...t.savedJobs })
