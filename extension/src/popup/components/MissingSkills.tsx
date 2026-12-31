@@ -65,6 +65,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   const [active, setActive] = useState<string | null>(null)
   const [saidNoTo, setSaidNoTo] = useState<string[]>([])
   const [given, setGiven] = useState<string[]>([])
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [all, setAll] = useState(false)
   const [open, setOpen] = useState(() => value.trim() !== '')
@@ -91,7 +92,10 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   const chips = order.current.filter((i) => unanswered.some(same(i)) || picked.some(same(i)))
   const shown = all ? chips : chips.slice(0, SHOWN_GAPS)
   const canRefuse = shown.filter((s) => unanswered.some(same(s)) && canKeep(s) && !findAnswer(answers, s))
-  const finished = !unanswered.length && here.every((s) => findAnswer(answers, s)) && (here.length > 0 || saidNoTo.length > 0)
+  const answered = !unanswered.length && here.every((s) => findAnswer(answers, s)) && (here.length > 0 || saidNoTo.length > 0)
+  const wasFinished = useRef(false)
+  const finished = answered && (wasFinished.current || (!active && !saving))
+  wasFinished.current = finished
   const rows = here.filter((s) => s !== active && findAnswer(answers, s))
   const details = rows.some((s) => hasDetail(findAnswer(answers, s)!, jobs))
   const licenses = canAdd ? [] : rows.filter(isCredential)
@@ -111,7 +115,11 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
     const answer = findAnswer(answers, skill)
     if (here.some(same(skill))) return !canAdd && answer?.jobs.some((j) => j.did) ? setActive(skill) : takeOff(skill)
     onAdd(skill, gaps.filter((gap) => choices(gap).some(same(skill))), !!answer)
-    if (answer || !canKeep(skill) || !await keep({ type: 'answer', skill, have: true })) return
+    if (answer || !canKeep(skill)) return
+    setSaving(true)
+    const kept = await keep({ type: 'answer', skill, have: true })
+    setSaving(false)
+    if (!kept) return
     setGiven((before) => [...before, skill])
     setActive(isCredential(skill) || !jobs.length ? null : skill)
   }
