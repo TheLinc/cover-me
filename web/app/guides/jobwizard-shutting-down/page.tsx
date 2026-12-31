@@ -159,7 +159,7 @@ export default function Page() {
           body: (
             <ol>
               <li>
-                <strong>Ask for a copy of your data.</strong> Send it by January 8 to be safe. Email <a href={MAILTO}>support@jobwizard.ai</a> from the address linked to your JobWizard account, and ask for your profile, resumes, saved answers and application history. The link opens an email with that request already written. The cutoff is January 9 at 10:59 a.m. Eastern, 7:59 a.m. Pacific. JobWizard says it will process every request it receives by then, even after the service closes.
+                <strong>Ask for a copy of your data.</strong> Send the request by January 8 to be safe. Email <a href={MAILTO}>support@jobwizard.ai</a> from the address linked to your JobWizard account, and ask for your profile, resumes, saved answers and application history. The link opens an email with that request already written. The cutoff is January 9 at 10:59 a.m. Eastern, 7:59 a.m. Pacific. JobWizard says it will process every request it receives by then, even after the service closes.
               </li>
               <li>
                 <strong>Save what you can yourself.</strong> While you can still sign in, keep your own copy of any resume, cover letter or answer you want to reuse. JobWizard&rsquo;s <a href="https://jobwizard.ai/support" {...ext}>support page</a> says your resumes are in the extension: open it on any job page, click your profile, then &ldquo;My Resume List&rdquo;. Copy cover letters and saved answers into a document of your own.
