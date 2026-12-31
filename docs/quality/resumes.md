@@ -458,7 +458,7 @@ A licensed trade's title is a licence claim, even when the posting lists the app
 
 **Not tested:** how an ATS parser reads a heading inside a job. The heading is plain text on its own line in the job's one column, and no vendor document mentions the case (ats.md A7).
 
-**For the prompt:** a heading names a duty the bullets under it show. It never holds a claim, a title or a posting word the resume doesn't back.
+**For the prompt:** off since 2026-12-31 (developer decision, #557). The writer adds no headings inside a job. It keeps bullets on the same duty next to each other, the posting's first duty first.
 
 ---
 

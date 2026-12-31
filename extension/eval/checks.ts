@@ -6,7 +6,7 @@ import type { EvalCase } from './fixtures'
 import { extractNumbers, isStyleOnly, lintLetter } from '../src/lib/ai/letter-lint'
 import { candidateText, MAX_GROUPED_SKILLS, mixedTenseLines, skillGroups, splitSkills, termUses, withoutGoal } from '../src/lib/ai/resume-grounding'
 import { shownInSection, urlCore } from '../src/lib/ai/resume-parse'
-import { groupSizes, pageLimit } from '../src/lib/ai/resume-writer'
+import { pageLimit } from '../src/lib/ai/resume-writer'
 import { tieLabel } from '../src/lib/ai/tool-ties'
 import { resumePages } from '../src/lib/pdf/layout'
 
@@ -366,8 +366,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
   }
 
   out.experience.forEach((e, i) => {
-    const sizes = groupSizes(e.groups ?? [], e.bullets.length)
-    if (sizes.some((n) => n > 5)) result.failures.push(`experience[${i}] has headings over groups of ${sizes.join(', ')} (five at most in each)`)
+    if (e.groups?.length) result.failures.push(`experience[${i}] prints headings inside the job`)
   })
 
   // One tense per earlier role: the line check fixes mixed roles, so any left

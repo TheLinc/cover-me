@@ -2,6 +2,40 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-31: the writer lists its proof first, and jobs lose their headings (R7, R10, R22, #557)
+
+The developer ran their own resume against a real posting that asks for payment work. In 2 of 4 drafts the faster writer (the two entries below) left out the bullet about building the checkout. It also printed projects without saying what they are, and they found headings inside a job odd.
+
+**Why the bullet went.** Another line mentioned the same tool in passing, and both the writer and the check took a mention as proof.
+
+**A much shorter prompt was tried first and dropped.** About 400 words of rules, against about 1,900. It explained every project and kept the checkout bullet in 9 of 10 drafts. Over the fixed 20 jobs it lost to the live writer 0 to 9 with Claude Opus 5.5 and 1 to 2 with GPT-6.1 Sol, the rest unclear. Its summaries and skills stopped using the posting's words.
+
+**Then four changes to the full prompt**, each run on the same resume and posting:
+
+| What was added | Drafts with the checkout bullet |
+|---|---|
+| Nothing (the entry below) | 2 of 4 |
+| A mention isn't proof, a project's first bullet says what it is, no headings | 5 of 6 |
+| Code fills empty space on the page with left-out bullets (dropped) | 10 of 12 |
+| The writer lists its proof before it writes, and code puts back what's missing | 10 of 12 |
+| The list also names the posting's tools that their bullets name | 12 of 12, then 4 of 4 with the final code |
+
+In those 16 drafts both projects say what they are and the resume fits one page. The same resume against a posting none of this was tuned on kept its AI, database, monitoring and payment work in 4 of 4.
+
+**The fixed 20 jobs**, against the live writer, blind and in both orders:
+
+| Judge | New won | Lost | Unclear |
+|---|---|---|---|
+| Claude Opus 5.5 | 7 | 3 | 10 |
+| GPT-6.1 Sol | 2 | 0 | 18 |
+
+- **Time.** 22.0 s against 25.3 s for the version below, 10 jobs each in one run. A small sample, so read it as no slower.
+- **Claims.** None invented, 3 stretched. The live writer had none and 4.
+- **One mark was missed.** The mark was fewer lost details than the live writer. It lost 3, all small, and the live writer 1.
+- **Skills.** A label naming one thing the resume doesn't have sent its whole group to "Other skills", so Python and PostgreSQL could sit there on a job that asks for both. Now only that word goes. Run again on 123 stored drafts, this changed 11 skills sections, each read. The live writer has the same flaw.
+- **Still open.** The office manager's skills list both QuickBooks Desktop and QuickBooks, as before.
+- **What came out.** The rules, code and check for headings below no longer run. Headings a user already has in an edited resume stay.
+
 ## 2026-12-31: every rule is counted, and code watches the headings (R4, R16, R22, #557)
 
 The developer opened one example from the faster writer (the entry below) and saw a job with 12 bullets under two headings, eight of them in one. The checks for that change covered speed, claims and which resume a judge preferred. Nothing counted whether the new version still kept each rule. So about 40 things the prompt or the code asks for were counted on the stored drafts, 40 from each version.

@@ -5,7 +5,7 @@
 import { coveredKeywords, matchLists, newMentions, scoreBefore, scoreFromMatch, type KeywordMatch } from './ats-score.ts'
 import { KEYWORD_JUDGING, KEYWORD_TIERS } from './keyword-rules.ts'
 import { yearsOfWork } from './letter.ts'
-import { bareSkill, buildsOnEdits, candidateText, escapeRe, goalPhrase, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, OTHER_SKILLS, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, WANTS, withoutGoal, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
+import { bareSkill, buildsOnEdits, candidateText, goalPhrase, groundSkills, groundTailored, jobOnlyTerms, keepSeen, mapSkillLines, mentions, mixedTenseLines, namesTerm, numbersIn, OTHER_SKILLS, recaseSkills, repeatedTerms, seenVersion, sentences, skillGroups, splitSkills, summaryJobTerms, termUses, trimRepeats, trustedNotes, WANTS, withoutGoal, wordNumbers, yearCounts, type AskModel, type Groundable, type LineId } from './resume-grounding.ts'
 import { MAX_RESUME_CHARS } from './resume-parse.ts'
 import { offerTies, placeTie, type OfferedTie } from './tool-ties.ts'
 
@@ -56,12 +56,14 @@ export interface TailorDraft {
   cut?: unknown
   cutNext?: unknown
   studentJobs?: unknown
+  proof?: unknown
 }
 
 const TRUTH = `Every skill, tool, credential, title, setting, number and result comes from the resume{NOTES}. Never raise the level of anything: helped is not led, one project is not a specialty, a listed skill is not work they did, and a change the resume only reports ("time to fill went from 58 days to 41") is not one they made. Never claim a tool, licence or field only the posting names. A standard term for work the resume describes is fine beside that work: matching invoices to purchase orders and receipts is three-way matching. Never mention what they lack or hope to learn. Write figures the way the resume writes them.`
 const truth = (notes?: string) => TRUTH.replace('{NOTES}', notes ? " or the applicant's notes" : '')
 
 const YEARS = '[years]'
+const TECH = /^Tech:/i
 
 const entryLabel = (e: { title?: string; company?: string; name?: string; tech?: string }) =>
   [e.title, e.company].filter(Boolean).join(', ') || [e.name, e.tech].filter(Boolean).join(', built with ')
@@ -162,6 +164,10 @@ export function buildPrompt<T extends Tailorable>(input: TailorInput<T>, planFir
   const numbered = (label: string, bullets: string[]) => `${label}\n${bullets.map((b, i) => `  ${i}: ${b}`).join('\n')}`
   const company = job.company && job.company !== 'Unknown Company' ? ` at ${job.company}` : ''
   const last = input.previous as Partial<Tailorable> | undefined
+  const theirBullets = [...base.experience, ...projects].flatMap((e) => e.bullets).filter((b) => !TECH.test(b))
+  const named = jobOnlyTerms(job.description, '').filter((t) => theirBullets.some((b) => namesTerm(b, t)))
+  // "Paid Stripe subscriptions" in one line cost a resume the bullet about building the checkout, on a job that asked for payments (R7, #557).
+  const proofFirst = ` "proof" comes first and decides the rest: for each thing the posting asks for that their work shows, the numbers of the one or two bullets, from any job${projects.length ? ' or project' : ''}, that best show them doing it.${named.length ? ` The posting names these and their bullets do too: ${named.join(', ')}. Each of them needs the bullet that shows the most work with it, even when another tool already covers the same need, though one bullet can cover several.` : ''} Every bullet in "proof" has to be in the "from" of a line you write, with what makes it proof kept in that line.`
 
   return `Tailor this resume to this job. The recruiter gives it a few seconds, so what this employer needs has to be easy to find.
 
@@ -212,10 +218,9 @@ LENGTH. ${pages === 1 ? 'It has to fit one page, which leaves' : underTen ? 'One
 
 EXPERIENCE. For each job, in order:
 - Each bullet is one complete point, readable at a glance: the work or result with its tools, scale and numbers. Most fill one line and none runs past two. Details of the same work share a bullet ("Run 8-12 Zoom demos a week, bringing in an engineer on larger deals"; assessments, print audits and site surveys). Different work gets its own bullet, never joined on with "and" or a semicolon.
-- Keep every detail that bears on this job: the tools, the scale, the numbers, the results, who they worked with, and what matches this employer's own setting (its industry, its customers, a union workforce). Leave out what a hiring manager for this job would skip: other kinds of work, upkeep, repeats. Never leave out the only proof of something the posting asks for.
-- The most recent relevant job gets the most room, up to about ${underTen ? '12 bullets, and the one before it up to 6' : '16 bullets, and the one before it up to 8'}. A job from the last five years in related work keeps at least three when it has them. Older or unrelated jobs get one to three. Only an unrelated job from school days or more than ten years back can have no bullets: its title, employer and dates still print.${underTen ? ' List in "studentJobs" the numbers of jobs held in school or as a student in another kind of work (babysitting, summer lawn care): the oldest of those with no bullets are left off, and they don\'t count as years of work.' : ''}${projects.length ? ' Every project that shows something for this job keeps at least one, and one with no bullets is left off.' : ''}
-- A job with eight or more bullets is split into three to five groups by kind of work, the kind this employer needs most first, with two to five bullets in each. Give the first bullet of each group a "heading": two to five plain words. Each main duty area of the posting that this job covers gets its own heading, in the posting's words ("Payroll and compliance", "Training and team support"), never a catch-all of several. Shorter jobs have none.
-- The first two bullets of the most recent relevant job are the strongest proof in the whole resume that they can do the main work of this one, with its scope (people, volume, budget) and the number the resume gives. When three or more measured results prove that main work, they make its first group, headed "Results". Results of another kind go in the group they belong to. When running a team, a site or a budget is what the posting stresses most and theirs did too, that comes first instead: how many people and sites, and the best result of leading them. Otherwise the first group is the duty the posting puts first. An award named in another section goes in the bullet with the result it was for. Every other job and group leads with what this employer needs most too.
+- Keep every detail that bears on this job: the tools, the scale, the numbers, the results, who they worked with, and what matches this employer's own setting (its industry, its customers, a union workforce). Leave out what a hiring manager for this job would skip: other kinds of work, upkeep, repeats. Never leave out the best proof of something the posting asks for: the bullet that shows them doing it, even when another line mentions it. "Worked with the sales team" mentions sales, and closing deals shows it.
+- The most recent relevant job gets the most room, up to about ${underTen ? '12 bullets, and the one before it up to 6' : '16 bullets, and the one before it up to 8'}. A job from the last five years in related work keeps at least three when it has them. Older or unrelated jobs get one to three. Only an unrelated job from school days or more than ten years back can have no bullets: its title, employer and dates still print.${underTen ? ' List in "studentJobs" the numbers of jobs held in school or as a student in another kind of work (babysitting, summer lawn care): the oldest of those with no bullets are left off, and they don\'t count as years of work.' : ''}${projects.length ? ' Every project that shows something for this job keeps at least one, and one with no bullets is left off. A project\'s first bullet says what it is and what it does, so someone who has never seen it understands the rest.' : ''}
+- The first two bullets of the most recent relevant job are the strongest proof in the whole resume that they can do the main work of this one, with its scope (people, volume, budget) and the number the resume gives. When running a team, a site or a budget is what the posting stresses most and theirs did too, that comes first instead: how many people and sites, and the best result of leading them. After those two, bullets on the same duty sit together, the duty the posting puts first coming first. An award named in another section goes in the bullet with the result it was for. Every other job leads with what this employer needs most too.
 - Use the posting's exact term at least once, here or in the skills, for everything it asks for that their work shows ("solution selling", "business-to-business"). The rest is plain wording of your own, never a sentence from the posting.
 - A change the resume only reports is said plainly, as what happened, beside the work it came with ("Run retention calls and renewals; occupancy went from 88% to 95%"), never as something they "saw", "recorded" or "noted".
 - Start with a verb. Past jobs in the past tense. In a current job, ongoing work in the present tense and finished results in the past.
@@ -225,12 +230,12 @@ SKILLS. Hard skills from the resume only, once each, ${compact ? '8 to 10' : '8 
 ` : ''}
 TRUTH. ${truth(notes)}
 
-STYLE. The way a careful person writes about their own work. No stock phrases (results-driven, detail-oriented, proven track record, passionate, leveraged, spearheaded), no em dashes, no line that explains why something is relevant, no full stop at the end of a bullet, no "I", "my", "we", "our", "his" or "her" about the applicant. Say each thing once. No posting term more than three times, headings aside.
+STYLE. The way a careful person writes about their own work. No stock phrases (results-driven, detail-oriented, proven track record, passionate, leveraged, spearheaded), no em dashes, no line that explains why something is relevant, no full stop at the end of a bullet, no "I", "my", "we", "our", "his" or "her" about the applicant. Say each thing once. No posting term more than three times.
 ${planFirst ? `
-HOW TO WORK. Think only to decide: their title, which jobs count toward the years, what to leave out, the strongest results for this job and which one or two go in the summary, and the groups. For a job of eight or more bullets, list its three to five headings with how many bullets each holds, and split any that holds more than five. Then write the reply to that plan. Don't draft the summary, bullets or skills while you think, and don't go over them again before replying: each line is checked afterwards.
+HOW TO WORK. Think only to decide: their title, which jobs count toward the years, what to leave out, the strongest results for this job and which one or two go in the summary${edited ? '' : ', and the best proof of each thing the posting asks for'}. Then write the reply to that plan. Don't draft the summary, bullets or skills while you think, and don't go over them again before replying: each line is checked afterwards.
 ` : ''}
-Reply with JSON only. "experience" is one flat list of bullets, job by job in the resume's order. Each names its job by number in "job", and "from" lists the numbers of that job's bullets it is built from, with "heading" only where a group starts.${projects.length ? ' "projects" is the same, with "project" for the number.' : ''}${base.skills ? ' "skills" is always the full list, even when it matches theirs.' : ''}${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: the licence or certification the posting requires or the nearest one they hold in that trade, and for someone just graduating, the rotations, placements or internships that match this job. Leave it empty otherwise. "next" lists the headings of sections to put right after the jobs: volunteer, side or unpaid work that is closer to this job than some of their paid work.'}
-{"summary": "", "noYears": "",${base.headline ? ' "headline": "",' : ''} "experience": [{"job": 0, "heading": "", "text": "", "from": [0], "rank": 1}],${projects.length ? ' "projects": [{"project": 0, "text": "", "from": [0], "rank": 2}],' : ''}${base.skills ? ` "skills": [{"skill": "", "category": ""}],` : ''} "yearsFrom": [0]${edited ? '' : `, "moveUp": []${rest.length ? ', "next": [], "cut": [], "cutNext": []' : ''}${underTen ? ', "studentJobs": []' : ''}`}}`
+Reply with JSON only. "experience" is one flat list of bullets, job by job in the resume's order. Each names its job by number in "job", and "from" lists the numbers of that job's bullets it is built from.${edited ? '' : proofFirst}${projects.length ? ' "projects" is the same, with "project" for the number.' : ''}${base.skills ? ' "skills" is always the full list, even when it matches theirs.' : ''}${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: the licence or certification the posting requires or the nearest one they hold in that trade, and for someone just graduating, the rotations, placements or internships that match this job. Leave it empty otherwise. "next" lists the headings of sections to put right after the jobs: volunteer, side or unpaid work that is closer to this job than some of their paid work.'}
+{${edited ? '' : `"proof": [{"asks": "", "job": 0, "bullets": [0]}${projects.length ? ', {"asks": "", "project": 0, "bullets": [0]}' : ''}], `}"summary": "", "noYears": "",${base.headline ? ' "headline": "",' : ''} "experience": [{"job": 0, "text": "", "from": [0], "rank": 1}],${projects.length ? ' "projects": [{"project": 0, "text": "", "from": [0], "rank": 2}],' : ''}${base.skills ? ` "skills": [{"skill": "", "category": ""}],` : ''} "yearsFrom": [0]${edited ? '' : `, "moveUp": []${rest.length ? ', "next": [], "cut": [], "cutNext": []' : ''}${underTen ? ', "studentJobs": []' : ''}`}}`
 }
 
 export function parseDraft(raw: string): TailorDraft {
@@ -280,13 +285,10 @@ const linesOf = (written: unknown, entry: 'job' | 'project', i: number) => list(
 // Bad bullet output keeps the original bullets, never a broken resume: https://github.com/TheLinc/cover-me/commit/30cd16dbed180782529d87cec6a47ec67f76a7b8
 function linesFor(written: unknown[], own: string[], exact: boolean, mayBeEmpty = false): Line[] {
   if (mayBeEmpty && !written.length) return []
-  let group: string | undefined
   const lines = (written as Array<Partial<Record<string, unknown>> | null>).flatMap((b): Line[] => {
     const text = typeof b?.text === 'string' ? b.text.trim() : ''
     const from = (Array.isArray(b?.from) ? b.from : []).filter((n: unknown): n is number => Number.isInteger(n) && own[n as number] !== undefined)
-    const heading = typeof b?.heading === 'string' ? b.heading.replace(/[:\s]+$/, '').trim() : ''
-    if (heading && heading.length <= 60) group = heading
-    return text ? [{ text, from: [...new Set<number>(from)], ...(group && { group }), ...(typeof b?.rank === 'number' && { rank: Math.min(3, Math.max(1, Math.round(b.rank))) }) }] : []
+    return text ? [{ text, from: [...new Set<number>(from)], ...(typeof b?.rank === 'number' && { rank: Math.min(3, Math.max(1, Math.round(b.rank))) }) }] : []
   })
   if (!lines.length || (exact && lines.length !== own.length)) return own.map((text, i) => ({ text, from: [i] }))
   const closest = closestOriginals(own, lines.map((l) => l.text))
@@ -305,21 +307,10 @@ function asTheyLeftIt(lines: Line[], entry: { bullets: string[]; groups?: Bullet
 type Lines = Record<Kind, Line[][]>
 const bulletsOf = (lines: Line[]) => lines.map((l) => l.text)
 
-function groupsOf(lines: Line[], theirs: boolean): BulletGroup[] {
+function groupsOf(lines: Line[]): BulletGroup[] {
   const starts = lines.flatMap((l, at) => (at === 0 || l.group !== lines[at - 1].group ? [{ heading: l.group ?? '', at }] : []))
-  if (theirs) return starts.some((g) => g.heading) ? starts : []
-  if (lines.length < 6 || starts.length < 2 || !starts.every((g) => g.heading)) return []
-  return lines.length < SORT_FROM && groupSizes(starts, lines.length).some((n) => n > GROUP_MAX) ? [] : starts
+  return starts.some((g) => g.heading) ? starts : []
 }
-
-// Writing once, with no second look, left 5 of 40 drafts with a group of six or more, or only two groups (R22, #557).
-const GROUP_MAX = 5
-const SORT_FROM = 8
-const wellGrouped = (sizes: number[]) => sizes.length >= 3 && sizes.length <= 5 && sizes.every((n) => n >= 2 && n <= GROUP_MAX)
-const rightLength = (h: string) => h === 'Results' || [2, 3, 4, 5].includes(h.split(/\s+/).length)
-export const groupSizes = (groups: BulletGroup[], bullets: number) => groups.map((g, k) => (groups[k + 1]?.at ?? bullets) - g.at)
-const distinct = (groups: Array<{ heading: string }>) => new Set(groups.map((g) => g.heading.toLowerCase())).size === groups.length
-const badlyGrouped = (lines: Line[]) => lines.length >= SORT_FROM && lines.length <= 25 && !(wellGrouped(groupSizes(groupsOf(lines, false), lines.length)) && distinct(groupsOf(lines, false)))
 
 // A ticket or a career break filed under another heading is still one the applicant needs (R7, R18, #653).
 const KEEP_HEADING = /certif|licen[cs]|\btickets?\b|career break|\bleave\b|^(?:(?:professional|trade|other) )?qualifications$/i
@@ -419,6 +410,20 @@ function joinExtras(lines: Line[], count: number): Line[] {
   return out
 }
 
+function place(lines: Line[], kind: Kind, n: number): number {
+  const before = lines.filter((l) => l.from.some((m) => m <= n)).pop()
+  return before ? lines.indexOf(before) + 1 : kind === 'projects' ? 0 : lines.length
+}
+
+function proofOf(proof: unknown, base: Tailorable): Array<{ kind: Kind; entry: number; n: number }> {
+  return list(proof).flatMap((p) => {
+    const { job, project, bullets } = (p ?? {}) as Record<string, unknown>
+    const [kind, entry] = Number.isInteger(project) ? ['projects' as const, project as number] : ['experience' as const, job as number]
+    const own = base[kind]?.[entry]
+    return own ? [...new Set(list(bullets))].flatMap((n) => (own.bullets[n as number] && !TECH.test(own.bullets[n as number]) ? [{ kind, entry, n: n as number }] : [])) : []
+  })
+}
+
 const longOver = (dates = '', years = 10) => {
   const last = dates.match(/\b(?:19|20)\d\d\b/g)?.pop()
   return !!last && Number(last) < new Date().getFullYear() - years && !!worked([{ dates }]) && !/present|current|now|today|ongoing|since|date|[-–—]\s*$/i.test(dates)
@@ -480,9 +485,8 @@ function withLines<T extends Tailorable>(r: T, lines: Lines, student = new Set<u
   return {
     ...r,
     experience: r.experience.map((e, i) => {
-      const { groups: own, ...entry } = e as typeof e & { groups?: BulletGroup[] }
-      const groups = groupsOf(lines.experience[i], !!own?.length)
-      return { ...entry, bullets: bulletsOf(lines.experience[i]), ...(groups.length && { groups }), ...(i > lastPrinted && lastPrinted >= 0 && { hidden: true }) }
+      const groups = groupsOf(lines.experience[i])
+      return { ...e, bullets: bulletsOf(lines.experience[i]), groups: groups.length ? groups : undefined, ...(i > lastPrinted && lastPrinted >= 0 && { hidden: true }) }
     }),
     ...(r.projects?.length ? { projects: r.projects.map((p, i) => ({ ...p, bullets: bulletsOf(lines.projects[i]), ...(mayHide && p.bullets.length > 0 && !lines.projects[i].length && { hidden: true }) })) } : {}),
   }
@@ -491,7 +495,7 @@ function withLines<T extends Tailorable>(r: T, lines: Lines, student = new Set<u
 const eachLine = (lines: Lines, fn: (line: Line, id: LineId, kind: Kind, entry: number) => void) =>
   (['experience', 'projects'] as const).forEach((kind) => lines[kind].forEach((list, i) => list.forEach((l, k) => fn(l, `${kind[0]}${i}b${k}`, kind, i))))
 
-export interface Checked { fixes: Array<{ line: string; was: string; now: string }>; dropSkills: string[]; restore: Map<string, string>; groups: Array<{ job: number; heading: string; lines: string[] }> }
+export interface Checked { fixes: Array<{ line: string; was: string; now: string }>; dropSkills: string[]; restore: Map<string, string> }
 
 type LeftOut = Array<{ id: string; kind: Kind; entry: number; n: number; text: string }>
 function leftOut(base: Tailorable, lines: Lines): LeftOut {
@@ -501,13 +505,10 @@ function leftOut(base: Tailorable, lines: Lines): LeftOut {
   }))
 }
 
-export function buildCheckPrompt(resume: Tailorable, lines: Lines, base: Tailorable, source: { text: string; notes?: string; job: TailorInput<Tailorable>['job']; problems?: Map<LineId, string>; out?: LeftOut; regroup?: number[] }): string {
-  const { text, notes, job, problems, out = [], regroup = [] } = source
+export function buildCheckPrompt(resume: Tailorable, lines: Lines, base: Tailorable, source: { text: string; notes?: string; job: TailorInput<Tailorable>['job']; problems?: Map<LineId, string>; out?: LeftOut }): string {
+  const { text, notes, job, problems, out = [] } = source
   const shown = [...(resume.summary ? [`summary: ${resume.summary}`] : [])]
   eachLine(lines, (line, id, kind, i) => {
-    const list = lines[kind][i]
-    const k = list.indexOf(line)
-    if (line.group && line.group !== list[k - 1]?.group) shown.push(`${id}h, heading: ${line.group}`)
     shown.push(`${id}: ${line.text}\n   built from ${entryLabel(base[kind]![i])}: ${line.from.map((n) => base[kind]![i].bullets[n]).join(' / ')}`)
   })
   return `RESUME CHECK. You check a tailored resume against the applicant's real one, before an employer's reference check does.
@@ -540,25 +541,19 @@ ${[...problems].map(([id, why]) => `${id}: ${why}`).join('\n')}
 ` : ''}${out.length ? `
 LEFT OUT of the tailored resume:
 ${out.map((b) => `${b.id}: ${b.text}`).join('\n')}
-Bring one back only when it's the one proof of something the posting asks for that no line above shows. At most three, usually none. Write it like the lines around it.
-` : ''}${regroup.length ? `
-SORT AGAIN the bullets of ${regroup.map((i) => `job ${i} (e${i}b0 to e${i}b${lines.experience[i].length - 1})`).join(' and ')}, whose groups are too few or too long to scan. Put them in three to five groups by kind of work, two to five bullets in each and every bullet in exactly one, the kind this employer needs most first. The two bullets that open the job now stay first, unless their group moves. Each heading is two to five plain words, with no comma and none used twice, for the one duty its bullets show, in the posting's words where the resume shows them, never a catch-all of several. List them in "groups", in order.
+Bring one back when it's better proof of something the posting asks for than any line above: it shows them doing that work, and the lines above don't show it or only mention it in passing. Bring back the bullet that says what a project is when no line above tells a stranger what it is and does. At most three, usually none. Write it like the lines around it.
 ` : ''}
-Reply with JSON only, with nothing in a list when there's nothing to fix: {"fixes": [{"line": "e0b0", "was": "exact words from that line", "now": "the words to put there"}], "dropSkills": [""]${out.length ? ', "restore": [{"line": "e0x5", "text": ""}]' : ''}${regroup.length ? `, "groups": [{"job": ${regroup[0]}, "heading": "", "lines": ["e${regroup[0]}b0"]}]` : ''}}`
+Reply with JSON only, with nothing in a list when there's nothing to fix: {"fixes": [{"line": "e0b0", "was": "exact words from that line", "now": "the words to put there"}], "dropSkills": [""]${out.length ? ', "restore": [{"line": "e0x5", "text": ""}]' : ''}}`
 }
 
 export function parseCheck(raw: string): Checked | null {
   try {
-    const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) as { fixes?: unknown; dropSkills?: unknown; restore?: unknown; groups?: unknown }
+    const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) as { fixes?: unknown; dropSkills?: unknown; restore?: unknown }
     if (!Array.isArray(j.fixes)) return null
     const byLine = (found: unknown) => new Map((Array.isArray(found) ? found : []).flatMap((f): Array<[string, string]> =>
       typeof f?.line === 'string' && typeof f.text === 'string' && f.text.trim() ? [[f.line, f.text.trim()]] : []))
     const fixes = j.fixes.flatMap((f) => (typeof f?.line === 'string' && typeof f.was === 'string' && f.was.trim() && typeof f.now === 'string' && f.was !== f.now ? [{ line: f.line, was: f.was, now: f.now }] : []))
-    const groups = list(j.groups).flatMap((g) => {
-      const { job, heading, lines } = (g ?? {}) as Record<string, unknown>
-      return Number.isInteger(job) && typeof heading === 'string' && heading.trim() && Array.isArray(lines) ? [{ job: job as number, heading: heading.replace(/[:\s]+$/, '').trim(), lines: lines as string[] }] : []
-    })
-    return { fixes, groups, restore: byLine(j.restore), dropSkills: (Array.isArray(j.dropSkills) ? j.dropSkills : []).filter((s): s is string => typeof s === 'string' && !!s.trim()) }
+    return { fixes, restore: byLine(j.restore), dropSkills: (Array.isArray(j.dropSkills) ? j.dropSkills : []).filter((s): s is string => typeof s === 'string' && !!s.trim()) }
   } catch {
     return null
   }
@@ -712,6 +707,8 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     projects: (base.projects ?? []).map((p, i) => {
       const mayBeEmpty = !edited && Array.isArray(draft.projects)
       const written = linesFor(linesOf(draft.projects, 'project', i), p.bullets, edited && !input.compact, mayBeEmpty)
+      const besideTech = p.tech && !edited ? written.filter((l) => !TECH.test(l.text)) : []
+      if (besideTech.length) return besideTech
       return written.length || mayHide ? written : p.bullets.slice(0, 1).map((text) => ({ text, from: [0] }))
     }),
   }
@@ -750,24 +747,6 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     ...only.filter((t) => namesTerm(s, t)).map((t) => `names "${t}", which the resume doesn't`),
     ...(invented(s) ? ['has a figure the resume doesn\'t'] : []),
   ]
-  // Only the words the resume doesn't back come out of a heading, so one of them can't cost the job all its headings (#653).
-  const heading = (g: string) => {
-    // "Canada" over the applicant's "Canadian payroll" is their own fact in a heading (#653).
-    const foreign = postingOnly.filter((t) => t.length < 5 || !new RegExp(`\\b${escapeRe(t.slice(0, 5))}`, 'i').test(own))
-    return wrongFacts(g, foreign).length ? g.split(/,? and |, /).filter((p) => !wrongFacts(p, foreign).length).join(' and ').replace(/^[a-z]/, (c) => c.toUpperCase()) : g
-  }
-  const cleanHeadings = () => {
-    if (!edited) eachLine(lines, (l, _, kind, i) => {
-      const list = lines[kind][i]
-      l.group = (l.group && heading(l.group)) || list[list.indexOf(l) - 1]?.group || list.map((x) => x.group && heading(x.group)).find(Boolean)
-    })
-  }
-  // A heading that comes out joins its bullets to the group above, so the sizes are counted after that (R22, #557).
-  cleanHeadings()
-  const printsHeadings = (l: Line[]) => mayHide && groupsOf(l, false).length > 0
-  // Joined here, before any line is noted by its place, because sorting can part two lines from one bullet (#557).
-  if (!edited && mayHide) lines.experience = lines.experience.map((l, i) => (badlyGrouped(l) ? joinExtras(l, base.experience[i].bullets.length) : l))
-  const regroup = edited || !mayHide ? [] : lines.experience.flatMap((l, i) => (badlyGrouped(l) ? [i] : []))
 
   const problems = new Map<LineId, string>()
   const note = (id: LineId, why: string) => problems.set(id, problems.has(id) ? `${problems.get(id)}; also ${why}` : why)
@@ -785,13 +764,11 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
 
   if (!edited) eachLine(lines, (l, id, kind, i) => {
     if (l.text.includes(';') && !l.from.some((n) => base[kind]![i].bullets[n].includes(';'))) note(id, 'joins two points with a semicolon, so make it one sentence that reads well aloud, with its verbs in one tense')
-    const heading = l.group !== lines[kind][i][lines[kind][i].indexOf(l) - 1]?.group ? l.group : undefined
-    if (heading && kind === 'experience' && printsHeadings(lines.experience[i]) && !regroup.includes(i) && (heading.includes(',') || !rightLength(heading))) note(`${id}h`, 'has to name the main duty of its bullets in two to five plain words')
   })
 
   const report: TailorReport = { checkFailed: false, fixed: [], reverted: [], removed: [...claimed.dropped], restored: [] }
   const out = edited ? [] : leftOut(base, lines)
-  const checked = await steps.ask(buildCheckPrompt(resume, lines, base, { text, notes, job, problems, out, regroup })).then(parseCheck, () => null)
+  const checked = await steps.ask(buildCheckPrompt(resume, lines, base, { text, notes, job, problems, out })).then(parseCheck, () => null)
   report.checkFailed = !checked
   const unfixed = new Set<Line>()
   if (checked) {
@@ -816,47 +793,25 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       if (now === undefined) report.reverted.push(...flagged)
       resume.summary = now ?? sentences(summary).filter((s) => !flagged.has(s)).join(' ')
     }
-    const renamed = new Map<string, string | undefined>()
-    const headingKey = (kind: Kind, i: number, g?: string) => `${kind}${i}${g?.toLowerCase()}`
     eachLine(lines, (l, id, kind, i) => {
       const now = fix(id, l.text, base[kind]![i].bullets)
       if (now === undefined) unfixed.add(l)
       else l.text = now
-      if (l.group && !edited && checked.fixes.some((f) => f.line === `${id}h`)) {
-        const name = applyFixes(checked.fixes, `${id}h`, l.group)
-        const key = headingKey(kind, i, l.group)
-        const same = (g?: string) => g?.toLowerCase() === name?.toLowerCase()
-        const taken = lines[kind][i].some((x) => x.group && headingKey(kind, i, x.group) !== key && (same(x.group) || same(renamed.get(headingKey(kind, i, x.group)))))
-        if ((renamed.get(key) ?? l.group) === l.group) renamed.set(key, name && !taken ? name : problems.has(`${id}h`) ? l.group : undefined)
-      }
     })
-    eachLine(lines, (l, _, kind, i) => {
-      const key = headingKey(kind, i, l.group)
-      if (renamed.has(key)) l.group = renamed.get(key)
-    })
-    for (const i of regroup) {
-      const own = lines.experience[i]
-      const parts = checked.groups.map((g) => (renamed.has(headingKey('experience', i, g.heading)) ? { ...g, heading: renamed.get(headingKey('experience', i, g.heading)) ?? '' } : g))
-        .filter((g) => g.job === i && rightLength(g.heading) && heading(g.heading) === g.heading)
-        .map((g) => ({ heading: g.heading, lines: g.lines.flatMap((id) => own.filter((_, k) => id === `e${i}b${k}`)) }))
-      const sorted = parts.flatMap((g) => g.lines)
-      if (!wellGrouped(parts.map((g) => g.lines.length)) || !distinct(parts) || sorted.length !== own.length || new Set(sorted).size !== own.length) continue
-      for (const g of parts) for (const l of g.lines) l.group = g.heading
-      lines.experience[i] = sorted
-    }
     for (const { id, kind, entry, n } of out.filter((b) => checked.restore.has(b.id)).slice(0, 3)) {
       const list = lines[kind][entry]
       const text = checked.restore.get(id)!
-      let before = list.filter((l) => l.from.some((m) => m <= n)).pop()
-      if (kind === 'experience' && printsHeadings(list)) {
-        const under = (g?: string) => list.filter((l) => l.group === g)
-        const near = (g?: string) => overlap(wordSet(text), wordSet([g, ...under(g).map((l) => l.text)].join(' ')))
-        const open = [...new Set([before?.group ?? list[0].group, ...list.map((l) => l.group)])].filter((g) => under(g).length < GROUP_MAX)
-        before = under(open.sort((a, b) => near(b) - near(a))[0] ?? before?.group ?? list[0].group).pop()
-      }
-      const at = before ? list.indexOf(before) + 1 : list.length
-      list.splice(at, 0, { text, from: [n], group: list[at - 1]?.group, rank: 1 })
+      list.splice(place(list, kind, n), 0, { text, from: [n], rank: 1 })
       report.restored.push(checked.restore.get(id)!)
+    }
+  }
+  for (const { kind, entry, n } of edited ? [] : proofOf(draft.proof, base)) {
+    const own = lines[kind][entry], text = base[kind]![entry].bullets[n]
+    const shown = own.find((l) => l.from.includes(n))
+    if (shown) shown.rank = 1
+    else {
+      own.splice(place(own, kind, n), 0, { text: own.some((l) => l.text.endsWith('.')) ? text : text.replace(/\.$/, ''), from: [n], rank: 1 })
+      report.restored.push(text)
     }
   }
   // Unchecked, only skills the resume names itself are safe to print (#285).
@@ -911,7 +866,6 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       return k === 0 && title && yearCounts(title).length && !wrong(title) && !wrong(next) ? [`${title}, ${next}`] : []
     }).join(' ').replace(/(?<=[^.!?])$/, '.')
   }
-  cleanHeadings()
   for (const kind of ['experience', 'projects'] as const) lines[kind] = lines[kind].map((list, i) => joinExtras(list, Math.max(1, base[kind]![i].bullets.length)))
   const inOrder = () => (edited ? {} : ordered(trimmed.resume, draft.moveUp, draft.next))
   if (!edited || input.compact) {
@@ -939,8 +893,6 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       drop(lines, () => over(pages), jobs, 3, (kind, i) => (kind === 'projects' && mayHide ? 0 : least(kind, i)))
     }
     const others = input.ownDesign || edited ? [] : cuttable(base, job.description, false).filter((x) => x.text).map((x) => x.id).reverse()
-    // Headings inside a job are for long careers; on a one-page resume they'd take the room of its bullets (R14, R22, #653).
-    if (limit === 1 && over(1)) eachLine(lines, (l, _, kind, i) => { if (!(base[kind]![i] as { groups?: unknown[] }).groups?.length) l.group = undefined })
     const copyOf = (x: Lines): Lines => ({ experience: x.experience.map((l) => [...l]), projects: x.projects.map((l) => [...l]) })
     const all = copyOf(lines)
     const full = { resume, trimmed }

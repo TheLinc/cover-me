@@ -290,8 +290,15 @@ export function groundSkills(skills: unknown, candidate: string, originalSkills?
   })
   // "NetSuite ERP" over QuickBooks claims a tool; "CRM" over Salesforce only says what it is (R1, R10, #653).
   const officeApps = /\b(?:Excel|PowerPoint)\b/.test(candidate)
-  const namesUnheld = (label: string) => !(officeApps && /^Microsoft (?:Office|365)$/i.test(label)) && [...jobOnly.filter((t) => namesTerm(label, t)), ...jobOnlyTerms(`x ${label}`, candidate).filter((t) => !plainWord(t))].some((t) => !TOOL_KIND.test(t))
-  const labels = [...new Set(items.flatMap((i) => (i.category && i.category.length <= 40 && !/[:,]/.test(i.category) && !namesUnheld(i.category) ? [i.category] : [])))]
+  const unheld = (label: string) => (officeApps && /^Microsoft (?:Office|365)$/i.test(label) ? [] : [...jobOnly.filter((t) => namesTerm(label, t)), ...jobOnlyTerms(`x ${label}`, candidate).filter((t) => !plainWord(t))].filter((t) => !TOOL_KIND.test(t)))
+  // "Backend and AI" keeps "Backend", or Python on a Python job prints under "Other skills" (R1, R10, #557).
+  const heldLabel = (label: string) => {
+    const rest = unheld(label).reduce((s, t) => s.replace(new RegExp(`(?<![A-Za-z0-9])${escapeRe(t)}(?![A-Za-z0-9])`, 'gi'), ' '), label).replace(/\s+/g, ' ')
+      .replace(/^(?:\s|[&/-]|and\b)+|(?:\s|[&/-]|\band)+$/gi, '').replace(/^[a-z]/, (c) => c.toUpperCase())
+    return rest === label || (!unheld(rest).length && rest.split(/\s+/).some((w) => w && !TOOL_KIND.test(w.replace(/^[a-z]/, (c) => c.toUpperCase())))) ? rest : ''
+  }
+  if (!skillGroups(originalSkills).length) for (const i of items) if (i.category) i.category = heldLabel(i.category) || undefined
+  const labels = [...new Set(items.flatMap((i) => (i.category && i.category.length <= 40 && !/[:,]/.test(i.category) ? [i.category] : [])))]
   const groups = skillGroups(originalSkills).length || keepAll || oneParagraph || items.length < 8 || labels.length < 2 ? skillGroups(originalSkills) : [...new Set([...labels, OTHER_SKILLS])].map((label) => ({ label, items: '' }))
   if (originalSkills) items.push(...missingOwnSkills(items, originalSkills, groups.length > 0).flatMap((i) => {
     if (keepAll) return [i]
@@ -398,6 +405,7 @@ function groupSkills(items: Array<{ skill: string; category?: string; evidence?:
     const label = (item.category && byLabel.get(lower(item.category)))
       ?? groups.find((g) => mentions(g.items, item.skill))?.label
       ?? (item.evidence ? groups.find((g) => lower(g.items).includes(lower(item.evidence!)))?.label : undefined)
+      ?? (item.category ? undefined : byLabel.get(lower(items.find((o) => o.category && mentions(o.skill, item.skill))?.category ?? '')))
       ?? groups.find((g) => g.label === OTHER_SKILLS)?.label
       ?? groups[0].label
     const list = out.get(label)

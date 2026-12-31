@@ -424,6 +424,22 @@ describe('skills (R10, #653)', () => {
     expect(await listed('NetSuite tools', 'You know NetSuite.')).toBe('Regulations: HMDA, Reg Z, FCRA\nProgram: monitoring, policy writing\nOther skills: Excel, SharePoint, Outlook')
   })
 
+  test("a label loses only the word their resume doesn't back, so what the job asks for first keeps its place (R1, R10, #557)", async () => {
+    const names = ['Python', 'PostgreSQL', 'Django', 'Scrum', 'retrospectives', 'React', 'Jest', 'Docker']
+    const listed = async (first: string, second: string) => (await run({ skills: names.map((skill, i) => ({ skill, category: i < 3 ? first : i < 5 ? second : 'Frontend' })) }, { upload: { skills: names.join(', ') }, posting: `We are an Agile team. You use AI and Lean. ${names.join(', ')}` })).resume.skills!
+    expect(await listed('Backend and AI', 'Agile delivery')).toBe('Backend: Python, PostgreSQL, Django\nDelivery: Scrum, retrospectives\nFrontend: React, Jest, Docker')
+    expect(await listed('AI and backend', 'Safety and Lean')).toMatch(/^Backend: .*\nSafety: /)
+    expect(await listed('AI & Backend', 'Frontend and AI')).toBe('Backend: Python, PostgreSQL, Django\nFrontend: Scrum, retrospectives, React, Jest, Docker')
+    expect(await listed('AI', 'Delivery')).toContain('Other skills: Python, PostgreSQL, Django')
+  })
+
+  test('a skill that comes back goes beside the one that names it (R10, #557)', async () => {
+    const names = ['QuickBooks Desktop', 'payables', 'receivables', 'payroll', 'hiring', 'scheduling', 'ordering', 'filing']
+    const { resume } = await run({ skills: names.map((skill, i) => ({ skill, category: i < 4 ? 'Office' : 'Accounting', ...(i === 0 && { category: 'Accounting' }) })) }, { upload: { skills: `QuickBooks, ${names.join(', ')}` }, posting: `QuickBooks. ${names.join(', ')}` })
+    expect(resume.skills).toMatch(/^Accounting: QuickBooks Desktop, .*QuickBooks$/m)
+    expect(resume.skills).not.toContain('Other skills')
+  })
+
   test('skills under a refused label print even when the writer made six groups', async () => {
     const names = ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'eta', 'theta']
     const skills = [...names.map((skill, i) => ({ skill, category: `Kind ${'abcdef'[i % 6]}` })), { skill: 'QuickBooks', category: 'NetSuite tools' }]
@@ -513,12 +529,6 @@ describe('how many bullets are kept (R7, #653)', () => {
     expect(resumePages({ ...resume, experience: resume.experience.map((e, i) => (i ? e : { ...e, bullets: [...e.bullets, cut.flat()[0]] })) })).toBe(2)
   })
 
-  test('on one page the headings inside a job go before its bullets', async () => {
-    const draft = (n: number, each: number) => { const experience = long(years(2024, n)); return run({ experience: experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], ...(i % each ? {} : { heading: `Duty ${i}` }) })) })) }, { upload: { experience } }) }
-    expect((await draft(9, 3)).resume.experience[0].groups).toHaveLength(3)
-    expect((await draft(30, 3)).resume.experience[0].groups).toBeUndefined()
-  })
-
   test('a rank outside 1 to 3 never keeps a bullet from being cut', async () => {
     const experience = long(years(2024, 40))
     for (const rank of [0, 0.5, 1.5, 9]) {
@@ -549,9 +559,9 @@ describe('how many bullets are kept (R7, #653)', () => {
     expect(resume.experience.map((e) => e.bullets.length)).toEqual([6, 6, 6, 6, 6])
   })
 
-  test('the pages are counted on what will print: tool ties, their own summary, and headings only where they show', async () => {
+  test('the pages are counted on what will print: tool ties and their own summary', async () => {
     const experience = years(2024, 9)
-    const draft = { summary: '', skills: [{ skill: 'Excel' }], experience: experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], ...(i % 3 ? {} : { heading: `Duty ${i}` }) })) })) }
+    const draft = { summary: '', skills: [{ skill: 'Excel' }], experience: experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i] })) })) }
     const measured = async (o: Run) => {
       const seen: TailoredResume[] = []
       await run(draft, { ...o, upload: { experience, skills: 'Excel' }, pages: (r) => { seen.push(r as TailoredResume); return 1 } })
@@ -559,11 +569,9 @@ describe('how many bullets are kept (R7, #653)', () => {
     }
     const shown = await measured({ ties: [{ skill: 'Spreadsheets', via: 'Excel', points: 5 }] })
     expect(shown.skills).toMatch(/^Excel, .*Spreadsheets/)
-    expect(shown.experience[0].groups).toHaveLength(3)
     const bare: TailoredResume[] = []
     await run(draft, { ties: [{ skill: 'Spreadsheets', via: 'Excel', points: 5 }], upload: { experience }, pages: (r) => { bare.push(r as TailoredResume); return 1 } })
     expect(bare[0].skills).toBeFalsy()
-    for (const input of [{ ownDesign: true }, { mayHide: false }]) expect((await measured({ input })).experience[0].groups).toBeUndefined()
     const previous = { ...resumeOf({ experience, skills: 'Excel' }), summary: 'Cook on nights.', hasEdits: true } as unknown as TailoredResume
     expect((await measured({ input: { previous, compact: true, includeSummary: false } })).summary).toBe('Cook on nights.')
   })
@@ -591,181 +599,73 @@ describe('how many bullets are kept (R7, #653)', () => {
     expect(resume.experience[0].bullets).toEqual([BULLETS[0], `${BULLETS[1]}; ordered the sauce base`, BULLETS[2], BULLETS[3]])
   })
 
-  test('headings print only over a long job, and one foreign word never costs a job all its headings', async () => {
-    const upload = { experience: jobs(6) }
-    const under = (heads: Record<number, string>) => [{ bullets: upload.experience[0].bullets.map((text, i) => ({ text, from: [i], ...(heads[i] && { heading: heads[i] }) })) }] as never
-    const groups = async (heads: Record<number, string>, posting?: string) => (await run({ experience: under(heads) }, { upload, posting })).resume.experience[0].groups
-    expect(await groups({ 0: 'Grill', 3: 'Prep' })).toEqual([{ heading: 'Grill', at: 0 }, { heading: 'Prep', at: 3 }])
-    expect(await groups({ 3: 'Prep' })).toBeUndefined()
-    expect(await groups({ 0: 'Grill', 3: 'Prep and HACCP' }, 'Runs our HACCP plan.')).toEqual([{ heading: 'Grill', at: 0 }, { heading: 'Prep', at: 3 }])
-  })
-
-  describe('a long job with lopsided headings is sorted again by the check (R22, #557)', () => {
-    const upload = { experience: jobs(12) }
-    const own = upload.experience[0].bullets
-    const draft = (sizes: number[]) => {
-      const heads = new Map(sizes.map((_, k) => [sizes.slice(0, k).reduce((n, x) => n + x, 0), `Duty ${'ABCDEF'[k]}`]))
-      return { experience: [{ bullets: own.map((text, i) => ({ text, from: [i], ...(heads.has(i) && { heading: heads.get(i) }) })) }] as never }
-    }
-    const sorted = (parts: number[][]) => ({ groups: parts.map((lines, k) => ({ job: 0, heading: `Sorted ${'ABCDEF'[k]}:`, lines: lines.map((n) => `e0b${n}`) })) })
-    const good = [[0, 1, 7], [2, 3, 4, 5], [6, 8, 9, 10, 11]]
-
-    test('the check is asked only when a job breaks the sizes', async () => {
-      for (const [sizes, asked] of [[[8, 4], true], [[6, 3, 3], true], [[1, 5, 5, 1], true], [[12], true], [[4, 4, 4], false], [[2, 5, 5], false]] as const) {
-        expect((await run(draft([...sizes]), { upload })).prompt.includes('SORT AGAIN')).toBe(asked)
-      }
-    })
-
-    test('its order and headings are used, with every bullet kept', async () => {
-      const [job] = (await run(draft([8, 4]), { upload, check: sorted(good) })).resume.experience
-      expect(job.bullets).toEqual(good.flat().map((n) => own[n]))
-      expect(job.groups).toEqual([{ heading: 'Sorted A', at: 0 }, { heading: 'Sorted B', at: 3 }, { heading: 'Sorted C', at: 7 }])
-    })
-
-    test('an answer that loses, repeats or crowds bullets is ignored', async () => {
-      const asWritten = (await run(draft([8, 4]), { upload })).resume.experience[0]
-      for (const bad of [[[0, 1], [2, 3], [4, 5]], [[0, 1, 1], [2, 3, 4, 5], [6, 7, 8, 9, 10]], [[0, 1, 2, 3, 4, 5], [6, 7, 8], [9, 10, 11]], [[0, 1, 99], [2, 3, 4, 5], [6, 7, 8, 9, 10]]]) {
-        expect((await run(draft([8, 4]), { upload, check: sorted(bad) })).resume.experience[0]).toEqual(asWritten)
-      }
-    })
-
-    test("a heading the resume doesn't back comes out before the sizes are counted, and can't come back", async () => {
-      const heads: Record<number, string> = { 0: 'HACCP', 2: 'Grill', 7: 'Stock' }
-      const written = { experience: [{ bullets: own.map((text, i) => ({ text, from: [i], ...(heads[i] && { heading: heads[i] }) })) }] as never }
-      const check = { groups: [{ job: 0, heading: 'HACCP', lines: ['e0b0', 'e0b1', 'e0b2', 'e0b3'] }, { job: 0, heading: 'Grill', lines: ['e0b4', 'e0b5', 'e0b6', 'e0b7'] }, { job: 0, heading: 'Stock', lines: ['e0b8', 'e0b9', 'e0b10', 'e0b11'] }] }
-      const { prompt, resume } = await run(written, { upload, posting: 'Runs our HACCP plan.', check })
-      expect(prompt).toContain('SORT AGAIN')
-      expect(resume.experience[0].groups!.map((g) => g.heading)).toEqual(['Grill', 'Stock'])
-    })
-
-    test('an answer with the same heading twice, or one too short or too long, is ignored', async () => {
-      const asWritten = (await run(draft([8, 4]), { upload })).resume.experience[0]
-      for (const names of [['Kitchen work', 'Kitchen work', 'Stock counts'], ['Work', 'Grill line', 'Stock counts'], ['Grill and prep and closing nightly', 'Grill line', 'Stock counts']]) {
-        const check = { groups: sorted(good).groups.map((g, k) => ({ ...g, heading: names[k] })) }
-        expect((await run(draft([8, 4]), { upload, check })).resume.experience[0]).toEqual(asWritten)
-      }
-    })
-
-    test('a good sort is kept when one heading has a comma', async () => {
-      const check = { groups: sorted(good).groups.map((g, k) => ({ ...g, heading: ['Grill, prep and closing', 'Grill line', 'Stock counts'][k] })) }
-      expect((await run(draft([8, 4]), { upload, check })).resume.experience[0].groups).toHaveLength(3)
-    })
-
-    test('bullets the check brings back go where there is room, sorted or not', async () => {
-      const upload = { experience: jobs(14) }
-      const [job] = upload.experience
-      const heads: Record<number, string> = { 0: 'Duty one', 3: 'Duty two', 6: 'Duty three' }
-      const lopsided: Record<number, string> = { 0: 'Duty one', 8: 'Duty two' }
-      const restore = [11, 12, 13].map((n) => ({ line: `e0x${n}`, text: job.bullets[n] }))
-      for (const [at, groups] of [[heads, []], [lopsided, sorted([[0, 1, 2], [3, 4, 5], [6, 7, 8, 9, 10]]).groups]] as const) {
-        const written = { experience: [{ bullets: job.bullets.slice(0, 11).map((text, i) => ({ text, from: [i], ...(at[i] && { heading: at[i] }) })) }] as never }
-        const [out] = (await run(written, { upload, check: { groups, restore } })).resume.experience
-        const starts = out.groups!.map((g) => g.at)
-        expect([...out.bullets].sort()).toEqual([...job.bullets].sort())
-        expect(starts).toHaveLength(3)
-        expect(Math.max(...starts.map((s, k) => (starts[k + 1] ?? out.bullets.length) - s))).toBeLessThanOrEqual(5)
-      }
-    })
-
-    test('two lines from one bullet join before the sort can part them', async () => {
-      const lines = own.map((text, i) => ({ text, from: [i], ...((i === 0 || i === 8) && { heading: i ? 'Duty two' : 'Duty one' }) }))
-      lines.splice(1, 0, { text: 'Logged waste', from: [0] })
-      const { prompt, resume } = await run({ experience: [{ bullets: lines }] as never }, { upload, check: sorted(good) })
-      expect(prompt).toContain(`e0b0: ${own[0]}; logged waste`)
-      expect(resume.experience[0].bullets).toEqual(good.flat().map((n) => (n ? own[n] : `${own[0]}; logged waste`)))
-    })
-
-    test('a joined line never shifts what the check is asked to fix onto another line', async () => {
-      const lines = own.map((text, i) => ({ text: i === 5 ? 'Counted 99 items' : text, from: [i], ...((i === 0 || i === 8) && { heading: i ? 'Duty two' : 'Duty one' }) }))
-      lines.splice(1, 0, { text: 'Logged waste', from: [0] })
-      const { prompt } = await run({ experience: [{ bullets: lines }] as never }, { upload })
-      const id = /(e0b\d+): Counted 99 items/.exec(prompt)![1]
-      expect(prompt.split('ALSO FIX')[1]).toContain(`${id}: has a figure`)
-    })
-
-    const thirds = (heads: string[]) => ({ experience: [{ bullets: own.map((text, i) => ({ text, from: [i], ...(i % 4 === 0 && { heading: heads[i / 4] }) })) }] as never })
-    const headsOf = (r: { resume: TailoredResume }) => r.resume.experience[0].groups?.map((g) => g.heading)
-
-    test('a heading is never renamed to one the job already has', async () => {
-      const renamed = async (heads: string[], fix: object) => headsOf(await run(thirds(heads), { upload, check: { fixes: [fix] } }))
-      expect(await renamed(['Duty', 'Prep work', 'Stock counts'], { line: 'e0b0h', was: 'Duty', now: 'Prep work' })).toEqual(['Duty', 'Prep work', 'Stock counts'])
-    })
-
-    test('a heading the check calls false never prints, even when its new name is taken', async () => {
-      const { resume } = await run(thirds(['Led kitchen team', 'Kitchen work', 'Stock counts']), { upload, check: { fixes: [{ line: 'e0b0h', was: 'Led kitchen team', now: 'Kitchen work' }] } })
-      expect(headsOf({ resume })).toEqual(['Kitchen work', 'Stock counts'])
-    })
-
-    test('a heading fix that changes nothing, or lands on both places it is used, keeps the headings', async () => {
-      const same = await run(thirds(['Grill line', 'Prep work', 'Stock counts']), { upload, check: { fixes: [{ line: 'e0b4h', was: 'Prep work', now: 'prep work' }] } })
-      expect(headsOf(same)).toEqual(['Grill line', 'Prep work', 'Stock counts'])
-      const twice = ['e0b0h', 'e0b8h'].map((line) => ({ line, was: 'Led kitchen team', now: 'Kitchen work' }))
-      const both = await run(thirds(['Led kitchen team', 'Prep work', 'Led kitchen team']), { upload, check: { fixes: twice } })
-      expect(headsOf(both)).toEqual(['Kitchen work', 'Prep work', 'Kitchen work'])
-      const second = await run(thirds(['Led kitchen team', 'Prep work', 'Led kitchen team']), { upload, check: { fixes: [twice[0], { ...twice[1], was: 'misquoted' }] } })
-      expect(headsOf(second)).toEqual(['Kitchen work', 'Prep work', 'Kitchen work'])
-    })
-
-    test('a sort that reuses a heading the same reply calls false prints the new name', async () => {
-      const lines = own.map((text, i) => ({ text, from: [i], ...((i === 0 || i === 8) && { heading: i ? 'Prep work' : 'Led kitchen team' }) }))
-      for (const old of ['Led kitchen team', 'Led Kitchen Team']) {
-        const groups = [old, 'Prep work', 'Stock counts'].map((heading, k) => ({ job: 0, heading, lines: [0, 1, 2, 3].map((n) => `e0b${k * 4 + n}`) }))
-        const out = await run({ experience: [{ bullets: lines }] as never }, { upload, check: { fixes: [{ line: 'e0b0h', was: 'Led kitchen team', now: 'Kitchen work' }], groups } })
-        expect(headsOf(out)).toEqual(['Kitchen work', 'Prep work', 'Stock counts'])
-      }
-    })
-
-    test('a heading used twice in one job is sorted again', async () => {
-      expect((await run(thirds(['Grill line', 'Stock counts', 'Grill line']), { upload })).prompt).toContain('SORT AGAIN')
-    })
-
-    test("the job's first bullet, brought back, goes where there is room too", async () => {
-      const written = { experience: [{ bullets: own.slice(1).map((text, i) => ({ text, from: [i + 1], ...([0, 3, 6].includes(i) && { heading: `Duty ${'one two three'.split(' ')[i / 3]}` }) })) }] as never }
-      const [job] = (await run(written, { upload, check: { restore: [{ line: 'e0x0', text: own[0] }] } })).resume.experience
-      const starts = job.groups!.map((g) => g.at)
-      expect(job.bullets).toContain(own[0])
-      expect(starts.map((s, k) => (starts[k + 1] ?? 12) - s).sort()).toEqual([3, 4, 5])
-    })
-
-    test('with no headings to print, a bullet comes back in its own place', async () => {
-      const written = { experience: [{ bullets: own.filter((_, i) => i !== 4).map((text, k) => ({ text, from: [k < 4 ? k : k + 1], ...(k % 4 === 0 && { heading: `Duty ${k}` }) })) }] as never }
-      for (const input of [{ mayHide: false }, { ownDesign: true }]) {
-        expect((await run(written, { upload, input, check: { restore: [{ line: 'e0x4', text: own[4] }] } })).resume.experience[0].bullets).toEqual(own)
-      }
-    })
-
-    test('a job of seven with six under one heading prints none', async () => {
-      const short = { experience: jobs(7) }
-      const written = { experience: [{ bullets: short.experience[0].bullets.map((text, i) => ({ text, from: [i], ...(i < 2 && { heading: `Duty ${i}` }) })) }] as never }
-      expect(headsOf(await run(written, { upload: short }))).toBeUndefined()
-    })
-
-    test('a heading fix that misquotes it leaves the heading alone', async () => {
-      const heads: Record<number, string> = { 0: 'Grill line', 3: 'Prep work', 7: 'Stock' }
-      const written = { experience: [{ bullets: own.map((text, i) => ({ text, from: [i], ...(heads[i] && { heading: heads[i] }) })) }] as never }
-      const { resume } = await run(written, { upload, check: { fixes: [{ line: 'e0b7h', was: 'Stock control', now: 'Stock counts' }] } })
-      expect(resume.experience[0].groups!.map((g) => g.heading)).toEqual(['Grill line', 'Prep work', 'Stock'])
-    })
-
-    test("a resume they edited, and one that prints no headings, aren't touched", async () => {
-      const long = { experience: [{ bullets: own.map((text, i) => ({ text, from: [i], ...(i % 4 === 0 && { heading: `Stock${i}` }) })) }] as never }
-      for (const input of [{ mayHide: false }, { ownDesign: true }]) expect((await run(long, { upload, input })).prompt).not.toMatch(/SORT AGAIN|has to name/)
-      expect((await run(draft([8, 4]), { upload, input: { mayHide: false } })).prompt).not.toContain('SORT AGAIN')
-      expect((await run(draft([8, 4]), { upload, input: { previous: { ...resumeOf(upload), hasEdits: true } as never } })).prompt).not.toContain('SORT AGAIN')
-    })
-  })
-
-  test('a semicolon the writer added and a heading of one word or six go to the check, their own semicolon does not (R16, R22, #557)', async () => {
+  test("a semicolon the writer added goes to the check, their own does not (R4, #557)", async () => {
     const mine = 'Closed the line; logged waste'
-    const upload = { experience: [{ ...COOK, bullets: [...BULLETS.slice(0, 2), mine, 'Ordered stock', 'Ran expo', 'Set the rota'] }] }
-    const text = ['Ran the grill; trained cooks', BULLETS[1], mine, 'Ordered stock', 'Ran expo', 'Set the rota']
-    const heads: Record<number, string> = { 0: 'Results', 2: 'Grill, prep and closing the whole kitchen', 4: 'Stock' }
-    const { prompt } = await run({ experience: [{ bullets: text.map((t, i) => ({ text: t, from: [i], ...(heads[i] && { heading: heads[i] }) })) }] as never }, { upload })
+    const upload = { experience: [{ ...COOK, bullets: [...BULLETS.slice(0, 2), mine] }] }
+    const { prompt } = await run({ experience: [{ bullets: same(['Ran the grill; trained cooks', BULLETS[1], mine]) }] }, { upload })
     const asks = prompt.split('ALSO FIX')[1]
     expect(asks).toMatch(/e0b0: joins two points/)
-    expect(asks).toMatch(/e0b2h: has to name/)
-    expect(asks).toMatch(/e0b4h: has to name/)
-    expect(asks).not.toMatch(/e0b2: |e0b0h: /)
+    expect(asks).not.toMatch(/e0b2: /)
+  })
+
+  test('a job prints no headings, even when the writer sends some (R22, #557)', async () => {
+    const upload = { experience: jobs(12) }
+    const lines = upload.experience[0].bullets.map((text, i) => ({ text, from: [i], ...(i % 4 ? {} : { heading: `Duty ${i}` }) }))
+    const { resume, prompt } = await run({ experience: [{ bullets: lines }] }, { upload })
+    expect(resume.experience[0].bullets).toEqual(upload.experience[0].bullets)
+    expect(resume.experience[0].groups).toBeUndefined()
+    expect(prompt).not.toMatch(/Duty/)
+  })
+
+  describe('the bullets that prove what the posting asks for (R7, #557)', () => {
+    const bullets = ['Ran the shop floor', 'Sold plans with paid Stripe subscriptions.', 'Built the Stripe Checkout and its webhooks.', 'Tech: Stripe, React']
+    const shop = { name: 'Shop', tech: 'Tech: Stripe, React', bullets }
+    const upload = { projects: [shop] as never }
+    const projects = async (written: number[], proof: unknown, o: Run = {}) =>
+      run({ projects: [{ bullets: written.map((i) => ({ text: bullets[i].replace(/\.$/, ''), from: [i], rank: 3 })) }], proof }, { upload, ...o })
+
+    test('one the writer named and then left out is put back in its place, once', async () => {
+      const proof = [{ asks: 'payments', project: 0, bullets: [2, 2] }, { asks: 'Stripe', project: 0, bullets: [2, 1] }]
+      const { resume, report } = await projects([0, 1], proof)
+      expect(resume.projects![0].bullets).toEqual([bullets[0], 'Sold plans with paid Stripe subscriptions', 'Built the Stripe Checkout and its webhooks'])
+      expect(report.restored).toEqual([bullets[2]])
+      expect((await projects([1, 2], [{ project: 0, bullets: [0] }])).resume.projects![0].bullets[0]).toBe(bullets[0])
+      const job = await run({ experience: [{ bullets: same(BULLETS).slice(0, 2) }], proof: [{ job: 0, bullets: [3] }] })
+      expect(job.resume.experience[0].bullets).toEqual([BULLETS[0], BULLETS[1], BULLETS[3]])
+    })
+
+    test('one the check brought back is not added again', async () => {
+      const { resume } = await projects([0, 1], [{ project: 0, bullets: [2] }], { check: { restore: [{ line: 'p0x2', text: 'Built Stripe Checkout' }] } })
+      expect(resume.projects![0].bullets).toEqual([bullets[0], 'Sold plans with paid Stripe subscriptions', 'Built Stripe Checkout'])
+    })
+
+    test('it stays when the page runs over', async () => {
+      const experience = long(years(2024, 40))
+      const draft = { experience: experience.map((j) => ({ bullets: j.bullets.map((text, i) => ({ text, from: [i], rank: 3 })) })), proof: [{ job: 0, bullets: [39] }] }
+      const { resume } = await run(draft, { upload: { experience } })
+      expect(resume.experience[0].bullets.length).toBeLessThan(40)
+      expect(resume.experience[0].bullets).toContain(experience[0].bullets[39])
+    })
+
+    test('a number that names nothing, or a list of tools, adds nothing', async () => {
+      for (const proof of [undefined, 'x', [null, 3, {}, { job: 9, bullets: [0] }, { project: 4, bullets: [0] }, { project: 0, bullets: [3, 99, 'a'] }, { project: 0 }]]) {
+        expect((await projects([0], proof)).resume.projects![0].bullets).toEqual([bullets[0]])
+      }
+    })
+
+    test('a resume they edited is left as they had it, and the prompt asks for no list', async () => {
+      const parsed = resumeOf(upload)
+      const previous = { ...parsed, projects: [{ ...shop, bullets: bullets.slice(0, 2) }], hasEdits: true } as unknown as TailoredResume
+      const { resume } = await projects([0, 1], [{ project: 0, bullets: [2] }], { input: { previous } })
+      expect(resume.projects![0].bullets).toHaveLength(2)
+      const job = { title: 'Developer', company: 'Acme', description: 'Payments with Stripe or Adyen.' }
+      expect(buildPrompt({ job, resumeText: '', upload: parsed, previous })).not.toContain('"proof"')
+      expect(buildPrompt({ job, resumeText: '', upload: parsed })).toContain('The posting names these and their bullets do too: Stripe. ')
+    })
+
+    test('a tools line the project already prints is not repeated as a bullet', async () => {
+      expect((await projects([0, 3], [])).resume.projects![0].bullets).toEqual([bullets[0]])
+    })
   })
 
   test('a reply with no bullets at all is refused', async () => {
@@ -1047,14 +947,6 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     expect((await run({ summary: 'Office manager for 14 staff. Knows office management well.' }, o)).resume.summary).toBe('Office manager for 14 staff.')
   })
 
-  test("a heading can't name a tool that only sits inside one of their words", async () => {
-    const bullets = ['Calmed difficult callers', 'Served enterprise clients', 'Won back disappointed clients', 'Investigated losses', 'Filed Canadian payroll', 'Kept files']
-    const heads = ['Callers and ICU care', 'ERP work', 'SAP reporting', 'TIG welding', 'Canada payroll', 'Filing']
-    const { resume } = await run({ experience: [{ bullets: bullets.map((text, i) => ({ text, from: [i], heading: heads[i] })) }] }, { upload: { experience: [{ ...COOK, bullets }] }, posting: 'You need ICU, ERP, SAP and TIG. Based in Canada.' })
-    expect(resume.experience[0].groups!.map((g) => g.heading).join(' ')).not.toMatch(/ICU|ERP|SAP|TIG/)
-    expect(resume.experience[0].groups!.map((g) => g.heading)).toContain('Canada payroll')
-  })
-
   test('a licence stays when the sentence after it goes', async () => {
     const o = { text: 'Holds a CDL Class A.', posting: 'Hazmat loads. You will haul Hazmat.' }
     expect((await run({ summary: 'Holds a CDL Class A. Hauled Hazmat loads.' }, o)).resume.summary).toBe('Holds a CDL Class A.')
@@ -1065,13 +957,6 @@ describe('what an early career and a long one print (R14, R16, #653)', () => {
     const previous = { ...resumeOf(upload), hasEdits: true }
     const { resume } = await run({ summary: 'Cook.' }, { upload, input: { previous, compact: true } })
     expect(tailoredResumePdf(resume).getNumberOfPages()).toBe(1)
-  })
-
-  test("a first heading that can't be used takes the next one, and the job keeps its groups", async () => {
-    const bullets = Array.from({ length: 9 }, (_, i) => `Tuned MySQL queries for client ${'abcdefghi'[i]}`)
-    const heads = ['SQL', 'Client support', 'Query tuning']
-    const { resume } = await run({ experience: [{ bullets: bullets.map((text, i) => ({ text, from: [i], heading: heads[Math.floor(i / 3)] })) }] }, { upload: { experience: [{ ...COOK, bullets }] }, posting: 'You will write SQL. SQL skills required.' })
-    expect(resume.experience[0].groups).toEqual([{ heading: 'Client support', at: 0 }, { heading: 'Query tuning', at: 6 }])
   })
 
   test("a summary isn't cut in half at an abbreviation", async () => {
