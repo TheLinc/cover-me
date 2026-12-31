@@ -22,6 +22,7 @@ const MAX_FILE_BYTES = 5_000_000
 const MAX_ROWS = 2_000
 const PREVIEWED = 10
 const FIELD_LABEL: Record<Field, string> = { title: 'Job title', company: 'Company', link: 'Link', date: 'Date applied', stage: 'Stage' }
+const NAMES_HINT = 'If the first one is your column names, tick the box above.'
 const NOT_TEXT = "That isn't a CSV file. If it's an Excel or Numbers file, open it, select the rows with your jobs, copy them, and paste them below."
 
 type Listed = ImportRow & { id: number; typed?: { field: Field; value: string }[] }
@@ -234,6 +235,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
   }
 
   const columnName = (i: number) => (header ? rows![0][i] : rows!.find((r) => r[i])?.[i].slice(0, 30)) || `Column ${i + 1}`
+  const sample = (i: number | null) => (header && i !== null && original.slice(1).find((r) => r[i])?.[i].slice(0, 60)) || ''
   const unused = rows ? rows[0].map((_, i) => i).filter((i) => !Object.values(columns).includes(i)) : []
 
   return (
@@ -272,6 +274,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
           <div className="flex min-w-0 flex-col gap-4">
             <input ref={file} type="file" aria-label="CSV file" tabIndex={-1} className="hidden" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,.numbers,text/csv,text/plain" onChange={(e) => choose(e.target.files?.[0])} />
             <Button type="button" variant="outline" className="h-11" onClick={() => file.current?.click()}><FileCsvIcon size={18} aria-hidden />Choose a CSV file</Button>
+            <Button asChild variant="link" size="sm" className="-mt-2 h-auto min-h-6 self-center p-0 text-[13px]"><a href="/import-example.csv" download="job-list-example.csv">Download an example file</a></Button>
             {error && <Problem>{error}</Problem>}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={`${id}-rows`} className={LABEL}>Or paste rows from Excel or Google Sheets</Label>
@@ -299,20 +302,22 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
         {step === 'check' && (
           <div className="flex min-w-0 flex-col gap-5">
             <fieldset className="flex min-w-0 flex-col gap-3">
-              <legend className="mb-2 text-[13px] text-ink-2">{named ? 'Here is how we read your columns. Change any that are wrong.' : "We couldn't tell which column is which. Choose the ones with the job title and the company to see your jobs."}</legend>
+              <legend className="mb-2 text-[13px] text-ink-2">{named ? 'For each label, pick the column from your list. We guessed where we could, so change any wrong ones.' : "We couldn't tell which of your columns is which. Under Job title and Company, pick your matching column to see your jobs."}</legend>
               <div className="grid gap-x-3 gap-y-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
                 {FIELDS.map((field) => {
                   const required = field === 'title' || field === 'company'
+                  const from = sample(columns[field])
                   return (
                     <div key={field} className="flex min-w-0 flex-col gap-1.5">
                       <Label htmlFor={`${id}-${field}`} className={LABEL}>{FIELD_LABEL[field]}</Label>
                       <Select value={columns[field] === null ? (required ? '' : 'none') : String(columns[field])} onValueChange={(v) => { setError(''); setColumns({ ...columns, [field]: v === 'none' ? null : Number(v) }); setPicked(new Set([...picked, field])); if (field === 'date') setDayOrder(null) }}>
-                        <SelectTrigger id={`${id}-${field}`} aria-invalid={(required && columns[field] === null) || undefined} className={`h-11 min-w-0 text-left aria-[invalid=true]:border-destructive [&>span]:min-w-0 [&>span]:break-all ${BOX}`}><SelectValue placeholder="Choose one" /></SelectTrigger>
+                        <SelectTrigger id={`${id}-${field}`} aria-describedby={from ? `${id}-${field}-sample` : undefined} aria-invalid={(required && columns[field] === null) || undefined} className={`h-11 min-w-0 text-left aria-[invalid=true]:border-destructive [&>span]:min-w-0 [&>span]:break-all ${BOX}`}><SelectValue placeholder="Choose one" /></SelectTrigger>
                         <SelectContent className="max-w-[calc(100vw-2rem)]">
                           {!required && <SelectItem value="none">Not in my list</SelectItem>}
                           {rows![0].map((_, i) => <SelectItem key={i} value={String(i)}>{columnName(i)}</SelectItem>)}
                         </SelectContent>
                       </Select>
+                      {from && <p id={`${id}-${field}-sample`} className="truncate text-[13px] text-ink-2">Your list: {from}</p>}
                     </div>
                   )
                 })}
@@ -344,9 +349,10 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
 
             {named && (
               <>
-                <Group list={groups.toFix} title={groups.problem.length > 0 ? `${jobs(groups.problem.length)} can't be added yet` : 'All fixed'} note={`${!header && groups.problem[0]?.id === 0 ? 'If the first one is your column names, tick the box above. ' : ''}Fix them here. You can also empty a link or a date to go without it.`} ticked={ticked} onTick={tick} onEdit={edit} />
+                <Group list={groups.toFix} title={groups.problem.length > 0 ? `${jobs(groups.problem.length)} can't be added yet` : 'All fixed'} note={`${!header && groups.problem[0]?.id === 0 ? `${NAMES_HINT} ` : ''}Fix them here. You can also empty a link or a date to go without it.`} ticked={ticked} onTick={tick} onEdit={edit} />
                 <Group list={saved} title={`${jobs(saved.length)} not applied to yet`} note="Cover Me tracks jobs you've applied to, so these are left out. Tick one to add it under Applied." ticked={ticked} onTick={tick} />
                 <Group list={ready} title={`${jobs(ready.length)} ready to add`} ticked={ticked} onTick={tick} note={[
+                  !header && ready[0]?.id === 0 && NAMES_HINT,
                   groups.ready.length > MAX_IMPORT && `You can import ${MAX_IMPORT} jobs a day, so only the first ${MAX_IMPORT} are ticked. Bring this list back tomorrow for the rest.`,
                   'Any that are already in Cover Me are skipped.',
                   noDate > 0 && `${noDate === 1 ? '1 ticked job has no date, so it' : `${noDate.toLocaleString('en-US')} ticked jobs have no date, so they`} will say applied today.`,

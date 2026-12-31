@@ -94,6 +94,32 @@ test('someone imports a CSV file, sees the jobs on the board and in the list, an
   })
 })
 
+test('the example file downloads, and imports as it is', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await openImport(page)
+  const download = page.waitForEvent('download')
+  await dialog(page).getByRole('link', { name: 'Download an example file' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('job-list-example.csv')
+  await dialog(page).getByLabel('CSV file', { exact: true }).setInputFiles(await file.path())
+  await dialog(page).getByRole('button', { name: 'Add 3 jobs' }).click()
+  await dialog(page).getByRole('button', { name: 'Done' }).click()
+  await expect(cards(page)).toHaveCount(3)
+})
+
+test('a column with another name is matched, shows a value from it, and can be changed', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await openImport(page)
+  await choose(page, 'Business name,Position,Parent group\nHarbor & Pine,Office Manager,Pine Holdings\n')
+  const company = dialog(page).getByRole('combobox', { name: 'Company' })
+  await expect(company).toHaveText('Business name')
+  await expect(company).toHaveAccessibleDescription('Your list: Harbor & Pine')
+  await company.click()
+  await page.getByRole('option', { name: 'Parent group', exact: true }).click()
+  await expect(company).toHaveAccessibleDescription('Your list: Pine Holdings')
+  await expect(dialog(page).getByRole('checkbox', { name: /Office Manager.*Pine Holdings/ })).toBeChecked()
+})
+
 test('rows pasted from a spreadsheet: columns can be corrected and the date question answered', async ({ page }) => {
   await page.goto('/dashboard/applications')
   await openImport(page)

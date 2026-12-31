@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { decodeList, FIELDS, guessColumns, hasHeader, parseTable, readDates, readJobs, readStage, toTable, type Columns } from './import-jobs'
 
@@ -101,6 +103,11 @@ describe('guessing the columns', () => {
 
   it('a salary column is not taken for the stage', () => {
     expect(guess(['Office Manager', 'Harbor & Pine', '52000', 'Rejected'], ['Clerk', 'Fernhill', '48000', 'Interview'])).toMatchObject({ header: false, columns: { title: 0, company: 1, stage: 3 } })
+  })
+
+  it('numbers are never a title or a company, and the title can be any column', () => {
+    expect(guess(['Ref', 'Code', 'Notes'], ['12', 'Harbor & Pine', 'Office Manager'], ['13', 'Fernhill', 'Receptionist'])).toMatchObject({ header: false, columns: { title: 2, company: 1 } })
+    expect(guess(['12', '40'], ['13', '41']).columns).toMatchObject({ title: null, company: null })
   })
 
   it('a rating like 4/5 is not taken for the date when another column has whole dates', () => {
@@ -216,6 +223,15 @@ describe('readJobs', () => {
     [['Cl\u0081erk', 'Fernhill', '', '', ''], "The job title has a character we can't save"],
   ])("%j can't be added: %s", (row, ...problems) => {
     expect(one(row)).toMatchObject({ kind: 'problem', notes: problems, fix: problems.map((p) => FIELDS.find((f) => p.includes(f))) })
+  })
+
+  it('the example file reads as it says, with every column found', () => {
+    const rows = parseTable(readFileSync(join(__dirname, '../public/import-example.csv'), 'utf8'))
+    const columns = guessColumns(rows, hasHeader(rows))
+    expect(columns).toEqual(ALL)
+    expect(readJobs(rows.slice(1), columns, 'month', null, TODAY).jobs.map((j) => [j.kind, j.stage, j.day, j.notes])).toEqual([
+      ['ready', 'interviewing', '2026-12-01', []], ['ready', 'applied', '2026-11-20', []], ['ready', 'closed', '2026-11-12', []],
+    ])
   })
 
   it('a saved job waits for a tick, and would go under Applied', () => {

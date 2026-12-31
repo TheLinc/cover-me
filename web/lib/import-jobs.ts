@@ -62,7 +62,8 @@ const NAMES: Record<Field, RegExp[]> = {
   stage: [/^((application|job|current) )?(status|stage)$/, /^(list|list name|column|phase|progress|outcome|result)$/],
 }
 const YES_NO = /^(y|yes|n|no|true|false|x|✓|✔)$/i
-const JOB_WORDS = /\b(manager|assistant|analyst|engineer|developer|designer|coordinator|specialist|director|associate|administrator|representative|supervisor|clerk|nurse|teacher|accountant|consultant|technician|officer|lead|head|intern|driver|cook|sales|marketing|operations)\b/i
+const JOB_WORDS = /\b(manager|assistant|analyst|engineer|developer|designer|coordinator|specialist|director|associate|administrator|representative|supervisor|clerk|nurse|teacher|accountant|consultant|technician|officer|lead|head|intern|driver|cook|sales|marketing|operations|receptionist|bookkeeper|secretary|cashier|planner|recruiter|advisor|paralegal|controller)\b/i
+const isJob = (cell: string) => JOB_WORDS.test(cell)
 const LINKED = /^(https?:\/\/|www\.)/i
 
 const named = (cell: string) => cell.replace(/\(.*?\)/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z]+/g, ' ').trim()
@@ -102,8 +103,11 @@ export function guessColumns(rows: string[][], header: boolean): Columns {
   columns.link = take((c) => LINKED.test(c))
   columns.date = take((c) => readableDate(c) && !NO_YEAR.test(c)) ?? take(readableDate)
   columns.stage = take((c) => c.length < 30 && readStage(c) !== null)
-  const [a = null, b = null] = left
-  const swap = a !== null && b !== null && share(b, (c) => JOB_WORDS.test(c)) > share(a, (c) => JOB_WORDS.test(c))
+  const words = left.filter((i) => share(i, (c) => !/\p{L}/u.test(c)) <= 0.5)
+  const title = words.reduce<number | null>((a, b) => (share(b, isJob) > (a === null ? 0.5 : share(a, isJob)) ? b : a), null)
+  if (title !== null) return { ...columns, title, company: words.find((i) => i !== title) ?? null }
+  const [a = null, b = null] = words
+  const swap = a !== null && b !== null && share(b, isJob) > share(a, isJob)
   return { ...columns, title: swap ? b : a, company: swap ? a : b }
 }
 
