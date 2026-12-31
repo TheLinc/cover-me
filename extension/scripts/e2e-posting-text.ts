@@ -1,6 +1,7 @@
 // People can reread the posting a letter was written for, in the extension's History and on
 // the dashboard (#546), end to end: the built extension on a Free and a Pro account on the
-// local stack, the functions served against the mock Anthropic server, a made-up Lever posting.
+// local stack, the functions served against the mock Anthropic server, a made-up Lever posting
+// and a made-up Workable one with its apply page (#670).
 // Usage, from extension/, with the local stack running, the website on :3100 (`pnpm dev` in
 // web/ with .env.localdb), and an extension built with `vite build --mode localdb`
 // (stops any running `functions serve`):
@@ -32,6 +33,10 @@ const page = () => {
   hiringOrganization: { '@type': 'Organization', name: 'Harbor & Pine' },
 })}</script></head><body><div class="posting-headline"><h2>Office Manager</h2></div><div class="section page-centered">${description}</div></body></html>`
 }
+const WORKABLE = 'https://apply.workable.com/harborpine/j/0A1B2C3D4E/'
+const APPLY = `${WORKABLE}apply/`
+const LABELS = ['First name', 'Last name', 'Email', 'Phone', 'Address', 'Resume (PDF, DOC or RTF, up to 12 MB)', 'Cover letter', 'LinkedIn profile', 'Are you legally authorized to work in the United States?', 'Will you now or in the future need sponsorship for a work visa?', 'What is your desired salary?', 'When could you start?', 'How did you hear about this job?', 'Drag and drop your file here, or browse your computer', 'I have read the privacy notice, and I agree to the processing of my personal data for this application', 'Fields marked with an asterisk are required', 'Submit application']
+const FORM = `<!doctype html><html><head><title>Submit your application</title></head><body><h1>Submit your application</h1><div>${LABELS.map((l) => `<label>${l}</label><br>`).join('')}</div></body></html>`
 const TODAY = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const OLDER = { title: 'Front Desk Lead', company: 'Harbor & Pine', url: 'https://jobs.lever.co/harborpine/older-job' }
 
@@ -66,12 +71,12 @@ async function writeLetter(popup: Page, job: Page) {
   await another(popup).waitFor({ timeout: 60_000 })
 }
 
-async function dashboardPosting(site: Page) {
+async function dashboardPosting(site: Page, title = 'Office Manager') {
   await site.goto(`${WEB}/dashboard/applications`)
-  await site.getByRole('button', { name: 'Office Manager' }).first().click()
+  await site.getByRole('button', { name: title }).first().click()
   const drawer = site.getByRole('dialog')
   await drawer.waitFor()
-  await drawer.getByText('Three years in office management').waitFor({ timeout: 10_000 }).catch(() => {})
+  await drawer.getByText(/Three years in office management|legally authorized/).first().waitFor({ timeout: 10_000 }).catch(() => {})
   return drawer
 }
 
@@ -193,17 +198,78 @@ async function rereadPosting(plan: 'Free' | 'Pro', a: Account) {
   }
 }
 
+async function startOnApplyPage(plan: 'Free' | 'Pro', a: Account) {
+  opening = FIRST
+  await uploadResume(a, RESUME)
+  const x = await launchExtension({ hosts: ['https://apply.workable.com/*'] })
+  try {
+    await x.ctx.route(WORKABLE, (route) => route.fulfill({ contentType: 'text/html', body: page() }))
+    await x.ctx.route(APPLY, (route) => route.fulfill({ contentType: 'text/html', body: FORM }))
+    const job = await x.ctx.newPage()
+    const popup = await x.ctx.newPage()
+    await popup.setViewportSize({ width: 380, height: 640 })
+    await popup.goto(x.popupUrl)
+    await seedHostedSession(popup, a.session, RESUME)
+    await popup.getByRole('button', { name: 'Settings' }).click()
+    const site = await openSiteFrom(x.ctx, popup, /Open your dashboard/)
+    await settled(site)
+
+    const write = async (url: string) => {
+      await job.goto(url)
+      await writeLetter(popup, job)
+    }
+    const shows = async (title: string, text: string, gone: string[], n: number) => {
+      await openHistory(popup)
+      const card = popup.locator('.job-card', { hasText: title })
+      await card.getByRole('button', { name: 'Posting' }).click()
+      const drawer = await dashboardPosting(site, title)
+      for (const [where, view] of [['History', card], ['the dashboard', drawer]] as const) {
+        const read = await view.innerText()
+        check(read.includes(text) && !gone.some((g) => read.includes(g)), `${plan}: ${where} shows "${text}"`)
+      }
+      check(await popup.locator('.job-card').count() === 1, `${plan}: History has one card for the job`)
+      await popup.screenshot({ path: join(out, `${plan.toLowerCase()}-form-${n}-history.png`) })
+      await site.screenshot({ path: join(out, `${plan.toLowerCase()}-form-${n}-dashboard.png`) })
+    }
+    const LABEL = 'Are you legally authorized to work in the United States?'
+
+    step(`${plan}: a first letter written on the apply page saves what that page says`)
+    await write(APPLY)
+    await shows('Submit your application', LABEL, [FIRST], 1)
+
+    step(`${plan}: after a letter written on the posting itself, the job shows the description, not the form`)
+    await write(WORKABLE)
+    await shows('Office Manager', FIRST, [LABEL], 2)
+
+    step(`${plan}: the employer edits the posting, and another letter leaves the saved one as it was`)
+    opening = EDITED
+    await write(WORKABLE)
+    await shows('Office Manager', FIRST, [LABEL, EDITED], 3)
+
+    step(`${plan}: another letter written on the apply page leaves it too`)
+    await write(APPLY)
+    await shows('Office Manager', FIRST, [LABEL, EDITED], 4)
+  } catch (err) {
+    for (const [i, p] of x.ctx.pages().entries()) await p.screenshot({ path: join(out, `failed-form-${plan}-${i}.png`) }).catch(() => {})
+    throw err
+  } finally {
+    await x.ctx.close()
+  }
+}
+
 const mockPort = await freePort()
 const mock = await startMockAnthropic(Number(mockPort))
 const { stop, log } = await serveTestFunctions(mockPort)
 try {
   await rereadPosting('Free', await account('hosted_free'))
   await rereadPosting('Pro', await account('hosted_pro'))
+  await startOnApplyPage('Free', await account('hosted_free'))
+  await startOnApplyPage('Pro', await account('hosted_pro'))
 
   step('The privacy page says the posting is saved and encrypted')
   const privacy = await (await fetch(`${WEB}/privacy`)).text()
   check(privacy.includes('description as it was the first time you generated for it'), 'the privacy page says the description is saved')
-  check(privacy.includes('description is encrypted'), 'the privacy page says the description is encrypted')
+  check(privacy.includes('description of every saved job is encrypted'), 'the privacy page says the description is encrypted')
 } catch (err) {
   console.log('functions log:', log().slice(-4000))
   throw err
