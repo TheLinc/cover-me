@@ -425,7 +425,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       await recordTailored(job, resume, localId, {
         ...(savedId === localId ? { account: session.user.id } : {}),
         ...(pro ? { saveTo: session.user.id } : {}),
-        ...(jobId ? { savedJob: { id: jobId, account: session.user.id } } : {}),
+        savedJob: { id: jobId, account: session.user.id },
       })
       // The account saved the ties the tailor suggested, before the extension added or skipped them (#455).
       if (pro && tailored.toolTies) await saveResumeEditToBackend(session.access_token, localId, resume).catch(() => {})
@@ -527,7 +527,7 @@ async function generateFromJob(tabId: number, job: JobData, supplemental?: strin
         letter,
         createdAt: new Date().toISOString(),
         ...(pro ? { saveTo: session.user.id } : {}),
-        ...(jobId ? { savedJob: { id: jobId, account: session.user.id } } : {}),
+        savedJob: { id: jobId, account: session.user.id },
         source,
       }
       await addToHistory(entry)

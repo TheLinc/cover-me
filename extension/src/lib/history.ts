@@ -98,9 +98,10 @@ export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHist
 }
 
 // A history entry another account than userId saved isn't this user's to send
-// or offer (#232, #453); signed out, only entries no account holds are.
-export const ownedBy = (userId?: string) => (e: { account?: string; saveTo?: string }) =>
-  (!e.account || e.account === userId) && (!e.saveTo || e.saveTo === userId)
+// or offer (#232, #453); signed out, only entries no account holds are. An own-key
+// user is signed out too, and keeps what they made on Free (#682).
+export const ownedBy = (userId?: string) => (e: { account?: string; saveTo?: string; savedJob?: SavedJobRef }) =>
+  (!e.account || e.account === userId) && (!e.saveTo || e.saveTo === userId) && (!userId || !e.savedJob || e.savedJob.account === userId)
 
 // The jobs a right-click answer can be written for when the page has no
 // posting (#232): one per posting, newest first. Leaves out jobs saved with
@@ -181,9 +182,9 @@ export function accountUpdates(
 }
 
 // An entry with saveTo set to another account was made while that account was Pro
-// and its save failed, so it stays theirs (#24). One made on Free has only its job to say whose it is (#682).
+// and its save failed, so it stays theirs (#24).
 export const unclaimed = (userId: string) => (e: { account?: string; saveTo?: string; savedJob?: SavedJobRef }): boolean =>
-  !e.account && (!e.saveTo || e.saveTo === userId) && (!e.savedJob || e.savedJob.account === userId)
+  !e.account && ownedBy(userId)(e)
 
 export function notHeld<T extends { id: string; account?: string; saveTo?: string; savedJob?: SavedJobRef }>(entries: T[], held: string[], userId: string): { deleted: T[]; localOnly: T[] } {
   const missing = entries.filter((e) => !held.includes(e.id))
@@ -200,13 +201,13 @@ export function checkSavedJobs(entries: CheckedEntry[], jobs: SavedJob[], userId
   const savedJobs: Record<string, SavedJobRef> = {}
   const own = resumes.filter((r) => r.accountId === userId && !r.signedOutUpload)
   // Not by resumeId: a file someone puts in this one's place while signed out keeps its ID (#682).
-  const fromOwn = (s?: ResumeSource) => own.some((r) => r.filename === s?.filename && (r.uploadedAt ?? r.updatedAt) === s.uploadedAt)
-  const mine = (e: CheckedEntry) => e.account === userId || e.saveTo === userId || fromOwn(e.source ?? e.resume?.source)
+  const fromOwn = (s?: ResumeSource) => own.some((r) => r.filename === s?.filename && Date.parse(r.uploadedAt ?? r.updatedAt) === Date.parse(s.uploadedAt))
+  const mine = (e: CheckedEntry) => e.savedJob ? e.savedJob.account === userId : e.account === userId || e.saveTo === userId || fromOwn(e.source ?? e.resume?.source)
   for (const e of entries) {
     const id = byKey.get(jobKey(e.job))
-    if (!e.savedJob && id && mine(e)) savedJobs[e.id] = { id, account: userId }
+    if (!e.savedJob?.id && id && mine(e)) savedJobs[e.id] = { id, account: userId }
   }
-  const gone = (e: CheckedEntry) => e.savedJob?.account === userId && !held.has(e.savedJob.id) && !byKey.has(jobKey(e.job))
+  const gone = (e: CheckedEntry) => !!e.savedJob?.id && e.savedJob.account === userId && !held.has(e.savedJob.id) && !byKey.has(jobKey(e.job))
   return { deleted: entries.filter(gone).map((e) => e.id), savedJobs }
 }
 

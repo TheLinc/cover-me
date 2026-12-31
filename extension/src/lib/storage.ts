@@ -303,7 +303,7 @@ export async function setSavedJobs(savedJobs: Record<string, SavedJobRef>): Prom
 }
 
 export async function forgetSavedJobs(jobIds: string[]): Promise<void> {
-  const unlink = withFields((e) => (e.savedJob && jobIds.includes(e.savedJob.id) ? { savedJob: undefined } : undefined))
+  const unlink = withFields((e) => (e.savedJob?.id && jobIds.includes(e.savedJob.id) ? { savedJob: { account: e.savedJob.account } } : undefined))
   await changeHistory(unlink)
   await changeTailoredHistory(unlink)
 }
