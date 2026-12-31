@@ -30,7 +30,7 @@ select hasnt_column('public', 'job_applications', 'interview_at',
 
 select is(
   (select applied_at from public.job_applications where id = 'aaaaaaaa-0000-4000-8000-000000000001'),
-  null, 'applied_at stays null until the person says they applied (048)'
+  null, 'applied_at stays null until the person says they applied (049)'
 );
 select lives_ok(
   $$update public.job_applications set closed_reason = 'no_reply' where id = 'aaaaaaaa-0000-4000-8000-000000000001'$$,
