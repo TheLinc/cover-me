@@ -320,7 +320,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'jobwizard-shutting-down',
-    title: 'JobWizard is shutting down: what to do and what to use instead',
+    title: 'JobWizard is shutting down: what to do and the best alternatives',
     description: 'JobWizard plans to close on January 10, 2027. How to get your data before January 9, fix @apply.jobwizard.ai emails, check refunds and pick a replacement.',
     date: '2026-12-31',
     image: '/guides/jobwizard-shutting-down.png',

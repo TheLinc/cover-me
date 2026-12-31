@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description: guide.description,
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
-    title: 'JobWizard is shutting down: what to do | Cover Me',
+    title: 'JobWizard is shutting down: best alternatives | Cover Me',
     description: guide.description,
     url: `${BASE}/guides/${guide.slug}`,
     siteName: 'Cover Me',
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'JobWizard is shutting down: what to do | Cover Me',
+    title: 'JobWizard is shutting down: best alternatives | Cover Me',
     description: guide.description,
     images: [`${BASE}${guide.image}`],
   },
