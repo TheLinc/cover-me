@@ -118,6 +118,27 @@ describe('above the Copy and Download buttons', () => {
     expect(pane()).toContain('Marked as applied')
   })
 
+  it('keeps the confirmation when the reply to an earlier copy comes in late', async () => {
+    await act(async () => { state.close() })
+    let reply = (_: Question) => {}
+    askApplied.mockReturnValueOnce(new Promise<Question>((resolve) => { reply = resolve }))
+    const first = state.ask(page)
+    await act(async () => { await state.ask(page) })
+    await press('Yes')
+    await act(async () => { reply({ ...applied }); await first })
+    expect(pane()).toContain('Marked as applied')
+  })
+
+  it('takes one answer at a time, so a × pressed while Not yet saves changes nothing', async () => {
+    let saved = (_: boolean) => {}
+    answerQuestion.mockReturnValueOnce(new Promise<boolean>((resolve) => { saved = resolve }))
+    await press('Not yet')
+    await act(async () => { card.querySelector<HTMLElement>('[aria-label="Stop asking about this job"]')!.click() })
+    expect(answerQuestion).toHaveBeenCalledOnce()
+    await act(async () => { saved(true) })
+    expect(isOpen()).toBe(false)
+  })
+
   it('Not yet and the × close it, each saving its own answer', async () => {
     await press('Not yet')
     expect(answerQuestion).toHaveBeenLastCalledWith(applied, 'not_yet')

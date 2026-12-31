@@ -167,7 +167,7 @@ html, body {
   white-space: nowrap;
 }
 
-.btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.btn:disabled, .btn[aria-disabled='true'] { opacity: 0.42; cursor: not-allowed; }
 a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 
 .btn-primary {
@@ -488,8 +488,8 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 .track-now .track-dot { border-color: var(--accent-h); background: #33305F; color: var(--accent-h); box-shadow: 0 0 0 4px rgba(170, 180, 255, 0.16); }
 .track-good .track-dot { border-color: var(--success); background: var(--success); color: #0B2A20; }
 .track-ended .track-dot { border-color: #5A5488; background: #5A5488; color: #fff; }
-/* A double click on Yes must not reach the Undo that takes its place (#540). */
-.just-shown .btn { animation: not-yet-clickable 0.6s; }
+/* A double click must not reach the button that takes the first one's place (#540). */
+.just-shown button, .just-shown a { animation: not-yet-clickable 0.6s; }
 @keyframes not-yet-clickable { from, to { pointer-events: none; } }
 @keyframes track-grow { from { transform: scaleX(0); } }
 .applied-row { container-type: inline-size; }

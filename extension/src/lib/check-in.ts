@@ -56,7 +56,6 @@ const jobOf = ({ title, company, url }: CheckInJob): CheckInJob => ({ title, com
 const shownWith = (g?: JobGroup): Pick<Question, 'logo' | 'made'> =>
   g ? { logo: g.logo, made: { what: g.coverLetters.length ? 'Letter made' : 'Resume made', at: g.latestAt } } : {}
 
-// Copying or downloading asks at once, whatever "Not yet" or the five minutes say (#540).
 export async function askApplied(page: CheckInJob): Promise<Question | null> {
   const found = await jobsMade(page)
   if (!found?.made) return null

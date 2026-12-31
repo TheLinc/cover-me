@@ -44,16 +44,16 @@ export default function AppliedRow({ checkIn }: { checkIn: CheckInState }) {
       <Reveal shown={open}>
         <div className={`applied-box${said ? ' applied-said' : ''}${said === 'moved' ? ' applied-moved' : ''}`}>
           <div className="applied-slides">
-            <div ref={answers} tabIndex={-1} className="applied-pane">
+            <div ref={answers} tabIndex={-1} className={`applied-pane${said ? '' : ' just-shown'}`}>
               <p className="check-in-title">Did you apply?</p>
-              <button className="btn btn-primary" disabled={saving} onClick={() => void answer('applied')}><AnswerIcon name="check" />Yes</button>
-              <button className="btn btn-answer" disabled={saving} onClick={() => void answer('not_yet')}><AnswerIcon name="clock" />Not yet</button>
-              <button className="news-dismiss" aria-label="Stop asking about this job" title="Stop asking about this job" onClick={() => void stop()}><DismissIcon /></button>
+              <button className="btn btn-primary" aria-disabled={saving} onClick={() => void answer('applied')}><AnswerIcon name="check" />Yes</button>
+              <button className="btn btn-answer" aria-disabled={saving} onClick={() => void answer('not_yet')}><AnswerIcon name="clock" />Not yet</button>
+              <button className="news-dismiss" aria-disabled={saving} aria-label="Stop asking about this job" title="Stop asking about this job" onClick={() => void stop()}><DismissIcon /></button>
             </div>
             <div ref={result} tabIndex={-1} className={`applied-pane${said ? ' just-shown' : ''}`}>
               <span className="applied-tick"><AnswerIcon name={said === 'moved' ? 'board' : 'check'} size={12} /></span>
               <p className="check-in-title">{said === 'moved' || !shown?.account ? title : <><span className="when-narrow">Applied</span><span className="when-wide">{title}</span></>}</p>
-              {said !== 'moved' && <button className="btn btn-answer" disabled={saving} onClick={() => void undo()}><AnswerIcon name="undo" />Undo</button>}
+              {said !== 'moved' && <button className="btn btn-answer" aria-disabled={saving} onClick={() => void undo()}><AnswerIcon name="undo" />Undo</button>}
               {shown?.account && (
                 <DashboardLink className="btn btn-answer" path="/dashboard/applications">
                   <span className="when-narrow">My applications</span>

@@ -94,6 +94,8 @@ try {
   now = Date.now()
   await quiet('no question on a letter written a moment ago')
 
+  await panel.evaluate((firstAt) => chrome.storage.local.set({ generationCount: { count: 3, firstAt } }), new Date(now - 2 * DAY).toISOString())
+  const rating = panel.getByText('Is Cover Me saving you time?')
   step('Copying the letter brings up "Did you apply?" above the buttons')
   const barHeight = () => panel.locator('.result-bar').evaluate((el) => el.clientHeight)
   const closedHeight = await barHeight()
@@ -107,8 +109,11 @@ try {
   await panel.setViewportSize({ width: 380, height: 640 })
 
   step('Not yet closes it, and it comes back at the next download or the next day')
-  await rowAnswer('Not yet')
+  check(await rating.count() === 0, 'the rating card waits for the answer')
+  await row.getByRole('button', { name: 'Not yet' }).press('Enter')
   await rowClosed('the row is gone')
+  check(await buttons.getByRole('button').first().evaluate((el) => el === document.activeElement), 'the keyboard is back on the first button')
+  await rating.waitFor()
   await openPanel(MINUTE)
   await quiet('no question again the same day')
   await Promise.all([panel.waitForEvent('download'), buttons.getByRole('button', { name: 'PDF' }).click()])
@@ -221,13 +226,20 @@ try {
   sent.length = 0
   await openPanel(MINUTE, FERN.url)
   await asks('Did you apply?')
-  const yes = (await card.getByRole('button', { name: 'Yes', exact: true }).boundingBox())!
-  await panel.mouse.click(yes.x + yes.width / 2, yes.y + yes.height / 2)
-  await panel.waitForTimeout(150)
-  await panel.mouse.click(yes.x + yes.width / 2, yes.y + yes.height / 2)
-  await card.getByText(/^Good luck!/).waitFor()
-  await panel.waitForTimeout(300)
+  const doubleClick = async (name: string) => {
+    await panel.waitForTimeout(700)
+    const at = (await card.getByRole('button', { name, exact: true }).boundingBox())!
+    for (const pause of [150, 300]) {
+      await panel.mouse.click(at.x + at.width / 2, at.y + at.height / 2)
+      await panel.waitForTimeout(pause)
+    }
+  }
+  await doubleClick('Yes')
   check(await card.getByText(/^Good luck!/).isVisible(), 'a double click on Yes does not undo it')
+  await doubleClick('Undo')
+  check(await card.getByText('Did you apply?', { exact: true }).isVisible(), 'a double click on Undo does not answer again')
+  await answer('Yes')
+  await card.getByText(/^Good luck!/).waitFor()
   await openPanel(7 * DAY)
   await asks('Did Fern Studio get back to you?')
   await answer('Rejected')

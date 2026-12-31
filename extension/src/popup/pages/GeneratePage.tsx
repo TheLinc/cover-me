@@ -666,9 +666,9 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
 
   useEffect(() => setReviewAt(null), [state, tailorState])
 
-  // An error on either side includes having just hit the allowance: no ask then (#266).
   async function askAfterUse(at: 'letter' | 'resume', used: JobData | null) {
     if (used) await checkIn.ask(used)
+    // An error on either side includes having just hit the allowance: no rating card then (#266).
     if (state === 'error' || tailorState === 'error') return
     setReviewAt(at)
   }

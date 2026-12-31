@@ -12,10 +12,12 @@ export function useCheckIn(page: CheckInJob | null | undefined) {
   const [failed, setFailed] = useState(false)
   const shown = useRef<Question | null>(null)
   const key = page === undefined ? undefined : page && jobKey(page)
-  const pageKey = useRef(key)
+  const turn = useRef(0)
+  const busy = useRef(false)
 
   function show(q: Question | null) {
     shown.current = q
+    busy.current = false
     setQuestion(q)
     setSaid(null)
     setSaving(false)
@@ -23,27 +25,26 @@ export function useCheckIn(page: CheckInJob | null | undefined) {
   }
 
   useEffect(() => {
-    pageKey.current = key
-    if (page === undefined) return
-    let current = true
-    void nextQuestion(page).then((q) => { if (current) show(q) })
-    return () => { current = false }
+    const mine = ++turn.current
+    if (page !== undefined) void nextQuestion(page).then((q) => { if (turn.current === mine) show(q) })
   }, [key])
 
   async function ask(job: CheckInJob) {
     if (shown.current?.kind === 'applied') return
-    const at = pageKey.current
+    const mine = ++turn.current
     const q = await askApplied(job)
-    if (q && pageKey.current === at) show(q)
+    if (q && turn.current === mine) show(q)
   }
 
   async function run(save: (q: Question) => Promise<boolean>, next: () => void) {
     const q = shown.current
-    if (!q) return false
+    if (!q || busy.current) return false
+    busy.current = true
     setSaving(true)
     setFailed(false)
     const saved = await save(q).catch(() => null)
     if (shown.current !== q) return false
+    busy.current = false
     setSaving(false)
     if (saved) next()
     else if (saved === false) setSaid('moved')

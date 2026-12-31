@@ -86,7 +86,7 @@ export default function CheckIn({ question, checkIn, onDismiss }: { question: Qu
           className="news-dismiss"
           aria-label={said ? 'Dismiss' : 'Stop asking about this job'}
           title={said ? undefined : 'Stop asking about this job'}
-          onClick={() => { if (!said) void stop(); onDismiss() }}
+          onClick={() => { if (said) onDismiss(); else void stop().then((stopped) => { if (stopped) onDismiss() }) }}
         >
           <DismissIcon />
         </button>
@@ -101,14 +101,14 @@ export default function CheckIn({ question, checkIn, onDismiss }: { question: Qu
           ))}
         </ol>
       )}
-      <div className={`check-in-answers${said ? ' just-shown' : question.kind === 'reply' ? ' check-in-reply' : ''}`}>
+      <div key={said ?? 'ask'} className={`check-in-answers just-shown${!said && question.kind === 'reply' ? ' check-in-reply' : ''}`}>
         {said ? (
           <>
-            {said !== 'moved' && <button className="btn btn-answer" disabled={saving} onClick={() => void undo()}><AnswerIcon name="undo" />Undo</button>}
+            {said !== 'moved' && <button className="btn btn-answer" aria-disabled={saving} onClick={() => void undo()}><AnswerIcon name="undo" />Undo</button>}
             {question.account && <DashboardLink className="btn btn-answer" path="/dashboard/applications"><AnswerIcon name="board" />See my applications</DashboardLink>}
           </>
         ) : choices.map(([label, a, icon]) => (
-          <button key={a} className={`btn ${a === 'applied' ? 'btn-primary' : `btn-answer answer-${icon}`}`} disabled={saving} onClick={() => void answer(a).then((left) => { if (left && a === 'not_yet') onDismiss() })}>
+          <button key={a} className={`btn ${a === 'applied' ? 'btn-primary' : `btn-answer answer-${icon}`}`} aria-disabled={saving} onClick={() => void answer(a).then((left) => { if (left && a === 'not_yet') onDismiss() })}>
             <AnswerIcon name={icon} />{label}
           </button>
         ))}
