@@ -66,7 +66,7 @@ test('someone corrects the title and date of a job they added', async ({ page })
     await page.getByRole('dialog', { name: 'Office Manager' }).getByRole('button', { name: /Applied/ }).click()
     await page.getByRole('menuitemradio', { name: 'Interviewing' }).click()
     await expect(page.getByText('Moved to Interviewing')).toBeVisible()
-    await page.keyboard.press('Escape')
+    await page.getByRole('dialog', { name: 'Office Manager' }).getByRole('button', { name: 'Close' }).click()
     await expect(page.getByRole('region', { name: /^Interviewing/ }).getByRole('article').filter({ hasText: 'Harbor & Pine' })).toContainText('Office Manager')
   })
 
