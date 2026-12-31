@@ -54,7 +54,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
   const [rows, setRows] = useState<string[][] | null>(null)
   const [original, setOriginal] = useState<string[][]>([])
   const [at, setAt] = useState<'add' | 'match' | 'check'>('add')
-  const [header, setHeader] = useState(true)
+  const [firstRow, setFirstRow] = useState<'names' | 'job' | null>(null)
   const [columns, setColumns] = useState<Columns>({ title: null, company: null, link: null, date: null, stage: null })
   const [picked, setPicked] = useState<ReadonlySet<Field>>(new Set())
   const [usual, setUsual] = useState<DayOrder>('month')
@@ -68,6 +68,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
   const title = useRef<HTMLHeadingElement>(null)
   const id = useId()
 
+  const header = firstRow === 'names'
   const step = outcome ? 'done' : rows ? at : 'add'
   const shownStep = useRef(step)
   useEffect(() => {
@@ -127,7 +128,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
             : ''
     setError(problem)
     if (problem) return
-    setHeader(found)
+    setFirstRow(found ? 'names' : null)
     setColumns(guessColumns(parsed, found))
     setPicked(new Set())
     setUsual(localOrder())
@@ -181,12 +182,33 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
     start(list)
   }
 
-  function rename(on: boolean) {
-    setHeader(on)
-    const guess = guessColumns(rows!, on)
+  function sayFirstRow(is: 'names' | 'job') {
+    setError('')
+    setFirstRow(is)
+    const guess = guessColumns(rows!, is === 'names')
     const used = Object.values(columns)
     setColumns(Object.fromEntries(FIELDS.map((field) => [field, picked.has(field) || used.includes(guess[field]) ? columns[field] : columns[field] ?? guess[field]])) as Columns)
     setChoices(new Map())
+  }
+
+  function pick(field: Field, column: number | null) {
+    setError('')
+    setColumns({ ...columns, [field]: column })
+    setPicked(new Set([...picked, field]))
+    setChoices((was) => new Map([...was].filter(([, on]) => !on)))
+    if (field === 'date') setDayOrder(null)
+  }
+
+  function matched() {
+    const problem = asksFirstRow && !firstRow
+      ? 'Tell us whether the first row is a job.'
+      : missing.length > 0
+        ? `Pick a column for ${missing.map((field) => FIELD_LABEL[field]).join(' and for ')} first.`
+        : read.list.length === 0
+          ? 'We found the column names but no jobs under them. Copy the rows with your jobs too.'
+          : ''
+    setError(problem)
+    if (!problem) setAt('check')
   }
 
   const tick = useMemo(() => (ids: number[], on: boolean) => {
@@ -235,7 +257,8 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
   }
 
   const columnName = (i: number) => (header ? rows![0][i] : rows!.find((r) => r[i])?.[i].slice(0, 30)) || `Column ${i + 1}`
-  const sample = (i: number) => [...original.slice(1), ...(header ? [] : original.slice(0, 1))].find((r) => r[i])?.[i].slice(0, 60) ?? ''
+  const sample = (i: number) => [...original.slice(1), ...rows!.slice(1), ...(header ? [] : original.slice(0, 1))].find((r) => r[i])?.[i].slice(0, 60) ?? ''
+  const asksFirstRow = useMemo(() => !hasHeader(original), [original])
   const unused = rows ? rows[0].map((_, i) => i).filter((i) => !Object.values(columns).includes(i)) : []
 
   return (
@@ -303,7 +326,10 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
 
         {step === 'match' && (
           <div className="flex min-w-0 flex-col gap-5">
-            <div className="grid grid-cols-2 items-center gap-x-3 gap-y-1.5 sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-y-2.5">
+            {asksFirstRow && (
+              <Question id={`${id}-first`} title="Is the first row of your list a job?" note={rows![0].filter(Boolean).join(', ').slice(0, 120)} value={firstRow ?? ''} onChange={(v) => sayFirstRow(v as 'names' | 'job')} options={[['job', "Yes, it's a job"], ['names', "No, it's column names"]]} />
+            )}
+            <div className="grid grid-cols-2 items-center max-[359px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] max-[359px]:gap-x-2 gap-x-3 gap-y-1.5 sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-y-2.5">
               <p className="text-[13px] text-ink-2 sm:col-start-2">Your column</p>
               <p className="text-[13px] text-ink-2">Example from your list</p>
               {FIELDS.map((field) => {
@@ -312,8 +338,8 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
                 return (
                   <Fragment key={field}>
                     <Label htmlFor={`${id}-${field}`} className={`max-sm:col-span-2 max-sm:mt-2 ${LABEL}`}>{FIELD_LABEL[field]}</Label>
-                    <Select value={column === null ? (required ? '' : 'none') : String(column)} onValueChange={(v) => { setError(''); setColumns({ ...columns, [field]: v === 'none' ? null : Number(v) }); setPicked(new Set([...picked, field])); if (field === 'date') setDayOrder(null) }}>
-                      <SelectTrigger id={`${id}-${field}`} aria-describedby={`${id}-${field}-sample`} aria-invalid={(required && column === null) || undefined} className={`h-11 min-w-0 text-left aria-[invalid=true]:border-destructive [&>span]:min-w-0 [&>span]:break-all ${BOX}`}><SelectValue placeholder="Choose one" /></SelectTrigger>
+                    <Select value={column === null ? (required ? '' : 'none') : String(column)} onValueChange={(v) => pick(field, v === 'none' ? null : Number(v))}>
+                      <SelectTrigger id={`${id}-${field}`} aria-describedby={`${id}-${field}-sample`} aria-invalid={(error !== '' && missing.includes(field)) || undefined} className={`h-11 min-w-0 text-left aria-[invalid=true]:border-destructive [&>span]:min-w-0 [&>span]:break-all ${BOX} max-[359px]:px-2.5`}><SelectValue placeholder="Choose one" /></SelectTrigger>
                       <SelectContent className="max-w-[calc(100vw-2rem)]">
                         {!required && <SelectItem value="none">Not in my list</SelectItem>}
                         {rows![0].map((_, i) => <SelectItem key={i} value={String(i)}>{columnName(i)}</SelectItem>)}
@@ -324,18 +350,17 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
                 )
               })}
             </div>
-            <div className="flex flex-col gap-2">
+            {!asksFirstRow && (
               <div className="flex min-h-6 items-center gap-2.5">
-                <Checkbox id={`${id}-header`} aria-describedby={header ? undefined : `${id}-first`} className={TICK} checked={header} onCheckedChange={(on) => rename(on === true)} />
+                <Checkbox id={`${id}-header`} className={TICK} checked={header} onCheckedChange={(on) => sayFirstRow(on === true ? 'names' : 'job')} />
                 <Label htmlFor={`${id}-header`} className="text-[13px] font-normal normal-case tracking-normal text-ink">The first row is column names, not a job</Label>
               </div>
-              {!header && <p id={`${id}-first`} className="pl-[26px] text-[13px] text-ink-2 [overflow-wrap:anywhere]">First row: {rows![0].filter(Boolean).join(', ').slice(0, 120)}</p>}
-              {missing.length === 0 && unused.length > 0 && <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">Not imported: {unused.map(columnName).join(', ')}. Keep your own copy if you need {unused.length === 1 ? 'it' : 'them'}.</p>}
-            </div>
+            )}
+            {missing.length === 0 && unused.length > 0 && <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">Not imported: {unused.map(columnName).join(', ')}. Keep your own copy if you need {unused.length === 1 ? 'it' : 'them'}.</p>}
             {error && <Problem>{error}</Problem>}
             <Footer>
               <Button type="button" variant="outline" onClick={() => { setError(''); setAt('add') }}>Back</Button>
-              <Button type="button" onClick={() => (missing.length > 0 ? setError(`Pick a column for ${missing.map((field) => FIELD_LABEL[field]).join(' and for ')} first.`) : setAt('check'))}>Continue</Button>
+              <Button type="button" onClick={matched}>Continue</Button>
             </Footer>
           </div>
         )}
@@ -343,21 +368,10 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
         {step === 'check' && (
           <div className="flex min-w-0 flex-col gap-5">
             {read.unsure && (
-              <div className="flex flex-col gap-2.5 rounded-xl bg-brand-tint px-4 py-3">
-                <p id={`${id}-order`} className="text-[13px] font-medium text-ink">Which date is {read.unsure} in your list?</p>
-                <p className="text-[13px] text-ink-2">We'll read all your dates this way.</p>
-                <RadioGroup aria-labelledby={`${id}-order`} value={read.order} onValueChange={(v) => setDayOrder(v as DayOrder)} className="flex flex-wrap gap-x-5 gap-y-2">
-                  {(['month', 'day'] as const).map((order) => {
-                    const [date] = readDates([read.unsure!], order, order).dates
-                    return (
-                      <div key={order} className="flex min-h-6 items-center gap-2">
-                        <RadioGroupItem id={`${id}-${order}`} value={order} />
-                        <Label htmlFor={`${id}-${order}`} className="text-[13px] font-normal normal-case tracking-normal text-ink">{'day' in date ? shownDay(date.day, 'long') : order === 'month' ? 'Month first' : 'Day first'}</Label>
-                      </div>
-                    )
-                  })}
-                </RadioGroup>
-              </div>
+              <Question id={`${id}-order`} title={`Which date is ${read.unsure} in your list?`} note="We'll read all your dates this way." value={read.order} onChange={(v) => setDayOrder(v as DayOrder)} options={(['month', 'day'] as const).map((order) => {
+                const [date] = readDates([read.unsure!], order, order).dates
+                return [order, 'day' in date ? shownDay(date.day, 'long') : order === 'month' ? 'Month first' : 'Day first']
+              })} />
             )}
 
             <Group list={groups.toFix} title={groups.problem.length > 0 ? `${jobs(groups.problem.length)} can't be added yet` : 'All fixed'} note={`Fix them here.${groups.toFix.some((job) => job.typed!.some(({ field }) => field === 'link' || field === 'date')) ? ' You can also empty a link or a date to go without it.' : ''}`} ticked={ticked} onTick={tick} onEdit={edit} />
@@ -397,6 +411,23 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
 
 function Problem({ children }: { children: ReactNode }) {
   return <p ref={(el) => el?.scrollIntoView({ block: 'nearest' })} role="alert" className="text-[13px] text-destructive [overflow-wrap:anywhere]">{children}</p>
+}
+
+function Question({ id, title, note, value, onChange, options }: { id: string; title: string; note: string; value: string; onChange: (value: string) => void; options: [value: string, label: string][] }) {
+  return (
+    <div className="flex flex-col gap-2.5 rounded-xl bg-brand-tint px-4 py-3">
+      <p id={id} className="text-[13px] font-medium text-ink">{title}</p>
+      <p id={`${id}-note`} className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">{note}</p>
+      <RadioGroup aria-labelledby={id} aria-describedby={`${id}-note`} value={value} onValueChange={onChange} className="flex flex-wrap gap-x-5 gap-y-2">
+        {options.map(([option, label]) => (
+          <div key={option} className="flex min-h-6 items-center gap-2">
+            <RadioGroupItem id={`${id}-${option}`} value={option} />
+            <Label htmlFor={`${id}-${option}`} className="text-[13px] font-normal normal-case tracking-normal text-ink">{label}</Label>
+          </div>
+        ))}
+      </RadioGroup>
+    </div>
+  )
 }
 
 function Footer({ children }: { children: ReactNode }) {

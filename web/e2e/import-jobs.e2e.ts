@@ -35,6 +35,10 @@ async function openImport(page: Page) {
   await expect(dialog(page)).toBeVisible()
 }
 
+async function firstRowIs(page: Page, what: 'a job' | 'column names') {
+  await dialog(page).getByRole('radiogroup', { name: 'Is the first row of your list a job?' }).getByRole('radio', { name: what }).click()
+}
+
 async function columnsAreRight(page: Page) {
   await expect(dialog(page).getByRole('heading', { name: 'Match your columns' })).toBeVisible()
   await dialog(page).getByRole('button', { name: 'Continue' }).click()
@@ -142,8 +146,47 @@ test('a job title and a company have to be chosen before the jobs are shown', as
   await openImport(page)
   await choose(page, 'Ref,Code\n101,7\n102,8\n')
   await expect(dialog(page).getByRole('heading', { name: 'Match your columns' })).toBeFocused()
-  await dialog(page).getByRole('button', { name: 'Continue' }).click()
+  const next = dialog(page).getByRole('button', { name: 'Continue' })
+  await next.click()
+  await expect(dialog(page).getByRole('alert')).toHaveText('Tell us whether the first row is a job.')
+  await firstRowIs(page, 'column names')
+  await expect(dialog(page).getByRole('alert')).toHaveCount(0)
+  await next.click()
   await expect(dialog(page).getByRole('alert')).toHaveText('Pick a column for Job title and for Company first.')
+  const pick = async (field: string, name: string) => {
+    await dialog(page).getByRole('combobox', { name: field }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+  }
+  await pick('Job title', 'Ref')
+  await next.click()
+  await expect(dialog(page).getByRole('alert')).toHaveText('Pick a column for Company first.')
+  await pick('Company', 'Code')
+  await columnsAreRight(page)
+  await expect(dialog(page).getByRole('alert')).toHaveCount(0)
+  await expect(dialog(page).getByRole('button', { name: 'Add 2 jobs' })).toBeVisible()
+})
+
+test('ticks are kept on the way back, except after a column that decides them changes', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await openImport(page)
+  await choose(page, 'Title,Company,Where it is\nOffice Manager,Harbor & Pine,Applied\nDriver,Fernhill,Wishlist\nCook,Fernhill,Applied\n')
+  await columnsAreRight(page)
+  const row = (name: RegExp) => dialog(page).getByRole('checkbox', { name })
+  await dialog(page).getByRole('button', { name: 'Untick all' }).click()
+  await row(/Office Manager/).click()
+  await row(/Driver/).click()
+  await dialog(page).getByRole('button', { name: 'Back' }).click()
+  await columnsAreRight(page)
+  await expect(row(/Driver/)).toBeChecked()
+  await expect(row(/Cook/)).not.toBeChecked()
+
+  await dialog(page).getByRole('button', { name: 'Back' }).click()
+  await dialog(page).getByRole('combobox', { name: 'Stage' }).click()
+  await page.getByRole('option', { name: 'Where it is', exact: true }).click()
+  await columnsAreRight(page)
+  await expect(row(/Driver/)).not.toBeChecked()
+  await expect(row(/Office Manager/)).toBeChecked()
+  await expect(row(/Cook/)).not.toBeChecked()
 })
 
 test('rows pasted from a spreadsheet: columns can be corrected and the date question answered', async ({ page }) => {
@@ -155,14 +198,11 @@ test('rows pasted from a spreadsheet: columns can be corrected and the date ques
     ['Fernhill', 'Sales Assistant', '05/06/2026', 'Phase 3'],
   ])
 
-  await test.step('Names it does not know: the first row is shown, and ticking the box keeps the columns found or chosen', async () => {
-    const first = dialog(page).getByRole('checkbox', { name: /^The first row/ })
-    await expect(first).not.toBeChecked()
-    await expect(first).toHaveAccessibleDescription('First row: Where, What, When, Where it is')
+  await test.step('Names it does not know: it shows the first row and asks, and the answer keeps the columns found or chosen', async () => {
+    await expect(dialog(page).getByRole('radiogroup', { name: 'Is the first row of your list a job?' })).toHaveAccessibleDescription('Where, What, When, Where it is')
     await dialog(page).getByRole('combobox', { name: 'Stage' }).click()
     await page.getByRole('option', { name: 'Where it is', exact: true }).click()
-    await first.click()
-    await expect(first).toBeChecked()
+    await firstRowIs(page, 'column names')
     for (const [field, name] of [['Job title', 'What'], ['Company', 'Where'], ['Date applied', 'When'], ['Stage', 'Where it is']]) {
       await expect(dialog(page).getByRole('combobox', { name: field })).toHaveText(name)
     }
@@ -184,9 +224,9 @@ test('rows pasted from a spreadsheet: columns can be corrected and the date ques
     }
     await dialog(page).getByRole('button', { name: 'Back' }).click()
     await choose('Not in my list')
-    await dialog(page).getByRole('checkbox', { name: /^The first row/ }).click()
+    await firstRowIs(page, 'a job')
     await expect(dialog(page).getByRole('combobox', { name: 'Date applied' })).toHaveText('Not in my list')
-    await dialog(page).getByRole('checkbox', { name: /^The first row/ }).click()
+    await firstRowIs(page, 'column names')
     await choose('When')
     await columnsAreRight(page)
     await expect(dialog(page).getByRole('radio', { name: 'March 4, 2026' })).toBeChecked()
@@ -211,7 +251,7 @@ test('rows with a problem are fixed in place, before or after adding the others'
     ['', 'Driver', '04/11/2026', ''],
     ['Cedar Market', 'Cook', 'last week', 'LinkedIn'],
   ])
-  await dialog(page).getByRole('checkbox', { name: /^The first row/ }).click()
+  await firstRowIs(page, 'column names')
   for (const [field, name] of [['Date applied', 'When'], ['Link', 'Web']]) {
     await dialog(page).getByRole('combobox', { name: field }).click()
     await page.getByRole('option', { name, exact: true }).click()
@@ -273,6 +313,7 @@ test('a job deleted and then imported again comes back', async ({ page }) => {
     await openImport(page)
     await paste(page, [['Office Manager', 'Harbor & Pine']])
     await expect(dialog(page).getByRole('combobox', { name: 'Company' })).toHaveAccessibleDescription('Harbor & Pine')
+    await firstRowIs(page, 'a job')
     await columnsAreRight(page)
     await dialog(page).getByRole('button', { name: 'Add 1 job' }).click()
     await expect(dialog(page).getByRole('heading', { name: 'Added 1 job' })).toBeVisible()
@@ -299,6 +340,10 @@ test('a file it cannot read says what to do, and the paste box still works', asy
   await choose(page, 'Title,Company\n')
   await expect(dialog(page).getByRole('alert')).toContainText('no jobs under them')
   await paste(page, [['Office Manager', 'Harbor & Pine']])
+  await firstRowIs(page, 'column names')
+  await dialog(page).getByRole('button', { name: 'Continue' }).click()
+  await expect(dialog(page).getByRole('alert')).toContainText('no jobs under them')
+  await firstRowIs(page, 'a job')
   await columnsAreRight(page)
   await expect(dialog(page).getByRole('button', { name: 'Add 1 job' })).toBeVisible()
 })
@@ -362,7 +407,7 @@ test('it works by keyboard alone', async ({ page }) => {
   await expect(dialog(page)).toBeVisible()
   await box.focus()
   await page.keyboard.insertText('Office Manager\tHarbor & Pine\nDriver\tFernhill')
-  const tabTo = async (name: string | RegExp, role: 'button' | 'checkbox') => {
+  const tabTo = async (name: string | RegExp, role: 'button' | 'checkbox' | 'radio') => {
     const target = dialog(page).getByRole(role, { name })
     for (let n = 0; n < 20 && !(await target.evaluate((el) => el === document.activeElement)); n++) await page.keyboard.press('Tab')
     await expect(target).toBeFocused()
@@ -370,6 +415,8 @@ test('it works by keyboard alone', async ({ page }) => {
   await tabTo('Continue', 'button')
   await page.keyboard.press('Enter')
   await expect(dialog(page).getByRole('heading', { name: 'Match your columns' })).toBeFocused()
+  await tabTo("Yes, it's a job", 'radio')
+  await page.keyboard.press('Space')
   await tabTo('Continue', 'button')
   await page.keyboard.press('Enter')
   await tabTo(/^Driver/, 'checkbox')
