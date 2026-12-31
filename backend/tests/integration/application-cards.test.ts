@@ -46,7 +46,7 @@ describe('application cards', () => {
 
     const { body } = await get(u, { summary: '1' })
     expect(body.applications).toEqual([{
-      id: appId, title: job.title, company: job.company, url: job.url, createdAt: expect.any(String), stage: 'applied', stageChangedAt: null,
+      id: appId, title: job.title, company: job.company, url: job.url, createdAt: expect.any(String), stage: 'applied', stageChangedAt: null, appliedAt: null, closedReason: null,
       coverLetters: [{ id: l, createdAt: expect.any(String) }],
       tailoredResumes: [{ id: t, createdAt: expect.any(String), atsScore: 81, atsGaps: ['Kafka'], editedAt: null }],
     }])

@@ -1,13 +1,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { handleCors, json } from '../_shared/cors.ts'
 import { addJob, parseNewJob } from '../_shared/add-job.ts'
+import { checkIn, parseCheckIn } from '../_shared/check-in.ts'
 import { decrypt, encrypt } from '../_shared/encrypt.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { pruneFiles } from '../_shared/resume-row.ts'
 import { isObject, isUuid, MAX_RESUME_JSON, MAX_UPLOAD_BYTES, parseUpload, resumeColumns } from '../_shared/history-upload.ts'
 import { readBody } from '../_shared/read-body.ts'
 import { withOlderFields } from '../_shared/resume-fields.ts'
-import { isStage, likeContains, parseSearch, type Stage } from '../_shared/application-search.ts'
+import { isClosedReason, isStage, likeContains, parseSearch, type ClosedReason, type Stage } from '../_shared/application-search.ts'
 import { captureUsage } from '../_shared/posthog.ts'
 import { reportAs, reportError, serveHosted } from '../_shared/sentry.ts'
 
@@ -16,18 +17,19 @@ declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SECRET_KEY = Deno.env.get('SERVICE_KEY')!
 const MAX_NEW_JOB_BYTES = 80_000
+const MAX_CHECK_IN_BYTES = 16_000
 const USE_KINDS = ['letter', 'resume']
 const USE_ACTIONS = ['copy', 'pdf', 'word', 'edit']
 const USE_CHANGED = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 const RATING_ASK_ACTIONS = ['shown', 'rate', 'feedback', 'dismiss']
 
 const FULL_SELECT = `
-  id, title, company, url, logo, created_at, stage, stage_changed_at,
+  id, title, company, url, logo, created_at, applied_at, stage, stage_changed_at, closed_reason,
   cover_letters(id, letter_encrypted, created_at),
   tailored_resumes(id, resume_json_encrypted, created_at, source_hash)
 `
 const SUMMARY_SELECT = `
-  id, title, company, url, logo, created_at, stage, stage_changed_at, description_saved_at,
+  id, title, company, url, logo, created_at, applied_at, stage, stage_changed_at, closed_reason, description_saved_at,
   cover_letters(id, created_at),
   tailored_resumes(id, created_at, ats_score, ats_gaps, edited_at)
 `
@@ -39,8 +41,10 @@ type Row = {
   url: string | null
   logo: string | null
   created_at: string
+  applied_at: string | null
   stage: Stage
   stage_changed_at: string | null
+  closed_reason: ClosedReason | null
   description_saved_at?: string | null
   cover_letters: Record<string, unknown>[] | null
   tailored_resumes: Record<string, unknown>[] | null
@@ -55,8 +59,10 @@ const base = (row: Row) => ({
   url: row.url ?? '',
   logo: row.logo ?? undefined,
   createdAt: row.created_at,
+  appliedAt: row.applied_at,
   stage: row.stage,
   stageChangedAt: row.stage_changed_at,
+  closedReason: row.closed_reason,
 })
 
 // files: the hashes of the Word files the account keeps (#131). A resume
@@ -203,8 +209,8 @@ serveHosted('applications', async (req) => {
       .eq('cover_letters.user_id', userId)
       .eq('tailored_resumes.user_id', userId)
     for (const term of search.terms) query = query.ilike('search_text', likeContains(term))
-    if (search.from) query = query.gte('created_at', search.from)
-    if (search.to) query = query.lt('created_at', search.to)
+    if (search.from) query = query.or(`applied_at.gte.${search.from},and(applied_at.is.null,created_at.gte.${search.from})`)
+    if (search.to) query = query.or(`applied_at.lt.${search.to},and(applied_at.is.null,created_at.lt.${search.to})`)
     if (search.stages.length > 0) query = query.in('stage', search.stages)
     // The full list is the extension's history, which lists documents. A job
     // with none here would sit there empty, or beside the browser's copy of the
@@ -271,18 +277,19 @@ serveHosted('applications', async (req) => {
     } catch {
       return json({ error: 'Invalid request body' }, 400)
     }
-    const stage = (body as { stage?: unknown } | null)?.stage
+    const { stage, closedReason = null } = (body ?? {}) as { stage?: unknown; closedReason?: unknown }
     if (!isStage(stage)) return json({ error: 'Invalid request body' }, 400)
+    if (closedReason !== null && (stage !== 'closed' || !isClosedReason(closedReason))) return json({ error: 'Invalid reason' }, 400)
     const { data, error } = await supabase
       .from('job_applications')
-      .update({ stage, stage_changed_at: new Date().toISOString() })
+      .update({ stage, closed_reason: closedReason, stage_changed_at: new Date().toISOString() })
       .eq('id', appId)
       .eq('user_id', userId)
-      .select('stage, stage_changed_at')
+      .select('stage, stage_changed_at, closed_reason')
       .maybeSingle()
     if (error) return json({ error: 'Failed to update application' }, 500)
     if (!data) return json({ error: 'Not found' }, 404)
-    return json({ stage: data.stage, stageChangedAt: data.stage_changed_at })
+    return json({ stage: data.stage, stageChangedAt: data.stage_changed_at, closedReason: data.closed_reason })
   }
 
   // Only fixed values reach PostHog, as the privacy policy promises (#462).
@@ -309,6 +316,26 @@ serveHosted('applications', async (req) => {
     }
     EdgeRuntime.waitUntil(captureUsage(supabase, 'output_used', userId, { kind: use.kind, action: use.action, ...('changed' in use && { changed: use.changed }) }))
     return json({ ok: true })
+  }
+
+  if (req.method === 'POST' && params.get('checkin') !== null) {
+    let answered: ReturnType<typeof parseCheckIn>
+    try {
+      answered = parseCheckIn(JSON.parse(await readBody(req, MAX_CHECK_IN_BYTES) ?? ''))
+    } catch {
+      return json({ error: 'Invalid request body' }, 400)
+    }
+    if (!answered) return json({ error: 'Invalid check-in' }, 400)
+    try {
+      const standing = await checkIn(supabase, userId, answered)
+      if (!standing) return json({ error: 'Not found' }, 404)
+      if (!answered.answer) return json(standing)
+      EdgeRuntime.waitUntil(captureUsage(supabase, 'checkin_answered', userId, { answer: answered.answer }))
+      return json({ ok: true })
+    } catch (error) {
+      reportError('Check-in', error)
+      return json({ error: 'Failed to save the answer' }, 500)
+    }
   }
 
   if (req.method === 'POST' && params.get('add') !== null) {

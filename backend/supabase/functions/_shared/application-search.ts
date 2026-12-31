@@ -17,6 +17,11 @@ export const STAGES = ['applied', 'interviewing', 'offer', 'closed'] as const
 export type Stage = typeof STAGES[number]
 export const isStage = (value: unknown): value is Stage => STAGES.includes(value as Stage)
 
+// Must match migration 048's CHECK and web/lib/applications.ts (#540).
+const CLOSED_REASONS = ['rejected', 'withdrawn', 'no_reply'] as const
+export type ClosedReason = typeof CLOSED_REASONS[number]
+export const isClosedReason = (value: unknown): value is ClosedReason => CLOSED_REASONS.includes(value as ClosedReason)
+
 const MAX_Q = 100
 const MAX_TERMS = 5
 const DEFAULT_LIMIT = 30
