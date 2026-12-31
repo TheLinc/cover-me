@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Source_Serif_4 } from 'next/font/google'
-import { ArrowLeftIcon } from '@phosphor-icons/react/dist/ssr'
+import { ArrowLeftIcon, GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/ssr'
 import { storeUrl, cn, longDate } from '@/lib/utils'
 import { scriptJson } from '@/lib/structured-data'
 import { type Guide, guideArticleJsonLd, guideBreadcrumbJsonLd, readingMinutes, slugify } from '@/lib/guides'
@@ -237,7 +237,8 @@ export function GuideArticle({
           </div>
           <Button asChild className="[@media(pointer:coarse)]:hidden">
             <a href={storeUrl('guide')} target="_blank" rel="noreferrer">
-              Install free · Chrome
+              <GoogleChromeLogoIcon size={16} aria-hidden />
+              Add to Chrome, it&apos;s free
             </a>
           </Button>
           <PhoneSignUp placement="guide" className={buttonVariants({ className: '[@media(pointer:fine)]:hidden' })}>
