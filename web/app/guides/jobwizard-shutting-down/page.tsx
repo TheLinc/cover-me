@@ -9,7 +9,7 @@ const guide = getGuide('jobwizard-shutting-down')
 const CHECKED = 'December 31, 2026'
 
 export const metadata: Metadata = {
-  title: { absolute: 'JobWizard Is Shutting Down: What to Do and What to Use' },
+  title: { absolute: 'JobWizard Is Shutting Down: What to Do, Best Alternatives' },
   description: guide.description,
   alternates: { canonical: `${BASE}/guides/${guide.slug}` },
   openGraph: {
