@@ -15,7 +15,7 @@ export function useSmoothHeight<T extends HTMLElement>() {
       growing = el.animate([{ height: `${shown}px`, overflow: 'clip' }, { height: `${next}px`, overflow: 'clip' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
     })
     size.observe(el)
-    content.observe(el, { childList: true, subtree: true })
+    content.observe(el, { childList: true, characterData: true, subtree: true })
     return () => { size.disconnect(); content.disconnect(); growing?.cancel() }
   }, [el])
   return ref

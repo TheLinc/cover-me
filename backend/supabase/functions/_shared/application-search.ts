@@ -1,34 +1,29 @@
-// Query parameters for the applications function's GET. With none, the
-// result is the newest 30, as before the dashboard search existed (the live
-// extension sends none).
 export interface ApplicationSearch {
   terms: string[]
   from: string | null
   to: string | null
   before: string | null
   limit: number
-  stages: Stage[]    // only applications in these stages; empty is all
-  summary: boolean   // what a card shows, nothing decrypted (the website's list)
+  stages: Stage[]
+  summary: boolean // what a card shows, nothing decrypted (the website's list, and the extension's check for deleted jobs, #682)
 }
 
-// Where an application stands (migration 020's CHECK). Closed covers
-// rejected, withdrawn and never heard back. Mirrored in web/lib/applications.ts.
+// Mirrored in web/lib/applications.ts and migration 020's CHECK (#99).
 export const STAGES = ['applied', 'interviewing', 'offer', 'closed'] as const
 export type Stage = typeof STAGES[number]
 export const isStage = (value: unknown): value is Stage => STAGES.includes(value as Stage)
 
 const MAX_Q = 100
 const MAX_TERMS = 5
+// Store builds of the extension send no limit for their History and expect 30 (#682).
 const DEFAULT_LIMIT = 30
 const MAX_LIMIT = 50
-// Summaries decrypt nothing and are a few hundred bytes each: the website's
-// applications page loads up to 200 at once so it can sort them itself.
+// Summaries decrypt nothing and are a few hundred bytes each. The website's applications page and
+// store builds of the extension both ask for 200, so a lower limit breaks them (#682).
 const MAX_SUMMARY_LIMIT = 200
 
-// undefined = present but not a date. toISOString() keeps only milliseconds,
-// so the microseconds of a created_at (Postgres keeps six digits) are put
-// back: a paging cursor rounded to the millisecond would skip rows from the
-// same millisecond.
+// toISOString() drops microseconds, and a paging cursor without them skips rows from the same millisecond:
+// https://github.com/TheLinc/cover-me/commit/e4367aa338c94384ad236267b18b54fab9f2cd7b
 function instant(value: string | null): string | null | undefined {
   if (value === null || value === '') return null
   const t = Date.parse(value)
@@ -38,7 +33,7 @@ function instant(value: string | null): string | null | undefined {
 }
 
 export function parseSearch(params: URLSearchParams): ApplicationSearch | { error: string } {
-  // PostgREST reads * as a wildcard in LIKE patterns, so it's dropped.
+  // PostgREST reads * as a wildcard in LIKE patterns: https://github.com/TheLinc/cover-me/commit/fd913002ccfe0492de156584f3f26bc132cd7f8b
   const terms = (params.get('q') ?? '').slice(0, MAX_Q).replace(/\*/g, '').split(/\s+/).filter(Boolean).slice(0, MAX_TERMS)
 
   const from = instant(params.get('from'))
@@ -55,14 +50,12 @@ export function parseSearch(params: URLSearchParams): ApplicationSearch | { erro
     limit = n
   }
 
-  // stage=interviewing,offer
   const stages = (params.get('stage') ?? '').split(',').filter(Boolean)
   if (!stages.every(isStage)) return { error: 'Invalid stage' }
 
   return { terms, from, to, before, limit, stages, summary }
 }
 
-// Escape LIKE's own wildcards so a term matches literally.
 export function likeContains(term: string): string {
   return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 }

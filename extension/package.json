@@ -47,6 +47,7 @@
     "e2e:design-title-pro": "tsx scripts/e2e-design-title-pro.ts",
     "e2e:design-replaced": "tsx scripts/e2e-design-replaced.ts",
     "e2e:rating-card": "tsx scripts/e2e-rating-card.ts",
+    "e2e:dashboard-delete": "tsx scripts/e2e-dashboard-delete.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

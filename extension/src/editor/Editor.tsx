@@ -205,8 +205,6 @@ export default function Editor() {
     return accountSaves.current
   }
 
-  // ponytail: History is read then written whole, as the background does when a tailor
-  // finishes, so the two can still collide; the pause keeps it rare. A per-entry key would end it (#118).
   useEffect(() => {
     if (!changed || !saved) return
     setStatus('saving')
@@ -250,6 +248,8 @@ export default function Editor() {
       const edit = forAccount.current
       forAccount.current = null
       if (!edit) return
+      // ponytail: written without the History lock, which can't be waited for as the page closes, so it
+      // can still undo a change made in the same moment. A per-entry key would end it (#118).
       const next = history.current && withResumeEdit(history.current, id, edit)
       if (next) void chrome.storage.local.set({ tailoredHistory: next })
       if (session.current) void saveResumeEditToBackend(session.current.access_token, id, edit).catch(() => {})

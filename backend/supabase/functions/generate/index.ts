@@ -110,8 +110,9 @@ serveHosted('generate', async (req) => {
 
     // The letter isn't stored here: a Pro account's extension saves it next
     // (letters function), under this same application. Non-fatal (#105).
+    let jobId: string | undefined
     try {
-      await findOrCreateJobApplication(supabase, userId, job)
+      jobId = await findOrCreateJobApplication(supabase, userId, job)
     } catch (err) {
       reportError('Job application save', err)
     }
@@ -121,10 +122,10 @@ serveHosted('generate', async (req) => {
     // The generation is already charged, so a gap-check bug must not cost the
     // user the letter; the extension shows no notice without the fields (#397).
     try {
-      return { letter, ...letterGaps(resumeText, job, supplemental) }
+      return { letter, jobId, ...letterGaps(resumeText, job, supplemental) }
     } catch (err) {
       reportError('Letter gaps', err)
-      return { letter }
+      return { letter, jobId }
     }
   }, wantsProgress)
 })

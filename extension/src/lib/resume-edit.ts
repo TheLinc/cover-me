@@ -8,7 +8,7 @@ import { asPrinted } from './pdf/groups'
 import { orderedSections, type PlacedSection, type StandardSection } from './pdf/sections'
 import type { DeletedSection, SectionKey } from './pdf/types'
 import type { TailoredHistoryEntry, TailoredResume } from '../types'
-import { getTailoredHistory } from './storage'
+import { changeTailoredHistory, getTailoredHistory } from './storage'
 import { openPanel } from './tab-state'
 
 // Every piece of text the PDF prints, as one string (#118).
@@ -351,8 +351,7 @@ export function withResumeEdit(list: TailoredHistoryEntry[], id: string, saved: 
 export const scoredGaps = (r: TailoredResume) => (r.atsGapsBeforeEdits ?? r.atsGaps ?? []).join('\n')
 
 export async function saveResumeEdit(id: string, saved: TailoredResume): Promise<void> {
-  const next = withResumeEdit(await getTailoredHistory(), id, saved)
-  if (next) await chrome.storage.local.set({ tailoredHistory: next })
+  await changeTailoredHistory((list) => withResumeEdit(list, id, saved) ?? list)
 }
 
 // The editor tab may have saved since the panel read its copy, so the change goes on the saved one (#455).
