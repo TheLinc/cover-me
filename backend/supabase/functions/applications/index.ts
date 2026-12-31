@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { handleCors, json } from '../_shared/cors.ts'
-import { addJob, parseNewJob } from '../_shared/add-job.ts'
+import { addJob, editJob, parseNewJob } from '../_shared/add-job.ts'
 import { decrypt, encrypt } from '../_shared/encrypt.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { pruneFiles } from '../_shared/resume-row.ts'
@@ -263,13 +263,24 @@ serveHosted('applications', async (req) => {
 
   if (req.method === 'PATCH') {
     if (!isUuid(appId)) return json({ error: 'Invalid id' }, 400)
-    const raw = await readBody(req, 1024)
+    const raw = await readBody(req, MAX_NEW_JOB_BYTES)
     if (raw === null) return json({ error: 'Request too large' }, 400)
     let body: unknown
     try {
       body = JSON.parse(raw)
     } catch {
       return json({ error: 'Invalid request body' }, 400)
+    }
+    if (isObject(body) && 'title' in body) {
+      const job = parseNewJob(body)
+      if ('error' in job) return json({ error: job.error }, 400)
+      try {
+        const { status, body: result } = await editJob(supabase, userId, appId, job)
+        return json(result, status)
+      } catch (error) {
+        reportError('Edit a job', error)
+        return json({ error: 'Failed to update application' }, 500)
+      }
     }
     const stage = (body as { stage?: unknown } | null)?.stage
     if (!isStage(stage)) return json({ error: 'Invalid request body' }, 400)

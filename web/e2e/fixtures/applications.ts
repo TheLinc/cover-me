@@ -2,8 +2,8 @@ import type { ApplicationSummary } from '../../lib/applications'
 
 export type FakeApplications = ReturnType<typeof fakeApplications>
 
-export function fakeApplications() {
-  let jobs: ApplicationSummary[] = []
+export function fakeApplications(seed: ApplicationSummary[] = []) {
+  let jobs = seed
   const postings = new Map<string, string>()
   const reply = (body: object, status = 200) => ({ status, body })
 
@@ -18,6 +18,17 @@ export function fakeApplications() {
         postings.set(job.id, description)
         jobs = [job, ...jobs]
         return reply({ ok: true })
+      }
+      if (method === 'PATCH' && 'title' in JSON.parse(body)) {
+        const { title, company, url, appliedAt, description } = JSON.parse(body)
+        const job = jobs.find((j) => j.id === id)
+        if (!job) return reply({ error: 'Not found' }, 404)
+        const existing = jobs.find((j) => j.id !== id && url && j.url === url)
+        if (existing) return reply({ error: 'Already in your list', existing: { title: existing.title, company: existing.company } }, 409)
+        if (description) postings.set(job.id, description)
+        const change = { title, company, url: url ?? '', createdAt: appliedAt ?? new Date().toISOString(), postingSavedAt: description ? new Date().toISOString() : job.postingSavedAt }
+        jobs = jobs.map((j) => (j.id === id ? { ...j, ...change } : j))
+        return reply(change)
       }
       if (method === 'PATCH') {
         const change = { stage: JSON.parse(body).stage, stageChangedAt: new Date().toISOString() }
