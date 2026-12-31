@@ -430,7 +430,8 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
                         {isExpanded && showsPosting ? 'Hide posting' : 'Posting'}
                       </button>
                     )}
-                    <button className="btn btn-ghost btn-sm job-card-delete" onClick={() => startDelete(group)}>
+                    {/* The account's cards replace these with new keys, so a delete begun now would lose its Undo (#682). */}
+                    <button className="btn btn-ghost btn-sm job-card-delete" onClick={() => startDelete(group)} disabled={syncing}>
                       Delete
                     </button>
                   </div>

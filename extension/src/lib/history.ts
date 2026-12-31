@@ -193,14 +193,14 @@ export function notHeld<T extends { id: string; account?: string }>(entries: T[]
 
 interface CheckedEntry { id: string; job: JobData; account?: string; saveTo?: string; savedJob?: SavedJobRef; source?: ResumeSource; resume?: { source?: ResumeSource } }
 
-// An entry with no savedJob gets one only if it or its resume is this account's: two people who share the
-// browser can apply to one job. A posting can be in the account twice, so one of the two being deleted
-// removes nothing. On Free the browser has the only copy (#682).
+// Two people who share the browser can apply to one job, so an entry is linked only if it or its resume is this
+// account's. The account can hold a posting twice, so deleting one of the two removes nothing (#682).
 export function checkSavedJobs(entries: CheckedEntry[], jobs: SavedJob[], userId: string, resumes: ResumeData[]): { deleted: string[]; savedJobs: Record<string, SavedJobRef> } {
   const held = new Set(jobs.map((j) => j.id))
   const byKey = new Map(jobs.map((j) => [jobKey(j), j.id]))
   const savedJobs: Record<string, SavedJobRef> = {}
-  const mine = (e: CheckedEntry) => [e.account, e.saveTo, sourceResume(resumes, e.source ?? e.resume?.source)?.accountId].includes(userId)
+  const own = resumes.filter((r) => r.accountId === userId && !r.signedOutUpload)
+  const mine = (e: CheckedEntry) => e.account === userId || e.saveTo === userId || !!sourceResume(own, e.source ?? e.resume?.source)
   for (const e of entries) {
     const id = byKey.get(jobKey(e.job))
     if (!e.savedJob && id && mine(e)) savedJobs[e.id] = { id, account: userId }

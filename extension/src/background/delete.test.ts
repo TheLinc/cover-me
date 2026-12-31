@@ -38,7 +38,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout'], shouldAdvanceTime: true })
   auth.ensureValidSession.mockResolvedValue({ access_token: 'token', user: { id: 'u1' } })
   auth.deleteApplicationFromBackend.mockResolvedValue(undefined)
-  auth.fetchSavedJobs.mockResolvedValue([])
+  auth.fetchSavedJobs.mockResolvedValue([saved('app-1', job.url, ['cl-1'])])
 })
 
 test('a server delete also removes the local copies, so their resume file can be pruned', async () => {
@@ -78,10 +78,10 @@ test('files the card did not show are unlinked from the deleted job, so History 
   await vi.waitFor(() => expect(storage.forgetSavedJobs).toHaveBeenCalledTimes(2))
 })
 
-test('a job whose account copy holds files this card did not show is not deleted anywhere (#682)', async () => {
+test.each([['Free', localTarget], ['Pro', { ...serverTarget, serverId: 'app-2' }]])('on %s, a job whose account copy holds files this card did not show is not deleted anywhere (#682)', async (_, target) => {
   auth.fetchSavedJobs.mockResolvedValue([saved('app-1', job.url), saved('app-2', job.url, ['cl-1', 'cl-9'])])
   const port = fakePort()
-  port.send({ schedule: localTarget })
+  port.send({ schedule: target })
   vi.advanceTimersByTime(5000)
   await vi.waitFor(() => expect(port.results).toEqual([{ key: 'job-a', error: 'Your account has more files for this job. Delete it on your dashboard.' }]))
   expect(auth.deleteApplicationFromBackend).not.toHaveBeenCalled()
@@ -96,6 +96,13 @@ test.each([['signed out', null], ['someone else signed in', { access_token: 'tok
   await vi.waitFor(() => expect(port.results).toEqual([{ key: 'job-a', error: 'Sign in again in Settings to delete it.' }]))
   expect(auth.fetchSavedJobs).not.toHaveBeenCalled()
   expect(storage.deleteFromHistory).not.toHaveBeenCalled()
+})
+
+test('a Pro card whose job is already gone from the account still goes from this browser (#682)', async () => {
+  auth.fetchSavedJobs.mockResolvedValue([])
+  deleteNow(serverTarget)
+  await vi.waitFor(() => expect(storage.deleteFromHistory).toHaveBeenCalledWith('cl-1'))
+  expect(auth.deleteApplicationFromBackend).not.toHaveBeenCalled()
 })
 
 test("when the account's jobs can't be read, nothing is deleted (#682)", async () => {

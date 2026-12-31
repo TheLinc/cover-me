@@ -316,6 +316,19 @@ try {
   const after = await stored(popup)
   for (const kept of ['Front Desk Lead letter', 'Front Desk Lead resume']) check(after.includes(kept), `${kept} stays: the account still holds it`)
 
+  step("While the account's list loads on Pro, Delete is off")
+  const slow = async (route: Route) => { await popup.waitForTimeout(1_500); await route.continue() }
+  const list = (url: URL) => url.href.startsWith(`${API}/functions/v1/applications?`)
+  await popup.route(list, slow)
+  await popup.getByRole('button', { name: 'Generate', exact: true }).click()
+  await popup.getByRole('button', { name: 'History' }).click()
+  await popup.getByText('Syncing…').waitFor()
+  const del = popup.locator('.job-card-delete').first()
+  check(await del.isDisabled(), 'Delete is off while History syncs, since the cards are about to change')
+  await popup.getByText('Syncing…').waitFor({ state: 'hidden', timeout: 30_000 })
+  check(await del.isEnabled(), 'Delete is on again after the sync')
+  await popup.unroute(list, slow)
+
   step('The deleted resume still shows where it was open, with no error')
   await editor.bringToFront()
   check(await summary.isVisible(), 'the editor tab still shows the resume')

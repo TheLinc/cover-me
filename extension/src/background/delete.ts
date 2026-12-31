@@ -20,12 +20,12 @@ interface DeleteTarget {
 export type DeletePortMessage = { schedule: DeleteTarget } | { cancel: string }
 export interface DeleteResult { key: string; error?: string }
 
-// The account can hold files this card doesn't show: made on another computer while on Pro, or on
-// the Pro card that sits beside a card for files only in this browser. They must not go with it (#682).
+// The account can hold files this card doesn't show: made on another computer, finished since it was drawn,
+// or on the Pro card beside one for files only in this browser. They must not go with it (#682).
 async function jobsInAccount(t: DeleteTarget, accessToken: string): Promise<string[]> {
   const shown = new Set([...t.coverLetterIds, ...t.tailoredIds])
   const hasMore = (j: SavedJob) => [...j.coverLetters, ...j.tailoredResumes].some((e) => !shown.has(e.id))
-  const jobs = (await fetchSavedJobs(accessToken)).filter((j) => jobKey(j) === jobKey(t.job))
+  const jobs = (await fetchSavedJobs(accessToken)).filter((j) => (t.serverId ? j.id === t.serverId : jobKey(j) === jobKey(t.job)))
   if (!t.localOnly && jobs.some(hasMore)) throw new Error('Your account has more files for this job. Delete it on your dashboard.')
   return jobs.filter((j) => !hasMore(j)).map((j) => j.id)
 }
@@ -34,7 +34,7 @@ async function deleteTarget(t: DeleteTarget): Promise<void> {
   if (t.account) {
     const session = await ensureValidSession()
     if (session?.user.id !== t.account) throw new Error('Sign in again in Settings to delete it.')
-    const ids = t.serverId ? [t.serverId] : await jobsInAccount(t, session.access_token)
+    const ids = await jobsInAccount(t, session.access_token)
     for (const id of ids) await deleteApplicationFromBackend(session.access_token, id)
     // A letter finished after the card was drawn isn't on it, and would look deleted on the dashboard (#682).
     await forgetSavedJobs(ids)
