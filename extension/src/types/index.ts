@@ -18,8 +18,7 @@ import type { JobData as ScrapedJob } from '../content/scrapers/types.ts'
 // logo is read on the device only (content/logo.ts), so the scrapers' server copy lacks it (#346).
 export type JobData = ScrapedJob & { logo?: string }
 
-// The account's job an entry was made for, and which account that is. A Free account holds only
-// the job, so this is how History learns that it was deleted there (#682).
+// A Free account holds only the job, so this is how History learns that it was deleted there (#682).
 export interface SavedJobRef { id: string; account: string }
 
 export interface CoverLetter {

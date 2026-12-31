@@ -1,7 +1,7 @@
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 const auth = vi.hoisted(() => ({ deleteApplicationFromBackend: vi.fn(), ensureValidSession: vi.fn(), fetchSavedJobs: vi.fn() }))
-const storage = vi.hoisted(() => ({ deleteFromHistory: vi.fn(), deleteFromTailoredHistory: vi.fn(), getMode: vi.fn() }))
+const storage = vi.hoisted(() => ({ deleteFromHistory: vi.fn(), deleteFromTailoredHistory: vi.fn(), forgetSavedJobs: vi.fn() }))
 vi.mock('../lib/auth', () => auth)
 vi.mock('../lib/storage', async (original) => ({ ...(await original<object>()), ...storage }))
 
@@ -21,9 +21,9 @@ function fakePort() {
 }
 
 const job = { url: 'https://jobs.example/1', title: 'Office Manager', company: 'Harbor & Pine' }
-const serverTarget = { key: 'job-a', serverId: 'app-1', job, coverLetterIds: ['cl-1'], tailoredIds: ['tr-1'] }
+const serverTarget = { key: 'job-a', account: 'u1', serverId: 'app-1', job, coverLetterIds: ['cl-1'], tailoredIds: ['tr-1'] }
 const localTarget = { ...serverTarget, serverId: null }
-const saved = (id: string, url: string, letters = 0) => ({ id, title: 'Office Manager', company: 'Harbor & Pine', url, createdAt: '2026-12-01', coverLetters: Array(letters).fill({}), tailoredResumes: [] })
+const saved = (id: string, url: string, letters: string[] = []) => ({ id, title: 'Office Manager', company: 'Harbor & Pine', url, createdAt: '2026-12-01', coverLetters: letters.map((l) => ({ id: l })), tailoredResumes: [] })
 
 function deleteNow(target: Extract<DeletePortMessage, { schedule: unknown }>['schedule']) {
   const port = fakePort()
@@ -31,12 +31,14 @@ function deleteNow(target: Extract<DeletePortMessage, { schedule: unknown }>['sc
   port.close()
 }
 
+afterEach(() => { vi.useRealTimers() })
+
 beforeEach(() => {
   vi.clearAllMocks()
-  auth.ensureValidSession.mockResolvedValue({ access_token: 'token' })
+  vi.useFakeTimers({ toFake: ['setTimeout'], shouldAdvanceTime: true })
+  auth.ensureValidSession.mockResolvedValue({ access_token: 'token', user: { id: 'u1' } })
   auth.deleteApplicationFromBackend.mockResolvedValue(undefined)
   auth.fetchSavedJobs.mockResolvedValue([])
-  storage.getMode.mockResolvedValue('hosted')
 })
 
 test('a server delete also removes the local copies, so their resume file can be pruned', async () => {
@@ -68,6 +70,34 @@ test("on Free, a delete also deletes the account's job for that posting, and no 
   expect(storage.deleteFromHistory).toHaveBeenCalledWith('cl-1')
 })
 
+test('files the card did not show are unlinked from the deleted job, so History keeps them (#682)', async () => {
+  auth.fetchSavedJobs.mockResolvedValue([saved('app-1', job.url)])
+  deleteNow(localTarget)
+  await vi.waitFor(() => expect(storage.forgetSavedJobs).toHaveBeenCalledWith(['app-1']))
+  deleteNow(serverTarget)
+  await vi.waitFor(() => expect(storage.forgetSavedJobs).toHaveBeenCalledTimes(2))
+})
+
+test('a job whose account copy holds files this card did not show is not deleted anywhere (#682)', async () => {
+  auth.fetchSavedJobs.mockResolvedValue([saved('app-1', job.url), saved('app-2', job.url, ['cl-1', 'cl-9'])])
+  const port = fakePort()
+  port.send({ schedule: localTarget })
+  vi.advanceTimersByTime(5000)
+  await vi.waitFor(() => expect(port.results).toEqual([{ key: 'job-a', error: 'Your account has more files for this job. Delete it on your dashboard.' }]))
+  expect(auth.deleteApplicationFromBackend).not.toHaveBeenCalled()
+  expect(storage.deleteFromHistory).not.toHaveBeenCalled()
+})
+
+test.each([['signed out', null], ['someone else signed in', { access_token: 'token', user: { id: 'u2' } }]])('%s since the card was shown, nothing is deleted (#682)', async (_, session) => {
+  auth.ensureValidSession.mockResolvedValue(session)
+  const port = fakePort()
+  port.send({ schedule: localTarget })
+  vi.advanceTimersByTime(5000)
+  await vi.waitFor(() => expect(port.results).toEqual([{ key: 'job-a', error: 'Sign in again in Settings to delete it.' }]))
+  expect(auth.fetchSavedJobs).not.toHaveBeenCalled()
+  expect(storage.deleteFromHistory).not.toHaveBeenCalled()
+})
+
 test("when the account's jobs can't be read, nothing is deleted (#682)", async () => {
   auth.fetchSavedJobs.mockRejectedValue(new Error('offline'))
   deleteNow(localTarget)
@@ -78,19 +108,14 @@ test("when the account's jobs can't be read, nothing is deleted (#682)", async (
 })
 
 test('a Pro card of files only in this browser deletes the job from the account only if it holds no other files (#682)', async () => {
-  auth.fetchSavedJobs.mockResolvedValue([saved('with-files', job.url, 1), saved('empty', job.url)])
+  auth.fetchSavedJobs.mockResolvedValue([saved('with-files', job.url, ['cl-9']), saved('empty', job.url)])
   deleteNow({ ...localTarget, localOnly: true })
   await vi.waitFor(() => expect(storage.deleteFromHistory).toHaveBeenCalledWith('cl-1'))
   expect(auth.deleteApplicationFromBackend.mock.calls).toEqual([['token', 'empty']])
 })
 
-test.each([
-  ['with an own key', 'byok', { access_token: 'token' }],
-  ['signed out', 'hosted', null],
-])('%s, a delete stays in this browser (#682)', async (_, mode, session) => {
-  storage.getMode.mockResolvedValue(mode)
-  auth.ensureValidSession.mockResolvedValue(session)
-  deleteNow(localTarget)
+test('with no account, a delete stays in this browser (#682)', async () => {
+  deleteNow({ ...localTarget, account: null })
   await vi.waitFor(() => expect(storage.deleteFromHistory).toHaveBeenCalledWith('cl-1'))
-  expect(auth.fetchSavedJobs).not.toHaveBeenCalled()
+  expect(auth.ensureValidSession).not.toHaveBeenCalled()
 })

@@ -466,7 +466,8 @@ describe('entries checked against the jobs in the account (#682)', () => {
   test('one is deleted only when its job was in this account and no longer is', () => {
     const entries = [
       entry('held', job('https://jobs.example/1'), { id: 'j1', account: 'u1' }),
-      entry('gone', job('https://jobs.example/1'), { id: 'j0', account: 'u1' }),
+      entry('gone', job('https://jobs.example/7'), { id: 'j0', account: 'u1' }),
+      entry('posting still held under another ID', job('https://jobs.example/1'), { id: 'j0', account: 'u1' }),
       entry('theirs', undefined, { id: 'j0', account: 'u2' }),
       entry('never seen in the account'),
     ]

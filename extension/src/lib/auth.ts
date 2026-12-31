@@ -767,10 +767,9 @@ export async function fetchApplicationsFromBackend(accessToken: string): Promise
   return { applications: data.applications ?? [], hasMore: !!data.hasMore }
 }
 
-export type SavedJob = Pick<ApplicationRecord, 'id' | 'title' | 'company' | 'url' | 'createdAt'> & { coverLetters: unknown[]; tailoredResumes: unknown[] }
+export type SavedJob = Pick<ApplicationRecord, 'id' | 'title' | 'company' | 'url' | 'createdAt'> & { coverLetters: { id: string }[]; tailoredResumes: { id: string }[] }
 
-// Every job in the account, or an error. History removes files whose job is missing here, so a
-// list that is cut short must never read as complete (#682).
+// History removes files whose job is missing here, so a list that is cut short is an error (#682).
 export async function fetchSavedJobs(accessToken: string): Promise<SavedJob[]> {
   const jobs = new Map<string, SavedJob>()
   for (let before = ''; ;) {

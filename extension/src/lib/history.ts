@@ -188,9 +188,9 @@ export function notHeld<T extends { id: string; account?: string }>(entries: T[]
 
 interface CheckedEntry { id: string; job: JobData; savedJob?: SavedJobRef; source?: ResumeSource; resume?: { source?: ResumeSource } }
 
-// deleted: the IDs of entries whose job this account held once and no longer does. savedJobs: the job
-// of each entry made before entries kept it. Only for a resume of this account: two people who share
-// the browser can apply to one job, and on Free this is their only copy (#682).
+// An entry with no savedJob gets one only if its resume is this account's: two people who share the
+// browser can apply to one job. A posting can be in the account twice, so one of the two being deleted
+// removes nothing. On Free the browser has the only copy (#682).
 export function checkSavedJobs(entries: CheckedEntry[], jobs: SavedJob[], userId: string, resumes: ResumeData[]): { deleted: string[]; savedJobs: Record<string, SavedJobRef> } {
   const held = new Set(jobs.map((j) => j.id))
   const byKey = new Map(jobs.map((j) => [jobKey(j), j.id]))
@@ -199,7 +199,8 @@ export function checkSavedJobs(entries: CheckedEntry[], jobs: SavedJob[], userId
     const id = byKey.get(jobKey(e.job))
     if (!e.savedJob && id && sourceResume(resumes, e.source ?? e.resume?.source)?.accountId === userId) savedJobs[e.id] = { id, account: userId }
   }
-  return { deleted: entries.filter((e) => e.savedJob?.account === userId && !held.has(e.savedJob.id)).map((e) => e.id), savedJobs }
+  const gone = (e: CheckedEntry) => e.savedJob?.account === userId && !held.has(e.savedJob.id) && !byKey.has(jobKey(e.job))
+  return { deleted: entries.filter(gone).map((e) => e.id), savedJobs }
 }
 
 // The hosted tailor's copies have no file id, and the account's letters have no

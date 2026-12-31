@@ -109,10 +109,21 @@ export async function getHistory(): Promise<CoverLetter[]> {
   return (history as CoverLetter[]) ?? []
 }
 
+// The worker adds to these lists while History links and removes entries, and on Free they are the
+// only copy, so each change reads and writes under one lock (#682).
+function changeList<T>(key: 'history' | 'tailoredHistory', change: (list: T[]) => T[]): Promise<void> {
+  return withLock('history', async () => {
+    const before = ((await chrome.storage.local.get(key))[key] as T[]) ?? []
+    const after = change(before)
+    if (after !== before) await chrome.storage.local.set({ [key]: after })
+  })
+}
+
+const changeHistory = (change: (list: CoverLetter[]) => CoverLetter[]) => changeList('history', change)
+export const changeTailoredHistory = (change: (list: TailoredHistoryEntry[]) => TailoredHistoryEntry[]) => changeList('tailoredHistory', change)
+
 export async function addToHistory(letter: CoverLetter): Promise<void> {
-  const history = await getHistory()
-  history.unshift(letter)
-  await chrome.storage.local.set({ history: history.slice(0, HISTORY_LIMIT) })
+  await changeHistory((list) => [letter, ...list].slice(0, HISTORY_LIMIT))
   await countGeneration().catch(() => {}) // A rating-prompt count that fails must not fail a finished run (#96).
 }
 
@@ -122,8 +133,7 @@ export async function saveHistory(letters: CoverLetter[]): Promise<void> {
 
 export async function deleteFromHistory(...ids: string[]): Promise<void> {
   if (!ids.length) return
-  const history = await getHistory()
-  await chrome.storage.local.set({ history: history.filter((l) => !ids.includes(l.id)) })
+  await changeHistory((list) => list.filter((l) => !ids.includes(l.id)))
   await pruneDesignFiles()
 }
 
@@ -136,16 +146,14 @@ export async function getTailoredHistory(): Promise<TailoredHistoryEntry[]> {
 }
 
 export async function addToTailoredHistory(entry: TailoredHistoryEntry): Promise<void> {
-  const list = await getTailoredHistory()
-  await chrome.storage.local.set({ tailoredHistory: [entry, ...list].slice(0, TAILORED_HISTORY_LIMIT) })
+  await changeTailoredHistory((list) => [entry, ...list].slice(0, TAILORED_HISTORY_LIMIT))
   await pruneDesignFiles().catch(() => {})
   await countGeneration().catch(() => {}) // A rating-prompt count that fails must not fail a finished run (#96).
 }
 
 export async function deleteFromTailoredHistory(...ids: string[]): Promise<void> {
   if (!ids.length) return
-  const list = await getTailoredHistory()
-  await chrome.storage.local.set({ tailoredHistory: list.filter((e) => !ids.includes(e.id)) })
+  await changeTailoredHistory((list) => list.filter((e) => !ids.includes(e.id)))
   await pruneDesignFiles()
 }
 
@@ -276,27 +284,28 @@ export async function markResumesNewsSeen(): Promise<void> {
   await chrome.storage.local.set({ resumesNews: 'seen' })
 }
 
-export async function setEntryAccounts(updates: { letters?: Record<string, string>; tailored?: Record<string, string> }): Promise<void> {
-  // Write only the lists that change: the background may be adding to the
-  // other one at the same moment (#24).
-  const mark = <T extends { id: string; account?: string }>(list: T[], accounts: Record<string, string> = {}): T[] | null =>
-    list.some((e) => accounts[e.id] && accounts[e.id] !== e.account) ? list.map((e) => (accounts[e.id] ? { ...e, account: accounts[e.id] } : e)) : null
-  const write: Record<string, unknown> = {}
-  if (updates.letters && Object.keys(updates.letters).length > 0) {
-    const history = mark(await getHistory(), updates.letters)
-    if (history) write.history = history
-  }
-  if (updates.tailored && Object.keys(updates.tailored).length > 0) {
-    const tailoredHistory = mark(await getTailoredHistory(), updates.tailored)
-    if (tailoredHistory) write.tailoredHistory = tailoredHistory
-  }
-  if (Object.keys(write).length > 0) await chrome.storage.local.set(write)
+type HistoryEntry = CoverLetter | TailoredHistoryEntry
+
+// The same list when no entry changes, so nothing is written (#24).
+const withFields = (fields: (e: HistoryEntry) => Partial<HistoryEntry> | undefined) => <T extends HistoryEntry>(list: T[]): T[] =>
+  list.some(fields) ? list.map((e) => ({ ...e, ...fields(e) })) : list
+
+export async function setEntryAccounts({ letters = {}, tailored = {} }: { letters?: Record<string, string>; tailored?: Record<string, string> }): Promise<void> {
+  const account = (accounts: Record<string, string>) => withFields((e) => (accounts[e.id] && accounts[e.id] !== e.account ? { account: accounts[e.id] } : undefined))
+  await changeHistory(account(letters))
+  await changeTailoredHistory(account(tailored))
 }
 
 export async function setSavedJobs(savedJobs: Record<string, SavedJobRef>): Promise<void> {
-  const mark = <T extends { id: string }>(list: T[]) => (list.some((e) => savedJobs[e.id]) ? list.map((e) => (savedJobs[e.id] ? { ...e, savedJob: savedJobs[e.id] } : e)) : null)
-  const [history, tailoredHistory] = [mark(await getHistory()), mark(await getTailoredHistory())]
-  await chrome.storage.local.set({ ...(history && { history }), ...(tailoredHistory && { tailoredHistory }) })
+  const link = withFields((e) => savedJobs[e.id] && { savedJob: savedJobs[e.id] })
+  await changeHistory(link)
+  await changeTailoredHistory(link)
+}
+
+export async function forgetSavedJobs(jobIds: string[]): Promise<void> {
+  const unlink = withFields((e) => (e.savedJob && jobIds.includes(e.savedJob.id) ? { savedJob: undefined } : undefined))
+  await changeHistory(unlink)
+  await changeTailoredHistory(unlink)
 }
 
 export async function getUploadAsked(): Promise<string[]> {

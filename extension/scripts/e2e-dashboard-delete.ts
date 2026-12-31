@@ -77,6 +77,7 @@ async function openHistory(popup: Page, isAsk = isCheck) {
   const [asked] = await Promise.all([popup.waitForRequest(isAsk, { timeout: 5_000 }).catch(() => null), popup.getByRole('button', { name: 'History' }).click()])
   await asked?.response()
   await popup.getByText('Syncing…').waitFor({ state: 'hidden', timeout: 30_000 })
+  return !!asked
 }
 const isCheck = (r: Request) =>
   r.method() === 'POST' && r.url() === `${API}/functions/v1/applications` && !!r.postData()?.includes('"check":true')
@@ -184,10 +185,10 @@ async function freePlan() {
     for (const [name, answer] of Object.entries(answers)) {
       const handler = (route: Route) => (isJobList(route.request()) ? answer(route) : route.fallback())
       await popup.route(/\/functions\/v1\/applications/, handler)
-      await openHistory(popup, isJobList)
+      const asked = await openHistory(popup, isJobList)
       await popup.waitForTimeout(500)
       await popup.unroute(/\/functions\/v1\/applications/, handler)
-      check((await stored(popup)).join() === kept.join(), `${name}: every file is still there`)
+      check(asked && (await stored(popup)).join() === kept.join(), `${name}: every file is still there`)
     }
 
     step('Free: opening History removes the files of the jobs deleted on the dashboard, and no others')
@@ -277,9 +278,9 @@ try {
   for (const [name, answer] of Object.entries(answers)) {
     const handler = (route: Route) => (isCheck(route.request()) ? answer(route) : route.fallback())
     await popup.route(`${API}/functions/v1/applications`, handler)
-    await openHistory(popup)
+    const asked = await openHistory(popup)
     await popup.unroute(`${API}/functions/v1/applications`, handler)
-    check((await stored(popup)).join() === all.join(), `${name}: all 12 entries are still there`)
+    check(asked && (await stored(popup)).join() === all.join(), `${name}: all 12 entries are still there`)
   }
 
   await popup.getByRole('button', { name: 'Generate', exact: true }).click()
@@ -289,10 +290,11 @@ try {
   await popup.screenshot({ path: join(out, '1-recent-before.png') })
 
   step('Opening History removes what was deleted on the dashboard from the extension')
+  await addLocally(popup, [{ ...letterFor('Records Clerk', old), savedJob: { id: crypto.randomUUID(), account: pro.id } }], [])
   await openHistory(popup)
   await popup.screenshot({ path: join(out, '2-history.png') })
   const left = await stored(popup)
-  for (const gone of ['Facilities Lead letter', 'Office Manager resume', 'Travel Coordinator letter', 'Travel Coordinator resume']) {
+  for (const gone of ['Facilities Lead letter', 'Office Manager resume', 'Travel Coordinator letter', 'Travel Coordinator resume', 'Records Clerk letter']) {
     check(!left.includes(gone), `${gone} is no longer stored in the extension`)
   }
   await popup.getByRole('button', { name: 'Generate', exact: true }).click()

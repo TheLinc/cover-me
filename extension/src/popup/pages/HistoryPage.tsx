@@ -150,6 +150,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     setGroups(groupLocalHistory(letters, tailored))
 
     const [mode, session] = await Promise.all([getMode(), ensureValidSession()])
+    sessionRef.current = mode === 'hosted' ? session : null
 
     // A tier that isn't Pro is checked with the server first, so someone who just paid gets the Pro view (#181).
     const tier = mode === 'hosted' && session ? await currentTier(session) : null
@@ -171,7 +172,6 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     // account doesn't have yet; the dashboard needs it to keep their design (#181).
     void uploadDesignIfPro(session)
 
-    sessionRef.current = session
     setIsProMode(true)
     setSyncing(true)
     try {
@@ -219,10 +219,11 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
 
   function startDelete(group: JobGroup) {
     const serverId = isProMode && group.id ? group.id : null
+    const target = { key: group.key, account: sessionRef.current?.user.id ?? null, serverId, job: { url: group.url, company: group.company, title: group.title }, localOnly: group.localOnly }
     const msg: DeletePortMessage = {
       schedule: serverId
-        ? { key: group.key, serverId, job: { url: group.url, company: group.company, title: group.title }, coverLetterIds: group.coverLetters.map((c) => c.id), tailoredIds: group.tailoredResumes.map((t) => t.id) }
-        : { key: group.key, serverId, job: { url: group.url, company: group.company, title: group.title }, localOnly: group.localOnly, coverLetterIds: group.localCoverLetterIds ?? [], tailoredIds: group.localTailoredIds ?? [] },
+        ? { ...target, coverLetterIds: group.coverLetters.map((c) => c.id), tailoredIds: group.tailoredResumes.map((t) => t.id) }
+        : { ...target, coverLetterIds: group.localCoverLetterIds ?? [], tailoredIds: group.localTailoredIds ?? [] },
     }
     deletePort().postMessage(msg)
     setDeleteError(null)

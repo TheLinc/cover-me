@@ -11,7 +11,6 @@ function pages(...bodies: unknown[]) {
   return fetchMock
 }
 
-// Two jobs can share a created_at, so a page that starts after the last one would skip the second (#682).
 test('reads every page, and starts each one so that a job with the same time as the last is not skipped', async () => {
   const fetchMock = pages(
     { applications: [row('a', '2026-12-02T10:00:00.123456+00:00'), row('b', '2026-12-01T10:00:00.123456+00:00')], hasMore: true },

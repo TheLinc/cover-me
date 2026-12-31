@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { getHistory, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts, setSavedJobs } from './storage'
+import { addToHistory, forgetSavedJobs, getHistory, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts, setSavedJobs } from './storage'
 
 function fakeLocal(data: Record<string, unknown> = {}) {
   vi.stubGlobal('chrome', { storage: { local: {
@@ -34,6 +34,26 @@ describe('which account holds each local entry', () => {
     await setSavedJobs({ l2: { id: 'j1', account: 'me' } })
     expect((await getHistory()).map((e) => e.savedJob)).toEqual([undefined, { id: 'j1', account: 'me' }])
     expect(set.mock.calls.map((c) => Object.keys(c[0]))).toEqual([['history']])
+  })
+
+  test('forgetSavedJobs unlinks only the entries of the deleted jobs (#682)', async () => {
+    fakeLocal({
+      history: [{ id: 'l1', job, letter: 'x', createdAt: 'a', savedJob: { id: 'j1', account: 'me' } }],
+      tailoredHistory: [{ id: 't1', job, resume, createdAt: 'a', savedJob: { id: 'j1', account: 'me' } }, { id: 't2', job, resume, createdAt: 'a', savedJob: { id: 'j2', account: 'me' } }],
+    })
+    await forgetSavedJobs(['j1'])
+    expect([...(await getHistory()), ...(await getTailoredHistory())].map((e) => e.savedJob?.id)).toEqual([undefined, undefined, 'j2'])
+  })
+
+  test('a letter that finishes while entries are being linked is kept (#682)', async () => {
+    const data = fakeLocal({ history: [{ id: 'l1', job, letter: 'x', createdAt: 'a' }] })
+    let last: Promise<unknown> = Promise.resolve()
+    vi.stubGlobal('navigator', { locks: { request: (_: string, run: () => Promise<unknown>) => (last = last.then(run)) } })
+    await Promise.all([
+      setSavedJobs({ l1: { id: 'j1', account: 'me' } }),
+      addToHistory({ id: 'l2', job, letter: 'x', createdAt: 'b' }),
+    ])
+    expect((data.history as { id: string; savedJob?: object }[]).map((e) => [e.id, !!e.savedJob])).toEqual([['l2', false], ['l1', true]])
   })
 
   test('setEntryAccounts writes only the lists it changes', async () => {
