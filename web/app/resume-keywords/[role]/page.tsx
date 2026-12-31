@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/ssr'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { PhoneSignUp } from '@/components/site/SendToComputer'
 import { SiteFooter } from '@/components/site/SiteFooter'
@@ -196,7 +197,8 @@ export default async function RolePage({ params }: { params: Promise<{ role: str
               rel="noreferrer"
               className={cn(OUTLINE, '[@media(pointer:coarse)]:hidden')}
             >
-              Install free · Chrome
+              <GoogleChromeLogoIcon size={16} aria-hidden />
+              Add to Chrome, it&apos;s free
             </a>
             <PhoneSignUp
               placement="resume-keywords"
