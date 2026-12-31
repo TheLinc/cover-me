@@ -656,6 +656,44 @@ describe('how many bullets are kept (R7, #653)', () => {
       expect(resume.experience[0].bullets).toEqual(good.flat().map((n) => (n ? own[n] : `${own[0]}; logged waste`)))
     })
 
+    test('a joined line never shifts what the check is asked to fix onto another line', async () => {
+      const lines = own.map((text, i) => ({ text: i === 5 ? 'Counted 99 items' : text, from: [i], ...((i === 0 || i === 8) && { heading: i ? 'Duty two' : 'Duty one' }) }))
+      lines.splice(1, 0, { text: 'Logged waste', from: [0] })
+      const { prompt } = await run({ experience: [{ bullets: lines }] as never }, { upload })
+      const id = /(e0b\d+): Counted 99 items/.exec(prompt)![1]
+      expect(prompt.split('ALSO FIX')[1]).toContain(`${id}: has a figure`)
+    })
+
+    const thirds = (heads: string[]) => ({ experience: [{ bullets: own.map((text, i) => ({ text, from: [i], ...(i % 4 === 0 && { heading: heads[i / 4] }) })) }] as never })
+    const headsOf = (r: { resume: TailoredResume }) => r.resume.experience[0].groups?.map((g) => g.heading)
+
+    test('a heading is never renamed to one the job already has', async () => {
+      for (const [heads, fix] of [[['Grill line', 'Prep work', 'Stock counts'], { line: 'e0b4h', was: 'Prep work', now: 'Grill line' }], [['Duty', 'Prep work', 'Stock counts'], { line: 'e0b0h', was: 'Duty', now: 'Prep work' }]] as const) {
+        expect(headsOf(await run(thirds([...heads]), { upload, check: { fixes: [fix] } }))).toEqual(heads)
+      }
+    })
+
+    test("the job's first bullet, brought back, goes where there is room too", async () => {
+      const written = { experience: [{ bullets: own.slice(1).map((text, i) => ({ text, from: [i + 1], ...([0, 3, 6].includes(i) && { heading: `Duty ${'one two three'.split(' ')[i / 3]}` }) })) }] as never }
+      const [job] = (await run(written, { upload, check: { restore: [{ line: 'e0x0', text: own[0] }] } })).resume.experience
+      const starts = job.groups!.map((g) => g.at)
+      expect(job.bullets).toContain(own[0])
+      expect(starts.map((s, k) => (starts[k + 1] ?? 12) - s).sort()).toEqual([3, 4, 5])
+    })
+
+    test('with no headings to print, a bullet comes back in its own place', async () => {
+      const written = { experience: [{ bullets: own.filter((_, i) => i !== 4).map((text, k) => ({ text, from: [k < 4 ? k : k + 1], ...(k % 4 === 0 && { heading: `Duty ${k}` }) })) }] as never }
+      for (const input of [{ mayHide: false }, { ownDesign: true }]) {
+        expect((await run(written, { upload, input, check: { restore: [{ line: 'e0x4', text: own[4] }] } })).resume.experience[0].bullets).toEqual(own)
+      }
+    })
+
+    test('a job of seven with six under one heading prints none', async () => {
+      const short = { experience: jobs(7) }
+      const written = { experience: [{ bullets: short.experience[0].bullets.map((text, i) => ({ text, from: [i], ...(i < 2 && { heading: `Duty ${i}` }) })) }] as never }
+      expect(headsOf(await run(written, { upload: short }))).toBeUndefined()
+    })
+
     test('a heading fix that misquotes it leaves the heading alone', async () => {
       const heads: Record<number, string> = { 0: 'Grill line', 3: 'Prep work', 7: 'Stock' }
       const written = { experience: [{ bullets: own.map((text, i) => ({ text, from: [i], ...(heads[i] && { heading: heads[i] }) })) }] as never }

@@ -308,15 +308,17 @@ const bulletsOf = (lines: Line[]) => lines.map((l) => l.text)
 function groupsOf(lines: Line[], theirs: boolean): BulletGroup[] {
   const starts = lines.flatMap((l, at) => (at === 0 || l.group !== lines[at - 1].group ? [{ heading: l.group ?? '', at }] : []))
   if (theirs) return starts.some((g) => g.heading) ? starts : []
-  return lines.length >= 6 && starts.length > 1 && starts.every((g) => g.heading) ? starts : []
+  if (lines.length < 6 || starts.length < 2 || !starts.every((g) => g.heading)) return []
+  return lines.length < SORT_FROM && groupSizes(starts, lines.length).some((n) => n > GROUP_MAX) ? [] : starts
 }
 
 // Writing once, with no second look, left 5 of 40 drafts with a group of six or more, or only two groups (R22, #557).
 const GROUP_MAX = 5
+const SORT_FROM = 8
 const wellGrouped = (sizes: number[]) => sizes.length >= 3 && sizes.length <= 5 && sizes.every((n) => n >= 2 && n <= GROUP_MAX)
 const plainHeading = (h: string) => h === 'Results' || (!h.includes(',') && [2, 3, 4, 5].includes(h.split(/\s+/).length))
 export const groupSizes = (groups: BulletGroup[], bullets: number) => groups.map((g, k) => (groups[k + 1]?.at ?? bullets) - g.at)
-const badlyGrouped = (lines: Line[]) => lines.length >= 8 && lines.length <= 25 && !wellGrouped(groupSizes(groupsOf(lines, false), lines.length))
+const badlyGrouped = (lines: Line[]) => lines.length >= SORT_FROM && lines.length <= 25 && !wellGrouped(groupSizes(groupsOf(lines, false), lines.length))
 
 // A ticket or a career break filed under another heading is still one the applicant needs (R7, R18, #653).
 const KEEP_HEADING = /certif|licen[cs]|\btickets?\b|career break|\bleave\b|^(?:(?:professional|trade|other) )?qualifications$/i
@@ -743,24 +745,10 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     return years.some((n) => n > longest && !ownYears.includes(n)) || numbersIn(s).some((n) => !known.has(n) && !(years.includes(Number(n)) && Number(n) <= longest))
   }
 
-  const problems = new Map<LineId, string>()
-  const note = (id: LineId, why: string) => problems.set(id, problems.has(id) ? `${problems.get(id)}; also ${why}` : why)
-  // A term the applicant's own bullets already used stays: swapping it out changes what they said (R9, #653).
-  const repeats = () => {
-    const added = new Map<LineId, (term: string) => boolean>([['summary', () => true]])
-    eachLine(lines, (l, id, kind, i) => added.set(id, (term) => termUses(l.text, term) > termUses(l.from.map((n) => base[kind]![i].bullets[n]).join('\n'), term)))
-    const now = withLines(resume, lines)
-    return terms.flatMap((t) => [...repeatedTerms(now, base, [t], main, job.title)].filter(([id]) => added.get(id)?.(t)))
-  }
-  for (const [id, why] of [...mixedTenseLines(withLines(resume, lines)), ...repeats()]) note(id, why)
   const wrongFacts = (s: string, only: string[]) => [
     ...only.filter((t) => namesTerm(s, t)).map((t) => `names "${t}", which the resume doesn't`),
     ...(invented(s) ? ['has a figure the resume doesn\'t'] : []),
   ]
-  const goal = goalPhrase(summary, job.title)
-  wrongFacts(summary.replace(goal ?? '', ''), summaryOnly).forEach((why) => note('summary', why))
-  eachLine(lines, (l, id) => wrongFacts(l.text, postingOnly).forEach((why) => note(id, why)))
-
   // Only the words the resume doesn't back come out of a heading, so one of them can't cost the job all its headings (#653).
   const heading = (g: string) => {
     // "Canada" over the applicant's "Canadian payroll" is their own fact in a heading (#653).
@@ -775,13 +763,29 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   }
   // A heading that comes out joins its bullets to the group above, so the sizes are counted after that (R22, #557).
   cleanHeadings()
+  const printsHeadings = (l: Line[]) => mayHide && groupsOf(l, false).length > 0
+  // Joined here, before any line is noted by its place, because sorting can part two lines from one bullet (#557).
+  if (!edited && mayHide) lines.experience = lines.experience.map((l, i) => (badlyGrouped(l) ? joinExtras(l, base.experience[i].bullets.length) : l))
   const regroup = edited || !mayHide ? [] : lines.experience.flatMap((l, i) => (badlyGrouped(l) ? [i] : []))
-  // Two lines from one bullet join while they're side by side: sorting can part them (#557).
-  for (const i of regroup) lines.experience[i] = joinExtras(lines.experience[i], base.experience[i].bullets.length)
+
+  const problems = new Map<LineId, string>()
+  const note = (id: LineId, why: string) => problems.set(id, problems.has(id) ? `${problems.get(id)}; also ${why}` : why)
+  // A term the applicant's own bullets already used stays: swapping it out changes what they said (R9, #653).
+  const repeats = () => {
+    const added = new Map<LineId, (term: string) => boolean>([['summary', () => true]])
+    eachLine(lines, (l, id, kind, i) => added.set(id, (term) => termUses(l.text, term) > termUses(l.from.map((n) => base[kind]![i].bullets[n]).join('\n'), term)))
+    const now = withLines(resume, lines)
+    return terms.flatMap((t) => [...repeatedTerms(now, base, [t], main, job.title)].filter(([id]) => added.get(id)?.(t)))
+  }
+  for (const [id, why] of [...mixedTenseLines(withLines(resume, lines)), ...repeats()]) note(id, why)
+  const goal = goalPhrase(summary, job.title)
+  wrongFacts(summary.replace(goal ?? '', ''), summaryOnly).forEach((why) => note('summary', why))
+  eachLine(lines, (l, id) => wrongFacts(l.text, postingOnly).forEach((why) => note(id, why)))
+
   if (!edited) eachLine(lines, (l, id, kind, i) => {
     if (l.text.includes(';') && !l.from.some((n) => base[kind]![i].bullets[n].includes(';'))) note(id, 'joins two points with a semicolon, so make it one plain sentence')
     const heading = l.group !== lines[kind][i][lines[kind][i].indexOf(l) - 1]?.group ? l.group : undefined
-    if (mayHide && heading && !(kind === 'experience' && regroup.includes(i)) && !plainHeading(heading)) note(`${id}h`, 'has to name the main duty of its bullets in two to five plain words')
+    if (heading && kind === 'experience' && printsHeadings(lines.experience[i]) && !regroup.includes(i) && !plainHeading(heading)) note(`${id}h`, 'has to name the main duty of its bullets in two to five plain words')
   })
 
   const report: TailorReport = { checkFailed: false, fixed: [], reverted: [], removed: [...claimed.dropped], restored: [] }
@@ -816,7 +820,11 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       const now = fix(id, l.text, base[kind]![i].bullets)
       if (now === undefined) unfixed.add(l)
       else l.text = now
-      if (l.group && !edited && checked.fixes.some((f) => f.line === `${id}h`)) renamed.set(`${kind}${i}${l.group}`, applyFixes(checked.fixes, `${id}h`, l.group) ?? (problems.has(`${id}h`) ? l.group : undefined))
+      if (l.group && !edited && checked.fixes.some((f) => f.line === `${id}h`)) {
+        const name = applyFixes(checked.fixes, `${id}h`, l.group)
+        const taken = lines[kind][i].some((x) => x.group === name || (x.group && renamed.get(`${kind}${i}${x.group}`) === name))
+        renamed.set(`${kind}${i}${l.group}`, name ? (taken ? l.group : name) : problems.has(`${id}h`) ? l.group : undefined)
+      }
     })
     eachLine(lines, (l, _, kind, i) => {
       const key = `${kind}${i}${l.group}`
@@ -835,11 +843,11 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       const list = lines[kind][entry]
       const text = checked.restore.get(id)!
       let before = list.filter((l) => l.from.some((m) => m <= n)).pop()
-      if (before?.group) {
+      if (kind === 'experience' && printsHeadings(list)) {
         const under = (g?: string) => list.filter((l) => l.group === g)
         const near = (g?: string) => overlap(wordSet(text), wordSet([g, ...under(g).map((l) => l.text)].join(' ')))
-        const open = [...new Set([before.group, ...list.map((l) => l.group)])].filter((g) => under(g).length < GROUP_MAX)
-        before = under(open.sort((a, b) => near(b) - near(a))[0] ?? before.group).pop()
+        const open = [...new Set([before?.group ?? list[0].group, ...list.map((l) => l.group)])].filter((g) => under(g).length < GROUP_MAX)
+        before = under(open.sort((a, b) => near(b) - near(a))[0] ?? before?.group ?? list[0].group).pop()
       }
       const at = before ? list.indexOf(before) + 1 : list.length
       list.splice(at, 0, { text, from: [n], group: list[at - 1]?.group, rank: 1 })
