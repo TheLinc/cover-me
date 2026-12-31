@@ -696,6 +696,14 @@ describe('how many bullets are kept (R7, #653)', () => {
       const { resume } = await projects([3], [{ project: 0, bullets: [2] }])
       expect(resume.projects![0].bullets).toEqual([bullets[0], 'Built the Stripe Checkout and its webhooks'])
       expect((await projects([0, 1, 2], [])).resume.changes?.trimmed).toBeFalsy()
+      expect((await projects([0, 1, 2], [], { input: { ownDesign: true } })).resume.changes?.trimmed).toBe(1)
+    })
+
+    test('a project the draft left off comes back with its opening line', async () => {
+      const both = [bullets[0], 'Built the Stripe Checkout and its webhooks']
+      const texts = async (proof: unknown, o: Run = {}) => (await projects([], proof, o)).resume.projects![0].bullets.map((b) => b.replace(/\.$/, ''))
+      expect(await texts([{ project: 0, bullets: [2] }])).toEqual(both)
+      expect(await texts([], { check: { restore: [{ line: 'p0x2', text: both[1] }] } })).toEqual(both)
     })
 
     test("a project's opening line is the last to go when the page runs over, whatever its rank", async () => {

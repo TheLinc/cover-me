@@ -420,6 +420,17 @@ function place(lines: Line[], kind: Kind, n: number): number {
   return before ? lines.indexOf(before) + 1 : kind === 'experience' ? lines.length : n ? Math.min(1, lines.length) : 0
 }
 
+function putBack(lines: Lines, base: Tailorable, kind: Kind, entry: number, line: Line): void {
+  const list = lines[kind][entry]
+  const [n] = line.from
+  if (kind === 'projects' && !list.length) {
+    const { bullets } = base.projects![entry]
+    const opener = bullets.findIndex((t) => !TECH.test(t))
+    if (opener >= 0 && opener < n) list.push({ text: bullets[opener], from: [opener], rank: 1 })
+  }
+  list.splice(place(list, kind, n), 0, line)
+}
+
 function proofOf(proof: unknown, base: Tailorable): Array<{ kind: Kind; entry: number; n: number }> {
   return list(proof).flatMap((p) => {
     const { job, project, bullets } = (p ?? {}) as Record<string, unknown>
@@ -808,10 +819,9 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       else l.text = now
     })
     for (const { id, kind, entry, n } of out.filter((b) => checked.restore.has(b.id)).slice(0, 3)) {
-      const list = lines[kind][entry]
       const text = checked.restore.get(id)!
-      list.splice(place(list, kind, n), 0, { text, from: [n], rank: 1 })
-      report.restored.push(checked.restore.get(id)!)
+      putBack(lines, base, kind, entry, { text, from: [n], rank: 1 })
+      report.restored.push(text)
     }
   }
   for (const { kind, entry, n } of previous ? [] : proofOf(draft.proof, base)) {
@@ -819,7 +829,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     const shown = own.filter((l) => l.from.includes(n))
     for (const l of shown) l.rank = 1
     if (!shown.length) {
-      own.splice(place(own, kind, n), 0, { text: own.some((l) => l.text.endsWith('.')) ? text : text.replace(/\.$/, ''), from: [n], rank: 1 })
+      putBack(lines, base, kind, entry, { text: own.some((l) => l.text.endsWith('.')) ? text : text.replace(/\.$/, ''), from: [n], rank: 1 })
       report.restored.push(text)
     }
   }
@@ -946,7 +956,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     })
   }
   Object.assign(done, {
-    changes: { ...tailorChanges(base, done, lines, trimmed.gone), mentions: km ? newMentions(km, before, after) : [] },
+    changes: { ...tailorChanges(base, done, lines, trimmed.gone, !input.ownDesign && !edited), mentions: km ? newMentions(km, before, after) : [] },
     ...(buildsOnEdits(previous) ? { hasEdits: true } : {}),
   })
   return { resume: done, report }
@@ -998,7 +1008,7 @@ type Changeable = { summary?: string; headline?: string; skills?: string; experi
 // ponytail: the listed bullets keep their wording, so they stop at a fixed size, or a long resume would pass the 50,000-character limit on saved resumes (#461); the counts stay exact.
 const DETAIL_BUDGET = 12_000
 
-export function tailorChanges(base: Changeable, tailored: Changeable, lines?: Lines, gone: Rest[] = []) {
+export function tailorChanges(base: Changeable, tailored: Changeable, lines?: Lines, gone: Rest[] = [], toolsByName = false) {
   let unchanged = 0
   let movedUp = 0
   let trimmed = 0
@@ -1033,7 +1043,7 @@ export function tailorChanges(base: Changeable, tailored: Changeable, lines?: Li
     })
   }
   base.experience.forEach((e, i) => compare([e.title, e.company].filter(Boolean).join(', '), e.bullets, tailored.experience[i]?.bullets ?? [], lines?.experience[i]))
-  base.projects?.forEach((p, i) => compare(p.name ?? '', p.bullets, tailored.projects?.[i]?.bullets ?? [], lines?.projects[i], p))
+  base.projects?.forEach((p, i) => compare(p.name ?? '', p.bullets, tailored.projects?.[i]?.bullets ?? [], lines?.projects[i], toolsByName ? p : undefined))
   for (const x of gone) {
     if (!x.text) continue
     trimmed++
