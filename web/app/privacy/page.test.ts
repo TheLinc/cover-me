@@ -33,7 +33,7 @@ describe('/privacy', () => {
   it('says where answers about applying and hearing back go, in both modes (#540)', async () => {
     const page = await text()
     expect(page).toMatch(/sends one count \(checkin_answered\) with the answer you picked, or that you undid it, and not the job/)
-    expect(page).toMatch(/in Hosted mode each answer also goes to our server to update that job\. In BYOK mode they are sent nowhere/)
+    expect(page).toMatch(/in Hosted mode each answer also goes to our server to update that job\. Before it asks, the extension also sends the job's title, company and posting address to our server to check where the job stands\. In BYOK mode none of this is sent anywhere/)
   }, 20_000)
 
   it('names the right-click answer wherever it says when a page copy is sent, since asking for an answer sends one too', async () => {

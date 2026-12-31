@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { CoverLetter } from '../types'
-import { answerQuestion, forgetCheckIns, nextQuestion, undoAnswer, type Answer } from './check-in'
+import { answerQuestion, forgetCheckIns, nextQuestion, undoAnswer, type Answer, type SentAnswer } from './check-in'
 import { jobKey } from './history'
 
 const DAY = 86_400_000
@@ -75,7 +75,7 @@ test.each(['interview', 'rejected', 'stop'] as const)('%s is the last question a
 })
 
 test('undoing an answer asks the same question again', async () => {
-  const again = async (a: Answer) => {
+  const again = async (a: SentAnswer) => {
     const q = await nextQuestion(job)
     await answerQuestion(q!, a)
     await undoAnswer(q!, a)
@@ -129,18 +129,18 @@ const hosted = (...replies: (object | number)[]) => {
 const sent = () => fetch.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string))
 
 test('on an account, checks where the job stands, then sends only the job and the answer', async () => {
-  hosted({ stage: 'applied', appliedAt: null }, { ok: true })
+  hosted({ stage: 'applied', appliedAt: null }, { saved: true })
   await answer('applied', job)
   const asked = { title: job.title, company: job.company, url: job.url }
   expect(sent()).toEqual([asked, { ...asked, answer: 'applied' }])
 })
 
-test.each([['applied', 'undo_yes'], ['interview', 'undo_reply'], ['no_reply_yet', undefined]] as const)('on an account, undoing %s sends %s', async (a, undo) => {
-  hosted({ stage: 'applied', appliedAt: a === 'applied' ? null : '2026-12-20T12:00:00Z' }, { ok: true }, { ok: true })
+test.each([['applied', 1], ['interview', 1], ['no_reply_yet', 0]] as const)('on an account, undoing %s sends %i requests', async (a, count) => {
+  hosted({ stage: 'applied', appliedAt: a === 'applied' ? null : '2026-12-20T12:00:00Z' }, { saved: true }, { saved: true })
   const q = await nextQuestion(job)
   await answerQuestion(q!, a)
   await undoAnswer(q!, a)
-  expect(sent().slice(2).map((b) => b.answer)).toEqual(undo ? [undo] : [])
+  expect(sent().slice(2).map(({ answer, undo }) => ({ answer, undo }))).toEqual(Array(count).fill({ answer: a, undo: true }))
 })
 
 test("doesn't ask about a job already moved on the board", async () => {
@@ -170,8 +170,40 @@ test('an answer that could not be saved is asked again', async () => {
   expect(await nextQuestion(job)).toMatchObject({ kind: 'applied' })
 })
 
+test('an answer or an undo the server did not save is reported, and that job is left alone', async () => {
+  const standing = { stage: 'applied', appliedAt: '2026-12-20T12:00:00Z' }
+  hosted(standing, { saved: false })
+  expect(await answerQuestion((await nextQuestion(job))!, 'no_reply')).toBe(false)
+  expect(await nextQuestion(job)).toBeNull()
+  data.checkIns = {}
+  hosted(standing, { saved: true }, 404)
+  const q = (await nextQuestion(job))!
+  expect(await answerQuestion(q, 'interview')).toBe(true)
+  expect(await undoAnswer(q, 'interview')).toBe(false)
+  expect(await nextQuestion(job)).toBeNull()
+})
+
+test("a server that doesn't know check-ins yet asks nothing, and saves no answer", async () => {
+  const uploaded = { letters: [], tailored: [], failed: [] }
+  hosted(uploaded)
+  expect(await nextQuestion(job)).toBeNull()
+  hosted({ stage: 'applied', appliedAt: null }, uploaded)
+  const q = await nextQuestion(job)
+  expect(q).toMatchObject({ kind: 'applied' })
+  await expect(answerQuestion(q!, 'applied')).rejects.toThrow()
+})
+
+test("a job this account doesn't have keeps the answers given with your own key", async () => {
+  await answer('applied', job)
+  hosted(404)
+  expect(await nextQuestion(job)).toBeNull()
+  Object.assign(data, { settings: { provider: 'claude', apiKey: 'sk', mode: 'byok' } })
+  later(7)
+  expect(await nextQuestion(null)).toMatchObject({ kind: 'reply' })
+})
+
 test("another account on this browser isn't asked about the first one's applications", async () => {
-  hosted({ stage: 'applied', appliedAt: null }, { ok: true })
+  hosted({ stage: 'applied', appliedAt: null }, { saved: true })
   await answer('applied', job)
   later(7)
   data.session = { ...session, user: { id: 'user-2' } }

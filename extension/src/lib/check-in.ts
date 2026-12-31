@@ -9,9 +9,8 @@ const REPLY_WAIT = 7 * DAY
 const JUST_MADE = 5 * 60 * 1000
 
 export type CheckInJob = Pick<JobData, 'title' | 'company' | 'url'>
-type Reply = 'applied' | 'not_yet' | 'interview' | 'rejected' | 'no_reply_yet' | 'no_reply'
-export type SentAnswer = Reply | 'undo_yes' | 'undo_reply'
-export type Answer = Reply | 'stop'
+export type SentAnswer = 'applied' | 'not_yet' | 'interview' | 'rejected' | 'no_reply_yet' | 'no_reply'
+export type Answer = SentAnswer | 'stop'
 
 interface CheckIn {
   job: CheckInJob
@@ -37,9 +36,10 @@ const change = (update: (all: Record<string, CheckIn>) => Record<string, CheckIn
 
 const save = (c: CheckIn) => change((all) => ({ ...all, [idOf(c.job, c.account)]: c }))
 
-export async function forgetCheckIns(key: string): Promise<void> {
-  await change((all) => Object.fromEntries(Object.entries(all).filter(([, c]) => jobKey(c.job) !== key)))
-}
+const forget = (matches: (id: string, c: CheckIn) => boolean) =>
+  change((all) => Object.fromEntries(Object.entries(all).filter(([id, c]) => !matches(id, c))))
+
+export const forgetCheckIns = (key: string) => forget((_, c) => jobKey(c.job) === key)
 
 export async function nextQuestion(page: JobData | null): Promise<Question | null> {
   const [letters, tailored, mode, session] = await Promise.all([getHistory(), getTailoredHistory(), getMode(), getSession()])
@@ -63,7 +63,7 @@ export async function nextQuestion(page: JobData | null): Promise<Question | nul
     const standing = await checkInWithAccount(ask.job).catch(() => undefined)
     if (standing === undefined) return null
     if (standing === null) {
-      await forgetCheckIns(jobKey(ask.job))
+      await forget((id) => id === idOf(ask.job, account))
       return null
     }
     if (standing.stage !== 'applied') {
@@ -83,17 +83,21 @@ export async function nextQuestion(page: JobData | null): Promise<Question | nul
 
 const recordOf = (q: Question) => ({ job: q.job, account: q.account, ...(q.kind === 'reply' && { appliedAt: q.appliedAt }) })
 
-export async function answerQuestion(q: Question, answer: Answer): Promise<void> {
-  if (answer !== 'stop' && q.account) await checkInWithAccount(q.job, answer)
+// False when the job was moved or deleted on the board since the question was asked (#540).
+export async function answerQuestion(q: Question, answer: Answer): Promise<boolean> {
+  const saved = answer === 'stop' || !q.account || !!(await checkInWithAccount(q.job, answer))?.saved
   const now = Date.now()
   const asked = recordOf(q)
-  if (answer === 'applied') await save({ ...asked, appliedAt: new Date(now).toISOString(), askAt: now + REPLY_WAIT })
+  if (!saved) await save({ ...asked, askAt: now, done: true })
+  else if (answer === 'applied') await save({ ...asked, appliedAt: new Date(now).toISOString(), askAt: now + REPLY_WAIT })
   else if (answer === 'not_yet') await save({ ...asked, askAt: now + DAY })
   else if (answer === 'no_reply_yet') await save({ ...asked, askAt: now + REPLY_WAIT, askedOnce: true })
   else await save({ ...asked, askAt: now, done: true })
+  return saved
 }
 
-export async function undoAnswer(q: Question, answer: Answer): Promise<void> {
-  if (q.account && answer !== 'no_reply_yet') await checkInWithAccount(q.job, answer === 'applied' ? 'undo_yes' : 'undo_reply')
+export async function undoAnswer(q: Question, answer: SentAnswer): Promise<boolean> {
+  if (q.account && answer !== 'no_reply_yet' && !(await checkInWithAccount(q.job, answer, true))?.saved) return false
   await save({ ...recordOf(q), askAt: Date.now(), askedOnce: q.kind === 'reply' && q.last })
+  return true
 }

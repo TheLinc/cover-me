@@ -807,18 +807,20 @@ export async function recordRatingAsk(action: RatingAskAction): Promise<void> {
   await sendUse({ kind: 'rating', action })
 }
 
-// Null when the account doesn't hold the job. Without an answer it only reads where the job stands (#540).
-export async function checkInWithAccount(job: CheckInJob, answer?: SentAnswer): Promise<{ stage: string; appliedAt: string | null } | null> {
+export async function checkInWithAccount(job: CheckInJob, answer?: SentAnswer, undo?: true): Promise<{ stage?: string; appliedAt?: string | null; saved?: boolean } | null> {
   const session = await ensureValidSession()
   if (!session) throw new Error('Signed out')
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/applications?checkin=1`, {
     method: 'POST',
     headers: { ...authHeaders(session.access_token), ...RESUME_FIELDS },
-    body: JSON.stringify({ title: job.title, company: job.company, url: job.url, answer }),
+    body: JSON.stringify({ title: job.title, company: job.company, url: job.url, answer, undo }),
   }, 10_000)
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`Server error ${res.status}`)
-  return res.json()
+  const reply = await res.json()
+  // A server from before check-ins takes this for a history upload and answers 200 (#540).
+  if (!('stage' in reply || 'saved' in reply)) throw new Error('No check-ins on this server')
+  return reply
 }
 
 // The section order the user chose in the editor, for the account's later

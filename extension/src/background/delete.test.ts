@@ -22,7 +22,7 @@ function fakePort() {
   return { send: (m: DeletePortMessage) => onMessage(m), close: () => onDisconnect(), results }
 }
 
-const serverTarget = { key: 'job-a', serverId: 'app-1', coverLetterIds: ['cl-1'], tailoredIds: ['tr-1'] }
+const serverTarget = { key: 'app-1', jobKey: 'job-a', serverId: 'app-1', coverLetterIds: ['cl-1'], tailoredIds: ['tr-1'] }
 
 beforeEach(() => {
   vi.clearAllMocks()

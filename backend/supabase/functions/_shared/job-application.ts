@@ -2,7 +2,7 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { isFormPage, postingKey } from './scrapers/posting-key.ts'
 import { encrypt } from './encrypt.ts'
 import { reportError } from './sentry.ts'
-import type { Stage } from './application-search.ts'
+import type { ClosedReason, Stage } from './application-search.ts'
 
 interface Job {
   title?: string
@@ -15,8 +15,8 @@ interface Job {
 // The limits the extension reads logos with (extension/src/content/logo.ts) and the column checks (#427).
 const httpsUrl = (v: unknown) => (typeof v === 'string' && v.length <= 2_048 && v.startsWith('https://') && URL.canParse(v) ? v : null)
 
-type Found = { id: string; title: string | null; company: string | null; logo: string | null; description_saved_at: string | null; url: string | null; stage: Stage; applied_at: string | null }
-const FOUND = 'id, title, company, logo, description_saved_at, url, stage, applied_at'
+type Found = { id: string; title: string | null; company: string | null; logo: string | null; description_saved_at: string | null; url: string | null; stage: Stage; applied_at: string | null; closed_reason: ClosedReason | null }
+const FOUND = 'id, title, company, logo, description_saved_at, url, stage, applied_at, closed_reason'
 
 export async function findJobApplication(
   supabase: SupabaseClient,

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { jobKey } from '../../lib/history'
 import { isAnswersNewsSeen, isPostingNewsPending, isPrivacyNewsPending, isResumesNewsPending, isSidePanelNewsPending, markPostingNewsSeen, markPrivacyNewsSeen } from '../../lib/storage'
 import type { JobData } from '../../types'
 import AnswersNews from './AnswersNews'
@@ -39,7 +40,7 @@ export default function NewsStack({ hosted, resumeCount, page, onAddResume }: { 
   return (
     <div className={`news-stack${shown.length > 1 ? ' news-stack-more' : ''}`}>
       {question
-        ? <CheckIn key={`${question.kind} ${question.job.url}`} question={question} onDismiss={() => dismiss('checkIn')} />
+        ? <CheckIn key={`${question.kind} ${question.account} ${jobKey(question.job)}`} question={question} onDismiss={() => dismiss('checkIn')} />
         : shown[0] === 'privacy'
         ? <PrivacyNews key="privacy" text="We now count copies, downloads and edits, never what you wrote." onDismiss={() => { void markPrivacyNewsSeen(); dismiss('privacy') }} />
         : shown[0] === 'posting'

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { answerQuestion, nextQuestion, undoAnswer, type Answer, type Question } from '../../lib/check-in'
+import { answerQuestion, nextQuestion, undoAnswer, type Question, type SentAnswer } from '../../lib/check-in'
 import { jobKey, knownCompany } from '../../lib/history'
 import type { JobData } from '../../types'
 import DashboardLink from './DashboardLink'
 
-// Undefined means the page is still being read, so the question on screen stays (#540).
+// Undefined means no job is settled yet, so the question on screen stays (#540).
 export function useCheckIn(page: JobData | null | undefined): [Question | null, () => void] {
   const [question, setQuestion] = useState<Question | null>(null)
   const key = page === undefined ? undefined : page && jobKey(page)
@@ -21,7 +21,9 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month
 
 const NO_MORE = "We won't ask about this job again."
 
-interface Said { answer: Answer; title: string; text: string }
+interface Said { title: string; text: string; undo?: SentAnswer }
+
+const MOVED: Said = { title: 'Nothing changed', text: 'This job was already moved or deleted in your applications.' }
 
 export default function CheckIn({ question, onDismiss }: { question: Question; onDismiss: () => void }) {
   const [saving, setSaving] = useState(false)
@@ -31,27 +33,28 @@ export default function CheckIn({ question, onDismiss }: { question: Question; o
   const { job, kind, account } = question
   const company = knownCompany(job.company) ? job.company : ''
   const last = kind === 'reply' && question.last
+  const given = said?.undo
 
-  async function run(save: () => Promise<void>, next: () => void) {
+  async function run(save: () => Promise<boolean>, next: () => void) {
     setSaving(true)
     setFailed(false)
     try {
-      await save()
-      next()
+      if (await save()) next()
+      else setSaid(MOVED)
       card.current?.focus()
     } catch {
       setFailed(true)
     }
     setSaving(false)
   }
-  const answer = (a: Answer, reply?: Omit<Said, 'answer'>) =>
-    run(() => answerQuestion(question, a), () => (reply ? setSaid({ answer: a, ...reply }) : onDismiss()))
-  const undo = (a: Answer) => run(() => undoAnswer(question, a), () => setSaid(null))
+  const answer = (a: SentAnswer, reply?: Said) =>
+    run(() => answerQuestion(question, a), () => (reply ? setSaid({ ...reply, undo: a }) : onDismiss()))
+  const undo = (a: SentAnswer) => run(() => undoAnswer(question, a), () => setSaid(null))
 
   const done = (moved: string, words: string) => (account
     ? { title: moved, text: words }
     : { title: words, text: NO_MORE })
-  const choices: [string, Answer, Omit<Said, 'answer'>?][] = kind === 'applied'
+  const choices: [string, SentAnswer, Said?][] = kind === 'applied'
     ? [['Yes', 'applied', { title: 'Marked as applied', text: `Good luck! We'll ask in a week if ${company || 'they'} got back to you.` }], ['Not yet', 'not_yet']]
     : [
         ['Interview', 'interview', done('Moved to Interviewing', 'Congratulations!')],
@@ -80,7 +83,7 @@ export default function CheckIn({ question, onDismiss }: { question: Question; o
         )}
         {said ? (
           <div className="check-in-after">
-            <button className="upload-link" disabled={saving} onClick={() => void undo(said.answer)}>Undo</button>
+            {given && <button className="upload-link" disabled={saving} onClick={() => void undo(given)}>Undo</button>}
             {account && <DashboardLink className="upload-link" path="/dashboard/applications">Open your applications</DashboardLink>}
           </div>
         ) : (
@@ -96,7 +99,7 @@ export default function CheckIn({ question, onDismiss }: { question: Question; o
         className="news-dismiss"
         aria-label={said ? 'Dismiss' : 'Stop asking about this job'}
         title={said ? undefined : 'Stop asking about this job'}
-        onClick={() => (said ? onDismiss() : void answer('stop'))}
+        onClick={() => (said ? onDismiss() : void run(() => answerQuestion(question, 'stop'), onDismiss))}
       >
         <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
           <path d="M4 4l8 8M12 4l-8 8" />

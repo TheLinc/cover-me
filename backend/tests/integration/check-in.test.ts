@@ -76,21 +76,30 @@ describe('applications ?checkin=1: whether someone applied and heard back (#540)
     const u = await user()
     await saveJob(u, { applied_at: '2026-10-05T14:30:00.000Z' })
     await checkIn(u, { ...JOB, answer })
-    for (let i = 0; i < 2; i++) expect((await checkIn(u, { ...JOB, answer: 'undo_reply' })).status).toBe(200)
+    for (let i = 0; i < 2; i++) expect(await (await checkIn(u, { ...JOB, answer, undo: true })).json()).toEqual({ saved: true })
     const [job] = await list(u)
     expect(job).toMatchObject({ stage: 'applied', closedReason: null })
     expect(Date.parse(job.appliedAt as string)).toBe(Date.parse('2026-10-05T14:30:00.000Z'))
   })
 
-  it('undoing Yes clears the date, and undoing a reply leaves a later move to Offer alone', async () => {
+  it('undoing Yes clears the date', async () => {
+    const u = await user()
+    await saveJob(u)
+    await checkIn(u, { ...JOB, answer: 'applied' })
+    expect(await (await checkIn(u, { ...JOB, answer: 'applied', undo: true })).json()).toEqual({ saved: true })
+    expect((await list(u))[0]).toMatchObject({ stage: 'applied', appliedAt: null })
+  })
+
+  it.each([
+    ['no_reply', { stage: 'interviewing' }],
+    ['no_reply', { stage: 'closed', closedReason: 'rejected' }],
+    ['interview', { stage: 'offer' }],
+  ])('%s says it was not saved when the board moved the job to %j first, and Undo leaves it there', async (answer, moved) => {
     const u = await user()
     const id = await saveJob(u)
-    await checkIn(u, { ...JOB, answer: 'applied' })
-    expect((await checkIn(u, { ...JOB, answer: 'undo_yes' })).status).toBe(200)
-    expect((await list(u))[0]).toMatchObject({ stage: 'applied', appliedAt: null })
-    await patch(u, id, { stage: 'offer' })
-    expect((await checkIn(u, { ...JOB, answer: 'undo_reply' })).status).toBe(200)
-    expect((await list(u))[0].stage).toBe('offer')
+    await patch(u, id, moved)
+    for (const undo of [false, true]) expect(await (await checkIn(u, { ...JOB, answer, undo })).json()).toEqual({ saved: false })
+    expect((await list(u))[0]).toMatchObject(moved)
   })
 
   it('sends one count with only the answer, and none for asking where a job stands', async () => {
@@ -98,8 +107,10 @@ describe('applications ?checkin=1: whether someone applied and heard back (#540)
     await saveJob(u)
     await checkIn(u, JOB)
     await checkIn(u, { ...JOB, answer: 'rejected' })
+    await checkIn(u, { ...JOB, answer: 'rejected', undo: true })
     expect((await mockPosthog.eventsFor('checkin_answered', u.id)).map((e) => e.properties)).toEqual([
       { tier: 'hosted_free', answer: 'rejected', $process_person_profile: false, $geoip_disable: true },
+      { tier: 'hosted_free', answer: 'rejected', undo: true, $process_person_profile: false, $geoip_disable: true },
     ])
   })
 
@@ -115,6 +126,7 @@ describe('applications ?checkin=1: whether someone applied and heard back (#540)
   it.each([
     ['an unknown answer', { ...JOB, answer: 'maybe' }],
     ['a title that is not text', { ...JOB, title: 5 }],
+    ['an undo that is not true or false', { ...JOB, answer: 'applied', undo: 'yes' }],
     ['no job', { answer: 'applied' }],
     ['text', 'applied'],
     ['too much', { ...JOB, extra: 'a'.repeat(20_000) }],

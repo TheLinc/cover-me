@@ -198,8 +198,8 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     const serverId = isProMode && group.id ? group.id : null
     const msg: DeletePortMessage = {
       schedule: serverId
-        ? { key: group.key, serverId, coverLetterIds: group.coverLetters.map((c) => c.id), tailoredIds: group.tailoredResumes.map((t) => t.id) }
-        : { key: group.key, serverId, coverLetterIds: group.localCoverLetterIds ?? [], tailoredIds: group.localTailoredIds ?? [] },
+        ? { key: group.key, jobKey: jobKey(group), serverId, coverLetterIds: group.coverLetters.map((c) => c.id), tailoredIds: group.tailoredResumes.map((t) => t.id) }
+        : { key: group.key, jobKey: jobKey(group), serverId, coverLetterIds: group.localCoverLetterIds ?? [], tailoredIds: group.localTailoredIds ?? [] },
     }
     deletePort().postMessage(msg)
     setDeleteError(null)

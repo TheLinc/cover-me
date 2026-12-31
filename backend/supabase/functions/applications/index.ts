@@ -327,11 +327,11 @@ serveHosted('applications', async (req) => {
     }
     if (!answered) return json({ error: 'Invalid check-in' }, 400)
     try {
-      const standing = await checkIn(supabase, userId, answered)
-      if (!standing) return json({ error: 'Not found' }, 404)
-      if (!answered.answer) return json(standing)
-      EdgeRuntime.waitUntil(captureUsage(supabase, 'checkin_answered', userId, { answer: answered.answer }))
-      return json({ ok: true })
+      const { answer, undo } = answered
+      const result = await checkIn(supabase, userId, answered)
+      if (!result) return json({ error: 'Not found' }, 404)
+      if (answer) EdgeRuntime.waitUntil(captureUsage(supabase, 'checkin_answered', userId, { answer, ...(undo && { undo }) }))
+      return json(result)
     } catch (error) {
       reportError('Check-in', error)
       return json({ error: 'Failed to save the answer' }, 500)
