@@ -242,9 +242,21 @@ test('an answer kept here stays here when it is changed, even after a no', async
   expect((await getAnswers('user-1')).answers[0].jobs.map((j) => j.company)).toEqual(['Harbor & Pine', 'Lakeside Dental'])
 })
 
+test('removing an answer kept here and then undoing it keeps it here', async () => {
+  data.savedAnswers = { 'user-1': { list: { answers: [answer('QuickBooks')], asked: [] } } }
+  await syncAnswers()
+  await changeAnswers('user-1', { type: 'removeJob', skill: 'QuickBooks', company: 'Harbor & Pine', title: 'Office Manager' })
+  await changeAnswers('user-1', { type: 'answer', skill: 'QuickBooks', have: true, jobs: answer('QuickBooks').jobs })
+  await syncAnswers()
+  expect(posts()).toEqual([])
+  expect(skills(await getAnswers('user-1'))).toEqual(['QuickBooks'])
+})
+
 test('a reply that is not a list is not stored', async () => {
   await changeAnswers('user-1', yes('QuickBooks'))
   vi.mocked(fetch).mockImplementationOnce(async () => new Response('<html>proxy error</html>', { status: 200 }))
+  await syncAnswers()
+  vi.mocked(fetch).mockImplementationOnce(async () => Response.json({ answers: [] }))
   await syncAnswers()
   expect(skills(await getAnswers('user-1'))).toEqual(['QuickBooks'])
 })

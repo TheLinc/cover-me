@@ -31,7 +31,7 @@ async function syncOnce(): Promise<void> {
     const res = await experienceViaBackend(session.access_token, change).catch(() => null)
     if (!res) return
     const body = await res.json().catch(() => ({})) as Experience & { code?: string }
-    if (res.ok && Array.isArray(body.answers)) await settle(owner, change, body)
+    if (res.ok && Array.isArray(body.answers) && Array.isArray(body.asked)) await settle(owner, change, body)
     else if (change && (res.status === 400 || res.status === 413 || body.code === 'FULL')) await settle(owner, change)
     else return
   } while ((change = (await all())[owner]?.unsent?.[0]))
@@ -101,10 +101,10 @@ export async function bringAnswers(owner: string, yes: boolean): Promise<void> {
   await changeSaved(async (saved) => {
     if ((await account()) !== owner) return { result: undefined }
     const e = entryOf(saved, owner)
-    let next: Entry = { ...e, offered: true, ...(yes && { held: [] }) }
+    let next: Entry = { ...e, offered: true }
     for (const a of yes ? toBring(saved, e) : []) {
       const added = withChanges(owner, next, [asChange(a)])
-      if (added !== 'full') next = added
+      if (added !== 'full') next = { ...added, held: added.held?.filter((h) => h !== a), local: added.local?.filter((k) => k !== skillKey(a.skill)) }
     }
     const ownKey = saved[OWN_KEY]
     return { saved: { ...saved, [owner]: next, ...(yes && ownKey && { [OWN_KEY]: { ...ownKey, claimedBy: owner } }) }, result: undefined }

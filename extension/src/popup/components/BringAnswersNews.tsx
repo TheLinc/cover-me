@@ -8,7 +8,7 @@ type Offer = { owner: string; skills: string[]; email: string }
 export function useBringOffer(): Offer | null {
   const [offer, setOffer] = useState<Offer | null>(null)
   useEffect(() => {
-    const load = () => void Promise.all([bringOffer(), getSession()]).then(([o, s]) => setOffer(o && { ...o, email: s?.user.email ?? 'your account' }))
+    const load = () => void Promise.all([bringOffer(), getSession()]).then(([o, s]) => setOffer(o && { ...o, email: s?.user.email ?? '' }))
     const onChange = (changes: Record<string, unknown>, area: string) => {
       if (area === 'local' && ['savedAnswers', 'settings', 'session'].some((k) => k in changes)) load()
     }
@@ -40,7 +40,7 @@ export default function BringAnswersNews({ offer, onDone }: { offer: Offer; onDo
         <p id="bring-answers-title" className="news-card-title">
           Save {one ? "what you've told us" : `${skills.length} things you've told us`} to your account?
         </p>
-        <p>Saving adds {andList(skills, 2)} to the account {email}, so the website shows {one ? 'it' : 'them'} too.</p>
+        <p>Saving adds {andList(skills, 2)} to {email ? `the account ${email}` : 'your account'}, so the website shows {one ? 'it' : 'them'} too.</p>
         <div className="news-card-actions">
           <button type="button" className="btn btn-primary btn-sm" onClick={() => void answer(true)}>Yes, save {one ? 'it' : 'them'}</button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => void answer(false)}>No, keep {one ? 'it' : 'them'} here</button>

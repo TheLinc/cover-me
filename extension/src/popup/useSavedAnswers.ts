@@ -3,7 +3,7 @@ import { type Change, type Experience } from '../lib/experience'
 import { answersOwner, changeAnswers, getAnswers } from '../lib/saved-answers'
 import { OWN_KEY, type Owner } from '../lib/storage'
 
-// The worker sends it, so a closed panel doesn't stop it, and reads the account's list after (#687).
+// The worker sends it, so a closed panel doesn't stop it (#687).
 const sync = (owner: Owner | null) => { if (owner && owner !== OWN_KEY) void chrome.runtime.sendMessage({ type: 'SYNC_ANSWERS' }).catch(() => {}) }
 
 export interface SavedAnswers extends Experience {
