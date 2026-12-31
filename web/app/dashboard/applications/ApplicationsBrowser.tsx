@@ -113,7 +113,7 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
   }
 
   const sorted = useMemo(() => sortApplications(applications, sort), [applications, sort])
-  const listed = stageFiltered ? sorted.filter((a) => stages.includes(a.stage)) : sorted
+  const listed = useMemo(() => (stageFiltered ? sorted.filter((a) => stages.includes(a.stage)) : sorted), [sorted, stageFiltered, stages])
 
   function patch(id: string, state: StageState) {
     setApplications((list) => list.map((a) => (a.id === id ? { ...a, ...state } : a)))
@@ -180,12 +180,23 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
   }
 
   function jobAdded() {
+    deleted.current.clear()
+    staged.current.clear()
     clearFilters()
     setStages([])
     setAdded((n) => n + 1)
   }
 
   const dimmed = status === 'loading'
+  const shown = useMemo(() => (view === 'board' ? (
+    <ApplicationsBoard applications={sorted} pro={pro} onMove={move} onDeleted={removed} onStageChange={stageSaved} />
+  ) : (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {listed.map((app) => (
+        <ApplicationCard key={app.id} app={app} pro={pro} onDeleted={removed} onStageChange={stageSaved} />
+      ))}
+    </div>
+  )), [view, sorted, listed, pro])
 
   return (
     <div className="flex flex-col gap-6">
@@ -305,15 +316,7 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
 
       {range && view && status !== 'error' && shownCount > 0 && (
         <div inert={dimmed} className={dimmed ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-          {view === 'board' ? (
-            <ApplicationsBoard applications={sorted} pro={pro} onMove={move} onDeleted={removed} onStageChange={stageSaved} />
-          ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {listed.map((app) => (
-                <ApplicationCard key={app.id} app={app} pro={pro} onDeleted={removed} onStageChange={stageSaved} />
-              ))}
-            </div>
-          )}
+          {shown}
         </div>
       )}
     </div>

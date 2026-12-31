@@ -72,6 +72,7 @@ describe('guessing the columns', () => {
     [['Employer', 'Position', 'Link', 'Created', 'List'], { company: 0, title: 1, link: 2, date: 3, stage: 4 }],
     [['company_name', 'role', 'created_at', 'applied_at', 'stage', 'job_link'], { company: 0, title: 1, date: 3, stage: 4, link: 5 }],
     [['Company', 'Company Website', 'Job Title', 'Location', 'Notes'], { company: 0, title: 2, link: null, date: null, stage: null }],
+    [['Hiring Company', 'Title'], { company: 0, title: 1, link: null, date: null, stage: null }],
     [['ID', 'Organization', 'Role title', 'Posting', 'Interview date', 'Date'], { company: 1, title: 2, link: 3, date: 5, stage: null }],
   ])('%j', (header, columns) => {
     const values: Record<string, string> = { title: 'Office Manager', company: 'Harbor & Pine', link: 'https://jobs.lever.co/harborpine/1', date: '2026-12-01', stage: 'Applied' }
@@ -97,13 +98,17 @@ describe('readDates', () => {
   const read = (values: string[], prefer: 'month' | 'day' = 'month') => readDates(values, prefer, TODAY)
   const days = (values: string[], prefer?: 'month' | 'day') => read(values, prefer).dates.map((d) => ('day' in d ? d.day : d.problem))
 
-  it.each(['2026-03-04', '2026/3/4', '2026.03.04', '2026-03-04 09:15', '2026-03-04T09:15:00', 'Mar 4, 2026', 'March 4th, 2026', 'march 4 2026', '4 March 2026', '4-Mar-26', '4-Mar-2026', 'Wed, Mar 4, 2026', 'Wednesday 4th March 2026', 'Mar 4, 2026, 9:15 AM', 'Mar. 4 2026'])('%s', (value) => {
+  it.each(['2026-03-04', '2026/3/4', '2026.03.04', '2026-03-04 09:15', '2026-03-04T09:15:00', 'Mar 4, 2026', 'March 4th, 2026', 'march 4 2026', '4 March 2026', '4-Mar-26', '4-Mar-2026', 'Wed, Mar 4, 2026', 'Wednesday 4th March 2026', 'Mar 4, 2026, 9:15 AM', 'Mar 4, 2026 at 9:15 AM', '4. Mar 2026', 'Mar. 4 2026'])('%s', (value) => {
     expect(read([value])).toEqual({ dates: [{ day: '2026-03-04' }], order: 'month', unsure: null })
   })
 
   it('a time with a zone lands on the day it was here', () => {
     const at = new Date(2026, 2, 4, 23, 30)
     expect(days([at.toISOString()])).toEqual(['2026-03-04'])
+  })
+
+  it.each(['2026-03-04T00:00:00.000Z', '2026-03-04T00:00:00Z', '2026-03-04T00:00:00+00:00', '2026-03-04T00:00Z'])('%s is a day saved without a time, so it stays that day everywhere', (value) => {
+    expect(days([value])).toEqual(['2026-03-04'])
   })
 
   it('one row settles the whole column', () => {
@@ -142,8 +147,8 @@ describe('readStage', () => {
     ['Applied', 'applied'], ['', 'applied'], ['Submitted', 'applied'],
     ['Interview', 'interviewing'], ['Interviewing', 'interviewing'], ['Phone screen', 'interviewing'], ['2nd Interview', 'interviewing'],
     ['Offer', 'offer'], ['Offered', 'offer'], ['Accepted', 'offer'],
-    ['Rejected', 'closed'], ['Withdrawn', 'closed'], ['I withdrew', 'closed'], ['Declined', 'closed'], ['ARCHIVED', 'closed'], ['Closed', 'closed'], ['Offer declined', 'closed'], ['Rejected after interview', 'closed'], ['Not selected', 'closed'], ['No response', 'closed'],
-    ['Saved', 'saved'], ['Wishlist', 'saved'], ['Wish list', 'saved'], ['Bookmarked', 'saved'], ['Recently viewed', 'saved'], ['To apply', 'saved'], ['Not applied', 'saved'], ['Applying', 'saved'],
+    ['Rejected', 'closed'], ['Withdrawn', 'closed'], ['I withdrew', 'closed'], ['Declined', 'closed'], ['ARCHIVED', 'closed'], ['Closed', 'closed'], ['Offer declined', 'closed'], ['Rejected after interview', 'closed'], ['Not selected', 'closed'], ['No response', 'closed'], ['Not accepted', 'closed'], ['No offer', 'closed'],
+    ['Saved', 'saved'], ['Wishlist', 'saved'], ['Wish list', 'saved'], ['Bookmarked', 'saved'], ['Recently viewed', 'saved'], ['To apply', 'saved'], ['Not applied', 'saved'], ["Haven't applied", 'saved'], ['Not submitted', 'saved'], ['Unapplied', 'saved'], ['Applying', 'saved'],
     ['Phase 2', null],
   ])('%j is %j', (text, stage) => expect(readStage(text)).toBe(stage))
 })
@@ -165,7 +170,7 @@ describe('readJobs', () => {
   it.each([
     [['', 'Fernhill', LINK, '', ''], 'No job title'],
     [['Clerk', ' ', LINK, '', ''], 'No company'],
-    [['', '', LINK, '', ''], 'No job title and no company'],
+    [['', '', LINK, '', ''], 'No job title', 'No company'],
     [['Clerk', 'Fernhill', 'javascript:alert(1)', '', ''], "The link isn't a web address"],
     [['Clerk', 'Fernhill', 'data:text/html,hi', '', ''], "The link isn't a web address"],
     [['Clerk', 'Fernhill', `https://a.example/${'a'.repeat(2_048)}`, '', ''], 'The link is too long'],
@@ -173,8 +178,8 @@ describe('readJobs', () => {
     [['Clerk', 'Fernhill', '', '2027-02-01', ''], 'The date is in the future'],
     [['a'.repeat(201), 'Fernhill', '', '', ''], 'The job title is over 200 characters'],
     [['Clerk', 'a'.repeat(201), '', '', ''], 'The company is over 200 characters'],
-  ])("%j can't be added: %s", (row, problem) => {
-    expect(one(row)).toMatchObject({ kind: 'problem', notes: [problem] })
+  ])("%j can't be added: %s", (row, ...problems) => {
+    expect(one(row)).toMatchObject({ kind: 'problem', notes: problems, fix: problems.map((p) => FIELDS.find((f) => p.includes(f))) })
   })
 
   it('a saved job waits for a tick, and would go under Applied', () => {

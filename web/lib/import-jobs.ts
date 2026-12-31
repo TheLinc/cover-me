@@ -46,7 +46,7 @@ export function parseTable(text: string): string[][] {
   const rows = tabbed.filter((r) => r.length > 1).length * 2 > tabbed.length
     ? tabbed
     : [split(list, ','), split(list, ';')].reduce((a, b) => (fit(b) > fit(a) ? b : a))
-  const width = Math.max(0, ...rows.map((r) => r.findLastIndex(Boolean) + 1))
+  const width = rows.reduce((most, r) => Math.max(most, r.findLastIndex(Boolean) + 1), 0)
   return rows.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ''))
 }
 
@@ -55,7 +55,7 @@ export const toTable = (rows: string[][]) =>
 
 const NAMES: Record<Field, RegExp[]> = {
   title: [/^(job|position|role|vacancy|posting) (title|name)$/, /^(title|role|position)$/, /^(job|opening|vacancy|job role|job position|(role|position|job) applied for)$/],
-  company: [/^(company|employer|organi[sz]ation|business|firm)( name)?$/],
+  company: [/^(hiring )?(company|employer|organi[sz]ation|business|firm)( name)?$/],
   link: [/^((job|posting|listing|application|apply|vacancy|post|job (posting|listing|post|ad)) )?(url|link)$/, /^link to (the )?(job|posting|listing|job posting)$/, /^(job )?(posting|listing|ad|advert)$/],
   date: [/^(date )?(applied|submitted)( (on|at|date))?$|^(application|submission) date$|^date (of application|sent)$/, /^(date )?(created|added|saved)( (on|at|date))?$|^creation date$/, /^date$/],
   stage: [/^((application|job|current) )?(status|stage)$/, /^(list|list name|column|phase|progress|outcome|result)$/],
@@ -106,14 +106,15 @@ type ReadDate = { day: string; noYear?: true } | { problem: 'unreadable' | 'futu
 
 const blankIfNone = (cell: string) => (/^(n\/?a|none|null|[-–—]+)$/i.test(cell.trim()) ? '' : cell.trim())
 
-const TIME = '(?:[T,\\s]+\\d{1,2}:\\d{2}.*)?$'
+const TIME = '(?:[T,\\s]+(?:at\\s+)?\\d{1,2}:\\d{2}.*)?$'
 const WEEKDAY = '^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\\.?,?\\s+)?'
 const YEAR = "(?:,?[\\s-]+'?(\\d{4}|\\d{2}))?"
 const YEAR_FIRST = new RegExp(`^(\\d{4})([-/.])(\\d{1,2})\\2(\\d{1,2})${TIME}`)
 const NUMBERS = new RegExp(`^(\\d{1,2})([-/.])(\\d{1,2})\\2(\\d{4}|\\d{2})${TIME}`)
 const MONTH_DAY = new RegExp(`${WEEKDAY}([a-z]{3,9})\\.?[\\s-]+(\\d{1,2})(?:st|nd|rd|th)?${YEAR}${TIME}`, 'i')
-const DAY_MONTH = new RegExp(`${WEEKDAY}(\\d{1,2})(?:st|nd|rd|th)?[\\s-]+(?:of\\s+)?([a-z]{3,9})\\.?${YEAR}${TIME}`, 'i')
+const DAY_MONTH = new RegExp(`${WEEKDAY}(\\d{1,2})(?:st|nd|rd|th|\\.)?[\\s-]+(?:of\\s+)?([a-z]{3,9})\\.?${YEAR}${TIME}`, 'i')
 const ZONED = /\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$/
+const NO_TIME = /T00:00(:00(\.0+)?)?(Z|\+00:?00)$/
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
 
 function realDay(year: number, month: number, day: number): string | null {
@@ -138,7 +139,7 @@ export function readDates(values: string[], prefer: DayOrder, now = new Date()):
   const written = (text: string): ReadDate => {
     const iso = YEAR_FIRST.exec(text)
     if (iso) {
-      const here = ZONED.test(text) ? new Date(text) : null
+      const here = ZONED.test(text) && !NO_TIME.test(text) ? new Date(text) : null
       const day = here && !Number.isNaN(here.getTime()) ? toDay(here) : realDay(+iso[1], +iso[3], +iso[4])
       return day ? { day } : { problem: 'unreadable' }
     }
@@ -169,8 +170,8 @@ export function readDates(values: string[], prefer: DayOrder, now = new Date()):
 export function readStage(text: string): Stage | 'saved' | null {
   const said = text.toLowerCase().replace(/[^a-z]+/g, ' ').trim()
   if (!said) return 'applied'
-  if (/reject|withdr|declin|archiv|closed|not (selected|interested)|no (response|reply|longer)|ghosted|unsuccessful|turned down|expired/.test(said)) return 'closed'
-  if (/\bsaved\b|wish ?list|bookmark|recently viewed|^viewed$|^interested$|not (yet )?applied|\bto apply\b|applying|not started/.test(said)) return 'saved'
+  if (/reject|withdr|declin|archiv|closed|not (selected|interested|accepted|hired)|no (offer|interview)|no (response|reply|longer)|ghosted|unsuccessful|turned down|expired/.test(said)) return 'closed'
+  if (/\bsaved\b|wish ?list|bookmark|recently viewed|^viewed$|^interested$|(not|haven t|didn t|never) (yet )?(applied|submitted)|\bunapplied\b|\bto apply\b|applying|not started/.test(said)) return 'saved'
   if (/offer|negotiat|hired/.test(said)) return 'offer'
   if (/interview|phone screen|screening|on ?site|assessment/.test(said)) return 'interviewing'
   if (/accepted/.test(said)) return 'offer'
@@ -186,6 +187,8 @@ export interface ImportRow {
   stage: Stage
   kind: 'ready' | 'saved' | 'problem'
   notes: string[]
+  fix: Field[]
+  oddStage: boolean
 }
 
 export function readJobs(rows: string[][], columns: Columns, prefer: DayOrder, now = new Date()) {
@@ -199,13 +202,15 @@ export function readJobs(rows: string[][], columns: Columns, prefer: DayOrder, n
     const date = dates[i]
     const said = blankIfNone(cell(row, 'stage'))
     const read = readStage(said)
-    const problems = [
-      !title && !company ? 'No job title and no company' : !title ? 'No job title' : !company && 'No company',
-      title.length > MAX_NAME && `The job title is over ${MAX_NAME} characters`,
-      company.length > MAX_NAME && `The company is over ${MAX_NAME} characters`,
-      url === null ? "The link isn't a web address" : url && new URL(url).href.length > MAX_LINK && 'The link is too long',
-      'problem' in date && (date.problem === 'future' ? 'The date is in the future' : `We can't read the date "${cell(row, 'date').slice(0, 40)}"`),
-    ].filter((p): p is string => Boolean(p))
+    const checks: [Field, string | false | null][] = [
+      ['title', !title && 'No job title'],
+      ['company', !company && 'No company'],
+      ['title', title.length > MAX_NAME && `The job title is over ${MAX_NAME} characters`],
+      ['company', company.length > MAX_NAME && `The company is over ${MAX_NAME} characters`],
+      ['link', url === null ? "The link isn't a web address" : url && new URL(url).href.length > MAX_LINK && 'The link is too long'],
+      ['date', 'problem' in date && (date.problem === 'future' ? 'The date is in the future' : `We can't read the date "${cell(row, 'date').slice(0, 40)}"`)],
+    ]
+    const problems = checks.flatMap(([field, why]) => (why ? [{ field, why }] : []))
     const notes = [
       read === 'saved' && `Marked "${said.slice(0, 40)}"`,
       read === null && `We don't know the stage "${said.slice(0, 40)}", so it goes under Applied`,
@@ -215,7 +220,9 @@ export function readJobs(rows: string[][], columns: Columns, prefer: DayOrder, n
       row, title, company, url: url ?? '', day: 'day' in date ? date.day : '',
       stage: read === 'saved' || read === null ? 'applied' : read,
       kind: problems.length ? 'problem' : read === 'saved' ? 'saved' : 'ready',
-      notes: problems.length ? problems : notes,
+      notes: problems.length ? problems.map((p) => p.why) : notes,
+      fix: problems.map((p) => p.field),
+      oddStage: read === null,
     }
   })
   return { jobs, order, unsure }

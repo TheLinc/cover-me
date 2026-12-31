@@ -5,6 +5,7 @@ import { FileCsvIcon, UploadSimpleIcon } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -23,11 +24,11 @@ const PREVIEWED = 10
 const FIELD_LABEL: Record<Field, string> = { title: 'Job title', company: 'Company', link: 'Link', date: 'Date applied', stage: 'Stage' }
 const NOT_TEXT = "That isn't a CSV file. If it's an Excel or Numbers file, open it, select the rows with your jobs, copy them, and paste them below."
 
-type Listed = ImportRow & { id: number }
-type Outcome = { added: number; skipped: Listed[]; failed: Listed[]; unticked: number }
+type Listed = ImportRow & { id: number; typed?: { field: Field; value: string }[] }
+type Outcome = { added: number; skipped: Listed[]; failed: Listed[]; rest: Listed[]; next: Listed[]; limited: boolean; unticked: number }
 
 const REFUSED: Record<string, string> = {
-  existing: 'Already in your list',
+  existing: 'Already in Cover Me',
   repeat: 'The same job as another row in this import',
   limit: "Over today's limit of 500 imported jobs. Import it tomorrow",
   'Invalid link': "The link isn't a web address",
@@ -47,6 +48,8 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [rows, setRows] = useState<string[][] | null>(null)
+  const [original, setOriginal] = useState<string[][]>([])
+  const [back, setBack] = useState(false)
   const [header, setHeader] = useState(true)
   const [columns, setColumns] = useState<Columns>({ title: null, company: null, link: null, date: null, stage: null })
   const [prefer, setPrefer] = useState<DayOrder>('month')
@@ -55,10 +58,11 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
   const [error, setError] = useState('')
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const file = useRef<HTMLInputElement>(null)
+  const lastRead = useRef('')
   const title = useRef<HTMLHeadingElement>(null)
   const id = useId()
 
-  const step = outcome ? 'done' : rows ? 'check' : 'add'
+  const step = outcome ? 'done' : rows && !back ? 'check' : 'add'
   const shownStep = useRef(step)
   useEffect(() => {
     if (shownStep.current === step) return
@@ -68,12 +72,21 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
   }, [step])
 
   const read = useMemo(() => {
-    const { jobs, unsure } = readJobs((rows ?? []).slice(header ? 1 : 0), columns, prefer)
-    return { unsure, list: jobs.map((job, id): Listed => ({ ...job, id })) }
-  }, [rows, header, columns, prefer])
+    const from = header ? 1 : 0
+    const { jobs, order, unsure } = readJobs((rows ?? []).slice(from), columns, prefer)
+    const before = readJobs(original.slice(from), columns, prefer).jobs
+    return {
+      order,
+      unsure,
+      list: jobs.map((job, id): Listed => {
+        const fields = FIELDS.filter((field) => job.fix.includes(field) || before[id].fix.includes(field))
+        return { ...job, id, ...(fields.length > 0 && { typed: fields.map((field) => ({ field, value: job.row[columns[field]!] })) }) }
+      }),
+    }
+  }, [rows, original, header, columns, prefer])
   const groups = useMemo(() => {
     const kind = (k: ImportRow['kind']) => read.list.filter((job) => job.kind === k)
-    return { ready: kind('ready'), saved: kind('saved'), problem: kind('problem') }
+    return { ready: kind('ready'), saved: kind('saved'), problem: kind('problem'), toFix: read.list.filter((job) => job.typed) }
   }, [read])
   const ticked = useMemo(() => {
     const first = new Set(groups.ready.slice(0, MAX_IMPORT).map((job) => job.id))
@@ -86,9 +99,15 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
     groups.saved.length > 0 && `${groups.saved.length} not applied to yet`,
     groups.problem.length > 0 && `${groups.problem.length} can't be added`,
   ].filter(Boolean).join(', ')
+  const [ready, saved] = [groups.ready, groups.saved].map((list) => list.filter((job) => !job.typed))
   const noDate = read.list.filter((job) => ticked.has(job.id) && !job.day).length
+  const oddStage = groups.ready.filter((job) => ticked.has(job.id) && job.oddStage).length
 
   function start(list: string) {
+    if (rows && list === lastRead.current) {
+      setError('')
+      return setBack(false)
+    }
     const parsed = parseTable(list)
     const found = hasHeader(parsed)
     const problem = parsed.length === 0
@@ -105,8 +124,38 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
     setHeader(found)
     setColumns(guessColumns(parsed, found))
     setPrefer(localOrder())
+    show(parsed, list)
+  }
+
+  function show(table: string[][], list: string) {
+    lastRead.current = list
+    setText(list)
+    setRows(table)
+    setOriginal(table)
+    setBack(false)
+    setOutcome(null)
+    setError('')
     setChoices(new Map())
-    setRows(parsed)
+  }
+
+  function goOn() {
+    const table = [...(header ? [rows![0]] : []), ...outcome!.next.map((job) => job.row)]
+    setPrefer(read.order)
+    show(table, toTable(table))
+  }
+
+  function reset() {
+    setText('')
+    setRows(null)
+    setOutcome(null)
+  }
+
+  function edit(job: Listed, field: Field, value: string) {
+    const table = rows!.map((row, i) => (i === job.id + (header ? 1 : 0) ? row.map((cell, c) => (c === columns[field] ? value : cell)) : row))
+    setError('')
+    setRows(table)
+    lastRead.current = toTable(table)
+    setText(lastRead.current)
   }
 
   async function choose(chosen: File | undefined) {
@@ -150,11 +199,18 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
         const skip = results[i] === 'existing' || results[i] === 'repeat'
         return [{ skip, job: { ...job, kind: skip ? job.kind : 'problem' as const, notes: [REFUSED[results[i]] ?? "We couldn't save this row"] } }]
       })
+      const failed = [...refused.filter((r) => !r.skip).map((r) => r.job), ...groups.problem]
+      const rest = groups.ready.filter((job) => !ticked.has(job.id) && !choices.has(job.id))
+      const added = chosen.length - refused.length
+      const limited = added === MAX_IMPORT || results.includes('limit')
       setOutcome({
-        added: chosen.length - refused.length,
+        added,
         skipped: refused.filter((r) => r.skip).map((r) => r.job),
-        failed: [...refused.filter((r) => !r.skip).map((r) => r.job), ...groups.problem],
-        unticked: read.list.length - chosen.length - groups.problem.length,
+        failed,
+        rest,
+        limited,
+        next: limited ? groups.problem : [...failed, ...rest],
+        unticked: read.list.length - chosen.length - groups.problem.length - rest.length,
       })
     } catch {
       setError("We couldn't confirm the jobs were saved. Try again. Any that did save are skipped, so you won't get doubles.")
@@ -162,13 +218,6 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
       setSaving(false)
       onAdded()
     }
-  }
-
-  function backToList(list: string) {
-    setText(list)
-    setRows(null)
-    setOutcome(null)
-    setError('')
   }
 
   const columnName = (i: number) => (header ? rows![0][i] : rows!.find((r) => r[i])?.[i].slice(0, 30)) || `Column ${i + 1}`
@@ -181,7 +230,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
         if (saving) return
         setOpen(next)
         setError('')
-        if (next && outcome) backToList('')
+        if (next && outcome) reset()
       }}
     >
       <DialogTrigger asChild>
@@ -192,7 +241,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
           <DialogTitle ref={title} tabIndex={-1} className="focus:outline-none">
             {step === 'add' ? 'Import jobs' : step === 'check' ? 'Check your jobs' : outcome!.added > 0 ? `Added ${jobs(outcome!.added)}` : 'No new jobs added'}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription aria-live="polite">
             {step === 'add'
               ? `Add up to ${MAX_IMPORT} jobs a day from a spreadsheet, or from another tracker that lets you export or download your list. It uses none of your generations.`
               : step === 'check'
@@ -200,6 +249,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
                 : [
                     outcome!.skipped.length > 0 && `${jobs(outcome!.skipped.length)} skipped.`,
                     outcome!.failed.length > 0 && `${jobs(outcome!.failed.length)} couldn't be added.`,
+                    outcome!.rest.length > 0 && (outcome!.limited ? `${jobs(outcome!.rest.length)} over today's limit. Import the same list tomorrow to add them.` : `${jobs(outcome!.rest.length)} still to add.`),
                     outcome!.unticked > 0 && `${jobs(outcome!.unticked)} left unticked.`,
                   ].filter(Boolean).join(' ') || "They're on your board and in your list."}
           </DialogDescription>
@@ -237,7 +287,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
           <div className="flex min-w-0 flex-col gap-5">
             <fieldset className="flex min-w-0 flex-col gap-3">
               <legend className="mb-2 text-[13px] text-ink-2">{named ? 'Here is how we read your columns. Change any that are wrong.' : "We couldn't tell which column is which. Choose the ones with the job title and the company to see your jobs."}</legend>
-              <div className="grid gap-x-3 gap-y-3 min-[360px]:grid-cols-2">
+              <div className="grid gap-x-3 gap-y-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
                 {FIELDS.map((field) => {
                   const required = field === 'title' || field === 'company'
                   return (
@@ -264,7 +314,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
             {read.unsure && (
               <div className="flex flex-col gap-2.5 rounded-xl bg-brand-tint px-4 py-3">
                 <p id={`${id}-order`} className="text-[13px] font-medium text-ink">Which date is {read.unsure} in your list?</p>
-                <p className="text-[13px] text-ink-2">All the dates in your list are read the same way.</p>
+                <p className="text-[13px] text-ink-2">We'll read all your dates this way.</p>
                 <RadioGroup aria-labelledby={`${id}-order`} value={prefer} onValueChange={(v) => setPrefer(v as DayOrder)} className="flex flex-wrap gap-x-5 gap-y-2">
                   {(['month', 'day'] as const).map((order) => {
                     const [date] = readDates([read.unsure!], order).dates
@@ -281,20 +331,21 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
 
             {named && (
               <>
-                <div aria-live="polite" className="flex flex-col gap-1 text-[13px] text-ink-2 empty:hidden">
-                  {noDate > 0 && <p>{noDate === 1 ? '1 ticked job has no date, so it' : `${noDate.toLocaleString('en-US')} ticked jobs have no date, so they`} will say applied today.</p>}
-                  {groups.ready.length > MAX_IMPORT && <p>You can import {MAX_IMPORT} jobs a day, so only the first {MAX_IMPORT} are ticked. Import the rest tomorrow.</p>}
-                </div>
-                <Group list={groups.problem} title={`${jobs(groups.problem.length)} can't be added`} note={`${!header && groups.problem[0]?.id === 0 ? 'If the first one is your column names, tick the box above. ' : ''}${ticked.size > 0 ? 'Add the others first, then you can fix these here.' : 'Press Back to fix these, or change a column above.'}`} />
-                <Group list={groups.saved} title={`${jobs(groups.saved.length)} not applied to yet`} note="Cover Me tracks jobs you've applied to, so these are left out. Tick one to add it under Applied." ticked={ticked} onTick={tick} />
-                <Group list={groups.ready} title={`${jobs(groups.ready.length)} ready to add`} note="Any that are already in your list are skipped." ticked={ticked} onTick={tick} />
+                <Group list={groups.toFix} title={groups.problem.length > 0 ? `${jobs(groups.problem.length)} can't be added yet` : 'All fixed'} note={`${!header && groups.problem[0]?.id === 0 ? 'If the first one is your column names, tick the box above. ' : ''}Fix them here. You can also empty a link or a date to go without it.`} ticked={ticked} onTick={tick} onEdit={edit} />
+                <Group list={saved} title={`${jobs(saved.length)} not applied to yet`} note="Cover Me tracks jobs you've applied to, so these are left out. Tick one to add it under Applied." ticked={ticked} onTick={tick} />
+                <Group list={ready} title={`${jobs(ready.length)} ready to add`} ticked={ticked} onTick={tick} note={[
+                  groups.ready.length > MAX_IMPORT && `You can import ${MAX_IMPORT} jobs a day, so only the first ${MAX_IMPORT} are ticked. Bring this list back tomorrow for the rest.`,
+                  'Any that are already in Cover Me are skipped.',
+                  noDate > 0 && `${noDate === 1 ? '1 ticked job has no date, so it' : `${noDate.toLocaleString('en-US')} ticked jobs have no date, so they`} will say applied today.`,
+                  oddStage > 0 && `${oddStage === 1 ? "1 has a stage we don't know, so it goes" : `${oddStage.toLocaleString('en-US')} have a stage we don't know, so they go`} under Applied.`,
+                ].filter(Boolean).join(' ')} />
               </>
             )}
             {error && <Problem>{error}</Problem>}
             <Footer>
-              <Button type="button" variant="outline" disabled={saving} onClick={() => backToList(text)}>Back</Button>
+              <Button type="button" variant="outline" disabled={saving} onClick={() => { setError(''); setBack(true) }}>Back</Button>
               <Button type="button" onClick={submit} aria-disabled={saving || !named} className="aria-disabled:opacity-50">
-                {saving ? <><Spinner className="size-3.5" />Adding</> : `Add ${jobs(named ? ticked.size : 0)}`}
+                {saving ? <><Spinner className="size-3.5" />Adding</> : named ? `Add ${jobs(ticked.size)}` : 'Add jobs'}
               </Button>
             </Footer>
           </div>
@@ -302,12 +353,12 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
 
         {step === 'done' && (
           <div className="flex min-w-0 flex-col gap-5">
-            <Group list={outcome!.failed} title="Couldn't be added" note="You can edit them here and try again." />
+            <Group list={outcome!.failed} title="Couldn't be added" />
             <Group list={outcome!.skipped} title="Skipped" />
             <Footer>
-              <DialogClose asChild><Button type="button" variant={outcome!.failed.length > 0 ? 'outline' : 'default'}>Done</Button></DialogClose>
-              {outcome!.failed.length > 0 && (
-                <Button type="button" onClick={() => backToList(toTable([...(header ? [rows![0]] : []), ...outcome!.failed.map((job) => job.row)]))}>Fix these rows</Button>
+              <DialogClose asChild><Button type="button" variant={outcome!.next.length > 0 ? 'outline' : 'default'}>Done</Button></DialogClose>
+              {outcome!.next.length > 0 && (
+                <Button type="button" onClick={goOn}>{outcome!.failed.length > 0 ? 'Fix these jobs' : `Go on with ${jobs(outcome!.rest.length)}`}</Button>
               )}
             </Footer>
           </div>
@@ -325,7 +376,9 @@ function Footer({ children }: { children: ReactNode }) {
   return <DialogFooter className="sticky -bottom-6 z-10 -mx-6 -mb-6 flex-row justify-end gap-2 border-t border-line bg-background px-6 pb-6 pt-4 max-sm:-bottom-5 max-sm:-mx-5 max-sm:-mb-5 max-sm:px-5 max-sm:pb-5 sm:space-x-0">{children}</DialogFooter>
 }
 
-function Group({ list, title, note, ticked, onTick }: { list: Listed[]; title: string; note?: string; ticked?: ReadonlySet<number>; onTick?: (ids: number[], on: boolean) => void }) {
+type Edit = (job: Listed, field: Field, value: string) => void
+
+function Group({ list, title, note, ticked, onTick, onEdit }: { list: Listed[]; title: string; note?: string; ticked?: ReadonlySet<number>; onTick?: (ids: number[], on: boolean) => void; onEdit?: Edit }) {
   const [all, setAll] = useState(false)
   const id = useId()
   if (list.length === 0) return null
@@ -335,7 +388,7 @@ function Group({ list, title, note, ticked, onTick }: { list: Listed[]; title: s
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <h3 id={id} className="text-[14px] font-semibold tracking-normal text-ink">{title}</h3>
-        {onTick && list.length > 1 && (
+        {onTick && !onEdit && list.length > 1 && (
           <Button type="button" variant="link" size="sm" className="h-auto shrink-0 p-0" onClick={() => onTick(list.map((job) => job.id), on < list.length)}>
             {on < list.length ? 'Tick all' : 'Untick all'}<span className="sr-only">, {title}</span>
           </Button>
@@ -343,26 +396,40 @@ function Group({ list, title, note, ticked, onTick }: { list: Listed[]; title: s
       </div>
       {note && <p className="text-[13px] text-ink-2">{note}</p>}
       <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
-        {shown.map((job) => <Row key={job.id} job={job} ticked={ticked && ticked.has(job.id)} onTick={onTick} />)}
+        {shown.map((job) => <Row key={job.id} job={job} ticked={ticked && ticked.has(job.id)} onTick={onTick} onEdit={onEdit} />)}
       </ul>
       {shown.length < list.length && <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setAll(true)}>Show all {list.length.toLocaleString('en-US')}</Button>}
     </section>
   )
 }
 
-const Row = memo(function Row({ job, ticked, onTick }: { job: Listed; ticked?: boolean; onTick?: (ids: number[], on: boolean) => void }) {
+const Row = memo(function Row({ job, ticked, onTick, onEdit }: { job: Listed; ticked?: boolean; onTick?: (ids: number[], on: boolean) => void; onEdit?: Edit }) {
   const id = useId()
   const details = [job.company, job.kind !== 'saved' && STAGE_LABEL[job.stage], job.day && shownDay(job.day), postingHost(job.url)].filter(Boolean).join(' · ')
-  const notes = job.kind === 'saved' && !ticked ? job.notes.slice(0, 1) : job.notes
+  const notes = onEdit && ticked && job.notes.length === 0 ? ['Fixed. It will be added.'] : job.kind === 'saved' && !ticked ? job.notes.slice(0, 1) : job.notes
   const tone = job.kind === 'problem' ? 'text-destructive' : ticked === undefined ? 'text-ink-2' : 'text-gap-ink'
   return (
     <li className="flex items-start gap-3 px-3.5 py-3">
-      {ticked !== undefined && <Checkbox id={id} className={`mt-0.5 ${TICK}`} checked={ticked} onCheckedChange={(on) => onTick?.([job.id], on === true)} />}
-      <Label htmlFor={ticked === undefined ? undefined : id} className="flex min-w-0 flex-1 flex-col gap-0.5 font-normal normal-case tracking-normal [overflow-wrap:anywhere]">
-        <span className="text-[14px] font-medium leading-snug text-ink">{job.title || 'No job title'}</span>
-        <span className="text-[13px] leading-snug text-ink-2">{details}</span>
-        {notes.map((n) => <span key={n} className={`text-[13px] leading-snug ${tone}`}>{n}</span>)}
-      </Label>
+      {ticked !== undefined && <Checkbox id={id} className={`mt-0.5 ${TICK}`} checked={ticked} disabled={job.kind === 'problem'} onCheckedChange={(on) => onTick?.([job.id], on === true)} />}
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <Label htmlFor={ticked === undefined ? undefined : id} className="flex flex-col gap-0.5 font-normal normal-case tracking-normal [overflow-wrap:anywhere]">
+          <span className="text-[14px] font-medium leading-snug text-ink">{job.title || 'No job title'}</span>
+          <span className="text-[13px] leading-snug text-ink-2">{details}</span>
+          {notes.map((n) => <span key={n} className={`text-[13px] leading-snug ${tone}`}>{n}</span>)}
+        </Label>
+        {onEdit && job.typed?.map(({ field, value }) => (
+          <Input
+            key={field}
+            aria-label={`${FIELD_LABEL[field]}${job.title && field !== 'title' ? ` for ${job.title}` : ''}`}
+            aria-invalid={job.fix.includes(field) || undefined}
+            placeholder={field === 'date' ? 'Date applied, such as Dec 1, 2026' : FIELD_LABEL[field]}
+            value={value}
+            autoComplete="off"
+            onChange={(e) => onEdit(job, field, e.target.value)}
+            className={`h-11 aria-[invalid=true]:border-destructive ${BOX}`}
+          />
+        ))}
+      </div>
     </li>
   )
 })

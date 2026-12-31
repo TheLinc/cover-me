@@ -56,10 +56,10 @@ test('someone imports a CSV file, sees the jobs on the board and in the list, an
     await expect(dialog(page).getByRole('combobox', { name: 'Date applied' })).toHaveText('Date Applied')
     await expect(dialog(page).getByText('Not imported: Notes. Keep your own copy if you need it.')).toBeVisible()
     await expect(dialog(page).getByRole('checkbox', { name: /Manager, Office/ })).toBeChecked()
-    const problems = dialog(page).getByRole('region', { name: "2 jobs can't be added" })
+    const problems = dialog(page).getByRole('region', { name: "2 jobs can't be added yet" })
     await expect(problems.getByText('No company', { exact: true })).toBeVisible()
     await expect(problems.getByText("The link isn't a web address")).toBeVisible()
-    await expect(problems.getByRole('checkbox')).toHaveCount(0)
+    await expect(problems.getByRole('checkbox', { name: /Cook/ })).toBeDisabled()
     await expect(dialog(page)).toHaveAccessibleDescription("4 jobs ready to add, 1 not applied to yet, 2 can't be added. Nothing is saved until you press Add.")
     await expect(dialog(page).getByRole('region', { name: /not applied to/ }).getByRole('checkbox', { name: /Receptionist/ })).not.toBeChecked()
     await expect(dialog(page).getByText('1 ticked job has no date, so it will say applied today.')).toBeVisible()
@@ -87,7 +87,7 @@ test('someone imports a CSV file, sees the jobs on the board and in the list, an
     await choose(page, CSV)
     await dialog(page).getByRole('button', { name: 'Add 4 jobs' }).click()
     await expect(dialog(page).getByRole('heading', { name: 'No new jobs added' })).toBeVisible()
-    await expect(dialog(page).getByRole('region', { name: 'Skipped' }).getByText('Already in your list')).toHaveCount(4)
+    await expect(dialog(page).getByRole('region', { name: 'Skipped' }).getByText('Already in Cover Me')).toHaveCount(4)
     await dialog(page).getByRole('button', { name: 'Done' }).click()
     await page.reload()
     await expect(cards(page)).toHaveCount(4)
@@ -129,20 +129,63 @@ test('rows pasted from a spreadsheet: columns can be corrected and the date ques
   })
 })
 
-test('rows that failed can be fixed in the dialog and imported', async ({ page }) => {
+test('rows with a problem are fixed in place, before or after adding the others', async ({ page }) => {
   await page.goto('/dashboard/applications')
   await openImport(page)
-  await paste(page, [['Title', 'Company', 'Date'], ['Office Manager', 'Harbor & Pine', '2026-11-03'], ['Driver', 'Fernhill', 'last week']])
-  await dialog(page).getByRole('button', { name: 'Add 1 job' }).click()
-  await dialog(page).getByRole('button', { name: 'Fix these rows' }).click()
-  const box = dialog(page).getByRole('textbox')
-  await expect(box).toHaveValue('Title\tCompany\tDate\nDriver\tFernhill\tlast week')
-  await box.fill('Title\tCompany\tDate\nDriver\tFernhill\tNov 20, 2026')
-  await dialog(page).getByRole('button', { name: 'Continue' }).click()
-  await dialog(page).getByRole('button', { name: 'Add 1 job' }).click()
-  await expect(dialog(page).getByRole('heading', { name: 'Added 1 job' })).toBeVisible()
-  await dialog(page).getByRole('button', { name: 'Done' }).click()
-  await expect(cards(page)).toHaveCount(2)
+  await paste(page, [
+    ['Where', 'What', 'When', 'Web'],
+    ['Harbor & Pine', 'Office Manager', '25/11/2026', ''],
+    ['', 'Driver', '04/11/2026', ''],
+    ['Cedar Market', 'Cook', 'last week', 'LinkedIn'],
+  ])
+  await dialog(page).getByRole('checkbox', { name: /^The first row/ }).click()
+  for (const [field, name] of [['Job title', 'What'], ['Company', 'Where'], ['Date applied', 'When'], ['Link', 'Web']]) {
+    await dialog(page).getByRole('combobox', { name: field }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+  }
+
+  await test.step('A missing company typed in makes the row ready', async () => {
+    await dialog(page).getByRole('textbox', { name: 'Company for Driver' }).fill('Fernhill')
+    await expect(dialog(page).getByText('Fixed. It will be added.')).toBeVisible()
+    await expect(dialog(page).getByRole('checkbox', { name: /Driver.*Fernhill.*Nov 4, 2026/ })).toBeChecked()
+  })
+
+  await test.step('Back and Continue keep the columns and the fix', async () => {
+    await dialog(page).getByRole('button', { name: 'Back' }).click()
+    await dialog(page).getByRole('button', { name: 'Continue' }).click()
+    await expect(dialog(page).getByRole('checkbox', { name: /Driver.*Fernhill/ })).toBeChecked()
+  })
+
+  await test.step('What is left can be fixed after the others are added, read the same way', async () => {
+    await dialog(page).getByRole('button', { name: 'Add 2 jobs' }).click()
+    await dialog(page).getByRole('button', { name: 'Fix these jobs' }).click()
+    await dialog(page).getByRole('textbox', { name: 'Link for Cook' }).fill('')
+    await dialog(page).getByRole('textbox', { name: 'Date applied for Cook' }).fill('05/11/2026')
+    await dialog(page).getByRole('button', { name: /^Add/ }).click()
+    await expect(dialog(page).getByRole('heading', { name: 'Added 1 job' })).toBeVisible()
+    await dialog(page).getByRole('button', { name: 'Done' }).click()
+    await expect(cards(page)).toHaveCount(3)
+    await expect(cards(page).filter({ hasText: 'Cook' })).toContainText('Applied Nov 5, 2026')
+  })
+})
+
+test('a job deleted and then imported again comes back', async ({ page }) => {
+  const add = async () => {
+    await openImport(page)
+    await paste(page, [['Office Manager', 'Harbor & Pine']])
+    await dialog(page).getByRole('button', { name: 'Add 1 job' }).click()
+    await expect(dialog(page).getByRole('heading', { name: 'Added 1 job' })).toBeVisible()
+    await dialog(page).getByRole('button', { name: 'Done' }).click()
+    await expect(cards(page)).toHaveCount(1)
+  }
+  await page.goto('/dashboard/applications')
+  await add()
+  await page.getByRole('radio', { name: 'List' }).click()
+  await cards(page).getByRole('button', { name: 'Actions for Office Manager' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: /Delete/ }).click()
+  await expect(cards(page)).toHaveCount(0)
+  await add()
 })
 
 test('a file it cannot read says what to do, and the paste box still works', async ({ page }) => {
@@ -183,6 +226,26 @@ test('500 imported jobs are all there, and the ones over the limit wait', async 
   await dialog(page).getByRole('button', { name: 'Done' }).click()
   await expect(page.getByText('500 applications', { exact: true }).first()).toBeVisible()
   await expect(cards(page)).toHaveCount(500)
+})
+
+test('a list over the limit is finished by importing it again the next day', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  const list = ['Title,Company,Date', ...Array.from({ length: 503 }, (_, i) => `Clerk ${i + 1},Harbor & Pine,2026-11-03`)].join('\n')
+  await openImport(page)
+  await choose(page, list)
+  await dialog(page).getByRole('button', { name: 'Add 500 jobs' }).click()
+  await expect(dialog(page).getByText("3 jobs over today's limit. Import the same list tomorrow to add them.")).toBeVisible()
+  await dialog(page).getByRole('button', { name: 'Done' }).click()
+
+  applications.nextDay()
+  await openImport(page)
+  await choose(page, list)
+  await dialog(page).getByRole('button', { name: 'Add 500 jobs' }).click()
+  await expect(dialog(page).getByText('500 jobs skipped. 3 jobs still to add.')).toBeVisible()
+  await dialog(page).getByRole('button', { name: 'Go on with 3 jobs' }).click()
+  await dialog(page).getByRole('button', { name: 'Add 3 jobs' }).click()
+  await dialog(page).getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByText('503 applications', { exact: true }).first()).toBeVisible()
 })
 
 test('it works by keyboard alone', async ({ page }) => {

@@ -21,8 +21,6 @@ const MAX_Q = 100
 const MAX_TERMS = 5
 const DEFAULT_LIMIT = 30
 const MAX_LIMIT = 50
-// Summaries decrypt nothing and are a few hundred bytes each: the website's
-// applications page loads up to 200 at once so it can sort them itself.
 const MAX_SUMMARY_LIMIT = 200
 
 // undefined = present but not a date. toISOString() keeps only milliseconds,

@@ -25,7 +25,7 @@ export function fakeApplications({ limit = 500 } = {}) {
           if (imported === limit) return 'limit'
           imported++
           const { appliedAt, ...job } = sent
-          jobs = [...jobs, { ...job, id: `job-${jobs.length + 1}`, createdAt: appliedAt ?? new Date(Date.now() - i).toISOString(), stageChangedAt: null, coverLetters: [], tailoredResumes: [] }]
+          jobs = [...jobs, { ...job, id: JSON.stringify([sent.title, sent.company, sent.url]).replace(/\W+/g, '-'), createdAt: appliedAt ?? new Date(Date.now() - i).toISOString(), stageChangedAt: null, coverLetters: [], tailoredResumes: [] }]
           return 'added'
         })
         return reply({ results })
@@ -56,6 +56,9 @@ export function fakeApplications({ limit = 500 } = {}) {
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       const size = Number(params.get('limit') ?? 200)
       return reply({ applications: found.slice(0, size), hasMore: found.length > size })
+    },
+    nextDay() {
+      imported = 0
     },
     failNextImport() {
       failsNext = true
