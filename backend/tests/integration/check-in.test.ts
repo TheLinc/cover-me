@@ -72,6 +72,27 @@ describe('applications ?checkin=1: whether someone applied and heard back (#540)
     expect((await list(u))[0].stage).toBe(stage)
   })
 
+  it.each(['interview', 'rejected', 'no_reply'])('undoing %s puts the job back in Applied with its date', async (answer) => {
+    const u = await user()
+    await saveJob(u, { applied_at: '2026-10-05T14:30:00.000Z' })
+    await checkIn(u, { ...JOB, answer })
+    for (let i = 0; i < 2; i++) expect((await checkIn(u, { ...JOB, answer: 'undo_reply' })).status).toBe(200)
+    const [job] = await list(u)
+    expect(job).toMatchObject({ stage: 'applied', closedReason: null })
+    expect(Date.parse(job.appliedAt as string)).toBe(Date.parse('2026-10-05T14:30:00.000Z'))
+  })
+
+  it('undoing Yes clears the date, and undoing a reply leaves a later move to Offer alone', async () => {
+    const u = await user()
+    const id = await saveJob(u)
+    await checkIn(u, { ...JOB, answer: 'applied' })
+    expect((await checkIn(u, { ...JOB, answer: 'undo_yes' })).status).toBe(200)
+    expect((await list(u))[0]).toMatchObject({ stage: 'applied', appliedAt: null })
+    await patch(u, id, { stage: 'offer' })
+    expect((await checkIn(u, { ...JOB, answer: 'undo_reply' })).status).toBe(200)
+    expect((await list(u))[0].stage).toBe('offer')
+  })
+
   it('sends one count with only the answer, and none for asking where a job stands', async () => {
     const u = await user()
     await saveJob(u)

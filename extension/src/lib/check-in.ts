@@ -9,8 +9,9 @@ const REPLY_WAIT = 7 * DAY
 const JUST_MADE = 5 * 60 * 1000
 
 export type CheckInJob = Pick<JobData, 'title' | 'company' | 'url'>
-export type SentAnswer = 'applied' | 'not_yet' | 'interview' | 'rejected' | 'no_reply_yet' | 'no_reply'
-export type Answer = SentAnswer | 'stop'
+type Reply = 'applied' | 'not_yet' | 'interview' | 'rejected' | 'no_reply_yet' | 'no_reply'
+export type SentAnswer = Reply | 'undo_yes' | 'undo_reply'
+export type Answer = Reply | 'stop'
 
 interface CheckIn {
   job: CheckInJob
@@ -80,12 +81,19 @@ export async function nextQuestion(page: JobData | null): Promise<Question | nul
   return appliedAt ? { kind: 'reply', job, account, appliedAt, last: !!ask.askedOnce } : { kind: 'applied', job, account }
 }
 
+const recordOf = (q: Question) => ({ job: q.job, account: q.account, ...(q.kind === 'reply' && { appliedAt: q.appliedAt }) })
+
 export async function answerQuestion(q: Question, answer: Answer): Promise<void> {
   if (answer !== 'stop' && q.account) await checkInWithAccount(q.job, answer)
   const now = Date.now()
-  const asked = { job: q.job, account: q.account, ...(q.kind === 'reply' && { appliedAt: q.appliedAt }) }
+  const asked = recordOf(q)
   if (answer === 'applied') await save({ ...asked, appliedAt: new Date(now).toISOString(), askAt: now + REPLY_WAIT })
   else if (answer === 'not_yet') await save({ ...asked, askAt: now + DAY })
   else if (answer === 'no_reply_yet') await save({ ...asked, askAt: now + REPLY_WAIT, askedOnce: true })
   else await save({ ...asked, askAt: now, done: true })
+}
+
+export async function undoAnswer(q: Question, answer: Answer): Promise<void> {
+  if (q.account && answer !== 'no_reply_yet') await checkInWithAccount(q.job, answer === 'applied' ? 'undo_yes' : 'undo_reply')
+  await save({ ...recordOf(q), askAt: Date.now(), askedOnce: q.kind === 'reply' && q.last })
 }

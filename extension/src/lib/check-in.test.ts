@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { CoverLetter } from '../types'
-import { answerQuestion, forgetCheckIns, nextQuestion, type Answer } from './check-in'
+import { answerQuestion, forgetCheckIns, nextQuestion, undoAnswer, type Answer } from './check-in'
 import { jobKey } from './history'
 
 const DAY = 86_400_000
@@ -74,6 +74,24 @@ test.each(['interview', 'rejected', 'stop'] as const)('%s is the last question a
   expect(await nextQuestion(job)).toBeNull()
 })
 
+test('undoing an answer asks the same question again', async () => {
+  const again = async (a: Answer) => {
+    const q = await nextQuestion(job)
+    await answerQuestion(q!, a)
+    await undoAnswer(q!, a)
+    expect(await nextQuestion(job)).toEqual(q)
+  }
+  await again('applied')
+  await answer('applied', job)
+  later(7)
+  await again('no_reply_yet')
+  await again('rejected')
+  await answer('no_reply_yet')
+  later(7)
+  await again('no_reply')
+  expect(fetch).not.toHaveBeenCalled()
+})
+
 test('the job on the page comes before an older one waiting for a reply', async () => {
   data.history = [letter(), letter(other)]
   await answer('applied', other)
@@ -115,6 +133,14 @@ test('on an account, checks where the job stands, then sends only the job and th
   await answer('applied', job)
   const asked = { title: job.title, company: job.company, url: job.url }
   expect(sent()).toEqual([asked, { ...asked, answer: 'applied' }])
+})
+
+test.each([['applied', 'undo_yes'], ['interview', 'undo_reply'], ['no_reply_yet', undefined]] as const)('on an account, undoing %s sends %s', async (a, undo) => {
+  hosted({ stage: 'applied', appliedAt: a === 'applied' ? null : '2026-12-20T12:00:00Z' }, { ok: true }, { ok: true })
+  const q = await nextQuestion(job)
+  await answerQuestion(q!, a)
+  await undoAnswer(q!, a)
+  expect(sent().slice(2).map((b) => b.answer)).toEqual(undo ? [undo] : [])
 })
 
 test("doesn't ask about a job already moved on the board", async () => {

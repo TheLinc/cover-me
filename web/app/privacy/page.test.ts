@@ -32,7 +32,7 @@ describe('/privacy', () => {
 
   it('says where answers about applying and hearing back go, in both modes (#540)', async () => {
     const page = await text()
-    expect(page).toMatch(/sends one count \(checkin_answered\) with the answer you picked and not the job/)
+    expect(page).toMatch(/sends one count \(checkin_answered\) with the answer you picked, or that you undid it, and not the job/)
     expect(page).toMatch(/in Hosted mode each answer also goes to our server to update that job\. In BYOK mode they are sent nowhere/)
   }, 20_000)
 

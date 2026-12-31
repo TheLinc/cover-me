@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { answerQuestion, nextQuestion, type Answer, type Question } from '../../lib/check-in'
+import { answerQuestion, nextQuestion, undoAnswer, type Answer, type Question } from '../../lib/check-in'
 import { jobKey, knownCompany } from '../../lib/history'
 import type { JobData } from '../../types'
+import DashboardLink from './DashboardLink'
 
 // Undefined means the page is still being read, so the question on screen stays (#540).
 export function useCheckIn(page: JobData | null | undefined): [Question | null, () => void] {
@@ -18,56 +19,69 @@ export function useCheckIn(page: JobData | null | undefined): [Question | null, 
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
+interface Said { answer: Answer; title: string; text: string }
+
 export default function CheckIn({ question, onDismiss }: { question: Question; onDismiss: () => void }) {
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [said, setSaid] = useState('')
-  const close = useRef<HTMLButtonElement>(null)
+  const [said, setSaid] = useState<Said | null>(null)
+  const card = useRef<HTMLElement>(null)
   const { job, kind, account } = question
   const company = knownCompany(job.company) ? job.company : ''
   const last = kind === 'reply' && question.last
 
-  async function answer(a: Answer, reply?: string) {
+  async function run(save: () => Promise<void>, next: () => void) {
     setSaving(true)
     setFailed(false)
     try {
-      await answerQuestion(question, a)
+      await save()
+      next()
+      card.current?.focus()
     } catch {
-      setSaving(false)
-      return setFailed(true)
+      setFailed(true)
     }
-    if (!reply) return onDismiss()
-    setSaid(reply)
-    close.current?.focus()
+    setSaving(false)
   }
+  const answer = (a: Answer, reply?: Omit<Said, 'answer'>) =>
+    run(() => answerQuestion(question, a), () => (reply ? setSaid({ answer: a, ...reply }) : onDismiss()))
+  const undo = (a: Answer) => run(() => undoAnswer(question, a), () => setSaid(null))
 
-  const done = (line: string) => (account ? line : "Thanks, we won't ask about this job again.")
-  const choices: [string, Answer, string?][] = kind === 'applied'
-    ? [['Yes', 'applied', `Good luck! We'll ask in a week if ${company || 'they'} got back to you.`], ['Not yet', 'not_yet']]
+  const done = (column: string, words: string) => (account
+    ? { title: `Moved to ${column}`, text: words }
+    : { title: words, text: "We won't ask about this job again." })
+  const choices: [string, Answer, Omit<Said, 'answer'>?][] = kind === 'applied'
+    ? [['Yes', 'applied', { title: 'Marked as applied', text: `Good luck! We'll ask in a week if ${company || 'they'} got back to you.` }], ['Not yet', 'not_yet']]
     : [
-        ['Interview', 'interview', done('Congratulations! We moved it to Interviewing on your board.')],
-        ['Rejected', 'rejected', done('Sorry to hear that. We moved it to Closed on your board.')],
+        ['Interview', 'interview', done('Interviewing', 'Congratulations!')],
+        ['Rejected', 'rejected', done('Closed', 'Sorry to hear that.')],
         last
-          ? ['No reply', 'no_reply', done('Thanks. We moved it to Closed on your board.')]
-          : ['No reply yet', 'no_reply_yet', "Thanks. We'll ask once more in a week."],
+          ? [account ? 'No reply, close it' : 'No reply', 'no_reply', done('Closed', 'Thanks for telling us.')]
+          : ['No reply yet', 'no_reply_yet', { title: 'Still waiting', text: "We'll ask once more in a week." }],
       ]
 
   return (
-    <section className="news-card check-in" aria-labelledby="check-in-title">
+    <section ref={card} tabIndex={-1} className="news-card check-in" aria-labelledby="check-in-title">
       <div className="news-card-text">
-        <p id="check-in-title" className="news-card-title">
-          {kind === 'applied'
-            ? `Did you apply to ${job.title || 'this job'}${company && ` at ${company}`}?`
-            : `Did ${company || 'they'} get back to you?`}
-        </p>
+        <div role="status">
+          <p id="check-in-title" className="news-card-title">
+            {said?.title ?? (kind === 'applied'
+              ? `Did you apply to ${job.title || 'this job'}${company && ` at ${company}`}?`
+              : `Did ${company || 'they'} get back to you?`)}
+          </p>
+          {said && <p>{said.text}</p>}
+        </div>
         {kind === 'reply' && !said && (
           <p>
             About {job.title || 'the job'}, applied {day(question.appliedAt)}.
-            {last && (account ? ' No reply moves it to Closed.' : " We won't ask again after this.")}
+            {last && !account && " We won't ask again after this."}
           </p>
         )}
-        <p role="status">{said}</p>
-        {!said && (
+        {said ? (
+          <div className="check-in-after">
+            <button className="upload-link" disabled={saving} onClick={() => void undo(said.answer)}>Undo</button>
+            {account && <DashboardLink className="upload-link" path="/dashboard/applications">Open your board</DashboardLink>}
+          </div>
+        ) : (
           <div className="check-in-answers">
             {choices.map(([label, a, reply]) => (
               <button key={a} className="btn btn-secondary btn-sm" disabled={saving} onClick={() => void answer(a, reply)}>{label}</button>
@@ -77,7 +91,6 @@ export default function CheckIn({ question, onDismiss }: { question: Question; o
         {failed && <p role="alert" className="check-in-failed">Couldn&apos;t save that. Try again.</p>}
       </div>
       <button
-        ref={close}
         className="news-dismiss"
         aria-label={said ? 'Dismiss' : 'Stop asking about this job'}
         title={said ? undefined : 'Stop asking about this job'}

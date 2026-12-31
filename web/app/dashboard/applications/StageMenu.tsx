@@ -53,10 +53,10 @@ export function StageMenu({ title, stage, reason, onChange, busy, saving, align 
             if (value !== (reason ?? stage)) onChange(why ? 'closed' : value as Stage, why)
           }}
         >
-          {STAGES.filter((s) => s !== 'closed').map((s) => <DropdownMenuRadioItem key={s} value={s}>{STAGE_LABEL[s]}</DropdownMenuRadioItem>)}
+          {STAGES.filter((s) => s !== 'closed').map((s) => <DropdownMenuRadioItem key={s} value={s} className="max-sm:min-h-11">{STAGE_LABEL[s]}</DropdownMenuRadioItem>)}
           <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-[12.5px] font-medium text-ink-2">Closed</DropdownMenuLabel>
-          {CLOSED_REASONS.map((r) => <DropdownMenuRadioItem key={r} value={r}>{REASON_LABEL[r]}</DropdownMenuRadioItem>)}
+          <DropdownMenuLabel className="text-[12.5px] font-medium text-ink-2">Close as</DropdownMenuLabel>
+          {CLOSED_REASONS.map((r) => <DropdownMenuRadioItem key={r} value={r} className="max-sm:min-h-11">{REASON_LABEL[r]}</DropdownMenuRadioItem>)}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
