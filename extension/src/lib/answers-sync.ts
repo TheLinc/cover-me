@@ -3,8 +3,8 @@ import { isCredential, keepable, missingNames } from './facts'
 import { jobKey } from './history'
 import type { TailoredHistoryEntry } from '../types'
 import { ensureValidSession, experienceViaBackend } from './auth'
-import { all, asChange, changeAnswers, changeSaved, entryOf, getAnswers, hasSkill, answersOwner, OWN_KEY, type Entry, type Saved, withChanges } from './saved-answers'
-import { getSession, getSettings, getTailoredHistory, resolveMode, withLock } from './storage'
+import { all, answersOwner, asChange, changeAnswers, changeSaved, getAnswers, hasSkill, withChanges } from './saved-answers'
+import { type Entry, entryOf, getSession, getSettings, getTailoredHistory, OWN_KEY, resolveMode, type Saved } from './storage'
 
 const same = (a?: Change, b?: Change) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b)
 const onTop = (list: Experience, unsent: Change[]) => unsent.reduce((e, c) => {
@@ -27,17 +27,15 @@ async function syncOnce(): Promise<void> {
   const session = await ensureValidSession()
   if (!session) return
   const owner = session.user.id
-  for (let sent = false; ; sent = true) {
-    const change = (await all())[owner]?.unsent?.[0]
-    if (sent && !change) return
+  let change = (await all())[owner]?.unsent?.[0]
+  do {
     const res = await experienceViaBackend(session.access_token, change).catch(() => null)
     if (!res) return
     const body = await res.json().catch(() => ({})) as Experience & { code?: string }
     if (res.ok) await settle(owner, change, body)
     else if (change && (res.status === 400 || res.status === 413 || body.code === 'FULL')) await settle(owner, change)
     else return
-    if (!change) return
-  }
+  } while ((change = (await all())[owner]?.unsent?.[0]))
 }
 
 let running: Promise<void> | null = null
@@ -51,7 +49,7 @@ export function syncAnswers(): Promise<void> {
   running = (async () => {
     do {
       again = false
-      await withLock('answers-sync', syncOnce)
+      await syncOnce()
     } while (again)
   })().finally(() => { running = null })
   return running

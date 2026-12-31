@@ -2,6 +2,7 @@ import type { AppMode, AuthSession, CoverLetter, ParsedResume, ResumeData, Setti
 import type { GenerationCount, ReviewAsk } from './review-ask'
 import { tieLabel, type ToolTie } from './ai/tool-ties'
 import { runRecords, runsWith } from './tab-state'
+import { type Answer, type Change, EMPTY, type Experience } from './experience'
 
 export const HISTORY_LIMIT = 50
 
@@ -364,15 +365,30 @@ export async function clearSession(): Promise<void> {
 // Their changes not sent yet stay, kept under their id, and go out when they sign back in (#687).
 function forgetAccountAnswers(id: string): Promise<void> {
   return withLock('saved-answers', async () => {
-    const { savedAnswers } = await chrome.storage.local.get('savedAnswers') as { savedAnswers?: Record<string, { list: { answers: unknown[] }; unsent?: unknown[]; held?: unknown[]; synced?: true }> }
-    const entry = savedAnswers?.[id]
-    if (!entry) return
-    const { synced: _, ...kept } = entry
-    // A list from before #687 is held, not dropped, as saved-answers.ts entryOf does.
-    const held = entry.unsent ? entry.held : entry.list.answers
-    await chrome.storage.local.set({ savedAnswers: { ...savedAnswers, [id]: { ...kept, list: { answers: [], asked: [] }, unsent: entry.unsent ?? [], ...(held && { held }) } } })
+    const { savedAnswers } = await chrome.storage.local.get('savedAnswers') as { savedAnswers?: Saved }
+    if (!savedAnswers?.[id]) return
+    const { synced: _, ...kept } = entryOf(savedAnswers, id)
+    await chrome.storage.local.set({ savedAnswers: { ...savedAnswers, [id]: { ...kept, list: EMPTY } } })
   })
 }
+
+export type Owner = string
+
+export const OWN_KEY = 'own-key'
+
+// Two people can use one browser, so each list is kept under its account, apart from own-key answers (#686).
+// An account's changes wait in unsent until the worker has sent them (#687).
+export interface Entry { list: Experience; unsent?: Change[]; held?: Answer[]; synced?: true; offered?: true; claimedBy?: string }
+export type Saved = Record<Owner, Entry>
+
+// An account's list from before #687 has no unsent. It was promised to stay on this computer, so it is held here, used but not sent (#687).
+export function entryOf(saved: Saved, owner: Owner): Entry {
+  const e = saved[owner]
+  if (owner === OWN_KEY) return e ?? { list: EMPTY }
+  if (!e) return { list: EMPTY, unsent: [] }
+  return e.unsent ? e : { list: { ...EMPTY, asked: e.list.asked }, unsent: [], held: e.list.answers }
+}
+
 
 export async function endSession(): Promise<void> {
   if (resolveMode(await getSettings()) === 'hosted') await chrome.storage.local.set({ sessionEnded: true })

@@ -1,24 +1,7 @@
 import { applyChange, type Answer, type Change, EMPTY, type Experience, skillKey } from './experience'
 import { pickFacts } from './facts'
-import { getSession, getSettings, resolveMode, withLock } from './storage'
+import { type Entry, entryOf, getSession, getSettings, OWN_KEY, type Owner, resolveMode, type Saved, withLock } from './storage'
 import type { JobData, TailoredResume } from '../types'
-
-export type Owner = string
-
-export const OWN_KEY = 'own-key'
-
-// Two people can use one browser, so each list is kept under its account, apart from own-key answers (#686).
-// An account's changes wait in unsent until the worker has sent them (#687).
-export interface Entry { list: Experience; unsent?: Change[]; held?: Answer[]; synced?: true; offered?: true; claimedBy?: string }
-export type Saved = Record<Owner, Entry>
-
-// An account's list from before #687 has no unsent. It was promised to stay on this computer, so it is held here, used but not sent (#687).
-export function entryOf(saved: Saved, owner: Owner): Entry {
-  const e = saved[owner]
-  if (owner === OWN_KEY) return e ?? { list: EMPTY }
-  if (!e) return { list: EMPTY, unsent: [] }
-  return e.unsent ? e : { list: { ...EMPTY, asked: e.list.asked }, unsent: [], held: e.list.answers }
-}
 
 export const hasSkill = (e: Experience, skill: string) => e.answers.some((a) => skillKey(a.skill) === skillKey(skill))
 const view = (e: Entry): Experience => ({ ...e.list, answers: [...e.list.answers, ...(e.held ?? []).filter((a) => !hasSkill(e.list, a.skill))] })
