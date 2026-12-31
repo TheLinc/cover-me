@@ -10,7 +10,7 @@ let account: FakeAccount
 test.beforeEach(async ({ context, baseURL }) => {
   account = await fakeProAccount('2027-01-16T15:00:00Z', undefined, 'hosted_free')
   account.useApplications(fakeApplications([
-    { id: 'job-letter', title: 'Events Coordinator', company: 'Fernhill Gardens', url: OTHER_LINK, createdAt: '2026-12-01T15:00:00.000Z', stage: 'applied', stageChangedAt: null, coverLetters: [{ id: 'letter-1', createdAt: '2026-12-01T15:00:00.000Z' }], tailoredResumes: [] },
+    { id: 'job-letter', title: 'Events\nCoordinator', company: 'Fernhill Gardens', url: OTHER_LINK, createdAt: '2026-12-01T15:00:00.000Z', stage: 'applied', stageChangedAt: null, coverLetters: [{ id: 'letter-1', createdAt: '2026-12-01T15:00:00.000Z' }], tailoredResumes: [] },
     { id: 'job-long', title: `Office Coordinator ${'and Receptionist '.repeat(14)}`.trim(), company: 'Saltmarsh Clinic', url: 'https://jobs.lever.co/saltmarsh/1', createdAt: '2026-11-01T15:00:00.000Z', stage: 'applied', stageChangedAt: null, coverLetters: [], tailoredResumes: [] },
   ]))
   await addSessionCookie(context, baseURL!)
@@ -110,6 +110,7 @@ test('a job made with a letter can be corrected from its card menu', async ({ pa
   await job(page, 'Fernhill Gardens').getByRole('button', { name: 'Actions for Events Coordinator' }).click()
   await page.getByRole('menuitem', { name: 'Edit job' }).click()
   const form = page.getByRole('dialog', { name: 'Edit job' })
+  await expect(form.getByLabel('Job title')).toHaveValue('Events Coordinator')
   await form.getByLabel('Job title').fill('Wedding Events Coordinator')
   await form.getByRole('button', { name: 'Save changes' }).click()
   await expect(form).toBeHidden()

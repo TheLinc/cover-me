@@ -36,7 +36,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, o
   // Held until the drawer closes, so a filter that drops the card doesn't pull
   // the drawer away (#99).
   const pendingStage = useRef<StageState | null>(null)
-  // Kept over the list's copy when no list takes the edit (#690).
+  // A refresh started before the save would bring back the old values (#690).
   const edited = useRef<JobEdit | null>(null)
   const [editing, setEditing] = useState(false)
   const editFrom = useRef<HTMLElement | null>(null)

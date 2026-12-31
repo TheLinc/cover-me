@@ -19,6 +19,9 @@ const LABEL = 'text-[13px] font-medium normal-case tracking-normal text-ink'
 const BOX = 'rounded-xl border-line bg-surface px-3.5 placeholder:text-subtle aria-[invalid=true]:border-destructive [@media(pointer:coarse)]:text-base'
 const FIELD = `h-11 ${BOX}`
 
+// A text input drops line breaks without a space, and a scraped title can have them (#690).
+const oneLine = (text?: string) => text?.replace(/\s+/g, ' ').trim()
+
 export function AddJob({ onAdded }: { onAdded: () => void }) {
   const [open, setOpen] = useState(false)
   return (
@@ -134,11 +137,11 @@ export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, o
         <form onSubmit={submit} onChange={clearErrors} className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-title`} className={LABEL}>Job title</Label>
-            <Input id={`${id}-title`} name="title" defaultValue={job?.title} required pattern=".*\S.*" maxLength={200} autoComplete="off" className={FIELD} />
+            <Input id={`${id}-title`} name="title" defaultValue={oneLine(job?.title)} required pattern=".*\S.*" maxLength={200} autoComplete="off" className={FIELD} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-company`} className={LABEL}>Company</Label>
-            <Input id={`${id}-company`} name="company" defaultValue={job?.company} required pattern=".*\S.*" maxLength={200} autoComplete="off" className={FIELD} />
+            <Input id={`${id}-company`} name="company" defaultValue={oneLine(job?.company)} required pattern=".*\S.*" maxLength={200} autoComplete="off" className={FIELD} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-link`} className={LABEL}>Link to the posting <span className="font-normal text-ink-2">(optional)</span></Label>
