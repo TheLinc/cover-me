@@ -98,17 +98,17 @@ test('rows pasted from a spreadsheet: columns can be corrected and the date ques
   await page.goto('/dashboard/applications')
   await openImport(page)
   await paste(page, [
-    ['Where', 'What', 'When'],
-    ['Harbor & Pine', 'Office Manager', '03/04/2026'],
-    ['Fernhill', 'Sales Assistant', '05/06/2026'],
+    ['Where', 'What', 'When', 'Where it is'],
+    ['Harbor & Pine', 'Office Manager', '03/04/2026', 'Phase 2'],
+    ['Fernhill', 'Sales Assistant', '05/06/2026', 'Phase 3'],
   ])
 
-  await test.step('Names it does not know are put right', async () => {
+  await test.step('Saying the first row is names keeps the columns already found or chosen', async () => {
+    await dialog(page).getByRole('combobox', { name: 'Stage' }).click()
+    await page.getByRole('option', { name: 'Where it is', exact: true }).click()
     await dialog(page).getByRole('checkbox', { name: /^The first row/ }).click()
-    await expect(dialog(page).getByText("We couldn't tell which column is which.")).toBeVisible()
-    for (const [field, name] of [['Job title', 'What'], ['Company', 'Where'], ['Date applied', 'When']]) {
-      await dialog(page).getByRole('combobox', { name: field }).click()
-      await page.getByRole('option', { name, exact: true }).click()
+    for (const [field, name] of [['Job title', 'What'], ['Company', 'Where'], ['Date applied', 'When'], ['Stage', 'Where it is']]) {
+      await expect(dialog(page).getByRole('combobox', { name: field })).toHaveText(name)
     }
     await expect(dialog(page).getByRole('checkbox', { name: /Office Manager/ })).toHaveAccessibleName(/Harbor & Pine/)
   })
@@ -139,7 +139,7 @@ test('rows with a problem are fixed in place, before or after adding the others'
     ['Cedar Market', 'Cook', 'last week', 'LinkedIn'],
   ])
   await dialog(page).getByRole('checkbox', { name: /^The first row/ }).click()
-  for (const [field, name] of [['Job title', 'What'], ['Company', 'Where'], ['Date applied', 'When'], ['Link', 'Web']]) {
+  for (const [field, name] of [['Date applied', 'When'], ['Link', 'Web']]) {
     await dialog(page).getByRole('combobox', { name: field }).click()
     await page.getByRole('option', { name, exact: true }).click()
   }

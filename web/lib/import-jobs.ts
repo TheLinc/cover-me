@@ -116,6 +116,7 @@ const WEEKDAY = '^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\\.?,?\\s+)?'
 const YEAR = "(?:,?[\\s-]+'?(\\d{4}|\\d{2}))?"
 const YEAR_FIRST = new RegExp(`^(\\d{4})([-/.])(\\d{1,2})\\2(\\d{1,2})${TIME}`)
 const NUMBERS = new RegExp(`^(\\d{1,2})([-/.])(\\d{1,2})\\2(\\d{4}|\\d{2})${TIME}`)
+const NO_YEAR = /^(\d{1,2})\/(\d{1,2})$/
 const MONTH_DAY = new RegExp(`${WEEKDAY}([a-z]{3,9})\\.?[\\s-]+(\\d{1,2})(?:st|nd|rd|th)?${YEAR}${TIME}`, 'i')
 const DAY_MONTH = new RegExp(`${WEEKDAY}(\\d{1,2})(?:st|nd|rd|th|\\.)?[\\s-]+(?:of\\s+)?([a-z]{3,9})\\.?${YEAR}${TIME}`, 'i')
 const ZONED = /\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$/
@@ -123,17 +124,20 @@ const NO_TIME = /[T ]00:00(:00(\.0+)?)?(Z|\+00:?00)$/
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
 
 function realDay(year: number, month: number, day: number): string | null {
-  const full = year < 100 ? 2000 + year : year
-  const date = new Date(full, month - 1, day)
-  return full > 1970 && date.getMonth() === month - 1 && date.getDate() === day ? toDay(date) : null
+  const date = new Date(year, month - 1, day)
+  return year > 1970 && date.getMonth() === month - 1 && date.getDate() === day ? toDay(date) : null
 }
 
 export function readDates(values: string[], usual: DayOrder = 'month', chosen: DayOrder | null = null, now = new Date()): { dates: ReadDate[]; order: DayOrder; settled: boolean; unsure: string | null } {
   const today = toDay(now)
+  const fullYear = (year: string) => (year.length > 2 ? +year : 2000 + +year < now.getFullYear() - 10 ? NaN : 2000 + +year)
+  const latest = (month: number, day: number) => [0, 1].map((ago) => realDay(now.getFullYear() - ago, month, day)).find((d) => d && d <= today) ?? null
   const cells = values.map((value) => {
     const text = blankIfNone(value)
     const [, a, , b, year] = NUMBERS.exec(text) ?? []
-    return { text, either: a ? { month: realDay(+year, +a, +b), day: realDay(+year, +b, +a) } : null }
+    if (a) return { text, either: { month: realDay(fullYear(year), +a, +b), day: realDay(fullYear(year), +b, +a) } }
+    const [, c, d] = NO_YEAR.exec(text) ?? []
+    return { text, either: c ? { month: latest(+c, +d), day: latest(+d, +c) } : null }
   })
   const open = cells.flatMap(({ either }) => (either && either.month !== either.day ? [either] : []))
   const only = (test: (day: string | null) => boolean) => new Set(open.flatMap((e): DayOrder[] => (test(e.month) === test(e.day) ? [] : test(e.month) ? ['month'] : ['day'])))
@@ -156,17 +160,17 @@ export function readDates(values: string[], usual: DayOrder = 'month', chosen: D
     if (!month) return { problem: 'unreadable' }
     const [day, year] = [+(d1 ?? d2), y1 ?? y2]
     if (year) {
-      const read = realDay(+year, month, day)
+      const read = realDay(fullYear(year), month, day)
       return read ? { day: read } : { problem: 'unreadable' }
     }
-    const last = [0, 1].map((ago) => realDay(now.getFullYear() - ago, month, day)).find((d) => d && d <= today)
+    const last = latest(month, day)
     return last ? { day: last, noYear: true } : { problem: 'unreadable' }
   }
 
   const dates = cells.map(({ text, either }): ReadDate => {
     if (!text) return { day: '' }
     const day = either && (either[order] ?? either.month ?? either.day)
-    const read: ReadDate = either ? (day ? { day } : { problem: 'unreadable' }) : written(text)
+    const read: ReadDate = either ? (day ? { day, ...(NO_YEAR.test(text) && { noYear: true }) } : { problem: 'unreadable' }) : written(text)
     return 'day' in read && read.day > today ? { problem: 'future' } : read
   })
   const example = settled && !chosen ? null : cells.find(({ either: e }) => e && e.month && e.day && e.month !== e.day)?.text
@@ -177,7 +181,7 @@ export function readStage(text: string): Stage | 'saved' | null {
   const said = text.toLowerCase().replace(/[^a-z]+/g, ' ').replace(/\bno (offer|interview|response|reply) yet\b/g, 'waiting').trim()
   if (!text.trim()) return 'applied'
   if (/reject|withdr|declin|archiv|closed|not (selected|interested|accepted|hired)|no (offer|interview)|no (response|reply|longer)|ghosted|unsuccessful|turned down|expired/.test(said)) return 'closed'
-  if (/\bsaved\b|wish ?list|bookmark|recently viewed|^viewed$|^interested$|(not|haven t|didn t|never) (yet )?(applied|submitted)|\bunapplied\b|\bto apply\b|applying|not started/.test(said)) return 'saved'
+  if (/\bsaved\b|wish ?list|bookmark|recently viewed|^viewed$|^interested$|(not|haven t|didn t|never) (yet )?(apply|applied|submit(ted)?)\b|\bunapplied\b|\b(to|will) (apply|submit)\b|^apply\b|applying|not started/.test(said)) return 'saved'
   if (/offer|negotiat|hired/.test(said)) return 'offer'
   if (/interview|phone screen|screening|on ?site|assessment/.test(said)) return 'interviewing'
   if (/accepted/.test(said)) return 'offer'

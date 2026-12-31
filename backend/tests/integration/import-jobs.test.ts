@@ -43,6 +43,16 @@ describe('importing a list of jobs', () => {
     expect(await total(u)).toBe(3)
   })
 
+  it('a job deleted from the list can be imported again', async () => {
+    const u = await user()
+    const jobs = [job(1), job(2, { url: '' })]
+    expect(await results(u, jobs)).toEqual(['added', 'added'])
+    const { data } = await admin.from('job_applications').select('id').eq('user_id', u.id)
+    for (const { id } of data!) expect((await callFunction('applications', { method: 'DELETE', token: u.token, query: { id } })).status).toBe(200)
+    expect(await total(u)).toBe(0)
+    expect(await results(u, jobs)).toEqual(['added', 'added'])
+  })
+
   it('the same import twice at the same moment leaves one of each job, with and without links', async () => {
     const u = await user()
     const jobs = [...many(40), ...many(40, 100).map((j) => ({ ...j, url: '' }))]

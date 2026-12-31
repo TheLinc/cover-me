@@ -1,6 +1,7 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { accountCounter, type NewJob, parseNewJob } from './add-job.ts'
 import { jobKey } from './job-application.ts'
+import { reportError } from './sentry.ts'
 
 export const MAX_IMPORT = 500
 export const MAX_IMPORT_BYTES = 2_000_000
@@ -27,6 +28,11 @@ async function takeFromToday(supabase: SupabaseClient, userId: string, wanted: n
   }
   throw new Error('The import counter stayed busy')
 }
+
+const giveBack = (supabase: SupabaseClient, userId: string, count: number) =>
+  takeFromToday(supabase, userId, -count)
+    .catch(() => takeFromToday(supabase, userId, -count))
+    .catch((err) => reportError('Import jobs allowance', err))
 
 async function jobsInList(supabase: SupabaseClient, userId: string) {
   const keys = new Set<string>()
@@ -84,13 +90,13 @@ export async function importJobs(supabase: SupabaseClient, userId: string, rows:
     .upsert(adding.map((a) => a.row), { onConflict: 'id', ignoreDuplicates: true })
     .select('id')
   if (error) {
-    await takeFromToday(supabase, userId, -taken)
+    await giveBack(supabase, userId, taken)
     // The link was added another way since the list was read (#661).
     if (error.code === '23505' && !retried) return importJobs(supabase, userId, rows, true)
     throw error
   }
   const added = new Set(data.map((r) => r.id as string))
-  if (added.size < taken) await takeFromToday(supabase, userId, added.size - taken)
+  if (added.size < taken) await giveBack(supabase, userId, taken - added.size)
   for (const { index, row } of adding) results[index] = added.has(row.id) ? 'added' : 'existing'
   return results
 }

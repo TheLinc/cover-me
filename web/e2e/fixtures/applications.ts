@@ -2,7 +2,7 @@ import type { ApplicationSummary } from '../../lib/applications'
 
 export type FakeApplications = ReturnType<typeof fakeApplications>
 
-export function fakeApplications({ limit = 500 } = {}) {
+export function fakeApplications() {
   let jobs: ApplicationSummary[] = []
   let imported = 0
   let failsNext = false
@@ -22,7 +22,7 @@ export function fakeApplications({ limit = 500 } = {}) {
         const results = (JSON.parse(body).jobs as Sent[]).map((sent, i, all) => {
           if (all.slice(0, i).some((earlier) => same(earlier, sent))) return 'repeat'
           if (jobs.some((j) => same(j, sent))) return 'existing'
-          if (imported === limit) return 'limit'
+          if (imported === 500) return 'limit'
           imported++
           const { appliedAt, ...job } = sent
           jobs = [...jobs, { ...job, id: JSON.stringify([sent.title, sent.company, sent.url]).replace(/\W+/g, '-'), createdAt: appliedAt ?? new Date(Date.now() - i).toISOString(), stageChangedAt: null, coverLetters: [], tailoredResumes: [] }]

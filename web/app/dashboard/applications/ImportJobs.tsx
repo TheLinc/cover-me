@@ -180,7 +180,9 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
 
   function rename(on: boolean) {
     setHeader(on)
-    setColumns(guessColumns(rows!, on))
+    const guess = guessColumns(rows!, on)
+    const used = Object.values(columns)
+    setColumns(Object.fromEntries(FIELDS.map((field) => [field, columns[field] ?? (used.includes(guess[field]) ? null : guess[field])])) as Columns)
     setChoices(new Map())
   }
 
@@ -198,8 +200,11 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
     setSaving(true)
     let added = 0
     try {
-      const now = Date.now()
-      const results = await importJobs(chosen.map(({ title, company, url, day, stage }, i) => ({ title, company, url, appliedAt: appliedAt(day, new Date(now - i)), stage })))
+      const now = new Date()
+      const results = await importJobs(chosen.map(({ title, company, url, day, stage }, i) => {
+        const at = appliedAt(day, now)
+        return { title, company, url, appliedAt: at && new Date(Date.parse(at) - i).toISOString(), stage }
+      }))
       const refused = chosen.flatMap((job, i) => {
         if (results[i] === 'added') return []
         const skip = SKIPPED[results[i]]
@@ -299,7 +304,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
                   return (
                     <div key={field} className="flex min-w-0 flex-col gap-1.5">
                       <Label htmlFor={`${id}-${field}`} className={LABEL}>{FIELD_LABEL[field]}</Label>
-                      <Select value={columns[field] === null ? (required ? '' : 'none') : String(columns[field])} onValueChange={(v) => { setError(''); setColumns({ ...columns, [field]: v === 'none' ? null : Number(v) }) }}>
+                      <Select value={columns[field] === null ? (required ? '' : 'none') : String(columns[field])} onValueChange={(v) => { setError(''); setColumns({ ...columns, [field]: v === 'none' ? null : Number(v) }); if (field === 'date') setDayOrder(null) }}>
                         <SelectTrigger id={`${id}-${field}`} aria-invalid={(required && columns[field] === null) || undefined} className={`h-11 min-w-0 text-left aria-[invalid=true]:border-destructive [&>span]:min-w-0 [&>span]:break-all ${BOX}`}><SelectValue placeholder="Choose one" /></SelectTrigger>
                         <SelectContent className="max-w-[calc(100vw-2rem)]">
                           {!required && <SelectItem value="none">Not in my list</SelectItem>}

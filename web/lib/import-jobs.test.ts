@@ -154,6 +154,16 @@ describe('readDates', () => {
     expect(read(['12-Nov', 'Jan 4', 'Jan 6']).dates).toEqual([{ day: '2026-11-12', noYear: true }, { day: '2027-01-04', noYear: true }, { day: '2026-01-06', noYear: true }])
   })
 
+  it('month and day in numbers without a year work the same way, and still ask which is which', () => {
+    expect(read(['12/28', '1/4'])).toEqual({ dates: [{ day: '2026-12-28', noYear: true }, { day: '2027-01-04', noYear: true }], order: 'month', settled: true, unsure: null })
+    expect(read(['3/4'])).toMatchObject({ dates: [{ day: '2026-03-04', noYear: true }], unsure: '3/4' })
+  })
+
+  it('a two-digit year from long ago is not a date, and does not decide the order for the others', () => {
+    expect(read(['26-03-04', '03/04/2026'])).toEqual({ dates: [{ problem: 'unreadable' }, { day: '2026-03-04' }], order: 'month', settled: false, unsure: '03/04/2026' })
+    expect(days(['4 Mar 04', '3/4/17'])).toEqual(['unreadable', '2017-03-04'])
+  })
+
   it('empty is not a problem, and nothing impossible or still to come gets a date', () => {
     expect(days(['', 'N/A', '-', '2026-02-30', '31/31/2026', 'last week', '13', '2027-01-06', '01/01/1900', 'Mar 4, 20261']))
       .toEqual(['', '', '', 'unreadable', 'unreadable', 'unreadable', 'unreadable', 'future', 'unreadable', 'unreadable'])
@@ -166,7 +176,7 @@ describe('readStage', () => {
     ['Interview', 'interviewing'], ['Interviewing', 'interviewing'], ['Phone screen', 'interviewing'], ['2nd Interview', 'interviewing'],
     ['Offer', 'offer'], ['Offered', 'offer'], ['Accepted', 'offer'],
     ['Rejected', 'closed'], ['Withdrawn', 'closed'], ['I withdrew', 'closed'], ['Declined', 'closed'], ['ARCHIVED', 'closed'], ['Closed', 'closed'], ['Offer declined', 'closed'], ['Rejected after interview', 'closed'], ['Not selected', 'closed'], ['No response', 'closed'], ['Not accepted', 'closed'], ['No offer', 'closed'], ['No response yet', 'applied'], ['No interview yet', 'applied'], ['Applied, no interview yet', 'applied'], ['No offer yet', 'applied'], ['Interviewed, no offer yet', 'interviewing'], ['Interview - no response yet', 'interviewing'],
-    ['Saved', 'saved'], ['Wishlist', 'saved'], ['Wish list', 'saved'], ['Bookmarked', 'saved'], ['Recently viewed', 'saved'], ['To apply', 'saved'], ['Not applied', 'saved'], ["Haven't applied", 'saved'], ['Not submitted', 'saved'], ['Unapplied', 'saved'], ['Applying', 'saved'],
+    ['Saved', 'saved'], ['Wishlist', 'saved'], ['Wish list', 'saved'], ['Bookmarked', 'saved'], ['Recently viewed', 'saved'], ['To apply', 'saved'], ['Not applied', 'saved'], ["Haven't applied", 'saved'], ['Not submitted', 'saved'], ['Unapplied', 'saved'], ['Applying', 'saved'], ['Did not apply', 'saved'], ["Didn't apply", 'saved'], ['Will apply', 'saved'], ['Apply later', 'saved'], ['Not yet submitted', 'saved'],
     ['Phase 2', null], ['3', null],
   ])('%j is %j', (text, stage) => expect(readStage(text)).toBe(stage))
 })
