@@ -8,7 +8,11 @@ type Offer = { owner: string; skills: string[]; email: string }
 export function useBringOffer(): Offer | null {
   const [offer, setOffer] = useState<Offer | null>(null)
   useEffect(() => {
-    const load = () => void Promise.all([bringOffer(), getSession()]).then(([o, s]) => setOffer(o && { ...o, email: s?.user.email ?? '' }))
+    let latest = 0
+    const load = () => {
+      const n = ++latest
+      void Promise.all([bringOffer(), getSession()]).then(([o, s]) => { if (n === latest) setOffer(o && { ...o, email: s?.user.email ?? '' }) })
+    }
     const onChange = (changes: Record<string, unknown>, area: string) => {
       if (area === 'local' && ['savedAnswers', 'settings', 'session'].some((k) => k in changes)) load()
     }

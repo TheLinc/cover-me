@@ -196,6 +196,7 @@ try {
   await as(c)
   await bring.getByRole('button', { name: 'Yes, save it' }).click()
   await until(() => hasSkill(c, 'QuickBooks'), 'Yes brings QuickBooks to that account, job and all')
+  check(await bring.waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false), 'and the card goes away')
   await as(d)
   await popup.waitForTimeout(2000)
   check(await bring.count() === 0, 'a later account on this computer is not offered them')
