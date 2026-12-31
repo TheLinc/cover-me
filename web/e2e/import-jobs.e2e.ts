@@ -54,12 +54,13 @@ test('someone imports a CSV file, sees the jobs on the board and in the list, an
     await expect(dialog(page).getByRole('heading', { name: 'Check your jobs' })).toBeFocused()
     await expect(dialog(page).getByRole('combobox', { name: 'Job title' })).toHaveText('Job Title')
     await expect(dialog(page).getByRole('combobox', { name: 'Date applied' })).toHaveText('Date Applied')
-    await expect(dialog(page).getByText('Not imported: Notes.')).toBeVisible()
+    await expect(dialog(page).getByText('Not imported: Notes. Keep your own copy if you need it.')).toBeVisible()
     await expect(dialog(page).getByRole('checkbox', { name: /Manager, Office/ })).toBeChecked()
     const problems = dialog(page).getByRole('region', { name: "2 jobs can't be added" })
     await expect(problems.getByText('No company', { exact: true })).toBeVisible()
     await expect(problems.getByText("The link isn't a web address")).toBeVisible()
-    await expect(problems.getByRole('checkbox', { name: /Cook/ })).toBeDisabled()
+    await expect(problems.getByRole('checkbox')).toHaveCount(0)
+    await expect(dialog(page)).toHaveAccessibleDescription("4 jobs ready to add, 1 not applied to yet, 2 can't be added. Nothing is saved until you press Add.")
     await expect(dialog(page).getByRole('region', { name: /not applied to/ }).getByRole('checkbox', { name: /Receptionist/ })).not.toBeChecked()
     await expect(dialog(page).getByText('1 ticked job has no date, so it will say applied today.')).toBeVisible()
   })
@@ -104,7 +105,7 @@ test('rows pasted from a spreadsheet: columns can be corrected and the date ques
 
   await test.step('Names it does not know are put right', async () => {
     await dialog(page).getByRole('checkbox', { name: /^The first row/ }).click()
-    await expect(dialog(page).getByText('Choose the columns with the job title and the company')).toBeVisible()
+    await expect(dialog(page).getByText("We couldn't tell which column is which.")).toBeVisible()
     for (const [field, name] of [['Job title', 'What'], ['Company', 'Where'], ['Date applied', 'When']]) {
       await dialog(page).getByRole('combobox', { name: field }).click()
       await page.getByRole('option', { name, exact: true }).click()
