@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Spinner } from '@/components/ui/spinner'
 import { newest, postingHost, PRO_LINE, STAGE_LABEL, type ApplicationSummary, type Stage, type StageState } from '@/lib/applications'
-import { deleteApplication, downloadLetter, downloadResume, GONE, GONE_MESSAGE, loadDetail, setStage, withoutDeleted } from '@/lib/application-actions'
+import { deleteApplication, downloadLetter, downloadResume, GONE, GONE_MESSAGE, loadDetail, setStage, withoutDeleted, type JobEdit } from '@/lib/application-actions'
 import { LocalDate } from '../LocalDate'
+import { JobDialog } from './AddJob'
 import { ApplicationDetailsSheet } from './ApplicationDetailsSheet'
 import { AtsRing } from './AtsRing'
 import { CompanyLogo } from './CompanyLogo'
@@ -19,11 +20,12 @@ import { StageMenu } from './StageMenu'
 type Busy = 'letter' | 'resume' | 'stage' | 'delete' | null
 const UNREADABLE = 'unreadable'
 
-export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, compact = false }: {
+export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, onEdited, compact = false }: {
   app: ApplicationSummary
   pro: boolean
   onDeleted?: (id: string) => void
   onStageChange?: (id: string, state: StageState) => void
+  onEdited?: (id: string, edit: JobEdit) => void
   compact?: boolean
 }) {
   const router = useRouter()
@@ -34,6 +36,11 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
   // Held until the drawer closes, so a filter that drops the card doesn't pull
   // the drawer away (#99).
   const pendingStage = useRef<StageState | null>(null)
+  // A refresh started before the save would bring back the old values (#690).
+  const edited = useRef<JobEdit | null>(null)
+  const [editing, setEditing] = useState(false)
+  const editFrom = useRef<HTMLElement | null>(null)
+  const edit = (from: HTMLElement | null) => { editFrom.current = from; setEditing(true) }
   const [deleted, setDeleted] = useState(false)
   const [detailsOpen, setDetailsOpenState] = useState(false)
   // The render's detailsOpen can be stale after an await (#27).
@@ -44,7 +51,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
   const deletedFrom = useRef<HTMLButtonElement | null>(null)
   const [busy, setBusy] = useState<Busy>(null)
   useEffect(() => {
-    setApp({ ...withoutDeleted(initial), ...staged.current, ...pendingStage.current })
+    setApp({ ...withoutDeleted(initial), ...edited.current, ...staged.current, ...pendingStage.current })
   }, [initial])
   if (deleted) return null
 
@@ -132,6 +139,12 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
     }
   }
 
+  function saved(edit: JobEdit) {
+    if (!onEdited) edited.current = edit
+    setApp((a) => ({ ...a, ...edit }))
+    onEdited?.(app.id, edit)
+  }
+
   const company = app.company || 'Unknown company'
   const score = app.tailoredResumes[0]?.atsScore ?? null
 
@@ -151,6 +164,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
         busy={busy}
         onStageChange={changeStage}
         onDelete={confirmDelete}
+        onEdit={edit}
         onFileDeleted={() => setApp(withoutDeleted)}
       />
 
@@ -166,6 +180,8 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
         onDelete={remove}
         onClosed={() => deletedFrom.current?.focus()}
       />
+
+      <JobDialog job={app} open={editing} onOpenChange={setEditing} onSaved={saved} onGone={() => leave(GONE_MESSAGE)} onClosed={() => editFrom.current?.focus()} />
     </>
   )
 
@@ -234,6 +250,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => setDetailsOpen(true)}>View details</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => edit(menu.current)}>Edit job</DropdownMenuItem>
               {host && (
                 <DropdownMenuItem asChild>
                   <a href={app.url} target="_blank" rel="noreferrer">

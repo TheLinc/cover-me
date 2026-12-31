@@ -397,6 +397,8 @@ for (const [width, height] of [[1280, 720], [320, 568]]) test(`a long posting sc
     await page.keyboard.press('Escape')
     await expect(sheet.getByRole('button', { name: /^Stage for/ })).toBeFocused()
     await page.keyboard.press('Tab')
+    await expect(sheet.getByRole('button', { name: 'Edit', exact: true })).toBeFocused()
+    await page.keyboard.press('Tab')
     await expect(sheet.getByRole('button', { name: 'Actions for Office Manager' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(area).toBeFocused()
@@ -434,7 +436,7 @@ test('on a phone held sideways the title shows first, then scrolls away with the
   await sheet.getByRole('button', { name: /^Tailored resume/ }).focus()
   await page.keyboard.press('Shift+Tab')
   await expect(scrollArea(sheet)).toBeFocused()
-  for (const name of ['Actions for Office Manager', /^Stage for/]) {
+  for (const name of ['Actions for Office Manager', /^Edit$/, /^Stage for/]) {
     await page.keyboard.press('Shift+Tab')
     await expect(sheet.getByRole('button', { name })).toBeFocused()
     await expect(sheet.getByRole('button', { name })).toBeInViewport({ ratio: 1 })

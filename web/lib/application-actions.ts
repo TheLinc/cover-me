@@ -76,6 +76,22 @@ export async function addJob(job: { title: string; company: string; url: string;
   return 'added'
 }
 
+export type JobEdit = Pick<ApplicationSummary, 'title' | 'company' | 'url' | 'createdAt' | 'postingSavedAt'>
+type Existing = { title: string | null; company: string | null }
+
+export async function editJob(id: string, job: { title: string; company: string; url: string; appliedAt?: string; description: string }): Promise<{ saved: JobEdit } | { existing: Existing }> {
+  const res = await call(`/api/applications?id=${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(job),
+  }, false)
+  if (res.status === 409) return { existing: ((await res.json()) as { existing: Existing }).existing }
+  if (!res.ok) throw new Error(res.status === 404 ? GONE : String(res.status))
+  postings.delete(id)
+  details.delete(id)
+  return { saved: (await res.json()) as JobEdit }
+}
+
 export async function deleteApplication(id: string): Promise<void> {
   const res = await call(`/api/applications?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
   if (!res.ok && res.status !== 404) throw new Error(String(res.status))

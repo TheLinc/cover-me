@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addJob, deleteApplication, deleteFile, downloadResume, GONE, loadDetail, loadPosting, withoutDeleted } from './application-actions'
+import { addJob, deleteApplication, deleteFile, downloadResume, editJob, GONE, loadDetail, loadPosting, withoutDeleted } from './application-actions'
 
 const docxMocks = vi.hoisted(() => ({ design: vi.fn(async () => true), coverMe: vi.fn(async () => {}) }))
 vi.mock('./pdf/docx-design', () => ({ downloadDesignDocx: docxMocks.design }))
@@ -37,6 +37,55 @@ describe('addJob', () => {
     answer(403, { error: 'Pro only' })
     await expect(Promise.race([addJob(job), new Promise((r) => setTimeout(r, 100))])).rejects.toThrow('403')
     expect(assign).not.toHaveBeenCalled()
+  })
+})
+
+describe('editJob', () => {
+  const job = { title: 'Office Manager', company: 'Harbor & Pine', url: '', appliedAt: '2026-10-01T00:00:00Z', description: '' }
+
+  it('sends the corrections and returns what was saved', async () => {
+    const saved = { title: 'Office Manager', company: 'Harbor & Pine', url: '', createdAt: '2026-10-01T00:00:00Z' }
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(saved), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await editJob('a1', job)).toEqual({ saved })
+    const [path, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(path).toBe('/api/applications?id=a1')
+    expect(init.method).toBe('PATCH')
+    expect(JSON.parse(init.body as string)).toEqual(job)
+  })
+
+  it('names the other job that has the link', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'Already in your list', existing: { title: 'Office lead', company: 'Harbor & Pine' } }), { status: 409 })))
+    expect(await editJob('a1', job)).toEqual({ existing: { title: 'Office lead', company: 'Harbor & Pine' } })
+  })
+
+  it('says when the job is gone, and throws when nothing was saved', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"Not found"}', { status: 404 })))
+    await expect(editJob('a1', job)).rejects.toThrow(GONE)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"Failed to update application"}', { status: 500 })))
+    await expect(editJob('a1', job)).rejects.toThrow('500')
+  })
+
+  it('reads the detail again after an edit, so a download has the new title', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ application: { ...detail, id: 'renamed' } }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ title: 'New', company: 'C', url: '', createdAt: '2026-10-01T00:00:00Z' }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ application: { ...detail, id: 'renamed', title: 'New' } }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect((await loadDetail(summary('renamed'))).title).toBe('T')
+    await editJob('renamed', { ...job, title: 'New' })
+    expect((await loadDetail(summary('renamed'))).title).toBe('New')
+  })
+
+  it('reads the posting again after a new description is saved', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ posting: 'Old' }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ title: 'T', company: 'C', url: '', createdAt: '2026-10-01T00:00:00Z', postingSavedAt: '2026-12-31T00:00:00Z' }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ posting: 'New' }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await loadPosting('edited')).toBe('Old')
+    await editJob('edited', { ...job, description: 'New' })
+    expect(await loadPosting('edited')).toBe('New')
   })
 })
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowSquareOutIcon, DotsThreeVerticalIcon } from '@phosphor-icons/react/dist/ssr'
+import { ArrowSquareOutIcon, DotsThreeVerticalIcon, PencilSimpleIcon } from '@phosphor-icons/react/dist/ssr'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -18,7 +18,7 @@ import { StageMenu } from './StageMenu'
 const DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const
 const TILE = 'rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]'
 
-export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed, onGone, busy, onStageChange, onDelete, onFileDeleted }: {
+export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed, onGone, busy, onStageChange, onDelete, onEdit, onFileDeleted }: {
   app: ApplicationSummary
   pro: boolean
   open: boolean
@@ -28,6 +28,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   busy: string | null
   onStageChange: (stage: Stage) => void
   onDelete: (from: HTMLButtonElement | null) => void
+  onEdit: (from: HTMLButtonElement) => void
   onFileDeleted: () => void
 }) {
   const [detail, setDetail] = useState<ApplicationDetail | null>(null)
@@ -98,11 +99,14 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
             <SheetDescription className="text-[13.5px] text-ink-2">
               {app.company || 'Unknown company'} · Applied <LocalDate iso={app.createdAt} options={DATE} />
               {host && (
-                <> · <a href={app.url} target="_blank" rel="noreferrer" className="break-all font-medium text-brand-strong underline-offset-4 hover:underline">{host}<ArrowSquareOutIcon size={12} className="ml-1 inline" aria-hidden /></a></>
+                <> · <a href={app.url} target="_blank" rel="noreferrer" className="font-medium text-brand-strong [overflow-wrap:anywhere] underline-offset-4 hover:underline">{host}<ArrowSquareOutIcon size={12} className="ml-1 inline" aria-hidden /></a></>
               )}
             </SheetDescription>
-            <div className="mt-2">
+            <div className="mt-2 flex items-center gap-2">
               <StageMenu title={title} stage={app.stage} onChange={onStageChange} busy={busy !== null} saving={busy === 'stage'} align="start" />
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-full px-3 font-medium max-sm:w-8 max-sm:px-0" disabled={busy !== null} onClick={(e) => onEdit(e.currentTarget)}>
+                <PencilSimpleIcon size={14} aria-hidden /><span className="max-sm:sr-only">Edit</span>
+              </Button>
             </div>
           </div>
           <DropdownMenu>
@@ -131,7 +135,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
           )}
           {app.postingSavedAt && (
             <Part id={`posting-${app.id}`} title="Job posting">
-              <PostingPanel id={app.id} savedAt={app.postingSavedAt} className={TILE} onGone={onGone} />
+              <PostingPanel key={app.postingSavedAt} id={app.id} savedAt={app.postingSavedAt} className={TILE} onGone={onGone} />
             </Part>
           )}
           {pro && documents === 0 && !app.postingSavedAt && (

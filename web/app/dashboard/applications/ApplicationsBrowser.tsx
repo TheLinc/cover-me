@@ -72,8 +72,8 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
 
   // Deleted here: a search that was already in flight mustn't bring them back (#27).
   const deleted = useRef(new Set<string>())
-  // Stages saved here win over a search that started before the save (#100).
-  const staged = useRef(new Map<string, StageState>())
+  // Stages and edits saved here win over a search that started before the save (#100, #690).
+  const staged = useRef(new Map<string, Partial<ApplicationSummary>>())
   const search = useMemo(() => createLatestSearch<ApplicationsQuery, ApplicationsPage>(load, (_query, result) => {
     if (!result.ok) {
       setApplications([])
@@ -114,13 +114,13 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
   const sorted = useMemo(() => sortApplications(applications, sort), [applications, sort])
   const listed = stageFiltered ? sorted.filter((a) => stages.includes(a.stage)) : sorted
 
-  function patch(id: string, state: StageState) {
-    setApplications((list) => list.map((a) => (a.id === id ? { ...a, ...state } : a)))
+  function patch(id: string, change: Partial<ApplicationSummary>) {
+    setApplications((list) => list.map((a) => (a.id === id ? { ...a, ...change } : a)))
   }
 
-  function stageSaved(id: string, state: StageState) {
-    staged.current.set(id, state)
-    patch(id, state)
+  function stageSaved(id: string, change: Partial<ApplicationSummary>) {
+    staged.current.set(id, { ...staged.current.get(id), ...change })
+    patch(id, change)
   }
 
   function removed(id: string) {
@@ -302,11 +302,11 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
       {range && view && status !== 'error' && shownCount > 0 && (
         <div inert={dimmed} className={dimmed ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
           {view === 'board' ? (
-            <ApplicationsBoard applications={sorted} pro={pro} onMove={move} onDeleted={removed} onStageChange={stageSaved} />
+            <ApplicationsBoard applications={sorted} pro={pro} onMove={move} onDeleted={removed} onStageChange={stageSaved} onEdited={stageSaved} />
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {listed.map((app) => (
-                <ApplicationCard key={app.id} app={app} pro={pro} onDeleted={removed} onStageChange={stageSaved} />
+                <ApplicationCard key={app.id} app={app} pro={pro} onDeleted={removed} onStageChange={stageSaved} onEdited={stageSaved} />
               ))}
             </div>
           )}

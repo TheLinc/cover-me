@@ -4,6 +4,7 @@ import { encrypt } from './encrypt.ts'
 import { isObject } from './history-upload.ts'
 import { findJobApplication } from './job-application.ts'
 import { MAX_DESCRIPTION } from './job-input.ts'
+import { postingKey } from './scrapers/posting-key.ts'
 
 export interface NewJob { title: string; company: string; url?: string; appliedAt?: string; stage: Stage; description?: string }
 
@@ -46,10 +47,13 @@ export function parseNewJob(v: unknown): NewJob | { error: string } {
   return { title, company, url, appliedAt, stage, description }
 }
 
+const inList = (found: { title: string | null; company: string | null }) =>
+  ({ status: 409, body: { error: 'Already in your list', existing: { title: found.title, company: found.company } } })
+
 export async function addJob(supabase: SupabaseClient, userId: string, { title, company, url, appliedAt, stage, description }: NewJob) {
   const existing = async () => {
     const found = await findJobApplication(supabase, userId, { title, company, url })
-    return found && { status: 409, body: { error: 'Already in your list', existing: { title: found.title, company: found.company } } }
+    return found && inList(found)
   }
   const already = await existing()
   if (already) return already
@@ -76,4 +80,35 @@ export async function addJob(supabase: SupabaseClient, userId: string, { title, 
   if (beaten) return beaten
   if (error) throw error
   return { status: 200, body: { ok: true } }
+}
+
+export async function editJob(supabase: SupabaseClient, userId: string, id: string, { title, company, url, appliedAt, description }: NewJob) {
+  const { data: row, error: readError } = await supabase.from('job_applications').select('url').eq('id', id).eq('user_id', userId).maybeSingle()
+  if (readError) throw readError
+  if (!row) return { status: 404, body: { error: 'Not found' } }
+  const taken = async () => {
+    // A row duplicated before #649 can share the posting, and findJobApplication returns the oldest (#690).
+    if (url && row.url && postingKey(url) === postingKey(row.url)) return null
+    const found = await findJobApplication(supabase, userId, { title, company, url })
+    return found && found.id !== id && inList(found)
+  }
+  const already = await taken()
+  if (already) return already
+
+  const { data, error } = await supabase
+    .from('job_applications')
+    .update({
+      title, company, url: url ?? null,
+      created_at: appliedAt ?? new Date().toISOString(),
+      ...(description && { description_encrypted: await encrypt(description), description_saved_at: new Date().toISOString(), description_from_form: false }),
+    })
+    .eq('id', id)
+    .eq('user_id', userId)
+    .select('created_at, description_saved_at')
+    .maybeSingle()
+  const beaten = error?.code === '23505' && await taken()
+  if (beaten) return beaten
+  if (error) throw error
+  if (!data) return { status: 404, body: { error: 'Not found' } }
+  return { status: 200, body: { title, company, url: url ?? '', createdAt: data.created_at, postingSavedAt: data.description_saved_at ?? undefined } }
 }

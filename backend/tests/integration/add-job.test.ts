@@ -4,6 +4,24 @@ import { admin, callFunction, createUser, deleteUser, type TestUser } from './he
 
 type Listed = { id: string; title: string; company: string; url: string; createdAt: string; stage: string; stageChangedAt: string | null; postingSavedAt?: string }
 
+const BAD: [string, object][] = [
+  ['a javascript: link', { url: 'javascript:alert(1)' }],
+  ['a data: link', { url: 'data:text/html,hi' }],
+  ['a link over the limit', { url: `https://jobs.lever.co/${'a'.repeat(2_048)}` }],
+  ['a link that is not text', { url: 5 }],
+  ['a future date', { appliedAt: new Date(Date.now() + 86_400_000).toISOString() }],
+  ['a date Postgres cannot hold', { appliedAt: '-100000-01-01T00:00:00.000Z' }],
+  ['something that is not a date', { appliedAt: 'yesterday' }],
+  ['an unknown stage', { stage: 'hired' }],
+  ['a title over the limit', { title: 'a'.repeat(201) }],
+  ['a company over the limit', { company: 'a'.repeat(201) }],
+  ['a blank title', { title: '  ' }],
+  ['no company', { company: undefined }],
+  ['a character Postgres cannot store', { title: 'Office\u0000Manager' }],
+  ['a description over the limit', { description: 'a'.repeat(15_001) }],
+  ['a description that is not text', { description: 5 }],
+]
+
 const JOB = { title: 'Office Manager', company: 'Harbor & Pine', url: 'https://jobs.lever.co/harborpine/1', stage: 'applied' }
 
 describe('adding a job by hand (#661)', () => {
@@ -57,23 +75,7 @@ describe('adding a job by hand (#661)', () => {
     expect((await page(u)).applications[0].postingSavedAt).toBeUndefined()
   })
 
-  it.each([
-    ['a javascript: link', { url: 'javascript:alert(1)' }],
-    ['a data: link', { url: 'data:text/html,hi' }],
-    ['a link over the limit', { url: `https://jobs.lever.co/${'a'.repeat(2_048)}` }],
-    ['a link that is not text', { url: 5 }],
-    ['a future date', { appliedAt: new Date(Date.now() + 86_400_000).toISOString() }],
-    ['a date Postgres cannot hold', { appliedAt: '-100000-01-01T00:00:00.000Z' }],
-    ['something that is not a date', { appliedAt: 'yesterday' }],
-    ['an unknown stage', { stage: 'hired' }],
-    ['a title over the limit', { title: 'a'.repeat(201) }],
-    ['a company over the limit', { company: 'a'.repeat(201) }],
-    ['a blank title', { title: '  ' }],
-    ['no company', { company: undefined }],
-    ['a character Postgres cannot store', { title: 'Office\u0000Manager' }],
-    ['a description over the limit', { description: 'a'.repeat(15_001) }],
-    ['a description that is not text', { description: 5 }],
-  ])('refuses %s and adds nothing', async (_, bad) => {
+  it.each(BAD)('refuses %s and adds nothing', async (_, bad) => {
     const u = await user()
     expect((await add(u, { ...JOB, ...bad })).status).toBe(400)
     expect((await page(u)).applications).toEqual([])
@@ -160,5 +162,122 @@ describe('adding a job by hand (#661)', () => {
     expect((await add(u, at(100))).status).toBe(429)
     expect((await add(other, JOB)).status).toBe(200)
     expect((await page(u)).hasMore).toBe(true)
+  })
+})
+
+describe('correcting a job added by hand (#690)', () => {
+  const users: TestUser[] = []
+  afterEach(async () => { for (const u of users.splice(0)) await deleteUser(u) })
+  async function user() {
+    const u = await createUser()
+    users.push(u)
+    return u
+  }
+
+  const add = (u: TestUser, job: object) => callFunction('applications', { token: u.token, query: { add: '1' }, body: job })
+  const edit = (u: TestUser, id: string, job: object) => callFunction('applications', { token: u.token, method: 'PATCH', query: { id }, body: job })
+  const list = async (u: TestUser) =>
+    (await (await callFunction('applications', { token: u.token, query: { summary: '1' } })).json() as { applications: Listed[] }).applications
+  async function added(u: TestUser, job: object = JOB) {
+    expect((await add(u, job)).status).toBe(200)
+    return (await list(u)).find((a) => a.url === ((job as { url?: string }).url ?? ''))!
+  }
+  const EDIT = { title: 'Office Manager', company: 'Harbor & Pine Co', url: 'https://jobs.lever.co/harborpine/2', appliedAt: '2026-10-05T14:30:00.000Z' }
+
+  it('saves a new title, company, link and date, and the job keeps its stage', async () => {
+    const u = await user()
+    const job = await added(u, { ...JOB, title: 'Ofice Manger', stage: 'interviewing' })
+    const res = await edit(u, job.id, EDIT)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ title: EDIT.title, company: EDIT.company, url: EDIT.url, createdAt: expect.any(String) })
+    const [after] = await list(u)
+    expect(after).toMatchObject({ id: job.id, title: EDIT.title, company: EDIT.company, url: EDIT.url, stage: 'interviewing', stageChangedAt: job.stageChangedAt })
+    expect(Date.parse(after.createdAt)).toBe(Date.parse(EDIT.appliedAt))
+  })
+
+  it('keeps its own link, clears a link left empty, and dates it now with no date', async () => {
+    const u = await user()
+    const job = await added(u)
+    expect((await edit(u, job.id, { ...JOB, title: 'Office Lead', appliedAt: job.createdAt })).status).toBe(200)
+    const kept = (await list(u))[0]
+    expect(kept).toMatchObject({ title: 'Office Lead', url: JOB.url })
+    expect(Date.parse(kept.createdAt)).toBe(Date.parse(job.createdAt))
+    const before = Date.now()
+    expect((await edit(u, job.id, { title: 'Office Lead', company: JOB.company })).status).toBe(200)
+    const [after] = await list(u)
+    expect(after.url).toBe('')
+    expect(Math.abs(Date.parse(after.createdAt) - before)).toBeLessThan(60_000)
+  })
+
+  it('a pasted description is saved, and an empty box keeps it', async () => {
+    const u = await user()
+    const job = await added(u)
+    expect(job.postingSavedAt).toBeUndefined()
+    const res = await edit(u, job.id, { ...EDIT, description: '  Harbor & Pine is hiring.\n' })
+    expect((await res.json()).postingSavedAt).toEqual(expect.any(String))
+    expect((await edit(u, job.id, { ...EDIT, description: '' })).status).toBe(200)
+    const posting = await callFunction('applications', { token: u.token, query: { posting: job.id } })
+    expect(await posting.json()).toEqual({ posting: 'Harbor & Pine is hiring.' })
+    const { data } = await admin.from('job_applications').select('description_encrypted').eq('id', job.id).single()
+    expect(data!.description_encrypted).not.toContain('Harbor')
+  })
+
+  it('pasted text over a posting read from an apply form counts as pasted', async () => {
+    const u = await user()
+    const job = await added(u, { ...JOB, description: 'Submit your application' })
+    await admin.from('job_applications').update({ description_from_form: true }).eq('id', job.id)
+    expect((await edit(u, job.id, { ...JOB, description: 'Harbor & Pine is hiring.' })).status).toBe(200)
+    const { data } = await admin.from('job_applications').select('description_from_form').eq('id', job.id).single()
+    expect(data!.description_from_form).toBe(false)
+  })
+
+  it.each(BAD)('refuses %s and changes nothing', async (_, bad) => {
+    const u = await user()
+    const job = await added(u)
+    expect((await edit(u, job.id, { ...EDIT, ...bad })).status).toBe(400)
+    expect(await list(u)).toEqual([job])
+  })
+
+  it("a link another job has says which job, and changes nothing", async () => {
+    const u = await user()
+    await added(u, { ...JOB, title: 'Events Coordinator', company: 'Fernhill Gardens' })
+    const job = await added(u, { ...JOB, url: 'https://jobs.lever.co/harborpine/2' })
+    const res = await edit(u, job.id, { ...EDIT, title: 'Office Lead', url: `${JOB.url}/apply` })
+    expect(res.status).toBe(409)
+    expect((await res.json()).existing).toEqual({ title: 'Events Coordinator', company: 'Fernhill Gardens' })
+    expect((await list(u)).find((a) => a.id === job.id)).toEqual(job)
+  })
+
+  it('a job keeps its own link when an older copy of the same posting is in the list', async () => {
+    const u = await user()
+    await admin.from('job_applications').insert({ user_id: u.id, title: 'Office Manager', company: JOB.company, url: JOB.url, created_at: '2026-10-01T00:00:00Z' })
+    await admin.from('job_applications').insert({ user_id: u.id, title: 'Office Manager', company: JOB.company, url: `${JOB.url}?trk=board`, created_at: '2026-10-02T00:00:00Z' })
+    const newer = (await list(u))[0]
+    expect((await edit(u, newer.id, { ...EDIT, url: newer.url })).status).toBe(200)
+  })
+
+  it("one account can't change another's job", async () => {
+    const [mine, theirs] = [await user(), await user()]
+    const job = await added(theirs)
+    expect((await edit(mine, job.id, EDIT)).status).toBe(404)
+    expect(await list(theirs)).toEqual([job])
+    expect((await callFunction('applications', { method: 'PATCH', query: { id: job.id }, body: EDIT })).status).toBe(401)
+  })
+
+  it('a job made with a letter can be corrected too, and keeps its letter', async () => {
+    const u = await createUser('hosted_pro')
+    users.push(u)
+    const letter = await callFunction('letters', { token: u.token, body: { id: randomUUID(), job: { title: 'Submit your application', company: JOB.company, url: JOB.url }, letter: 'Dear Harbor & Pine', createdAt: new Date().toISOString() } })
+    expect(letter.status).toBe(200)
+    const [job] = await list(u)
+    expect((await edit(u, job.id, { ...EDIT, url: JOB.url })).status).toBe(200)
+    expect((await list(u))[0]).toMatchObject({ id: job.id, title: EDIT.title, coverLetters: [expect.anything()] })
+  })
+
+  it('a stage on its own still only moves the job', async () => {
+    const u = await user()
+    const job = await added(u)
+    expect((await edit(u, job.id, { stage: 'offer' })).status).toBe(200)
+    expect((await list(u))[0]).toMatchObject({ title: job.title, stage: 'offer' })
   })
 })
