@@ -12,7 +12,6 @@ const onTop = (list: Experience, unsent: Change[]) => unsent.reduce((e, c) => {
   return r === 'full' ? e : r.next
 }, list)
 
-// The reply replaces the list here, with what is still waiting put back on top (#687).
 function settle(owner: string, sent: Change | undefined, list?: Experience) {
   return changeSaved(async (saved) => {
     const entry = entryOf(saved, owner)
@@ -32,7 +31,7 @@ async function syncOnce(): Promise<void> {
     const res = await experienceViaBackend(session.access_token, change).catch(() => null)
     if (!res) return
     const body = await res.json().catch(() => ({})) as Experience & { code?: string }
-    if (res.ok) await settle(owner, change, body)
+    if (res.ok && Array.isArray(body.answers)) await settle(owner, change, body)
     else if (change && (res.status === 400 || res.status === 413 || body.code === 'FULL')) await settle(owner, change)
     else return
   } while ((change = (await all())[owner]?.unsent?.[0]))
@@ -98,7 +97,6 @@ export async function bringOffer(): Promise<{ owner: string; skills: string[] } 
   return skills.length ? { owner, skills } : null
 }
 
-// The account's own answers always win (#687).
 export async function bringAnswers(owner: string, yes: boolean): Promise<void> {
   await changeSaved(async (saved) => {
     if ((await account()) !== owner) return { result: undefined }

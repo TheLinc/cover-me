@@ -362,7 +362,7 @@ export async function clearSession(): Promise<void> {
   if (session?.user?.id) await forgetAccountAnswers(session.user.id)
 }
 
-// Their changes not sent yet stay, kept under their id, and go out when they sign back in (#687).
+// Unsent changes stay, so they go out when the account signs back in (#687).
 function forgetAccountAnswers(id: string): Promise<void> {
   return withLock('saved-answers', async () => {
     const { savedAnswers } = await chrome.storage.local.get('savedAnswers') as { savedAnswers?: Saved }
@@ -377,7 +377,6 @@ export type Owner = string
 export const OWN_KEY = 'own-key'
 
 // Two people can use one browser, so each list is kept under its account, apart from own-key answers (#686).
-// An account's changes wait in unsent until the worker has sent them (#687).
 export interface Entry { list: Experience; unsent?: Change[]; held?: Answer[]; synced?: true; offered?: true; claimedBy?: string }
 export type Saved = Record<Owner, Entry>
 
@@ -388,7 +387,6 @@ export function entryOf(saved: Saved, owner: Owner): Entry {
   if (!e) return { list: EMPTY, unsent: [] }
   return e.unsent ? e : { list: { ...EMPTY, asked: e.list.asked }, unsent: [], held: e.list.answers }
 }
-
 
 export async function endSession(): Promise<void> {
   if (resolveMode(await getSettings()) === 'hosted') await chrome.storage.local.set({ sessionEnded: true })

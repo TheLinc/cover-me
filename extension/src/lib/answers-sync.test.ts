@@ -230,11 +230,22 @@ test('with an own key there is nothing to bring', async () => {
   expect(await bringOffer()).toBeNull()
 })
 
-test('changing an answer kept here sends it whole, then the change', async () => {
-  data.savedAnswers = { 'user-1': { list: { answers: [answer('QuickBooks')], asked: [] } } }
-  await changeAnswers('user-1', { type: 'answer', skill: 'QuickBooks', have: true, jobs: [{ company: 'Lakeside Dental', title: '' }] })
+test('an answer kept here stays here when it is changed, even after a no', async () => {
+  data.savedAnswers = { 'user-1': { list: { answers: [answer('QuickBooks'), answer('SAP')], asked: [] } } }
   await syncAnswers()
-  expect(server['user-1'].answers[0].jobs.map((j) => j.company)).toEqual(['Harbor & Pine', 'Lakeside Dental'])
+  await bringAnswers('user-1', false)
+  await changeAnswers('user-1', { type: 'removeJob', skill: 'QuickBooks', company: 'Harbor & Pine', title: 'Office Manager' })
+  await changeAnswers('user-1', { type: 'answer', skill: 'SAP', have: true, jobs: [{ company: 'Lakeside Dental', title: '' }] })
+  await syncAnswers()
+  expect(posts()).toEqual([])
+  expect(skills(await getAnswers('user-1'))).toEqual(['SAP'])
+  expect((await getAnswers('user-1')).answers[0].jobs.map((j) => j.company)).toEqual(['Harbor & Pine', 'Lakeside Dental'])
+})
+
+test('a reply that is not a list is not stored', async () => {
+  await changeAnswers('user-1', yes('QuickBooks'))
+  vi.mocked(fetch).mockImplementationOnce(async () => new Response('<html>proxy error</html>', { status: 200 }))
+  await syncAnswers()
   expect(skills(await getAnswers('user-1'))).toEqual(['QuickBooks'])
 })
 

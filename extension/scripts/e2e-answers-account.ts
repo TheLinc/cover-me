@@ -183,7 +183,7 @@ try {
   await popup.evaluate(() => chrome.storage.local.set({ savedAnswers: { 'own-key': { list: { answers: [{ skill: 'QuickBooks', have: true, jobs: [{ company: 'Globex', title: 'Junior Developer', did: 'ran the invoicing' }] }], asked: [] } } } }))
   await as(b)
   await bring.waitFor()
-  check(await bring.getByText(`Saving adds QuickBooks to the account ${b.email}, so the website shows it too. It stays in this browser either way.`).isVisible(), 'the card names the skill and the account')
+  check(await bring.getByText(`Saving adds QuickBooks to the account ${b.email}, so the website shows it too.`).isVisible(), 'the card names the skill and the account')
   await shot()
   await bring.getByRole('button', { name: 'No, keep it here' }).click()
   await popup.waitForTimeout(2000)
