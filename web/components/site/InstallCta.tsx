@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/ssr'
 import { PhoneSignUp } from '@/components/site/SendToComputer'
 import { PLAN_LIMITS as L } from '@/lib/limits'
 import { cn, storeUrl } from '@/lib/utils'
@@ -14,7 +15,8 @@ export function InstallCta({ heading, placement, className, children }: { headin
       </p>
       <div className="flex gap-3 justify-center flex-wrap">
         <a href={storeUrl(placement)} target="_blank" rel="noreferrer" className={cn(INSTALL, '[@media(pointer:coarse)]:hidden')}>
-          Install free · Chrome
+          <GoogleChromeLogoIcon size={16} aria-hidden />
+          Add to Chrome, it&apos;s free
         </a>
         <PhoneSignUp placement={placement} className={cn(INSTALL, '[@media(pointer:fine)]:hidden')}>
           Create a free account
