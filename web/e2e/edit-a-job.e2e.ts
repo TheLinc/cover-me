@@ -11,6 +11,7 @@ test.beforeEach(async ({ context, baseURL }) => {
   account = await fakeProAccount('2027-01-16T15:00:00Z', undefined, 'hosted_free')
   account.useApplications(fakeApplications([
     { id: 'job-letter', title: 'Events Coordinator', company: 'Fernhill Gardens', url: OTHER_LINK, createdAt: '2026-12-01T15:00:00.000Z', stage: 'applied', stageChangedAt: null, coverLetters: [{ id: 'letter-1', createdAt: '2026-12-01T15:00:00.000Z' }], tailoredResumes: [] },
+    { id: 'job-long', title: `Office Coordinator ${'and Receptionist '.repeat(14)}`.trim(), company: 'Saltmarsh Clinic', url: 'https://jobs.lever.co/saltmarsh/1', createdAt: '2026-11-01T15:00:00.000Z', stage: 'applied', stageChangedAt: null, coverLetters: [], tailoredResumes: [] },
   ]))
   await addSessionCookie(context, baseURL!)
 })
@@ -59,6 +60,7 @@ test('someone corrects the title and date of a job they added', async ({ page })
     await form.getByRole('button', { name: 'Save changes' }).click()
     await expect(form).toBeHidden()
     await expect(page.getByText('Saved your changes.')).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Office Manager' }).getByRole('button', { name: 'Edit', exact: true })).toBeFocused()
     await expect(page.getByRole('dialog', { name: 'Office Manager' })).toContainText(`Applied ${shown(earlier)}`)
   })
 
@@ -113,4 +115,14 @@ test('a job made with a letter can be corrected from its card menu', async ({ pa
   await expect(form).toBeHidden()
   await expect(job(page, 'Fernhill Gardens')).toContainText('Wedding Events Coordinator')
   await expect(job(page, 'Fernhill Gardens')).toContainText(`Applied ${shown(new Date('2026-12-01T15:00:00.000Z'))}`)
+})
+
+test('a title saved longer than the form allows says to shorten it', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await page.getByRole('radio', { name: 'List' }).click()
+  await job(page, 'Saltmarsh Clinic').getByRole('button', { name: /^Actions for/ }).click()
+  await page.getByRole('menuitem', { name: 'Edit job' }).click()
+  const form = page.getByRole('dialog', { name: 'Edit job' })
+  await form.getByRole('button', { name: 'Save changes' }).click()
+  await expect(form.getByRole('alert')).toContainText('up to 200 characters')
 })

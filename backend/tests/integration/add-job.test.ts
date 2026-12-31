@@ -248,6 +248,14 @@ describe('correcting a job added by hand (#690)', () => {
     expect((await list(u)).find((a) => a.id === job.id)).toEqual(job)
   })
 
+  it('a job keeps its own link when an older copy of the same posting is in the list', async () => {
+    const u = await user()
+    await admin.from('job_applications').insert({ user_id: u.id, title: 'Office Manager', company: JOB.company, url: JOB.url, created_at: '2026-10-01T00:00:00Z' })
+    await admin.from('job_applications').insert({ user_id: u.id, title: 'Office Manager', company: JOB.company, url: `${JOB.url}?trk=board`, created_at: '2026-10-02T00:00:00Z' })
+    const newer = (await list(u))[0]
+    expect((await edit(u, newer.id, { ...EDIT, url: newer.url })).status).toBe(200)
+  })
+
   it("one account can't change another's job", async () => {
     const [mine, theirs] = [await user(), await user()]
     const job = await added(theirs)

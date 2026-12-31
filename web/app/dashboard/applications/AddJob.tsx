@@ -31,13 +31,14 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
   )
 }
 
-export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, trigger }: {
+export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, onClosed, trigger }: {
   job?: ApplicationSummary
   open: boolean
   onOpenChange: (open: boolean) => void
   onAdded?: () => void
   onSaved?: (saved: JobEdit) => void
   onGone?: () => void
+  onClosed?: () => void
   trigger?: ReactNode
 }) {
   const [saving, setSaving] = useState(false)
@@ -123,6 +124,8 @@ export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, t
           e.preventDefault()
           ;(e.currentTarget as HTMLElement).focus()
         }}
+        // Radix returns focus to a dialog's own trigger, and editing has none (#690).
+        onCloseAutoFocus={onClosed && ((e) => { e.preventDefault(); onClosed() })}
         className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] scroll-pb-24 overflow-y-auto">
         <DialogHeader className="text-left">
           <DialogTitle>{job ? 'Edit job' : 'Add a job'}</DialogTitle>

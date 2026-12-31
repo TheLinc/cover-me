@@ -4,6 +4,7 @@ import { encrypt } from './encrypt.ts'
 import { isObject } from './history-upload.ts'
 import { findJobApplication } from './job-application.ts'
 import { MAX_DESCRIPTION } from './job-input.ts'
+import { postingKey } from './scrapers/posting-key.ts'
 
 export interface NewJob { title: string; company: string; url?: string; appliedAt?: string; stage: Stage; description?: string }
 
@@ -82,7 +83,12 @@ export async function addJob(supabase: SupabaseClient, userId: string, { title, 
 }
 
 export async function editJob(supabase: SupabaseClient, userId: string, id: string, { title, company, url, appliedAt, description }: NewJob) {
+  const { data: row, error: readError } = await supabase.from('job_applications').select('url').eq('id', id).eq('user_id', userId).maybeSingle()
+  if (readError) throw readError
+  if (!row) return { status: 404, body: { error: 'Not found' } }
   const taken = async () => {
+    // A row duplicated before #649 can share the posting, and findJobApplication returns the oldest (#690).
+    if (url && row.url && postingKey(url) === postingKey(row.url)) return null
     const found = await findJobApplication(supabase, userId, { title, company, url })
     return found && found.id !== id && inList(found)
   }

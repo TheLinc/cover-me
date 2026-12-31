@@ -28,7 +28,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   busy: string | null
   onStageChange: (stage: Stage) => void
   onDelete: (from: HTMLButtonElement | null) => void
-  onEdit: () => void
+  onEdit: (from: HTMLButtonElement) => void
   onFileDeleted: () => void
 }) {
   const [detail, setDetail] = useState<ApplicationDetail | null>(null)
@@ -102,10 +102,10 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
                 <> · <a href={app.url} target="_blank" rel="noreferrer" className="font-medium text-brand-strong [overflow-wrap:anywhere] underline-offset-4 hover:underline">{host}<ArrowSquareOutIcon size={12} className="ml-1 inline" aria-hidden /></a></>
               )}
             </SheetDescription>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+            <div className="mt-2 flex items-center gap-2">
               <StageMenu title={title} stage={app.stage} onChange={onStageChange} busy={busy !== null} saving={busy === 'stage'} align="start" />
-              <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-full px-3 font-medium" disabled={busy !== null} onClick={onEdit}>
-                <PencilSimpleIcon size={14} aria-hidden />Edit
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-full px-3 font-medium max-sm:w-8 max-sm:px-0" disabled={busy !== null} onClick={(e) => onEdit(e.currentTarget)}>
+                <PencilSimpleIcon size={14} aria-hidden /><span className="max-sm:sr-only">Edit</span>
               </Button>
             </div>
           </div>

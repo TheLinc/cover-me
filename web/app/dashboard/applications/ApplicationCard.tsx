@@ -39,6 +39,8 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, o
   // Kept over the list's copy when no list takes the edit (#690).
   const edited = useRef<JobEdit | null>(null)
   const [editing, setEditing] = useState(false)
+  const editFrom = useRef<HTMLElement | null>(null)
+  const edit = (from: HTMLElement | null) => { editFrom.current = from; setEditing(true) }
   const [deleted, setDeleted] = useState(false)
   const [detailsOpen, setDetailsOpenState] = useState(false)
   // The render's detailsOpen can be stale after an await (#27).
@@ -162,7 +164,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, o
         busy={busy}
         onStageChange={changeStage}
         onDelete={confirmDelete}
-        onEdit={() => setEditing(true)}
+        onEdit={edit}
         onFileDeleted={() => setApp(withoutDeleted)}
       />
 
@@ -179,7 +181,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, o
         onClosed={() => deletedFrom.current?.focus()}
       />
 
-      <JobDialog job={app} open={editing} onOpenChange={setEditing} onSaved={saved} onGone={() => leave(GONE_MESSAGE)} />
+      <JobDialog job={app} open={editing} onOpenChange={setEditing} onSaved={saved} onGone={() => leave(GONE_MESSAGE)} onClosed={() => editFrom.current?.focus()} />
     </>
   )
 
@@ -248,7 +250,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, o
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => setDetailsOpen(true)}>View details</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setEditing(true)}>Edit job</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => edit(menu.current)}>Edit job</DropdownMenuItem>
               {host && (
                 <DropdownMenuItem asChild>
                   <a href={app.url} target="_blank" rel="noreferrer">
