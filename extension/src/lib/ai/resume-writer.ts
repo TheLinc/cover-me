@@ -318,7 +318,7 @@ const SORT_FROM = 8
 const wellGrouped = (sizes: number[]) => sizes.length >= 3 && sizes.length <= 5 && sizes.every((n) => n >= 2 && n <= GROUP_MAX)
 const rightLength = (h: string) => h === 'Results' || [2, 3, 4, 5].includes(h.split(/\s+/).length)
 export const groupSizes = (groups: BulletGroup[], bullets: number) => groups.map((g, k) => (groups[k + 1]?.at ?? bullets) - g.at)
-const distinct = (groups: Array<{ heading: string }>) => new Set(groups.map((g) => g.heading)).size === groups.length
+const distinct = (groups: Array<{ heading: string }>) => new Set(groups.map((g) => g.heading.toLowerCase())).size === groups.length
 const badlyGrouped = (lines: Line[]) => lines.length >= SORT_FROM && lines.length <= 25 && !(wellGrouped(groupSizes(groupsOf(lines, false), lines.length)) && distinct(groupsOf(lines, false)))
 
 // A ticket or a career break filed under another heading is still one the applicant needs (R7, R18, #653).
@@ -823,7 +823,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       else l.text = now
       if (l.group && !edited && checked.fixes.some((f) => f.line === `${id}h`)) {
         const name = applyFixes(checked.fixes, `${id}h`, l.group)
-        const taken = lines[kind][i].some((x) => x.group === name || (x.group && renamed.get(`${kind}${i}${x.group}`) === name))
+        const taken = lines[kind][i].some((x) => x.group && x.group !== l.group && (x.group === name || renamed.get(`${kind}${i}${x.group}`) === name))
         renamed.set(`${kind}${i}${l.group}`, name && !taken ? name : problems.has(`${id}h`) ? l.group : undefined)
       }
     })
@@ -833,7 +833,8 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     })
     for (const i of regroup) {
       const own = lines.experience[i]
-      const parts = checked.groups.filter((g) => g.job === i && rightLength(g.heading) && heading(g.heading) === g.heading)
+      const parts = checked.groups.map((g) => (renamed.has(`experience${i}${g.heading}`) ? { ...g, heading: renamed.get(`experience${i}${g.heading}`) ?? '' } : g))
+        .filter((g) => g.job === i && rightLength(g.heading) && heading(g.heading) === g.heading)
         .map((g) => ({ heading: g.heading, lines: g.lines.flatMap((id) => own.filter((_, k) => id === `e${i}b${k}`)) }))
       const sorted = parts.flatMap((g) => g.lines)
       if (!wellGrouped(parts.map((g) => g.lines.length)) || !distinct(parts) || sorted.length !== own.length || new Set(sorted).size !== own.length) continue

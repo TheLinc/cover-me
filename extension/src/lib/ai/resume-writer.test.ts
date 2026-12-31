@@ -682,6 +682,21 @@ describe('how many bullets are kept (R7, #653)', () => {
       expect(headsOf({ resume })).toEqual(['Kitchen work', 'Stock counts'])
     })
 
+    test('a heading fix that changes nothing, or lands on both places it is used, keeps the headings', async () => {
+      const same = await run(thirds(['Grill line', 'Prep work', 'Stock counts']), { upload, check: { fixes: [{ line: 'e0b4h', was: 'Prep work', now: 'prep work' }] } })
+      expect(headsOf(same)).toEqual(['Grill line', 'Prep work', 'Stock counts'])
+      const twice = ['e0b0h', 'e0b8h'].map((line) => ({ line, was: 'Led kitchen team', now: 'Kitchen work' }))
+      const both = await run(thirds(['Led kitchen team', 'Prep work', 'Led kitchen team']), { upload, check: { fixes: twice } })
+      expect(headsOf(both)).toEqual(['Kitchen work', 'Prep work', 'Kitchen work'])
+    })
+
+    test('a sort that reuses a heading the same reply calls false prints the new name', async () => {
+      const lines = own.map((text, i) => ({ text, from: [i], ...((i === 0 || i === 8) && { heading: i ? 'Prep work' : 'Led kitchen team' }) }))
+      const groups = ['Led kitchen team', 'Prep work', 'Stock counts'].map((heading, k) => ({ job: 0, heading, lines: [0, 1, 2, 3].map((n) => `e0b${k * 4 + n}`) }))
+      const out = await run({ experience: [{ bullets: lines }] as never }, { upload, check: { fixes: [{ line: 'e0b0h', was: 'Led kitchen team', now: 'Kitchen work' }], groups } })
+      expect(headsOf(out)).toEqual(['Kitchen work', 'Prep work', 'Stock counts'])
+    })
+
     test('a heading used twice in one job is sorted again', async () => {
       expect((await run(thirds(['Grill line', 'Stock counts', 'Grill line']), { upload })).prompt).toContain('SORT AGAIN')
     })
