@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { ResumeData } from '../types'
-import { accountUpdates, capWarning, checkSavedJobs, cardKeyOf, jobMadeLine, madeForPosting, notHeld, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
+import { unclaimed, accountUpdates, capWarning, checkSavedJobs, cardKeyOf, jobMadeLine, madeForPosting, notHeld, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
 
 const job = (url: string, company = 'Northwind', title = 'Engineer') => ({ title, company, url, description: '' })
 const resume = { name: 'Pat', phone: '', email: '', website: '', experience: [], education: [] }
@@ -479,6 +479,12 @@ test('ownedBy keeps only entries no other account holds', () => {
 test('an entry the account confirmed once and no longer holds was deleted there; one it never confirmed is only here (#682)', () => {
   const entries = [{ id: 'held', account: 'u1' }, { id: 'gone', account: 'u1' }, { id: 'new' }, { id: 'found' }, { id: 'theirs', account: 'other' }]
   expect(notHeld(entries, ['held', 'found'], 'u1')).toEqual({ deleted: [{ id: 'gone', account: 'u1' }], localOnly: [{ id: 'new' }] })
+})
+
+test("a letter another Free account made here is not offered to this account, where a delete would take their only copy (#682)", () => {
+  const entries = [{ id: 'theirs', savedJob: { id: 'j1', account: 'u2' } }, { id: 'mine', savedJob: { id: 'j2', account: 'u1' } }]
+  expect(entries.filter(unclaimed('u1')).map((e) => e.id)).toEqual(['mine'])
+  expect(notHeld(entries, [], 'u1').localOnly.map((e) => e.id)).toEqual(['mine'])
 })
 
 describe('entries checked against the jobs in the account (#682)', () => {

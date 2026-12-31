@@ -72,6 +72,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
   }
 
   // Pro users before 1.3.0 saved their letters under the same IDs, so the server says which it holds (#24).
+  // One it held once and no longer does was deleted on the dashboard (#682).
   async function localOnlyAfterCheck(session: AuthSession): Promise<{ letters: CoverLetter[]; tailored: TailoredHistoryEntry[] } | null> {
     const [letters, tailored] = await Promise.all([getHistory(), getTailoredHistory()])
     const l = letters.filter(ownedBy(session.user.id))
