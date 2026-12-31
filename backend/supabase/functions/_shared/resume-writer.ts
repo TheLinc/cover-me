@@ -591,7 +591,7 @@ export function applyFixes(fixes: Checked['fixes'], id: string, was: string): st
     now = next
   }
   if (!own.length) return was
-  const tidy = now.replace(/\s+([,.;])(?=\s|$)/g, '$1').replace(/,(?:\s*,)+/g, ',').replace(/,(?=[.;](?:\s|$))/g, '').replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/\s{2,}/g, ' ').replace(/^[\s,;]+|[\s,;]+$/g, '')
+  const tidy = now.replace(/\s+([,.;])(?=\s|$)/g, '$1').replace(/,(?:\s*,)+/g, ',').replace(/[,;](?=[.;](?:\s|$))/g, '').replace(/^\s*\.\s+/, '').replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/\s{2,}/g, ' ').replace(/^[\s,;]+|[\s,;]+$/g, '')
   return (/^[A-Z]/.test(was) ? tidy.replace(/^[a-z]/, (c) => c.toUpperCase()) : tidy) || undefined
 }
 
@@ -907,7 +907,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     resume.summary = sentences(resume.summary).flatMap((s, k) => {
       if (!wrong(s)) return [s]
       // The opening sentence holds the title and years, so only the clause with the wrong figure goes (R3, #557).
-      const [, title, , next] = /^(?!With |After |In |Over )([^,()]+), (?!but |and |or )([^,()]+), ([a-z]+ing [^()]+)$/.exec(s) ?? []
+      const [, title, , next] = /^(?!With |After |In |Over |For |Across )([^,()]+), (?!but |and |or )([^,()]+), ([a-z]+ing (?!.*\b(?:them|their|they|its?|each|those|these)\b)[^()]+)$/.exec(s) ?? []
       return k === 0 && title && yearCounts(title).length && !wrong(title) && !wrong(next) ? [`${title}, ${next}`] : []
     }).join(' ').replace(/(?<=[^.!?])$/, '.')
   }

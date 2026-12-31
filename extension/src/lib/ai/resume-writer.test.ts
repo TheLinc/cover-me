@@ -253,13 +253,13 @@ describe('the resume check (#653)', () => {
       (await run({ summary: `${opening} Preps sauces.` }, { check: { fixes: was ? [{ line: 'summary', was, now }] : [] } })).resume.summary
     const opening = 'Line cook with 3 years on the grill every night, moving into a Cook role.'
     expect(await after(opening, 'every night', 'every night, 77 of them on sauces,')).toBe(`${opening} Preps sauces.`)
-    for (const s of ['Reliable, bilingual line cook with 77 covers.', 'With 3 years on the grill, serves 77 covers, moving into a Cook role.', 'Line cook with 3 years on grill, sauces and 77 covers.', 'Line cook with 3 years (grill, 77 covers, closing nightly).', 'Line cook with 3 years, serving 77 regulars, whose orders sell out.'])
+    for (const s of ['Reliable, bilingual line cook with 77 covers.', 'With 3 years on the grill, serves 77 covers, moving into a Cook role.', 'Line cook with 3 years on grill, sauces and 77 covers.', 'Line cook with 3 years (grill, 77 covers, closing nightly).', 'Line cook with 3 years, serving 77 regulars, whose orders sell out.', 'Line cook with 3 years on the grill, leading 77 cooks, training them on plating.'])
       expect(await after(s)).toBe('Preps sauces.')
   })
 
   test('a correction never leaves doubled punctuation', async () => {
     const after = async (now: string) => (await run({ summary: 'Line cook on the grill every night. Uses Java, .NET.' }, { check: { fixes: [{ line: 'summary', was: 'every night', now }] } })).resume.summary
-    for (const now of ['most nights,', 'most nights.', 'most nights,,']) expect(await after(now)).toBe('Line cook on the grill most nights. Uses Java, .NET.')
+    for (const now of ['most nights,', 'most nights.', 'most nights,,', 'most nights;']) expect(await after(now)).toBe('Line cook on the grill most nights. Uses Java, .NET.')
   })
 
   test('a figure from nowhere goes to the check, and the line goes back to theirs if it stays', async () => {
