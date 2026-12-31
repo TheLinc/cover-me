@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { applyChange, EMPTY, type Experience, readChange } from './experience'
 import { syncAnswers } from './answers-sync'
 import { changeAnswers, getAnswers } from './saved-answers'
+import { clearSession, saveSession } from './storage'
 
 let data: Record<string, unknown>
 let server: Record<string, Experience>
@@ -135,4 +136,17 @@ test('a reply that comes back after signing out does not put the list back', asy
   data.savedAnswers = { 'user-1': { list: EMPTY, unsent: [yes('QuickBooks')] } }
   await syncAnswers()
   expect(await getAnswers('user-1')).toEqual(EMPTY)
+})
+
+test('signing out takes the list off the computer, and an unsent answer goes once they sign back in', async () => {
+  await syncAnswers()
+  down = 'offline'
+  await changeAnswers('user-1', yes('QuickBooks'))
+  await clearSession()
+  expect(JSON.stringify(data.savedAnswers)).not.toContain('"list":{"answers":[{')
+  await saveSession(session('user-1'))
+  down = null
+  await syncAnswers()
+  expect(skills(server['user-1'])).toEqual(['QuickBooks'])
+  expect(skills(await getAnswers('user-1'))).toEqual(['QuickBooks'])
 })

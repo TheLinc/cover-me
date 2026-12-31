@@ -358,6 +358,18 @@ export async function clearSession(): Promise<void> {
   if (session?.user?.id) await updateResume((r) => !!r.text && !r.accountId, (r) => ({ ...r, accountId: session.user.id }))
   // The tier belonged to that account, so the next one caches its own (#16).
   await chrome.storage.local.remove(['session', 'cachedTier'])
+  if (session?.user?.id) await forgetAccountAnswers(session.user.id)
+}
+
+// Their changes not sent yet stay, kept under their id, and go out when they sign back in (#687).
+function forgetAccountAnswers(id: string): Promise<void> {
+  return withLock('saved-answers', async () => {
+    const { savedAnswers } = await chrome.storage.local.get('savedAnswers') as { savedAnswers?: Record<string, { list: unknown; synced?: true }> }
+    const entry = savedAnswers?.[id]
+    if (!entry) return
+    const { synced: _, ...kept } = entry
+    await chrome.storage.local.set({ savedAnswers: { ...savedAnswers, [id]: { ...kept, list: { answers: [], asked: [] } } } })
+  })
 }
 
 export async function endSession(): Promise<void> {
