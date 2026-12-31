@@ -19,6 +19,8 @@ export function useCheckIn(page: JobData | null | undefined): [Question | null, 
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
+const NO_MORE = "We won't ask about this job again."
+
 interface Said { answer: Answer; title: string; text: string }
 
 export default function CheckIn({ question, onDismiss }: { question: Question; onDismiss: () => void }) {
@@ -46,16 +48,16 @@ export default function CheckIn({ question, onDismiss }: { question: Question; o
     run(() => answerQuestion(question, a), () => (reply ? setSaid({ answer: a, ...reply }) : onDismiss()))
   const undo = (a: Answer) => run(() => undoAnswer(question, a), () => setSaid(null))
 
-  const done = (column: string, words: string) => (account
-    ? { title: `Moved to ${column}`, text: words }
-    : { title: words, text: "We won't ask about this job again." })
+  const done = (moved: string, words: string) => (account
+    ? { title: moved, text: words }
+    : { title: words, text: NO_MORE })
   const choices: [string, Answer, Omit<Said, 'answer'>?][] = kind === 'applied'
     ? [['Yes', 'applied', { title: 'Marked as applied', text: `Good luck! We'll ask in a week if ${company || 'they'} got back to you.` }], ['Not yet', 'not_yet']]
     : [
-        ['Interview', 'interview', done('Interviewing', 'Congratulations!')],
-        ['Rejected', 'rejected', done('Closed', 'Sorry to hear that.')],
+        ['Interview', 'interview', done('Moved to Interviewing', 'Congratulations!')],
+        ['Rejected', 'rejected', done('Closed as rejected', 'Sorry to hear that.')],
         last
-          ? [account ? 'No reply, close it' : 'No reply', 'no_reply', done('Closed', 'Thanks for telling us.')]
+          ? [account ? 'No reply, close the job' : 'No reply', 'no_reply', { title: account ? 'Closed as no reply' : 'Thanks', text: NO_MORE }]
           : ['No reply yet', 'no_reply_yet', { title: 'Still waiting', text: "We'll ask once more in a week." }],
       ]
 
@@ -79,7 +81,7 @@ export default function CheckIn({ question, onDismiss }: { question: Question; o
         {said ? (
           <div className="check-in-after">
             <button className="upload-link" disabled={saving} onClick={() => void undo(said.answer)}>Undo</button>
-            {account && <DashboardLink className="upload-link" path="/dashboard/applications">Open your board</DashboardLink>}
+            {account && <DashboardLink className="upload-link" path="/dashboard/applications">Open your applications</DashboardLink>}
           </div>
         ) : (
           <div className="check-in-answers">
@@ -88,7 +90,7 @@ export default function CheckIn({ question, onDismiss }: { question: Question; o
             ))}
           </div>
         )}
-        {failed && <p role="alert" className="check-in-failed">Couldn&apos;t save that. Try again.</p>}
+        {failed && <p role="alert" className="check-in-failed">Couldn&apos;t {said ? 'undo' : 'save'} that. Try again.</p>}
       </div>
       <button
         className="news-dismiss"
