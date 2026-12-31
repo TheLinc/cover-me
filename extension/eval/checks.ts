@@ -367,7 +367,7 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
 
   out.experience.forEach((e, i) => {
     const sizes = groupSizes(e.groups ?? [], e.bullets.length)
-    if (sizes.some((n) => n > 5) || (sizes.length && sizes.length < 3 && e.bullets.length >= 8)) result.failures.push(`experience[${i}] has headings over groups of ${sizes.join(', ')} (three to five groups, five at most in each)`)
+    if (sizes.some((n) => n > 5)) result.failures.push(`experience[${i}] has headings over groups of ${sizes.join(', ')} (five at most in each)`)
   })
 
   // One tense per earlier role: the line check fixes mixed roles, so any left

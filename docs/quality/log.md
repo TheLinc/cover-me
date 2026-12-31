@@ -20,7 +20,7 @@ What changed:
 - **The plan.** It now settles how many bullets each heading holds and which results go in the summary. On its own that wasn't enough: with a close variant of the wording, one draft in 20 still came out as two groups.
 - **The check sorts a lopsided job again.** Code counts the groups after it has taken out any heading the resume doesn't back, because that can join two groups. It uses the check's answer only when every bullet is in it once and the sizes fit. All 6 bad drafts came out right.
 - **Headings and semicolons.** Code asks the check to fix a heading that is too long, too short or names three duties, and a semicolon the writer added.
-- **The eval** fails a resume with lopsided headings.
+- **The eval** fails a resume with more than five bullets under one heading.
 
 Two judges compared the finished PDFs' text with the old writer's, blind and in both orders. The pass marks were written down before the drafts.
 
