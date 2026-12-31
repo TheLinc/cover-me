@@ -11,6 +11,7 @@ describe('parseTable', () => {
     ['semicolons', 'Title;Company\nOffice Manager;Harbor & Pine'],
     ['Windows line ends', 'Title,Company\r\nOffice Manager,Harbor & Pine\r\n'],
     ['old Mac line ends', 'Title,Company\rOffice Manager,Harbor & Pine'],
+    ['a line that names the separator', 'sep=,\r\nTitle,Company\r\nOffice Manager,Harbor & Pine'],
     ['a byte order mark', '\uFEFFTitle,Company\nOffice Manager,Harbor & Pine'],
     ['blank lines', '\n\nTitle,Company\n\n,\n  \nOffice Manager,Harbor & Pine\n\n'],
     ['quotes round everything', '"Title","Company"\n"Office Manager","Harbor & Pine"'],
@@ -72,6 +73,8 @@ describe('guessing the columns', () => {
     [['Employer', 'Position', 'Link', 'Created', 'List'], { company: 0, title: 1, link: 2, date: 3, stage: 4 }],
     [['company_name', 'role', 'created_at', 'applied_at', 'stage', 'job_link'], { company: 0, title: 1, date: 3, stage: 4, link: 5 }],
     [['Company', 'Company Website', 'Job Title', 'Location', 'Notes'], { company: 0, title: 2, link: null, date: null, stage: null }],
+    [['jobTitle', 'companyName', 'dateApplied'], { title: 0, company: 1, link: null, date: 2, stage: null }],
+    [['Job Title (required)', 'Company (required)', 'Date Applied (MM/DD/YYYY)'], { title: 0, company: 1, link: null, date: 2, stage: null }],
     [['Hiring Company', 'Title'], { company: 0, title: 1, link: null, date: null, stage: null }],
     [['ID', 'Organization', 'Role title', 'Posting', 'Interview date', 'Date'], { company: 1, title: 2, link: 3, date: 5, stage: null }],
   ])('%j', (header, columns) => {
@@ -96,6 +99,10 @@ describe('guessing the columns', () => {
     expect(guess(...rows)).toEqual({ header: false, columns: { title: 1, company: 0, link: 4, date: 3, stage: 2 } })
   })
 
+  it('a salary column is not taken for the stage', () => {
+    expect(guess(['Office Manager', 'Harbor & Pine', '52000', 'Rejected'], ['Clerk', 'Fernhill', '48000', 'Interview'])).toMatchObject({ header: false, columns: { title: 0, company: 1, stage: 3 } })
+  })
+
   it('a job called Position Classifier in the first row is a job, not a header', () => {
     expect(hasHeader([['Position Classifier', 'Harbor & Pine'], ['Clerk', 'Fernhill']])).toBe(false)
   })
@@ -106,7 +113,7 @@ describe('readDates', () => {
   const days = (values: string[]) => read(values).dates.map((d) => ('day' in d ? d.day : d.problem))
 
   it.each(['2026-03-04', '2026/3/4', '2026.03.04', '2026-03-04 09:15', '2026-03-04T09:15:00', 'Mar 4, 2026', 'March 4th, 2026', 'march 4 2026', '4 March 2026', '4-Mar-26', '4-Mar-2026', 'Wed, Mar 4, 2026', 'Wednesday 4th March 2026', 'Mar 4, 2026, 9:15 AM', 'Mar 4, 2026 at 9:15 AM', '4. Mar 2026', 'Mar. 4 2026'])('%s', (value) => {
-    expect(read([value])).toEqual({ dates: [{ day: '2026-03-04' }], order: 'month', unsure: null })
+    expect(read([value])).toEqual({ dates: [{ day: '2026-03-04' }], order: 'month', settled: false, unsure: null })
   })
 
   it('a time with a zone lands on the day it was here', () => {
@@ -124,19 +131,23 @@ describe('readDates', () => {
   })
 
   it('a day still to come is only a hint: it starts on the other reading, asks, and does as it is told', () => {
-    expect(read(['04/01/2027', '03/04/2026'])).toEqual({ dates: [{ day: '2027-01-04' }, { day: '2026-04-03' }], order: 'day', unsure: '04/01/2027' })
-    expect(read(['04/01/2027', '03/04/2026'], 'month', 'month')).toEqual({ dates: [{ problem: 'future' }, { day: '2026-03-04' }], order: 'month', unsure: '04/01/2027' })
+    expect(read(['04/01/2027', '03/04/2026'])).toEqual({ dates: [{ day: '2027-01-04' }, { day: '2026-04-03' }], order: 'day', settled: false, unsure: '04/01/2027' })
+    expect(read(['04/01/2027', '03/04/2026'], 'month', 'month')).toEqual({ dates: [{ problem: 'future' }, { day: '2026-03-04' }], order: 'month', settled: false, unsure: '04/01/2027' })
+  })
+
+  it('an answer already given stands, whatever other rows say', () => {
+    expect(read(['03/04/2026', '25/11/2026'], 'month', 'month')).toMatchObject({ dates: [{ day: '2026-03-04' }, { day: '2026-11-25' }], order: 'month', unsure: '03/04/2026' })
   })
 
   it('when no row settles it, it says so and reads them as asked', () => {
-    expect(read(['03/04/2026', '05/06/2026'], 'month')).toEqual({ dates: [{ day: '2026-03-04' }, { day: '2026-05-06' }], order: 'month', unsure: '03/04/2026' })
-    expect(read(['03/04/2026', '05/06/2026'], 'day')).toEqual({ dates: [{ day: '2026-04-03' }, { day: '2026-06-05' }], order: 'day', unsure: '03/04/2026' })
+    expect(read(['03/04/2026', '05/06/2026'], 'month')).toEqual({ dates: [{ day: '2026-03-04' }, { day: '2026-05-06' }], order: 'month', settled: false, unsure: '03/04/2026' })
+    expect(read(['03/04/2026', '05/06/2026'], 'day')).toEqual({ dates: [{ day: '2026-04-03' }, { day: '2026-06-05' }], order: 'day', settled: false, unsure: '03/04/2026' })
   })
 
   it('a day and month that match need no question', () => expect(read(['05/05/2026']).unsure).toBeNull())
 
   it('rows that disagree are each read the only way they can be, and the rest are asked about', () => {
-    expect(read(['25/12/2026', '12/25/2026', '03/04/2026'])).toEqual({ dates: [{ day: '2026-12-25' }, { day: '2026-12-25' }, { day: '2026-03-04' }], order: 'month', unsure: '03/04/2026' })
+    expect(read(['25/12/2026', '12/25/2026', '03/04/2026'])).toEqual({ dates: [{ day: '2026-12-25' }, { day: '2026-12-25' }, { day: '2026-03-04' }], order: 'month', settled: false, unsure: '03/04/2026' })
   })
 
   it('a date without a year is the last one there was, and says it was guessed', () => {
@@ -154,9 +165,9 @@ describe('readStage', () => {
     ['Applied', 'applied'], ['', 'applied'], ['Submitted', 'applied'],
     ['Interview', 'interviewing'], ['Interviewing', 'interviewing'], ['Phone screen', 'interviewing'], ['2nd Interview', 'interviewing'],
     ['Offer', 'offer'], ['Offered', 'offer'], ['Accepted', 'offer'],
-    ['Rejected', 'closed'], ['Withdrawn', 'closed'], ['I withdrew', 'closed'], ['Declined', 'closed'], ['ARCHIVED', 'closed'], ['Closed', 'closed'], ['Offer declined', 'closed'], ['Rejected after interview', 'closed'], ['Not selected', 'closed'], ['No response', 'closed'], ['Not accepted', 'closed'], ['No offer', 'closed'], ['No response yet', 'applied'], ['Interview - no response yet', 'interviewing'],
+    ['Rejected', 'closed'], ['Withdrawn', 'closed'], ['I withdrew', 'closed'], ['Declined', 'closed'], ['ARCHIVED', 'closed'], ['Closed', 'closed'], ['Offer declined', 'closed'], ['Rejected after interview', 'closed'], ['Not selected', 'closed'], ['No response', 'closed'], ['Not accepted', 'closed'], ['No offer', 'closed'], ['No response yet', 'applied'], ['No interview yet', 'applied'], ['Applied, no interview yet', 'applied'], ['No offer yet', 'applied'], ['Interviewed, no offer yet', 'interviewing'], ['Interview - no response yet', 'interviewing'],
     ['Saved', 'saved'], ['Wishlist', 'saved'], ['Wish list', 'saved'], ['Bookmarked', 'saved'], ['Recently viewed', 'saved'], ['To apply', 'saved'], ['Not applied', 'saved'], ["Haven't applied", 'saved'], ['Not submitted', 'saved'], ['Unapplied', 'saved'], ['Applying', 'saved'],
-    ['Phase 2', null],
+    ['Phase 2', null], ['3', null],
   ])('%j is %j', (text, stage) => expect(readStage(text)).toBe(stage))
 })
 

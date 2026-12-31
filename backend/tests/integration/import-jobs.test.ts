@@ -31,7 +31,7 @@ describe('importing a list of jobs', () => {
     expect(await results(u, [job(1), job(2, { stage: 'closed', url: '', appliedAt: '2026-09-01T12:00:00.000Z' })])).toEqual(['added', 'added'])
     expect((await page(u)).applications).toEqual([
       expect.objectContaining({ title: 'Office Manager 1', company: 'Harbor & Pine', url: 'https://jobs.lever.co/harborpine/1', stage: 'applied', stageChangedAt: null }),
-      expect.objectContaining({ title: 'Office Manager 2', url: '', stage: 'closed', createdAt: expect.stringMatching(/^2026-09-01T12:00/) }),
+      expect.objectContaining({ title: 'Office Manager 2', url: '', stage: 'closed', stageChangedAt: null, createdAt: expect.stringMatching(/^2026-09-01T12:00/) }),
     ])
   })
 

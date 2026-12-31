@@ -177,12 +177,16 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
     if (view === 'list') setStages([])
   }
 
-  function jobAdded() {
+  function reload() {
     deleted.current.clear()
     staged.current.clear()
+    setAdded((n) => n + 1)
+  }
+
+  function jobAdded() {
     clearFilters()
     setStages([])
-    setAdded((n) => n + 1)
+    reload()
   }
 
   const dimmed = status === 'loading'
@@ -218,7 +222,7 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
           </div>
           <div className="flex gap-2 max-md:[&>button]:flex-1 max-md:[&>button]:px-3">
             <AddJob onAdded={jobAdded} />
-            <ImportJobs onAdded={jobAdded} />
+            <ImportJobs onSaved={(count) => (count > 0 ? jobAdded() : reload())} />
           </div>
         </div>
         <div className="flex flex-col gap-2 md:flex-row md:items-center">

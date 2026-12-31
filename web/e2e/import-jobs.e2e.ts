@@ -169,6 +169,27 @@ test('rows with a problem are fixed in place, before or after adding the others'
   })
 })
 
+test('in January the date question still offers two answers, and a later fix leaves the answer alone', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 8, 12))
+  await page.goto('/dashboard/applications')
+  await openImport(page)
+  await paste(page, [
+    ['Title', 'Company', 'Date'],
+    ['Office Manager', 'Harbor & Pine', '04/01/2027'],
+    ['Sales Assistant', 'Fernhill', '05/12/2026'],
+    ['Driver', 'Fernhill', 'last week'],
+  ])
+  await expect(dialog(page).getByRole('radio', { name: 'January 4, 2027' })).toBeChecked()
+  await dialog(page).getByRole('radio', { name: 'Month first' }).click()
+  await expect(dialog(page).getByText('The date is in the future')).toBeVisible()
+  await expect(dialog(page).getByRole('checkbox', { name: /Sales Assistant/ })).toHaveAccessibleName(/May 12, 2026/)
+
+  await dialog(page).getByRole('textbox', { name: 'Date applied for Driver' }).fill('25/11/2026')
+  await expect(dialog(page).getByRole('checkbox', { name: /Driver/ })).toHaveAccessibleName(/Nov 25, 2026/)
+  await expect(dialog(page).getByRole('checkbox', { name: /Sales Assistant/ })).toHaveAccessibleName(/May 12, 2026/)
+  await expect(dialog(page).getByRole('radio', { name: 'Month first' })).toBeChecked()
+})
+
 test('a job deleted and then imported again comes back', async ({ page }) => {
   const add = async () => {
     await openImport(page)

@@ -41,7 +41,7 @@ function split(text: string, separator: string): string[][] {
 }
 
 export function parseTable(text: string): string[][] {
-  const list = text.replace(/^\uFEFF/, '')
+  const list = text.replace(/^\uFEFF?(sep=.\r?\n)?/i, '')
   const tabbed = split(list, '\t')
   const fit = (rows: string[][]) => (rows[0]?.length - 1) * rows.filter((r) => r.length === rows[0].length).length
   const rows = tabbed.filter((r) => r.length > 1).length * 2 > tabbed.length
@@ -65,7 +65,7 @@ const YES_NO = /^(y|yes|n|no|true|false|x|✓|✔)$/i
 const JOB_WORDS = /\b(manager|assistant|analyst|engineer|developer|designer|coordinator|specialist|director|associate|administrator|representative|supervisor|clerk|nurse|teacher|accountant|consultant|technician|officer|lead|head|intern|driver|cook|sales|marketing|operations)\b/i
 const LINKED = /^(https?:\/\/|www\.)/i
 
-const named = (cell: string) => cell.toLowerCase().replace(/[^a-z]+/g, ' ').trim()
+const named = (cell: string) => cell.replace(/\(.*?\)/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z]+/g, ' ').trim()
 const readableDate = (cell: string) => Boolean(blankIfNone(cell)) && 'day' in readDates([cell]).dates[0]
 
 export function hasHeader(rows: string[][]): boolean {
@@ -128,7 +128,7 @@ function realDay(year: number, month: number, day: number): string | null {
   return full > 1970 && date.getMonth() === month - 1 && date.getDate() === day ? toDay(date) : null
 }
 
-export function readDates(values: string[], usual: DayOrder = 'month', chosen: DayOrder | null = null, now = new Date()): { dates: ReadDate[]; order: DayOrder; unsure: string | null } {
+export function readDates(values: string[], usual: DayOrder = 'month', chosen: DayOrder | null = null, now = new Date()): { dates: ReadDate[]; order: DayOrder; settled: boolean; unsure: string | null } {
   const today = toDay(now)
   const cells = values.map((value) => {
     const text = blankIfNone(value)
@@ -140,7 +140,7 @@ export function readDates(values: string[], usual: DayOrder = 'month', chosen: D
   const possible = only((d) => d !== null)
   const past = only((d) => d !== null && d <= today)
   const settled = possible.size === 1
-  const order = settled ? [...possible][0] : chosen ?? (possible.size === 0 && past.size === 1 ? [...past][0] : usual)
+  const order = chosen ?? (settled ? [...possible][0] : possible.size === 0 && past.size === 1 ? [...past][0] : usual)
 
   const written = (text: string): ReadDate => {
     const iso = YEAR_FIRST.exec(text)
@@ -169,19 +169,19 @@ export function readDates(values: string[], usual: DayOrder = 'month', chosen: D
     const read: ReadDate = either ? (day ? { day } : { problem: 'unreadable' }) : written(text)
     return 'day' in read && read.day > today ? { problem: 'future' } : read
   })
-  const example = settled ? null : cells.find(({ either: e }) => e && e.month && e.day && e.month !== e.day)?.text
-  return { dates, order, unsure: example ?? null }
+  const example = settled && !chosen ? null : cells.find(({ either: e }) => e && e.month && e.day && e.month !== e.day)?.text
+  return { dates, order, settled, unsure: example ?? null }
 }
 
 export function readStage(text: string): Stage | 'saved' | null {
-  const said = text.toLowerCase().replace(/[^a-z]+/g, ' ').trim()
-  if (!said) return 'applied'
-  if (/reject|withdr|declin|archiv|closed|not (selected|interested|accepted|hired)|no (offer|interview)|no (response|reply)(?! yet)|no longer|ghosted|unsuccessful|turned down|expired/.test(said)) return 'closed'
+  const said = text.toLowerCase().replace(/[^a-z]+/g, ' ').replace(/\bno (offer|interview|response|reply) yet\b/g, 'waiting').trim()
+  if (!text.trim()) return 'applied'
+  if (/reject|withdr|declin|archiv|closed|not (selected|interested|accepted|hired)|no (offer|interview)|no (response|reply|longer)|ghosted|unsuccessful|turned down|expired/.test(said)) return 'closed'
   if (/\bsaved\b|wish ?list|bookmark|recently viewed|^viewed$|^interested$|(not|haven t|didn t|never) (yet )?(applied|submitted)|\bunapplied\b|\bto apply\b|applying|not started/.test(said)) return 'saved'
   if (/offer|negotiat|hired/.test(said)) return 'offer'
   if (/interview|phone screen|screening|on ?site|assessment/.test(said)) return 'interviewing'
   if (/accepted/.test(said)) return 'offer'
-  return /applied|submitted|application (sent|viewed)|review|pending|waiting|in progress|no (response|reply) yet/.test(said) ? 'applied' : null
+  return /applied|submitted|application (sent|viewed)|review|pending|waiting|in progress/.test(said) ? 'applied' : null
 }
 
 export interface ImportRow {
@@ -199,7 +199,7 @@ export interface ImportRow {
 
 export function readJobs(rows: string[][], columns: Columns, usual: DayOrder, chosen: DayOrder | null = null, now = new Date()) {
   const cell = (row: string[], field: Field) => (columns[field] === null ? '' : row[columns[field]] ?? '')
-  const { dates, order, unsure } = readDates(rows.map((r) => cell(r, 'date')), usual, chosen, now)
+  const { dates, order, settled, unsure } = readDates(rows.map((r) => cell(r, 'date')), usual, chosen, now)
 
   const jobs = rows.map((row, i): ImportRow => {
     const title = cell(row, 'title').replace(/\s+/g, ' ').trim()
@@ -233,5 +233,5 @@ export function readJobs(rows: string[][], columns: Columns, usual: DayOrder, ch
       oddStage: read === null,
     }
   })
-  return { jobs, order, unsure }
+  return { jobs, order, settled, unsure }
 }

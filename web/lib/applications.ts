@@ -15,7 +15,7 @@ export const PRO_LINE = 'Your letters and resumes on any device with Pro'
 
 export interface StageState {
   stage: Stage
-  stageChangedAt: string | null // null means never moved since it was applied (#99)
+  stageChangedAt: string | null // null means never moved here: imported jobs keep it, so they sort by the day applied (#99)
 }
 
 // IDs and dates only, with the ATS score and gaps from plain columns, so the

@@ -47,7 +47,7 @@ function localOrder(): DayOrder {
   return parts.indexOf('day') < parts.indexOf('month') ? 'day' : 'month'
 }
 
-export function ImportJobs({ onAdded }: { onAdded: () => void }) {
+export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [rows, setRows] = useState<string[][] | null>(null)
@@ -77,13 +77,13 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
 
   const read = useMemo(() => {
     const from = header ? 1 : 0
-    const { jobs, order, unsure } = readJobs((rows ?? []).slice(from), columns, usual, dayOrder)
-    const before = readJobs(original.slice(from), columns, usual, dayOrder).jobs
+    const before = readJobs(original.slice(from), columns, usual, dayOrder)
+    const { jobs, order, unsure } = readJobs((rows ?? []).slice(from), columns, usual, before.order)
     return {
       order,
-      unsure,
+      unsure: before.settled && !dayOrder ? null : unsure,
       list: jobs.map((job, id): Listed => {
-        const fields = FIELDS.filter((field) => job.fix.includes(field) || before[id].fix.includes(field))
+        const fields = FIELDS.filter((field) => job.fix.includes(field) || before.jobs[id].fix.includes(field))
         return { ...job, id, ...(fields.length > 0 && { typed: fields.map((field) => ({ field, value: job.row[columns[field]!] })) }) }
       }),
     }
@@ -196,6 +196,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
     if (chosen.length > MAX_IMPORT) return setError(`You can import ${MAX_IMPORT} jobs a day. Untick ${jobs(chosen.length - MAX_IMPORT)}.`)
     setError('')
     setSaving(true)
+    let added = 0
     try {
       const now = Date.now()
       const results = await importJobs(chosen.map(({ title, company, url, day, stage }, i) => ({ title, company, url, appliedAt: appliedAt(day, new Date(now - i)), stage })))
@@ -206,7 +207,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
       })
       const failed = [...refused.filter((r) => !r.skip).map((r) => r.job), ...groups.problem]
       const rest = groups.ready.filter((job) => !ticked.has(job.id) && !choices.has(job.id))
-      const added = chosen.length - refused.length
+      added = chosen.length - refused.length
       const limited = added === MAX_IMPORT || results.includes('limit')
       setOutcome({
         added,
@@ -221,7 +222,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
       setError("We couldn't confirm the jobs were saved. Try again. Any that did save are skipped, so you won't get doubles.")
     } finally {
       setSaving(false)
-      onAdded()
+      onSaved(added)
     }
   }
 
@@ -322,7 +323,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
                 <p className="text-[13px] text-ink-2">We'll read all your dates this way.</p>
                 <RadioGroup aria-labelledby={`${id}-order`} value={read.order} onValueChange={(v) => setDayOrder(v as DayOrder)} className="flex flex-wrap gap-x-5 gap-y-2">
                   {(['month', 'day'] as const).map((order) => {
-                    const [date] = readDates([read.unsure!], order).dates
+                    const [date] = readDates([read.unsure!], order, order).dates
                     return (
                       <div key={order} className="flex min-h-6 items-center gap-2">
                         <RadioGroupItem id={`${id}-${order}`} value={order} />

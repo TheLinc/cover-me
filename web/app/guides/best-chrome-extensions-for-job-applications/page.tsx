@@ -260,7 +260,7 @@ export default function Page() {
                 <li>Attach your new resume and letter, check every field, and press submit yourself.</li>
               </ol>
               <p>
-                With a free account, Cover Me puts the job on your dashboard under Applied, and you move it to Interviewing, Offer or Closed. You can also add jobs you applied to without it by typing the title and company. To save jobs before you apply, or keep notes and contacts, add Huntr or Teal.
+                With a free account, Cover Me puts the job on your dashboard under Applied, and you move it to Interviewing, Offer or Closed. You can also add jobs you applied to without it, by typing the title and company or by importing a list from a spreadsheet. To save jobs before you apply, or keep notes and contacts, add Huntr or Teal.
               </p>
             </>
           ),
@@ -323,7 +323,7 @@ export default function Page() {
                 It reads postings on <Link href="/for/linkedin">LinkedIn</Link>, <Link href="/for/indeed">Indeed</Link>, <Link href="/for/greenhouse">Greenhouse</Link>, <Link href="/for/lever">Lever</Link>, <Link href="/for/workday">Workday</Link>, <Link href="/for/ashby">Ashby</Link> and <Link href="/for/loxo">Loxo</Link>, plus BambooHR and Workable, and you can paste a posting from any other site. Its readers are tested against live LinkedIn postings every week.
               </p>
               <p>
-                The free account gives 10 tailored resumes or cover letters to start, then 5 a week, plus 5 answers to application questions to start, then 5 a week, with no credit card. Pro is $15 a month or $35 every 3 months, for up to 25 a day. Either account tracks the jobs you use it for on a board, and you can add other jobs you applied to by hand. With your own OpenAI or Claude API key it&rsquo;s unlimited and needs no account, but there&rsquo;s no board. It&rsquo;s the smallest extension here, with 412 users and a 5.0 rating from 6 ratings on its <a href={STORE} {...ext}>Chrome Web Store listing</a> on December 22, 2026. Cover Me doesn&rsquo;t autofill or submit application forms, so pair it with an autofill tool if you want both.
+                The free account gives 10 tailored resumes or cover letters to start, then 5 a week, plus 5 answers to application questions to start, then 5 a week, with no credit card. Pro is $15 a month or $35 every 3 months, for up to 25 a day. Either account tracks the jobs you use it for on a board, and you can add other jobs you applied to by hand or import a list from a spreadsheet. With your own OpenAI or Claude API key it&rsquo;s unlimited and needs no account, but there&rsquo;s no board. It&rsquo;s the smallest extension here, with 412 users and a 5.0 rating from 6 ratings on its <a href={STORE} {...ext}>Chrome Web Store listing</a> on December 22, 2026. Cover Me doesn&rsquo;t autofill or submit application forms, so pair it with an autofill tool if you want both.
               </p>
             </>
           ),
@@ -356,7 +356,7 @@ export default function Page() {
               <ul>
                 <li><strong>You apply on Workday and other company sites.</strong> Simplify Copilot&rsquo;s free autofill saves the most typing.</li>
                 <li><strong>You want your resume rewritten for each job.</strong> Use Cover Me. It scores the result against the posting, removes any skill your resume doesn&rsquo;t support, and writes a matching letter.</li>
-                <li><strong>You want to track your applications.</strong> Cover Me&rsquo;s board holds the jobs you use it for, and you can add others by hand once you&rsquo;ve applied. To save jobs before you apply, or keep notes and contacts, use Huntr or Teal.</li>
+                <li><strong>You want to track your applications.</strong> Cover Me&rsquo;s board holds the jobs you use it for, and you can add others by hand or import them from a spreadsheet once you&rsquo;ve applied. To save jobs before you apply, or keep notes and contacts, use Huntr or Teal.</li>
                 <li><strong>You want the most free cover letters.</strong> Jobright gives 2 a day, with 4 autofills.</li>
                 <li><strong>You only want to see missing keywords.</strong> Jobalytics is free.</li>
               </ul>
