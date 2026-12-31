@@ -310,6 +310,15 @@ export const GUIDES: Guide[] = [
       "Tools for job seekers after a layoff, from official and company sites on December 21, 2026. File for unemployment: your state's office, free. Keep health coverage: HealthCare.gov or COBRA, choose within 60 days. Free career help: an American Job Center. Find openings: LinkedIn and Indeed, free to search. Track applications: Huntr, Teal or a spreadsheet, free. Tailor the resume and letter: Cover Me, 10 free then 5 a week. Fill in forms: Simplify Copilot, free.",
   },
   {
+    slug: 'unemployment-work-search-log',
+    title: "Free work search log for unemployment, with every state's rule",
+    description: 'A free weekly log that shows the details your state asks for, how many work searches all 50 states and DC require, what counts, and where the federal 5-a-week proposal stands. Checked December 30, 2026.',
+    date: '2026-12-30',
+    image: '/guides/unemployment-work-search-log.png',
+    imageAlt:
+      'Card listing how many work searches a week states require for unemployment: 8 states ask for 5, 6 ask for 4, 17 ask for 3, 9 states and DC ask for 2, 5 ask for 1, and 5 set no number. Checked December 30, 2026.',
+  },
+  {
     slug: 'jobwizard-shutting-down',
     title: 'JobWizard is shutting down: what to do and what to use instead',
     description: 'JobWizard plans to close on January 10, 2027. How to get your data before January 9, fix @apply.jobwizard.ai emails, check refunds and pick a replacement.',
@@ -329,7 +338,7 @@ export function getGuide(slug: string): Guide {
 }
 
 export function newestFirst<T extends Pick<Guide, 'date' | 'updated'>>(guides: T[]): T[] {
-  return guides.toSorted((a, b) => (b.updated ?? b.date).localeCompare(a.updated ?? a.date) || b.date.localeCompare(a.date))
+  return [...guides].sort((a, b) => (b.updated ?? b.date).localeCompare(a.updated ?? a.date) || b.date.localeCompare(a.date))
 }
 
 export function slugify(text: string): string {
