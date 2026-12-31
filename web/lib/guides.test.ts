@@ -374,7 +374,7 @@ describe('the JobWizard shutdown guide', () => {
   it('gives the last day to ask for your data, the address to email and the closing date', async () => {
     const text = (await render()).replace(/<[^>]+>/g, '')
     expect(text).toContain('January 9, 2027')
-    expect(text).toContain('15:59 UTC, 10:59 a.m. Eastern, 7:59 a.m. Pacific')
+    expect(text).toContain('10:59 a.m. Eastern, 7:59 a.m. Pacific')
     expect(text).toContain('January 10, 2027')
     expect(text).toContain('support@jobwizard.ai')
     expect(text).toContain('@apply.jobwizard.ai')

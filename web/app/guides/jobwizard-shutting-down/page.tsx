@@ -77,30 +77,32 @@ const faqJsonLd = {
       name: "How do I stop JobWizard's Gmail forwarding?",
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "If you set up JobWizard's email tracking, Gmail forwards your job emails to it. JobWizard's Gmail page says you disconnect by deleting that forwarding rule in Gmail.",
+        text: "If you set up JobWizard's email tracking, Gmail forwards your job emails to it. To stop it, open Gmail's settings on a computer and click See all settings. Disable forwarding to the JobWizard address under Forwarding and POP/IMAP, and delete any filter that forwards to it under Filters and Blocked Addresses.",
       },
     },
   ],
 }
 
+const MAILTO = `mailto:support@jobwizard.ai?subject=${encodeURIComponent('Copy of my account data')}&body=${encodeURIComponent('Hi,\n\nPlease send me a copy of the profile, resumes, saved answers and application history in my JobWizard account.\n\nThank you')}`
+
 const DATES = [
-  { date: 'December 31, 2026', time: '16:00 UTC, 11:00 a.m. Eastern, 8:00 a.m. Pacific (January 1, 00:00 Beijing time)', what: 'Paid features end. JobWizard has already stopped selling paid plans.' },
-  { date: 'January 9, 2027', time: '15:59 UTC, 10:59 a.m. Eastern, 7:59 a.m. Pacific (23:59 Beijing time)', what: 'Deadline to email support@jobwizard.ai for a copy of your data.' },
-  { date: 'January 10, 2027', time: 'Not given', what: 'JobWizard plans to finish shutting down.' },
+  { date: 'December 31, 2026', what: 'Paid features end. JobWizard has already stopped selling paid plans.', time: '11:00 a.m. Eastern, 8:00 a.m. Pacific' },
+  { date: 'January 9, 2027', what: 'Last chance to ask for a copy of your data.', time: '10:59 a.m. Eastern, 7:59 a.m. Pacific' },
+  { date: 'January 10, 2027', what: 'JobWizard plans to finish shutting down.', time: 'No time given' },
 ]
 
-type Row = { job: string; tool: string; free: string; paid: string }
+type Row = { job: string; tool: string; href: string; free: string; paid: string }
 
 const TOOLS: Row[] = [
-  { job: 'Filling in forms', tool: 'Simplify Copilot', free: 'Autofill with no limit on Workday, Greenhouse, iCIMS, Taleo, Lever and more; job tracker that can connect to Gmail', paid: 'Simplify+ $19.99 a week or $39.99 a month, for AI resumes, letters and answers' },
-  { job: 'Tracking applications', tool: 'Huntr', free: 'Up to 100 jobs, unlimited autofill, 2 tailored resumes', paid: 'Pro $40 a month' },
-  { job: 'Forms and writing in one account', tool: 'Jobright', free: '4 autofills, 2 AI resumes and 2 cover letters a day', paid: 'Turbo $17.99 a week or $49.99 a month' },
-  { job: 'Tailoring resumes and writing letters', tool: 'Cover Me', free: `${L.free_starter} resumes or letters to start, then ${L.free_weekly} a week; answers counted apart`, paid: 'Pro $15 a month' },
+  { job: 'Filling in forms', tool: 'Simplify Copilot', href: 'https://simplify.jobs/copilot', free: 'Autofill with no limit, and a job tracker that can connect to Gmail', paid: '$19.99 a week or $39.99 a month' },
+  { job: 'Tracking applications', tool: 'Huntr', href: 'https://huntr.co/pricing', free: 'Up to 100 jobs, unlimited autofill, 2 tailored resumes', paid: '$40 a month' },
+  { job: 'Forms and writing in one account', tool: 'Jobright', href: '/guides/jobright-review', free: '4 autofills, 2 AI resumes and 2 cover letters a day', paid: '$17.99 a week or $49.99 a month' },
+  { job: 'Resumes, cover letters and written answers', tool: 'Cover Me', href: '/chrome-extension', free: `${L.free_starter} resumes or letters to start, then ${L.free_weekly} a week. Answers have their own limit`, paid: '$15 a month' },
 ]
 
 const th = 'text-left px-4 py-3 font-bold text-muted-foreground border-b border-border'
 const td = 'px-4 py-3 text-muted-foreground border-b border-border align-top'
-const table = 'w-full min-w-[600px] text-[13.5px] bg-white border border-border rounded-[8px] overflow-hidden'
+const table = 'w-full text-[13.5px] bg-white border border-border rounded-[8px] overflow-hidden max-sm:[&_td]:px-3 max-sm:[&_th]:px-3 [&_a]:underline [&_a]:underline-offset-2'
 
 export default function Page() {
   return (
@@ -127,22 +129,23 @@ export default function Page() {
         {
           title: 'When JobWizard shuts down',
           body: (
-            <GuideFigure caption={`The dates in JobWizard’s email to its users, ${CHECKED}. It gives its times in Beijing time.`}>
+            <GuideFigure caption={`The dates in JobWizard’s email to its users, ${CHECKED}. It gives its times in Beijing time: the data deadline is 23:59 on January 9 there, which is 15:59 UTC.`}>
               <div className="overflow-x-auto">
                 <table className={table} style={{ borderCollapse: 'collapse' }}>
                   <thead>
                     <tr className="bg-elevated">
                       <th className={th}>Date</th>
-                      <th className={th}>Time</th>
                       <th className={th}>What happens</th>
                     </tr>
                   </thead>
                   <tbody>
                     {DATES.map((row) => (
                       <tr key={row.date}>
-                        <td className={`${td} font-medium !text-foreground whitespace-nowrap`}>{row.date}</td>
-                        <td className={td}>{row.time}</td>
-                        <td className={td}>{row.what}</td>
+                        <td className={`${td} font-medium !text-foreground sm:whitespace-nowrap`}>{row.date}</td>
+                        <td className={td}>
+                          <span className="block text-foreground">{row.what}</span>
+                          <span className="mt-1 block">{row.time}</span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -156,16 +159,16 @@ export default function Page() {
           body: (
             <ol>
               <li>
-                <strong>Ask for a copy of your data.</strong> Email support@jobwizard.ai from the address linked to your JobWizard account. Ask for your profile, resumes, saved answers and application history. The deadline is January 9, 2027 at 23:59 Beijing time, which is 15:59 UTC, 10:59 a.m. Eastern or 7:59 a.m. Pacific. JobWizard says it will process every request it receives by then, even after the service closes.
+                <strong>Ask for a copy of your data.</strong> Email <a href={MAILTO}>support@jobwizard.ai</a> from the address linked to your JobWizard account, and ask for your profile, resumes, saved answers and application history. Send it by January 8 to be safe. The cutoff is January 9 at 10:59 a.m. Eastern, 7:59 a.m. Pacific. JobWizard says it will process every request it receives by then, even after the service closes.
               </li>
               <li>
-                <strong>Change any @apply.jobwizard.ai email on your applications.</strong> If you applied with one, the employer has it as your contact email, and JobWizard says forwarding may stop as it closes. Sign in to each employer&rsquo;s application portal and change it to your regular email as soon as you can. On Workday, only you can change it; a recruiter can&rsquo;t (<a href="https://kb.wisconsin.edu/workday/152462" {...ext}>University of Wisconsin help page</a>). If a portal won&rsquo;t let you, email the recruiter from your regular address and name the job you applied for.
+                <strong>Save what you can yourself.</strong> While you can still sign in, keep your own copy of any resume, cover letter or answer you want to reuse. JobWizard&rsquo;s <a href="https://jobwizard.ai/support" {...ext}>support page</a> says your resumes are in the extension: open it on any job page, click your profile, then &ldquo;My Resume List&rdquo;.
               </li>
               <li>
-                <strong>Delete the Gmail forwarding rule.</strong> If you set up JobWizard&rsquo;s email tracking, Gmail forwards your job emails to it. Its <a href="https://jobwizard.ai/features/gmail-integration" {...ext}>Gmail page</a> says you disconnect by deleting that forwarding rule in Gmail.
+                <strong>Change any @apply.jobwizard.ai email on your applications.</strong> If you applied with one, the employer has it as your contact email, and JobWizard says forwarding may stop as it closes. Sign in to each employer&rsquo;s application portal and change it to your regular email as soon as you can. On Workday, only you can change it, not the recruiter (<a href="https://kb.wisconsin.edu/workday/152462" {...ext}>Workday help from the University of Wisconsin</a>). If a portal won&rsquo;t let you, email the recruiter from your regular address and name the job you applied for.
               </li>
               <li>
-                <strong>Save your resumes and letters yourself.</strong> While you can still sign in, keep your own copy of any resume, cover letter or answer you want to reuse, so you aren&rsquo;t relying only on the data request.
+                <strong>Stop Gmail forwarding to JobWizard.</strong> Skip this if you never set up its email tracking. On a computer, open Gmail&rsquo;s settings, click &ldquo;See all settings&rdquo;, then check two tabs. Under &ldquo;Forwarding and POP/IMAP&rdquo;, if your mail goes to a JobWizard address, <a href="https://support.google.com/mail/answer/10957" {...ext}>disable forwarding</a> and save. Under &ldquo;Filters and Blocked Addresses&rdquo;, <a href="https://support.google.com/mail/answer/6579" {...ext}>delete any filter</a> that forwards to a JobWizard address.
               </li>
             </ol>
           ),
@@ -175,7 +178,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                JobWizard filled in forms, answered custom questions, wrote cover letters, scored your match, tracked applications and tracked email. The easiest way to replace it is to pick by the job you used it for.
+                JobWizard filled in forms, answered custom questions, wrote cover letters, scored your match, tracked applications and tracked email. The easiest way to replace it is to pick by the job you used it for. For the match score, our <Link href="/ats-checker">free ATS resume checker</Link> compares your resume with a posting without an account.
               </p>
               <GuideFigure caption={`JobWizard alternatives by what you used it for, from each company’s own pages on ${CHECKED}. Jobright’s figures are from November and December 2026, after sign-in.`}>
                 <div className="overflow-x-auto">
@@ -183,18 +186,23 @@ export default function Page() {
                     <thead>
                       <tr className="bg-elevated">
                         <th className={th}>If you used JobWizard for</th>
-                        <th className={th}>Use</th>
-                        <th className={th}>Free plan</th>
-                        <th className={th}>Paid from</th>
+                        <th className={th}>Free plan, and what paid costs</th>
                       </tr>
                     </thead>
                     <tbody>
                       {TOOLS.map((row) => (
                         <tr key={row.tool}>
-                          <td className={td}>{row.job}</td>
-                          <td className={`px-4 py-3 font-medium border-b border-border align-top ${row.tool === 'Cover Me' ? 'text-brand-light' : 'text-foreground'}`}>{row.tool}</td>
-                          <td className={td}>{row.free}</td>
-                          <td className={td}>{row.paid}</td>
+                          <td className={`${td} w-[42%]`}>
+                            {row.job}
+                            <span className="mt-1 block font-medium">
+                              {row.href.startsWith('/') ? <Link href={row.href} className="text-brand-light">{row.tool}</Link> : <a href={row.href} {...ext} className="text-brand-light">{row.tool}</a>}
+                              {row.tool === 'Cover Me' && <span className="font-normal"> (we make it)</span>}
+                            </span>
+                          </td>
+                          <td className={td}>
+                            <span className="block text-foreground">{row.free}</span>
+                            <span className="mt-1 block">Paid from {row.paid}</span>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -235,6 +243,7 @@ export default function Page() {
                 The email doesn&rsquo;t say what format your application history will come in. Once you have it, here is where it can go:
               </p>
               <ul>
+                <li>Huntr&rsquo;s free plan holds up to 100 jobs. Its help center covers exporting your jobs but shows no way to import a list, so ask its support first, or add your open applications by hand.</li>
                 <li>Careerflow&rsquo;s tracker can <a href="https://help.careerflow.ai/en/articles/10151776-how-to-bulk-import-jobs" {...ext}>bulk import jobs from a spreadsheet</a>, but its free tracker holds up to 10 jobs, according to its help center.</li>
                 <li>Cover Me keeps a board of every job you use it for. You can add a job you already applied to by typing the title, company, date and stage. It has no spreadsheet import, so this suits a short list.</li>
                 <li>A spreadsheet of your own holds any number of jobs, and you keep it whatever happens to a tool.</li>

@@ -316,7 +316,7 @@ export const GUIDES: Guide[] = [
     date: '2026-12-31',
     image: '/guides/jobwizard-shutting-down.png',
     imageAlt:
-      "A card titled JobWizard is shutting down, with the dates from its email to users. December 31, 2026: paid features end. January 9, 2027: last day to ask for your data. January 10, 2027: JobWizard plans to finish closing. What to use instead: Simplify Copilot for forms, Huntr for tracking, Cover Me for resumes and letters.",
+      "A card titled JobWizard is shutting down, with the dates from its email to users. December 31, 2026: paid features end. January 9, 2027: ask for your data by 10:59 a.m. Eastern. January 10, 2027: JobWizard plans to finish closing. What to use instead: Simplify Copilot for forms, Huntr for tracking, Cover Me for resumes and letters.",
   },
 ]
 
