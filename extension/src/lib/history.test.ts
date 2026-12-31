@@ -451,8 +451,8 @@ test('ownedBy keeps only entries no other account holds', () => {
 })
 
 test('an entry the account confirmed once and no longer holds was deleted there; one it never confirmed is only here (#682)', () => {
-  const entries = [{ id: 'held', account: 'u1' }, { id: 'gone', account: 'u1' }, { id: 'new' }, { id: 'found' }]
-  expect(notHeld(entries, ['held', 'found'])).toEqual({ deleted: [{ id: 'gone', account: 'u1' }], localOnly: [{ id: 'new' }] })
+  const entries = [{ id: 'held', account: 'u1' }, { id: 'gone', account: 'u1' }, { id: 'new' }, { id: 'found' }, { id: 'theirs', account: 'other' }]
+  expect(notHeld(entries, ['held', 'found'], 'u1')).toEqual({ deleted: [{ id: 'gone', account: 'u1' }], localOnly: [{ id: 'new' }] })
 })
 
 describe('recent jobs in the side panel (#522)', () => {

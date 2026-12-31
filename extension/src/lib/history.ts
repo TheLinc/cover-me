@@ -180,10 +180,9 @@ export function accountUpdates(
 export const unclaimed = (userId: string) => (e: { account?: string; saveTo?: string }): boolean =>
   !e.account && (!e.saveTo || e.saveTo === userId)
 
-// entries: only ones ownedBy the signed-in account, so an account on one is theirs (#682).
-export function notHeld<T extends { id: string; account?: string }>(entries: T[], held: string[]): { deleted: T[]; localOnly: T[] } {
+export function notHeld<T extends { id: string; account?: string }>(entries: T[], held: string[], userId: string): { deleted: T[]; localOnly: T[] } {
   const missing = entries.filter((e) => !held.includes(e.id))
-  return { deleted: missing.filter((e) => e.account), localOnly: missing.filter((e) => !e.account) }
+  return { deleted: missing.filter((e) => e.account === userId), localOnly: missing.filter((e) => !e.account) }
 }
 
 // The hosted tailor's copies have no file id, and the account's letters have no

@@ -60,7 +60,6 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
   }, [])
 
   // Pro users before 1.3.0 saved their letters under the same IDs, so the server says which it holds (#24).
-  // What it held once and doesn't now was deleted on the dashboard, so this browser's copy goes too (#682).
   async function localOnlyAfterCheck(session: AuthSession): Promise<{ letters: CoverLetter[]; tailored: TailoredHistoryEntry[] } | null> {
     const [letters, tailored] = await Promise.all([getHistory(), getTailoredHistory()])
     const l = letters.filter(ownedBy(session.user.id))
@@ -68,9 +67,9 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     if (l.length + t.length === 0) return { letters: [], tailored: [] }
     try {
       const result = await uploadLocalHistory(session.access_token, l, t, true)
-      const checked = { letters: notHeld(l, result.letters), tailored: notHeld(t, result.tailored) }
-      for (const e of checked.letters.deleted) await deleteFromHistory(e.id)
-      for (const e of checked.tailored.deleted) await deleteFromTailoredHistory(e.id)
+      const checked = { letters: notHeld(l, result.letters, session.user.id), tailored: notHeld(t, result.tailored, session.user.id) }
+      await deleteFromHistory(...checked.letters.deleted.map((e) => e.id))
+      await deleteFromTailoredHistory(...checked.tailored.deleted.map((e) => e.id))
       await setEntryAccounts(accountUpdates({ letters: l.map((e) => e.id), tailored: t.map((e) => e.id) }, result, session.user.id, true))
       return { letters: checked.letters.localOnly, tailored: checked.tailored.localOnly }
     } catch {

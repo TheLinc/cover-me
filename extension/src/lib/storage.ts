@@ -120,9 +120,10 @@ export async function saveHistory(letters: CoverLetter[]): Promise<void> {
   await chrome.storage.local.set({ history: letters.slice(0, HISTORY_LIMIT) })
 }
 
-export async function deleteFromHistory(id: string): Promise<void> {
+export async function deleteFromHistory(...ids: string[]): Promise<void> {
+  if (!ids.length) return
   const history = await getHistory()
-  await chrome.storage.local.set({ history: history.filter((l) => l.id !== id) })
+  await chrome.storage.local.set({ history: history.filter((l) => !ids.includes(l.id)) })
   await pruneDesignFiles()
 }
 
@@ -141,9 +142,10 @@ export async function addToTailoredHistory(entry: TailoredHistoryEntry): Promise
   await countGeneration().catch(() => {}) // A rating-prompt count that fails must not fail a finished run (#96).
 }
 
-export async function deleteFromTailoredHistory(id: string): Promise<void> {
+export async function deleteFromTailoredHistory(...ids: string[]): Promise<void> {
+  if (!ids.length) return
   const list = await getTailoredHistory()
-  await chrome.storage.local.set({ tailoredHistory: list.filter((e) => e.id !== id) })
+  await chrome.storage.local.set({ tailoredHistory: list.filter((e) => !ids.includes(e.id)) })
   await pruneDesignFiles()
 }
 
