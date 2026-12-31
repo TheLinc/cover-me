@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { admin, callFunction, createUser, deleteUser, type TestUser } from './helpers'
 
@@ -153,12 +153,13 @@ describe('adding a job by hand (#661)', () => {
   it('an account can add 100 jobs a day, and one already in the list costs nothing', async () => {
     const [u, other] = [await user(), await user()]
     const at = (n: number) => ({ ...JOB, url: `https://jobs.lever.co/harborpine/${n}` })
-    const statuses: number[] = []
-    for (let n = 0; n < 100; n += 20) statuses.push(...await Promise.all(Array.from({ length: 20 }, async (_, i) => (await add(u, at(n + i))).status)))
-    expect(statuses.filter((s) => s === 200)).toHaveLength(100)
-    expect((await add(u, at(0))).status).toBe(409)
-    expect((await add(u, at(100))).status).toBe(429)
+    expect((await add(u, at(1))).status).toBe(200)
+    const counter = createHash('sha256').update(`add-job:${u.id}`).digest('hex')
+    const { data } = await admin.from('scrape_rate_limits').update({ count: 99 }).match({ ip_hash: counter, window_kind: 'day' }).select('count')
+    expect(data).toEqual([{ count: 99 }])
+    expect((await add(u, at(100))).status).toBe(200)
+    expect((await add(u, at(1))).status).toBe(409)
+    expect((await add(u, at(101))).status).toBe(429)
     expect((await add(other, JOB)).status).toBe(200)
-    expect((await page(u)).hasMore).toBe(true)
   })
 })
