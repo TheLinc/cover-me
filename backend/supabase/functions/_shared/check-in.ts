@@ -44,6 +44,6 @@ export async function checkIn(supabase: SupabaseClient, userId: string, { answer
     const moved = stage === move.stage && closed_reason === move.closed_reason
     return moved ? save({ stage: 'applied', closed_reason: null, stage_changed_at: now }) : { saved: stage === 'applied' }
   }
-  // The panel asks while a job is in Applied, so any other stage is a later move made on the board (#540).
+  // The panel asks while a job is in Applied, so any other stage was set after the question (#540).
   return stage === 'applied' ? save({ ...move, stage_changed_at: now }) : { saved: false }
 }

@@ -183,6 +183,16 @@ test('an answer or an undo the server did not save is reported, and that job is 
   expect(await nextQuestion(job)).toBeNull()
 })
 
+test('a Yes that was saved but whose reply got lost still gets the reply question', async () => {
+  hosted({ stage: 'applied', appliedAt: null }, 500, { saved: false }, { stage: 'applied', appliedAt: '2026-12-31T15:00:00Z' })
+  const q = (await nextQuestion(job))!
+  await expect(answerQuestion(q, 'applied')).rejects.toThrow()
+  expect(await answerQuestion(q, 'applied')).toBe(false)
+  later(7)
+  hosted({ stage: 'applied', appliedAt: '2026-12-31T15:00:00Z' })
+  expect(await nextQuestion(null)).toMatchObject({ kind: 'reply' })
+})
+
 test('a Yes already given on another computer still gets the reply question a week after that one', async () => {
   hosted({ stage: 'applied', appliedAt: null }, { saved: false }, { stage: 'applied', appliedAt: '2026-12-30T15:00:00Z' })
   expect(await answerQuestion((await nextQuestion(job))!, 'applied')).toBe(false)

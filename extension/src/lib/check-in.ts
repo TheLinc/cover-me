@@ -41,7 +41,7 @@ const forget = (matches: (id: string, c: CheckIn) => boolean) =>
 
 export const forgetCheckIns = (key: string) => forget((_, c) => jobKey(c.job) === key)
 
-export async function nextQuestion(page: JobData | null): Promise<Question | null> {
+export async function nextQuestion(page: CheckInJob | null): Promise<Question | null> {
   const [letters, tailored, mode, session] = await Promise.all([getHistory(), getTailoredHistory(), getMode(), getSession()])
   const account = mode === 'hosted' ? session?.user?.id : undefined
   if (mode === 'hosted' && !account) return null
@@ -83,9 +83,12 @@ export async function nextQuestion(page: JobData | null): Promise<Question | nul
 
 const recordOf = (q: Question) => ({ job: q.job, account: q.account, ...(q.kind === 'reply' && { appliedAt: q.appliedAt }) })
 
-// False when the job was changed or deleted elsewhere since the question was asked. The next question then goes by where it stands (#540).
 export async function answerQuestion(q: Question, answer: Answer): Promise<boolean> {
-  if (answer !== 'stop' && q.account && !(await checkInWithAccount(q.job, answer))?.saved) return false
+  if (answer !== 'stop' && q.account && !(await checkInWithAccount(q.job, answer))?.saved) {
+    // An earlier try or another computer may have saved the date; reading it back starts the week from there (#540).
+    if (answer === 'applied') await nextQuestion(q.job)
+    return false
+  }
   const now = Date.now()
   const asked = recordOf(q)
   if (answer === 'applied') await save({ ...asked, appliedAt: new Date(now).toISOString(), askAt: now + REPLY_WAIT })
