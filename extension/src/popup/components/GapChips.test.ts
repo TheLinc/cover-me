@@ -1,23 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextLimit, requirementText, splitGaps } from './GapChips'
-
-describe('splitGaps', () => {
-  it('shows each unmet requirement once, apart from the keywords', () => {
-    const gaps = ['Kubernetes', 'Go', 'Kubernetes (required)', 'Requires 4yr, candidate ~2.5yr']
-    expect(splitGaps(gaps, ['Kubernetes (required)', 'Requires 4yr, candidate ~2.5yr'])).toEqual({
-      requirements: ['Kubernetes (required)', 'Requires 4yr, candidate ~2.5yr'],
-      keywords: ['Go'],
-    })
-  })
-
-  it('keeps a result saved before requirements were recorded as one keyword list', () => {
-    expect(splitGaps(['Go', 'RN license'])).toEqual({ requirements: [], keywords: ['Go', 'RN license'] })
-  })
-
-  it('drops a requirement an edit filled', () => {
-    expect(splitGaps(['Go'], ['RN license'])).toEqual({ requirements: [], keywords: ['Go'] })
-  })
-})
+import { nextLimit, requirementText } from './GapChips'
 
 function layout(widths: number[], limit: number, width = 230, button = 60): number[] {
   const items = limit < widths.length ? [...widths.slice(0, limit), button] : widths

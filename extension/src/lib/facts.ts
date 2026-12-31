@@ -7,6 +7,13 @@ const MAX_FACTS = 10
 const MAX_NOTES = 10_000
 const MICROSOFT = ['Excel', 'Word', 'PowerPoint', 'Outlook', 'Teams', 'OneNote', 'SharePoint', 'Visio']
 
+// A result saved before requirements were recorded has none, and shows every gap as a keyword (#342).
+export function splitGaps(gaps: string[], saved: string[] = []): { requirements: string[]; keywords: string[] } {
+  const requirements = saved.filter((r) => gaps.includes(r))
+  const keywords = gaps.filter((g) => !requirements.some((r) => r === g || mentions(r, g)))
+  return { requirements, keywords }
+}
+
 export const isCredential = (skill: string) => /\b(?:certificat(?:es?|ions?)|certified\b(?! (?:payroll|mail))|licen[cs](?:es?|ed|ure)|credentials?|degree|diploma|bachelor['’]?s?|master['’]?s)\b/i.test(skill)
 export const keepable = (skill: string) => skill.length <= LIMITS.skill && !/\d\s*\+?[\s-]*(?:yrs?|years?|months?)\b|\byears\b/i.test(skill)
 
