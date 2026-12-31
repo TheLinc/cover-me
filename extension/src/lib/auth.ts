@@ -393,7 +393,7 @@ function rateLimitError(data: Record<string, unknown>): RateLimitError {
   return new RateLimitError(((data.error as string) ?? 'Generation limit reached.').replace(OFFER_SENTENCE, ''), kind)
 }
 
-export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal, onProgress?: (progress: string) => void, resumeId?: string): Promise<{ letter: string } & Pick<CoverJob, 'thinResume' | 'gaps'>> {
+export async function generateViaBackend(job: JobData, accessToken: string, supplemental?: string, recent?: string[], signal?: AbortSignal, onProgress?: (progress: string) => void, resumeId?: string): Promise<{ letter: string; jobId?: string } & Pick<CoverJob, 'thinResume' | 'gaps'>> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/generate`, {
     method: 'POST',
     headers: {
@@ -418,7 +418,7 @@ export async function generateViaBackend(job: JobData, accessToken: string, supp
   }
   const letter = data.letter as string
   if (!letter) throw new Error('Empty response from server')
-  return { letter, thinResume: data.thinResume as boolean | undefined, gaps: data.gaps as string[] | undefined }
+  return { letter, jobId: data.jobId as string | undefined, thinResume: data.thinResume as boolean | undefined, gaps: data.gaps as string[] | undefined }
 }
 
 async function readLetterStream(body: ReadableStream<Uint8Array>, onProgress?: (progress: string) => void): Promise<Record<string, unknown>> {
@@ -621,7 +621,7 @@ export async function fetchFirstMonthOffer(accessToken: string): Promise<FirstMo
 // sourceHash is saved on a Pro account's copy for the dashboard's download.
 export interface TailorDesign { layout: 'yours' | 'cover-me'; fellBack: boolean; sourceHash?: string; keepHeadline?: boolean }
 
-export async function tailorViaBackend(job: JobData, accessToken: string, compact = false, supplemental?: string, includeSummary = true, previous?: TailoredResume, onProgress?: (label: string) => void, localId?: string, design?: TailorDesign, look?: ResumeLook, signal?: AbortSignal, resumeId?: string): Promise<{ resume: TailoredResume; savedId?: string }> {
+export async function tailorViaBackend(job: JobData, accessToken: string, compact = false, supplemental?: string, includeSummary = true, previous?: TailoredResume, onProgress?: (label: string) => void, localId?: string, design?: TailorDesign, look?: ResumeLook, signal?: AbortSignal, resumeId?: string): Promise<{ resume: TailoredResume; savedId?: string; jobId?: string }> {
   const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/tailor`, {
     method: 'POST',
     headers: {
@@ -649,7 +649,7 @@ export async function tailorViaBackend(job: JobData, accessToken: string, compac
     }
     const resume = data.resume
     if (!isValidResume(resume)) throw new Error('Invalid response from server. Please try again.')
-    return { resume, savedId: typeof data.savedId === 'string' ? data.savedId : undefined }
+    return { resume, savedId: typeof data.savedId === 'string' ? data.savedId : undefined, jobId: typeof data.jobId === 'string' ? data.jobId : undefined }
   }
 
   // NDJSON stream: {type:'start',roles} → {type:'thinking',text}* → {type:'delta',text}* → {type:'done',resume}
@@ -663,6 +663,7 @@ export async function tailorViaBackend(job: JobData, accessToken: string, compac
   let roles = 1
   let final: TailoredResume | null = null
   let savedId: string | undefined
+  let jobId: string | undefined
 
   const handleLine = (line: string): void => {
     const trimmed = line.trim()
@@ -685,6 +686,7 @@ export async function tailorViaBackend(job: JobData, accessToken: string, compac
     } else if (ev.type === 'done') {
       if (isValidResume(ev.resume)) final = ev.resume
       if (typeof ev.savedId === 'string') savedId = ev.savedId
+      if (typeof ev.jobId === 'string') jobId = ev.jobId
     } else if (ev.type === 'error') {
       throw new Error((ev.error as string) ?? 'Resume tailoring failed. Please try again.')
     }
@@ -701,7 +703,7 @@ export async function tailorViaBackend(job: JobData, accessToken: string, compac
   handleLine(lineBuf)
 
   if (!final) throw new Error('Invalid response from server. Please try again.')
-  return { resume: final, savedId }
+  return { resume: final, savedId, jobId }
 }
 
 export async function saveLetterToBackend(accessToken: string, entry: CoverLetter): Promise<void> {
@@ -741,6 +743,8 @@ export async function uploadLocalHistory(accessToken: string, letters: CoverLett
   }, 60_000)
   const data = await res.json().catch(() => ({})) as Record<string, unknown>
   if (!res.ok) throw new UploadError((data.error as string) || `Server error ${res.status}`, res.status)
+  // Read as empty lists, this would say the account holds nothing, and History removes what it no longer holds (#682).
+  if (!Array.isArray(data.letters) || !Array.isArray(data.tailored)) throw new UploadError('Invalid response from server.', res.status)
   const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
   return { letters: ids(data.letters), tailored: ids(data.tailored), failed: ids(data.failed) }
 }
@@ -763,9 +767,32 @@ export async function fetchApplicationsFromBackend(accessToken: string): Promise
   return { applications: data.applications ?? [], hasMore: !!data.hasMore }
 }
 
+export type SavedJob = Pick<ApplicationRecord, 'id' | 'title' | 'company' | 'url' | 'createdAt'> & { coverLetters: { id: string }[]; tailoredResumes: { id: string }[] }
+
+// History removes files whose job is missing here, so a list that is cut short is an error (#682).
+export async function fetchSavedJobs(accessToken: string): Promise<SavedJob[]> {
+  const jobs = new Map<string, SavedJob>()
+  for (let before = ''; ;) {
+    const params = new URLSearchParams({ summary: '1', limit: '200', ...(before && { before }) })
+    const res = await fetchHosted(`${SUPABASE_URL}/functions/v1/applications?${params}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    }, 30_000)
+    const data = await res.json().catch(() => ({})) as { applications?: SavedJob[]; hasMore?: boolean; error?: string }
+    if (!res.ok) throw new Error(data.error ?? `Server error ${res.status}`)
+    const { applications, hasMore } = data
+    if (!Array.isArray(applications) || typeof hasMore !== 'boolean') throw new Error('Invalid response from server.')
+    const had = jobs.size
+    for (const job of applications) jobs.set(job.id, job)
+    if (!hasMore) return [...jobs.values()]
+    if (jobs.size === had) throw new Error('Invalid response from server.')
+    // The server returns jobs from before this time, and two can share one, so pages overlap (#682).
+    before = new Date(Date.parse(applications[applications.length - 1].createdAt) + 1).toISOString()
+  }
+}
+
 // Overwrites the account's copy of a tailored resume edited in the editor tab
-// (#118). 404 means the account doesn't hold it (made before Pro, or kept by
-// another account): the browser's copy is the only one, which is fine.
+// (#118). 404 means the account doesn't hold it (made before Pro, kept by another
+// account, or deleted on the dashboard), so there's no copy there to update (#682).
 // keepalive: a save in flight, or sent as the tab closes, still lands.
 // ponytail: keepalive bodies share 64 KB per page. A typical resume is
 // 5-15 KB, plus up to 12 KB of change list (#461); a huge one, or two saves

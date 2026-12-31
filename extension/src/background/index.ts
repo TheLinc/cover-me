@@ -24,7 +24,7 @@ import { acceptsMessage } from './sender'
 import { forgetAllTabs, forgetStoppedRuns, forgetTab, forgetWaiting, leftPage, openPanel, runKey, saveRun } from '../lib/tab-state'
 import { openWebsite, takeWebSignIn } from './web-handoff'
 import { bestJob, CONTENT_SCRIPT_FILE, listScrapableFrames, previewTab, readFrames, topFrameUrl, withServerRead, type FrameScrape } from './frames'
-import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeData, ScrapeFailure, ScrapeResponse, TailoredResume, TailorJob, TailorResponse } from '../types'
+import type { CoverJob, CoverLetter, GenerateResponse, JobData, ResumeData, ScrapeFailure, ScrapeResponse, TailoredHistoryEntry, TailoredResume, TailorJob, TailorResponse } from '../types'
 
 chrome.runtime.onInstalled.addListener((details) => {
   void handleInstalled(details)
@@ -151,7 +151,7 @@ async function recordTailored(
   job: JobData,
   resume: TailoredResume,
   id: string = crypto.randomUUID(),
-  owner?: { account?: string; saveTo?: string },
+  owner?: Pick<TailoredHistoryEntry, 'account' | 'saveTo' | 'savedJob'>,
 ): Promise<void> {
   await addToTailoredHistory({ id, job, resume, createdAt: new Date().toISOString(), ...owner }).catch(() => {})
 }
@@ -415,7 +415,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       if (source) source.resumeId = accountId
       const localId = crypto.randomUUID()
       const tier = checkedTier(session)
-      const { resume: tailored, savedId } = await tailorViaBackend(job, session.access_token, compact, merged, includeSummary, lastResult && previous, onProgress, localId, design.design, await getResumeLook(source), signal, accountId)
+      const { resume: tailored, savedId, jobId } = await tailorViaBackend(job, session.access_token, compact, merged, includeSummary, lastResult && previous, onProgress, localId, design.design, await getResumeLook(source), signal, accountId)
       const resume = { ...addTies(await finishDesign(tailored, design), await getDeclinedTies()), ...(source ? { source } : {}) }
       signal.throwIfAborted()
       if (note) resume.hasEdits = true
@@ -425,6 +425,7 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       await recordTailored(job, resume, localId, {
         ...(savedId === localId ? { account: session.user.id } : {}),
         ...(pro ? { saveTo: session.user.id } : {}),
+        savedJob: { id: jobId, account: session.user.id },
       })
       // The account saved the ties the tailor suggested, before the extension added or skipped them (#455).
       if (pro && tailored.toolTies) await saveResumeEditToBackend(session.access_token, localId, resume).catch(() => {})
@@ -517,7 +518,7 @@ async function generateFromJob(tabId: number, job: JobData, supplemental?: strin
       }
       const accountId = await accountResumeId(session, resume)
       const source = resume && { ...resumeSource(resume), resumeId: accountId }
-      const [{ letter, ...gaps }, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal, onProgress, accountId), checkedTier(session)])
+      const [{ letter, jobId, ...gaps }, tier] = await Promise.all([generateViaBackend(job, session.access_token, merged, recent, signal, onProgress, accountId), checkedTier(session)])
       signal.throwIfAborted()
       const pro = tier === 'hosted_pro'
       const entry: CoverLetter = {
@@ -526,6 +527,7 @@ async function generateFromJob(tabId: number, job: JobData, supplemental?: strin
         letter,
         createdAt: new Date().toISOString(),
         ...(pro ? { saveTo: session.user.id } : {}),
+        savedJob: { id: jobId, account: session.user.id },
         source,
       }
       await addToHistory(entry)
