@@ -352,9 +352,11 @@ img, svg, video { display: block; }
 .guide-md blockquote { margin-block: 1rem; border-left: 3px solid var(--brand); border-radius: 0 8px 8px 0; background: var(--brand-tint); padding: 0.75rem 1.25rem; font-size: 15.5px; line-height: 1.65; color: var(--ink); }
 
 .print-sheet { display: none; }
+/* With no page margin, browsers have no room to print their own date, title and address (#542). */
+@page work-log { margin: 0; }
 @media print {
   html.print-log body > * { display: none !important; }
-  html.print-log body > .print-sheet { display: block !important; color: #000; background: #fff; }
+  html.print-log body > .print-sheet { display: block !important; page: work-log; padding: 0.4in; -webkit-box-decoration-break: clone; box-decoration-break: clone; color: #000; background: #fff; }
 }
 
 /* ATS checker: crops from the top so text never stretches. The page switches at once and the new state

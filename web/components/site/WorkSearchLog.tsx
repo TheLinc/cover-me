@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
+import Image from 'next/image'
 import { CaretLeftIcon, CaretRightIcon, DownloadSimpleIcon, PencilSimpleIcon, PlusIcon, PrinterIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react/dist/ssr'
 import { DeleteDialog } from '@/app/dashboard/applications/DeleteDialog'
 import { Button } from '@/components/ui/button'
@@ -347,7 +348,10 @@ function PrintSheet({ week, entries, state }: { week: Week; entries: Entry[]; st
   const lines = ['Name', ...(stateRule(state)?.lines?.split('|') ?? [])]
   return (
     <div className="print-sheet" aria-hidden>
-      <p className="text-[20px] font-semibold">Work search log{state && `, ${state}`}</p>
+      <div className="flex items-center justify-between gap-6">
+        <p className="text-[20px] font-semibold">Work search log{state && `, ${state}`}</p>
+        <p className="flex shrink-0 items-center gap-2 text-[13px]"><Image src="/logo.png" width={28} height={28} alt="" loading="eager" /><span className="font-semibold">Cover Me</span>cover-me.dev</p>
+      </div>
       <p className="mb-4 mt-1 text-[14px]">Week of {range(week)}. Week ending {short(week.end, true)}.</p>
       <div className="mb-5 grid grid-cols-2 gap-x-6 gap-y-3 text-[13px]">{lines.map((l) => <p key={l}>{l}: {LINE}</p>)}</div>
       {entries.map((e, i) => (

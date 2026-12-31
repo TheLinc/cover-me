@@ -11,7 +11,10 @@ const editor = (page: Page) => page.getByRole('dialog', { name: 'Edit this activ
 
 async function choose(page: Page, label: string, option: string, form: Page | Locator = page) {
   await box(form, label).tap()
-  await page.getByRole('option', { name: option, exact: true }).tap()
+  const item = page.getByRole('option', { name: option, exact: true })
+  // Scrolling adds an arrow that moves the list down a row, so a tap in the same instant hits the next option (#542).
+  await item.scrollIntoViewIfNeeded()
+  await item.tap()
 }
 
 const row = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name })
@@ -110,6 +113,8 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
     await page.emulateMedia({ media: 'print' })
     const sheet = page.locator('.print-sheet')
     await expect(sheet).toContainText('Work search log, Virginia')
+    await expect(sheet).toContainText('cover-me.dev')
+    expect(await sheet.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
     await expect(sheet).toContainText('Week of Jan 3 to Jan 9, 2027')
     await expect(sheet.locator('dl')).toHaveCount(3)
     await expect(sheet.locator('dl').nth(0)).not.toContainText('____')
