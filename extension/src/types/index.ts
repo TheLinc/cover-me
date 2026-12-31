@@ -214,8 +214,7 @@ export interface TailoredHistoryEntry {
   saveTo?: string
   // The account id, or 'own-key', whose saved answers this run used (#686).
   madeBy?: string
-  // The account whose question list this resume's missing skills count toward. Resumes made
-  // before this update have none, so they never count (#687).
+  // Resumes from before #687 have none, so their missing skills never count toward the account's questions.
   countsFor?: string
 }
 

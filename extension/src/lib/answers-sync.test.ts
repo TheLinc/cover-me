@@ -252,6 +252,17 @@ test('removing an answer kept here and then undoing it keeps it here', async () 
   expect(skills(await getAnswers('user-1'))).toEqual(['QuickBooks'])
 })
 
+test('once the account has a skill also kept here, its copy is the only one', async () => {
+  data.savedAnswers = { 'user-1': { list: { answers: [answer('Excel')], asked: [] } } }
+  server['user-1'] = { answers: [{ skill: 'Excel', have: true, jobs: [{ company: 'Lakeside Dental', title: '', did: '' }] }], asked: [] }
+  await syncAnswers()
+  await changeAnswers('user-1', { type: 'removeJob', skill: 'Excel', company: 'Lakeside Dental', title: '' })
+  expect(skills(await getAnswers('user-1'))).toEqual([])
+  await changeAnswers('user-1', { type: 'answer', skill: 'Excel', have: true, jobs: [{ company: 'Lakeside Dental', title: '' }] })
+  await syncAnswers()
+  expect(skills(server['user-1'])).toEqual(['Excel'])
+})
+
 test('a reply that is not a list is not stored', async () => {
   await changeAnswers('user-1', yes('QuickBooks'))
   vi.mocked(fetch).mockImplementationOnce(async () => new Response('<html>proxy error</html>', { status: 200 }))

@@ -42,9 +42,11 @@ export async function getAnswers(owner: Owner | null): Promise<Experience> {
 export function changeAnswers(owner: Owner, change: Change): Promise<Experience | 'full'> {
   return changeSaved<Experience | 'full'>((saved) => {
     const entry = entryOf(saved, owner)
-    const local = 'skill' in change && entry.local?.includes(skillKey(change.skill)) && !hasSkill(entry.list, change.skill)
-    const kept = local && applyChange({ answers: entry.held ?? [], asked: [] }, change)
-    const next = kept ? (kept === 'full' ? kept : { ...entry, held: kept.next.answers }) : withChanges(owner, entry, [change])
+    const key = 'skill' in change ? skillKey(change.skill) : null
+    const local = !!key && !!entry.local?.includes(key)
+    const kept = local && !hasSkill(entry.list, key) && applyChange({ answers: entry.held ?? [], asked: [] }, change)
+    const next = kept ? (kept === 'full' ? kept : { ...entry, held: kept.next.answers })
+      : withChanges(owner, local ? { ...entry, held: entry.held?.filter((a) => skillKey(a.skill) !== key), local: entry.local!.filter((k) => k !== key) } : entry, [change])
     if (next === 'full') return { result: next }
     return { saved: { ...saved, [owner]: next }, result: view(next) }
   })
