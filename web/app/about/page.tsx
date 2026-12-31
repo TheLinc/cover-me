@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/ssr'
 import { storeUrl } from '@/lib/utils'
 import { AUTHOR, OG_IMAGE } from '@/lib/structured-data'
 import { SiteNav } from '@/components/site/SiteNav'
@@ -185,7 +186,8 @@ export default function AboutPage() {
               rel="noreferrer"
               className="inline-flex items-center gap-2 bg-brand-strong text-white font-semibold text-[14px] px-5 py-2.5 rounded-[8px] hover:bg-brand-deep transition-colors"
             >
-              Install free · Chrome
+              <GoogleChromeLogoIcon size={16} aria-hidden />
+              Add to Chrome, it&apos;s free
             </a>
             <a
               href="https://github.com/TheLinc/cover-me"
