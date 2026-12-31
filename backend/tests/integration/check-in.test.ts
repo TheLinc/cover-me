@@ -41,10 +41,10 @@ describe('applications ?checkin=1: whether someone applied and heard back (#540)
     expect(justNow(job.appliedAt)).toBe(true)
   })
 
-  it('a second Yes keeps the first date', async () => {
+  it('a second Yes keeps the first date, and has nothing to undo', async () => {
     const u = await user()
     await saveJob(u, { applied_at: '2026-10-05T14:30:00.000Z' })
-    expect((await checkIn(u, { ...JOB, answer: 'applied' })).status).toBe(200)
+    expect(await (await checkIn(u, { ...JOB, answer: 'applied' })).json()).toEqual({ saved: false })
     expect(Date.parse((await list(u))[0].appliedAt as string)).toBe(Date.parse('2026-10-05T14:30:00.000Z'))
   })
 
@@ -59,17 +59,6 @@ describe('applications ?checkin=1: whether someone applied and heard back (#540)
     await saveJob(u)
     expect((await checkIn(u, { ...JOB, answer })).status).toBe(200)
     expect((await list(u))[0]).toMatchObject(saved)
-  })
-
-  it.each([
-    ['interview', 'offer'],
-    ['no_reply', 'interviewing'],
-    ['no_reply', 'offer'],
-  ])('%s does not undo a move to %s made on the board', async (answer, stage) => {
-    const u = await user()
-    await saveJob(u, { stage })
-    expect((await checkIn(u, { ...JOB, answer })).status).toBe(200)
-    expect((await list(u))[0].stage).toBe(stage)
   })
 
   it.each(['interview', 'rejected', 'no_reply'])('undoing %s puts the job back in Applied with its date', async (answer) => {
@@ -92,6 +81,8 @@ describe('applications ?checkin=1: whether someone applied and heard back (#540)
 
   it.each([
     ['no_reply', { stage: 'interviewing' }],
+    ['rejected', { stage: 'interviewing' }],
+    ['rejected', { stage: 'closed', closedReason: 'withdrawn' }],
     ['no_reply', { stage: 'closed', closedReason: 'rejected' }],
     ['interview', { stage: 'offer' }],
   ])('%s says it was not saved when the board moved the job to %j first, and Undo leaves it there', async (answer, moved) => {

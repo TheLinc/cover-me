@@ -17,11 +17,10 @@ export function parseCheckIn(v: unknown): CheckIn | null {
   return { title, company, url: url.slice(0, 2_048), answer: answer as Answer | undefined, undo }
 }
 
-// "from" keeps an answer from undoing a later move made on the board (#540).
-const MOVES: Partial<Record<Answer, { from: Stage[]; stage: Stage; closed_reason: ClosedReason | null }>> = {
-  interview: { from: ['applied', 'closed'], stage: 'interviewing', closed_reason: null },
-  rejected: { from: ['applied', 'interviewing', 'offer', 'closed'], stage: 'closed', closed_reason: 'rejected' },
-  no_reply: { from: ['applied'], stage: 'closed', closed_reason: 'no_reply' },
+const MOVES: Partial<Record<Answer, { stage: Stage; closed_reason: ClosedReason | null }>> = {
+  interview: { stage: 'interviewing', closed_reason: null },
+  rejected: { stage: 'closed', closed_reason: 'rejected' },
+  no_reply: { stage: 'closed', closed_reason: 'no_reply' },
 }
 
 export async function checkIn(supabase: SupabaseClient, userId: string, { answer, undo, ...job }: CheckIn): Promise<{ stage: Stage; appliedAt: string | null } | { saved: boolean } | null> {
@@ -37,13 +36,14 @@ export async function checkIn(supabase: SupabaseClient, userId: string, { answer
   }
   if (answer === 'applied') {
     if (undo) return stage === 'applied' ? save({ applied_at: null }) : { saved: false }
-    return applied_at ? { saved: true } : save({ applied_at: now })
+    return applied_at ? { saved: false } : save({ applied_at: now })
   }
   const move = MOVES[answer]
   if (!move) return { saved: true }
-  const { from, ...to } = move
-  const moved = stage === to.stage && closed_reason === to.closed_reason
-  if (undo) return moved ? save({ stage: 'applied', closed_reason: null, stage_changed_at: now }) : { saved: stage === 'applied' }
-  if (moved) return { saved: true }
-  return from.includes(stage) ? save({ ...to, stage_changed_at: now }) : { saved: false }
+  if (undo) {
+    const moved = stage === move.stage && closed_reason === move.closed_reason
+    return moved ? save({ stage: 'applied', closed_reason: null, stage_changed_at: now }) : { saved: stage === 'applied' }
+  }
+  // The panel asks while a job is in Applied, so any other stage is a later move made on the board (#540).
+  return stage === 'applied' ? save({ ...move, stage_changed_at: now }) : { saved: false }
 }

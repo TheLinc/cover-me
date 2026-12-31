@@ -68,7 +68,7 @@ export async function nextQuestion(page: JobData | null): Promise<Question | nul
     }
     if (standing.stage !== 'applied') {
       await save({ ...ask, done: true })
-      return null
+      return nextQuestion(page)
     }
     if (!ask.appliedAt && standing.appliedAt) {
       ask.appliedAt = standing.appliedAt
@@ -83,17 +83,16 @@ export async function nextQuestion(page: JobData | null): Promise<Question | nul
 
 const recordOf = (q: Question) => ({ job: q.job, account: q.account, ...(q.kind === 'reply' && { appliedAt: q.appliedAt }) })
 
-// False when the job was moved or deleted on the board since the question was asked (#540).
+// False when the job was changed or deleted elsewhere since the question was asked. The next question then goes by where it stands (#540).
 export async function answerQuestion(q: Question, answer: Answer): Promise<boolean> {
-  const saved = answer === 'stop' || !q.account || !!(await checkInWithAccount(q.job, answer))?.saved
+  if (answer !== 'stop' && q.account && !(await checkInWithAccount(q.job, answer))?.saved) return false
   const now = Date.now()
   const asked = recordOf(q)
-  if (!saved) await save({ ...asked, askAt: now, done: true })
-  else if (answer === 'applied') await save({ ...asked, appliedAt: new Date(now).toISOString(), askAt: now + REPLY_WAIT })
+  if (answer === 'applied') await save({ ...asked, appliedAt: new Date(now).toISOString(), askAt: now + REPLY_WAIT })
   else if (answer === 'not_yet') await save({ ...asked, askAt: now + DAY })
   else if (answer === 'no_reply_yet') await save({ ...asked, askAt: now + REPLY_WAIT, askedOnce: true })
   else await save({ ...asked, askAt: now, done: true })
-  return saved
+  return true
 }
 
 export async function undoAnswer(q: Question, answer: SentAnswer): Promise<boolean> {

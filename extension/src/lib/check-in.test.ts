@@ -172,15 +172,34 @@ test('an answer that could not be saved is asked again', async () => {
 
 test('an answer or an undo the server did not save is reported, and that job is left alone', async () => {
   const standing = { stage: 'applied', appliedAt: '2026-12-20T12:00:00Z' }
-  hosted(standing, { saved: false })
-  expect(await answerQuestion((await nextQuestion(job))!, 'no_reply')).toBe(false)
-  expect(await nextQuestion(job)).toBeNull()
-  data.checkIns = {}
   hosted(standing, { saved: true }, 404)
   const q = (await nextQuestion(job))!
   expect(await answerQuestion(q, 'interview')).toBe(true)
   expect(await undoAnswer(q, 'interview')).toBe(false)
   expect(await nextQuestion(job)).toBeNull()
+  data.checkIns = {}
+  hosted(standing, { saved: false }, { stage: 'offer', appliedAt: null })
+  expect(await answerQuestion((await nextQuestion(job))!, 'no_reply')).toBe(false)
+  expect(await nextQuestion(job)).toBeNull()
+})
+
+test('a Yes already given on another computer still gets the reply question a week after that one', async () => {
+  hosted({ stage: 'applied', appliedAt: null }, { saved: false }, { stage: 'applied', appliedAt: '2026-12-30T15:00:00Z' })
+  expect(await answerQuestion((await nextQuestion(job))!, 'applied')).toBe(false)
+  expect(await nextQuestion(job)).toBeNull()
+  later(6)
+  hosted({ stage: 'applied', appliedAt: '2026-12-30T15:00:00Z' })
+  expect(await nextQuestion(null)).toMatchObject({ kind: 'reply', appliedAt: '2026-12-30T15:00:00Z' })
+})
+
+test('a job already moved on the board gives way to the next one waiting', async () => {
+  data.history = [letter(), letter(other)]
+  hosted({ stage: 'applied', appliedAt: null }, { saved: true }, { stage: 'applied', appliedAt: null }, { saved: true })
+  await answer('applied', job)
+  await answer('applied', other)
+  later(7)
+  hosted({ stage: 'offer', appliedAt: null }, { stage: 'applied', appliedAt: null })
+  expect(await nextQuestion(null)).toMatchObject({ kind: 'reply', job: { company: 'Fern Studio' } })
 })
 
 test("a server that doesn't know check-ins yet asks nothing, and saves no answer", async () => {

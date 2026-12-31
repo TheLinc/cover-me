@@ -23,7 +23,7 @@ const NO_MORE = "We won't ask about this job again."
 
 interface Said { title: string; text: string; undo?: SentAnswer }
 
-const MOVED: Said = { title: 'Nothing changed', text: 'This job was already moved or deleted in your applications.' }
+const MOVED: Said = { title: 'Nothing changed', text: 'This job was already updated or deleted in your applications.' }
 
 export default function CheckIn({ question, onDismiss }: { question: Question; onDismiss: () => void }) {
   const [saving, setSaving] = useState(false)
