@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { applyChange, EMPTY, type Experience, readChange } from './experience'
-import { askRepeated, repeatedSkills, syncAnswers } from './answers-sync'
+import { askRepeated, bringAnswers, bringOffer, repeatedSkills, syncAnswers } from './answers-sync'
 import type { TailoredHistoryEntry } from '../types'
 import { changeAnswers, getAnswers } from './saved-answers'
 import { clearSession, saveSession } from './storage'
@@ -183,4 +183,64 @@ test('after a resume, only the repeated skill names are sent', async () => {
   expect(server['user-1'].asked).toEqual(['QuickBooks'])
   await askRepeated('user-1')
   expect(requests.filter((r) => r.method === 'POST')).toHaveLength(1)
+})
+
+const posts = () => requests.filter((r) => r.method === 'POST').map((r) => r.body)
+const answer = (skill: string, have = true) => ({ skill, have, jobs: have ? [{ company: 'Harbor & Pine', title: 'Office Manager', did: 'ran invoicing' }] : [] })
+
+test('answers an account kept here before this update are used, not sent until a yes', async () => {
+  data.savedAnswers = { 'user-1': { list: { answers: [answer('QuickBooks')], asked: [] } } }
+  server['user-1'] = { answers: [answer('SAP')], asked: [] }
+  await syncAnswers()
+  expect(posts()).toEqual([])
+  expect(skills(await getAnswers('user-1'))).toEqual(['SAP', 'QuickBooks'])
+  expect(await bringOffer()).toBe(1)
+  data.session = session('user-2')
+  expect(skills(await getAnswers('user-2'))).toEqual([])
+  expect(await bringOffer()).toBe(0)
+})
+
+test('own-key answers are offered once to an account, counting only skills it lacks', async () => {
+  data.savedAnswers = { 'own-key': { list: { answers: [answer('QuickBooks'), answer('SAP', false), answer('Gusto')], asked: [] } } }
+  server['user-1'] = { answers: [answer('gusto', false)], asked: [] }
+  expect(await bringOffer()).toBe(0)
+  await syncAnswers()
+  expect(await bringOffer()).toBe(2)
+  await bringAnswers(true)
+  await syncAnswers()
+  expect(posts().map((b) => (b as { skill: string }).skill)).toEqual(['QuickBooks', 'SAP'])
+  expect(server['user-1'].answers.map((a) => [a.skill, a.have])).toEqual([['gusto', false], ['QuickBooks', true], ['SAP', false]])
+  expect(server['user-1'].answers[1].jobs).toEqual(answer('QuickBooks').jobs)
+  expect(await bringOffer()).toBe(0)
+  expect(skills(await getAnswers('own-key'))).toEqual(['QuickBooks', 'SAP', 'Gusto'])
+})
+
+test('a no sends nothing and is not asked again', async () => {
+  data.savedAnswers = { 'own-key': { list: { answers: [answer('QuickBooks')], asked: [] } } }
+  await syncAnswers()
+  await bringAnswers(false)
+  await syncAnswers()
+  expect(posts()).toEqual([])
+  expect(await bringOffer()).toBe(0)
+})
+
+test('with an own key there is nothing to bring', async () => {
+  data.settings = { mode: 'byok' }
+  data.savedAnswers = { 'own-key': { list: { answers: [answer('QuickBooks')], asked: [] } } }
+  expect(await bringOffer()).toBe(0)
+})
+
+test('changing an answer kept here sends it whole, then the change', async () => {
+  data.savedAnswers = { 'user-1': { list: { answers: [answer('QuickBooks')], asked: [] } } }
+  await changeAnswers('user-1', { type: 'answer', skill: 'QuickBooks', have: true, jobs: [{ company: 'Lakeside Dental', title: '' }] })
+  await syncAnswers()
+  expect(server['user-1'].answers[0].jobs.map((j) => j.company)).toEqual(['Harbor & Pine', 'Lakeside Dental'])
+  expect(skills(await getAnswers('user-1'))).toEqual(['QuickBooks'])
+})
+
+test('signing out keeps answers an account kept here before this update', async () => {
+  data.savedAnswers = { 'user-1': { list: { answers: [answer('QuickBooks')], asked: [] } } }
+  await clearSession()
+  await saveSession(session('user-1'))
+  expect(skills(await getAnswers('user-1'))).toEqual(['QuickBooks'])
 })

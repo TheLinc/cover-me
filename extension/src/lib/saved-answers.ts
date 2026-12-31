@@ -1,4 +1,4 @@
-import { applyChange, type Answer, type Change, EMPTY, type Experience } from './experience'
+import { applyChange, type Answer, type Change, EMPTY, type Experience, skillKey } from './experience'
 import { pickFacts } from './facts'
 import { getSession, getSettings, resolveMode, withLock } from './storage'
 import type { JobData, TailoredResume } from '../types'
@@ -9,8 +9,30 @@ export const OWN_KEY = 'own-key'
 
 // Two people can use one browser, so each list is kept under its account, apart from own-key answers (#686).
 // An account's changes wait in unsent until the worker has sent them (#687).
-export interface Entry { list: Experience; unsent?: Change[] }
-type Saved = Record<Owner, Entry>
+export interface Entry { list: Experience; unsent?: Change[]; held?: Answer[]; synced?: true; offered?: true }
+export type Saved = Record<Owner, Entry>
+
+// An account's list from before #687 has no unsent. It was promised to stay on this computer, so it is held here, used but not sent (#687).
+export function entryOf(saved: Saved, owner: Owner): Entry {
+  const e = saved[owner]
+  if (owner === OWN_KEY) return e ?? { list: EMPTY }
+  if (!e) return { list: EMPTY, unsent: [] }
+  return e.unsent ? e : { list: { ...EMPTY, asked: e.list.asked }, unsent: [], held: e.list.answers }
+}
+
+export const hasSkill = (e: Experience, skill: string) => e.answers.some((a) => skillKey(a.skill) === skillKey(skill))
+const view = (e: Entry): Experience => ({ ...e.list, answers: [...e.list.answers, ...(e.held ?? []).filter((a) => !hasSkill(e.list, a.skill))] })
+export const asChange = (a: Answer): Change => ({ type: 'answer', skill: a.skill, have: a.have, ...(a.have && { jobs: a.jobs }) })
+
+export function withChanges(owner: Owner, entry: Entry, changes: Change[]): Entry | 'full' {
+  let list = entry.list
+  for (const c of changes) {
+    const r = applyChange(list, c)
+    if (r === 'full') return r
+    list = r.next
+  }
+  return { ...entry, list, ...(owner !== OWN_KEY && { unsent: [...entry.unsent ?? [], ...changes] }) }
+}
 
 export async function all(): Promise<Saved> {
   const { savedAnswers } = await chrome.storage.local.get('savedAnswers')
@@ -31,16 +53,16 @@ export async function answersOwner(): Promise<Owner | null> {
 }
 
 export async function getAnswers(owner: Owner | null): Promise<Experience> {
-  return (owner && (await all())[owner]?.list) || EMPTY
+  return owner ? view(entryOf(await all(), owner)) : EMPTY
 }
 
 export function changeAnswers(owner: Owner, change: Change): Promise<Experience | 'full'> {
   return changeSaved<Experience | 'full'>((saved) => {
-    const entry = saved[owner] ?? { list: EMPTY }
-    const result = applyChange(entry.list, change)
-    if (result === 'full') return { result }
-    const unsent = owner === OWN_KEY ? undefined : [...entry.unsent ?? [], change]
-    return { saved: { ...saved, [owner]: { ...entry, list: result.next, ...(unsent && { unsent }) } }, result: result.next }
+    const entry = entryOf(saved, owner)
+    const held = 'skill' in change ? entry.held?.find((a) => skillKey(a.skill) === skillKey(change.skill) && !hasSkill(entry.list, a.skill)) : undefined
+    const next = withChanges(owner, held ? { ...entry, held: entry.held!.filter((a) => a !== held) } : entry, held ? [asChange(held), change] : [change])
+    if (next === 'full') return { result: next }
+    return { saved: { ...saved, [owner]: next }, result: view(next) }
   })
 }
 

@@ -1,10 +1,10 @@
-import { applyChange, type Change, EMPTY, type Experience, skillKey } from './experience'
+import { type Answer, applyChange, type Change, type Experience, skillKey } from './experience'
 import { isCredential, keepable, missingNames } from './facts'
 import { jobKey } from './history'
 import type { TailoredHistoryEntry } from '../types'
 import { ensureValidSession, experienceViaBackend } from './auth'
-import { all, changeAnswers, changeSaved, getAnswers } from './saved-answers'
-import { getSession, getSettings, getTailoredHistory, resolveMode } from './storage'
+import { all, asChange, changeAnswers, changeSaved, entryOf, getAnswers, hasSkill, answersOwner, OWN_KEY, type Entry, type Saved, withChanges } from './saved-answers'
+import { getSession, getSettings, getTailoredHistory, resolveMode, withLock } from './storage'
 
 const same = (a?: Change, b?: Change) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b)
 const onTop = (list: Experience, unsent: Change[]) => unsent.reduce((e, c) => {
@@ -15,10 +15,10 @@ const onTop = (list: Experience, unsent: Change[]) => unsent.reduce((e, c) => {
 // The reply replaces the list here, with what is still waiting put back on top (#687).
 function settle(owner: string, sent: Change | undefined, list?: Experience) {
   return changeSaved(async (saved) => {
-    const entry = saved[owner] ?? { list: list ?? EMPTY }
+    const entry = entryOf(saved, owner)
     const unsent = same(entry.unsent?.[0], sent) ? entry.unsent!.slice(1) : entry.unsent ?? []
     const stillIn = (await getSession())?.user.id === owner
-    return { saved: { ...saved, [owner]: { ...entry, unsent, ...(list && stillIn && { list: onTop(list, unsent) }) } }, result: undefined }
+    return { saved: { ...saved, [owner]: { ...entry, unsent, ...(list && stillIn && { list: onTop(list, unsent), synced: true as const }) } }, result: undefined }
   })
 }
 
@@ -51,7 +51,7 @@ export function syncAnswers(): Promise<void> {
   running = (async () => {
     do {
       again = false
-      await syncOnce()
+      await withLock('answers-sync', syncOnce)
     } while (again)
   })().finally(() => { running = null })
   return running
@@ -77,4 +77,37 @@ export async function askRepeated(userId: string): Promise<void> {
   if (!skills.length) return
   await changeAnswers(userId, { type: 'asked', skills })
   await syncAnswers()
+}
+
+function toBring(saved: Saved, e: Entry): Answer[] {
+  const all = [...e.held ?? [], ...saved[OWN_KEY]?.list.answers ?? []].filter((a) => !hasSkill(e.list, a.skill))
+  return all.filter((a, i) => all.findIndex((b) => skillKey(b.skill) === skillKey(a.skill)) === i)
+}
+
+async function account(): Promise<string | null> {
+  const owner = await answersOwner()
+  return owner && owner !== OWN_KEY ? owner : null
+}
+
+export async function bringOffer(): Promise<number> {
+  const owner = await account()
+  if (!owner) return 0
+  const saved = await all()
+  const e = entryOf(saved, owner)
+  return e.synced && !e.offered ? toBring(saved, e).length : 0
+}
+
+// Own-key answers stay under own key either way; the account's own answers always win (#687).
+export async function bringAnswers(yes: boolean): Promise<void> {
+  const owner = await account()
+  if (!owner) return
+  await changeSaved((saved) => {
+    const e = entryOf(saved, owner)
+    let next: Entry = { ...e, offered: true, ...(yes && { held: [] }) }
+    for (const a of yes ? toBring(saved, e) : []) {
+      const added = withChanges(owner, next, [asChange(a)])
+      if (added !== 'full') next = added
+    }
+    return { saved: { ...saved, [owner]: next }, result: undefined }
+  })
 }

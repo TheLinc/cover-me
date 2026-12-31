@@ -364,11 +364,13 @@ export async function clearSession(): Promise<void> {
 // Their changes not sent yet stay, kept under their id, and go out when they sign back in (#687).
 function forgetAccountAnswers(id: string): Promise<void> {
   return withLock('saved-answers', async () => {
-    const { savedAnswers } = await chrome.storage.local.get('savedAnswers') as { savedAnswers?: Record<string, { list: unknown; synced?: true }> }
+    const { savedAnswers } = await chrome.storage.local.get('savedAnswers') as { savedAnswers?: Record<string, { list: { answers: unknown[] }; unsent?: unknown[]; held?: unknown[]; synced?: true }> }
     const entry = savedAnswers?.[id]
     if (!entry) return
     const { synced: _, ...kept } = entry
-    await chrome.storage.local.set({ savedAnswers: { ...savedAnswers, [id]: { ...kept, list: { answers: [], asked: [] } } } })
+    // A list from before #687 is held, not dropped, as saved-answers.ts entryOf does.
+    const held = entry.unsent ? entry.held : entry.list.answers
+    await chrome.storage.local.set({ savedAnswers: { ...savedAnswers, [id]: { ...kept, list: { answers: [], asked: [] }, unsent: entry.unsent ?? [], ...(held && { held }) } } })
   })
 }
 
