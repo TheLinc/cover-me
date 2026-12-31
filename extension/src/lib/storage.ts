@@ -1,4 +1,4 @@
-import type { AppMode, AuthSession, CoverLetter, ParsedResume, ResumeData, Settings, TailoredHistoryEntry } from '../types'
+import type { AppMode, AuthSession, CoverLetter, ParsedResume, ResumeData, SavedJobRef, Settings, TailoredHistoryEntry } from '../types'
 import type { GenerationCount, ReviewAsk } from './review-ask'
 import { tieLabel, type ToolTie } from './ai/tool-ties'
 import { runRecords, runsWith } from './tab-state'
@@ -291,6 +291,12 @@ export async function setEntryAccounts(updates: { letters?: Record<string, strin
     if (tailoredHistory) write.tailoredHistory = tailoredHistory
   }
   if (Object.keys(write).length > 0) await chrome.storage.local.set(write)
+}
+
+export async function setSavedJobs(savedJobs: Record<string, SavedJobRef>): Promise<void> {
+  const mark = <T extends { id: string }>(list: T[]) => (list.some((e) => savedJobs[e.id]) ? list.map((e) => (savedJobs[e.id] ? { ...e, savedJob: savedJobs[e.id] } : e)) : null)
+  const [history, tailoredHistory] = [mark(await getHistory()), mark(await getTailoredHistory())]
+  await chrome.storage.local.set({ ...(history && { history }), ...(tailoredHistory && { tailoredHistory }) })
 }
 
 export async function getUploadAsked(): Promise<string[]> {

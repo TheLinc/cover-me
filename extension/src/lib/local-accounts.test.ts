@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { getHistory, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts } from './storage'
+import { getHistory, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts, setSavedJobs } from './storage'
 
 function fakeLocal(data: Record<string, unknown> = {}) {
   vi.stubGlobal('chrome', { storage: { local: {
@@ -23,6 +23,17 @@ describe('which account holds each local entry', () => {
     await setEntryAccounts({ letters: { l1: 'me' }, tailored: { t1: 'other' } })
     expect((await getHistory()).map((e) => e.account)).toEqual(['me', undefined])
     expect((await getTailoredHistory()).map((e) => e.account)).toEqual(['other'])
+  })
+
+  test("setSavedJobs marks only the IDs given, and leaves a list it doesn't change alone (#682)", async () => {
+    fakeLocal({
+      history: [{ id: 'l1', job, letter: 'x', createdAt: 'a' }, { id: 'l2', job, letter: 'x', createdAt: 'b' }],
+      tailoredHistory: [{ id: 't1', job, resume, createdAt: 'a' }],
+    })
+    const set = vi.spyOn(chrome.storage.local, 'set')
+    await setSavedJobs({ l2: { id: 'j1', account: 'me' } })
+    expect((await getHistory()).map((e) => e.savedJob)).toEqual([undefined, { id: 'j1', account: 'me' }])
+    expect(set.mock.calls.map((c) => Object.keys(c[0]))).toEqual([['history']])
   })
 
   test('setEntryAccounts writes only the lists it changes', async () => {

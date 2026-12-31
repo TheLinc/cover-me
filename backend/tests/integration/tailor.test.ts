@@ -9,7 +9,7 @@ type NdjsonEvent =
   | { type: 'start'; roles: number }
   | { type: 'delta'; text: string }
   | { type: 'thinking'; text: string }
-  | { type: 'done'; resume: Record<string, unknown>; savedId?: string }
+  | { type: 'done'; resume: Record<string, unknown>; savedId?: string; jobId?: string }
   | { type: 'error'; error: string }
 
 function sse(text: string): string {
@@ -783,6 +783,15 @@ data: ${JSON.stringify(e)}
     const res = await callFunction('tailor', { token: user.token, body: { job: JOB, localId }, headers: { Accept: 'application/x-ndjson' } })
     const done = (await readNdjson(res)).at(-1)
     expect(done?.type === 'done' && done.savedId).toBe(localId)
+  })
+
+  it.each([['streamed', 'application/x-ndjson'], ['plain', 'application/json']])('a free account gets the ID of the job it saved, %s (#682)', async (_, Accept) => {
+    user = await createUser()
+    await uploadResume(user)
+    const res = await callFunction('tailor', { token: user.token, body: { job: JOB }, headers: { Accept } })
+    const body = Accept === 'application/json' ? await res.json() : (await readNdjson(res)).at(-1)
+    const { data } = await admin.from('job_applications').select('id').eq('user_id', user.id)
+    expect(data?.map((r) => r.id)).toEqual([body.jobId])
   })
 
   it("without a local ID, savedId is the stored row's ID (1.2.0 sends none)", async () => {

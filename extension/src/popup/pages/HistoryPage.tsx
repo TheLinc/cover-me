@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { currentTier, ensureValidSession, fetchApplicationsFromBackend, recordUse, refreshTier, uploadLocalHistory, UploadError, type UseAction, type UseKind } from '../../lib/auth'
+import { currentTier, ensureValidSession, fetchApplicationsFromBackend, fetchSavedJobs, recordUse, refreshTier, uploadLocalHistory, UploadError, type UseAction, type UseKind } from '../../lib/auth'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { openResumeEditor } from '../../lib/resume-edit'
 import { downloadStoredFile, fromLine } from '../../lib/resume-file'
-import { accountUpdates, capWarning, cardKeyOf, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, notHeld, ownedBy, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup, type SavedPosting } from '../../lib/history'
-import { deleteFromHistory, deleteFromTailoredHistory, getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts } from '../../lib/storage'
+import { accountUpdates, capWarning, cardKeyOf, checkSavedJobs, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, notHeld, ownedBy, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup, type SavedPosting } from '../../lib/history'
+import { deleteFromHistory, deleteFromTailoredHistory, getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts, setSavedJobs } from '../../lib/storage'
 import type { AuthSession, CoverLetter, CoverLetterEntry, ResumeSource, TailoredHistoryEntry } from '../../types'
 import DashboardLink from '../components/DashboardLink'
 import DownloadMenu from '../components/DownloadMenu'
@@ -58,6 +58,18 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     load()
     return () => portRef.current?.disconnect()
   }, [])
+
+  async function removeWithDeletedJobs(session: AuthSession, which: (e: CoverLetter | TailoredHistoryEntry) => boolean) {
+    const mine = (e: CoverLetter | TailoredHistoryEntry) => ownedBy(session.user.id)(e) && which(e)
+    // Read before the account's list, so a letter finished in between isn't taken for one whose job is gone (#682).
+    const [letters, tailored] = [(await getHistory()).filter(mine), (await getTailoredHistory()).filter(mine)]
+    if (letters.length + tailored.length === 0) return
+    const jobs = await fetchSavedJobs(session.access_token)
+    const [l, t] = [checkSavedJobs(letters, jobs, session.user.id), checkSavedJobs(tailored, jobs, session.user.id)]
+    await deleteFromHistory(...l.deleted)
+    await deleteFromTailoredHistory(...t.deleted)
+    await setSavedJobs({ ...l.savedJobs, ...t.savedJobs })
+  }
 
   // Pro users before 1.3.0 saved their letters under the same IDs, so the server says which it holds (#24).
   async function localOnlyAfterCheck(session: AuthSession): Promise<{ letters: CoverLetter[]; tailored: TailoredHistoryEntry[] } | null> {
@@ -147,6 +159,13 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
       setCapText(capWarning(l.length, t.length))
     }
 
+    if (tier === 'hosted_free' && session) {
+      await removeWithDeletedJobs(session, () => true).catch(() => {})
+      const [l, t] = await Promise.all([getHistory(), getTailoredHistory()])
+      setGroups(groupLocalHistory(l, t))
+      setCapText(capWarning(l.length, t.length))
+    }
+
     if (tier !== 'hosted_pro' || !session) return
     // Resumes saved from here may have been tailored in a Word file the
     // account doesn't have yet; the dashboard needs it to keep their design (#181).
@@ -161,6 +180,8 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
       setOlderOnServer(fetched.hasMore)
       let server = withSources(groupsFromApplications(fetched.applications), allLetters, allTailored)
       setGroups(server)
+      // Files not saved to the account go with their job too, or the upload below would add it again (#682).
+      await removeWithDeletedJobs(session, (e) => !e.account).catch(() => {})
       const checked = await localOnlyAfterCheck(session)
       if (checked) {
         const local = await retryOwn(session, checked)
@@ -200,8 +221,8 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     const serverId = isProMode && group.id ? group.id : null
     const msg: DeletePortMessage = {
       schedule: serverId
-        ? { key: group.key, serverId, coverLetterIds: group.coverLetters.map((c) => c.id), tailoredIds: group.tailoredResumes.map((t) => t.id) }
-        : { key: group.key, serverId, coverLetterIds: group.localCoverLetterIds ?? [], tailoredIds: group.localTailoredIds ?? [] },
+        ? { key: group.key, serverId, job: { url: group.url, company: group.company, title: group.title }, coverLetterIds: group.coverLetters.map((c) => c.id), tailoredIds: group.tailoredResumes.map((t) => t.id) }
+        : { key: group.key, serverId, job: { url: group.url, company: group.company, title: group.title }, localOnly: group.localOnly, coverLetterIds: group.localCoverLetterIds ?? [], tailoredIds: group.localTailoredIds ?? [] },
     }
     deletePort().postMessage(msg)
     setDeleteError(null)

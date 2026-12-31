@@ -1,7 +1,7 @@
-import type { ApplicationRecord, CoverLetter, CoverLetterEntry, JobData, ResumeSource, TailoredHistoryEntry, TailoredResumeEntry } from '../types'
+import type { ApplicationRecord, CoverLetter, CoverLetterEntry, JobData, ResumeSource, SavedJobRef, TailoredHistoryEntry, TailoredResumeEntry } from '../types'
 import { isFormPage, postingKey } from '../content/scrapers/posting-key'
 import { HISTORY_LIMIT, TAILORED_HISTORY_LIMIT } from './storage'
-import type { UploadResult } from './auth'
+import type { SavedJob, UploadResult } from './auth'
 
 export interface SavedPosting { text: string; savedAt: string }
 
@@ -183,6 +183,19 @@ export const unclaimed = (userId: string) => (e: { account?: string; saveTo?: st
 export function notHeld<T extends { id: string; account?: string }>(entries: T[], held: string[], userId: string): { deleted: T[]; localOnly: T[] } {
   const missing = entries.filter((e) => !held.includes(e.id))
   return { deleted: missing.filter((e) => e.account === userId), localOnly: missing.filter((e) => !e.account) }
+}
+
+// deleted: the IDs of entries whose job this account held once and no longer does. savedJobs: the job
+// of each entry made before entries kept it. The oldest match, since the server adds to that one (#682).
+export function checkSavedJobs(entries: { id: string; job: JobData; savedJob?: SavedJobRef }[], jobs: SavedJob[], userId: string): { deleted: string[]; savedJobs: Record<string, SavedJobRef> } {
+  const held = new Set(jobs.map((j) => j.id))
+  const byKey = new Map(jobs.map((j) => [jobKey(j), j.id]))
+  const savedJobs: Record<string, SavedJobRef> = {}
+  for (const e of entries) {
+    const id = byKey.get(jobKey(e.job))
+    if (!e.savedJob && id) savedJobs[e.id] = { id, account: userId }
+  }
+  return { deleted: entries.filter((e) => e.savedJob?.account === userId && !held.has(e.savedJob.id)).map((e) => e.id), savedJobs }
 }
 
 // The hosted tailor's copies have no file id, and the account's letters have no

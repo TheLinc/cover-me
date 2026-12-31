@@ -1,6 +1,7 @@
-// Files deleted on the dashboard leave the extension too, once History is opened (#682), end to
-// end: the built extension signed in to a Pro account on the local stack, the real dashboard, the
-// functions served against the mock Anthropic server, a made-up Lever posting.
+// Files deleted on the dashboard leave the extension too, once History is opened, and on Free a
+// job deleted in either place is gone from both (#682), end to end: the built extension signed in to
+// a Pro and then a Free account on the local stack, the real dashboard, the functions served
+// against the mock Anthropic server, a made-up Lever posting.
 // Usage, from extension/, with the local stack running, the website on :3100 (`pnpm dev` in
 // web/ with .env.localdb), and an extension built with `vite build --mode localdb`
 // (stops any running `functions serve`):
@@ -13,7 +14,7 @@ import { startMockAnthropic } from '../../backend/tests/mock-anthropic'
 import { freePort, serveTestFunctions } from '../../backend/scripts/serve-test-functions.mjs'
 import type { CoverLetter, TailoredHistoryEntry } from '../src/types'
 import { launchExtension, readTab, seedHostedSession } from './e2e'
-import { account, API, deleteAccounts, openSiteFrom, RESUME, settled, uploadResume, WEB, type Account } from './e2e-accounts'
+import { account, addSavedJob, API, deleteAccounts, openSiteFrom, savedJobs, RESUME, settled, uploadResume, WEB, type Account } from './e2e-accounts'
 
 const args = process.argv.slice(2)
 const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'cover-me-e2e-dashboard-delete')
@@ -71,14 +72,16 @@ const stored = (popup: Page) => popup.evaluate(async () => {
   return [...history.map((e: Saved) => `${e.job.title} letter`), ...tailoredHistory.map((e: Saved) => `${e.job.title} resume`)].sort()
 })
 
-async function openHistory(popup: Page) {
+async function openHistory(popup: Page, isAsk = isCheck) {
   await popup.getByRole('button', { name: 'Generate', exact: true }).click()
-  const [asked] = await Promise.all([popup.waitForRequest(isCheck), popup.getByRole('button', { name: 'History' }).click()])
-  await asked.response()
+  const [asked] = await Promise.all([popup.waitForRequest(isAsk, { timeout: 5_000 }).catch(() => null), popup.getByRole('button', { name: 'History' }).click()])
+  await asked?.response()
   await popup.getByText('Syncing…').waitFor({ state: 'hidden', timeout: 30_000 })
 }
 const isCheck = (r: Request) =>
   r.method() === 'POST' && r.url() === `${API}/functions/v1/applications` && !!r.postData()?.includes('"check":true')
+
+const isJobList = (r: Request) => r.method() === 'GET' && r.url().startsWith(`${API}/functions/v1/applications?summary=1`)
 
 async function openOnDashboard(site: Page, title: string) {
   await site.goto(`${WEB}/dashboard/applications`)
@@ -86,6 +89,110 @@ async function openOnDashboard(site: Page, title: string) {
   const sheet = site.getByRole('dialog')
   await sheet.waitFor()
   return sheet
+}
+
+async function makeBoth(popup: Page, job: Page) {
+  await job.goto(POSTING)
+  await readTab(popup, job, { pageReadAgreed: true })
+  await popup.reload()
+  await popup.getByRole('button', { name: 'Generate Cover Letter' }).click()
+  await popup.getByRole('button', { name: 'Write another' }).click({ timeout: 60_000 })
+  await popup.getByRole('button', { name: 'Tailor Resume to Job' }).click()
+  await popup.getByRole('button', { name: 'Tailor another' }).waitFor({ timeout: 60_000 })
+}
+
+async function becomes(popup: Page, want: string[], what: string) {
+  let now: string[] = []
+  for (let i = 0; i < 40 && now.join() !== want.join(); i++) {
+    now = await stored(popup)
+    await popup.waitForTimeout(250)
+  }
+  check(now.join() === want.join(), `${what} (${now.join(', ')})`)
+}
+
+async function freePlan() {
+  const x = await launchExtension({ hosts: ['https://jobs.lever.co/*'] })
+  try {
+    const free = await account('hosted_free')
+    await uploadResume(free, RESUME)
+    await x.ctx.route(POSTING, (route) => route.fulfill({ contentType: 'text/html', body: POSTING_PAGE }))
+    x.ctx.setDefaultTimeout(20_000)
+    const popup = await x.ctx.newPage()
+    await popup.setViewportSize({ width: 380, height: 640 })
+    await popup.goto(x.popupUrl)
+    await seedHostedSession(popup, free.session, RESUME)
+    const both = (...titles: string[]) => titles.flatMap((t) => [`${t} letter`, `${t} resume`]).sort()
+    const inAccount = async () => (await savedJobs(free.id)).map((j) => j.title).sort().join()
+
+    step('Free: the extension holds files from before the update, and the account holds two of their jobs')
+    const old = '2026-01-05T10:00:00.000Z'
+    for (const title of ['Travel Coordinator', 'Facilities Lead']) await addSavedJob(free.id, { title, company: 'Harbor & Pine', url: `${jobFor(title).url}?utm_source=board` })
+    const titles = ['Travel Coordinator', 'Facilities Lead', 'Night Auditor']
+    await addLocally(popup, titles.map((t) => letterFor(t, old)), titles.map((t) => resumeFor(t, old)))
+    await openHistory(popup, isJobList)
+    await becomes(popup, both(...titles), 'Night Auditor, deleted on the dashboard before the update, keeps its files')
+
+    step('Free: make a letter and a resume')
+    await popup.getByRole('button', { name: 'Generate', exact: true }).click()
+    await makeBoth(popup, await x.ctx.newPage())
+    check(await inAccount() === 'Facilities Lead,Office Manager,Travel Coordinator', `the account holds the three jobs (${await inAccount()})`)
+
+    step('Free: deleting a job in the extension deletes it from the dashboard')
+    await popup.bringToFront()
+    await openHistory(popup, isJobList)
+    await popup.locator('.job-card', { hasText: 'Facilities Lead' }).getByRole('button', { name: 'Delete' }).click()
+    await popup.screenshot({ path: join(out, 'free-1-deleted.png') })
+    await becomes(popup, both('Travel Coordinator', 'Night Auditor', 'Office Manager'), 'its files leave the extension')
+    check(await inAccount() === 'Office Manager,Travel Coordinator', `the job leaves the account (${await inAccount()})`)
+
+    await popup.getByRole('button', { name: 'Settings' }).click()
+    const site = await openSiteFrom(x.ctx, popup, /Open your dashboard/)
+    await settled(site)
+    await site.goto(`${WEB}/dashboard/applications`)
+    await site.getByRole('button', { name: 'Office Manager' }).first().waitFor()
+    check(await site.getByRole('button', { name: 'Facilities Lead' }).count() === 0, 'the dashboard no longer lists it')
+
+    step('Free: delete an old job and a new one on the dashboard')
+    for (const title of ['Travel Coordinator', 'Office Manager']) {
+      await (await openOnDashboard(site, title)).getByRole('button', { name: `Actions for ${title}` }).click()
+      await site.getByRole('menuitem', { name: 'Delete' }).click()
+      const dialog = site.getByRole('alertdialog')
+      check((await dialog.innerText()).includes('The extension may also delete its letters and resumes.'), `the question for ${title} warns about the files in the extension`)
+      await site.screenshot({ path: join(out, 'free-2-question.png') })
+      await dialog.getByRole('button', { name: 'Delete' }).click()
+      await site.getByText('Application deleted').first().waitFor()
+      await dialog.waitFor({ state: 'hidden' })
+    }
+
+    step('Free: a job list that fails or is cut short removes nothing')
+    const kept = both('Travel Coordinator', 'Night Auditor', 'Office Manager')
+    await popup.bringToFront()
+    const answers: Record<string, (route: Route) => Promise<void>> = {
+      'no connection': (route) => route.abort(),
+      'a server error (500)': (route) => route.fulfill({ status: 500, json: { error: 'Failed to fetch applications' } }),
+      'an answer that is not JSON': (route) => route.fulfill({ status: 200, body: '<html>' }),
+      'an answer without the list': (route) => route.fulfill({ status: 200, json: { hasMore: false } }),
+      'a list that says there is more but never ends': (route) => route.fulfill({ status: 200, json: { applications: [], hasMore: true } }),
+    }
+    for (const [name, answer] of Object.entries(answers)) {
+      const handler = (route: Route) => (isJobList(route.request()) ? answer(route) : route.fallback())
+      await popup.route(/\/functions\/v1\/applications/, handler)
+      await openHistory(popup, isJobList)
+      await popup.waitForTimeout(500)
+      await popup.unroute(/\/functions\/v1\/applications/, handler)
+      check((await stored(popup)).join() === kept.join(), `${name}: every file is still there`)
+    }
+
+    step('Free: opening History removes the files of the jobs deleted on the dashboard, and no others')
+    await openHistory(popup, isJobList)
+    await becomes(popup, both('Night Auditor'), 'only Night Auditor is left')
+    await popup.screenshot({ path: join(out, 'free-3-history.png') })
+  } catch (err) {
+    for (const [i, p] of x.ctx.pages().entries()) await p.screenshot({ path: join(out, `free-failed-${i}.png`) }).catch(() => {})
+    throw err
+  } finally {
+    await x.ctx.close()
+  }
 }
 
 const mockPort = await freePort()
@@ -112,13 +219,7 @@ try {
   await saveToAccount(pro, [older.letter, ...newer], [older.resume])
 
   const job = await x.ctx.newPage()
-  await job.goto(POSTING)
-  await readTab(popup, job, { pageReadAgreed: true })
-  await popup.reload()
-  await popup.getByRole('button', { name: 'Generate Cover Letter' }).click()
-  await popup.getByRole('button', { name: 'Write another' }).click({ timeout: 60_000 })
-  await popup.getByRole('button', { name: 'Tailor Resume to Job' }).click()
-  await popup.getByRole('button', { name: 'Tailor another' }).waitFor({ timeout: 60_000 })
+  await makeBoth(popup, job)
 
   const now = new Date().toISOString()
   const mine = {
@@ -213,6 +314,7 @@ try {
   check(await result.waitFor({ timeout: 10_000 }).then(() => true, () => false), 'the Generate tab still shows the resume')
   await popup.screenshot({ path: join(out, '5-result.png') })
   check(errors.length === 0, `no page threw an error (${errors.join('; ') || 'none'})`)
+  await freePlan()
 } catch (err) {
   for (const [i, p] of x.ctx.pages().entries()) await p.screenshot({ path: join(out, `failed-${i}.png`) }).catch(() => {})
   console.log('functions log:', log().slice(-4000))

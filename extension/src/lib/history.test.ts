@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { accountUpdates, capWarning, cardKeyOf, jobMadeLine, madeForPosting, notHeld, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
+import { accountUpdates, capWarning, checkSavedJobs, cardKeyOf, jobMadeLine, madeForPosting, notHeld, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
 
 const job = (url: string, company = 'Northwind', title = 'Engineer') => ({ title, company, url, description: '' })
 const resume = { name: 'Pat', phone: '', email: '', website: '', experience: [], education: [] }
@@ -453,6 +453,29 @@ test('ownedBy keeps only entries no other account holds', () => {
 test('an entry the account confirmed once and no longer holds was deleted there; one it never confirmed is only here (#682)', () => {
   const entries = [{ id: 'held', account: 'u1' }, { id: 'gone', account: 'u1' }, { id: 'new' }, { id: 'found' }, { id: 'theirs', account: 'other' }]
   expect(notHeld(entries, ['held', 'found'], 'u1')).toEqual({ deleted: [{ id: 'gone', account: 'u1' }], localOnly: [{ id: 'new' }] })
+})
+
+describe('entries checked against the jobs in the account (#682)', () => {
+  const jobs = [
+    { id: 'j1', title: 'Engineer', company: 'Northwind', url: 'https://jobs.example/1', createdAt: '', coverLetters: [], tailoredResumes: [] },
+    { id: 'j2', title: 'Clerk', company: 'Northwind', url: '', createdAt: '', coverLetters: [], tailoredResumes: [] },
+  ]
+  const entry = (id: string, j = job('https://jobs.example/9'), savedJob?: { id: string; account: string }) => ({ id, job: j, savedJob })
+
+  test('one is deleted only when its job was in this account and no longer is', () => {
+    const entries = [
+      entry('held', job('https://jobs.example/1'), { id: 'j1', account: 'u1' }),
+      entry('gone', job('https://jobs.example/1'), { id: 'j0', account: 'u1' }),
+      entry('theirs', undefined, { id: 'j0', account: 'u2' }),
+      entry('never seen in the account'),
+    ]
+    expect(checkSavedJobs(entries, jobs, 'u1')).toEqual({ deleted: ['gone'], savedJobs: {} })
+  })
+
+  test('one made before jobs were remembered gets its job by posting, or by title and company without one', () => {
+    const entries = [entry('a', job('https://jobs.example/1')), entry('b', job('', 'Northwind', 'Clerk')), entry('c', job('', 'Northwind', 'Engineer'))]
+    expect(checkSavedJobs(entries, jobs, 'u1')).toEqual({ deleted: [], savedJobs: { a: { id: 'j1', account: 'u1' }, b: { id: 'j2', account: 'u1' } } })
+  })
 })
 
 describe('recent jobs in the side panel (#522)', () => {
