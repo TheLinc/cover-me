@@ -200,7 +200,7 @@ export const GUIDES: Guide[] = [
     title: 'Best Chrome extensions for job applications, sorted by what they do',
     description: 'Nine Chrome extensions for job applications: autofill, tracking, resume tailoring, cover letters and keyword checks. Free limits and prices, November 2026.',
     date: '2026-11-27',
-    updated: '2026-12-22',
+    updated: '2026-12-30',
     image: '/guides/best-chrome-extensions-for-job-applications.png',
     imageAlt:
       "Chrome extensions for job applications sorted by job, from each maker's site on November 27, 2026. Autofill: Simplify Copilot, free with no limit, and JobWizard, 30 a week free. Job tracking: Huntr, 100 jobs free, and Teal, unlimited free. Tailoring and cover letters: Cover Me, 10 to start then 5 a week free. Keyword check: Jobalytics, free.",
@@ -248,7 +248,7 @@ export const GUIDES: Guide[] = [
     title: 'Best Teal alternatives: 8 tools compared on free plans and price',
     description: "Teal+ costs $13 a week or $29 a month, and its free AI is a one-time 5 bullets, 2 summaries and 2 cover letters. Eight alternatives for job tracking, resume tailoring, cover letters and autofill, with free plans and prices checked December 28, 2026.",
     date: '2026-12-11',
-    updated: '2026-12-28',
+    updated: '2026-12-30',
     image: '/guides/teal-alternatives.png',
     imageAlt:
       "Best Teal alternatives by what you use Teal for, from each company's own site on December 28, 2026. Teal: tracking and building, unlimited tracking with AI credits once. Cover Me: tailoring and the cover letter, 10 to start then 5 a week. Huntr: tracking with autofill, 100 jobs and 2 tailored resumes. Simplify: autofilling forms, with no limit. Jobscan: keyword scans, 5 a month.",
@@ -308,6 +308,15 @@ export const GUIDES: Guide[] = [
     imageAlt:
       "Tools for job seekers after a layoff, from official and company sites on December 21, 2026. File for unemployment: your state's office, free. Keep health coverage: HealthCare.gov or COBRA, choose within 60 days. Free career help: an American Job Center. Find openings: LinkedIn and Indeed, free to search. Track applications: Huntr, Teal or a spreadsheet, free. Tailor the resume and letter: Cover Me, 10 free then 5 a week. Fill in forms: Simplify Copilot, free.",
   },
+  {
+    slug: 'unemployment-work-search-log',
+    title: "Free work search log for unemployment, with every state's rule",
+    description: 'A free weekly log that shows the details your state asks for, how many work searches all 50 states and DC require, what counts, and where the federal 5-a-week proposal stands. Checked December 30, 2026.',
+    date: '2026-12-30',
+    image: '/guides/unemployment-work-search-log.png',
+    imageAlt:
+      'Card listing how many work searches a week states require for unemployment: 8 states ask for 5, 6 ask for 4, 17 ask for 3, 9 states and DC ask for 2, 5 ask for 1, and 5 set no number. Checked December 30, 2026.',
+  },
 ]
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.cover-me.dev'
@@ -319,7 +328,7 @@ export function getGuide(slug: string): Guide {
 }
 
 export function newestFirst<T extends Pick<Guide, 'date' | 'updated'>>(guides: T[]): T[] {
-  return guides.toSorted((a, b) => (b.updated ?? b.date).localeCompare(a.updated ?? a.date) || b.date.localeCompare(a.date))
+  return [...guides].sort((a, b) => (b.updated ?? b.date).localeCompare(a.updated ?? a.date) || b.date.localeCompare(a.date))
 }
 
 export function slugify(text: string): string {

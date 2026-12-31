@@ -13,8 +13,6 @@ async function signedIn() {
 
 const notSignedIn = () => NextResponse.json({ error: 'Not signed in' }, { status: 401 })
 
-// One application's detail, a stage change and delete pass straight
-// through: the function's answer and status are the page's (#99).
 async function forward(token: string, method: string, params: Record<string, string>, body?: unknown, signal?: AbortSignal) {
   const url = new URL(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/applications`)
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value)
@@ -53,6 +51,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Could not load applications' }, { status: 502 })
   }
   return NextResponse.json(page)
+}
+
+export async function POST(req: NextRequest) {
+  const s = await signedIn()
+  if (!s) return notSignedIn()
+  return forward(s.token, 'POST', { add: '1' }, await req.json().catch(() => null))
 }
 
 export async function PATCH(req: NextRequest) {

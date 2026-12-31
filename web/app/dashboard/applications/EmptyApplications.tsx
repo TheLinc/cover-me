@@ -7,11 +7,11 @@ export function EmptyApplications({ pro }: { pro: boolean }) {
       <p className="text-[15px] font-semibold text-ink">No applications yet</p>
       <p className="max-w-[46ch] text-[13.5px] text-ink-2">
         {pro
-          ? 'Letters and tailored resumes you make in the extension appear here, on every device.'
-          : 'Jobs you make a letter or resume for in the extension appear here.'}
+          ? 'Jobs you add, and letters and tailored resumes you make in the extension, appear here on every device.'
+          : 'Jobs you add, or make a letter or resume for in the extension, appear here.'}
       </p>
       <p className="max-w-[46ch] text-[13.5px] text-ink-2 [@media(pointer:fine)]:hidden">
-        Cover Me runs in Chrome on a computer. Open cover-me.dev/install there to add it.
+        You can add and track jobs here. To write letters and resumes, add the Cover Me extension in Chrome on a computer at cover-me.dev/install.
       </p>
       <p className="max-w-[46ch] text-[13.5px] text-ink-2 [@media(pointer:coarse)]:hidden">
         Haven&apos;t installed the extension yet?{' '}

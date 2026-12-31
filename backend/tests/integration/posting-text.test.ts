@@ -49,6 +49,16 @@ describe('the posting text saved with a job (#546)', () => {
     expect(await (await posting(u, before.id)).json()).toEqual({ posting: FIRST })
   })
 
+  it('a description pasted when the job was added stays after a later generation (#661)', async () => {
+    const u = await user()
+    const { title, company, url } = JOB
+    await callFunction('applications', { token: u.token, query: { add: '1' }, body: { title, company, url, description: 'My own copy of the posting.' } })
+    const before = await summaries(u)
+    await generate(u, FIRST)
+    expect(await summaries(u)).toEqual(before)
+    expect(await (await posting(u, before[0].id)).json()).toEqual({ posting: 'My own copy of the posting.' })
+  })
+
   it('a job saved before postings were kept gets its text, dated then, on the next generation', async () => {
     const u = await user()
     const { data } = await admin.from('job_applications')
