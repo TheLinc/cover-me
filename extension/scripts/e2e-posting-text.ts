@@ -1,7 +1,6 @@
 // People can reread the posting a letter was written for, in the extension's History and on
 // the dashboard (#546), end to end: the built extension on a Free and a Pro account on the
-// local stack, the functions served against the mock Anthropic server, a made-up Lever posting
-// and a made-up Workable one with its apply page (#670).
+// local stack, the functions served against the mock Anthropic server, a made-up Lever posting.
 // Usage, from extension/, with the local stack running, the website on :3100 (`pnpm dev` in
 // web/ with .env.localdb), and an extension built with `vite build --mode localdb`
 // (stops any running `functions serve`):

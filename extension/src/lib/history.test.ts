@@ -179,6 +179,13 @@ describe('withSources', () => {
     expect(g.tailoredResumes.map((t) => t.resume.source)).toEqual([local, fromServer])
   })
 
+  test("an account's job first read from its apply page takes the posting's text too (#670)", () => {
+    const letter = (id: string, url: string, description: string, createdAt: string) => ({ id, job: { ...job(url), description }, letter: 'x', createdAt })
+    const letters = [letter('l2', 'https://jobs.example/a', 'Runs the Portland studio.', '2026-10-02T00:00:00Z'), letter('l1', 'https://jobs.example/a/apply', 'First name. Last name.', '2026-10-01T00:00:00Z')]
+    const [g] = withSources([{ ...server[0], coverLetters: letters }], letters, [])
+    expect(g.posting).toEqual({ text: 'Runs the Portland studio.', savedAt: '2026-10-02T00:00:00Z' })
+  })
+
   test("an account's job takes the posting text saved here with its own letters and resumes (#546)", () => {
     const read = (description: string) => ({ ...job('https://jobs.example/a'), description })
     const made = { ...server[0], coverLetters: [{ id: 'l1', letter: 'x', createdAt: '2026-10-02T00:00:00Z' }], tailoredResumes: [{ id: 't1', resume, createdAt: '2026-10-03T00:00:00Z' }] }
