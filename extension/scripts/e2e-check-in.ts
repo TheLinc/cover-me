@@ -1,0 +1,207 @@
+// "Did you apply?" and "Did they get back to you?" (#540), end to end: the built extension signed
+// in to a free account on the local stack, the functions served against the mock Anthropic server,
+// and made-up Lever postings served by the test. The panel's clock is moved to pass the days.
+// Usage, from extension/, with the local stack running, the website on VITE_WEB_URL (`pnpm dev`
+// in web/ with .env.localdb), and an extension built with `vite build --mode localdb`
+// (stops any running `functions serve`):
+//   pnpm e2e:check-in [--out <dir>] [--dist <dir>]
+import { mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { startMockAnthropic } from '../../backend/tests/mock-anthropic'
+import { freePort, serveTestFunctions } from '../../backend/scripts/serve-test-functions.mjs'
+import type { CoverLetter } from '../src/types'
+import { launchExtension, seedHostedSession, seedOwnKey } from './e2e'
+import { API, RESUME, account, addSavedJob, deleteAccounts, openSiteFrom, savedJobs, settled, uploadResume } from './e2e-accounts'
+
+const args = process.argv.slice(2)
+const arg = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
+const out = arg('--out') ?? join(tmpdir(), 'cover-me-e2e-check-in')
+mkdirSync(out, { recursive: true })
+
+const job = (slug: string, id: number, title: string, company: string) => ({
+  title, company, url: `https://jobs.lever.co/${slug}/7d1c2a9e-0000-4000-8000-00000054000${id}`,
+  description: `${company} is hiring a ${title.toLowerCase()} for our Portland studio: vendors, supplies, travel, and the front desk. You will keep a team of 30 running smoothly. `.repeat(3),
+})
+const HARBOR = job('harborpine', 1, 'Office Manager', 'Harbor & Pine')
+const FERN = job('fernstudio', 2, 'Studio Manager', 'Fern Studio')
+const OAKLINE = job('oakline', 3, 'Front Desk Lead', 'Oakline Dental')
+const pageOf = (j: typeof HARBOR) => `<!doctype html><html><head><title>${j.company} - ${j.title}</title>
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'JobPosting', title: j.title, description: j.description, hiringOrganization: { '@type': 'Organization', name: j.company } })}</script></head>
+<body style="font:16px system-ui;max-width:640px;margin:40px auto"><div class="posting-headline"><h2>${j.title}</h2></div><div class="section page-centered"><p>${j.description}</p></div></body></html>`
+
+let failed = 0
+function check(ok: boolean, what: string) {
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`)
+  if (!ok) failed++
+}
+const step = (name: string) => console.log(`Step: ${name}`)
+
+const MINUTE = 60_000
+const DAY = 24 * 60 * MINUTE
+
+const mockPort = await freePort()
+const mock = await startMockAnthropic(Number(mockPort))
+const { stop, log } = await serveTestFunctions(mockPort)
+const x = await launchExtension({ dist: arg('--dist'), hosts: ['https://jobs.lever.co/*', 'https://harborpine.example/*'] })
+try {
+  for (const j of [HARBOR, FERN, OAKLINE]) await x.ctx.route(j.url, (route) => route.fulfill({ contentType: 'text/html', body: pageOf(j) }))
+  await x.ctx.route('https://harborpine.example/', (route) => route.fulfill({ contentType: 'text/html', body: '<title>Harbor & Pine</title><p>We build furniture.</p>' }))
+  const user = await account('hosted_free')
+  await uploadResume(user, RESUME)
+
+  const posting = await x.ctx.newPage()
+  await posting.goto(HARBOR.url)
+  const panel = await x.ctx.newPage()
+  await panel.setViewportSize({ width: 380, height: 640 })
+  await panel.goto(x.popupUrl)
+  await seedHostedSession(panel, user.session, RESUME)
+  const tabId = await panel.evaluate(async (url) => (await chrome.tabs.query({ url }))[0].id, HARBOR.url)
+  await panel.goto(`${x.popupUrl}?tab=${tabId}`)
+
+  let now = Date.now()
+  const openPanel = async (later: number, url = posting.url()) => {
+    now += later
+    await panel.bringToFront()
+    await panel.clock.setFixedTime(now)
+    if (posting.url() !== url) await posting.goto(url)
+    await panel.reload()
+  }
+  const card = panel.locator('.check-in')
+  const asks = (question: string) => card.getByText(question, { exact: true }).waitFor({ timeout: 20_000 })
+  const answer = (name: string) => card.getByRole('button', { name, exact: true }).click()
+  const quiet = async (what: string) => {
+    await panel.getByRole('button', { name: 'Generate Cover Letter' }).or(panel.getByRole('button', { name: 'Write another' })).first().waitFor()
+    await panel.waitForLoadState('networkidle')
+    check(await card.count() === 0, what)
+  }
+  const shot = (name: string) => panel.screenshot({ path: join(out, `${name}.png`) })
+  const saved = async (company: string) => (await savedJobs(user.id)).find((j) => j.company === company)!
+
+  step('A free account writes a letter for Office Manager at Harbor & Pine, and nothing asks yet')
+  await panel.reload()
+  await panel.getByText('Office Manager').first().waitFor()
+  await panel.getByRole('button', { name: 'Generate Cover Letter' }).click()
+  await panel.getByRole('button', { name: 'Write another' }).waitFor({ timeout: 60_000 })
+  now = Date.now()
+  await quiet('no question on a letter written a moment ago')
+
+  step('Back on the posting ten minutes later, the panel asks if they applied')
+  await openPanel(10 * MINUTE)
+  await asks('Did you apply to Office Manager at Harbor & Pine?')
+  await shot('1-did-you-apply')
+
+  step('Not yet: it asks again the next day')
+  await answer('Not yet')
+  await card.waitFor({ state: 'detached' })
+  await openPanel(MINUTE)
+  await quiet('no question again the same day')
+  await openPanel(DAY)
+  await asks('Did you apply to Office Manager at Harbor & Pine?')
+
+  step('Yes puts the date on the board card')
+  await answer('Yes')
+  await card.getByText(/^Good luck!/).waitFor()
+  await shot('2-yes')
+  const appliedAt = (await saved('Harbor & Pine')).applied_at as string
+  check(Date.now() - Date.parse(appliedAt) < 5 * MINUTE, 'the job has the date they applied')
+  await panel.getByRole('button', { name: 'Settings' }).click()
+  const site = await openSiteFrom(x.ctx, panel, /Open your dashboard/)
+  await settled(site)
+  const openBoard = async () => {
+    await site.bringToFront()
+    await site.goto(new URL('/dashboard/applications', site.url()).href)
+    await site.getByRole('article').first().waitFor()
+  }
+  const column = (name: string) => site.getByRole('region', { name: new RegExp(`^${name}`) })
+  await openBoard()
+  const today = new Date(appliedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  check((await column('Applied').getByRole('article').textContent())!.includes(`Applied ${today}`), `the board card says Applied ${today}`)
+  await site.screenshot({ path: join(out, '3-board-applied.png') })
+
+  step('A week later, on any page, it asks if they got back to them')
+  await panel.evaluate(() => chrome.storage.local.set({ activePage: 'generate' }))
+  await openPanel(6 * DAY)
+  await quiet('no question before the week is up')
+  await openPanel(DAY, 'https://harborpine.example/')
+  await asks('Did Harbor & Pine get back to you?')
+  await shot('4-did-they-reply')
+
+  step('Interview moves the job to Interviewing on the board')
+  await answer('Interview')
+  await card.getByText('Congratulations! We moved it to Interviewing on your board.').waitFor()
+  await shot('5-interview')
+  await openBoard()
+  check((await column('Interviewing').getByRole('article').textContent())!.includes('Office Manager'), 'Office Manager is in Interviewing')
+
+  step('Two more jobs they said Yes to')
+  for (const j of [FERN, OAKLINE]) await addSavedJob(user.id, { title: j.title, company: j.company, url: j.url })
+  const letters: CoverLetter[] = [FERN, OAKLINE].map((j) => ({ id: j.url, job: j, letter: 'Dear team', createdAt: new Date(now - DAY).toISOString(), account: user.id }))
+  await panel.evaluate(async (more) => {
+    const { history = [] } = await chrome.storage.local.get('history')
+    await chrome.storage.local.set({ history: [...more, ...history] })
+  }, letters)
+  await panel.getByRole('button', { name: 'Write another' }).click()
+  for (const j of [FERN, OAKLINE]) {
+    await openPanel(MINUTE, j.url)
+    await asks(`Did you apply to ${j.title} at ${j.company}?`)
+    await answer('Yes')
+    await card.getByText(/^Good luck!/).waitFor()
+  }
+
+  step('Rejected closes the job with the reason')
+  await openPanel(7 * DAY, 'https://harborpine.example/')
+  await asks('Did Fern Studio get back to you?')
+  await answer('Rejected')
+  await card.getByText('Sorry to hear that. We moved it to Closed on your board.').waitFor()
+
+  step('No reply yet asks once more a week later, then closes it as no reply')
+  await openPanel(MINUTE)
+  await asks('Did Oakline Dental get back to you?')
+  await answer('No reply yet')
+  await card.getByText("Thanks. We'll ask once more in a week.").waitFor()
+  await openPanel(6 * DAY)
+  await quiet('no question before the second week is up')
+  await openPanel(DAY)
+  await asks('Did Oakline Dental get back to you?')
+  await card.getByText(/No reply moves it to Closed\./).waitFor()
+  await shot('6-last-ask')
+  await answer('No reply')
+  await card.getByText('Thanks. We moved it to Closed on your board.').waitFor()
+  await openPanel(60 * DAY)
+  await quiet('no more questions, two months later')
+  await openBoard()
+  const closed = async (company: string) => (await column('Closed').getByRole('article').filter({ hasText: company }).textContent())!
+  check((await closed('Fern Studio')).includes('Rejected'), 'Fern Studio is in Closed with Rejected')
+  check((await closed('Oakline Dental')).includes('No reply'), 'Oakline Dental is in Closed with No reply')
+  await site.screenshot({ path: join(out, '7-board-closed.png') })
+
+  step('With your own key the same cards show, and nothing is sent')
+  const sent: string[] = []
+  x.ctx.on('request', (r) => { if (r.url().startsWith(API)) sent.push(r.url()) })
+  await seedOwnKey(panel, { provider: 'claude', apiKey: 'sk-mock', resumeText: RESUME })
+  await panel.evaluate((letter) => chrome.storage.local.set({ history: [letter], checkIns: {} }), { ...letters[0], account: undefined })
+  sent.length = 0
+  await openPanel(MINUTE, FERN.url)
+  await asks('Did you apply to Studio Manager at Fern Studio?')
+  await answer('Yes')
+  await card.getByText(/^Good luck!/).waitFor()
+  await openPanel(7 * DAY)
+  await asks('Did Fern Studio get back to you?')
+  await answer('Rejected')
+  await card.getByText("Thanks, we won't ask about this job again.").waitFor()
+  await shot('8-own-key')
+  check(sent.length === 0, `no request reached our server (${sent.length})`)
+} catch (err) {
+  for (const [i, p] of x.ctx.pages().entries()) await p.screenshot({ path: join(out, `failed-${i}.png`) }).catch(() => {})
+  console.log('functions log:', log().slice(-3000))
+  throw err
+} finally {
+  await x.ctx.close()
+  await deleteAccounts()
+  stop()
+  mock.close()
+}
+
+console.log(failed ? `${failed} check(s) failed. Screenshots in ${out}` : `All checks passed. Screenshots in ${out}`)
+process.exit(failed ? 1 : 0)
