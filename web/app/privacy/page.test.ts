@@ -30,6 +30,12 @@ describe('/privacy', () => {
     expect(page.match(/On a Lever apply page, the reader fetches the posting from Lever and adds a hidden copy of it to the page/g)?.length).toBe(2)
   }, 20_000)
 
+  it('says where answers about applying and hearing back go, in both modes (#540)', async () => {
+    const page = await text()
+    expect(page).toMatch(/sends one count \(checkin_answered\) with the answer you picked and not the job/)
+    expect(page).toMatch(/in Hosted mode each answer also goes to our server to update that job\. In BYOK mode they are sent nowhere/)
+  }, 20_000)
+
   it('names the right-click answer wherever it says when a page copy is sent, since asking for an answer sends one too', async () => {
     const sendSentences = (await text()).split(/(?<=\.) /).filter((s) => /(sends a copy|address and content) only when you click Generate|copy of the page you click Generate/.test(s))
     expect(sendSentences.length).toBeGreaterThanOrEqual(3)

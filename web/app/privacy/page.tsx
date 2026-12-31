@@ -193,7 +193,7 @@ export default function PrivacyPage() {
                 You create an account. Your resume is encrypted and stored on our backend. Our server
                 sends it to Anthropic, with our API key, to read it and to write your cover letters and
                 tailored resumes. Each job you generate for or add on the dashboard is saved to your account (its title,
-                company, posting address, dates and stage, and the posting&apos;s description when you generate for it or paste one in) so you can track it on the dashboard; your
+                company, posting address, dates and stage, why it was closed if you say, and the posting&apos;s description when you generate for it or paste one in) so you can track it on the dashboard; your
                 letters and resumes are stored on our backend only on Pro. Pro subscribers are billed through Stripe. From version 1.3.0, once
                 you agree, the job page is also sent to our server to read the posting, as in BYOK.
               </Li>
@@ -330,7 +330,7 @@ export default function PrivacyPage() {
                 letters and tailored resumes are grouped by job application and saved locally in your
                 browser storage. In Hosted mode (Free and Pro), every job you generate a letter or
                 resume for is also saved to your account on our backend: its job title, company, posting
-                address, dates, application stage and the posting&apos;s description as it was the first time you generated for it,
+                address, dates, application stage, the date you applied and why the job was closed once you say so, and the posting&apos;s description as it was the first time you generated for it,
                 or the one you pasted on the dashboard if you pasted one before that, so you can track it and reread the posting on the dashboard from any device. A job you add yourself on the
                 dashboard is saved to your account on our backend too, with its job title, company, posting address if you give one,
                 the date you applied, its stage, and the job description if you paste one. The description of every saved job is encrypted.
@@ -339,7 +339,9 @@ export default function PrivacyPage() {
                 for cross-device access, with each tailored resume&apos;s ATS match score and missing
                 keywords. The other job details, stage, ATS match score and missing keywords are not
                 encrypted, so you can search and filter them. In BYOK mode nothing is saved to our
-                backend. When you generate a cover letter, the opening sentence and closing paragraph of your
+                backend. The extension asks whether you applied to a job you made something for, and later whether the company
+                replied. Your answers and the date of the next question stay in your browser, and in Hosted mode each answer also goes to our
+                server to update that job. In BYOK mode they are sent nowhere. When you generate a cover letter, the opening sentence and closing paragraph of your
                 five most recent saved letters go with the request, to the AI provider whose key you use (BYOK)
                 or to our server and on to Anthropic (Hosted), so the new letter doesn&apos;t open or
                 close the same way. Our server doesn&apos;t store them.
@@ -378,7 +380,7 @@ export default function PrivacyPage() {
                 the page or from your saved jobs, and whether it was a change you asked for, and reaching the answer allowance sends one
                 (answer_limit_hit) with which limit you reached. Writing a cover letter sends one (letter_generated) with
                 whether you added notes of your own, and copying, downloading or editing a cover letter or tailored
-                resume in the extension sends one (output_used) with which of the two it was and what you did: copy, PDF, Word or edit. When you copy or download a cover letter, that count also says roughly how much of the letter you changed in Cover Me first, rounded up to the next 10%. When the extension shows the card asking you to rate Cover Me, it sends one count (rating_ask) once the card has been on screen for two seconds, and one when you press Rate, Send feedback or Not now on it, saying which. Apart from your account ID and the time, a count holds only yes-or-no answers and choices from a fixed list. It
+                resume in the extension sends one (output_used) with which of the two it was and what you did: copy, PDF, Word or edit. When you copy or download a cover letter, that count also says roughly how much of the letter you changed in Cover Me first, rounded up to the next 10%. When the extension shows the card asking you to rate Cover Me, it sends one count (rating_ask) once the card has been on screen for two seconds, and one when you press Rate, Send feedback or Not now on it, saying which. Answering whether you applied to a job, or whether the company replied, sends one count (checkin_answered) with the answer you picked and not the job. Apart from your account ID and the time, a count holds only yes-or-no answers and choices from a fixed list. It
                 never includes your resume, letters, the context you add, job or company details, file names
                 or posting addresses. There are no usage counts in BYOK mode. To stop them for your account,
                 email{' '}
@@ -469,7 +471,7 @@ export default function PrivacyPage() {
             <H3>Information we do NOT collect</H3>
             <Ul>
               <Li>We do not track your browsing history. We receive a page&apos;s address only when you activate the extension on it.</Li>
-              <Li>The extension contains no analytics tools or third-party tracking code. On a Cover Me account, it tells our server when you copy, download or edit a cover letter or tailored resume, which becomes a usage count (see Usage counts above) and never includes what the letter or resume says. It also gives Chrome the uninstall survey&apos;s address, which records the removal if you were signed in (see above). The Rate Cover Me and Send feedback links in its rating card and in Settings carry campaign tags (<code className="text-brand-light font-mono text-[13px]">utm_</code> parameters) naming the button, so when you click one, the Chrome Web Store&apos;s dashboard or our website visit count (see Website visits above) can tell where the visit came from. Clicking one of those links sends no count. In BYOK mode the only things it sends to Cover Me are the job page you activate it on, once you have agreed, so we can read the posting, and what Request this site or Report bug sends if you press one. Your resume and API key never reach us.</Li>
+              <Li>The extension contains no analytics tools or third-party tracking code. On a Cover Me account, it tells our server when you copy, download or edit a cover letter or tailored resume, which becomes a usage count (see Usage counts above) and never includes what the letter or resume says. It also sends your answers about whether you applied and whether the company replied, with the job&apos;s title, company and posting address so our server can find the saved job. It also gives Chrome the uninstall survey&apos;s address, which records the removal if you were signed in (see above). The Rate Cover Me and Send feedback links in its rating card and in Settings carry campaign tags (<code className="text-brand-light font-mono text-[13px]">utm_</code> parameters) naming the button, so when you click one, the Chrome Web Store&apos;s dashboard or our website visit count (see Website visits above) can tell where the visit came from. Clicking one of those links sends no count. In BYOK mode the only things it sends to Cover Me are the job page you activate it on, once you have agreed, so we can read the posting, and what Request this site or Report bug sends if you press one. Your resume and API key never reach us.</Li>
               <Li>In hosted mode our servers count how many letters and resumes you generate, to enforce the generation limits, count which features you use unless you opt out (see Usage counts above), and log errors, which also go to Sentry (see Third-Party Services). Logs, error reports and counts never contain your resume, letters, or job descriptions.</Li>
               <Li>We do not use cookies for tracking or advertising.</Li>
               <Li>We do not collect any data from tabs other than the active job posting tab, and only when you explicitly activate the extension.</Li>
