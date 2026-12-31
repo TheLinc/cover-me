@@ -38,15 +38,12 @@ export default function BringAnswersNews({ offer, onDone }: { offer: Offer; onDo
       </span>
       <div className="news-card-text">
         <p id="bring-answers-title" className="news-card-title">
-          Bring {one ? 'a saved answer' : `${skills.length} saved answers`} to your account?
+          Save {one ? "what you've told us" : `${skills.length} things you've told us`} to your account?
         </p>
-        <p>
-          You told Cover Me about {andList(skills, 3)} on this computer.
-          Yes saves {one ? 'it' : 'them'} to {email}, so the website has {one ? 'it' : 'them'} too.
-        </p>
+        <p>Saving adds {andList(skills, 2)} to the account {email}, so the website shows {one ? 'it' : 'them'} too. {one ? 'It stays' : 'They stay'} in this browser either way.</p>
         <div className="news-card-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => void answer(true)}>Yes, bring {one ? 'it' : 'them'}</button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => void answer(false)}>No</button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => void answer(true)}>Yes, save {one ? 'it' : 'them'}</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => void answer(false)}>No, keep {one ? 'it' : 'them'} here</button>
         </div>
       </div>
     </section>

@@ -440,7 +440,7 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 .news-card-title { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 1px; }
 .news-card .news-dismiss { margin: -3px -5px 0 0; }
 .news-card .upload-link { margin: 0; }
-.news-card-actions { display: flex; gap: 6px; margin-top: 8px; }
+.news-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .news-card-actions .btn { width: auto; }
 .news-stack { position: relative; margin-bottom: 14px; }
 .news-stack .news-card { position: relative; z-index: 1; }
