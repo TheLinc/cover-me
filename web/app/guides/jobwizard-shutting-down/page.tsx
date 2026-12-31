@@ -61,7 +61,15 @@ const faqJsonLd = {
       name: 'What is the best JobWizard alternative?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: `It depends on what you used it for. To fill in application forms, Simplify Copilot is free with no limit. For forms and writing in one account, Jobright gave free users 4 autofills, 2 AI resumes and 2 cover letters a day when we checked in November and December 2026. To track jobs, Huntr's free plan holds up to 100. To tailor your resume and write a cover letter for each posting, Cover Me, which we make, gives ${L.free_starter} free to start, then ${L.free_weekly} a week. Cover Me doesn't fill in forms or submit applications.`,
+        text: `It depends on what you used it for. To fill in application forms, Simplify Copilot is free with no limit. For forms and writing in one account, Jobright gave free users 4 autofills, 2 AI resumes and 2 cover letters a day when we checked in November and December 2026. To track jobs, Huntr's free plan holds up to 100. Cover Me, which we make, tailors your resume and writes a cover letter for each posting, ${L.free_starter} free to start, then ${L.free_weekly} a week. Its job tracker can import up to 500 jobs a day from a spreadsheet, on the free plan too. Cover Me doesn't fill in forms or submit applications.`,
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How do I move my JobWizard applications to another job tracker?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: "Ask JobWizard for your application history before January 9, 2027. If the file opens in Excel or Google Sheets, check for job title and company columns. We haven't seen JobWizard's file. Cover Me, which we make, imports up to 500 jobs a day from a CSV file or pasted rows. Careerflow also imports, but its free tracker holds 10 jobs.",
       },
     },
     {
@@ -97,7 +105,7 @@ const TOOLS: Row[] = [
   { job: 'Filling in forms and tracking email', tool: 'Simplify Copilot', href: 'https://simplify.jobs/copilot', free: 'Autofill with no limit, and a job tracker that can connect to Gmail', paid: '$19.99 a week or $39.99 a month' },
   { job: 'Tracking applications', tool: 'Huntr', href: 'https://huntr.co/pricing', free: 'Up to 100 jobs, unlimited autofill, 2 tailored resumes', paid: '$40 a month' },
   { job: 'Forms and writing in one account', tool: 'Jobright', href: '/guides/jobright-review', free: '4 autofills, 2 AI resumes and 2 cover letters a day', paid: '$17.99 a week or $49.99 a month' },
-  { job: 'Resumes, cover letters and written answers', tool: 'Cover Me', href: '/chrome-extension', free: `${L.free_starter} resumes or letters to start, then ${L.free_weekly} a week, plus ${L.answer_starter} answers, then ${L.answer_weekly} a week. It doesn’t fill in forms`, paid: '$15 a month' },
+  { job: 'Resumes, letters, answers and tracking', tool: 'Cover Me', href: '/chrome-extension', free: `${L.free_starter} resumes or letters to start, then ${L.free_weekly} a week, plus ${L.answer_starter} answers, then ${L.answer_weekly} a week. A job tracker that imports from a spreadsheet. It doesn’t fill in forms`, paid: '$15 a month' },
 ]
 
 const th = 'text-left px-4 py-3 font-bold text-muted-foreground border-b border-border'
@@ -118,7 +126,7 @@ export default function Page() {
         'To get your profile, resumes, saved answers and application history, email support@jobwizard.ai from your account’s address by January 9, 2027, 10:59 a.m. Eastern.',
         'If you applied with an @apply.jobwizard.ai address, change it to your regular email in each employer’s portal now, or you could miss an interview invitation.',
         'Paid plans won’t renew, and JobWizard says it has refunded eligible payments. You don’t need to do anything.',
-        'Pick a replacement by what you used JobWizard for. Simplify Copilot fills in forms, Huntr tracks jobs, and Cover Me writes the resume and letter. Jobright does forms and writing in one account, with daily limits.',
+        'Pick a replacement by what you used JobWizard for. Simplify Copilot fills in forms, and Huntr tracks up to 100 jobs for free. Cover Me, which we make, writes the resume and letter, and it can import your job list from a spreadsheet. Jobright does forms and writing in one account, with daily limits.',
       ]}
       intro={
         <p>
@@ -219,7 +227,7 @@ export default function Page() {
                 <strong>Jobright</strong> covers both forms and writing in one account, on top of its own job board. When we checked in November and December 2026, a free account got 4 autofills, 2 AI resumes and 2 cover letters a day. Turbo cost $17.99 a week or $49.99 a month on December 7, 2026.
               </p>
               <p>
-                <strong>Cover Me</strong>, which we make, works on the job posting you have open. It tailors your resume, writes a cover letter, and drafts answers to written application questions for you to edit. The free plan gives {L.free_starter} resumes or letters to start, then {L.free_weekly} a week, and {L.answer_starter} answers to start, then {L.answer_weekly} a week, counted apart. Pro is $15 a month. It holds up to 5 saved resumes. Cover Me doesn&rsquo;t fill in application forms and doesn&rsquo;t submit them, so it isn&rsquo;t a full JobWizard replacement.
+                <strong>Cover Me</strong>, which we make, works on the job posting you have open. It tailors your resume, writes a cover letter, and drafts answers to written application questions for you to edit. The free plan gives {L.free_starter} resumes or letters to start, then {L.free_weekly} a week, and {L.answer_starter} answers to start, then {L.answer_weekly} a week, counted apart. Pro is $15 a month. It holds up to 5 saved resumes. It also keeps a job tracker with the stages Applied, Interviewing, Offer and Closed, on the free plan too. Import jobs, on the Applications page, adds up to 500 jobs a day from a CSV file or from rows pasted from Excel or Google Sheets, and it uses none of your free resumes or letters. Cover Me doesn&rsquo;t fill in application forms and doesn&rsquo;t submit them, so it isn&rsquo;t a full JobWizard replacement.
               </p>
               <p>
                 If Jobright&rsquo;s daily limits are too low for you, use two extensions: Simplify Copilot for the form, and Cover Me for the resume, letter and answers. Both have free plans, and Simplify&rsquo;s own AI writing starts at $19.99 a week. The <Link href="/guides/simplify-copilot-alternatives">Simplify Copilot alternatives</Link> and the <Link href="/guides/best-chrome-extensions-for-job-applications">best Chrome extensions for job applications</Link> compare more tools.
