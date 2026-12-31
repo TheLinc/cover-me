@@ -4,6 +4,8 @@ const auth = vi.hoisted(() => ({ deleteApplicationFromBackend: vi.fn(), ensureVa
 const storage = vi.hoisted(() => ({ deleteFromHistory: vi.fn(), deleteFromTailoredHistory: vi.fn() }))
 vi.mock('../lib/auth', () => auth)
 vi.mock('../lib/storage', () => storage)
+const checkIn = vi.hoisted(() => ({ forgetCheckIns: vi.fn() }))
+vi.mock('../lib/check-in', () => checkIn)
 
 import { handleDeletePort, type DeletePortMessage, type DeleteResult } from './delete'
 
@@ -35,6 +37,13 @@ test('a server delete also removes the local copies, so their resume file can be
   await vi.waitFor(() => expect(storage.deleteFromTailoredHistory).toHaveBeenCalledWith('tr-1'))
   expect(auth.deleteApplicationFromBackend).toHaveBeenCalledWith('token', 'app-1')
   expect(storage.deleteFromHistory).toHaveBeenCalledWith('cl-1')
+})
+
+test('deleting a job also drops its check-in questions', async () => {
+  const port = fakePort()
+  port.send({ schedule: { ...serverTarget, serverId: null } })
+  port.close()
+  await vi.waitFor(() => expect(checkIn.forgetCheckIns).toHaveBeenCalledWith(['job-a']))
 })
 
 test('a failed server delete keeps the local copies', async () => {

@@ -1047,6 +1047,8 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
   }, [access, waiting])
   const tryAnyway = posting === null && access === 'read' ? 'Try anyway: ' : ''
 
+  const running = state === 'loading' || tailorState === 'loading'
+  const pageJob = showStart ? posting : running ? undefined : (state === 'done' && job) || (tailorState === 'done' && tailoredJob) || undefined
   const bothDone = state === 'done' && tailorState === 'done'
   // A good score is the moment to ask, so the card goes right under it. (#266)
   const reviewUnderScore = !!tailoredResume && (scoreRose(tailoredResume.atsScore, tailoredResume.atsScoreBefore) || (tailoredResume.atsScore ?? 0) >= 80)
@@ -1069,7 +1071,7 @@ export default function GeneratePage({ tabId, slide, pageLoads, moves, otherRuns
       <OtherTabRuns runs={otherRuns} />
 
       {/* After setup, so a new user's first screen stays the checklist. (#242) */}
-      {setupLoaded && setupComplete && <NewsStack hosted={appMode === 'hosted'} resumeCount={resumes?.length ?? 0} onAddResume={() => onNavigate('resume')} />}
+      {setupLoaded && setupComplete && <NewsStack hosted={appMode === 'hosted'} resumeCount={resumes?.length ?? 0} page={pageJob} onAddResume={() => onNavigate('resume')} />}
 
       {!setupLoaded && null}
 

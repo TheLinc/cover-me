@@ -21,7 +21,7 @@ export interface JobGroup {
   localOnly?: boolean
 }
 
-const knownCompany = (company: string) => !!company && company !== 'Unknown Company'
+export const knownCompany = (company: string) => !!company && company !== 'Unknown Company'
 
 export const jobKey = (job: Pick<JobData, 'url' | 'company' | 'title'>) => job.url ? postingKey(job.url) : `${job.company}|||${job.title}`
 

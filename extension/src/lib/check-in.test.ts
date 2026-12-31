@@ -1,0 +1,153 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { CoverLetter } from '../types'
+import { answerQuestion, forgetCheckIns, nextQuestion, type Answer } from './check-in'
+import { jobKey } from './history'
+
+const DAY = 86_400_000
+const NOW = Date.parse('2026-12-31T15:00:00Z')
+const job = { title: 'Office Manager', company: 'Harbor & Pine', description: 'Runs the front office.', url: 'https://jobs.lever.co/harborpine/540' }
+const other = { ...job, title: 'Studio Manager', company: 'Fern Studio', url: 'https://jobs.lever.co/fern/1' }
+const letter = (j = job, extra: Partial<CoverLetter> = {}): CoverLetter => ({ id: j.url, job: j, letter: 'Dear team', createdAt: '2026-12-20T10:00:00Z', ...extra })
+const session = { access_token: 'token', refresh_token: 'r', expires_at: Math.floor(NOW / 1000) + 90 * 86_400, user: { id: 'user-1' } }
+
+let data: Record<string, unknown>
+let fetch: ReturnType<typeof vi.fn>
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
+  data = { settings: { provider: 'claude', apiKey: 'sk', mode: 'byok' }, history: [letter()] }
+  vi.stubGlobal('chrome', { storage: { local: {
+    get: async (k: string | string[]) => Object.fromEntries([k].flat().filter((x) => x in data).map((x) => [x, data[x]])),
+    set: async (o: Record<string, unknown>) => { Object.assign(data, structuredClone(o)) },
+  } } })
+  fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+})
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
+const later = (days: number) => vi.setSystemTime(Date.now() + days * DAY)
+async function answer(a: Answer, page: typeof job | null = null) {
+  const q = await nextQuestion(page)
+  expect(q).not.toBeNull()
+  await answerQuestion(q!, a)
+}
+
+test('asks if they applied on a posting they made something for, and nowhere else', async () => {
+  expect(await nextQuestion(job)).toMatchObject({ kind: 'applied', job: { title: 'Office Manager', company: 'Harbor & Pine' } })
+  expect(await nextQuestion(other)).toBeNull()
+  expect(await nextQuestion(null)).toBeNull()
+})
+
+test('Not yet waits a day before asking again', async () => {
+  await answer('not_yet', job)
+  expect(await nextQuestion(job)).toBeNull()
+  later(1)
+  expect(await nextQuestion(job)).toMatchObject({ kind: 'applied' })
+})
+
+test('a week after Yes, asks on any page if they got back to them', async () => {
+  await answer('applied', job)
+  expect(await nextQuestion(job)).toBeNull()
+  later(6.9)
+  expect(await nextQuestion(null)).toBeNull()
+  later(0.1)
+  expect(await nextQuestion(null)).toMatchObject({ kind: 'reply', last: false, job: { company: 'Harbor & Pine' }, appliedAt: '2026-12-31T15:00:00.000Z' })
+})
+
+test('No reply yet asks once more a week later, then stops', async () => {
+  await answer('applied', job)
+  later(7)
+  await answer('no_reply_yet')
+  expect(await nextQuestion(null)).toBeNull()
+  later(7)
+  expect(await nextQuestion(null)).toMatchObject({ kind: 'reply', last: true })
+  await answer('no_reply')
+  later(365)
+  expect(await nextQuestion(null)).toBeNull()
+  expect(await nextQuestion(job)).toBeNull()
+})
+
+test.each(['interview', 'rejected', 'stop'] as const)('%s is the last question about that job', async (a) => {
+  await answer('applied', job)
+  later(7)
+  await answer(a)
+  later(365)
+  expect(await nextQuestion(job)).toBeNull()
+})
+
+test('the job on the page comes before an older one waiting for a reply', async () => {
+  data.history = [letter(), letter(other)]
+  await answer('applied', other)
+  later(8)
+  expect(await nextQuestion(job)).toMatchObject({ kind: 'applied', job: { company: 'Harbor & Pine' } })
+  expect(await nextQuestion(null)).toMatchObject({ kind: 'reply', job: { company: 'Fern Studio' } })
+})
+
+test('says nothing about a letter written in the last five minutes', async () => {
+  data.history = [letter(job, { createdAt: new Date(NOW - 4 * 60_000).toISOString() })]
+  expect(await nextQuestion(job)).toBeNull()
+  vi.setSystemTime(NOW + 60_000)
+  expect(await nextQuestion(job)).toMatchObject({ kind: 'applied' })
+})
+
+test('own-key mode sends no request, even with a session', async () => {
+  data.session = session
+  await answer('applied', job)
+  later(7)
+  await answer('rejected')
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+test('deleting a job from History forgets its questions', async () => {
+  await answer('applied', job)
+  await forgetCheckIns([jobKey(job)])
+  later(7)
+  expect(await nextQuestion(null)).toBeNull()
+})
+
+const hosted = (...replies: (object | number)[]) => {
+  Object.assign(data, { settings: { provider: 'claude', apiKey: '', mode: 'hosted' }, session })
+  for (const r of replies) fetch.mockResolvedValueOnce(typeof r === 'number' ? new Response('{}', { status: r }) : Response.json(r))
+}
+const sent = () => fetch.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string))
+
+test('on an account, checks where the job stands, then sends only the job and the answer', async () => {
+  hosted({ stage: 'applied', appliedAt: null }, { ok: true })
+  await answer('applied', job)
+  const asked = { title: job.title, company: job.company, url: job.url }
+  expect(sent()).toEqual([asked, { ...asked, answer: 'applied' }])
+})
+
+test("doesn't ask about a job already moved on the board", async () => {
+  hosted({ stage: 'interviewing', appliedAt: null })
+  expect(await nextQuestion(job)).toBeNull()
+  expect(await nextQuestion(job)).toBeNull()
+  expect(fetch).toHaveBeenCalledOnce()
+})
+
+test('a job already confirmed on the board goes straight to the reply question', async () => {
+  const confirmed = { stage: 'applied', appliedAt: '2026-12-20T12:00:00Z' }
+  hosted(confirmed, confirmed)
+  expect(await nextQuestion(job)).toMatchObject({ kind: 'reply', appliedAt: '2026-12-20T12:00:00Z' })
+})
+
+test('a job deleted on the board, or a server that is down, asks nothing', async () => {
+  hosted(404)
+  expect(await nextQuestion(job)).toBeNull()
+  fetch.mockRejectedValueOnce(new Error('offline'))
+  expect(await nextQuestion(job)).toBeNull()
+})
+
+test('an answer that could not be saved is asked again', async () => {
+  hosted({ stage: 'applied', appliedAt: null }, 500, { stage: 'applied', appliedAt: null })
+  const q = await nextQuestion(job)
+  await expect(answerQuestion(q!, 'applied')).rejects.toThrow()
+  expect(await nextQuestion(job)).toMatchObject({ kind: 'applied' })
+})
+
+test("another account on this browser isn't asked about the first one's applications", async () => {
+  hosted({ stage: 'applied', appliedAt: null }, { ok: true })
+  await answer('applied', job)
+  later(7)
+  data.session = { ...session, user: { id: 'user-2' } }
+  expect(await nextQuestion(null)).toBeNull()
+})

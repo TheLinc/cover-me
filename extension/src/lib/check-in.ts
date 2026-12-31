@@ -1,0 +1,93 @@
+import type { JobData } from '../types'
+import { checkInWithAccount } from './auth'
+import { groupLocalHistory, jobKey, madeForPosting, ownedBy } from './history'
+import { getHistory, getMode, getSession, getTailoredHistory, withLock } from './storage'
+
+const DAY = 24 * 60 * 60 * 1000
+const REPLY_WAIT = 7 * DAY
+// Nobody has applied yet with a letter that was just written (#540).
+const JUST_MADE = 5 * 60 * 1000
+
+export type CheckInJob = Pick<JobData, 'title' | 'company' | 'url'>
+export type SentAnswer = 'applied' | 'not_yet' | 'interview' | 'rejected' | 'no_reply_yet' | 'no_reply'
+export type Answer = SentAnswer | 'stop'
+
+interface CheckIn {
+  job: CheckInJob
+  account?: string
+  appliedAt?: string
+  askAt: number
+  askedOnce?: boolean
+  done?: boolean
+}
+
+export type Question = { job: CheckInJob; account?: string } & ({ kind: 'applied' } | { kind: 'reply'; appliedAt: string; last: boolean })
+
+// Two accounts can use one browser, and each has its own answers (#540).
+const idOf = (job: CheckInJob, account?: string) => `${account ?? ''}|${jobKey(job)}`
+
+async function getCheckIns(): Promise<Record<string, CheckIn>> {
+  const { checkIns } = await chrome.storage.local.get('checkIns')
+  return (checkIns as Record<string, CheckIn>) ?? {}
+}
+
+const change = (update: (all: Record<string, CheckIn>) => Record<string, CheckIn>) =>
+  withLock('checkIns', async () => chrome.storage.local.set({ checkIns: update(await getCheckIns()) }))
+
+const save = (c: CheckIn) => change((all) => ({ ...all, [idOf(c.job, c.account)]: c }))
+
+export async function forgetCheckIns(keys: string[]): Promise<void> {
+  await change((all) => Object.fromEntries(Object.entries(all).filter(([, c]) => !keys.includes(jobKey(c.job)))))
+}
+
+export async function nextQuestion(page: JobData | null): Promise<Question | null> {
+  const [letters, tailored, mode, session] = await Promise.all([getHistory(), getTailoredHistory(), getMode(), getSession()])
+  const account = mode === 'hosted' ? session?.user?.id : undefined
+  if (mode === 'hosted' && !account) return null
+  const mine = ownedBy(account)
+  const groups = groupLocalHistory(letters.filter(mine), tailored.filter(mine))
+  const made = page && (groups.find((g) => jobKey(g) === jobKey(page)) ?? madeForPosting(groups, page))
+  const now = Date.now()
+  if (made && now - Date.parse(made.latestAt) < JUST_MADE) return null
+
+  const all = await getCheckIns()
+  const onPage = made && all[idOf(made, account)]
+  const due = Object.values(all)
+    .filter((c) => c.account === account && c.appliedAt && !c.done && c.askAt <= now)
+    .sort((a, b) => a.askAt - b.askAt)
+  const ask = made && (!onPage || (!onPage.appliedAt && !onPage.done && onPage.askAt <= now))
+    ? { job: { title: made.title, company: made.company, url: made.url }, account, askAt: now }
+    : due[0]
+  if (!ask) return null
+
+  if (mode === 'hosted') {
+    const standing = await checkInWithAccount(ask.job).catch(() => undefined)
+    if (standing === undefined) return null
+    if (standing === null) {
+      await forgetCheckIns([jobKey(ask.job)])
+      return null
+    }
+    if (standing.stage !== 'applied') {
+      await save({ ...ask, done: true })
+      return null
+    }
+    if (!ask.appliedAt && standing.appliedAt) {
+      ask.appliedAt = standing.appliedAt
+      ask.askAt = Date.parse(standing.appliedAt) + REPLY_WAIT
+      await save(ask)
+      if (ask.askAt > now) return null
+    }
+  }
+  const { job, appliedAt } = ask
+  return appliedAt ? { kind: 'reply', job, account, appliedAt, last: !!ask.askedOnce } : { kind: 'applied', job, account }
+}
+
+export async function answerQuestion(q: Question, answer: Answer): Promise<void> {
+  if (answer !== 'stop' && q.account) await checkInWithAccount(q.job, answer)
+  const now = Date.now()
+  const asked = { job: q.job, account: q.account, ...(q.kind === 'reply' && { appliedAt: q.appliedAt }) }
+  if (answer === 'applied') await save({ ...asked, appliedAt: new Date(now).toISOString(), askAt: now + REPLY_WAIT })
+  else if (answer === 'not_yet') await save({ ...asked, askAt: now + DAY })
+  else if (answer === 'no_reply_yet') await save({ ...asked, askAt: now + REPLY_WAIT, askedOnce: true })
+  else await save({ ...asked, askAt: now, done: true })
+}
