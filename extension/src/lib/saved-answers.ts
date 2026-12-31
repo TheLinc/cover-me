@@ -35,7 +35,7 @@ export async function getAnswers(owner: Owner | null): Promise<Experience> {
 }
 
 export function changeAnswers(owner: Owner, change: Change): Promise<Experience | 'full'> {
-  return changeSaved((saved) => {
+  return changeSaved<Experience | 'full'>((saved) => {
     const entry = saved[owner] ?? { list: EMPTY }
     const result = applyChange(entry.list, change)
     if (result === 'full') return { result }
