@@ -16,6 +16,7 @@ import { decodeList, FIELDS, guessColumns, hasHeader, MAX_IMPORT, parseTable, re
 
 const LABEL = 'text-[13px] font-medium normal-case tracking-normal text-ink'
 const BOX = 'rounded-xl border-line bg-surface px-3.5 placeholder:text-subtle [@media(pointer:coarse)]:text-base'
+const TICK = 'rounded-[4px]'
 const MAX_FILE_BYTES = 5_000_000
 const MAX_ROWS = 2_000
 const PREVIEWED = 10
@@ -139,7 +140,11 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
     try {
       const now = Date.now()
       const results = await importJobs(chosen.map(({ title, company, url, day, stage }, i) => ({ title, company, url, appliedAt: appliedAt(day, new Date(now - i)), stage })))
-      const refused = chosen.flatMap((job, i) => (results[i] === 'added' ? [] : [{ skip: results[i] === 'existing' || results[i] === 'repeat', job: { ...job, notes: [REFUSED[results[i]] ?? "We couldn't save this row"] } }]))
+      const refused = chosen.flatMap((job, i) => {
+        if (results[i] === 'added') return []
+        const skip = results[i] === 'existing' || results[i] === 'repeat'
+        return [{ skip, job: { ...job, kind: skip ? job.kind : 'problem' as const, notes: [REFUSED[results[i]] ?? "We couldn't save this row"] } }]
+      })
       setOutcome({
         added: chosen.length - refused.length,
         skipped: refused.filter((r) => r.skip).map((r) => r.job),
@@ -161,7 +166,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
     setError('')
   }
 
-  const columnName = (i: number) => (header && rows![0][i]) || `Column ${i + 1}${header ? '' : `: ${rows!.find((r) => r[i])?.[i].slice(0, 30)}`}`
+  const columnName = (i: number) => (header ? rows![0][i] : rows!.find((r) => r[i])?.[i].slice(0, 30)) || `Column ${i + 1}`
   const unused = rows ? rows[0].map((_, i) => i).filter((i) => !Object.values(columns).includes(i)) : []
 
   return (
@@ -210,9 +215,9 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
                 onChange={(e) => { setText(e.target.value); setError('') }}
                 spellCheck={false}
                 autoComplete="off"
-                placeholder={'Job title\tCompany\tDate applied\nOffice Manager\tHarbor & Pine\tDec 1, 2026'}
+                placeholder={'Job title\tCompany\nOffice Manager\tHarbor & Pine\nSales Assistant\tFernhill'}
                 aria-describedby={`${id}-rows-note`}
-                className={`max-h-60 [tab-size:16] ${BOX}`}
+                className={`max-h-60 [tab-size:36] ${BOX}`}
               />
               <p id={`${id}-rows-note`} className="text-[13px] text-ink-2">Each row needs a job title and a company. A link, a date and a stage are optional. Your list is read on this device, and only the jobs you tick are saved.</p>
             </div>
@@ -234,7 +239,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
                     <div key={field} className="flex min-w-0 flex-col gap-1.5">
                       <Label htmlFor={`${id}-${field}`} className={LABEL}>{FIELD_LABEL[field]}</Label>
                       <Select value={columns[field] === null ? (required ? '' : 'none') : String(columns[field])} onValueChange={(v) => { setError(''); setColumns({ ...columns, [field]: v === 'none' ? null : Number(v) }) }}>
-                        <SelectTrigger id={`${id}-${field}`} aria-invalid={(required && columns[field] === null) || undefined} className={`h-11 min-w-0 text-left aria-[invalid=true]:border-destructive [&>span]:min-w-0 [&>span]:break-all ${BOX}`}><SelectValue placeholder="Choose a column" /></SelectTrigger>
+                        <SelectTrigger id={`${id}-${field}`} aria-invalid={(required && columns[field] === null) || undefined} className={`h-11 min-w-0 text-left aria-[invalid=true]:border-destructive [&>span]:min-w-0 [&>span]:break-all ${BOX}`}><SelectValue placeholder="Choose one" /></SelectTrigger>
                         <SelectContent className="max-w-[calc(100vw-2rem)]">
                           {!required && <SelectItem value="none">Not in my list</SelectItem>}
                           {rows![0].map((_, i) => <SelectItem key={i} value={String(i)}>{columnName(i)}</SelectItem>)}
@@ -245,7 +250,7 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
                 })}
               </div>
               <div className="flex min-h-6 items-center gap-2.5">
-                <Checkbox id={`${id}-header`} checked={header} onCheckedChange={(on) => rename(on === true)} />
+                <Checkbox id={`${id}-header`} className={TICK} checked={header} onCheckedChange={(on) => rename(on === true)} />
                 <Label htmlFor={`${id}-header`} className="text-[13px] font-normal normal-case tracking-normal text-ink">The first row is column names, not a job</Label>
               </div>
               {named && unused.length > 0 && <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">Not imported: {unused.map(columnName).join(', ')}.</p>}
@@ -293,8 +298,8 @@ export function ImportJobs({ onAdded }: { onAdded: () => void }) {
 
         {step === 'done' && (
           <div className="flex min-w-0 flex-col gap-5">
-            <Group list={outcome!.failed} title={`${jobs(outcome!.failed.length)} couldn't be added`} note="Press Fix these rows to edit them here and try again." />
-            <Group list={outcome!.skipped} title={`${jobs(outcome!.skipped.length)} skipped`} />
+            <Group list={outcome!.failed} title="Couldn't be added" note="Press Fix these rows to edit them here and try again." />
+            <Group list={outcome!.skipped} title="Skipped" />
             <Footer>
               {outcome!.failed.length > 0 && (
                 <Button type="button" variant="outline" onClick={() => backToList(toTable([...(header ? [rows![0]] : []), ...outcome!.failed.map((job) => job.row)]))}>Fix these rows</Button>
@@ -343,14 +348,16 @@ function Group({ list, title, note, ticked, onTick }: { list: Listed[]; title: s
 
 const Row = memo(function Row({ job, ticked, onTick }: { job: Listed; ticked?: boolean; onTick?: (ids: number[], on: boolean) => void }) {
   const id = useId()
-  const details = [job.company || 'No company', STAGE_LABEL[job.stage], job.day && shownDay(job.day), postingHost(job.url)].filter(Boolean).join(' · ')
+  const details = [job.company, job.kind !== 'saved' && STAGE_LABEL[job.stage], job.day && shownDay(job.day), postingHost(job.url)].filter(Boolean).join(' · ')
+  const notes = job.kind === 'saved' && !ticked ? job.notes.slice(0, 1) : job.notes
+  const tone = job.kind === 'problem' ? 'text-destructive' : ticked === undefined ? 'text-ink-2' : 'text-gap-ink'
   return (
     <li className="flex items-start gap-3 px-3.5 py-3">
-      {ticked !== undefined && <Checkbox id={id} className="mt-0.5" checked={ticked} disabled={!onTick} onCheckedChange={(on) => onTick?.([job.id], on === true)} />}
+      {ticked !== undefined && <Checkbox id={id} className={`mt-0.5 ${TICK}`} checked={ticked} disabled={!onTick} onCheckedChange={(on) => onTick?.([job.id], on === true)} />}
       <Label htmlFor={id} className="flex min-w-0 flex-1 flex-col gap-0.5 font-normal normal-case tracking-normal [overflow-wrap:anywhere] peer-disabled:opacity-100">
         <span className="text-[14px] font-medium leading-snug text-ink">{job.title || 'No job title'}</span>
         <span className="text-[13px] leading-snug text-ink-2">{details}</span>
-        {job.notes.map((n) => <span key={n} className={`text-[13px] leading-snug ${job.kind === 'problem' || ticked === undefined ? 'text-destructive' : 'text-gap-ink'}`}>{n}</span>)}
+        {notes.map((n) => <span key={n} className={`text-[13px] leading-snug ${tone}`}>{n}</span>)}
       </Label>
     </li>
   )

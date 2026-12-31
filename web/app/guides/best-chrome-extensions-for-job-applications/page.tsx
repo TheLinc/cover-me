@@ -36,7 +36,7 @@ const faqJsonLd = {
       name: 'What is the best Chrome extension for job applications?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'For most people, two free ones together: Simplify Copilot to fill in application forms, and Cover Me, which runs this site, to rewrite your resume and write the cover letter for the posting you have open. Simplify Copilot autofills with no limit on its free plan. Cover Me gives 10 generations to start, then 5 a week. Cover Me also puts each job you use it for on a board you can track, and you can add other jobs you applied to by hand. To save jobs you haven’t started on, Huntr and Teal both do that from LinkedIn and Indeed for free.',
+        text: 'For most people, two free ones together: Simplify Copilot to fill in application forms, and Cover Me, which runs this site, to rewrite your resume and write the cover letter for the posting you have open. Simplify Copilot autofills with no limit on its free plan. Cover Me gives 10 generations to start, then 5 a week. Cover Me also puts each job you use it for on a board you can track, and you can add other jobs you applied to by hand or import a list from a spreadsheet. To save jobs you haven’t started on, Huntr and Teal both do that from LinkedIn and Indeed for free.',
       },
     },
     {

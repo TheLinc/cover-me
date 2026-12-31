@@ -240,12 +240,12 @@ export default function Page() {
           body: (
             <>
               <p>
-                Keep the full list in a spreadsheet, and add only your open applications to a new tracker. JobWizard&rsquo;s email doesn&rsquo;t say what kind of file your history will come in. These are the places it can go:
+                JobWizard&rsquo;s email doesn&rsquo;t say what kind of file your history will come in. If it opens in Excel or Google Sheets, keep a copy there. These are the places the list can go:
               </p>
               <ul>
                 <li>Huntr&rsquo;s free plan holds up to 100 jobs. Its help center covers exporting your jobs but shows no way to import a list, so ask its support first, or add your open applications by hand.</li>
                 <li>Careerflow&rsquo;s tracker can <a href="https://help.careerflow.ai/en/articles/10151776-how-to-bulk-import-jobs" {...ext}>bulk import jobs from a spreadsheet</a>, but its free tracker holds up to 10 jobs, according to its help center.</li>
-                <li>Cover Me keeps a board of every job you use it for. You can add a job you already applied to by typing the title, company, date and stage. It has no spreadsheet import, so this suits a short list.</li>
+                <li>Cover Me keeps a board of your jobs by stage, on the free plan too. You can import up to 500 jobs a day, from a CSV file or by pasting rows copied from Excel or Google Sheets. Each row needs a job title and a company. A link, a date and a stage are optional. You see every job before it&rsquo;s saved. We haven&rsquo;t seen the file JobWizard sends, so open yours first and check that it has those two columns.</li>
                 <li>A spreadsheet of your own holds any number of jobs, and you keep it whatever happens to a tool.</li>
               </ul>
             </>
