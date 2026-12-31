@@ -1,13 +1,13 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { type Answer, type Change, skillKey } from '../../lib/experience'
-import { choices, findAnswer, isCredential, keepable, usedChoice } from '../../lib/facts'
+import { choices, findAnswer, isCredential, keepable, missingNames, usedChoice } from '../../lib/facts'
 import { jobKey } from '../../lib/history'
 import { showsSkill } from '../../lib/resume-edit'
 import type { JobData, TailoredHistoryEntry, TailoredResume } from '../../types'
 import { useFocusWhenOpened } from '../useFocusWhenOpened'
 import type { SavedAnswers } from '../useSavedAnswers'
 import AnswerSteps, { type JobButton, jobButtons, jobLabel, sameJob } from './AnswerSteps'
-import { andList, splitGaps } from './GapChips'
+import { andList } from './GapChips'
 import { ListCheckIcon, RegenerateIcon } from './icons'
 import { Reveal } from './TemplatePicker'
 
@@ -15,7 +15,7 @@ const SHOWN_GAPS = 12
 
 export function seenBefore(history: TailoredHistoryEntry[], job: Pick<JobData, 'url' | 'company' | 'title'>, asked: string[]): Set<string> {
   const others = history.filter((e) => jobKey(e.job) !== jobKey(job))
-  return new Set([...asked, ...others.flatMap((e) => splitGaps(e.resume.atsGaps ?? [], e.resume.atsRequirements).keywords.flatMap(choices))].map(skillKey))
+  return new Set([...asked, ...others.flatMap((e) => missingNames(e.resume))].map(skillKey))
 }
 
 export const saidNo = (answers: Answer[], gap: string) => choices(gap).every((c) => findAnswer(answers, c)?.have === false)

@@ -14,6 +14,7 @@ import { resumeSource } from '../lib/resume-file'
 import { sourceResume } from '../lib/resumes'
 import { applySavedLook, getResumeLook } from '../lib/resume-template'
 import { draftToRevise, finishSkills } from '../lib/resume-edit'
+import { askRepeated, syncAnswers } from '../lib/answers-sync'
 import { addFacts } from '../lib/saved-answers'
 import { lastFrom } from '../lib/facts'
 import { addToHistory, addToTailoredHistory, clearPendingSignUp, getCandidateContext, getDeclinedTies, getHistory, getResumes, getSession, getSettings, hasAgreedToPageRead, resolveMode, setEntryAccounts, watchSession } from '../lib/storage'
@@ -107,6 +108,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     keepAlive(writeAnswer(message.request as AnswerRequest)).then(sendResponse)
     return true
   }
+  if (message.type === 'SYNC_ANSWERS') {
+    keepAlive(syncAnswers()).catch(() => {}).then(() => sendResponse(null))
+    return true
+  }
   if (message.type === 'CANCEL_RUN') {
     runs.get(String(message.jobId))?.abort()
     sendResponse(null)
@@ -153,7 +158,7 @@ async function recordTailored(
   job: JobData,
   resume: TailoredResume,
   id: string,
-  owner: { account?: string; saveTo?: string; madeBy: string },
+  owner: { account?: string; saveTo?: string; madeBy: string; countsFor?: string },
 ): Promise<void> {
   await addToTailoredHistory({ id, job, resume, createdAt: new Date().toISOString(), ...owner }).catch(() => {})
 }
@@ -426,12 +431,14 @@ async function tailorFromJob(tabId: number, job: JobData, compact: boolean, supp
       if (resume.sourceHash) void uploadDesignIfPro(session)
       await recordTailored(job, resume, localId, {
         madeBy: session.user.id,
+        countsFor: session.user.id,
         ...(savedId === localId ? { account: session.user.id } : {}),
         ...(pro ? { saveTo: session.user.id } : {}),
       })
       // The account saved the server's copy, before ties and saved answers went on (#455, #686).
       if (pro && (tailored.toolTies || resume.addedSkills || resume.fromAnswers)) await saveResumeEditToBackend(session.access_token, localId, resume).catch(() => {})
       await setTailorJob(tabId, { id, status: 'done', job, resume, startedAt, entryId: localId, note })
+      void askRepeated(session.user.id).catch(() => {})
       return { success: true, resume, job }
     }
 

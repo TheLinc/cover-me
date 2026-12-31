@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { type Answer, type Change, type Fact, skillKey } from '../../lib/experience'
 import { isCredential } from '../../lib/facts'
 import { madeBy } from '../../lib/history'
-import { getTailoredHistory } from '../../lib/storage'
+import { getTailoredHistory, OWN_KEY } from '../../lib/storage'
 import type { ResumeData } from '../../types'
 import { useSavedAnswers } from '../useSavedAnswers'
 import AnswerSteps, { type JobButton, jobButtons, jobLabel } from './AnswerSteps'
+import DashboardLink from './DashboardLink'
 import { ChevronIcon, ListCheckIcon } from './icons'
 
 export const TOLD_OPEN_KEY = 'toldUsOpen'
@@ -56,7 +57,8 @@ export default function ToldUs({ resumes }: { resumes: ResumeData[] }) {
   }, [ready])
 
   if (!saved || (!saved.answers.length && !removed)) return null
-  const { answers, change } = saved
+  const { answers, change, owner } = saved
+  const onAccount = !!owner && owner !== OWN_KEY
   const known = answers.filter((a) => a.have).length
   const jobs = jobButtons([
     ...tailored, ...resumes.flatMap((r) => r.parsed?.experience ?? []),
@@ -86,7 +88,8 @@ export default function ToldUs({ resumes }: { resumes: ResumeData[] }) {
         <ChevronIcon />
       </summary>
       <div className="cc-body">
-        <p className="cc-muted">Cover Me adds these to your next resumes, letters and answers when a job asks for them. The list grows as you answer, and it's kept in this browser.</p>
+        <p className="cc-muted">Cover Me adds these to your next resumes, letters and answers when a job asks for them. The list grows as you answer, and it's {onAccount ? 'saved to your account' : 'kept in this browser'}.</p>
+        {onAccount && <DashboardLink className="cc-link" path="/dashboard/experience">See everything on the website</DashboardLink>}
         {removed && (
           <p className="cc-muted told-no" role="status">Removed {removed.skill}. <button type="button" className="cc-link" onClick={() => void change(removed.undo).then((ok) => ok && setRemoved(null))}>Undo</button></p>
         )}

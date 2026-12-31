@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { mentions } from '../../lib/ai/resume-grounding'
+import { splitGaps } from '../../lib/facts'
 import { ChevronIcon } from './icons'
 
 const MAX_ROWS = 3
@@ -9,13 +9,6 @@ export function nextLimit(tops: number[], limit: number, maxRows = MAX_ROWS): nu
   if (rows.length <= maxRows) return limit
   const fit = tops.slice(0, limit).filter(t => t <= rows[maxRows - 1]).length
   return fit < limit ? fit : limit - 1
-}
-
-// A result saved before requirements were recorded has none, and shows every gap as a keyword (#342).
-export function splitGaps(gaps: string[], saved: string[] = []): { requirements: string[]; keywords: string[] } {
-  const requirements = saved.filter((r) => gaps.includes(r))
-  const keywords = gaps.filter((g) => !requirements.some((r) => r === g || mentions(r, g)))
-  return { requirements, keywords }
 }
 
 // The tailor writes requirements about the candidate ("Requires 5+yr X, candidate ~4yr", keyword-rules.ts); the user reads them about themselves (#455).

@@ -1,7 +1,7 @@
 import { describe, expect, it, test } from 'vitest'
 import type { TailoredResume } from '../types'
 import type { Answer, Fact } from './experience'
-import { choices, isCredential, keepable, lastFrom, pickFacts } from './facts'
+import { choices, isCredential, keepable, lastFrom, pickFacts, splitGaps } from './facts'
 
 const RESUME = 'Dana Reyes\nOffice Manager, Harbor &\nPine\nReceptionist, Lakeside Dental'
 const PINE = { company: 'Harbor & Pine', title: 'Office Manager' }
@@ -88,3 +88,21 @@ test.each([
 test.each([['Notary license', true], ['PMP certification', true], ["Bachelor's degree", true], ['Office administration', false], ['Master scheduling', false], ['Certified Medical Assistant', true], ['Provider credentialing', false], ['Certified payroll', false], ['Software licensing', false]])(
   '%s is a credential: %s', (skill, is) => expect(isCredential(skill)).toBe(is))
 test.each([['QuickBooks', true], ['Month-end close', true], ['Year-end reporting', true], ['3+ years of Excel', false], ['Two years of payroll', false], ['x'.repeat(81), false]])('%s can be kept: %s', (skill, is) => expect(keepable(skill)).toBe(is))
+
+describe('splitGaps', () => {
+  it('shows each unmet requirement once, apart from the keywords', () => {
+    const gaps = ['Kubernetes', 'Go', 'Kubernetes (required)', 'Requires 4yr, candidate ~2.5yr']
+    expect(splitGaps(gaps, ['Kubernetes (required)', 'Requires 4yr, candidate ~2.5yr'])).toEqual({
+      requirements: ['Kubernetes (required)', 'Requires 4yr, candidate ~2.5yr'],
+      keywords: ['Go'],
+    })
+  })
+
+  it('keeps a result saved before requirements were recorded as one keyword list', () => {
+    expect(splitGaps(['Go', 'RN license'])).toEqual({ requirements: [], keywords: ['Go', 'RN license'] })
+  })
+
+  it('drops a requirement an edit filled', () => {
+    expect(splitGaps(['Go'], ['RN license'])).toEqual({ requirements: [], keywords: ['Go'] })
+  })
+})

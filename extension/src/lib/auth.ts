@@ -9,6 +9,7 @@ import { LETTER_PROGRESS } from './progress-steps'
 import type { ApplicationRecord, AuthSession, CoverJob, CoverLetter, JobData, ParsedResume, ResumeData, TailoredHistoryEntry, TailoredResume } from '../types'
 import type { ResumeLook } from './resume-template'
 import type { AnswerRevision } from './ai/answer'
+import type { Change } from './experience'
 
 // Asks the backend for the resume fields older extensions can't print (a
 // headline, project links and tech, section entries, grouped skills); without
@@ -702,6 +703,14 @@ export async function tailorViaBackend(job: JobData, accessToken: string, compac
 
   if (!final) throw new Error('Invalid response from server. Please try again.')
   return { resume: final, savedId }
+}
+
+export function experienceViaBackend(accessToken: string, change?: Change): Promise<Response> {
+  return fetchHosted(`${SUPABASE_URL}/functions/v1/experience`, {
+    method: change ? 'POST' : 'GET',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    ...(change && { body: JSON.stringify(change) }),
+  }, 15_000)
 }
 
 export async function saveLetterToBackend(accessToken: string, entry: CoverLetter): Promise<void> {

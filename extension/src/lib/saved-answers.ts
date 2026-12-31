@@ -1,34 +1,54 @@
-import { applyChange, type Answer, type Change, EMPTY, type Experience } from './experience'
+import { applyChange, type Answer, type Change, EMPTY, type Experience, skillKey } from './experience'
 import { pickFacts } from './facts'
-import { getSession, getSettings, resolveMode, withLock } from './storage'
+import { type Entry, entryOf, getSession, getSettings, OWN_KEY, type Owner, resolveMode, type Saved, withLock } from './storage'
 import type { JobData, TailoredResume } from '../types'
 
-export type Owner = string
+export const hasSkill = (e: Experience, skill: string) => e.answers.some((a) => skillKey(a.skill) === skillKey(skill))
+const view = (e: Entry): Experience => ({ ...e.list, answers: [...e.list.answers, ...(e.held ?? []).filter((a) => !hasSkill(e.list, a.skill))] })
+export const asChange = (a: Answer): Change => ({ type: 'answer', skill: a.skill, have: a.have, ...(a.have && { jobs: a.jobs }) })
 
-// Two people can use one browser, so each list is kept under its account, apart from own-key answers (#686).
-type Saved = Record<Owner, { list: Experience }>
+export function withChanges(owner: Owner, entry: Entry, changes: Change[]): Entry | 'full' {
+  let list = entry.list
+  for (const c of changes) {
+    const r = applyChange(list, c)
+    if (r === 'full') return r
+    list = r.next
+  }
+  return { ...entry, list, ...(owner !== OWN_KEY && { unsent: [...entry.unsent ?? [], ...changes] }) }
+}
 
-async function all(): Promise<Saved> {
+export async function all(): Promise<Saved> {
   const { savedAnswers } = await chrome.storage.local.get('savedAnswers')
   return (savedAnswers as Saved) ?? {}
 }
 
+export function changeSaved<T>(change: (saved: Saved) => { saved?: Saved; result: T } | Promise<{ saved?: Saved; result: T }>): Promise<T> {
+  return withLock('saved-answers', async () => {
+    const { saved, result } = await change(await all())
+    if (saved) await chrome.storage.local.set({ savedAnswers: saved })
+    return result
+  })
+}
+
 export async function answersOwner(): Promise<Owner | null> {
-  if (resolveMode(await getSettings()) === 'byok') return 'own-key'
+  if (resolveMode(await getSettings()) === 'byok') return OWN_KEY
   return (await getSession())?.user?.id ?? null
 }
 
 export async function getAnswers(owner: Owner | null): Promise<Experience> {
-  return (owner && (await all())[owner]?.list) || EMPTY
+  return owner ? view(entryOf(await all(), owner)) : EMPTY
 }
 
 export function changeAnswers(owner: Owner, change: Change): Promise<Experience | 'full'> {
-  return withLock('saved-answers', async () => {
-    const saved = await all()
-    const result = applyChange(saved[owner]?.list ?? EMPTY, change)
-    if (result === 'full') return result
-    await chrome.storage.local.set({ savedAnswers: { ...saved, [owner]: { ...saved[owner], list: result.next } } })
-    return result.next
+  return changeSaved<Experience | 'full'>((saved) => {
+    const entry = entryOf(saved, owner)
+    const key = 'skill' in change ? skillKey(change.skill) : null
+    const local = !!key && !!entry.local?.includes(key)
+    const kept = local && !hasSkill(entry.list, key) && applyChange({ answers: entry.held ?? [], asked: [] }, change)
+    const next = kept ? (kept === 'full' ? kept : { ...entry, held: kept.next.answers })
+      : withChanges(owner, local ? { ...entry, held: entry.held?.filter((a) => skillKey(a.skill) !== key), local: entry.local!.filter((k) => k !== key) } : entry, [change])
+    if (next === 'full') return { result: next }
+    return { saved: { ...saved, [owner]: next }, result: view(next) }
   })
 }
 

@@ -2,6 +2,7 @@ import type { AppMode, AuthSession, CoverLetter, ParsedResume, ResumeData, Setti
 import type { GenerationCount, ReviewAsk } from './review-ask'
 import { tieLabel, type ToolTie } from './ai/tool-ties'
 import { runRecords, runsWith } from './tab-state'
+import { type Answer, type Change, EMPTY, type Experience, skillKey } from './experience'
 
 export const HISTORY_LIMIT = 50
 
@@ -358,6 +359,34 @@ export async function clearSession(): Promise<void> {
   if (session?.user?.id) await updateResume((r) => !!r.text && !r.accountId, (r) => ({ ...r, accountId: session.user.id }))
   // The tier belonged to that account, so the next one caches its own (#16).
   await chrome.storage.local.remove(['session', 'cachedTier'])
+  if (session?.user?.id) await forgetAccountAnswers(session.user.id)
+}
+
+// Unsent changes stay, so they go out when the account signs back in (#687).
+function forgetAccountAnswers(id: string): Promise<void> {
+  return withLock('saved-answers', async () => {
+    const { savedAnswers } = await chrome.storage.local.get('savedAnswers') as { savedAnswers?: Saved }
+    if (!savedAnswers?.[id]) return
+    const { synced: _, ...kept } = entryOf(savedAnswers, id)
+    await chrome.storage.local.set({ savedAnswers: { ...savedAnswers, [id]: { ...kept, list: EMPTY } } })
+  })
+}
+
+export type Owner = string
+
+export const OWN_KEY = 'own-key'
+
+// Two people can use one browser, so each list is kept under its account, apart from own-key answers (#686).
+export interface Entry { list: Experience; unsent?: Change[]; held?: Answer[]; local?: string[]; synced?: true; offered?: true; claimedBy?: string }
+export type Saved = Record<Owner, Entry>
+
+// An account's list from before #687 has no unsent. It was promised to stay on this computer, so it is held here, used but not sent.
+// local keeps its skills, so a Remove then Undo stays here too (#687).
+export function entryOf(saved: Saved, owner: Owner): Entry {
+  const e = saved[owner]
+  if (owner === OWN_KEY) return e ?? { list: EMPTY }
+  if (!e) return { list: EMPTY, unsent: [] }
+  return e.unsent ? e : { list: { ...EMPTY, asked: e.list.asked }, unsent: [], held: e.list.answers, local: e.list.answers.map((a) => skillKey(a.skill)) }
 }
 
 export async function endSession(): Promise<void> {

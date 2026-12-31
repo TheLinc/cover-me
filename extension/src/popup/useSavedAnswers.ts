@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { type Change, type Experience } from '../lib/experience'
-import { answersOwner, changeAnswers, getAnswers, type Owner } from '../lib/saved-answers'
+import { answersOwner, changeAnswers, getAnswers } from '../lib/saved-answers'
+import { OWN_KEY, type Owner } from '../lib/storage'
+
+// The worker sends it, so a closed panel doesn't stop it (#687).
+const sync = (owner: Owner | null) => { if (owner && owner !== OWN_KEY) void chrome.runtime.sendMessage({ type: 'SYNC_ANSWERS' }).catch(() => {}) }
 
 export interface SavedAnswers extends Experience {
   owner: Owner | null
@@ -16,11 +20,14 @@ export function useSavedAnswers(): SavedAnswers | null {
       const owner = await answersOwner()
       const list = await getAnswers(owner)
       if (live) setSaved({ owner, list })
+      return owner
     }
     const onChange = (changes: Record<string, unknown>, area: string) => {
-      if (area === 'local' && ['savedAnswers', 'settings', 'session'].some((k) => k in changes)) void load()
+      if (area !== 'local') return
+      if (['settings', 'session'].some((k) => k in changes)) void load().then(sync)
+      else if ('savedAnswers' in changes) void load()
     }
-    void load()
+    void load().then(sync)
     chrome.storage.onChanged.addListener(onChange)
     return () => {
       live = false
@@ -34,8 +41,10 @@ export function useSavedAnswers(): SavedAnswers | null {
     ...list, owner,
     change: async (c) => {
       const next = owner ? await changeAnswers(owner, c) : 'full'
-      if (next !== 'full') setSaved({ owner, list: next })
-      return next !== 'full'
+      if (next === 'full') return false
+      setSaved({ owner, list: next })
+      sync(owner)
+      return true
     },
   }
 }
