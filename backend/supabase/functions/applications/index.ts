@@ -124,8 +124,8 @@ serveHosted('applications', async (req) => {
     .single()
   if (userError) reportError('Plan read', userError)
 
-  // The extension's history reads the full list, so a free account there
-  // gets 403 while the dashboard still shows its summaries (#101).
+  // The full list is Pro only (#101). A free account can read the summaries, on the dashboard
+  // and in the extension, which checks them for deleted jobs (#682).
   const isPro = userData?.tier === 'hosted_pro'
   const proOnly = () => json({ error: 'Application history requires a Pro subscription.' }, 403)
 

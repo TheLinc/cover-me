@@ -67,15 +67,19 @@ describe('generate', () => {
     user = await createUser()
     await uploadResume(user)
 
+    const jobIds = []
     for (let i = 0; i < 2; i++) {
       const res = await callFunction('generate', { token: user.token, body: { job: JOB } })
-      expect((await res.json()).letter).toBeTruthy()
+      const { letter, jobId } = await res.json()
+      expect(letter).toBeTruthy()
+      jobIds.push(jobId)
     }
 
     const res = await callFunction('applications', { token: user.token, query: { summary: '1' } })
     expect(res.status).toBe(200)
     const { applications } = await res.json()
     expect(applications).toHaveLength(1)
+    expect(jobIds).toEqual([applications[0].id, applications[0].id])
     expect(applications[0]).toMatchObject({ title: JOB.title, company: JOB.company, url: JOB.url, stage: 'applied', coverLetters: [] })
   })
 

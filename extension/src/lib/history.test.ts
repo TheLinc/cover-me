@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { accountUpdates, capWarning, cardKeyOf, jobMadeLine, madeForPosting, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
+import type { ResumeData } from '../types'
+import { unclaimed, accountUpdates, capWarning, checkSavedJobs, cardKeyOf, jobMadeLine, madeForPosting, notHeld, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
 
 const job = (url: string, company = 'Northwind', title = 'Engineer') => ({ title, company, url, description: '' })
 const resume = { name: 'Pat', phone: '', email: '', website: '', experience: [], education: [] }
@@ -473,6 +474,84 @@ test('ownedBy keeps only entries no other account holds', () => {
   const entries = [{ account: 'u1' }, { account: 'other' }, {}, { saveTo: 'u2' }]
   expect(entries.filter(ownedBy('u1'))).toEqual([{ account: 'u1' }, {}])
   expect(entries.filter(ownedBy(undefined))).toEqual([{}])
+})
+
+test('ownedBy leaves out what another account made on Free, unless nobody is signed in (#682)', () => {
+  const entries = [{ savedJob: { id: 'j1', account: 'u1' } }, { savedJob: { account: 'u2' } }]
+  expect(entries.filter(ownedBy('u1'))).toEqual([entries[0]])
+  expect(entries.filter(ownedBy(undefined))).toEqual(entries)
+})
+
+test('an entry the account confirmed once and no longer holds was deleted there; one it never confirmed is only here (#682)', () => {
+  const entries = [{ id: 'held', account: 'u1' }, { id: 'gone', account: 'u1' }, { id: 'new' }, { id: 'found' }, { id: 'theirs', account: 'other' }]
+  expect(notHeld(entries, ['held', 'found'], 'u1')).toEqual({ deleted: [{ id: 'gone', account: 'u1' }], localOnly: [{ id: 'new' }] })
+})
+
+test("a letter another Free account made here is not offered to this account, where a delete would take their only copy (#682)", () => {
+  const entries = [{ id: 'theirs', savedJob: { id: 'j1', account: 'u2' } }, { id: 'mine', savedJob: { id: 'j2', account: 'u1' } }]
+  expect(entries.filter(unclaimed('u1')).map((e) => e.id)).toEqual(['mine'])
+  expect(notHeld(entries, [], 'u1').localOnly.map((e) => e.id)).toEqual(['mine'])
+})
+
+describe('entries checked against the jobs in the account (#682)', () => {
+  const jobs = [
+    { id: 'j1', title: 'Engineer', company: 'Northwind', url: 'https://jobs.example/1', createdAt: '', coverLetters: [], tailoredResumes: [] },
+    { id: 'j2', title: 'Clerk', company: 'Northwind', url: '', createdAt: '', coverLetters: [], tailoredResumes: [] },
+  ]
+  const entry = (id: string, j = job('https://jobs.example/9'), savedJob?: { id?: string; account: string }) => ({ id, job: j, savedJob })
+
+  test('one is deleted only when its job was in this account and no longer is', () => {
+    const entries = [
+      entry('held', job('https://jobs.example/1'), { id: 'j1', account: 'u1' }),
+      entry('gone', job('https://jobs.example/7'), { id: 'j0', account: 'u1' }),
+      entry('posting still held under another ID', job('https://jobs.example/1'), { id: 'j0', account: 'u1' }),
+      entry('theirs', undefined, { id: 'j0', account: 'u2' }),
+      entry('never seen in the account'),
+    ]
+    expect(checkSavedJobs(entries, jobs, 'u1', [])).toEqual({ deleted: ['gone'], savedJobs: {} })
+  })
+
+  const source = { filename: 'Pat.pdf', uploadedAt: '2026-09-30' }
+  const resumes = [{ filename: 'Pat.pdf', uploadedAt: '2026-09-30', accountId: 'u1' }, { filename: 'Sam.pdf', uploadedAt: '2026-09-30', accountId: 'u2' }] as ResumeData[]
+
+  test('one made before jobs were remembered gets its job by posting, or by title and company without one', () => {
+    const entries = [
+      { ...entry('a', job('https://jobs.example/1')), source },
+      { ...entry('b', job('', 'Northwind', 'Clerk')), resume: { ...resume, source } },
+      { ...entry('c', job('', 'Northwind', 'Engineer')), source },
+    ]
+    expect(checkSavedJobs(entries, jobs, 'u1', resumes)).toEqual({ deleted: [], savedJobs: { a: { id: 'j1', account: 'u1' }, b: { id: 'j2', account: 'u1' } } })
+  })
+
+  test('one this account saved while on Pro gets its job even after that resume is gone', () => {
+    const entries = [{ ...entry('held', job('https://jobs.example/1')), account: 'u1' }, { ...entry('pending', job('https://jobs.example/1')), saveTo: 'u1' }]
+    expect(Object.keys(checkSavedJobs(entries, jobs, 'u1', []).savedJobs)).toEqual(['held', 'pending'])
+  })
+
+  test('one with an owner but no job is never gone, and gets its job if it is this account\'s', () => {
+    const entries = [entry('mine', job('https://jobs.example/1'), { account: 'u1' }), entry('unlinked', undefined, { account: 'u1' }), { ...entry('theirs', job('https://jobs.example/1'), { account: 'u2' }), source }]
+    expect(checkSavedJobs(entries, jobs, 'u1', resumes)).toEqual({ deleted: [], savedJobs: { mine: { id: 'j1', account: 'u1' } } })
+  })
+
+  test('the upload time matches in the form the account sends it back in', () => {
+    const entries = [{ ...entry('a', job('https://jobs.example/1')), source: { ...source, uploadedAt: '2026-09-30T10:00:00.120Z' } }]
+    expect(Object.keys(checkSavedJobs(entries, jobs, 'u1', resumes.map((r) => ({ ...r, uploadedAt: '2026-09-30T10:00:00.12+00:00' }))).savedJobs)).toEqual(['a'])
+  })
+
+  test("on a shared browser, another person's letter for the same posting is not taken for this account's", () => {
+    const entries = [{ ...entry('theirs', job('https://jobs.example/1')), source: { ...source, filename: 'Sam.pdf' } }, entry('unknown', job('https://jobs.example/1'))]
+    expect(checkSavedJobs(entries, jobs, 'u1', resumes)).toEqual({ deleted: [], savedJobs: {} })
+  })
+
+  test("nor is a letter made from a resume uploaded while signed out, which carries the last account's ID", () => {
+    const entries = [{ ...entry('theirs', job('https://jobs.example/1')), source }]
+    expect(checkSavedJobs(entries, jobs, 'u1', resumes.map((r) => ({ ...r, signedOutUpload: true })))).toEqual({ deleted: [], savedJobs: {} })
+  })
+
+  test("nor is one made from a file that replaced this account's resume while signed out, though both have one ID", () => {
+    const entries = [{ ...entry('theirs', job('https://jobs.example/1')), source: { filename: 'Sam.pdf', uploadedAt: '2026-12-02', resumeId: 'r1' } }]
+    expect(checkSavedJobs(entries, jobs, 'u1', resumes.map((r) => ({ ...r, id: 'r1' })))).toEqual({ deleted: [], savedJobs: {} })
+  })
 })
 
 describe('recent jobs in the side panel (#522)', () => {

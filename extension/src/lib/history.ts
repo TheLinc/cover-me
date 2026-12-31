@@ -1,7 +1,7 @@
-import type { ApplicationRecord, CoverLetter, CoverLetterEntry, JobData, ResumeSource, TailoredHistoryEntry, TailoredResumeEntry } from '../types'
+import type { ApplicationRecord, CoverLetter, CoverLetterEntry, JobData, ResumeData, ResumeSource, SavedJobRef, TailoredHistoryEntry, TailoredResumeEntry } from '../types'
 import { isFormPage, postingKey } from '../content/scrapers/posting-key'
 import { HISTORY_LIMIT, TAILORED_HISTORY_LIMIT } from './storage'
-import type { UploadResult } from './auth'
+import type { SavedJob, UploadResult } from './auth'
 
 export interface SavedPosting { text: string; savedAt: string; fromForm?: true }
 
@@ -98,9 +98,10 @@ export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHist
 }
 
 // A history entry another account than userId saved isn't this user's to send
-// or offer (#232, #453); signed out, only entries no account holds are.
-export const ownedBy = (userId?: string) => (e: { account?: string; saveTo?: string }) =>
-  (!e.account || e.account === userId) && (!e.saveTo || e.saveTo === userId)
+// or offer (#232, #453); signed out, only entries no account holds are. An own-key
+// user is signed out too, and keeps what they made on Free (#682).
+export const ownedBy = (userId?: string) => (e: { account?: string; saveTo?: string; savedJob?: SavedJobRef }) =>
+  (!e.account || e.account === userId) && (!e.saveTo || e.saveTo === userId) && (!userId || !e.savedJob || e.savedJob.account === userId)
 
 // The jobs a right-click answer can be written for when the page has no
 // posting (#232): one per posting, newest first. Leaves out jobs saved with
@@ -182,8 +183,33 @@ export function accountUpdates(
 
 // An entry with saveTo set to another account was made while that account was Pro
 // and its save failed, so it stays theirs (#24).
-export const unclaimed = (userId: string) => (e: { account?: string; saveTo?: string }): boolean =>
-  !e.account && (!e.saveTo || e.saveTo === userId)
+export const unclaimed = (userId: string) => (e: { account?: string; saveTo?: string; savedJob?: SavedJobRef }): boolean =>
+  !e.account && ownedBy(userId)(e)
+
+export function notHeld<T extends { id: string; account?: string; saveTo?: string; savedJob?: SavedJobRef }>(entries: T[], held: string[], userId: string): { deleted: T[]; localOnly: T[] } {
+  const missing = entries.filter((e) => !held.includes(e.id))
+  return { deleted: missing.filter((e) => e.account === userId), localOnly: missing.filter(unclaimed(userId)) }
+}
+
+interface CheckedEntry { id: string; job: JobData; account?: string; saveTo?: string; savedJob?: SavedJobRef; source?: ResumeSource; resume?: { source?: ResumeSource } }
+
+// Two people who share the browser can apply to one job, so an entry is linked only if it or its resume is this
+// account's. The account can hold a posting twice, so deleting one of the two removes nothing (#682).
+export function checkSavedJobs(entries: CheckedEntry[], jobs: SavedJob[], userId: string, resumes: ResumeData[]): { deleted: string[]; savedJobs: Record<string, SavedJobRef> } {
+  const held = new Set(jobs.map((j) => j.id))
+  const byKey = new Map(jobs.map((j) => [jobKey(j), j.id]))
+  const savedJobs: Record<string, SavedJobRef> = {}
+  const own = resumes.filter((r) => r.accountId === userId && !r.signedOutUpload)
+  // Not by resumeId: a file someone puts in this one's place while signed out keeps its ID (#682).
+  const fromOwn = (s?: ResumeSource) => own.some((r) => r.filename === s?.filename && Date.parse(r.uploadedAt ?? r.updatedAt) === Date.parse(s.uploadedAt))
+  const mine = (e: CheckedEntry) => e.savedJob ? e.savedJob.account === userId : e.account === userId || e.saveTo === userId || fromOwn(e.source ?? e.resume?.source)
+  for (const e of entries) {
+    const id = byKey.get(jobKey(e.job))
+    if (!e.savedJob?.id && id && mine(e)) savedJobs[e.id] = { id, account: userId }
+  }
+  const gone = (e: CheckedEntry) => !!e.savedJob?.id && e.savedJob.account === userId && !held.has(e.savedJob.id) && !byKey.has(jobKey(e.job))
+  return { deleted: entries.filter(gone).map((e) => e.id), savedJobs }
+}
 
 // The hosted tailor's copies have no file id, and the account's letters have no
 // source at all; the same entry saved here, under the same id, has it, and the posting's text (#546).
