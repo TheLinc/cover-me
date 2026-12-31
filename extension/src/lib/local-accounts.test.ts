@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { addToHistory, forgetSavedJobs, getHistory, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts, setSavedJobs } from './storage'
+import { addToHistory, forgetSavedJobs, getHistory, getTailoredHistory, getUploadAsked, isDeleteWarningOff, markUploadAsked, setEntryAccounts, setSavedJobs, turnOffDeleteWarning } from './storage'
 
 function fakeLocal(data: Record<string, unknown> = {}) {
   vi.stubGlobal('chrome', { storage: { local: {
@@ -73,5 +73,13 @@ describe('which account holds each local entry', () => {
     await markUploadAsked('me')
     await markUploadAsked('me')
     expect(await getUploadAsked()).toEqual(['me'])
+  })
+
+  test('turning off the delete question counts for that account only (#682)', async () => {
+    fakeLocal()
+    expect(await isDeleteWarningOff('me')).toBe(false)
+    await turnOffDeleteWarning('me')
+    await turnOffDeleteWarning('you')
+    expect(await Promise.all(['me', 'you', 'other'].map(isDeleteWarningOff))).toEqual([true, true, false])
   })
 })

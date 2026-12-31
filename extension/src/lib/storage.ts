@@ -318,6 +318,17 @@ export async function markUploadAsked(userId: string): Promise<void> {
   if (!asked.includes(userId)) await chrome.storage.local.set({ uploadAsked: [...asked, userId] })
 }
 
+const deleteWarningOff = async () => ((await chrome.storage.local.get('deleteWarningOff')).deleteWarningOff as string[]) ?? []
+
+export async function isDeleteWarningOff(userId: string): Promise<boolean> {
+  return (await deleteWarningOff()).includes(userId)
+}
+
+export async function turnOffDeleteWarning(userId: string): Promise<void> {
+  const off = await deleteWarningOff()
+  if (!off.includes(userId)) await chrome.storage.local.set({ deleteWarningOff: [...off, userId] })
+}
+
 export async function getSession(): Promise<AuthSession | null> {
   const { session } = await chrome.storage.local.get('session')
   return (session as AuthSession) ?? null

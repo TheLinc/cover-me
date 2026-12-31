@@ -5,9 +5,10 @@ import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { openResumeEditor } from '../../lib/resume-edit'
 import { downloadStoredFile, fromLine } from '../../lib/resume-file'
 import { accountUpdates, capWarning, cardKeyOf, checkSavedJobs, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, notHeld, ownedBy, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup, type SavedPosting } from '../../lib/history'
-import { deleteFromHistory, deleteFromTailoredHistory, getDesignHashes, getHistory, getMode, getResumes, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts, setSavedJobs } from '../../lib/storage'
+import { deleteFromHistory, deleteFromTailoredHistory, getDesignHashes, getHistory, getMode, getResumes, getTailoredHistory, getUploadAsked, isDeleteWarningOff, markUploadAsked, setEntryAccounts, setSavedJobs, turnOffDeleteWarning } from '../../lib/storage'
 import type { AuthSession, CoverLetter, CoverLetterEntry, ResumeSource, TailoredHistoryEntry } from '../../types'
 import DashboardLink from '../components/DashboardLink'
+import DeleteQuestion from '../components/DeleteQuestion'
 import DownloadMenu from '../components/DownloadMenu'
 import { JobTile } from '../components/RecentJobs'
 import ReviewAsk from '../components/ReviewAsk'
@@ -37,6 +38,9 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
   // A card stays mounted once opened so it can shrink shut instead of vanishing (#342).
   const opened = useRef(new Set<string>()).current
   const [deleting, setDeleting] = useState<{ key: string; undo: boolean }[]>([])
+  // null until History knows who is signed in: a delete before that would miss the account's job (#682).
+  const [warnsOnDelete, setWarnsOnDelete] = useState<boolean | null>(null)
+  const [asking, setAsking] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const portRef = useRef<chrome.runtime.Port | null>(null)
   const [designHashes, setDesignHashes] = useState<string[]>([])
@@ -152,6 +156,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
 
     const [mode, session] = await Promise.all([getMode(), ensureValidSession()])
     sessionRef.current = mode === 'hosted' ? session : null
+    setWarnsOnDelete(!!sessionRef.current && !(await isDeleteWarningOff(sessionRef.current.user.id)))
 
     // A tier that isn't Pro is checked with the server first, so someone who just paid gets the Pro view (#181).
     const tier = mode === 'hosted' && session ? await currentTier(session) : null
@@ -217,6 +222,20 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
 
   const finishRef = useRef(deleteFinished)
   finishRef.current = deleteFinished
+
+  function cancelDelete(group: JobGroup) {
+    setAsking(null)
+    requestAnimationFrame(() => document.getElementById(`job-${cardKey(group)}`)?.querySelector<HTMLElement>('.job-card-delete')?.focus())
+  }
+
+  function confirmDelete(group: JobGroup, dontShowAgain: boolean) {
+    setAsking(null)
+    if (dontShowAgain && sessionRef.current) {
+      setWarnsOnDelete(false)
+      void turnOffDeleteWarning(sessionRef.current.user.id)
+    }
+    startDelete(group)
+  }
 
   function startDelete(group: JobGroup) {
     const serverId = isProMode && group.id ? group.id : null
@@ -432,10 +451,13 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
                       </button>
                     )}
                     {/* The account's cards replace these with new keys, so a delete begun now would lose its Undo (#682). */}
-                    <button className="btn btn-ghost btn-sm job-card-delete" onClick={() => startDelete(group)} disabled={syncing}>
-                      Delete
-                    </button>
+                    {asking !== group.key && (
+                      <button className="btn btn-ghost btn-sm job-card-delete" onClick={() => (warnsOnDelete && !group.localOnly ? setAsking(group.key) : startDelete(group))} disabled={syncing || warnsOnDelete === null}>
+                        Delete
+                      </button>
+                    )}
                   </div>
+                  {asking === group.key && <DeleteQuestion onCancel={() => cancelDelete(group)} onDelete={(dontShowAgain) => confirmDelete(group, dontShowAgain)} />}
                 </div>
 
                 {opened.has(card) && (
