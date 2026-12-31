@@ -35,12 +35,12 @@ export function StageMenu({ title, stage, reason, onChange, busy, saving, align 
         >
           <span className="relative size-2">
             {saving
-              // Offsets, not translate: animate-spin sets transform and would undo a translate (#99).
+              // animate-spin sets transform, which would undo a translate here (#99).
               ? <Spinner className="absolute -left-0.5 -top-0.5 size-3" />
               : <span aria-hidden className={`block size-2 rounded-full ${STYLE[stage].dot}`} />}
           </span>
           <span className="cap-center"><span className="sr-only">Stage for {title}: </span>{STAGE_LABEL[stage]}{reason && ` · ${REASON_LABEL[reason]}`}</span>
-          {/* Phosphor draws the caret 8/256 below its box's middle (#99). */}
+          {/* Lifts Phosphor's caret, which sits 8/256 below the middle of its box (#99). */}
           <CaretDownIcon size={12} className="-translate-y-[3.125%] opacity-70" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
