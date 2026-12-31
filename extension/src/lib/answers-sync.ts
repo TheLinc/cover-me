@@ -1,7 +1,10 @@
-import { applyChange, type Change, EMPTY, type Experience } from './experience'
+import { applyChange, type Change, EMPTY, type Experience, skillKey } from './experience'
+import { isCredential, keepable, missingNames } from './facts'
+import { jobKey } from './history'
+import type { TailoredHistoryEntry } from '../types'
 import { ensureValidSession, experienceViaBackend } from './auth'
-import { all, changeSaved } from './saved-answers'
-import { getSession, getSettings, resolveMode } from './storage'
+import { all, changeAnswers, changeSaved, getAnswers } from './saved-answers'
+import { getSession, getSettings, getTailoredHistory, resolveMode } from './storage'
 
 const same = (a?: Change, b?: Change) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b)
 const onTop = (list: Experience, unsent: Change[]) => unsent.reduce((e, c) => {
@@ -52,4 +55,26 @@ export function syncAnswers(): Promise<void> {
     } while (again)
   })().finally(() => { running = null })
   return running
+}
+
+export function repeatedSkills(history: TailoredHistoryEntry[], userId: string, e: Experience): string[] {
+  const known = new Set([...e.answers.map((a) => a.skill), ...e.asked].map(skillKey))
+  const jobs = new Map<string, { skill: string; jobs: Set<string> }>()
+  for (const entry of history.filter((h) => h.countsFor === userId)) {
+    for (const skill of missingNames(entry.resume)) {
+      const key = skillKey(skill)
+      if (known.has(key) || !keepable(skill) || isCredential(skill)) continue
+      const seen = jobs.get(key) ?? { skill, jobs: new Set<string>() }
+      seen.jobs.add(jobKey(entry.job))
+      jobs.set(key, seen)
+    }
+  }
+  return [...jobs.values()].filter((s) => s.jobs.size > 1).map((s) => s.skill)
+}
+
+export async function askRepeated(userId: string): Promise<void> {
+  const skills = repeatedSkills(await getTailoredHistory(), userId, await getAnswers(userId))
+  if (!skills.length) return
+  await changeAnswers(userId, { type: 'asked', skills })
+  await syncAnswers()
 }

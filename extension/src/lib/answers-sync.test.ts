@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { applyChange, EMPTY, type Experience, readChange } from './experience'
-import { syncAnswers } from './answers-sync'
+import { askRepeated, repeatedSkills, syncAnswers } from './answers-sync'
+import type { TailoredHistoryEntry } from '../types'
 import { changeAnswers, getAnswers } from './saved-answers'
 import { clearSession, saveSession } from './storage'
 
@@ -149,4 +150,37 @@ test('signing out takes the list off the computer, and an unsent answer goes onc
   await syncAnswers()
   expect(skills(server['user-1'])).toEqual(['QuickBooks'])
   expect(skills(await getAnswers('user-1'))).toEqual(['QuickBooks'])
+})
+
+const made = (company: string, gaps: string[], countsFor?: string) => ({
+  id: crypto.randomUUID(), createdAt: '', job: { title: 'Office Manager', company, description: '', url: '' },
+  resume: { atsGaps: gaps, atsRequirements: ['CPA license'] }, ...(countsFor && { countsFor }),
+}) as unknown as TailoredHistoryEntry
+
+test('a skill missing for two different jobs is a question for the account', () => {
+  const history = [made('Harbor & Pine', ['QuickBooks', 'Tableau or Power BI', 'CPA license']), made('Lakeside Dental', ['quickbooks', 'Power BI', 'CPA license'])]
+  for (const e of history) e.countsFor = 'user-1'
+  expect(repeatedSkills(history, 'user-1', EMPTY)).toEqual(['QuickBooks', 'Power BI'])
+})
+
+test('the same job twice, another account, or a resume from before the update add nothing', () => {
+  expect(repeatedSkills([made('Harbor & Pine', ['QuickBooks'], 'user-1'), made('Harbor & Pine', ['QuickBooks'], 'user-1')], 'user-1', EMPTY)).toEqual([])
+  expect(repeatedSkills([made('Harbor & Pine', ['QuickBooks'], 'user-1'), made('Lakeside Dental', ['QuickBooks'], 'user-2')], 'user-1', EMPTY)).toEqual([])
+  expect(repeatedSkills([made('Harbor & Pine', ['QuickBooks'], 'user-1'), made('Lakeside Dental', ['QuickBooks'])], 'user-1', EMPTY)).toEqual([])
+})
+
+test('a skill already answered or asked, a credential and years are left out', () => {
+  const gaps = ['QuickBooks', 'SAP', 'Gusto', 'Notary certificate', '3+ years of Excel']
+  const history = [made('Harbor & Pine', gaps, 'user-1'), made('Lakeside Dental', gaps, 'user-1')]
+  const known = { answers: [{ skill: 'quickbooks', have: false, jobs: [] }], asked: ['SAP'] }
+  expect(repeatedSkills(history, 'user-1', known)).toEqual(['Gusto'])
+})
+
+test('after a resume, only the repeated skill names are sent', async () => {
+  data.tailoredHistory = [made('Harbor & Pine', ['QuickBooks', 'SAP'], 'user-1'), made('Lakeside Dental', ['QuickBooks'], 'user-1')]
+  await askRepeated('user-1')
+  expect(requests.filter((r) => r.method === 'POST').map((r) => r.body)).toEqual([{ type: 'asked', skills: ['QuickBooks'] }])
+  expect(server['user-1'].asked).toEqual(['QuickBooks'])
+  await askRepeated('user-1')
+  expect(requests.filter((r) => r.method === 'POST')).toHaveLength(1)
 })

@@ -214,6 +214,9 @@ export interface TailoredHistoryEntry {
   saveTo?: string
   // The account id, or 'own-key', whose saved answers this run used (#686).
   madeBy?: string
+  // The account whose question list this resume's missing skills count toward. Older resumes
+  // have none, so skills missing before people were told about it never count (#687).
+  countsFor?: string
 }
 
 export interface ApplicationRecord {

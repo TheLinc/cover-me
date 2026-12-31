@@ -14,6 +14,8 @@ export function splitGaps(gaps: string[], saved: string[] = []): { requirements:
   return { requirements, keywords }
 }
 
+export const missingNames = (r: Pick<TailoredResume, 'atsGaps' | 'atsRequirements'>) => splitGaps(r.atsGaps ?? [], r.atsRequirements).keywords.flatMap(choices)
+
 export const isCredential = (skill: string) => /\b(?:certificat(?:es?|ions?)|certified\b(?! (?:payroll|mail))|licen[cs](?:es?|ed|ure)|credentials?|degree|diploma|bachelor['’]?s?|master['’]?s)\b/i.test(skill)
 export const keepable = (skill: string) => skill.length <= LIMITS.skill && !/\d\s*\+?[\s-]*(?:yrs?|years?|months?)\b|\byears\b/i.test(skill)
 
