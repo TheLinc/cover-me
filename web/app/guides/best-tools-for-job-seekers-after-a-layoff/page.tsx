@@ -198,7 +198,7 @@ export default function Page() {
                 Once you&rsquo;re applying to more than a handful of jobs, you need one place that lists each one. Huntr&rsquo;s free plan tracks up to 100 jobs, autofills applications with no limit and includes 2 tailored resumes. Pro costs $40 a month, or $160 every 6 months, which comes to $26.66 a month (<a href="https://huntr.co/pricing" {...ext}>Huntr pricing</a>). Teal&rsquo;s free plan tracks jobs with no limit, and Teal+ costs $13 every 7 days or $29 every 30 days (<a href="https://www.tealhq.com/pricing" {...ext}>Teal pricing</a>, December 11).
               </p>
               <p>
-                A spreadsheet works too. Give it a column for the company, the job title, the link, the date you applied, which resume you sent and the status. When a recruiter calls, you&rsquo;ll know which version of your resume they&rsquo;re reading.
+                A spreadsheet works too. Give it a column for the company, the job title, the link, the date you applied, which resume you sent and the status. When a recruiter calls, you&rsquo;ll know which version of your resume they&rsquo;re reading. To keep a weekly record of job contacts that you can print or download, use our <Link href="/guides/unemployment-work-search-log">free work search log</Link>.
               </p>
             </>
           ),
