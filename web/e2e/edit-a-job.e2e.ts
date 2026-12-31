@@ -46,6 +46,7 @@ test('someone corrects the title and date of a job they added', async ({ page })
   await test.step('Edit job opens the form with what was saved', async () => {
     const form = await openEdit(page, 'Ofice Manger')
     await expect(form.getByLabel('Job title')).toHaveValue('Ofice Manger')
+    await expect(form).toBeFocused()
     await expect(form.getByLabel('Company')).toHaveValue('Harbor & Pine')
     await expect(form.getByLabel(/^Link/)).toHaveValue(LINK)
     await expect(form.getByRole('button', { name: /^Date applied/ })).toHaveText(shown(now))

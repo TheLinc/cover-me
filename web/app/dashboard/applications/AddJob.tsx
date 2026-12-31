@@ -75,9 +75,9 @@ export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, t
     const inList = (found: { title: string | null; company: string | null }) => {
       const name = [found.title || 'Untitled role', found.company].filter(Boolean).join(' at ')
       const verb = job ? 'save' : 'add'
-      setError(url
-        ? `This link is already in your list as ${name}. Is this a different job? Clear the link and ${verb} it without one.`
-        : `${name} is already in your list. To ${verb} it as a separate job, add the posting's link.`)
+      if (!url) return setError(`${name} is already in your list. To ${verb} it as a separate job, add the posting's link.`)
+      setBadLink(`This link is already in your list as ${name}. Is this a different job? Clear the link and ${verb} it without one.`)
+      form.querySelector<HTMLElement>('[name="link"]')?.focus()
     }
     clearErrors()
     setSaving(true)
@@ -114,7 +114,15 @@ export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, t
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!saving) { onOpenChange(next); clearErrors() } }}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent onInteractOutside={(e) => e.preventDefault()} className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] scroll-pb-24 overflow-y-auto">
+      <DialogContent
+        onInteractOutside={(e) => e.preventDefault()}
+        // Radix selects the first field's text, so the first key typed would replace a title being corrected (#690).
+        onOpenAutoFocus={(e) => {
+          if (!job) return
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement).focus()
+        }}
+        className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] scroll-pb-24 overflow-y-auto">
         <DialogHeader className="text-left">
           <DialogTitle>{job ? 'Edit job' : 'Add a job'}</DialogTitle>
           <DialogDescription>{job ? 'Correct what you typed when you added it.' : 'Track a job you applied to without the extension.'}</DialogDescription>
@@ -148,10 +156,10 @@ export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, t
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-description`} className={LABEL}>Job description <span className="font-normal text-ink-2">(optional)</span></Label>
-            <Textarea id={`${id}-description`} name="description" rows={3} placeholder="Paste the text of the job posting here" aria-invalid={tooLong > 0 || undefined} aria-describedby={`${id}-description-note`} className={`max-h-48 [field-sizing:content] ${BOX}`} />
+            <Textarea id={`${id}-description`} name="description" rows={3} placeholder={job?.postingSavedAt ? 'Your saved posting is kept. Paste a new copy here to replace it.' : 'Paste the text of the job posting here'} aria-invalid={tooLong > 0 || undefined} aria-describedby={`${id}-description-note`} className={`max-h-48 [field-sizing:content] ${BOX}`} />
             {tooLong > 0
               ? <p ref={(el) => el?.scrollIntoView({ block: 'nearest' })} id={`${id}-description-note`} role="alert" className="text-[13px] text-destructive">This is {tooLong.toLocaleString('en-US')} characters over the {MAX_DESCRIPTION.toLocaleString('en-US')} limit. Cut the company background, benefits or legal text, and keep the duties and requirements.</p>
-              : <p id={`${id}-description-note`} className="text-[13px] text-ink-2">{job?.postingSavedAt ? 'Leave this empty to keep the posting you saved, or paste a new copy to replace it.' : 'Companies often take a posting down before the interview. This keeps your own copy.'}</p>}
+              : <p id={`${id}-description-note`} className="text-[13px] text-ink-2">Companies often take a posting down before the interview. This keeps your own copy.</p>}
           </div>
           {error && <p ref={(el) => el?.scrollIntoView({ block: 'nearest' })} role="alert" className="text-[13px] text-destructive [overflow-wrap:anywhere]">{error}</p>}
           <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 flex-row justify-end gap-2 border-t border-line bg-background px-6 pb-6 pt-4 sm:space-x-0">

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowSquareOutIcon, DotsThreeVerticalIcon } from '@phosphor-icons/react/dist/ssr'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { postingHost, type ApplicationDetail, type ApplicationSummary, type FileKind, type Stage } from '@/lib/applications'
 import { deleteFile, GONE, loadDetail, withoutDeleted } from '@/lib/application-actions'
@@ -99,7 +99,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
             <SheetDescription className="text-[13.5px] text-ink-2">
               {app.company || 'Unknown company'} · Applied <LocalDate iso={app.createdAt} options={DATE} />
               {host && (
-                <> · <a href={app.url} target="_blank" rel="noreferrer" className="break-all font-medium text-brand-strong underline-offset-4 hover:underline">{host}<ArrowSquareOutIcon size={12} className="ml-1 inline" aria-hidden /></a></>
+                <> · <a href={app.url} target="_blank" rel="noreferrer" className="font-medium text-brand-strong [overflow-wrap:anywhere] underline-offset-4 hover:underline">{host}<ArrowSquareOutIcon size={12} className="ml-1 inline" aria-hidden /></a></>
               )}
             </SheetDescription>
             <div className="mt-2">
@@ -113,7 +113,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {onEdit && <DropdownMenuItem disabled={busy !== null} onSelect={onEdit}>Edit job</DropdownMenuItem>}
+              {onEdit && <><DropdownMenuItem disabled={busy !== null} onSelect={onEdit}>Edit job</DropdownMenuItem><DropdownMenuSeparator /></>}
               <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busy !== null} onSelect={() => onDelete(menu.current)}>Delete</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
