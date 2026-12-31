@@ -365,6 +365,10 @@ export function checkTailored(out: TailoredResume, c: EvalCase, input: ParsedRes
     }
   }
 
+  out.experience.forEach((e, i) => {
+    if (e.groups?.length) result.failures.push(`experience[${i}] prints headings inside the job`)
+  })
+
   // One tense per earlier role: the line check fixes mixed roles, so any left
   // are misses, or a noun opener ("Member of...") the heuristic reads as present (#198).
   for (const [id] of mixedTenseLines(out)) {

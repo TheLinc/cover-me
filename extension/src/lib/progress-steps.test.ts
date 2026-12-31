@@ -79,6 +79,7 @@ describe('deriveTailorProgress', () => {
   test('follows the keys as they stream, staying on the check to the end', () => {
     expect(deriveTailorProgress('', 2)).toBe('Analyzing the job posting…')
     expect(deriveTailorProgress('{"summary":"x","experience":[{"job":0,"text":"a"},{"job":0,"text":"b"},{"job":1,', 2)).toBe('Rewriting experience (2 of 2)…')
+    expect(deriveTailorProgress('{"proof":[{"asks":"experience","job":1},{"asks":"skills","job":0}', 2)).toBe('Analyzing the job posting…')
     expect(deriveTailorProgress(full.slice(0, -2), 2)).toBe('Checking it against your resume…')
     expect(deriveTailorProgress(full, 2)).toBe('Checking it against your resume…')
   })

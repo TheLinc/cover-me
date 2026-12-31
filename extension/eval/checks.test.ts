@@ -47,6 +47,14 @@ test('a career break they explained has to stay, and a teacher is never called a
   expect(failures(teacher, 'Science teacher moving into instructional design.')).toEqual([])
 })
 
+test('headings inside a job fail (R22, #557)', () => {
+  const c = CASES.find((x) => x.id === 'vp-operations-to-coo')!
+  const failures = (groups?: Array<{ heading: string; at: number }>) =>
+    checkTailored({ ...c.parsed, experience: [{ ...c.parsed.experience[0], groups }] } as TailoredResume, c).failures.filter((f) => f.includes('headings'))
+  expect(failures([{ heading: 'Results', at: 0 }])).toEqual(['experience[0] prints headings inside the job'])
+  expect(failures()).toEqual([])
+})
+
 describe('bullets the tailor keeps and drops (#653)', () => {
   const failures = (id: string, keep: (b: string) => boolean) => {
     const c = CASES.find((x) => x.id === id)!

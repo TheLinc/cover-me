@@ -1,4 +1,4 @@
-// #653. Usage, from extension/ after `vite build --mode localdb`:
+// #653, #557. Usage, from extension/ after `vite build --mode localdb`:
 //   pnpm e2e:resume-writer [--out <dir>] [--record]
 import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -41,6 +41,7 @@ const parsed = {
 } as unknown as ParsedResume
 const job = { title: 'Patient Services Coordinator', company: 'Harbor & Pine', description: 'Harbor & Pine is hiring a patient services coordinator to book visits in Epic, verify insurance and train new desk staff. '.repeat(3) }
 const INVENTED = ' and won an award for it'
+const HEADINGS = ['Visits and scheduling', 'Training new staff', 'Billing and supplies']
 
 function answer(prompt: string): object {
   if (prompt.startsWith('RESUME CHECK.')) {
@@ -51,11 +52,12 @@ function answer(prompt: string): object {
   if (prompt.startsWith('TOOL TIES')) return { ties: [] }
   const bullet = (from: number, heading = '', text = clinic[from]) => ({ job: 0, heading, text, from: [from] })
   return {
+    proof: [{ asks: 'verify insurance', job: 0, bullets: [2] }],
     summary: 'Medical receptionist with [years] at a clinic with four doctors.', yearsFrom: [0],
     experience: [
-      bullet(2, 'Insurance and billing'), bullet(3),
-      bullet(1, 'Visits and scheduling'), bullet(7), bullet(0),
-      bullet(4, 'Training new staff', clinic[4] + INVENTED), bullet(5),
+      bullet(1, HEADINGS[0]), bullet(7), bullet(0),
+      bullet(4, HEADINGS[1], clinic[4] + INVENTED), bullet(5),
+      bullet(3, HEADINGS[2]), bullet(6),
       { job: 1, text: parsed.experience[1].bullets[0], from: [0] },
     ],
     skills: [{ skill: 'Insurance verification' }, { skill: 'Epic' }, { skill: 'Scheduling' }],
@@ -68,6 +70,7 @@ function gate() {
   return { held: new Promise<void>((r) => { release = r }), release: () => release() }
 }
 const [writing, checking] = [gate(), gate()]
+let writeCall: { effort?: string; plansFirst: boolean } | undefined
 
 const x = await launchExtension({ headless: false, ...(record && { videoDir: out }) })
 const popup: Page = await x.ctx.newPage()
@@ -101,10 +104,13 @@ async function download(page: Page, kind: 'PDF' | 'Word'): Promise<string> {
 try {
   await popup.setViewportSize({ width: 420, height: 800 })
   await x.ctx.route('https://api.anthropic.com/**', async (route) => {
-    const body = route.request().postDataJSON() as { messages: { content: string | { text?: string }[] }[] }
+    const body = route.request().postDataJSON() as { output_config?: { effort?: string }; messages: { content: string | { text?: string }[] }[] }
     const content = body.messages[0].content
     const prompt = typeof content === 'string' ? content : content.map((c) => c.text ?? '').join('\n')
-    if (prompt.startsWith('Tailor this resume')) await writing.held
+    if (prompt.startsWith('Tailor this resume')) {
+      writeCall = { effort: body.output_config?.effort, plansFirst: prompt.includes('Think only to decide') }
+      await writing.held
+    }
     if (prompt.startsWith('RESUME CHECK.')) await checking.held
     const delta = { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: JSON.stringify(answer(prompt)) } }
     await route.fulfill({ status: 200, contentType: 'text/event-stream', body: `data: ${JSON.stringify(delta)}\n\ndata: {"type":"message_stop"}\n\n` })
@@ -130,6 +136,7 @@ try {
   await popup.screenshot({ path: join(out, '0-planning.png') })
   writing.release()
   await popup.locator('.step[aria-current="step"]', { hasText: 'Check and score' }).waitFor()
+  check(writeCall?.effort === 'low' && writeCall.plansFirst, `Claude is asked to plan and then write once, at low effort (${JSON.stringify(writeCall)})`)
   await popup.screenshot({ path: join(out, '0-checking.png') })
   checking.release()
   await popup.locator('.ats-result').waitFor()
@@ -143,18 +150,20 @@ try {
   await editor.goto(x.popupUrl.replace('popup/index.html', `editor/index.html?id=${encodeURIComponent(id)}`))
   await editor.getByRole('textbox', { name: 'Bullet 1' }).first().waitFor()
 
-  await step(editor, 'A long job is grouped under headings')
-  const headings = await editor.getByLabel('Heading', { exact: true }).evaluateAll((all) => all.map((i) => (i as HTMLInputElement).value))
-  check(headings.join(' | ') === 'Insurance and billing | Visits and scheduling | Training new staff', `the editor shows the three headings (${headings.join(' | ')})`)
-  if (headings.length) await editor.getByLabel('Heading', { exact: true }).first().scrollIntoViewIfNeeded()
+  await step(editor, "The job asks for insurance checks. The AI's draft left that bullet out and put headings in the job")
+  const shown = await editor.getByRole('textbox', { name: /^bullet \d+$/i }).evaluateAll((all) => all.map((i) => (i as HTMLTextAreaElement).value))
+  check(shown.filter((b) => b === clinic[2]).length === 1, `the editor shows the insurance bullet once (${shown.length} bullets)`)
+  check((await editor.getByLabel('Heading', { exact: true }).count()) === 0, 'the editor shows no headings inside a job')
+  await editor.getByRole('textbox', { name: 'Bullet 1' }).first().scrollIntoViewIfNeeded()
   if (record) await editor.waitForTimeout(3000)
   await editor.screenshot({ path: join(out, '1-editor.png') })
 
-  await step(editor, 'The PDF and the Word file show the same headings')
+  await step(editor, 'The PDF and the Word file match the editor')
   const pdf = await download(editor, 'PDF')
   const word = await download(editor, 'Word')
   for (const [kind, text] of [['PDF', pdf], ['Word', word]]) {
-    check(['Insurance and billing', 'Visits and scheduling', 'Training new staff'].every((h) => text.includes(h)), `the ${kind} has the headings`)
+    check(text.includes(clinic[2]), `the ${kind} has the insurance bullet`)
+    check(!HEADINGS.some((h) => text.includes(h)), `the ${kind} has no headings inside a job`)
     check(text.includes('with 6 years at a clinic'), `the ${kind} counts six years from the job's own dates`)
     check(!text.includes('award'), `the ${kind} leaves out the award the model made up`)
     check(!text.includes('Camp Counselor'), `the ${kind} leaves off the summer camp job`)

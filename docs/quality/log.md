@@ -2,6 +2,116 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-31: the writer lists its proof first, and jobs lose their headings (R7, R10, R22, #557)
+
+The developer ran their own resume against a real posting that asks for payment work. In 2 of 4 drafts the faster writer (the two entries below) left out the bullet about building the checkout. It also printed projects without saying what they are, and they found headings inside a job odd.
+
+**Why the bullet went.** Another line mentioned the same tool in passing, and both the writer and the check took a mention as proof.
+
+**A much shorter prompt was tried first and dropped.** About 400 words of rules, against about 1,900. It explained every project and kept the checkout bullet in 9 of 10 drafts. Over the fixed 20 jobs it lost to the live writer 0 to 9 with Claude Opus 5.5 and 1 to 2 with GPT-6.1 Sol, the rest unclear. Its summaries and skills stopped using the posting's words.
+
+**Then four changes to the full prompt**, each run on the same resume and posting:
+
+| What was added | Drafts with the checkout bullet |
+|---|---|
+| Nothing (the entry below) | 2 of 4 |
+| A mention isn't proof, a project's first bullet says what it is, no headings | 5 of 6 |
+| Code fills empty space on the page with left-out bullets (dropped) | 10 of 12 |
+| The writer lists its proof before it writes, and code puts back what's missing | 10 of 12 |
+| The list also names the posting's tools that their bullets name | 12 of 12, then 4 of 4 with the final code |
+
+In those 16 drafts both projects say what they are and the resume fits one page. The same resume against a posting none of this was tuned on kept its AI, database, monitoring and payment work in 4 of 4.
+
+**The fixed 20 jobs**, against the live writer, blind and in both orders:
+
+| Judge | New won | Lost | Unclear |
+|---|---|---|---|
+| Claude Opus 5.5 | 7 | 3 | 10 |
+| GPT-6.1 Sol | 2 | 0 | 18 |
+
+- **Time.** 22.0 s against 25.3 s for the version below, 10 jobs each in one run. A small sample, so read it as no slower.
+- **Claims.** None invented, 3 stretched. The live writer had none and 4.
+- **One mark was missed.** The mark was fewer lost details than the live writer. It lost 3, all small, and the live writer 1.
+- **Skills.** A label naming one thing the resume doesn't have sent its whole group to "Other skills", so Python and PostgreSQL could sit there on a job that asks for both. Now only that part goes. Run again on 123 stored drafts, this changed 11 skills sections, each read. The live writer has the same flaw.
+- **Still open.** The office manager's skills list both QuickBooks Desktop and QuickBooks, as before.
+- **Review.** A fresh reviewer found that the code cut a project's tools line from the user's own Word file, where it is the only place those tools print. It also found that a Regenerate added bullets to a version nobody had edited. A second reviewer found that a full page could still cut a project's opening line (150 of 552 made-up projects) or one half of a split proof bullet (7 of 27 pages). All are fixed, with tests, and both counts are now 0. The 32 stored drafts give the same resumes as before the fixes.
+- **OpenAI.** People with their own OpenAI key get the same wording. Four made-up resumes on GPT-6.1 Sol: each listed its proof, used every bullet on the list and fit one page, with no invented claims. Too few to compare with the live writer.
+- **What came out.** The rules, code and check for headings below no longer run. Headings a user already has in an edited resume stay.
+
+## 2026-12-31: every rule is counted, and code watches the headings (R4, R16, R22, #557)
+
+The developer opened one example from the faster writer (the entry below) and saw a job with 12 bullets under two headings, eight of them in one. The checks for that change covered speed, claims and which resume a judge preferred. Nothing counted whether the new version still kept each rule. So about 40 things the prompt or the code asks for were counted on the stored drafts, 40 from each version.
+
+| 40 drafts each | Old writer | Faster, as first built | Faster, now |
+|---|---|---|---|
+| Drafts with a group over five bullets, or under three groups in a long job | 0 | 5 | 0 |
+| Headings naming three duties | 5 | 8 | 0 |
+| Headings outside two to five words | 0 | 3 | 0 |
+| Bullets with a semicolon, per draft | 0.40 | 0.57 | 0.42 |
+| Figures in the summary, per draft | 2.95 | 2.85 | 2.95 |
+| Lines the check corrected, without the ones code asks it to | 16 | 31 | 25 |
+| Median time, write and check | 30.9 s | 24.1 s | 23.0 s |
+
+What changed:
+- **The plan.** It now settles how many bullets each heading holds and which results go in the summary. On its own that wasn't enough: with a close variant of the wording, one draft in 20 still came out as two groups.
+- **The check sorts a lopsided job again.** Code counts the groups after it has taken out any heading the resume doesn't back, because that can join two groups. It uses the check's answer only when every bullet is in it once and the sizes fit. The 6 bad drafts were each sorted three times, and all 18 came out right.
+- **Headings and semicolons.** Code asks the check to fix a heading that is too long, too short or names three duties, and a semicolon the writer added.
+- **The eval** fails a resume with more than five bullets under one heading.
+
+Two judges compared the finished PDFs' text with the old writer's, blind and in both orders. The pass marks were written down before the drafts.
+
+| Judge | Resumes | Faster version won | Lost | Unclear |
+|---|---|---|---|---|
+| Claude Opus 5.5 | 20 jobs, first drafts | 5 | 4 | 11 |
+| Claude Opus 5.5 | 20 jobs, second drafts | 7 | 1 | 12 |
+| GPT-6.1 Sol | 20 jobs, second drafts | 3 | 1 | 16 |
+| Claude Opus 5.5 | 10 with the applicant's own notes | 4 | 1 | 5 |
+| GPT-6.1 Sol | 10 with the applicant's own notes | 1 | 1 | 8 |
+
+- **Claims.** Claude found 3 stretched and none invented in the second drafts, against 4 and none.
+- **Bullets under the wrong heading.** 20 of 228, against 19 of 226.
+- **After code review** the 20 jobs were written twice more. Over all 80 drafts of this version, none had a lopsided job, and none needed the second sort. The median of the last 40 was 23.5 s. These later drafts were read, all 20 of the last round line by line, but not judged. The fixes in between only act on cases the judged drafts didn't have.
+- **Semicolons.** One rewrite changed tense halfway ("Coordinate a conference, and ran its budget"), so the instruction now asks for one tense. All 23 drafts it touched were redone, and each reads well.
+- **An opening sentence went missing.** In CI's 15 resumes with the final code, the check answered one summary with "3+ of them also in TypeScript,". The resume has no 3, so code dropped the whole opening sentence, title and years included. The live writer has the same code. Now only that clause goes when the title, the years and a clause such as "moving into" stand on either side of it, and doubled punctuation is tidied. The stored replies of 120 drafts, run again through the final code, gave the same resumes. Judge scores on those 15 were level with the live writer's three runs: faithfulness 3.93 against 3.60 to 4.13, readability 3.67 against 3.53 to 3.87. The median was 15.3 s.
+- **Two marks were missed.** The check corrects more lines than it did for the old writer, small ones such as "Negotiate" for a finished contract. They are fixed before anything prints. And 5 of 10 summaries written with the applicant's notes hold fewer figures, while 2 hold more. Read side by side, most were small counts, some now spelled out, but three lost a real one (a $410,000 budget, and 12 contracts twice).
+- **Seen in both versions.** The VP of operations came out on one page in one draft and two in the other, and lost a board seat on the short one. Nothing here changes that. The office manager's skills list QuickBooks twice in both versions.
+
+**The first judging below was flawed.** The judges' text left out the education and certification sections, in old and new alike. Judged again on the finished PDFs, that version had 6 won, 4 lost and 10 unclear with Claude and 1, 1 and 18 with GPT-6.1 Sol on the second drafts, then 5, 1 and 4 and 1, 1 and 8 with notes. In CI's 15 resumes the median was 15.8 s, against 17.6 to 18.8 s in the three runs before it.
+
+## 2026-12-30: the resume writer plans first, then writes once (R1, R3, #557)
+
+A tailored resume took about 30 seconds, and the writing call is most of it. About three quarters of what that call produces is thinking. It drafts the whole resume there and then writes it again. The prompt now says what to decide while thinking and to write only once, and the call runs at low effort instead of medium.
+
+The freeze on 2026-12-29 says a writer change ships only if it wins on the fixed 20 jobs. This one doesn't win on quality. The developer asked for faster resumes that are no worse, so the pass marks were that quality holds and the median drops by at least 4 seconds. They were written down before the judging. Merging is the developer's call.
+
+The fixed 20 used jobs were written twice with each version. Two judges read them without knowing which was which, in both orders, and a win counts only when both orders agree.
+
+| Judge | Resumes | Faster version won | Lost | Unclear |
+|---|---|---|---|---|
+| Claude Opus 5.5 | 20 jobs, first drafts | 5 | 5 | 10 |
+| Claude Opus 5.5 | 20 jobs, second drafts | 6 | 6 | 8 |
+| GPT-6.1 Sol | 20 jobs, second drafts | 2 | 2 | 16 |
+| Claude Opus 5.5 | 10 with the applicant's own notes | 3 | 2 | 5 |
+| GPT-6.1 Sol | 10 with the applicant's own notes | 1 | 1 | 8 |
+
+| Median time, write and check | Before | After |
+|---|---|---|
+| 20 jobs, first drafts | 32.7 s | 25.2 s |
+| 20 jobs, second drafts | 29.3 s | 23.3 s |
+| 5 people with 9 or 10 facts in the notes, twice | 40.7 s | 29.0 s |
+| the same 5 people, one-page resumes | 31.6 s | 21.9 s |
+| the same 5 people, a finished resume revised, 3 times | 31.2 s | 31.3 s |
+
+- **Claims.** Over both rounds of the 20 jobs, Claude found 5 stretched claims in the faster version and 6 in the old one, and none invented. GPT-6.1 Sol read the second round: 1 stretched and 1 invented against 0 and 2. All three it called invented are "moving into a … role", which the prompt asks for when the job is a change of occupation. With notes, Claude found 1 stretched claim against 0, and GPT-6.1 Sol none in either.
+- **What stays on the resume.** Skills, bullets, certificates and other sections came out level. So did bullets under the wrong heading, counted on the first drafts: 22 of 232 against 18 of 230. The notes' facts were used as often: 57 of 58 against 55 of 58.
+- **Revising isn't faster.** The writing step is about 3 seconds shorter, and the check varies by more than that. It kept 224 of 240 earlier bullets word for word, against 223.
+- **Edited resumes.** With two bullets rewritten by the applicant, both versions kept all 160 bullets word for word, on 5 people, full length and one page.
+- **Tried and dropped.** The wording at medium effort was no faster (34.0 s against 31.3 s on six jobs). Low effort without the wording saved 2.5 s.
+
+Own-key resumes on OpenAI keep the old prompt. The wording was tuned on Claude and wasn't tested there.
+
+Limits: the drafts and times are from the Claude plan and not the live server. If low effort plans less there, the `tailor step ms` log will show far fewer output tokens than the 2,600 measured here. Resumes with no summary, no skills section or the applicant's own Word design weren't tested. The 20 jobs were used while the writer was built, and no employer has read any of these.
+
 ## 2026-12-29: the writer is frozen, after a model test and two summary changes that missed (R1, R2, R3, #653)
 
 The developer asked whether the work was still getting better or going back and forth, and agreed to one last change to the summary, then a freeze. From here a writer change ships only if it wins on the fixed set of 20 used jobs. Something seen on one resume goes on a list.
