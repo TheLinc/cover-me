@@ -1,0 +1,236 @@
+import { expect, test, type Page } from '@playwright/test'
+import { fakeProAccount, type FakeAccount } from './fixtures/account'
+import { fakeApplications, type FakeApplications } from './fixtures/applications'
+import { addSessionCookie } from './fixtures/session'
+
+const CSV = [
+  '\uFEFFJob Title,Company,Job Link,Date Applied,Status,Notes',
+  '"Manager, Office",Harbor & Pine,https://jobs.lever.co/harborpine/1,2026-11-03,Applied,"Call Pat.',
+  'Ask about ""nights""."',
+  'Sales Assistant,Fernhill,,2026-11-04,Phone screen,',
+  '',
+  'Store Lead,Harbor & Pine,https://jobs.lever.co/harborpine/2,2026-11-05,Rejected,',
+  'Bookkeeper,Fernhill,,,Applied,',
+  'Receptionist,Fernhill,,2026-11-06,Wishlist,',
+  'Driver,,,2026-11-06,Applied,',
+  'Cook,Fernhill,javascript:alert(1),2026-11-06,Applied,',
+].join('\r\n')
+
+let account: FakeAccount
+let applications: FakeApplications
+test.beforeEach(async ({ context, baseURL }) => {
+  applications = fakeApplications()
+  account = await fakeProAccount('2027-01-16T15:00:00Z', undefined, 'hosted_free')
+  account.useApplications(applications)
+  await addSessionCookie(context, baseURL!)
+})
+test.afterEach(() => account.close())
+
+const dialog = (page: Page) => page.getByRole('dialog')
+const cards = (page: Page) => page.getByRole('article')
+const column = (page: Page, stage: string) => page.getByRole('region', { name: new RegExp(`^${stage}`) }).getByRole('article')
+
+async function openImport(page: Page) {
+  await page.getByRole('button', { name: 'Import jobs' }).click()
+  await expect(dialog(page)).toBeVisible()
+}
+
+async function choose(page: Page, text: string | Buffer, name = 'my-jobs.csv') {
+  await dialog(page).getByLabel('CSV file', { exact: true }).setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(text) })
+}
+
+async function paste(page: Page, rows: string[][]) {
+  await dialog(page).getByRole('textbox', { name: /^Or paste rows/ }).fill(rows.map((r) => r.join('\t')).join('\n'))
+  await dialog(page).getByRole('button', { name: 'Continue' }).click()
+}
+
+test('someone imports a CSV file, sees the jobs on the board and in the list, and a second import doubles nothing', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await expect(page.getByText('No applications yet').last()).toBeVisible()
+
+  await test.step('The preview says what will be added and why the rest will not', async () => {
+    await openImport(page)
+    await choose(page, CSV)
+    await expect(dialog(page).getByRole('heading', { name: 'Check your jobs' })).toBeFocused()
+    await expect(dialog(page).getByRole('combobox', { name: 'Job title' })).toHaveText('Job Title')
+    await expect(dialog(page).getByRole('combobox', { name: 'Date applied' })).toHaveText('Date Applied')
+    await expect(dialog(page).getByText('Not imported: Notes.')).toBeVisible()
+    await expect(dialog(page).getByRole('checkbox', { name: /Manager, Office/ })).toBeChecked()
+    const problems = dialog(page).getByRole('region', { name: "2 jobs can't be added" })
+    await expect(problems.getByText('No company', { exact: true })).toBeVisible()
+    await expect(problems.getByText("The link isn't a web address")).toBeVisible()
+    await expect(problems.getByRole('checkbox', { name: /Cook/ })).toBeDisabled()
+    await expect(dialog(page).getByRole('region', { name: /not applied to/ }).getByRole('checkbox', { name: /Receptionist/ })).not.toBeChecked()
+    await expect(dialog(page).getByText('1 ticked job has no date, so it will say applied today.')).toBeVisible()
+  })
+
+  await test.step('Adding them says how it went and keeps the rows that failed', async () => {
+    await dialog(page).getByRole('button', { name: 'Add 4 jobs' }).click()
+    await expect(dialog(page).getByRole('heading', { name: 'Added 4 jobs' })).toBeFocused()
+    await expect(dialog(page).getByText("2 jobs couldn't be added. 1 job left unticked.")).toBeVisible()
+    await expect(dialog(page).getByText('Driver')).toBeVisible()
+    await dialog(page).getByRole('button', { name: 'Done' }).click()
+  })
+
+  await test.step('They are on the board by stage, and in the list with their dates', async () => {
+    await expect(column(page, 'Applied')).toHaveCount(2)
+    await expect(column(page, 'Interviewing')).toContainText('Sales Assistant')
+    await expect(column(page, 'Closed')).toContainText('Store Lead')
+    await page.getByRole('radio', { name: 'List' }).click()
+    await expect(cards(page)).toHaveCount(4)
+    await expect(cards(page).filter({ hasText: 'Manager, Office' })).toContainText('Applied Nov 3, 2026')
+  })
+
+  await test.step('The same file again adds nothing', async () => {
+    await openImport(page)
+    await choose(page, CSV)
+    await dialog(page).getByRole('button', { name: 'Add 4 jobs' }).click()
+    await expect(dialog(page).getByRole('heading', { name: 'No new jobs added' })).toBeVisible()
+    await expect(dialog(page).getByRole('region', { name: '4 jobs skipped' }).getByText('Already in your list')).toHaveCount(4)
+    await dialog(page).getByRole('button', { name: 'Done' }).click()
+    await page.reload()
+    await expect(cards(page)).toHaveCount(4)
+  })
+})
+
+test('rows pasted from a spreadsheet: columns can be corrected and the date question answered', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await openImport(page)
+  await paste(page, [
+    ['Where', 'What', 'When'],
+    ['Harbor & Pine', 'Office Manager', '03/04/2026'],
+    ['Fernhill', 'Sales Assistant', '05/06/2026'],
+  ])
+
+  await test.step('Names it does not know are put right', async () => {
+    await dialog(page).getByRole('checkbox', { name: /^The first row/ }).click()
+    await expect(dialog(page).getByText('Choose the columns with the job title and the company')).toBeVisible()
+    for (const [field, name] of [['Job title', 'What'], ['Company', 'Where'], ['Date applied', 'When']]) {
+      await dialog(page).getByRole('combobox', { name: field }).click()
+      await page.getByRole('option', { name, exact: true }).click()
+    }
+    await expect(dialog(page).getByRole('checkbox', { name: /Office Manager/ })).toHaveAccessibleName(/Harbor & Pine/)
+  })
+
+  await test.step('The day and month can be switched', async () => {
+    await expect(dialog(page).getByText('Which date is 03/04/2026 in your list?')).toBeVisible()
+    await expect(dialog(page).getByRole('radio', { name: 'March 4, 2026' })).toBeChecked()
+    await dialog(page).getByRole('radio', { name: 'April 3, 2026' }).click()
+    await expect(dialog(page).getByRole('checkbox', { name: /Office Manager/ })).toHaveAccessibleName(/Apr 3, 2026/)
+  })
+
+  await test.step('An unticked row stays out', async () => {
+    await dialog(page).getByRole('checkbox', { name: /Sales Assistant/ }).click()
+    await dialog(page).getByRole('button', { name: 'Add 1 job' }).click()
+    await dialog(page).getByRole('button', { name: 'Done' }).click()
+    await expect(cards(page)).toHaveCount(1)
+    await expect(cards(page)).toContainText('Applied Apr 3, 2026')
+  })
+})
+
+test('rows that failed can be fixed in the dialog and imported', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await openImport(page)
+  await paste(page, [['Title', 'Company', 'Date'], ['Office Manager', 'Harbor & Pine', '2026-11-03'], ['Driver', 'Fernhill', 'last week']])
+  await dialog(page).getByRole('button', { name: 'Add 1 job' }).click()
+  await dialog(page).getByRole('button', { name: 'Fix these rows' }).click()
+  const box = dialog(page).getByRole('textbox')
+  await expect(box).toHaveValue('Title\tCompany\tDate\nDriver\tFernhill\tlast week')
+  await box.fill('Title\tCompany\tDate\nDriver\tFernhill\tNov 20, 2026')
+  await dialog(page).getByRole('button', { name: 'Continue' }).click()
+  await dialog(page).getByRole('button', { name: 'Add 1 job' }).click()
+  await expect(dialog(page).getByRole('heading', { name: 'Added 1 job' })).toBeVisible()
+  await dialog(page).getByRole('button', { name: 'Done' }).click()
+  await expect(cards(page)).toHaveCount(2)
+})
+
+test('a file it cannot read says what to do, and the paste box still works', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await openImport(page)
+  await choose(page, Buffer.from([0x50, 0x4b, 3, 4, 0, 0, 0, 0]), 'jobs.xlsx')
+  await expect(dialog(page).getByRole('alert')).toContainText('open it, select the rows with your jobs, copy them, and paste them below')
+  await choose(page, 'Office Manager\nSales Assistant')
+  await expect(dialog(page).getByRole('alert')).toContainText('only one column')
+  await choose(page, 'Title,Company\n')
+  await expect(dialog(page).getByRole('alert')).toContainText('no jobs under them')
+  await paste(page, [['Office Manager', 'Harbor & Pine']])
+  await expect(dialog(page).getByRole('button', { name: 'Add 1 job' })).toBeVisible()
+})
+
+test('a failed save keeps everything, and trying again works', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await openImport(page)
+  await choose(page, CSV)
+  applications.failNextImport()
+  await dialog(page).getByRole('button', { name: 'Add 4 jobs' }).click()
+  await expect(dialog(page).getByRole('alert')).toContainText("We couldn't confirm the jobs were saved")
+  await dialog(page).getByRole('button', { name: 'Add 4 jobs' }).click()
+  await expect(dialog(page).getByRole('heading', { name: 'Added 4 jobs' })).toBeVisible()
+})
+
+test('500 imported jobs are all there, and the ones over the limit wait', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await openImport(page)
+  await choose(page, ['Title,Company,Date', ...Array.from({ length: 520 }, (_, i) => `Clerk ${i + 1},Harbor & Pine,2026-11-${String((i % 28) + 1).padStart(2, '0')}`)].join('\n'))
+  await expect(dialog(page).getByText('only the first 500 are ticked')).toBeVisible()
+  await dialog(page).getByRole('button', { name: 'Tick all' }).click()
+  await dialog(page).getByRole('button', { name: 'Add 520 jobs' }).click()
+  await expect(dialog(page).getByRole('alert')).toContainText('Untick 20 jobs')
+  await dialog(page).getByRole('button', { name: 'Show all 520' }).click()
+  for (let n = 501; n <= 520; n++) await dialog(page).getByRole('checkbox', { name: new RegExp(`^Clerk ${n} `) }).click()
+  await dialog(page).getByRole('button', { name: 'Add 500 jobs' }).click()
+  await dialog(page).getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByText('500 applications', { exact: true }).first()).toBeVisible()
+  await expect(cards(page)).toHaveCount(500)
+})
+
+test('it works by keyboard alone', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await page.getByRole('button', { name: 'Import jobs' }).focus()
+  await page.keyboard.press('Enter')
+  const box = dialog(page).getByRole('textbox')
+  await expect(dialog(page)).toBeVisible()
+  await box.focus()
+  await page.keyboard.insertText('Office Manager\tHarbor & Pine\nDriver\tFernhill')
+  const tabTo = async (name: string | RegExp, role: 'button' | 'checkbox') => {
+    const target = dialog(page).getByRole(role, { name })
+    for (let n = 0; n < 20 && !(await target.evaluate((el) => el === document.activeElement)); n++) await page.keyboard.press('Tab')
+    await expect(target).toBeFocused()
+  }
+  await tabTo('Continue', 'button')
+  await page.keyboard.press('Enter')
+  await tabTo(/^Driver/, 'checkbox')
+  await page.keyboard.press('Space')
+  await tabTo('Add 1 job', 'button')
+  await page.keyboard.press('Enter')
+  await tabTo('Done', 'button')
+  await page.keyboard.press('Enter')
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Import jobs' })).toBeFocused()
+  await expect(cards(page)).toContainText(['Office Manager'])
+})
+
+for (const width of [390, 320]) {
+  test.describe(`on a phone ${width} px wide`, () => {
+    test.use({ viewport: { width, height: 740 }, hasTouch: true, isMobile: true })
+
+    test('nothing runs off the screen at any step', async ({ page }) => {
+      const fits = async () => {
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+        if (await dialog(page).count()) expect(await dialog(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+      }
+      await page.goto('/dashboard/applications')
+      await expect(page.getByRole('button', { name: 'Import jobs' })).toBeInViewport({ ratio: 1 })
+      await fits()
+      await openImport(page)
+      await fits()
+      const long = 'https://jobs.lever.co/harborpine/' + 'a'.repeat(300)
+      await choose(page, `Job title,Company,A very long column name that somebody typed into their own spreadsheet,Date\nSenior Regional Operations and Facilities Manager,Harbor & Pine Hospitality Group of New England,${long},03/04/2026\nClerk,,${long},05/06/2026`)
+      await expect(dialog(page).getByRole('button', { name: 'Add 1 job' })).toBeInViewport({ ratio: 1 })
+      await fits()
+      await dialog(page).getByRole('button', { name: 'Add 1 job' }).tap()
+      await expect(dialog(page).getByRole('button', { name: 'Done' })).toBeInViewport({ ratio: 1 })
+      await fits()
+    })
+  })
+}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addJob, deleteApplication, deleteFile, downloadResume, GONE, loadDetail, loadPosting, withoutDeleted } from './application-actions'
+import { addJob, deleteApplication, deleteFile, downloadResume, GONE, importJobs, loadDetail, loadPosting, withoutDeleted } from './application-actions'
 
 const docxMocks = vi.hoisted(() => ({ design: vi.fn(async () => true), coverMe: vi.fn(async () => {}) }))
 vi.mock('./pdf/docx-design', () => ({ downloadDesignDocx: docxMocks.design }))
@@ -9,6 +9,22 @@ afterEach(() => vi.unstubAllGlobals())
 
 const detail = { id: 'a1', title: 'T', company: 'C', url: '', createdAt: '2026-10-01T00:00:00Z', stage: 'applied' as const, stageChangedAt: null, coverLetters: [], tailoredResumes: [] }
 const summary = (id: string, letters: string[] = []) => ({ ...detail, id, coverLetters: letters.map((l) => ({ id: l, createdAt: '2026-10-01T00:00:00Z' })), tailoredResumes: [] })
+
+describe('importJobs', () => {
+  const jobs = [{ title: 'Office Manager', company: 'Harbor & Pine', url: '', stage: 'applied' as const }]
+  const answer = (body: object, status = 200) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })))
+
+  it('says what happened to each job', async () => {
+    answer({ results: ['existing'] })
+    expect(await importJobs(jobs)).toEqual(['existing'])
+  })
+  it('an answer that says nothing about the jobs is a failure, such as from a server without imports yet', async () => {
+    answer({ letters: [], tailored: [], failed: [] })
+    await expect(importJobs(jobs)).rejects.toThrow()
+    answer({ error: 'Pro only' }, 403)
+    await expect(importJobs(jobs)).rejects.toThrow('403')
+  })
+})
 
 describe('addJob', () => {
   const job = { title: 'Office Manager', company: 'Harbor & Pine', url: '', stage: 'applied' as const }

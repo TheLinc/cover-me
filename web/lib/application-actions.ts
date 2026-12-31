@@ -76,6 +76,18 @@ export async function addJob(job: { title: string; company: string; url: string;
   return 'added'
 }
 
+export async function importJobs(jobs: { title: string; company: string; url: string; appliedAt?: string; stage: Stage }[]): Promise<string[]> {
+  const res = await call('/api/applications?import=1', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jobs }),
+  }, false)
+  if (!res.ok) throw new Error(String(res.status))
+  const { results } = (await res.json()) as { results?: string[] }
+  if (results?.length !== jobs.length) throw new Error('No answer for each job')
+  return results
+}
+
 export async function deleteApplication(id: string): Promise<void> {
   const res = await call(`/api/applications?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
   if (!res.ok && res.status !== 404) throw new Error(String(res.status))

@@ -8,12 +8,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadio
 import { Input } from '@/components/ui/input'
 import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { dayRange, PAGE_LIMIT, SORT_LABEL, SORTS, sortApplications, STAGE_LABEL, STAGES, type ApplicationSummary, type ApplicationsPage, type ApplicationsQuery, type Sort, type Stage, type StageState } from '@/lib/applications'
+import { dayRange, LIST_LIMIT, SORT_LABEL, SORTS, sortApplications, STAGE_LABEL, STAGES, type ApplicationSummary, type ApplicationsPage, type ApplicationsQuery, type Sort, type Stage, type StageState } from '@/lib/applications'
 import { GONE, GONE_MESSAGE, setStage } from '@/lib/application-actions'
 import { createLatestSearch } from '@/lib/latest-search'
 import { AddJob } from './AddJob'
 import { ApplicationCard } from './ApplicationCard'
 import { ApplicationsBoard } from './ApplicationsBoard'
+import { ImportJobs } from './ImportJobs'
 import { TileSkeletons } from './TileSkeletons'
 import { EmptyApplications } from './EmptyApplications'
 import { DateField } from './DateField'
@@ -43,7 +44,7 @@ async function load(query: ApplicationsQuery, signal: AbortSignal): Promise<Appl
 }
 
 // Every application matching the search and dates loads at once (up to
-// PAGE_LIMIT), so the page sorts them and filters by stage itself (#100).
+// LIST_LIMIT), so the page sorts them and filters by stage itself (#100).
 export function ApplicationsBrowser({ pro }: { pro: boolean }) {
   const [text, setText] = useState('')
   const [from, setFrom] = useState('')
@@ -153,7 +154,7 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
 
   const shownCount = view === 'list' ? listed.length : applications.length
   // The server caps after searching: with a search on, it's the newest matches (#100).
-  const pool = searched ? `the newest ${PAGE_LIMIT} matches` : `your newest ${PAGE_LIMIT}`
+  const pool = searched ? `the newest ${LIST_LIMIT.toLocaleString('en-US')} matches` : `your newest ${LIST_LIMIT.toLocaleString('en-US')}`
   const statusText = !range
     ? 'The From date is after the To date.'
     : status === 'error'
@@ -206,7 +207,10 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
               className="h-14 rounded-full border-line bg-surface pl-14 pr-5 text-[16px] text-ink shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-18px_rgba(30,27,75,0.25)] placeholder:text-subtle focus-visible:ring-brand"
             />
           </div>
-          <AddJob onAdded={jobAdded} />
+          <div className="flex gap-2 max-md:[&>button]:flex-1 max-md:[&>button]:px-3">
+            <AddJob onAdded={jobAdded} />
+            <ImportJobs onAdded={jobAdded} />
+          </div>
         </div>
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
           {/* One line that scrolls sideways when it doesn't fit, out to the

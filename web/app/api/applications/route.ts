@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getServerUser } from '@/lib/supabase-server'
-import { fetchApplications, queryFromParams } from '@/lib/applications'
+import { fetchList, queryFromParams } from '@/lib/applications'
 
 // The applications page's requests. The session's token stays on the server;
 // the function checks it, and the Pro tier for an application's documents (#27).
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
   const file = req.nextUrl.searchParams.get('file')
   if (file) return forward(s.token, 'GET', { file }, undefined, req.signal)
 
-  const page = await fetchApplications(process.env.NEXT_PUBLIC_SUPABASE_URL!, s.token, queryFromParams(req.nextUrl.searchParams), req.signal)
+  const page = await fetchList(process.env.NEXT_PUBLIC_SUPABASE_URL!, s.token, queryFromParams(req.nextUrl.searchParams), req.signal)
   if (!page) {
     // The page aborted it (a newer search): nobody reads this answer (#22).
     if (req.signal.aborted) return new NextResponse(null, { status: 499 })
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const s = await signedIn()
   if (!s) return notSignedIn()
-  return forward(s.token, 'POST', { add: '1' }, await req.json().catch(() => null))
+  return forward(s.token, 'POST', { [req.nextUrl.searchParams.has('import') ? 'import' : 'add']: '1' }, await req.json().catch(() => null))
 }
 
 export async function PATCH(req: NextRequest) {
