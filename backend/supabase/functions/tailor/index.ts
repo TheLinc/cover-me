@@ -317,7 +317,7 @@ serveHosted('tailor', async (req) => {
     return raw
   }
 
-  const assemble = async (raw: string): Promise<{ resume: Record<string, unknown>; savedId?: string }> => {
+  const assemble = async (raw: string): Promise<{ resume: Record<string, unknown>; savedId?: string; jobId?: string }> => {
     if (DEBUG) console.log('[CoverMe debug] raw model response:\n', raw)
 
     const { resume, report } = await finishTailored(input, raw, { ask: ask(CHECK_EFFORT), pages: pageCounter(), ...beside })

@@ -63,10 +63,15 @@ describe('uploadLocalHistory', () => {
 })
 
 describe('tailorViaBackend', () => {
+  test('a streamed answer carries the saved ID and the job ID (#682)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(`${JSON.stringify({ type: 'done', resume, savedId: 'abc', jobId: 'j1' })}\n`, { status: 200, headers: { 'content-type': 'application/x-ndjson' } })))
+    expect(await tailorViaBackend(job, 'at')).toEqual({ resume, savedId: 'abc', jobId: 'j1' })
+  })
+
   test('sends the local ID and returns the saved ID', async () => {
-    const fetchMock = answer(200, { resume, savedId: 'abc' })
+    const fetchMock = answer(200, { resume, savedId: 'abc', jobId: 'j1' })
     const out = await tailorViaBackend(job, 'at', false, undefined, true, undefined, undefined, 'abc')
-    expect(out).toEqual({ resume, savedId: 'abc' })
+    expect(out).toEqual({ resume, savedId: 'abc', jobId: 'j1' })
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(JSON.parse(init.body as string).localId).toBe('abc')
   })

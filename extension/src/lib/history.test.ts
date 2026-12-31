@@ -486,6 +486,11 @@ describe('entries checked against the jobs in the account (#682)', () => {
     expect(checkSavedJobs(entries, jobs, 'u1', resumes)).toEqual({ deleted: [], savedJobs: { a: { id: 'j1', account: 'u1' }, b: { id: 'j2', account: 'u1' } } })
   })
 
+  test('one this account saved while on Pro gets its job even after that resume is gone', () => {
+    const entries = [{ ...entry('held', job('https://jobs.example/1')), account: 'u1' }, { ...entry('pending', job('https://jobs.example/1')), saveTo: 'u1' }]
+    expect(Object.keys(checkSavedJobs(entries, jobs, 'u1', []).savedJobs)).toEqual(['held', 'pending'])
+  })
+
   test("on a shared browser, another person's letter for the same posting is not taken for this account's", () => {
     const entries = [{ ...entry('theirs', job('https://jobs.example/1')), source: { ...source, filename: 'Sam.pdf' } }, entry('unknown', job('https://jobs.example/1'))]
     expect(checkSavedJobs(entries, jobs, 'u1', resumes)).toEqual({ deleted: [], savedJobs: {} })
