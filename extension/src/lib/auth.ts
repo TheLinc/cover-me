@@ -741,6 +741,8 @@ export async function uploadLocalHistory(accessToken: string, letters: CoverLett
   }, 60_000)
   const data = await res.json().catch(() => ({})) as Record<string, unknown>
   if (!res.ok) throw new UploadError((data.error as string) || `Server error ${res.status}`, res.status)
+  // Read as empty lists, this would say the account holds nothing, and History removes what it no longer holds (#682).
+  if (!Array.isArray(data.letters) || !Array.isArray(data.tailored)) throw new UploadError('Invalid response from server.', res.status)
   const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
   return { letters: ids(data.letters), tailored: ids(data.tailored), failed: ids(data.failed) }
 }

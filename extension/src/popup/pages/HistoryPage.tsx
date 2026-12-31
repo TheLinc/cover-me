@@ -4,8 +4,8 @@ import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { openResumeEditor } from '../../lib/resume-edit'
 import { downloadStoredFile, fromLine } from '../../lib/resume-file'
-import { accountUpdates, capWarning, cardKeyOf, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup, type SavedPosting } from '../../lib/history'
-import { getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts } from '../../lib/storage'
+import { accountUpdates, capWarning, cardKeyOf, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, notHeld, ownedBy, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup, type SavedPosting } from '../../lib/history'
+import { deleteFromHistory, deleteFromTailoredHistory, getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts } from '../../lib/storage'
 import type { AuthSession, CoverLetter, CoverLetterEntry, ResumeSource, TailoredHistoryEntry } from '../../types'
 import DashboardLink from '../components/DashboardLink'
 import DownloadMenu from '../components/DownloadMenu'
@@ -60,16 +60,20 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
   }, [])
 
   // Pro users before 1.3.0 saved their letters under the same IDs, so the server says which it holds (#24).
+  // What it held once and doesn't now was deleted on the dashboard, so this browser's copy goes too (#682).
   async function localOnlyAfterCheck(session: AuthSession): Promise<{ letters: CoverLetter[]; tailored: TailoredHistoryEntry[] } | null> {
     const [letters, tailored] = await Promise.all([getHistory(), getTailoredHistory()])
-    const l = letters.filter(unclaimed(session.user.id))
-    const t = tailored.filter(unclaimed(session.user.id))
+    const l = letters.filter(ownedBy(session.user.id))
+    const t = tailored.filter(ownedBy(session.user.id))
     if (l.length + t.length === 0) return { letters: [], tailored: [] }
     try {
       const result = await uploadLocalHistory(session.access_token, l, t, true)
-      await setEntryAccounts(accountUpdates({ letters: l.map((e) => e.id), tailored: t.map((e) => e.id) }, result, session.user.id, true))
-      const mine = new Set([...result.letters, ...result.tailored])
-      return { letters: l.filter((e) => !mine.has(e.id)), tailored: t.filter((e) => !mine.has(e.id)) }
+      const checked = { letters: notHeld(l, result.letters), tailored: notHeld(t, result.tailored) }
+      for (const e of checked.letters.deleted) await deleteFromHistory(e.id)
+      for (const e of checked.tailored.deleted) await deleteFromTailoredHistory(e.id)
+      const unconfirmed = (entries: { id: string; account?: string }[]) => entries.filter((e) => !e.account).map((e) => e.id)
+      await setEntryAccounts(accountUpdates({ letters: unconfirmed(l), tailored: unconfirmed(t) }, result, session.user.id, true))
+      return { letters: checked.letters.localOnly, tailored: checked.tailored.localOnly }
     } catch {
       return null
     }

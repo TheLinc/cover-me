@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { accountUpdates, capWarning, cardKeyOf, jobMadeLine, madeForPosting, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
+import { accountUpdates, capWarning, cardKeyOf, jobMadeLine, madeForPosting, notHeld, filterGroups, groupLocalHistory, groupsFromApplications, ownPending, answerJobs, historyDate, ownedBy, recentJobs, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup } from './history'
 
 const job = (url: string, company = 'Northwind', title = 'Engineer') => ({ title, company, url, description: '' })
 const resume = { name: 'Pat', phone: '', email: '', website: '', experience: [], education: [] }
@@ -448,6 +448,11 @@ test('ownedBy keeps only entries no other account holds', () => {
   const entries = [{ account: 'u1' }, { account: 'other' }, {}, { saveTo: 'u2' }]
   expect(entries.filter(ownedBy('u1'))).toEqual([{ account: 'u1' }, {}])
   expect(entries.filter(ownedBy(undefined))).toEqual([{}])
+})
+
+test('an entry the account confirmed once and no longer holds was deleted there; one it never confirmed is only here (#682)', () => {
+  const entries = [{ id: 'held', account: 'u1' }, { id: 'gone', account: 'u1' }, { id: 'new' }, { id: 'found' }]
+  expect(notHeld(entries, ['held', 'found'])).toEqual({ deleted: [{ id: 'gone', account: 'u1' }], localOnly: [{ id: 'new' }] })
 })
 
 describe('recent jobs in the side panel (#522)', () => {

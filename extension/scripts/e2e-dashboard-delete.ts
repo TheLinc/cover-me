@@ -1,0 +1,229 @@
+// Files deleted on the dashboard leave the extension too, once History is opened (#682), end to
+// end: the built extension signed in to a Pro account on the local stack, the real dashboard, the
+// functions served against the mock Anthropic server, a made-up Lever posting.
+// Usage, from extension/, with the local stack running, the website on :3100 (`pnpm dev` in
+// web/ with .env.localdb), and an extension built with `vite build --mode localdb`
+// (stops any running `functions serve`):
+//   pnpm e2e:dashboard-delete [--out <dir>]
+import { mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { Page, Route } from 'playwright'
+import { startMockAnthropic } from '../../backend/tests/mock-anthropic'
+import { freePort, serveTestFunctions } from '../../backend/scripts/serve-test-functions.mjs'
+import type { CoverLetter, TailoredHistoryEntry } from '../src/types'
+import { launchExtension, readTab, seedHostedSession } from './e2e'
+import { account, API, deleteAccounts, openSiteFrom, RESUME, settled, uploadResume, WEB, type Account } from './e2e-accounts'
+
+const args = process.argv.slice(2)
+const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'cover-me-e2e-dashboard-delete')
+mkdirSync(out, { recursive: true })
+
+const POSTING = 'https://jobs.lever.co/harborpine/7d1c2a9e-0000-4000-8000-000000000682'
+const description = '<p>Harbor &amp; Pine is hiring an office manager to run its Portland studio: vendors, supplies, travel and the front desk for a team of 30.</p>'.repeat(3)
+const POSTING_PAGE = `<!doctype html><html><head><title>Harbor & Pine - Office Manager</title>
+<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'JobPosting', title: 'Office Manager', description,
+  hiringOrganization: { '@type': 'Organization', name: 'Harbor & Pine' },
+})}</script></head><body><div class="posting-headline"><h2>Office Manager</h2></div><div class="section page-centered">${description}</div></body></html>`
+
+let failed = 0
+function check(ok: boolean, what: string) {
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`)
+  if (!ok) failed++
+}
+const step = (name: string) => console.log(`Step: ${name}`)
+
+const jobFor = (title: string) => ({ title, company: 'Harbor & Pine', description: '', url: `https://jobs.lever.co/harborpine/${title.toLowerCase().replace(/ /g, '-')}` })
+const letterFor = (title: string, createdAt: string, account?: string): CoverLetter => ({
+  id: crypto.randomUUID(), job: jobFor(title), createdAt, ...(account && { account }),
+  letter: `Dear team,\n\nThe ${title} opening caught my eye.\n\nI run a calm front office.\n\nI would like to talk about the ${title} work.\n\nKind regards,\n\nAlex Example`,
+})
+const resumeFor = (title: string, createdAt: string, account?: string): TailoredHistoryEntry => ({
+  id: crypto.randomUUID(), job: jobFor(title), createdAt, ...(account && { account }),
+  resume: {
+    name: 'Alex Example', phone: '', email: 'alex@example.com', website: '',
+    experience: [{ title: 'Office Manager', company: 'Fernhill Dental', location: '', dates: '2019 - now', bullets: ['Ran the front office for 40 staff.'] }],
+    education: [], atsScore: 85,
+  },
+})
+
+async function saveToAccount(a: Account, letters: CoverLetter[], tailored: TailoredHistoryEntry[]) {
+  const res = await fetch(`${API}/functions/v1/applications`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${a.session.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ letters, tailored }),
+  })
+  const saved = await res.json()
+  if (saved.letters?.length !== letters.length || saved.tailored?.length !== tailored.length) throw new Error(`not saved: ${res.status} ${JSON.stringify(saved)}`)
+}
+
+async function addLocally(popup: Page, letters: CoverLetter[], tailored: TailoredHistoryEntry[]) {
+  await popup.evaluate(async ({ letters, tailored }) => {
+    const had = await chrome.storage.local.get(['history', 'tailoredHistory'])
+    await chrome.storage.local.set({ history: [...letters, ...(had.history ?? [])], tailoredHistory: [...tailored, ...(had.tailoredHistory ?? [])] })
+  }, { letters, tailored })
+}
+
+const stored = (popup: Page) => popup.evaluate(async () => {
+  const { history = [], tailoredHistory = [] } = await chrome.storage.local.get(['history', 'tailoredHistory'])
+  type Saved = { job: { title: string } }
+  return [...history.map((e: Saved) => `${e.job.title} letter`), ...tailoredHistory.map((e: Saved) => `${e.job.title} resume`)].sort()
+})
+
+async function openHistory(popup: Page) {
+  await popup.getByRole('button', { name: 'Generate', exact: true }).click()
+  const answered = popup.waitForEvent('requestfinished', { predicate: isCheck }).catch(() => null)
+  const dropped = popup.waitForEvent('requestfailed', { predicate: isCheck }).catch(() => null)
+  await popup.getByRole('button', { name: 'History' }).click()
+  await Promise.race([answered, dropped])
+  await popup.getByText('Syncing…').waitFor({ state: 'hidden', timeout: 30_000 })
+}
+const isCheck = (r: { method(): string; url(): string; postData(): string | null }) =>
+  r.method() === 'POST' && r.url() === `${API}/functions/v1/applications` && !!r.postData()?.includes('"check":true')
+
+async function openOnDashboard(site: Page, title: string) {
+  await site.goto(`${WEB}/dashboard/applications`)
+  await site.getByRole('button', { name: title }).first().click()
+  const sheet = site.getByRole('dialog')
+  await sheet.waitFor()
+  return sheet
+}
+
+const mockPort = await freePort()
+const mock = await startMockAnthropic(Number(mockPort))
+const { stop, log } = await serveTestFunctions(mockPort)
+const x = await launchExtension({ hosts: ['https://jobs.lever.co/*'] })
+try {
+  const pro = await account('hosted_pro')
+  await uploadResume(pro, RESUME)
+  await x.ctx.route(POSTING, (route) => route.fulfill({ contentType: 'text/html', body: POSTING_PAGE }))
+  x.ctx.setDefaultTimeout(20_000)
+  const errors: string[] = []
+  x.ctx.on('weberror', (e) => { if (e.page()?.url().startsWith('chrome-extension:')) errors.push(e.error().message) })
+
+  const popup = await x.ctx.newPage()
+  await popup.setViewportSize({ width: 380, height: 640 })
+  await popup.goto(x.popupUrl)
+  await seedHostedSession(popup, pro.session, RESUME)
+
+  step('A Pro user has letters and resumes for several jobs, in the extension and in the account')
+  const old = '2026-01-05T10:00:00.000Z'
+  const older = { letter: letterFor('Front Desk Lead', old, pro.id), resume: resumeFor('Front Desk Lead', old, pro.id) }
+  const newer = Array.from({ length: 30 }, (_, i) => letterFor(`Coordinator ${i + 1}`, '2026-06-01T10:00:00.000Z'))
+  await saveToAccount(pro, [older.letter, ...newer], [older.resume])
+
+  const job = await x.ctx.newPage()
+  await job.goto(POSTING)
+  await readTab(popup, job, { pageReadAgreed: true })
+  await popup.reload()
+  await popup.getByRole('button', { name: 'Generate Cover Letter' }).click()
+  await popup.getByRole('button', { name: 'Write another' }).click({ timeout: 60_000 })
+  await popup.getByRole('button', { name: 'Tailor Resume to Job' }).click()
+  await popup.getByRole('button', { name: 'Tailor another' }).waitFor({ timeout: 60_000 })
+
+  const now = new Date().toISOString()
+  const mine = {
+    letters: [letterFor('Travel Coordinator', now, pro.id), letterFor('Facilities Lead', now, pro.id)],
+    tailored: [resumeFor('Travel Coordinator', now, pro.id), resumeFor('Facilities Lead', now, pro.id)],
+  }
+  await saveToAccount(pro, mine.letters, mine.tailored)
+  await addLocally(popup,
+    [...mine.letters, older.letter, letterFor('Studio Coordinator', old), letterFor('Payroll Clerk', old, 'other')],
+    [...mine.tailored, older.resume, resumeFor('Studio Coordinator', old), resumeFor('Payroll Clerk', old, 'other')])
+  const all = await stored(popup)
+  check(all.length === 12, `the extension holds a letter and a resume for 6 jobs (${all.length} entries)`)
+
+  const made = await popup.evaluate(async () => (await chrome.storage.local.get('tailoredHistory')).tailoredHistory.find((e: { job: { title: string } }) => e.job.title === 'Office Manager'))
+  check(made.account === pro.id, 'the resume tailored just now is saved to the account')
+  const editor = await x.ctx.newPage()
+  await editor.goto(x.popupUrl.replace('popup/index.html', `editor/index.html?id=${made.id}`))
+  const summary = editor.getByText(made.resume.experience[0].bullets[0]).first()
+  await summary.waitFor()
+
+  step('On the dashboard, delete one letter, one resume and a whole job')
+  await popup.bringToFront()
+  await popup.getByRole('button', { name: 'Settings' }).click()
+  const site = await openSiteFrom(x.ctx, popup, /Open your dashboard/)
+  await settled(site)
+  const confirm = () => site.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  await (await openOnDashboard(site, 'Facilities Lead')).getByRole('button', { name: /^Delete cover letter/ }).click()
+  await confirm()
+  await site.getByText('Cover letter deleted').waitFor()
+  await (await openOnDashboard(site, 'Office Manager')).getByRole('button', { name: /^Delete tailored resume/ }).click()
+  await confirm()
+  await site.getByText('Tailored resume deleted').waitFor()
+  await (await openOnDashboard(site, 'Travel Coordinator')).getByRole('button', { name: 'Actions for Travel Coordinator' }).click()
+  await site.getByRole('menuitem', { name: 'Delete' }).click()
+  await confirm()
+  await site.getByText('Application deleted').waitFor()
+
+  step('A check that fails, is refused or cannot be read removes nothing')
+  const answers: Record<string, (route: Route) => Promise<void>> = {
+    'no connection': (route) => route.abort(),
+    'a server error (500)': (route) => route.fulfill({ status: 500, json: { error: 'Failed to read applications' } }),
+    'a refusal (403)': (route) => route.fulfill({ status: 403, json: { error: 'Pro only' } }),
+    'an answer that is not JSON': (route) => route.fulfill({ status: 200, body: '<html>' }),
+    'an answer without the letter list': (route) => route.fulfill({ status: 200, json: { tailored: [], failed: [] } }),
+    'an answer without the resume list': (route) => route.fulfill({ status: 200, json: { letters: [], failed: [] } }),
+  }
+  await popup.bringToFront()
+  for (const [name, answer] of Object.entries(answers)) {
+    const handler = (route: Route) => (isCheck(route.request()) ? answer(route) : route.fallback())
+    await popup.route(`${API}/functions/v1/applications`, handler)
+    await openHistory(popup)
+    await popup.unroute(`${API}/functions/v1/applications`, handler)
+    check((await stored(popup)).join() === all.join(), `${name}: all 12 entries are still there`)
+  }
+
+  await popup.getByRole('button', { name: 'Generate', exact: true }).click()
+  const recent = popup.locator('.recent')
+  await recent.waitFor()
+  check((await recent.innerText()).includes('Travel Coordinator'), 'Recent still lists the job deleted on the dashboard')
+  await popup.screenshot({ path: join(out, '1-recent-before.png') })
+
+  step('Opening History removes what was deleted on the dashboard from the extension')
+  await openHistory(popup)
+  await popup.screenshot({ path: join(out, '2-history.png') })
+  const left = await stored(popup)
+  for (const gone of ['Facilities Lead letter', 'Office Manager resume', 'Travel Coordinator letter', 'Travel Coordinator resume']) {
+    check(!left.includes(gone), `${gone} is no longer stored in the extension`)
+  }
+  await popup.getByRole('button', { name: 'Generate', exact: true }).click()
+  await recent.waitFor()
+  const rows = await recent.innerText()
+  check(!rows.includes('Travel Coordinator'), 'Recent no longer lists the job deleted on the dashboard')
+  await popup.screenshot({ path: join(out, '3-recent-after.png') })
+
+  step('Everything the account still holds, and everything it never held, stays')
+  for (const kept of ['Facilities Lead resume', 'Office Manager letter']) check(left.includes(kept), `${kept} stays, since only the other file was deleted`)
+  for (const kept of ['Studio Coordinator letter', 'Studio Coordinator resume']) check(left.includes(kept), `${kept} stays: it is only in this browser`)
+  for (const kept of ['Payroll Clerk letter', 'Payroll Clerk resume']) check(left.includes(kept), `${kept} stays: it belongs to another account`)
+  await openHistory(popup)
+  await popup.locator('.job-card', { hasText: 'Facilities Lead' }).waitFor()
+  check(await popup.locator('.job-card', { hasText: 'Front Desk Lead' }).count() === 0, 'Front Desk Lead is older than the 30 jobs History fetches')
+  for (const kept of ['Front Desk Lead letter', 'Front Desk Lead resume']) check(left.includes(kept), `${kept} stays: the account still holds it`)
+
+  step('The deleted resume still shows where it was open, with no error')
+  await editor.bringToFront()
+  check(await summary.isVisible(), 'the editor tab still shows the resume')
+  await editor.screenshot({ path: join(out, '4-editor.png') })
+  await job.bringToFront()
+  await popup.getByRole('button', { name: 'Generate', exact: true }).click()
+  const result = popup.locator('.ats-result')
+  check(await result.waitFor({ timeout: 10_000 }).then(() => true, () => false), 'the Generate tab still shows the resume')
+  await popup.screenshot({ path: join(out, '5-result.png') })
+  check(errors.length === 0, `no page threw an error (${errors.join('; ') || 'none'})`)
+} catch (err) {
+  for (const [i, p] of x.ctx.pages().entries()) await p.screenshot({ path: join(out, `failed-${i}.png`) }).catch(() => {})
+  console.log('functions log:', log().slice(-4000))
+  throw err
+} finally {
+  await x.ctx.close()
+  await deleteAccounts()
+  stop()
+  mock.close()
+}
+
+console.log(failed ? `${failed} check(s) failed. Screenshots in ${out}` : `All checks passed. Screenshots in ${out}`)
+process.exit(failed ? 1 : 0)
