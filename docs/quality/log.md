@@ -32,8 +32,10 @@ In those 16 drafts both projects say what they are and the resume fits one page.
 - **Time.** 22.0 s against 25.3 s for the version below, 10 jobs each in one run. A small sample, so read it as no slower.
 - **Claims.** None invented, 3 stretched. The live writer had none and 4.
 - **One mark was missed.** The mark was fewer lost details than the live writer. It lost 3, all small, and the live writer 1.
-- **Skills.** A label naming one thing the resume doesn't have sent its whole group to "Other skills", so Python and PostgreSQL could sit there on a job that asks for both. Now only that word goes. Run again on 123 stored drafts, this changed 11 skills sections, each read. The live writer has the same flaw.
+- **Skills.** A label naming one thing the resume doesn't have sent its whole group to "Other skills", so Python and PostgreSQL could sit there on a job that asks for both. Now only that part goes. Run again on 123 stored drafts, this changed 11 skills sections, each read. The live writer has the same flaw.
 - **Still open.** The office manager's skills list both QuickBooks Desktop and QuickBooks, as before.
+- **Review.** A fresh reviewer found that the code cut a project's tools line from the user's own Word file, where it is the only place those tools print. It also found that a Regenerate added bullets to a version nobody had edited. Both are fixed, with tests. The 32 stored drafts give the same resumes as before the fixes.
+- **OpenAI.** People with their own OpenAI key get the same wording. Four made-up resumes on GPT-6.1 Sol: each listed its proof, used every bullet on the list and fit one page, with no invented claims. Too few to compare with the live writer.
 - **What came out.** The rules, code and check for headings below no longer run. Headings a user already has in an edited resume stay.
 
 ## 2026-12-31: every rule is counted, and code watches the headings (R4, R16, R22, #557)

@@ -64,6 +64,8 @@ const truth = (notes?: string) => TRUTH.replace('{NOTES}', notes ? " or the appl
 
 const YEARS = '[years]'
 const TECH = /^Tech:/i
+const printsAsTech = (p: { tech?: string } | undefined, text: string) => !!p?.tech && TECH.test(text) && bareTech(text) === bareTech(p.tech)
+const bareTech = (s: string) => s.replace(TECH, '').replace(/[^\p{L}\p{N}+#]+/gu, ' ').trim().toLowerCase()
 
 const entryLabel = (e: { title?: string; company?: string; name?: string; tech?: string }) =>
   [e.title, e.company].filter(Boolean).join(', ') || [e.name, e.tech].filter(Boolean).join(', built with ')
@@ -232,10 +234,10 @@ TRUTH. ${truth(notes)}
 
 STYLE. The way a careful person writes about their own work. No stock phrases (results-driven, detail-oriented, proven track record, passionate, leveraged, spearheaded), no em dashes, no line that explains why something is relevant, no full stop at the end of a bullet, no "I", "my", "we", "our", "his" or "her" about the applicant. Say each thing once. No posting term more than three times.
 ${planFirst ? `
-HOW TO WORK. Think only to decide: their title, which jobs count toward the years, what to leave out, the strongest results for this job and which one or two go in the summary${edited ? '' : ', and the best proof of each thing the posting asks for'}. Then write the reply to that plan. Don't draft the summary, bullets or skills while you think, and don't go over them again before replying: each line is checked afterwards.
+HOW TO WORK. Think only to decide: their title, which jobs count toward the years, what to leave out, the strongest results for this job and which one or two go in the summary${last ? '' : ', and the best proof of each thing the posting asks for'}. Then write the reply to that plan. Don't draft the summary, bullets or skills while you think, and don't go over them again before replying: each line is checked afterwards.
 ` : ''}
-Reply with JSON only. "experience" is one flat list of bullets, job by job in the resume's order. Each names its job by number in "job", and "from" lists the numbers of that job's bullets it is built from.${edited ? '' : proofFirst}${projects.length ? ' "projects" is the same, with "project" for the number.' : ''}${base.skills ? ' "skills" is always the full list, even when it matches theirs.' : ''}${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: the licence or certification the posting requires or the nearest one they hold in that trade, and for someone just graduating, the rotations, placements or internships that match this job. Leave it empty otherwise. "next" lists the headings of sections to put right after the jobs: volunteer, side or unpaid work that is closer to this job than some of their paid work.'}
-{${edited ? '' : `"proof": [{"asks": "", "job": 0, "bullets": [0]}${projects.length ? ', {"asks": "", "project": 0, "bullets": [0]}' : ''}], `}"summary": "", "noYears": "",${base.headline ? ' "headline": "",' : ''} "experience": [{"job": 0, "text": "", "from": [0], "rank": 1}],${projects.length ? ' "projects": [{"project": 0, "text": "", "from": [0], "rank": 2}],' : ''}${base.skills ? ` "skills": [{"skill": "", "category": ""}],` : ''} "yearsFrom": [0]${edited ? '' : `, "moveUp": []${rest.length ? ', "next": [], "cut": [], "cutNext": []' : ''}${underTen ? ', "studentJobs": []' : ''}`}}`
+Reply with JSON only. "experience" is one flat list of bullets, job by job in the resume's order. Each names its job by number in "job", and "from" lists the numbers of that job's bullets it is built from.${last ? '' : proofFirst}${projects.length ? ' "projects" is the same, with "project" for the number.' : ''}${base.skills ? ' "skills" is always the full list, even when it matches theirs.' : ''}${edited ? '' : ' "moveUp" lists the headings of sections to put right after the summary: the licence or certification the posting requires or the nearest one they hold in that trade, and for someone just graduating, the rotations, placements or internships that match this job. Leave it empty otherwise. "next" lists the headings of sections to put right after the jobs: volunteer, side or unpaid work that is closer to this job than some of their paid work.'}
+{${last ? '' : `"proof": [{"asks": "", "job": 0, "bullets": [0]}${projects.length ? ', {"asks": "", "project": 0, "bullets": [0]}' : ''}], `}"summary": "", "noYears": "",${base.headline ? ' "headline": "",' : ''} "experience": [{"job": 0, "text": "", "from": [0], "rank": 1}],${projects.length ? ' "projects": [{"project": 0, "text": "", "from": [0], "rank": 2}],' : ''}${base.skills ? ` "skills": [{"skill": "", "category": ""}],` : ''} "yearsFrom": [0]${edited ? '' : `, "moveUp": []${rest.length ? ', "next": [], "cut": [], "cutNext": []' : ''}${underTen ? ', "studentJobs": []' : ''}`}}`
 }
 
 export function parseDraft(raw: string): TailorDraft {
@@ -402,25 +404,28 @@ function withoutCut<T extends Tailorable>(r: T, cut: unknown, posting: string, c
 function joinExtras(lines: Line[], count: number): Line[] {
   const out = [...lines]
   while (out.length > count) {
-    const k = out.findIndex((l, i) => i > 0 && l.group === out[i - 1].group && l.from.some((n) => out[i - 1].from.includes(n)))
-    const [at, rest] = k > 0 ? [k - 1, out[k]] : [out.length - 2, out[out.length - 1]]
+    const twin = (l: Line, i: number) => out.findIndex((o, j) => j < i && l.group === o.group && l.from.some((n) => o.from.includes(n)))
+    const split = out.findIndex((l, i) => twin(l, i) >= 0)
+    const k = split > 0 ? split : out.length - 1
+    const at = split > 0 ? twin(out[split], split) : out.length - 2
     if (at < 0) return out
-    out.splice(at, 2, { ...out[at], text: `${out[at].text}; ${rest.text.replace(/^[A-Z](?=[a-z]+\b)/, (c) => c.toLowerCase())}`, from: [...new Set([...out[at].from, ...rest.from])], rank: Math.min(rankOf(out[at]), rankOf(rest)) })
+    const [rest] = out.splice(k, 1)
+    out.splice(at, 1, { ...out[at], text: `${out[at].text}; ${rest.text.replace(/^[A-Z](?=[a-z]+\b)/, (c) => c.toLowerCase())}`, from: [...new Set([...out[at].from, ...rest.from])], rank: Math.min(rankOf(out[at]), rankOf(rest)) })
   }
   return out
 }
 
 function place(lines: Line[], kind: Kind, n: number): number {
   const before = lines.filter((l) => l.from.some((m) => m <= n)).pop()
-  return before ? lines.indexOf(before) + 1 : kind === 'projects' ? 0 : lines.length
+  return before ? lines.indexOf(before) + 1 : kind === 'experience' ? lines.length : n ? Math.min(1, lines.length) : 0
 }
 
 function proofOf(proof: unknown, base: Tailorable): Array<{ kind: Kind; entry: number; n: number }> {
   return list(proof).flatMap((p) => {
     const { job, project, bullets } = (p ?? {}) as Record<string, unknown>
     const [kind, entry] = Number.isInteger(project) ? ['projects' as const, project as number] : ['experience' as const, job as number]
-    const own = base[kind]?.[entry]
-    return own ? [...new Set(list(bullets))].flatMap((n) => (own.bullets[n as number] && !TECH.test(own.bullets[n as number]) ? [{ kind, entry, n: n as number }] : [])) : []
+    const own = Number.isInteger(entry) ? base[kind]?.[entry]?.bullets ?? [] : []
+    return [...own.keys()].filter((n) => list(bullets).includes(n) && !TECH.test(own[n])).map((n) => ({ kind, entry, n }))
   })
 }
 
@@ -707,7 +712,8 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     projects: (base.projects ?? []).map((p, i) => {
       const mayBeEmpty = !edited && Array.isArray(draft.projects)
       const written = linesFor(linesOf(draft.projects, 'project', i), p.bullets, edited && !input.compact, mayBeEmpty)
-      const besideTech = p.tech && !edited ? written.filter((l) => !TECH.test(l.text)) : []
+      // Their own Word file prints the tools line only as a bullet (#131).
+      const besideTech = input.ownDesign || edited ? [] : written.filter((l) => !printsAsTech(p, l.text))
       if (besideTech.length) return besideTech
       return written.length || mayHide ? written : p.bullets.slice(0, 1).map((text) => ({ text, from: [0] }))
     }),
@@ -767,7 +773,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
   })
 
   const report: TailorReport = { checkFailed: false, fixed: [], reverted: [], removed: [...claimed.dropped], restored: [] }
-  const out = edited ? [] : leftOut(base, lines)
+  const out = edited ? [] : leftOut(base, lines).filter((b) => input.ownDesign || b.kind !== 'projects' || !printsAsTech(base.projects![b.entry], b.text))
   const checked = await steps.ask(buildCheckPrompt(resume, lines, base, { text, notes, job, problems, out })).then(parseCheck, () => null)
   report.checkFailed = !checked
   const unfixed = new Set<Line>()
@@ -805,7 +811,7 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       report.restored.push(checked.restore.get(id)!)
     }
   }
-  for (const { kind, entry, n } of edited ? [] : proofOf(draft.proof, base)) {
+  for (const { kind, entry, n } of previous ? [] : proofOf(draft.proof, base)) {
     const own = lines[kind][entry], text = base[kind]![entry].bullets[n]
     const shown = own.find((l) => l.from.includes(n))
     if (shown) shown.rank = 1

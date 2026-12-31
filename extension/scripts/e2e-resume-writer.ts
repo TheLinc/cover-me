@@ -49,13 +49,12 @@ function answer(prompt: string): object {
   }
   if (prompt.startsWith('RESUME MATCH.')) return { tier1Covered: ['Epic', 'Insurance verification'], tier1Missing: [], tier2Covered: [], tier2Missing: [], gatingGaps: [] }
   if (prompt.startsWith('TOOL TIES')) return { ties: [] }
-  const bullet = (from: number, heading = '', text = clinic[from]) => ({ job: 0, heading, text, from: [from] })
+  const bullet = (from: number, text = clinic[from]) => ({ job: 0, heading: 'Front desk', text, from: [from] })
   return {
+    proof: [{ asks: 'verify insurance', job: 0, bullets: [2] }],
     summary: 'Medical receptionist with [years] at a clinic with four doctors.', yearsFrom: [0],
     experience: [
-      bullet(2, 'Insurance and billing'), bullet(3),
-      bullet(1, 'Visits and scheduling'), bullet(7), bullet(0),
-      bullet(4, 'Training new staff', clinic[4] + INVENTED), bullet(5),
+      bullet(1), bullet(7), bullet(0), bullet(4, clinic[4] + INVENTED), bullet(5),
       { job: 1, text: parsed.experience[1].bullets[0], from: [0] },
     ],
     skills: [{ skill: 'Insurance verification' }, { skill: 'Epic' }, { skill: 'Scheduling' }],
@@ -148,18 +147,20 @@ try {
   await editor.goto(x.popupUrl.replace('popup/index.html', `editor/index.html?id=${encodeURIComponent(id)}`))
   await editor.getByRole('textbox', { name: 'Bullet 1' }).first().waitFor()
 
-  await step(editor, 'A long job is grouped under headings')
-  const headings = await editor.getByLabel('Heading', { exact: true }).evaluateAll((all) => all.map((i) => (i as HTMLInputElement).value))
-  check(headings.join(' | ') === 'Insurance and billing | Visits and scheduling | Training new staff', `the editor shows the three headings (${headings.join(' | ')})`)
-  if (headings.length) await editor.getByLabel('Heading', { exact: true }).first().scrollIntoViewIfNeeded()
+  await step(editor, 'The insurance bullet the job asks for is back, though the draft dropped it, and the job has no headings')
+  const shown = await editor.getByRole('textbox', { name: /^bullet \d+$/i }).evaluateAll((all) => all.map((i) => (i as HTMLTextAreaElement).value))
+  check(shown.filter((b) => b === clinic[2]).length === 1, `the editor shows the insurance bullet once (${shown.length} bullets)`)
+  check((await editor.getByLabel('Heading', { exact: true }).count()) === 0, 'the editor shows no headings inside a job')
+  await editor.getByRole('textbox', { name: 'Bullet 1' }).first().scrollIntoViewIfNeeded()
   if (record) await editor.waitForTimeout(3000)
   await editor.screenshot({ path: join(out, '1-editor.png') })
 
-  await step(editor, 'The PDF and the Word file show the same headings')
+  await step(editor, 'The PDF and the Word file match the editor')
   const pdf = await download(editor, 'PDF')
   const word = await download(editor, 'Word')
   for (const [kind, text] of [['PDF', pdf], ['Word', word]]) {
-    check(['Insurance and billing', 'Visits and scheduling', 'Training new staff'].every((h) => text.includes(h)), `the ${kind} has the headings`)
+    check(text.includes(clinic[2]), `the ${kind} has the insurance bullet`)
+    check(!text.includes('Front desk'), `the ${kind} has no headings inside a job`)
     check(text.includes('with 6 years at a clinic'), `the ${kind} counts six years from the job's own dates`)
     check(!text.includes('award'), `the ${kind} leaves out the award the model made up`)
     check(!text.includes('Camp Counselor'), `the ${kind} leaves off the summer camp job`)
