@@ -38,7 +38,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
   // A card stays mounted once opened so it can shrink shut instead of vanishing (#342).
   const opened = useRef(new Set<string>()).current
   const [deleting, setDeleting] = useState<{ key: string; undo: boolean }[]>([])
-  // null until History knows who is signed in: a delete before that would miss the account's job (#682).
+  // null until History knows the account and its plan: before that, a delete could miss the account's job or lose its Undo (#682).
   const [warnsOnDelete, setWarnsOnDelete] = useState<boolean | null>(null)
   const [asking, setAsking] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -124,6 +124,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
       return
     }
     setUploading(true)
+    setAsking(null)
     await markUploadAsked(session.user.id)
     try {
       const [letters, tailored] = await Promise.all([getHistory(), getTailoredHistory()])
@@ -156,10 +157,11 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
 
     const [mode, session] = await Promise.all([getMode(), ensureValidSession()])
     sessionRef.current = mode === 'hosted' ? session : null
-    setWarnsOnDelete(!!sessionRef.current && !(await isDeleteWarningOff(sessionRef.current.user.id)))
+    const warns = !!sessionRef.current && !(await isDeleteWarningOff(sessionRef.current.user.id))
 
     // A tier that isn't Pro is checked with the server first, so someone who just paid gets the Pro view (#181).
     const tier = mode === 'hosted' && session ? await currentTier(session) : null
+    setWarnsOnDelete(warns)
     if (tier === 'hosted_free' && capWarning(letters.length, tailored.length)) {
       // Counted again: the user may have deleted something during the check. (#181)
       const [l, t] = await Promise.all([getHistory(), getTailoredHistory()])
@@ -223,6 +225,11 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
   const finishRef = useRef(deleteFinished)
   finishRef.current = deleteFinished
 
+  function askDelete(group: JobGroup) {
+    setAsking(group.key)
+    requestAnimationFrame(() => document.getElementById(`job-${cardKey(group)}`)?.scrollIntoView({ block: 'nearest' }))
+  }
+
   function cancelDelete(group: JobGroup) {
     setAsking(null)
     requestAnimationFrame(() => document.getElementById(`job-${cardKey(group)}`)?.querySelector<HTMLElement>('.job-card-delete')?.focus())
@@ -239,7 +246,9 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
 
   function startDelete(group: JobGroup) {
     const serverId = isProMode && group.id ? group.id : null
-    const target = { key: group.key, account: sessionRef.current?.user.id ?? null, serverId, job: { url: group.url, company: group.company, title: group.title }, localOnly: group.localOnly }
+    // A card only in this browser leaves the account's job alone: deleting that would reach other computers, and it isn't asked about (#682).
+    const account = group.localOnly ? null : sessionRef.current?.user.id ?? null
+    const target = { key: group.key, account, serverId, job: { url: group.url, company: group.company, title: group.title } }
     const msg: DeletePortMessage = {
       schedule: serverId
         ? { ...target, coverLetterIds: group.coverLetters.map((c) => c.id), tailoredIds: group.tailoredResumes.map((t) => t.id) }
@@ -367,7 +376,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
           aria-label="Filter applications"
           placeholder="Filter by job, company or site"
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => { setFilter(e.target.value); setAsking(null) }}
         />
       )}
       {filtering && olderOnServer && (
@@ -452,7 +461,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
                     )}
                     {/* The account's cards replace these with new keys, so a delete begun now would lose its Undo (#682). */}
                     {asking !== group.key && (
-                      <button className="btn btn-ghost btn-sm job-card-delete" onClick={() => (warnsOnDelete && !group.localOnly ? setAsking(group.key) : startDelete(group))} disabled={syncing || warnsOnDelete === null}>
+                      <button className="btn btn-ghost btn-sm job-card-delete" onClick={() => (warnsOnDelete && !group.localOnly ? askDelete(group) : startDelete(group))} disabled={syncing || uploading || warnsOnDelete === null}>
                         Delete
                       </button>
                     )}

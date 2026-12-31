@@ -114,13 +114,6 @@ test("when the account's jobs can't be read, nothing is deleted (#682)", async (
   expect(storage.deleteFromHistory).not.toHaveBeenCalled()
 })
 
-test('a Pro card of files only in this browser deletes the job from the account only if it holds no other files (#682)', async () => {
-  auth.fetchSavedJobs.mockResolvedValue([saved('with-files', job.url, ['cl-9']), saved('empty', job.url)])
-  deleteNow({ ...localTarget, localOnly: true })
-  await vi.waitFor(() => expect(storage.deleteFromHistory).toHaveBeenCalledWith('cl-1'))
-  expect(auth.deleteApplicationFromBackend.mock.calls).toEqual([['token', 'empty']])
-})
-
 test('with no account, a delete stays in this browser (#682)', async () => {
   deleteNow({ ...localTarget, account: null })
   await vi.waitFor(() => expect(storage.deleteFromHistory).toHaveBeenCalledWith('cl-1'))

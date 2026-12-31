@@ -12,7 +12,6 @@ interface DeleteTarget {
   account: string | null
   serverId: string | null
   job: Pick<JobData, 'url' | 'company' | 'title'>
-  localOnly?: boolean
   coverLetterIds: string[]
   tailoredIds: string[]
 }
@@ -20,14 +19,14 @@ interface DeleteTarget {
 export type DeletePortMessage = { schedule: DeleteTarget } | { cancel: string }
 export interface DeleteResult { key: string; error?: string }
 
-// The account can hold files this card doesn't show: made on another computer on Pro, finished since it was drawn,
-// or on the Pro card beside one for files only in this browser. They must not go with it (#682).
+// The account can hold files this card doesn't show: made on another computer on Pro, or finished since it was
+// drawn. They must not go with it (#682).
 async function jobsInAccount(t: DeleteTarget, accessToken: string): Promise<string[]> {
   const shown = new Set([...t.coverLetterIds, ...t.tailoredIds])
   const hasMore = (j: SavedJob) => [...j.coverLetters, ...j.tailoredResumes].some((e) => !shown.has(e.id))
   const jobs = (await fetchSavedJobs(accessToken)).filter((j) => (t.serverId ? j.id === t.serverId : jobKey(j) === jobKey(t.job)))
-  if (!t.localOnly && jobs.some(hasMore)) throw new Error('Your account has more files for this job. Delete it on your dashboard.')
-  return jobs.filter((j) => !hasMore(j)).map((j) => j.id)
+  if (jobs.some(hasMore)) throw new Error('Your account has more files for this job. Delete it on your dashboard.')
+  return jobs.map((j) => j.id)
 }
 
 async function deleteTarget(t: DeleteTarget): Promise<void> {
