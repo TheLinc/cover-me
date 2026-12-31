@@ -125,6 +125,7 @@ test('keep a weekly work search log on a phone', async ({ page }) => {
     await box(page, 'Employer').fill('Maple Street Bakery')
     await page.getByRole('button', { name: 'Edit Harbor & Pine' }).tap()
     await expect(box(editor(page), 'Employer')).toHaveValue('Harbor & Pine')
+    await expect(page.getByRole('button', { name: 'Save changes' })).toBeInViewport({ ratio: 1 })
     await expect(box(page.locator('main'), 'Employer')).toHaveValue('Maple Street Bakery')
     await page.touchscreen.tap(187, 4)
     await box(editor(page), 'Job title or type of work').fill('Front desk')
@@ -204,4 +205,11 @@ test('the log works when the browser blocks saved data, and says entries won’t
   const { csv } = await downloaded(page, 'Download this week')
   expect(csv).toContain('Harbor & Pine')
   expect(csv).toContain('Lakeside Clinic')
+})
+
+test('the boxes stay locked until the page can keep what you type', async ({ browser }) => {
+  const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage()
+  await page.goto(GUIDE)
+  await expect(box(page, 'Employer')).toBeDisabled()
+  await page.context().close()
 })

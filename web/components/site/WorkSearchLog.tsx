@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 import { EMPTY_LOG, blank, field, fieldLabel, inWeek, missing, parseLog, printedFields, shiftDays, shownFields, stateRule, toCsv, weekOf, type Entry, type FieldKey, type Log, type Week } from '@/lib/work-search-log'
 import { STATES, type StateRule } from '@/lib/work-search-states'
 
@@ -156,10 +157,12 @@ export function WorkSearchLog() {
       <Card className="rounded-[16px] p-6 max-sm:p-4">
         <h3 className="text-[18px] font-semibold text-ink">Add a work search activity</h3>
         <p className="mb-4 mt-1 text-[14px] text-ink-2">{tip}</p>
-        <EntryForm key={log ? 'ready' : 'loading'} start={blank(day)} state={state} onChange={() => setMessage('')} onSave={add}>
-          <Button type="submit" disabled={!log} className="h-11 max-sm:w-full"><PlusIcon size={16} weight="bold" aria-hidden />Add</Button>
-          <p role="status" className="text-[14px] text-ink-2">{message}</p>
-        </EntryForm>
+        <fieldset disabled={!log} className="min-w-0">
+          <EntryForm key={log ? 'ready' : 'loading'} start={blank(day)} state={state} onChange={() => setMessage('')} onSave={add}>
+            <Button type="submit" className="h-11 max-sm:w-full"><PlusIcon size={16} weight="bold" aria-hidden />Add</Button>
+            <p role="status" className="text-[14px] text-ink-2">{message}</p>
+          </EntryForm>
+        </fieldset>
       </Card>
 
       <Card className="mt-4 min-h-[320px] rounded-[16px] p-6 max-sm:p-4">
@@ -217,19 +220,19 @@ export function WorkSearchLog() {
 
       <Dialog open={editorOpen} onOpenChange={setEditorOpen}>
         <DialogContent
-          className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto focus:outline-none max-sm:w-[calc(100vw-2rem)] max-sm:p-4"
+          className="flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0 focus:outline-none max-sm:w-[calc(100vw-2rem)]"
           onInteractOutside={(e) => e.preventDefault()}
           onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }}
           onCloseAutoFocus={(e) => { e.preventDefault(); document.getElementById(`${editing?.id}-edit`)?.focus() }}
         >
-          <div className="pr-8">
+          <div className="border-b border-line py-5 pl-6 pr-12 max-sm:py-4 max-sm:pl-4">
             <DialogTitle className="text-[18px] text-ink">Edit this activity</DialogTitle>
             <DialogDescription className="mt-1 text-[14px] text-ink-2">{tip}</DialogDescription>
           </div>
           {editing && (
-            <EntryForm key={editing.id} start={editing} state={state} onSave={(entry) => { save(entry); setEditorOpen(false) }}>
-              <Button type="submit" className="h-11 max-sm:w-full">Save changes</Button>
-              <Button type="button" variant="ghost" className="h-11 max-sm:w-full" onClick={() => setEditorOpen(false)}>Cancel</Button>
+            <EntryForm key={editing.id} scrolls start={editing} state={state} onSave={(entry) => { save(entry); setEditorOpen(false) }}>
+              <Button type="submit" className="h-11 max-sm:flex-1">Save changes</Button>
+              <Button type="button" variant="ghost" className="h-11 max-sm:flex-1" onClick={() => setEditorOpen(false)}>Cancel</Button>
             </EntryForm>
           )}
         </DialogContent>
@@ -263,7 +266,7 @@ function Rule({ rule }: { rule: StateRule }) {
   )
 }
 
-function EntryForm({ start, state, onChange, onSave, children }: { start: Entry; state: string; onChange?: () => void; onSave: (entry: Entry) => void; children: React.ReactNode }) {
+function EntryForm({ start, state, scrolls, onChange, onSave, children }: { start: Entry; state: string; scrolls?: boolean; onChange?: () => void; onSave: (entry: Entry) => void; children: React.ReactNode }) {
   const [draft, setDraft] = useState(start)
   const [used, setUsed] = useState<FieldKey[]>([])
   const form = useId()
@@ -284,32 +287,34 @@ function EntryForm({ start, state, onChange, onSave, children }: { start: Entry;
   }
 
   return (
-    <form onSubmit={submit} className="grid items-end gap-4 sm:grid-cols-2">
-      {shownFields(draft, state, used).map(({ key, note }) => {
-        const { hint, options, type, inputMode } = field(key)
-        const id = `${form}-${key}`
-        return (
-          <Field key={key} id={id} text={fieldLabel(key, draft)} note={note}>
-            {options ? (
-              <Choice id={id} value={draft[key]} onChange={set(key)} options={options} clearable={key !== 'activity'} />
-            ) : (
-              <Input
-                id={id}
-                type={type ?? 'text'}
-                inputMode={inputMode}
-                value={draft[key]}
-                onChange={(e) => set(key)(e.target.value)}
-                placeholder={hint}
-                autoComplete="off"
-                className="block h-11 min-w-0 appearance-none"
-                {...(key === 'date' && { required: true, min: '2000-01-01', max: '2099-12-31' })}
-                {...(key === 'employer' && { required: true, pattern: '.*\\S.*', title: 'Enter a name' })}
-              />
-            )}
-          </Field>
-        )
-      })}
-      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">{children}</div>
+    <form onSubmit={submit} className={cn('flex flex-col', scrolls ? 'min-h-0' : 'gap-4')}>
+      <div className={cn('grid items-end gap-4 sm:grid-cols-2', scrolls && 'relative overflow-y-auto [scrollbar-color:rgb(0_0_0/0.45)_transparent] [scrollbar-width:thin] px-6 py-5 max-sm:px-4')}>
+        {shownFields(draft, state, used).map(({ key, note }) => {
+          const { hint, options, type, inputMode } = field(key)
+          const id = `${form}-${key}`
+          return (
+            <Field key={key} id={id} text={fieldLabel(key, draft)} note={note}>
+              {options ? (
+                <Choice id={id} value={draft[key]} onChange={set(key)} options={options} clearable={key !== 'activity'} />
+              ) : (
+                <Input
+                  id={id}
+                  type={type ?? 'text'}
+                  inputMode={inputMode}
+                  value={draft[key]}
+                  onChange={(e) => set(key)(e.target.value)}
+                  placeholder={hint}
+                  autoComplete="off"
+                  className="block h-11 min-w-0 appearance-none"
+                  {...(key === 'date' && { required: true, min: '2000-01-01', max: '2099-12-31' })}
+                  {...(key === 'employer' && { required: true, pattern: '.*\\S.*', title: 'Enter a name' })}
+                />
+              )}
+            </Field>
+          )
+        })}
+      </div>
+      <div className={cn('flex flex-wrap items-center gap-3', scrolls && 'border-t border-line px-6 py-4 max-sm:px-4 max-sm:py-3')}>{children}</div>
     </form>
   )
 }
