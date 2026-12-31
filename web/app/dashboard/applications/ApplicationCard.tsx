@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Spinner } from '@/components/ui/spinner'
 import { newest, postingHost, PRO_LINE, STAGE_LABEL, type ApplicationSummary, type Stage, type StageState } from '@/lib/applications'
-import { deleteApplication, downloadLetter, downloadResume, GONE, GONE_MESSAGE, loadDetail, setStage, withoutDeleted } from '@/lib/application-actions'
+import { deleteApplication, downloadLetter, downloadResume, GONE, GONE_MESSAGE, loadDetail, setStage, withoutDeleted, type JobEdit } from '@/lib/application-actions'
 import { LocalDate } from '../LocalDate'
+import { JobDialog } from './AddJob'
 import { ApplicationDetailsSheet } from './ApplicationDetailsSheet'
 import { AtsRing } from './AtsRing'
 import { CompanyLogo } from './CompanyLogo'
@@ -34,6 +35,9 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
   // Held until the drawer closes, so a filter that drops the card doesn't pull
   // the drawer away (#99).
   const pendingStage = useRef<StageState | null>(null)
+  // Kept over the list's copy, which still has what was there before (#690).
+  const edited = useRef<JobEdit | null>(null)
+  const [editing, setEditing] = useState(false)
   const [deleted, setDeleted] = useState(false)
   const [detailsOpen, setDetailsOpenState] = useState(false)
   // The render's detailsOpen can be stale after an await (#27).
@@ -44,7 +48,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
   const deletedFrom = useRef<HTMLButtonElement | null>(null)
   const [busy, setBusy] = useState<Busy>(null)
   useEffect(() => {
-    setApp({ ...withoutDeleted(initial), ...staged.current, ...pendingStage.current })
+    setApp({ ...withoutDeleted(initial), ...edited.current, ...staged.current, ...pendingStage.current })
   }, [initial])
   if (deleted) return null
 
@@ -132,7 +136,13 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
     }
   }
 
+  function saved(edit: JobEdit) {
+    edited.current = edit
+    setApp((a) => ({ ...a, ...edit }))
+  }
+
   const company = app.company || 'Unknown company'
+  const editable = app.coverLetters.length + app.tailoredResumes.length === 0
   const score = app.tailoredResumes[0]?.atsScore ?? null
 
   const dialogs = (
@@ -151,6 +161,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
         busy={busy}
         onStageChange={changeStage}
         onDelete={confirmDelete}
+        onEdit={editable ? () => setEditing(true) : undefined}
         onFileDeleted={() => setApp(withoutDeleted)}
       />
 
@@ -166,6 +177,8 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
         onDelete={remove}
         onClosed={() => deletedFrom.current?.focus()}
       />
+
+      {editable && <JobDialog job={app} open={editing} onOpenChange={setEditing} onSaved={saved} onGone={() => leave(GONE_MESSAGE)} />}
     </>
   )
 
@@ -234,6 +247,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => setDetailsOpen(true)}>View details</DropdownMenuItem>
+              {editable && <DropdownMenuItem onSelect={() => setEditing(true)}>Edit job</DropdownMenuItem>}
               {host && (
                 <DropdownMenuItem asChild>
                   <a href={app.url} target="_blank" rel="noreferrer">

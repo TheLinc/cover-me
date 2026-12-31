@@ -18,7 +18,7 @@ import { StageMenu } from './StageMenu'
 const DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const
 const TILE = 'rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]'
 
-export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed, onGone, busy, onStageChange, onDelete, onFileDeleted }: {
+export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed, onGone, busy, onStageChange, onDelete, onEdit, onFileDeleted }: {
   app: ApplicationSummary
   pro: boolean
   open: boolean
@@ -28,6 +28,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   busy: string | null
   onStageChange: (stage: Stage) => void
   onDelete: (from: HTMLButtonElement | null) => void
+  onEdit?: () => void
   onFileDeleted: () => void
 }) {
   const [detail, setDetail] = useState<ApplicationDetail | null>(null)
@@ -112,6 +113,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {onEdit && <DropdownMenuItem disabled={busy !== null} onSelect={onEdit}>Edit job</DropdownMenuItem>}
               <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={busy !== null} onSelect={() => onDelete(menu.current)}>Delete</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -131,7 +133,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
           )}
           {app.postingSavedAt && (
             <Part id={`posting-${app.id}`} title="Job posting">
-              <PostingPanel id={app.id} savedAt={app.postingSavedAt} className={TILE} onGone={onGone} />
+              <PostingPanel key={app.postingSavedAt} id={app.id} savedAt={app.postingSavedAt} className={TILE} onGone={onGone} />
             </Part>
           )}
           {pro && documents === 0 && !app.postingSavedAt && (

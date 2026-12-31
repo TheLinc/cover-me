@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { CalendarBlankIcon, PlusIcon } from '@phosphor-icons/react/dist/ssr'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -12,8 +12,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
-import { appliedAt, MAX_DESCRIPTION, MAX_LINK, STAGE_LABEL, STAGES, toDay, typedLink, type Stage } from '@/lib/applications'
-import { addJob } from '@/lib/application-actions'
+import { appliedAt, MAX_DESCRIPTION, MAX_LINK, STAGE_LABEL, STAGES, toDay, typedLink, type ApplicationSummary, type Stage } from '@/lib/applications'
+import { addJob, editJob, GONE, type JobEdit } from '@/lib/application-actions'
 
 const LABEL = 'text-[13px] font-medium normal-case tracking-normal text-ink'
 const BOX = 'rounded-xl border-line bg-surface px-3.5 placeholder:text-subtle aria-[invalid=true]:border-destructive [@media(pointer:coarse)]:text-base'
@@ -21,6 +21,25 @@ const FIELD = `h-11 ${BOX}`
 
 export function AddJob({ onAdded }: { onAdded: () => void }) {
   const [open, setOpen] = useState(false)
+  return (
+    <JobDialog
+      open={open}
+      onOpenChange={setOpen}
+      onAdded={onAdded}
+      trigger={<Button className="h-12 shrink-0 px-6 text-[15px] md:h-14"><PlusIcon size={16} weight="bold" aria-hidden />Add a job</Button>}
+    />
+  )
+}
+
+export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, trigger }: {
+  job?: ApplicationSummary
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onAdded?: () => void
+  onSaved?: (saved: JobEdit) => void
+  onGone?: () => void
+  trigger?: ReactNode
+}) {
   const [saving, setSaving] = useState(false)
   const [badLink, setBadLink] = useState('')
   const [tooLong, setTooLong] = useState(0)
@@ -51,24 +70,44 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
       form.querySelector<HTMLElement>('[name="description"]')?.focus()
       return
     }
-    const job = { title: typed('title'), company: typed('company'), url, appliedAt: appliedAt(typed('date')), stage: typed('stage') as Stage, description }
+    const day = typed('date')
+    const fields = { title: typed('title'), company: typed('company'), url, description }
+    const inList = (found: { title: string | null; company: string | null }) => {
+      const name = [found.title || 'Untitled role', found.company].filter(Boolean).join(' at ')
+      setError(job
+        ? (url
+            ? `This link is already in your list as ${name}. Check the link, or clear it to save the job without one.`
+            : `${name} is already in your list. Add the posting's link to keep them apart.`)
+        : (url
+            ? `This link is already in your list as ${name}. Is this a different job? Clear the link and add it without one.`
+            : `${name} is already in your list. To add it as a separate job, add the posting's link.`))
+    }
     clearErrors()
     setSaving(true)
     try {
-      const result = await addJob(job)
+      if (job) {
+        const result = await editJob(job.id, { ...fields, appliedAt: day === toDay(new Date(job.createdAt)) ? job.createdAt : appliedAt(day) })
+        if ('existing' in result) return inList(result.existing)
+        onOpenChange(false)
+        toast.success('Saved your changes.')
+        onSaved?.(result.saved)
+        return
+      }
+      const result = await addJob({ ...fields, appliedAt: appliedAt(day), stage: typed('stage') as Stage })
       if (result === 'added') {
-        setOpen(false)
-        toast.success(`Added ${job.title} at ${job.company}.`)
-        onAdded()
+        onOpenChange(false)
+        toast.success(`Added ${fields.title} at ${fields.company}.`)
+        onAdded?.()
       } else if (result === 'limit') {
         setError("You've added 100 jobs today, which is the daily limit. You can add more tomorrow.")
       } else {
-        const name = [result.title || 'Untitled role', result.company].filter(Boolean).join(' at ')
-        setError(url
-          ? `This link is already in your list as ${name}. Is this a different job? Clear the link and add it without one.`
-          : `${name} is already in your list. To add it as a separate job, add the posting's link.`)
+        inList(result)
       }
-    } catch {
+    } catch (e) {
+      if (job && e instanceof Error && e.message === GONE) {
+        onOpenChange(false)
+        return onGone?.()
+      }
       setError("We couldn't confirm the job saved. What you typed is still here, so you can try again.")
     } finally {
       setSaving(false)
@@ -76,53 +115,51 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!saving) { setOpen(next); clearErrors() } }}>
-      <DialogTrigger asChild>
-        <Button className="h-12 shrink-0 px-6 text-[15px] md:h-14"><PlusIcon size={16} weight="bold" aria-hidden />Add a job</Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={(next) => { if (!saving) { onOpenChange(next); clearErrors() } }}>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent onInteractOutside={(e) => e.preventDefault()} className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] scroll-pb-24 overflow-y-auto">
         <DialogHeader className="text-left">
-          <DialogTitle>Add a job</DialogTitle>
-          <DialogDescription>Track a job you applied to without the extension.</DialogDescription>
+          <DialogTitle>{job ? 'Edit job' : 'Add a job'}</DialogTitle>
+          <DialogDescription>{job ? 'Correct what you typed when you added it.' : 'Track a job you applied to without the extension.'}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} onChange={clearErrors} className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-title`} className={LABEL}>Job title</Label>
-            <Input id={`${id}-title`} name="title" required pattern=".*\S.*" maxLength={200} autoComplete="off" className={FIELD} />
+            <Input id={`${id}-title`} name="title" defaultValue={job?.title} required pattern=".*\S.*" maxLength={200} autoComplete="off" className={FIELD} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-company`} className={LABEL}>Company</Label>
-            <Input id={`${id}-company`} name="company" required pattern=".*\S.*" maxLength={200} autoComplete="off" className={FIELD} />
+            <Input id={`${id}-company`} name="company" defaultValue={job?.company} required pattern=".*\S.*" maxLength={200} autoComplete="off" className={FIELD} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-link`} className={LABEL}>Link to the posting <span className="font-normal text-ink-2">(optional)</span></Label>
-            <Input id={`${id}-link`} name="link" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="https://harborandpine.example/jobs/12" aria-invalid={badLink !== '' || undefined} aria-describedby={badLink ? `${id}-link-error` : undefined} className={FIELD} />
+            <Input id={`${id}-link`} name="link" defaultValue={job?.url} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="https://harborandpine.example/jobs/12" aria-invalid={badLink !== '' || undefined} aria-describedby={badLink ? `${id}-link-error` : undefined} className={FIELD} />
             {badLink && <p id={`${id}-link-error`} role="alert" className="text-[13px] text-destructive">{badLink}</p>}
           </div>
           <div className="grid gap-x-3 gap-y-4 min-[360px]:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor={`${id}-date`} className={LABEL}>Date applied</Label>
-              <DateApplied id={`${id}-date`} />
+              <DateApplied id={`${id}-date`} initial={job && new Date(job.createdAt)} />
             </div>
-            <div className="flex min-w-0 flex-col gap-1.5">
+            {!job && <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor={`${id}-stage`} className={LABEL}>Stage</Label>
               <Select name="stage" defaultValue="applied">
                 <SelectTrigger id={`${id}-stage`} className={FIELD}><SelectValue /></SelectTrigger>
                 <SelectContent>{STAGES.map((s) => <SelectItem key={s} value={s}>{STAGE_LABEL[s]}</SelectItem>)}</SelectContent>
               </Select>
-            </div>
+            </div>}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-description`} className={LABEL}>Job description <span className="font-normal text-ink-2">(optional)</span></Label>
             <Textarea id={`${id}-description`} name="description" rows={3} placeholder="Paste the text of the job posting here" aria-invalid={tooLong > 0 || undefined} aria-describedby={`${id}-description-note`} className={`max-h-48 [field-sizing:content] ${BOX}`} />
             {tooLong > 0
               ? <p ref={(el) => el?.scrollIntoView({ block: 'nearest' })} id={`${id}-description-note`} role="alert" className="text-[13px] text-destructive">This is {tooLong.toLocaleString('en-US')} characters over the {MAX_DESCRIPTION.toLocaleString('en-US')} limit. Cut the company background, benefits or legal text, and keep the duties and requirements.</p>
-              : <p id={`${id}-description-note`} className="text-[13px] text-ink-2">Companies often take a posting down before the interview. This keeps your own copy.</p>}
+              : <p id={`${id}-description-note`} className="text-[13px] text-ink-2">{job?.postingSavedAt ? 'Leave this empty to keep the posting you saved, or paste a new copy to replace it.' : 'Companies often take a posting down before the interview. This keeps your own copy.'}</p>}
           </div>
           {error && <p ref={(el) => el?.scrollIntoView({ block: 'nearest' })} role="alert" className="text-[13px] text-destructive [overflow-wrap:anywhere]">{error}</p>}
           <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 flex-row justify-end gap-2 border-t border-line bg-background px-6 pb-6 pt-4 sm:space-x-0">
             <DialogClose asChild><Button type="button" variant="outline" disabled={saving}>Cancel</Button></DialogClose>
-            <Button type="submit" aria-disabled={saving} className="aria-disabled:opacity-50">{saving ? <><Spinner className="size-3.5" />Adding</> : 'Add job'}</Button>
+            <Button type="submit" aria-disabled={saving} className="aria-disabled:opacity-50">{saving ? <><Spinner className="size-3.5" />{job ? 'Saving' : 'Adding'}</> : job ? 'Save changes' : 'Add job'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -130,9 +167,9 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
   )
 }
 
-function DateApplied({ id }: { id: string }) {
+function DateApplied({ id, initial }: { id: string; initial?: Date }) {
   const [open, setOpen] = useState(false)
-  const [date, setDate] = useState(() => new Date())
+  const [date, setDate] = useState(() => initial ?? new Date())
   const today = new Date()
   const shown = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   return (
