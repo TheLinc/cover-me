@@ -9,21 +9,22 @@ import { CompanyLogo } from './PostingCard'
 const WEEK = 7 * 24 * 60 * 60 * 1000
 const day = (at: string | number) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
-const NO_MORE = "We won't ask about this job again."
+const NO_MORE = "We won't ask about it again."
 
 function wordsFor(q: Question, said: CheckInState['said']): { title: string; text: string } {
   const company = knownCompany(q.job.company) ? q.job.company : ''
   const title = q.job.title || 'This job'
+  const job = company ? `${title} at ${company}` : title
   switch (said) {
     case null: return q.kind === 'applied'
-      ? { title: 'Did you apply?', text: company ? `${title} at ${company}` : title }
+      ? { title: 'Did you apply?', text: job }
       : { title: `Did ${company || 'they'} get back to you?`, text: title }
     case 'applied': return { title: 'Marked as applied', text: `Good luck! We'll ask in a week if ${company || 'they'} got back to you.` }
-    case 'interview': return { title: 'You got an interview!', text: q.account ? 'Moved to Interviewing in your applications.' : NO_MORE }
-    case 'rejected': return { title: q.account ? 'Closed as rejected' : 'Sorry to hear that', text: q.account ? 'Sorry to hear that.' : NO_MORE }
-    case 'no_reply': return { title: q.account ? 'Closed as no reply' : 'Thanks', text: NO_MORE }
-    case 'no_reply_yet': return { title: 'Still waiting', text: "We'll ask once more in a week." }
-    default: return { title: 'Nothing changed', text: 'This job was already updated or deleted in your applications.' }
+    case 'interview': return { title: 'You got an interview!', text: q.account ? `${job} is now in Interviewing.` : `${job}. ${NO_MORE}` }
+    case 'rejected': return { title: q.account ? 'Closed as rejected' : 'Sorry to hear that', text: q.account ? job : `${job}. ${NO_MORE}` }
+    case 'no_reply': return { title: q.account ? 'Closed as no reply' : 'Thanks', text: `${job}. ${NO_MORE}` }
+    case 'no_reply_yet': return { title: 'Still waiting', text: `We'll ask once more about ${job} in a week.` }
+    default: return { title: 'Already updated', text: `${job} was moved or deleted in your applications.` }
   }
 }
 
@@ -100,7 +101,7 @@ export default function CheckIn({ question, checkIn, onDismiss }: { question: Qu
           ))}
         </ol>
       )}
-      <div className={`check-in-answers${!said && question.kind === 'reply' ? ' check-in-reply' : ''}`}>
+      <div className={`check-in-answers${said ? ' just-shown' : question.kind === 'reply' ? ' check-in-reply' : ''}`}>
         {said ? (
           <>
             {said !== 'moved' && <button className="btn btn-answer" disabled={saving} onClick={() => void undo()}><AnswerIcon name="undo" />Undo</button>}

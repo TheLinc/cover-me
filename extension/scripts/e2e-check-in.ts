@@ -197,7 +197,7 @@ try {
   await openPanel(MINUTE)
   await asks('Did Oakline Dental get back to you?')
   await answer('Not yet')
-  await asks("We'll ask once more in a week.")
+  await asks("We'll ask once more about Front Desk Lead at Oakline Dental in a week.")
   await openPanel(6 * DAY)
   await quiet('no question before the second week is up')
   await openPanel(DAY)
@@ -221,12 +221,17 @@ try {
   sent.length = 0
   await openPanel(MINUTE, FERN.url)
   await asks('Did you apply?')
-  await answer('Yes')
+  const yes = (await card.getByRole('button', { name: 'Yes', exact: true }).boundingBox())!
+  await panel.mouse.click(yes.x + yes.width / 2, yes.y + yes.height / 2)
+  await panel.waitForTimeout(150)
+  await panel.mouse.click(yes.x + yes.width / 2, yes.y + yes.height / 2)
   await card.getByText(/^Good luck!/).waitFor()
+  await panel.waitForTimeout(300)
+  check(await card.getByText(/^Good luck!/).isVisible(), 'a double click on Yes does not undo it')
   await openPanel(7 * DAY)
   await asks('Did Fern Studio get back to you?')
   await answer('Rejected')
-  await asks("We won't ask about this job again.")
+  await asks("Studio Manager at Fern Studio. We won't ask about it again.")
   await shot('8-own-key')
   check(sent.length === 0, `no request reached our server (${sent.length})`)
 } catch (err) {

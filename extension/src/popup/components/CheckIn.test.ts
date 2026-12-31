@@ -53,7 +53,7 @@ it('keeps the question when an answer cannot be saved', async () => {
 it('says nothing changed when the board had already moved the job, with nothing to undo', async () => {
   answerQuestion.mockResolvedValueOnce(false)
   await press('Interview')
-  expect(card.textContent).toContain('Nothing changed')
+  expect(card.textContent).toContain('Already updated')
   expect(card.textContent).not.toContain('Undo')
 })
 

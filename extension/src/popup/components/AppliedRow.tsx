@@ -37,7 +37,7 @@ export default function AppliedRow({ checkIn }: { checkIn: CheckInState }) {
     return () => clearInterval(timer)
   }, [open, said])
 
-  const title = said === 'moved' ? 'Nothing changed' : 'Marked as applied'
+  const title = said === 'moved' ? 'Already updated' : 'Marked as applied'
   return (
     <div ref={row} className="applied-row">
       <span className="sr-only" role="status">{open ? (said ? title : 'Did you apply?') : ''}</span>
@@ -50,7 +50,7 @@ export default function AppliedRow({ checkIn }: { checkIn: CheckInState }) {
               <button className="btn btn-answer" disabled={saving} onClick={() => void answer('not_yet')}><AnswerIcon name="clock" />Not yet</button>
               <button className="news-dismiss" aria-label="Stop asking about this job" title="Stop asking about this job" onClick={() => void stop()}><DismissIcon /></button>
             </div>
-            <div ref={result} tabIndex={-1} className="applied-pane">
+            <div ref={result} tabIndex={-1} className={`applied-pane${said ? ' just-shown' : ''}`}>
               <span className="applied-tick"><AnswerIcon name={said === 'moved' ? 'board' : 'check'} size={12} /></span>
               <p className="check-in-title">{said === 'moved' || !shown?.account ? title : <><span className="when-narrow">Applied</span><span className="when-wide">{title}</span></>}</p>
               {said !== 'moved' && <button className="btn btn-answer" disabled={saving} onClick={() => void undo()}><AnswerIcon name="undo" />Undo</button>}
