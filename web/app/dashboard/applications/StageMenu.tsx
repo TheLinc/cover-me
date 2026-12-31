@@ -6,8 +6,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadio
 import { Spinner } from '@/components/ui/spinner'
 import { CLOSED_REASONS, REASON_LABEL, STAGE_LABEL, STAGES, type ClosedReason, type Stage } from '@/lib/applications'
 
-// Each stage's pill and dot, so a card's stage reads at a glance and doesn't
-// look like the document chips beside it. Closed is sunken, with a hollow dot.
 const STYLE: Record<Stage, { pill: string; dot: string }> = {
   applied: { pill: 'border-line bg-surface text-ink', dot: 'bg-subtle' },
   interviewing: { pill: 'border-transparent bg-brand-tint text-brand-ink hover:border-[color-mix(in_srgb,var(--brand-ink)_35%,transparent)]', dot: 'bg-brand' },
@@ -15,15 +13,13 @@ const STYLE: Record<Stage, { pill: string; dot: string }> = {
   closed: { pill: 'border-transparent bg-panel text-ink-2 hover:border-line', dot: 'border border-subtle' },
 }
 
-// Where an application stands, and the menu that moves it. The card and the
-// details drawer both show one. The card's toast announces a change.
 export function StageMenu({ title, stage, reason, onChange, busy, saving, align = 'end' }: {
-  title: string // the job, so each card's button has its own name
+  title: string
   stage: Stage
   reason?: ClosedReason | null
   onChange: (stage: Stage, reason?: ClosedReason) => void
-  busy: boolean // something else on this application is in progress
-  saving: boolean // this menu's own change is
+  busy: boolean
+  saving: boolean
   align?: 'start' | 'end'
 }) {
   return (
@@ -34,18 +30,17 @@ export function StageMenu({ title, stage, reason, onChange, busy, saving, align 
           size="sm"
           className={`h-8 gap-1 rounded-full px-2.5 font-medium ${STYLE[stage].pill}`}
           // Not disabled during its own save: the closing menu puts focus back on
-          // the trigger, and a disabled one can't take it. A pick then is ignored.
+          // the trigger, and a disabled one can't take it (#99).
           disabled={busy && !saving}
         >
-          {/* The spinner turns over the dot's spot, so the pill doesn't change width while saving. */}
           <span className="relative size-2">
             {saving
-              // Offsets, not translate: animate-spin sets transform and would undo a translate.
+              // Offsets, not translate: animate-spin sets transform and would undo a translate (#99).
               ? <Spinner className="absolute -left-0.5 -top-0.5 size-3" />
               : <span aria-hidden className={`block size-2 rounded-full ${STYLE[stage].dot}`} />}
           </span>
           <span className="cap-center"><span className="sr-only">Stage for {title}: </span>{STAGE_LABEL[stage]}{reason && ` · ${REASON_LABEL[reason]}`}</span>
-          {/* Phosphor draws the caret 8/256 below its box's middle. */}
+          {/* Phosphor draws the caret 8/256 below its box's middle (#99). */}
           <CaretDownIcon size={12} className="-translate-y-[3.125%] opacity-70" aria-hidden />
         </Button>
       </DropdownMenuTrigger>

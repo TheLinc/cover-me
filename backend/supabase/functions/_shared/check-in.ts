@@ -29,11 +29,7 @@ export async function checkIn(supabase: SupabaseClient, userId: string, { answer
   const now = new Date().toISOString()
   const row = supabase.from('job_applications')
   const move = answer && MOVES[answer]
-  const { error } = answer === 'applied'
-    ? await row.update({ applied_at: now }).eq('id', found.id).is('applied_at', null)
-    : move
-      ? await row.update({ ...move.to, stage_changed_at: now }).eq('id', found.id).in('stage', move.from)
-      : { error: null }
-  if (error) throw error
+  if (answer === 'applied') await row.update({ applied_at: now }).eq('id', found.id).is('applied_at', null).throwOnError()
+  else if (move) await row.update({ ...move.to, stage_changed_at: now }).eq('id', found.id).in('stage', move.from).throwOnError()
   return { stage: found.stage, appliedAt: found.applied_at }
 }

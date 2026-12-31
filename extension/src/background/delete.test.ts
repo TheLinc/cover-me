@@ -43,7 +43,7 @@ test('deleting a job also drops its check-in questions', async () => {
   const port = fakePort()
   port.send({ schedule: { ...serverTarget, serverId: null } })
   port.close()
-  await vi.waitFor(() => expect(checkIn.forgetCheckIns).toHaveBeenCalledWith(['job-a']))
+  await vi.waitFor(() => expect(checkIn.forgetCheckIns).toHaveBeenCalledWith('job-a'))
 })
 
 test('a failed server delete keeps the local copies', async () => {

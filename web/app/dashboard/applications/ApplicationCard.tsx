@@ -183,7 +183,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
           </div>
           {score !== null && <AtsRing score={score} size={34} />}
         </div>
-        <p className="text-[12px] leading-snug text-subtle">{app.stage === 'closed' && app.closedReason && `${REASON_LABEL[app.closedReason]} · `}<AppliedDate app={app} /></p>
+        <p className="text-[12px] leading-snug text-subtle">{app.closedReason && `${REASON_LABEL[app.closedReason]} · `}<AppliedDate app={app} /></p>
         {dialogs}
       </article>
     )

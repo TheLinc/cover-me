@@ -99,7 +99,7 @@ test('own-key mode sends no request, even with a session', async () => {
 
 test('deleting a job from History forgets its questions', async () => {
   await answer('applied', job)
-  await forgetCheckIns([jobKey(job)])
+  await forgetCheckIns(jobKey(job))
   later(7)
   expect(await nextQuestion(null)).toBeNull()
 })

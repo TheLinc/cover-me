@@ -36,8 +36,8 @@ const change = (update: (all: Record<string, CheckIn>) => Record<string, CheckIn
 
 const save = (c: CheckIn) => change((all) => ({ ...all, [idOf(c.job, c.account)]: c }))
 
-export async function forgetCheckIns(keys: string[]): Promise<void> {
-  await change((all) => Object.fromEntries(Object.entries(all).filter(([, c]) => !keys.includes(jobKey(c.job)))))
+export async function forgetCheckIns(key: string): Promise<void> {
+  await change((all) => Object.fromEntries(Object.entries(all).filter(([, c]) => jobKey(c.job) !== key)))
 }
 
 export async function nextQuestion(page: JobData | null): Promise<Question | null> {
@@ -52,19 +52,17 @@ export async function nextQuestion(page: JobData | null): Promise<Question | nul
 
   const all = await getCheckIns()
   const onPage = made && all[idOf(made, account)]
-  const due = Object.values(all)
-    .filter((c) => c.account === account && c.appliedAt && !c.done && c.askAt <= now)
-    .sort((a, b) => a.askAt - b.askAt)
+  const due = Object.values(all).find((c) => c.account === account && c.appliedAt && !c.done && c.askAt <= now)
   const ask = made && (!onPage || (!onPage.appliedAt && !onPage.done && onPage.askAt <= now))
     ? { job: { title: made.title, company: made.company, url: made.url }, account, askAt: now }
-    : due[0]
+    : due
   if (!ask) return null
 
   if (mode === 'hosted') {
     const standing = await checkInWithAccount(ask.job).catch(() => undefined)
     if (standing === undefined) return null
     if (standing === null) {
-      await forgetCheckIns([jobKey(ask.job)])
+      await forgetCheckIns(jobKey(ask.job))
       return null
     }
     if (standing.stage !== 'applied') {

@@ -25,7 +25,7 @@ async function deleteTarget(t: DeleteTarget): Promise<void> {
   // After a server delete, the hidden local copies would otherwise keep their resume file stored (#401).
   for (const id of t.coverLetterIds) await deleteFromHistory(id)
   for (const id of t.tailoredIds) await deleteFromTailoredHistory(id)
-  await forgetCheckIns([t.key])
+  await forgetCheckIns(t.key)
 }
 
 // The worker runs History deletes, so one still finishes when the popup

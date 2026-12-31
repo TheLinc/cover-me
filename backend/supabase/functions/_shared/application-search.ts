@@ -1,18 +1,14 @@
-// Query parameters for the applications function's GET. With none, the
-// result is the newest 30, as before the dashboard search existed (the live
-// extension sends none).
 export interface ApplicationSearch {
   terms: string[]
   from: string | null
   to: string | null
   before: string | null
   limit: number
-  stages: Stage[]    // only applications in these stages; empty is all
-  summary: boolean   // what a card shows, nothing decrypted (the website's list)
+  stages: Stage[]
+  summary: boolean
 }
 
-// Where an application stands (migration 020's CHECK). Closed covers
-// rejected, withdrawn and never heard back. Mirrored in web/lib/applications.ts.
+// Must match migration 020's CHECK and web/lib/applications.ts (#99).
 export const STAGES = ['applied', 'interviewing', 'offer', 'closed'] as const
 export type Stage = typeof STAGES[number]
 export const isStage = (value: unknown): value is Stage => STAGES.includes(value as Stage)
@@ -24,16 +20,14 @@ export const isClosedReason = (value: unknown): value is ClosedReason => CLOSED_
 
 const MAX_Q = 100
 const MAX_TERMS = 5
+// The live extension sends no limit, so changing this changes its history (#22).
 const DEFAULT_LIMIT = 30
 const MAX_LIMIT = 50
-// Summaries decrypt nothing and are a few hundred bytes each: the website's
-// applications page loads up to 200 at once so it can sort them itself.
+// The website's applications page loads this many at once to sort them itself (#100).
 const MAX_SUMMARY_LIMIT = 200
 
-// undefined = present but not a date. toISOString() keeps only milliseconds,
-// so the microseconds of a created_at (Postgres keeps six digits) are put
-// back: a paging cursor rounded to the millisecond would skip rows from the
-// same millisecond.
+// toISOString() drops the microseconds Postgres keeps, and a paging cursor rounded to
+// the millisecond would skip rows from the same millisecond (#22).
 function instant(value: string | null): string | null | undefined {
   if (value === null || value === '') return null
   const t = Date.parse(value)
@@ -43,7 +37,7 @@ function instant(value: string | null): string | null | undefined {
 }
 
 export function parseSearch(params: URLSearchParams): ApplicationSearch | { error: string } {
-  // PostgREST reads * as a wildcard in LIKE patterns, so it's dropped.
+  // PostgREST reads * as a wildcard in LIKE patterns (#22).
   const terms = (params.get('q') ?? '').slice(0, MAX_Q).replace(/\*/g, '').split(/\s+/).filter(Boolean).slice(0, MAX_TERMS)
 
   const from = instant(params.get('from'))
@@ -60,14 +54,12 @@ export function parseSearch(params: URLSearchParams): ApplicationSearch | { erro
     limit = n
   }
 
-  // stage=interviewing,offer
   const stages = (params.get('stage') ?? '').split(',').filter(Boolean)
   if (!stages.every(isStage)) return { error: 'Invalid stage' }
 
   return { terms, from, to, before, limit, stages, summary }
 }
 
-// Escape LIKE's own wildcards so a term matches literally.
 export function likeContains(term: string): string {
   return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 }
