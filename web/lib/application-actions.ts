@@ -16,6 +16,7 @@ async function call(path: string, init?: RequestInit, proOnly = true): Promise<R
 }
 
 export const GONE = 'gone'
+export const HAS_FILES = 'has files'
 export const GONE_MESSAGE = 'This application was already deleted.'
 
 // Kept against the letter and resume IDs, because the extension can add a letter while the
@@ -88,6 +89,7 @@ export async function editJob(id: string, job: { title: string; company: string;
   if (res.status === 409) {
     const { existing } = (await res.json()) as { existing?: Existing }
     if (existing) return { existing }
+    throw new Error(HAS_FILES)
   }
   if (!res.ok) throw new Error(res.status === 404 ? GONE : String(res.status))
   postings.delete(id)

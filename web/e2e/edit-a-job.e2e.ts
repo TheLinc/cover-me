@@ -62,9 +62,17 @@ test('someone corrects the title and date of a job they added', async ({ page })
     await expect(page.getByRole('dialog', { name: 'Office Manager' })).toContainText(`Applied ${shown(earlier)}`)
   })
 
-  await test.step('After a reload the job keeps the new title and date, under the same stage', async () => {
+  await test.step('Moved to another stage, the card keeps the new title', async () => {
+    await page.getByRole('dialog', { name: 'Office Manager' }).getByRole('button', { name: /Applied/ }).click()
+    await page.getByRole('menuitemradio', { name: 'Interviewing' }).click()
+    await expect(page.getByText('Moved to Interviewing')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('region', { name: /^Interviewing/ }).getByRole('article').filter({ hasText: 'Harbor & Pine' })).toContainText('Office Manager')
+  })
+
+  await test.step('After a reload the job keeps the new title and date, under its stage', async () => {
     await page.reload()
-    await expect(page.getByRole('region', { name: /^Applied/ }).getByRole('article').filter({ hasText: 'Harbor & Pine' })).toContainText('Office Manager')
+    await expect(page.getByRole('region', { name: /^Interviewing/ }).getByRole('article').filter({ hasText: 'Harbor & Pine' })).toContainText('Office Manager')
     await expect(job(page)).toContainText(`Applied ${shown(earlier)}`)
     await expect(page.getByText('Ofice Manger')).toHaveCount(0)
   })

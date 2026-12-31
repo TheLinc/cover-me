@@ -5,6 +5,7 @@ import { DndContext, DragOverlay, MouseSensor, useDraggable, useDroppable, useSe
 import { CaretDownIcon } from '@phosphor-icons/react/dist/ssr'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { STAGE_LABEL, STAGES, type ApplicationSummary, type Stage, type StageState } from '@/lib/applications'
+import type { JobEdit } from '@/lib/application-actions'
 import { cn } from '@/lib/utils'
 import { ApplicationCard } from './ApplicationCard'
 
@@ -44,12 +45,13 @@ const announcements: Announcements = {
 }
 
 // Dragging is mouse only: on a keyboard or touch screen, the drawer's stage menu moves a card (#100).
-export function ApplicationsBoard({ applications, pro, onMove, onDeleted, onStageChange }: {
+export function ApplicationsBoard({ applications, pro, onMove, onDeleted, onStageChange, onEdited }: {
   applications: ApplicationSummary[]
   pro: boolean
   onMove: (app: ApplicationSummary, stage: Stage) => void
   onDeleted: (id: string) => void
   onStageChange: (id: string, state: StageState) => void
+  onEdited: (id: string, edit: JobEdit) => void
 }) {
   // Without a distance, a click would start a drag and never open the drawer (#100).
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }))
@@ -102,7 +104,7 @@ export function ApplicationsBoard({ applications, pro, onMove, onDeleted, onStag
                 <p className="rounded-[20px] border border-dashed border-line px-4 py-5 text-[13px] leading-snug text-ink-2">{EMPTY[stage]}</p>
               ) : cards.map((app) => (
                 <Draggable key={app.id} app={app}>
-                  <ApplicationCard app={app} pro={pro} compact onDeleted={onDeleted} onStageChange={stageChanged} />
+                  <ApplicationCard app={app} pro={pro} compact onDeleted={onDeleted} onStageChange={stageChanged} onEdited={onEdited} />
                 </Draggable>
               ))}
             </Column>

@@ -20,11 +20,12 @@ import { StageMenu } from './StageMenu'
 type Busy = 'letter' | 'resume' | 'stage' | 'delete' | null
 const UNREADABLE = 'unreadable'
 
-export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, compact = false }: {
+export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, onEdited, compact = false }: {
   app: ApplicationSummary
   pro: boolean
   onDeleted?: (id: string) => void
   onStageChange?: (id: string, state: StageState) => void
+  onEdited?: (id: string, edit: JobEdit) => void
   compact?: boolean
 }) {
   const router = useRouter()
@@ -35,7 +36,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
   // Held until the drawer closes, so a filter that drops the card doesn't pull
   // the drawer away (#99).
   const pendingStage = useRef<StageState | null>(null)
-  // Kept over the list's copy, which still has what was there before (#690).
+  // Kept over the list's copy when no list takes the edit (#690).
   const edited = useRef<JobEdit | null>(null)
   const [editing, setEditing] = useState(false)
   const [deleted, setDeleted] = useState(false)
@@ -137,8 +138,9 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
   }
 
   function saved(edit: JobEdit) {
-    edited.current = edit
+    if (!onEdited) edited.current = edit
     setApp((a) => ({ ...a, ...edit }))
+    onEdited?.(app.id, edit)
   }
 
   const company = app.company || 'Unknown company'

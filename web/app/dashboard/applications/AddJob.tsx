@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { appliedAt, MAX_DESCRIPTION, MAX_LINK, STAGE_LABEL, STAGES, toDay, typedLink, type ApplicationSummary, type Stage } from '@/lib/applications'
-import { addJob, editJob, GONE, type JobEdit } from '@/lib/application-actions'
+import { addJob, editJob, GONE, HAS_FILES, type JobEdit } from '@/lib/application-actions'
 
 const LABEL = 'text-[13px] font-medium normal-case tracking-normal text-ink'
 const BOX = 'rounded-xl border-line bg-surface px-3.5 placeholder:text-subtle aria-[invalid=true]:border-destructive [@media(pointer:coarse)]:text-base'
@@ -105,6 +105,7 @@ export function JobDialog({ job, open, onOpenChange, onAdded, onSaved, onGone, t
         onOpenChange(false)
         return onGone?.()
       }
+      if (e instanceof Error && e.message === HAS_FILES) return setError('This job has a letter or resume now, so it can no longer be changed. Reload the page to see it.')
       setError("We couldn't confirm the job saved. What you typed is still here, so you can try again.")
     } finally {
       setSaving(false)

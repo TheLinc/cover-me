@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addJob, deleteApplication, deleteFile, downloadResume, editJob, GONE, loadDetail, loadPosting, withoutDeleted } from './application-actions'
+import { addJob, deleteApplication, deleteFile, downloadResume, editJob, GONE, HAS_FILES, loadDetail, loadPosting, withoutDeleted } from './application-actions'
 
 const docxMocks = vi.hoisted(() => ({ design: vi.fn(async () => true), coverMe: vi.fn(async () => {}) }))
 vi.mock('./pdf/docx-design', () => ({ downloadDesignDocx: docxMocks.design }))
@@ -63,7 +63,7 @@ describe('editJob', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"Not found"}', { status: 404 })))
     await expect(editJob('a1', job)).rejects.toThrow(GONE)
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"Has letters or resumes"}', { status: 409 })))
-    await expect(editJob('a1', job)).rejects.toThrow('409')
+    await expect(editJob('a1', job)).rejects.toThrow(HAS_FILES)
   })
 
   it('reads the posting again after a new description is saved', async () => {
