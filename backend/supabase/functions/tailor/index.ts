@@ -317,7 +317,7 @@ serveHosted('tailor', async (req) => {
     return raw
   }
 
-  const assemble = async (raw: string): Promise<{ resume: Record<string, unknown>; savedId?: string }> => {
+  const assemble = async (raw: string): Promise<{ resume: Record<string, unknown>; savedId?: string; jobId?: string }> => {
     if (DEBUG) console.log('[CoverMe debug] raw model response:\n', raw)
 
     const { resume, report } = await finishTailored(input, raw, { ask: ask(CHECK_EFFORT), pages: pageCounter(), ...beside })
@@ -367,7 +367,7 @@ serveHosted('tailor', async (req) => {
     }
 
     lap('save')
-    return { resume, savedId }
+    return { resume, savedId, jobId: jobAppId }
   }
 
   // Extensions from before streaming expect plain JSON; store updates take days: https://github.com/TheLinc/cover-me/commit/d7700ca5cc272c75785b90971b63a366f3d35016
@@ -379,9 +379,9 @@ serveHosted('tailor', async (req) => {
     try {
       const failed = await prepare()
       if (failed) return json({ error: failed.error }, failed.status)
-      const { resume, savedId } = await assemble(await readUpstream())
+      const { resume, savedId, jobId } = await assemble(await readUpstream())
       finished = true
-      return json({ resume: withOlderFields(resume, req), savedId })
+      return json({ resume: withOlderFields(resume, req), savedId, jobId })
     } catch (err) {
       reportError('Tailor', err)
       if (!replied) await refund()
@@ -420,9 +420,9 @@ serveHosted('tailor', async (req) => {
         const raw = await readUpstream((text) => send({ type: 'delta', text }), (text) => send({ type: 'thinking', text }))
         // The writing never holds this key; every version's progress label moves to its last step on it (#653).
         send({ type: 'delta', text: '"keywordMatch"' })
-        const { resume, savedId } = await assemble(raw)
+        const { resume, savedId, jobId } = await assemble(raw)
         finished = true
-        send({ type: 'done', resume: withOlderFields(resume, req), savedId })
+        send({ type: 'done', resume: withOlderFields(resume, req), savedId, jobId })
       } catch (err) {
         reportError('Tailor', err)
         if (!replied) await refund()

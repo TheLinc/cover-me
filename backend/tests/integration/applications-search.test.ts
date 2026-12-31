@@ -122,7 +122,7 @@ describe('applications search and paging', () => {
     expect(body.hasMore).toBe(true)
   })
 
-  it('takes up to 200 summaries at once, but still 50 full rows', async () => {
+  it('takes up to 200 summaries at once, which store builds of the extension ask for, but still 50 full rows', async () => {
     user = await createUser('hosted_pro')
     await seed(user, Array.from({ length: 201 }, (_, i) => ({ title: `R${i}`, company: 'A', createdAt: day(i) })))
     const { status, body } = await list(user, { summary: '1', limit: '200' })

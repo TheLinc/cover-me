@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { currentTier, ensureValidSession, fetchApplicationsFromBackend, recordUse, refreshTier, uploadLocalHistory, UploadError, type UseAction, type UseKind } from '../../lib/auth'
+import { currentTier, ensureValidSession, fetchApplicationsFromBackend, fetchSavedJobs, recordUse, refreshTier, uploadLocalHistory, UploadError, type UseAction, type UseKind } from '../../lib/auth'
 import { downloadCoverLetterPdf } from '../../lib/pdf/cover-letter'
 import { downloadTailoredResumePdf } from '../../lib/pdf/resume'
 import { openResumeEditor } from '../../lib/resume-edit'
 import { downloadStoredFile, fromLine } from '../../lib/resume-file'
-import { accountUpdates, capWarning, cardKeyOf, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup, type SavedPosting } from '../../lib/history'
-import { getDesignHashes, getHistory, getMode, getTailoredHistory, getUploadAsked, markUploadAsked, setEntryAccounts } from '../../lib/storage'
+import { accountUpdates, capWarning, cardKeyOf, checkSavedJobs, filterGroups, groupLocalHistory, jobKey, groupsFromApplications, historyDate, notHeld, ownedBy, ownPending, unclaimed, uploadMessage, uploadSummary, withLocalOnly, withSources, type JobGroup, type SavedPosting } from '../../lib/history'
+import { deleteFromHistory, deleteFromTailoredHistory, getDesignHashes, getHistory, getMode, getResumes, getTailoredHistory, getUploadAsked, isDeleteWarningOff, markUploadAsked, setEntryAccounts, setSavedJobs, turnOffDeleteWarning } from '../../lib/storage'
 import type { AuthSession, CoverLetter, CoverLetterEntry, ResumeSource, TailoredHistoryEntry } from '../../types'
 import DashboardLink from '../components/DashboardLink'
+import DeleteQuestion from '../components/DeleteQuestion'
 import DownloadMenu from '../components/DownloadMenu'
 import { JobTile } from '../components/RecentJobs'
 import ReviewAsk from '../components/ReviewAsk'
@@ -37,6 +38,9 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
   // A card stays mounted once opened so it can shrink shut instead of vanishing (#342).
   const opened = useRef(new Set<string>()).current
   const [deleting, setDeleting] = useState<{ key: string; undo: boolean }[]>([])
+  // null until History knows the account and its plan: before that, a delete could miss the account's job or lose its Undo (#682).
+  const [warnsOnDelete, setWarnsOnDelete] = useState<boolean | null>(null)
+  const [asking, setAsking] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const portRef = useRef<chrome.runtime.Port | null>(null)
   const [designHashes, setDesignHashes] = useState<string[]>([])
@@ -59,17 +63,32 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     return () => portRef.current?.disconnect()
   }, [])
 
+  async function removeWithDeletedJobs(session: AuthSession, which: (e: CoverLetter | TailoredHistoryEntry) => boolean) {
+    const mine = (e: CoverLetter | TailoredHistoryEntry) => ownedBy(session.user.id)(e) && which(e)
+    // Read before the account's list, so a letter finished in between isn't taken for one whose job is gone (#682).
+    const [letters, tailored] = [(await getHistory()).filter(mine), (await getTailoredHistory()).filter(mine)]
+    if (letters.length + tailored.length === 0) return
+    const [jobs, resumes] = await Promise.all([fetchSavedJobs(session.access_token), getResumes()])
+    const [l, t] = [checkSavedJobs(letters, jobs, session.user.id, resumes), checkSavedJobs(tailored, jobs, session.user.id, resumes)]
+    await deleteFromHistory(...l.deleted)
+    await deleteFromTailoredHistory(...t.deleted)
+    await setSavedJobs({ ...l.savedJobs, ...t.savedJobs })
+  }
+
   // Pro users before 1.3.0 saved their letters under the same IDs, so the server says which it holds (#24).
+  // One it held once and no longer does was deleted on the dashboard (#682).
   async function localOnlyAfterCheck(session: AuthSession): Promise<{ letters: CoverLetter[]; tailored: TailoredHistoryEntry[] } | null> {
     const [letters, tailored] = await Promise.all([getHistory(), getTailoredHistory()])
-    const l = letters.filter(unclaimed(session.user.id))
-    const t = tailored.filter(unclaimed(session.user.id))
+    const l = letters.filter(ownedBy(session.user.id))
+    const t = tailored.filter(ownedBy(session.user.id))
     if (l.length + t.length === 0) return { letters: [], tailored: [] }
     try {
       const result = await uploadLocalHistory(session.access_token, l, t, true)
+      const checked = { letters: notHeld(l, result.letters, session.user.id), tailored: notHeld(t, result.tailored, session.user.id) }
+      await deleteFromHistory(...checked.letters.deleted.map((e) => e.id))
+      await deleteFromTailoredHistory(...checked.tailored.deleted.map((e) => e.id))
       await setEntryAccounts(accountUpdates({ letters: l.map((e) => e.id), tailored: t.map((e) => e.id) }, result, session.user.id, true))
-      const mine = new Set([...result.letters, ...result.tailored])
-      return { letters: l.filter((e) => !mine.has(e.id)), tailored: t.filter((e) => !mine.has(e.id)) }
+      return { letters: checked.letters.localOnly, tailored: checked.tailored.localOnly }
     } catch {
       return null
     }
@@ -99,14 +118,16 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
   async function saveLocal() {
     if (uploading) return
     setUploadNote(null)
-    const session = await ensureValidSession()
-    if (!session) {
-      setUploadNote({ text: 'Sign in again in Settings to save them.', error: true })
-      return
-    }
     setUploading(true)
-    await markUploadAsked(session.user.id)
+    setAsking(null)
+    let session: AuthSession | null = null
     try {
+      session = await ensureValidSession()
+      if (!session) {
+        setUploadNote({ text: 'Sign in again in Settings to save them.', error: true })
+        return
+      }
+      await markUploadAsked(session.user.id)
       const [letters, tailored] = await Promise.all([getHistory(), getTailoredHistory()])
       const l = letters.filter(unclaimed(session.user.id))
       const t = tailored.filter(unclaimed(session.user.id))
@@ -115,7 +136,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
       setUploadNote({ text: uploadMessage(uploadSummary(l, t, result)), error: false })
       await load()
     } catch (err) {
-      if (err instanceof UploadError && err.status === 403) {
+      if (session && err instanceof UploadError && err.status === 403) {
         setUpload(null)
         await refreshTier(session)
       } else {
@@ -136,12 +157,22 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     setGroups(groupLocalHistory(letters, tailored))
 
     const [mode, session] = await Promise.all([getMode(), ensureValidSession()])
+    sessionRef.current = mode === 'hosted' ? session : null
+    const warns = !!sessionRef.current && !(await isDeleteWarningOff(sessionRef.current.user.id))
 
     // A tier that isn't Pro is checked with the server first, so someone who just paid gets the Pro view (#181).
     const tier = mode === 'hosted' && session ? await currentTier(session) : null
+    setWarnsOnDelete(warns)
     if (tier === 'hosted_free' && capWarning(letters.length, tailored.length)) {
       // Counted again: the user may have deleted something during the check. (#181)
       const [l, t] = await Promise.all([getHistory(), getTailoredHistory()])
+      setCapText(capWarning(l.length, t.length))
+    }
+
+    if (tier === 'hosted_free' && session) {
+      await removeWithDeletedJobs(session, () => true).catch(() => {})
+      const [l, t] = await Promise.all([getHistory(), getTailoredHistory()])
+      setGroups(groupLocalHistory(l, t))
       setCapText(capWarning(l.length, t.length))
     }
 
@@ -150,7 +181,6 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
     // account doesn't have yet; the dashboard needs it to keep their design (#181).
     void uploadDesignIfPro(session)
 
-    sessionRef.current = session
     setIsProMode(true)
     setSyncing(true)
     try {
@@ -159,6 +189,8 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
       setOlderOnServer(fetched.hasMore)
       let server = withSources(groupsFromApplications(fetched.applications), allLetters, allTailored)
       setGroups(server)
+      // Files not saved to the account go with their job too, or the upload below would add it again (#682).
+      await removeWithDeletedJobs(session, (e) => !e.account).catch(() => {})
       const checked = await localOnlyAfterCheck(session)
       if (checked) {
         const local = await retryOwn(session, checked)
@@ -194,18 +226,44 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
   const finishRef = useRef(deleteFinished)
   finishRef.current = deleteFinished
 
+  function clickDelete(group: JobGroup, clicks: number) {
+    // The second click of a double-click on another card's Delete, which moved under the pointer (#682).
+    if (clicks > 1) return
+    if (!warnsOnDelete || group.localOnly) return startDelete(group)
+    setAsking(group.key)
+    requestAnimationFrame(() => document.getElementById(`job-${cardKey(group)}`)?.scrollIntoView({ block: 'nearest' }))
+  }
+
+  function cancelDelete(group: JobGroup) {
+    setAsking(null)
+    requestAnimationFrame(() => document.getElementById(`job-${cardKey(group)}`)?.querySelector<HTMLElement>('.job-card-delete')?.focus())
+  }
+
+  function confirmDelete(group: JobGroup, dontShowAgain: boolean) {
+    setAsking(null)
+    if (dontShowAgain && sessionRef.current) {
+      setWarnsOnDelete(false)
+      void turnOffDeleteWarning(sessionRef.current.user.id)
+    }
+    startDelete(group)
+  }
+
   function startDelete(group: JobGroup) {
     const serverId = isProMode && group.id ? group.id : null
+    // A card only in this browser leaves the account's job alone: deleting that would reach other computers, and it isn't asked about (#682).
+    const account = group.localOnly ? null : sessionRef.current?.user.id ?? null
+    const target = { key: group.key, account, serverId, job: { url: group.url, company: group.company, title: group.title } }
     const msg: DeletePortMessage = {
       schedule: serverId
-        ? { key: group.key, jobKey: jobKey(group), serverId, coverLetterIds: group.coverLetters.map((c) => c.id), tailoredIds: group.tailoredResumes.map((t) => t.id) }
-        : { key: group.key, jobKey: jobKey(group), serverId, coverLetterIds: group.localCoverLetterIds ?? [], tailoredIds: group.localTailoredIds ?? [] },
+        ? { ...target, coverLetterIds: group.coverLetters.map((c) => c.id), tailoredIds: group.tailoredResumes.map((t) => t.id) }
+        : { ...target, coverLetterIds: group.localCoverLetterIds ?? [], tailoredIds: group.localTailoredIds ?? [] },
     }
     deletePort().postMessage(msg)
     setDeleteError(null)
-    setDeleting((d) => [...d, { key: group.key, undo: true }])
+    const started = { key: group.key, undo: true }
+    setDeleting((d) => [...d, started])
     // Ends a little before the worker's timer, so an Undo click always reaches it first (#342).
-    setTimeout(() => setDeleting((d) => d.map((x) => (x.key === group.key ? { ...x, undo: false } : x))), UNDO_MS - 500)
+    setTimeout(() => setDeleting((d) => d.map((x) => (x === started ? { ...x, undo: false } : x))), UNDO_MS - 500)
     if (expandedKey === cardKey(group)) setExpandedKey(null)
   }
 
@@ -323,7 +381,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
           aria-label="Filter applications"
           placeholder="Filter by job, company or site"
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => { setFilter(e.target.value); setAsking(null) }}
         />
       )}
       {filtering && olderOnServer && (
@@ -406,10 +464,17 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
                         {isExpanded && showsPosting ? 'Hide posting' : 'Posting'}
                       </button>
                     )}
-                    <button className="btn btn-ghost btn-sm job-card-delete" onClick={() => startDelete(group)}>
+                    {/* The account's cards replace these with new keys, so a delete begun now would lose its Undo (#682). */}
+                    <button
+                      className="btn btn-ghost btn-sm job-card-delete"
+                      style={{ visibility: asking === group.key ? 'hidden' : undefined }}
+                      onClick={(e) => clickDelete(group, e.detail)}
+                      disabled={syncing || uploading || warnsOnDelete === null}
+                    >
                       Delete
                     </button>
                   </div>
+                  {asking === group.key && <DeleteQuestion onCancel={() => cancelDelete(group)} onDelete={(dontShowAgain) => confirmDelete(group, dontShowAgain)} />}
                 </div>
 
                 {opened.has(card) && (

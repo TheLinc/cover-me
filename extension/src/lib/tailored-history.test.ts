@@ -34,6 +34,15 @@ describe('tailored resume history', () => {
     expect(ids).not.toContain('r1')
   })
 
+  test('deletes several entries in one write, and none without an id (#682)', async () => {
+    fakeLocal({ tailoredHistory: ['a', 'b', 'c'].map((id) => entry(id, '2026-10-01T00:00:00Z')) })
+    const set = vi.spyOn(chrome.storage.local, 'set')
+    await deleteFromTailoredHistory('a', 'c')
+    await deleteFromTailoredHistory()
+    expect((await getTailoredHistory()).map((e) => e.id)).toEqual(['b'])
+    expect(set).toHaveBeenCalledTimes(1)
+  })
+
   test('deletes one entry by id', async () => {
     fakeLocal({ tailoredHistory: [entry('a', '2026-10-01T00:00:00Z'), entry('b', '2026-10-02T00:00:00Z')] })
     await deleteFromTailoredHistory('a')
