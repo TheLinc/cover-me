@@ -122,6 +122,21 @@ describe('guessing the columns', () => {
     expect(guess(['Barista', 'Blue Cup', ''], ['Clerk', 'Fernhill', '2026-12-01']).header).toBe(false)
   })
 
+  it.each([
+    [['Barista', 'Blue Cup', 'last week'], ['Clerk', 'Fernhill', '2026-12-01'], ['Cook', 'Cedar', '2026-12-02']],
+    [['Electrician', 'Volt Co', 'Not listed'], ['Welder', 'Fernhill', '$24.50'], ['Cook', 'Cedar', '$18']],
+    [['Barista', 'Blue Cup', 'Referral'], ['Server', 'Fernhill', 'https://a.example/1'], ['Cook', 'Cedar', 'https://a.example/2']],
+    [['Barista', 'Blue Cup', 'Applied', 'In person'], ['Server', 'Fernhill', 'Applied', 'https://a.example/1']],
+  ])('a real first job stays a job: %j', (...rows) => expect(guess(...rows).header).toBe(false))
+
+  it.each([
+    [[['Job Title', 'Location', 'Date Applied'], ['Barista', 'Austin', '2026-12-01']], { title: 0, company: null }],
+    [[['City', 'Company', 'What'], ['Austin', 'Blue Cup', 'Clerk'], ['Austin', 'Fernhill', 'Office Manager']], { title: 2, company: 1 }],
+    [[['Position', 'Store', 'Interview date'], ['Barista', 'Blue Cup', '2026-12-10']], { title: 0, company: null, date: null }],
+    [[['Company', 'What'], ['Blue Cup', 'Barista']], { title: null, company: 0 }],
+    [[['Where', 'What', 'Applied'], ['Fernhill', 'Clerk', '2026-12-01']], { title: 1, company: 0, date: 2 }],
+  ])('a column whose name we only half know is left to the person: %j', (rows, columns) => expect(guess(...rows)).toMatchObject({ header: true, columns }))
+
   it.each([['Operations'], ['Spoke to the manager'], ['Dana Reed, Recruiter']])('a third column saying %j does not become the title', (third) => {
     expect(guess(['Office Manager', 'Harbor & Pine', third], ['Barista', 'Blue Cup', third]).columns).toMatchObject({ title: 0, company: 1 })
   })

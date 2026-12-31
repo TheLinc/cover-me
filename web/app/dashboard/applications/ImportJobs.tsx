@@ -13,7 +13,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { importJobs } from '@/lib/application-actions'
 import { appliedAt, fromDay, postingHost, STAGE_LABEL } from '@/lib/applications'
-import { decodeList, FIELDS, guessColumns, hasHeader, MAX_IMPORT, parseTable, readDates, readJobs, toTable, type Columns, type DayOrder, type Field, type ImportRow } from '@/lib/import-jobs'
+import { decodeList, FIELDS, guessColumns, hasHeader, MAX_IMPORT, namesKnown, parseTable, readDates, readJobs, toTable, type Columns, type DayOrder, type Field, type ImportRow } from '@/lib/import-jobs'
 
 const LABEL = 'text-[13px] font-medium normal-case tracking-normal text-ink'
 const BOX = 'rounded-xl border-line bg-surface px-3.5 placeholder:text-subtle [@media(pointer:coarse)]:text-base'
@@ -235,6 +235,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
 
   const columnName = (i: number) => (header ? rows![0][i] : rows!.find((r) => r[i])?.[i].slice(0, 30)) || `Column ${i + 1}`
   const sample = (i: number | null) => (i !== null && original.slice(1).find((r) => r[i])?.[i].slice(0, 60)) || ''
+  const showFirst = rows !== null && !(header && namesKnown(rows))
   const unused = rows ? rows[0].map((_, i) => i).filter((i) => !Object.values(columns).includes(i)) : []
 
   return (
@@ -322,10 +323,10 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
                 })}
               </div>
               <div className="flex min-h-6 items-center gap-2.5">
-                <Checkbox id={`${id}-header`} aria-describedby={header ? undefined : `${id}-first`} className={TICK} checked={header} onCheckedChange={(on) => rename(on === true)} />
+                <Checkbox id={`${id}-header`} aria-describedby={showFirst ? `${id}-first` : undefined} className={TICK} checked={header} onCheckedChange={(on) => rename(on === true)} />
                 <Label htmlFor={`${id}-header`} className="text-[13px] font-normal normal-case tracking-normal text-ink">The first row is column names, not a job</Label>
               </div>
-              {!header && <p id={`${id}-first`} className="-mt-2 pl-[26px] text-[13px] text-ink-2 [overflow-wrap:anywhere]">First row: {rows![0].filter(Boolean).join(', ').slice(0, 120)}</p>}
+              {showFirst && <p id={`${id}-first`} className="-mt-2 pl-[26px] text-[13px] text-ink-2 [overflow-wrap:anywhere]">First row: {rows![0].filter(Boolean).join(', ').slice(0, 120)}</p>}
               {named && unused.length > 0 && <p className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">Not imported: {unused.map(columnName).join(', ')}. Keep your own copy if you need {unused.length === 1 ? 'it' : 'them'}.</p>}
             </fieldset>
 
