@@ -591,7 +591,7 @@ export function applyFixes(fixes: Checked['fixes'], id: string, was: string): st
     now = next
   }
   if (!own.length) return was
-  const tidy = now.replace(/\s+([,.;])(?=\s|$)/g, '$1').replace(/,(?:\s*,)+/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,;]+|[\s,;]+$/g, '')
+  const tidy = now.replace(/\s+([,.;])(?=\s|$)/g, '$1').replace(/,(?:\s*,)+/g, ',').replace(/,(?=[.;](?:\s|$))/g, '').replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/\s{2,}/g, ' ').replace(/^[\s,;]+|[\s,;]+$/g, '')
   return (/^[A-Z]/.test(was) ? tidy.replace(/^[a-z]/, (c) => c.toUpperCase()) : tidy) || undefined
 }
 
@@ -817,23 +817,26 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
       resume.summary = now ?? sentences(summary).filter((s) => !flagged.has(s)).join(' ')
     }
     const renamed = new Map<string, string | undefined>()
+    const headingKey = (kind: Kind, i: number, g?: string) => `${kind}${i}${g?.toLowerCase()}`
     eachLine(lines, (l, id, kind, i) => {
       const now = fix(id, l.text, base[kind]![i].bullets)
       if (now === undefined) unfixed.add(l)
       else l.text = now
       if (l.group && !edited && checked.fixes.some((f) => f.line === `${id}h`)) {
         const name = applyFixes(checked.fixes, `${id}h`, l.group)
-        const taken = lines[kind][i].some((x) => x.group && x.group !== l.group && (x.group === name || renamed.get(`${kind}${i}${x.group}`) === name))
-        renamed.set(`${kind}${i}${l.group}`, name && !taken ? name : problems.has(`${id}h`) ? l.group : undefined)
+        const key = headingKey(kind, i, l.group)
+        const same = (g?: string) => g?.toLowerCase() === name?.toLowerCase()
+        const taken = lines[kind][i].some((x) => x.group && headingKey(kind, i, x.group) !== key && (same(x.group) || same(renamed.get(headingKey(kind, i, x.group)))))
+        if ((renamed.get(key) ?? l.group) === l.group) renamed.set(key, name && !taken ? name : problems.has(`${id}h`) ? l.group : undefined)
       }
     })
     eachLine(lines, (l, _, kind, i) => {
-      const key = `${kind}${i}${l.group}`
+      const key = headingKey(kind, i, l.group)
       if (renamed.has(key)) l.group = renamed.get(key)
     })
     for (const i of regroup) {
       const own = lines.experience[i]
-      const parts = checked.groups.map((g) => (renamed.has(`experience${i}${g.heading}`) ? { ...g, heading: renamed.get(`experience${i}${g.heading}`) ?? '' } : g))
+      const parts = checked.groups.map((g) => (renamed.has(headingKey('experience', i, g.heading)) ? { ...g, heading: renamed.get(headingKey('experience', i, g.heading)) ?? '' } : g))
         .filter((g) => g.job === i && rightLength(g.heading) && heading(g.heading) === g.heading)
         .map((g) => ({ heading: g.heading, lines: g.lines.flatMap((id) => own.filter((_, k) => id === `e${i}b${k}`)) }))
       const sorted = parts.flatMap((g) => g.lines)
@@ -904,9 +907,8 @@ export async function finishTailored<T extends Tailorable>(input: TailorInput<T>
     resume.summary = sentences(resume.summary).flatMap((s, k) => {
       if (!wrong(s)) return [s]
       // The opening sentence holds the title and years, so only the clause with the wrong figure goes (R3, #557).
-      const [first, ...rest] = s.split(/,\s+/)
-      const right = rest.filter((c) => !wrong(c))
-      return k || wrong(first) || /,\s+(?:and|or|including|which|who|such)\b/.test(s) ? [] : [[first, ...right].join(', ').replace(/(?<=[^.!?])$/, '.')]
+      const [, title, , next] = /^(?!With |After |In |Over )([^,()]+), (?!but |and |or )([^,()]+), ([a-z]+ing [^()]+)$/.exec(s) ?? []
+      return k === 0 && title && yearCounts(title).length && !wrong(title) && !wrong(next) ? [`${title}, ${next}`] : []
     }).join(' ').replace(/(?<=[^.!?])$/, '.')
   }
   cleanHeadings()

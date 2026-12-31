@@ -249,12 +249,17 @@ describe('the resume check (#653)', () => {
   })
 
   test('a wrong figure in one clause never costs the summary its opening sentence', async () => {
-    const summary = 'Line cook running the grill every night, moving into a Cook role. Preps sauces.'
-    const after = async (now: string) => (await run({ summary }, { check: { fixes: [{ line: 'summary', was: 'every night', now }] } })).resume.summary
-    expect(await after('every night, 77 of them on sauces,')).toBe(summary)
-    expect(await after('77 nights')).toBe('Preps sauces.')
-    expect(await after('every night, 77 of them on sauces, and closing')).toBe('Preps sauces.')
-    expect(await after('most nights,')).toBe(summary.replace('every night', 'most nights'))
+    const after = async (opening: string, was = '', now = '') =>
+      (await run({ summary: `${opening} Preps sauces.` }, { check: { fixes: was ? [{ line: 'summary', was, now }] : [] } })).resume.summary
+    const opening = 'Line cook with 3 years on the grill every night, moving into a Cook role.'
+    expect(await after(opening, 'every night', 'every night, 77 of them on sauces,')).toBe(`${opening} Preps sauces.`)
+    for (const s of ['Reliable, bilingual line cook with 77 covers.', 'With 3 years on the grill, serves 77 covers, moving into a Cook role.', 'Line cook with 3 years on grill, sauces and 77 covers.', 'Line cook with 3 years (grill, 77 covers, closing nightly).', 'Line cook with 3 years, serving 77 regulars, whose orders sell out.'])
+      expect(await after(s)).toBe('Preps sauces.')
+  })
+
+  test('a correction never leaves doubled punctuation', async () => {
+    const after = async (now: string) => (await run({ summary: 'Line cook on the grill every night. Uses Java, .NET.' }, { check: { fixes: [{ line: 'summary', was: 'every night', now }] } })).resume.summary
+    for (const now of ['most nights,', 'most nights.', 'most nights,,']) expect(await after(now)).toBe('Line cook on the grill most nights. Uses Java, .NET.')
   })
 
   test('a figure from nowhere goes to the check, and the line goes back to theirs if it stays', async () => {
@@ -697,13 +702,17 @@ describe('how many bullets are kept (R7, #653)', () => {
       const twice = ['e0b0h', 'e0b8h'].map((line) => ({ line, was: 'Led kitchen team', now: 'Kitchen work' }))
       const both = await run(thirds(['Led kitchen team', 'Prep work', 'Led kitchen team']), { upload, check: { fixes: twice } })
       expect(headsOf(both)).toEqual(['Kitchen work', 'Prep work', 'Kitchen work'])
+      const second = await run(thirds(['Led kitchen team', 'Prep work', 'Led kitchen team']), { upload, check: { fixes: [twice[0], { ...twice[1], was: 'misquoted' }] } })
+      expect(headsOf(second)).toEqual(['Kitchen work', 'Prep work', 'Kitchen work'])
     })
 
     test('a sort that reuses a heading the same reply calls false prints the new name', async () => {
       const lines = own.map((text, i) => ({ text, from: [i], ...((i === 0 || i === 8) && { heading: i ? 'Prep work' : 'Led kitchen team' }) }))
-      const groups = ['Led kitchen team', 'Prep work', 'Stock counts'].map((heading, k) => ({ job: 0, heading, lines: [0, 1, 2, 3].map((n) => `e0b${k * 4 + n}`) }))
-      const out = await run({ experience: [{ bullets: lines }] as never }, { upload, check: { fixes: [{ line: 'e0b0h', was: 'Led kitchen team', now: 'Kitchen work' }], groups } })
-      expect(headsOf(out)).toEqual(['Kitchen work', 'Prep work', 'Stock counts'])
+      for (const old of ['Led kitchen team', 'Led Kitchen Team']) {
+        const groups = [old, 'Prep work', 'Stock counts'].map((heading, k) => ({ job: 0, heading, lines: [0, 1, 2, 3].map((n) => `e0b${k * 4 + n}`) }))
+        const out = await run({ experience: [{ bullets: lines }] as never }, { upload, check: { fixes: [{ line: 'e0b0h', was: 'Led kitchen team', now: 'Kitchen work' }], groups } })
+        expect(headsOf(out)).toEqual(['Kitchen work', 'Prep work', 'Stock counts'])
+      }
     })
 
     test('a heading used twice in one job is sorted again', async () => {
