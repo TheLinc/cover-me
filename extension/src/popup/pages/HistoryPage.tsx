@@ -71,8 +71,7 @@ export default function HistoryPage({ openJob }: { openJob?: string }) {
       const checked = { letters: notHeld(l, result.letters), tailored: notHeld(t, result.tailored) }
       for (const e of checked.letters.deleted) await deleteFromHistory(e.id)
       for (const e of checked.tailored.deleted) await deleteFromTailoredHistory(e.id)
-      const unconfirmed = (entries: { id: string; account?: string }[]) => entries.filter((e) => !e.account).map((e) => e.id)
-      await setEntryAccounts(accountUpdates({ letters: unconfirmed(l), tailored: unconfirmed(t) }, result, session.user.id, true))
+      await setEntryAccounts(accountUpdates({ letters: l.map((e) => e.id), tailored: t.map((e) => e.id) }, result, session.user.id, true))
       return { letters: checked.letters.localOnly, tailored: checked.tailored.localOnly }
     } catch {
       return null

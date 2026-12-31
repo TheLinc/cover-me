@@ -278,7 +278,7 @@ export async function setEntryAccounts(updates: { letters?: Record<string, strin
   // Write only the lists that change: the background may be adding to the
   // other one at the same moment (#24).
   const mark = <T extends { id: string; account?: string }>(list: T[], accounts: Record<string, string> = {}): T[] | null =>
-    list.some((e) => accounts[e.id]) ? list.map((e) => (accounts[e.id] ? { ...e, account: accounts[e.id] } : e)) : null
+    list.some((e) => accounts[e.id] && accounts[e.id] !== e.account) ? list.map((e) => (accounts[e.id] ? { ...e, account: accounts[e.id] } : e)) : null
   const write: Record<string, unknown> = {}
   if (updates.letters && Object.keys(updates.letters).length > 0) {
     const history = mark(await getHistory(), updates.letters)

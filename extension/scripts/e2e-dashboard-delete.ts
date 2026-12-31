@@ -8,7 +8,7 @@
 import { mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Page, Route } from 'playwright'
+import type { Page, Request, Route } from 'playwright'
 import { startMockAnthropic } from '../../backend/tests/mock-anthropic'
 import { freePort, serveTestFunctions } from '../../backend/scripts/serve-test-functions.mjs'
 import type { CoverLetter, TailoredHistoryEntry } from '../src/types'
@@ -73,13 +73,11 @@ const stored = (popup: Page) => popup.evaluate(async () => {
 
 async function openHistory(popup: Page) {
   await popup.getByRole('button', { name: 'Generate', exact: true }).click()
-  const answered = popup.waitForEvent('requestfinished', { predicate: isCheck }).catch(() => null)
-  const dropped = popup.waitForEvent('requestfailed', { predicate: isCheck }).catch(() => null)
-  await popup.getByRole('button', { name: 'History' }).click()
-  await Promise.race([answered, dropped])
+  const [asked] = await Promise.all([popup.waitForRequest(isCheck), popup.getByRole('button', { name: 'History' }).click()])
+  await asked.response()
   await popup.getByText('Syncing…').waitFor({ state: 'hidden', timeout: 30_000 })
 }
-const isCheck = (r: { method(): string; url(): string; postData(): string | null }) =>
+const isCheck = (r: Request) =>
   r.method() === 'POST' && r.url() === `${API}/functions/v1/applications` && !!r.postData()?.includes('"check":true')
 
 async function openOnDashboard(site: Page, title: string) {
