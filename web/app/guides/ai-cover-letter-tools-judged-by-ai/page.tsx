@@ -312,7 +312,7 @@ export default function Page() {
                 The shortest letters, at 218 words on average. None of the four had a greeting or a name at the end, so add both. It&rsquo;s a Chrome extension that reads the job page you have open. The made-up ads aren&rsquo;t on any real site, so I showed each one on a job site&rsquo;s page in my own browser and opened JobWizard there. When I pasted an ad into its box instead, the letter named neither the company nor the job.
               </p>
               <p>
-                On December 31, 2026, JobWizard told its users it is shutting down. <Link href="/guides/jobwizard-shutting-down">What to do if you used JobWizard</Link> covers getting your data and what to use instead.
+                On December 31, 2026, JobWizard told its users it was shutting down. <Link href="/guides/jobwizard-shutting-down">What to do if you used JobWizard</Link> covers getting your data and what to use instead.
               </p>
 
               <h3>Jobright</h3>

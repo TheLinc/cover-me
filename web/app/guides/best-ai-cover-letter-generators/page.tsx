@@ -505,7 +505,7 @@ export default function Page() {
               <li>Cover Letter Copilot took the posting and the resume without an account, then asked me to sign in when I pressed Generate. Its free plan lists 1 letter a day.</li>
               <li>Rezi&rsquo;s AI answered &ldquo;Cover letter writing is available with a paid plan&rdquo; on November 26.</li>
               <li>Enhancv, JobWizard and Jobright weren&rsquo;t in the November test. They wrote letters for the <Link href="/guides/ai-cover-letter-tools-judged-by-ai">December study</Link>, where you can read them in full.</li>
-              <li>JobWizard was in the free table until December 31, 2026, when it told its users it is shutting down. Our guide on <Link href="/guides/jobwizard-shutting-down">what to do if you used JobWizard</Link> covers getting your data and what to use instead. Its results in the December study stay as they were.</li>
+              <li>JobWizard was in the free table until December 31, 2026, when it told its users it was shutting down. Our guide on <Link href="/guides/jobwizard-shutting-down">what to do if you used JobWizard</Link> covers getting your data and what to use instead. Its results in the December study stay as they were.</li>
               <li>I haven&rsquo;t tested CoverDoc.ai, Resume Worded, Huntr or Resume.io. Their rows come from their own pages. CoverDoc.ai looks up news about the company and works it into the letter.</li>
               <li>Left out: cover letter builders that fill a template without reading the job posting, and tools whose letters need a paid plan with no free trial.</li>
               <li>

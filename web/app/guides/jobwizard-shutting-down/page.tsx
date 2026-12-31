@@ -77,7 +77,7 @@ const faqJsonLd = {
       name: "How do I stop JobWizard's Gmail forwarding?",
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "If you set up JobWizard's email tracking, Gmail forwards your job emails to it. To stop it, open Gmail's settings on a computer and click See all settings. Disable forwarding to the JobWizard address under Forwarding and POP/IMAP, and delete any filter that forwards to it under Filters and Blocked Addresses.",
+        text: "If you set up JobWizard's email tracking, Gmail forwards your job emails to it. To stop it, open Gmail's settings on a computer and click See all settings. Under Forwarding and POP/IMAP, disable forwarding to the JobWizard address, then click Save Changes. Under Filters and Blocked Addresses, delete any filter that forwards to it.",
       },
     },
   ],
@@ -94,10 +94,10 @@ const DATES = [
 type Row = { job: string; tool: string; href: string; free: string; paid: string }
 
 const TOOLS: Row[] = [
-  { job: 'Filling in forms', tool: 'Simplify Copilot', href: 'https://simplify.jobs/copilot', free: 'Autofill with no limit, and a job tracker that can connect to Gmail', paid: '$19.99 a week or $39.99 a month' },
+  { job: 'Filling in forms and tracking email', tool: 'Simplify Copilot', href: 'https://simplify.jobs/copilot', free: 'Autofill with no limit, and a job tracker that can connect to Gmail', paid: '$19.99 a week or $39.99 a month' },
   { job: 'Tracking applications', tool: 'Huntr', href: 'https://huntr.co/pricing', free: 'Up to 100 jobs, unlimited autofill, 2 tailored resumes', paid: '$40 a month' },
   { job: 'Forms and writing in one account', tool: 'Jobright', href: '/guides/jobright-review', free: '4 autofills, 2 AI resumes and 2 cover letters a day', paid: '$17.99 a week or $49.99 a month' },
-  { job: 'Resumes, cover letters and written answers', tool: 'Cover Me', href: '/chrome-extension', free: `${L.free_starter} resumes or letters to start, then ${L.free_weekly} a week. Answers have their own limit`, paid: '$15 a month' },
+  { job: 'Resumes, cover letters and written answers', tool: 'Cover Me', href: '/chrome-extension', free: `${L.free_starter} resumes or letters to start, then ${L.free_weekly} a week, plus ${L.answer_starter} answers, then ${L.answer_weekly} a week. It doesn’t fill in forms`, paid: '$15 a month' },
 ]
 
 const th = 'text-left px-4 py-3 font-bold text-muted-foreground border-b border-border'
@@ -129,7 +129,7 @@ export default function Page() {
         {
           title: 'When JobWizard shuts down',
           body: (
-            <GuideFigure caption={`The dates in JobWizard’s email to its users, ${CHECKED}. It gives its times in Beijing time: the data deadline is 23:59 on January 9 there, which is 15:59 UTC.`}>
+            <GuideFigure caption={`The dates in JobWizard’s email to its users, ${CHECKED}. We converted the times to US time zones.`}>
               <div className="overflow-x-auto">
                 <table className={table} style={{ borderCollapse: 'collapse' }}>
                   <thead>
@@ -159,13 +159,13 @@ export default function Page() {
           body: (
             <ol>
               <li>
-                <strong>Ask for a copy of your data.</strong> Email <a href={MAILTO}>support@jobwizard.ai</a> from the address linked to your JobWizard account, and ask for your profile, resumes, saved answers and application history. Send it by January 8 to be safe. The cutoff is January 9 at 10:59 a.m. Eastern, 7:59 a.m. Pacific. JobWizard says it will process every request it receives by then, even after the service closes.
+                <strong>Ask for a copy of your data.</strong> Send it by January 8 to be safe. Email <a href={MAILTO}>support@jobwizard.ai</a> from the address linked to your JobWizard account, and ask for your profile, resumes, saved answers and application history. The link opens an email with that request already written. The cutoff is January 9 at 10:59 a.m. Eastern, 7:59 a.m. Pacific. JobWizard says it will process every request it receives by then, even after the service closes.
               </li>
               <li>
-                <strong>Save what you can yourself.</strong> While you can still sign in, keep your own copy of any resume, cover letter or answer you want to reuse. JobWizard&rsquo;s <a href="https://jobwizard.ai/support" {...ext}>support page</a> says your resumes are in the extension: open it on any job page, click your profile, then &ldquo;My Resume List&rdquo;.
+                <strong>Save what you can yourself.</strong> While you can still sign in, keep your own copy of any resume, cover letter or answer you want to reuse. JobWizard&rsquo;s <a href="https://jobwizard.ai/support" {...ext}>support page</a> says your resumes are in the extension: open it on any job page, click your profile, then &ldquo;My Resume List&rdquo;. Copy cover letters and saved answers into a document of your own.
               </li>
               <li>
-                <strong>Change any @apply.jobwizard.ai email on your applications.</strong> If you applied with one, the employer has it as your contact email, and JobWizard says forwarding may stop as it closes. Sign in to each employer&rsquo;s application portal and change it to your regular email as soon as you can. On Workday, only you can change it, not the recruiter (<a href="https://kb.wisconsin.edu/workday/152462" {...ext}>Workday help from the University of Wisconsin</a>). If a portal won&rsquo;t let you, email the recruiter from your regular address and name the job you applied for.
+                <strong>Change any @apply.jobwizard.ai email on your applications.</strong> Skip this if you only ever applied with your own email. If you used a JobWizard address, the employer has it as your contact email, and JobWizard says forwarding may stop as it closes. Sign in to each employer&rsquo;s application portal and change it to your regular email as soon as you can. On Workday, only you can change it, not the recruiter (<a href="https://kb.wisconsin.edu/workday/152462" {...ext}>Workday help from the University of Wisconsin</a>). If a portal won&rsquo;t let you, email the recruiter from your regular address and name the job you applied for.
               </li>
               <li>
                 <strong>Stop Gmail forwarding to JobWizard.</strong> Skip this if you never set up its email tracking. On a computer, open Gmail&rsquo;s settings, click &ldquo;See all settings&rdquo;, then check two tabs. Under &ldquo;Forwarding and POP/IMAP&rdquo;, if your mail goes to a JobWizard address, <a href="https://support.google.com/mail/answer/10957" {...ext}>disable forwarding</a> and save. Under &ldquo;Filters and Blocked Addresses&rdquo;, <a href="https://support.google.com/mail/answer/6579" {...ext}>delete any filter</a> that forwards to a JobWizard address.
@@ -178,14 +178,14 @@ export default function Page() {
           body: (
             <>
               <p>
-                JobWizard filled in forms, answered custom questions, wrote cover letters, scored your match, tracked applications and tracked email. The easiest way to replace it is to pick by the job you used it for. For the match score, our <Link href="/ats-checker">free ATS resume checker</Link> compares your resume with a posting without an account.
+                JobWizard filled in forms, answered custom questions, tailored resumes, wrote cover letters, scored your match, tracked applications and tracked email. The easiest way to replace it is to pick by the job you used it for. For the match score, our <Link href="/ats-checker">free ATS resume checker</Link> compares your resume with a posting without an account.
               </p>
               <GuideFigure caption={`JobWizard alternatives by what you used it for, from each company’s own pages on ${CHECKED}. Jobright’s figures are from November and December 2026, after sign-in.`}>
                 <div className="overflow-x-auto">
                   <table className={table} style={{ borderCollapse: 'collapse' }}>
                     <thead>
                       <tr className="bg-elevated">
-                        <th className={th}>If you used JobWizard for</th>
+                        <th className={th}>What you used it for, and what to use now</th>
                         <th className={th}>Free plan, and what paid costs</th>
                       </tr>
                     </thead>
@@ -222,7 +222,7 @@ export default function Page() {
                 <strong>Cover Me</strong>, which we make, works on the job posting you have open. It tailors your resume, writes a cover letter, and drafts answers to written application questions for you to edit. The free plan gives {L.free_starter} resumes or letters to start, then {L.free_weekly} a week, and {L.answer_starter} answers to start, then {L.answer_weekly} a week, counted apart. Pro is $15 a month. It holds up to 5 saved resumes. Cover Me doesn&rsquo;t fill in application forms and doesn&rsquo;t submit them, so it isn&rsquo;t a full JobWizard replacement.
               </p>
               <p>
-                If you want free autofill and free writing, use two extensions: Simplify Copilot for the form, and Cover Me for the resume, letter and answers. Both have free plans, and Simplify&rsquo;s own AI writing starts at $19.99 a week. The <Link href="/guides/simplify-copilot-alternatives">Simplify Copilot alternatives</Link> and the <Link href="/guides/best-chrome-extensions-for-job-applications">best Chrome extensions for job applications</Link> compare more tools.
+                If Jobright&rsquo;s daily limits are too low for you, use two extensions: Simplify Copilot for the form, and Cover Me for the resume, letter and answers. Both have free plans, and Simplify&rsquo;s own AI writing starts at $19.99 a week. The <Link href="/guides/simplify-copilot-alternatives">Simplify Copilot alternatives</Link> and the <Link href="/guides/best-chrome-extensions-for-job-applications">best Chrome extensions for job applications</Link> compare more tools.
               </p>
             </>
           ),
@@ -240,7 +240,7 @@ export default function Page() {
           body: (
             <>
               <p>
-                The email doesn&rsquo;t say what format your application history will come in. Once you have it, here is where it can go:
+                Keep the full list in a spreadsheet, and add only your open applications to a new tracker. JobWizard&rsquo;s email doesn&rsquo;t say what kind of file your history will come in. These are the places it can go:
               </p>
               <ul>
                 <li>Huntr&rsquo;s free plan holds up to 100 jobs. Its help center covers exporting your jobs but shows no way to import a list, so ask its support first, or add your open applications by hand.</li>

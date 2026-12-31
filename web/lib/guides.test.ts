@@ -378,6 +378,7 @@ describe('the JobWizard shutdown guide', () => {
     expect(text).toContain('January 10, 2027')
     expect(text).toContain('support@jobwizard.ai')
     expect(text).toContain('@apply.jobwizard.ai')
+    expect(readFileSync('public/llms.txt', 'utf8')).toContain('January 9, 2027, at 10:59 a.m. Eastern')
   }, 20_000)
 
   it('says Cover Me does not fill in forms', async () => {

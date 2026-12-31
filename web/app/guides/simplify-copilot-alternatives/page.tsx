@@ -173,7 +173,7 @@ export default function Page() {
                 Jobright is a job board first: it suggests openings that match your resume, and its extension fills forms on Workday, Greenhouse, Lever, iCIMS, Ashby and Workable, leaving you to &ldquo;review, edit, and submit&rdquo; (<a href="https://jobright.ai/job-autofill" {...ext}>autofill page</a>). Its extension has 300,000 users and a 5.0 rating. When we checked in November and December 2026, a free account got 4 autofills, 2 AI resumes and 2 cover letters a day. Turbo cost $17.99 a week or $49.99 a month on December 7, 2026. Its separate AI Agent can submit applications for you. The <Link href="/guides/jobright-review">Jobright review</Link> compares Jobright and Simplify in detail.
               </p>
               <p>
-                JobWizard was on this list until December 31, 2026, when it told its users it is shutting down. Our guide on <Link href="/guides/jobwizard-shutting-down">what to do if you used JobWizard</Link> covers getting your data and what to use instead.
+                JobWizard was on this list until December 31, 2026, when it told its users it was shutting down. Our guide on <Link href="/guides/jobwizard-shutting-down">what to do if you used JobWizard</Link> covers getting your data and what to use instead.
               </p>
             </>
           ),
