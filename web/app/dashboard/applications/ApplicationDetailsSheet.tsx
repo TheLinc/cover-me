@@ -6,16 +6,15 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { postingHost, type ApplicationDetail, type ApplicationSummary, type FileKind, type Stage } from '@/lib/applications'
+import { postingHost, type ApplicationDetail, type ApplicationSummary, type ClosedReason, type FileKind, type Stage } from '@/lib/applications'
 import { deleteFile, GONE, loadDetail, withoutDeleted } from '@/lib/application-actions'
-import { LocalDate } from '../LocalDate'
+import { AppliedDate } from '../LocalDate'
 import { CompanyLogo } from './CompanyLogo'
 import { DeleteDialog } from './DeleteDialog'
 import { Documents, FreeDocuments } from './Documents'
 import { PostingPanel } from './PostingPanel'
 import { StageMenu } from './StageMenu'
 
-const DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const
 const TILE = 'rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-16px_rgba(30,27,75,0.22)]'
 
 export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed, onGone, busy, onStageChange, onDelete, onFileDeleted }: {
@@ -26,7 +25,7 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
   onClosed: () => void
   onGone: () => void
   busy: string | null
-  onStageChange: (stage: Stage) => void
+  onStageChange: (stage: Stage, reason?: ClosedReason) => void
   onDelete: (from: HTMLButtonElement | null) => void
   onFileDeleted: () => void
 }) {
@@ -96,13 +95,13 @@ export function ApplicationDetailsSheet({ app, pro, open, onOpenChange, onClosed
           <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
             <SheetTitle className="line-clamp-2 max-w-full break-words text-[20px] leading-snug tracking-[-0.02em] text-ink max-sm:line-clamp-4 max-sm:text-[17px]">{title}</SheetTitle>
             <SheetDescription className="text-[13.5px] text-ink-2">
-              {app.company || 'Unknown company'} · Applied <LocalDate iso={app.createdAt} options={DATE} />
+              {app.company || 'Unknown company'} · <AppliedDate app={app} />
               {host && (
                 <> · <a href={app.url} target="_blank" rel="noreferrer" className="break-all font-medium text-brand-strong underline-offset-4 hover:underline">{host}<ArrowSquareOutIcon size={12} className="ml-1 inline" aria-hidden /></a></>
               )}
             </SheetDescription>
             <div className="mt-2">
-              <StageMenu title={title} stage={app.stage} onChange={onStageChange} busy={busy !== null} saving={busy === 'stage'} align="start" />
+              <StageMenu title={title} stage={app.stage} reason={app.closedReason} onChange={onStageChange} busy={busy !== null} saving={busy === 'stage'} align="start" />
             </div>
           </div>
           <DropdownMenu>

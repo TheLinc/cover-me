@@ -2,9 +2,9 @@
 
 import { CaretDownIcon } from '@phosphor-icons/react/dist/ssr'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Spinner } from '@/components/ui/spinner'
-import { STAGE_LABEL, STAGES, type Stage } from '@/lib/applications'
+import { CLOSED_REASONS, REASON_LABEL, STAGE_LABEL, STAGES, type ClosedReason, type Stage } from '@/lib/applications'
 
 // Each stage's pill and dot, so a card's stage reads at a glance and doesn't
 // look like the document chips beside it. Closed is sunken, with a hollow dot.
@@ -17,10 +17,11 @@ const STYLE: Record<Stage, { pill: string; dot: string }> = {
 
 // Where an application stands, and the menu that moves it. The card and the
 // details drawer both show one. The card's toast announces a change.
-export function StageMenu({ title, stage, onChange, busy, saving, align = 'end' }: {
+export function StageMenu({ title, stage, reason, onChange, busy, saving, align = 'end' }: {
   title: string // the job, so each card's button has its own name
   stage: Stage
-  onChange: (stage: Stage) => void
+  reason?: ClosedReason | null
+  onChange: (stage: Stage, reason?: ClosedReason) => void
   busy: boolean // something else on this application is in progress
   saving: boolean // this menu's own change is
   align?: 'start' | 'end'
@@ -43,15 +44,24 @@ export function StageMenu({ title, stage, onChange, busy, saving, align = 'end' 
               ? <Spinner className="absolute -left-0.5 -top-0.5 size-3" />
               : <span aria-hidden className={`block size-2 rounded-full ${STYLE[stage].dot}`} />}
           </span>
-          <span className="cap-center"><span className="sr-only">Stage for {title}: </span>{STAGE_LABEL[stage]}</span>
+          <span className="cap-center"><span className="sr-only">Stage for {title}: </span>{STAGE_LABEL[stage]}{reason && ` · ${REASON_LABEL[reason]}`}</span>
           {/* Phosphor draws the caret 8/256 below its box's middle. */}
           <CaretDownIcon size={12} className="-translate-y-[3.125%] opacity-70" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align}>
         <DropdownMenuLabel className="text-[12.5px] font-medium text-ink-2">Stage</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={stage} onValueChange={(value) => { if (value !== stage) onChange(value as Stage) }}>
-          {STAGES.map((s) => <DropdownMenuRadioItem key={s} value={s}>{STAGE_LABEL[s]}</DropdownMenuRadioItem>)}
+        <DropdownMenuRadioGroup
+          value={reason ?? stage}
+          onValueChange={(value) => {
+            const why = CLOSED_REASONS.find((r) => r === value)
+            if (value !== (reason ?? stage)) onChange(why ? 'closed' : value as Stage, why)
+          }}
+        >
+          {STAGES.filter((s) => s !== 'closed').map((s) => <DropdownMenuRadioItem key={s} value={s}>{STAGE_LABEL[s]}</DropdownMenuRadioItem>)}
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-[12.5px] font-medium text-ink-2">Closed</DropdownMenuLabel>
+          {CLOSED_REASONS.map((r) => <DropdownMenuRadioItem key={r} value={r}>{REASON_LABEL[r]}</DropdownMenuRadioItem>)}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>

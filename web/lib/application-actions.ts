@@ -1,6 +1,6 @@
 'use client'
 
-import type { ApplicationDetail, ApplicationSummary, FileKind, Stage, StageState } from './applications'
+import type { ApplicationDetail, ApplicationSummary, ClosedReason, FileKind, Stage, StageState } from './applications'
 import type { PdfJob, TailoredResume } from './pdf/types'
 
 // A 403 is a Pro account that lapsed mid-visit. The promise never settles once the page is
@@ -54,11 +54,11 @@ export function loadPosting(id: string): Promise<string> {
   return promise
 }
 
-export async function setStage(id: string, stage: Stage): Promise<StageState> {
+export async function setStage(id: string, stage: Stage, closedReason?: ClosedReason): Promise<StageState> {
   const res = await call(`/api/applications?id=${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ stage }),
+    body: JSON.stringify({ stage, closedReason }),
   })
   if (!res.ok) throw new Error(res.status === 404 ? GONE : String(res.status))
   return (await res.json()) as StageState

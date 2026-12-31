@@ -133,9 +133,9 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
     if (app.stage === stage) return
     const n = (moves.current.get(app.id) ?? 0) + 1
     moves.current.set(app.id, n)
-    const was: StageState = { stage: app.stage, stageChangedAt: app.stageChangedAt }
+    const was: StageState = { stage: app.stage, stageChangedAt: app.stageChangedAt, closedReason: app.closedReason }
     // Kept as staged at once, so a search landing mid-save doesn't pull it back (#100).
-    stageSaved(app.id, { stage, stageChangedAt: new Date().toISOString() })
+    stageSaved(app.id, { stage, closedReason: null, stageChangedAt: new Date().toISOString() })
     try {
       const saved = await setStage(app.id, stage)
       if (moves.current.get(app.id) === n) stageSaved(app.id, saved)
