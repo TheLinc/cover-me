@@ -55,6 +55,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
   const [back, setBack] = useState(false)
   const [header, setHeader] = useState(true)
   const [columns, setColumns] = useState<Columns>({ title: null, company: null, link: null, date: null, stage: null })
+  const [picked, setPicked] = useState<ReadonlySet<Field>>(new Set())
   const [usual, setUsual] = useState<DayOrder>('month')
   const [dayOrder, setDayOrder] = useState<DayOrder | null>(null)
   const [choices, setChoices] = useState<ReadonlyMap<number, boolean>>(new Map())
@@ -127,6 +128,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
     if (problem) return
     setHeader(found)
     setColumns(guessColumns(parsed, found))
+    setPicked(new Set())
     setUsual(localOrder())
     setDayOrder(null)
     show(parsed, list)
@@ -182,7 +184,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
     setHeader(on)
     const guess = guessColumns(rows!, on)
     const used = Object.values(columns)
-    setColumns(Object.fromEntries(FIELDS.map((field) => [field, columns[field] ?? (used.includes(guess[field]) ? null : guess[field])])) as Columns)
+    setColumns(Object.fromEntries(FIELDS.map((field) => [field, picked.has(field) || used.includes(guess[field]) ? columns[field] : columns[field] ?? guess[field]])) as Columns)
     setChoices(new Map())
   }
 
@@ -304,7 +306,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
                   return (
                     <div key={field} className="flex min-w-0 flex-col gap-1.5">
                       <Label htmlFor={`${id}-${field}`} className={LABEL}>{FIELD_LABEL[field]}</Label>
-                      <Select value={columns[field] === null ? (required ? '' : 'none') : String(columns[field])} onValueChange={(v) => { setError(''); setColumns({ ...columns, [field]: v === 'none' ? null : Number(v) }); if (field === 'date') setDayOrder(null) }}>
+                      <Select value={columns[field] === null ? (required ? '' : 'none') : String(columns[field])} onValueChange={(v) => { setError(''); setColumns({ ...columns, [field]: v === 'none' ? null : Number(v) }); setPicked(new Set([...picked, field])); if (field === 'date') setDayOrder(null) }}>
                         <SelectTrigger id={`${id}-${field}`} aria-invalid={(required && columns[field] === null) || undefined} className={`h-11 min-w-0 text-left aria-[invalid=true]:border-destructive [&>span]:min-w-0 [&>span]:break-all ${BOX}`}><SelectValue placeholder="Choose one" /></SelectTrigger>
                         <SelectContent className="max-w-[calc(100vw-2rem)]">
                           {!required && <SelectItem value="none">Not in my list</SelectItem>}

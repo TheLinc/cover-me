@@ -8,8 +8,7 @@ export const MAX_IMPORT_BYTES = 2_000_000
 const PER_DAY = 500
 const PAGE = 1_000
 
-// ponytail: check_scrape_rate_limit counts one at a time, so this counts many by rereading until its
-// write lands on the count it read. Give the function an amount in the next migration that touches it.
+// check_scrape_rate_limit only adds one, and 500 calls to it take too long for one request (#661).
 async function takeFromToday(supabase: SupabaseClient, userId: string, wanted: number): Promise<number> {
   const counter = { ip_hash: await accountCounter('import-jobs', userId), window_kind: 'day' }
   const window_start = `${new Date().toISOString().slice(0, 10)}T00:00:00+00:00`

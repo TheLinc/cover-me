@@ -103,6 +103,11 @@ describe('guessing the columns', () => {
     expect(guess(['Office Manager', 'Harbor & Pine', '52000', 'Rejected'], ['Clerk', 'Fernhill', '48000', 'Interview'])).toMatchObject({ header: false, columns: { title: 0, company: 1, stage: 3 } })
   })
 
+  it('a rating like 4/5 is not taken for the date when another column has whole dates', () => {
+    expect(guess(['Office Manager', 'Harbor & Pine', '4/5', '2026-12-01'], ['Clerk', 'Fernhill', '3/5', '2026-12-02']).columns.date).toBe(3)
+    expect(guess(['Office Manager', 'Harbor & Pine', '12/1'], ['Clerk', 'Fernhill', '12/2']).columns.date).toBe(2)
+  })
+
   it('a job called Position Classifier in the first row is a job, not a header', () => {
     expect(hasHeader([['Position Classifier', 'Harbor & Pine'], ['Clerk', 'Fernhill']])).toBe(false)
   })
@@ -176,7 +181,9 @@ describe('readStage', () => {
     ['Interview', 'interviewing'], ['Interviewing', 'interviewing'], ['Phone screen', 'interviewing'], ['2nd Interview', 'interviewing'],
     ['Offer', 'offer'], ['Offered', 'offer'], ['Accepted', 'offer'],
     ['Rejected', 'closed'], ['Withdrawn', 'closed'], ['I withdrew', 'closed'], ['Declined', 'closed'], ['ARCHIVED', 'closed'], ['Closed', 'closed'], ['Offer declined', 'closed'], ['Rejected after interview', 'closed'], ['Not selected', 'closed'], ['No response', 'closed'], ['Not accepted', 'closed'], ['No offer', 'closed'], ['No response yet', 'applied'], ['No interview yet', 'applied'], ['Applied, no interview yet', 'applied'], ['No offer yet', 'applied'], ['Interviewed, no offer yet', 'interviewing'], ['Interview - no response yet', 'interviewing'],
-    ['Saved', 'saved'], ['Wishlist', 'saved'], ['Wish list', 'saved'], ['Bookmarked', 'saved'], ['Recently viewed', 'saved'], ['To apply', 'saved'], ['Not applied', 'saved'], ["Haven't applied", 'saved'], ['Not submitted', 'saved'], ['Unapplied', 'saved'], ['Applying', 'saved'], ['Did not apply', 'saved'], ["Didn't apply", 'saved'], ['Will apply', 'saved'], ['Apply later', 'saved'], ['Not yet submitted', 'saved'],
+    ['Saved', 'saved'], ['Wishlist', 'saved'], ['Wish list', 'saved'], ['Bookmarked', 'saved'], ['Recently viewed', 'saved'], ['To apply', 'saved'], ['Not applied', 'saved'], ["Haven't applied", 'saved'], ['Not submitted', 'saved'], ['Unapplied', 'saved'], ['Applying', 'saved'], ['Did not apply', 'saved'], ["Didn't apply", 'saved'], ['Will apply', 'saved'], ['Apply later', 'saved'], ['Not yet submitted', 'saved'], ['Did not submit', 'saved'], ['Havent applied', 'saved'],
+    ['Interview, need to submit portfolio', 'interviewing'], ['Phone screen (did not submit portfolio)', 'interviewing'], ['Offer: have to submit paperwork', 'offer'], ['Applied, will submit references', 'applied'],
+    ['No interviews yet', 'applied'], ['Applied, no responses yet', 'applied'], ['No replies yet', 'applied'], ['No offers yet', 'applied'],
     ['Phase 2', null], ['3', null],
   ])('%j is %j', (text, stage) => expect(readStage(text)).toBe(stage))
 })

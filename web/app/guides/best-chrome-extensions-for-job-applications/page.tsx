@@ -167,7 +167,7 @@ const TOOLS: Tool[] = [
     name: 'Cover Me',
     store: STORE,
     job: 'Tailoring and cover letters',
-    free: '10 tailored resumes or cover letters to start, then 5 a week; ATS score; a board of the jobs you use it for, plus any you add by hand',
+    free: '10 tailored resumes or cover letters to start, then 5 a week; ATS score; a board of the jobs you use it for, plus any you add by hand or import',
     paid: 'Pro $15 a month or $35 every 3 months',
     sites: 'LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby, BambooHR, Workable, Loxo; paste from any site',
     users: '412 users, 5.0 from 6 ratings, checked December 22, 2026',
@@ -202,7 +202,7 @@ export default function Page() {
       tldr={[
         'Best for filling in forms: Simplify Copilot. Its free autofill has no limit, and you press submit yourself.',
         'Best for tailoring your resume and cover letter: Cover Me. It rewrites your resume for the posting you have open and writes the letter, 10 to start and then 5 a week free.',
-        'Best for tracking every job you save: Huntr for a board with autofill, up to 100 jobs free, or Teal for unlimited free tracking. Cover Me tracks the jobs you tailor a resume or write a letter for, plus any you add by hand after applying.',
+        'Best for tracking every job you save: Huntr for a board with autofill, up to 100 jobs free, or Teal for unlimited free tracking. Cover Me tracks the jobs you tailor a resume or write a letter for, plus any you add by hand or import after applying.',
         'Best for a free keyword check: Jobalytics, which has no paid plan.',
         'Most free cover letters: Jobright, 2 a day, alongside 4 autofills.',
       ]}

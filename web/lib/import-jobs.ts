@@ -100,7 +100,7 @@ export function guessColumns(rows: string[][], header: boolean): Columns {
     return best
   }
   columns.link = take((c) => LINKED.test(c))
-  columns.date = take(readableDate)
+  columns.date = take((c) => readableDate(c) && !NO_YEAR.test(c)) ?? take(readableDate)
   columns.stage = take((c) => c.length < 30 && readStage(c) !== null)
   const [a = null, b = null] = left
   const swap = a !== null && b !== null && share(b, (c) => JOB_WORDS.test(c)) > share(a, (c) => JOB_WORDS.test(c))
@@ -178,10 +178,10 @@ export function readDates(values: string[], usual: DayOrder = 'month', chosen: D
 }
 
 export function readStage(text: string): Stage | 'saved' | null {
-  const said = text.toLowerCase().replace(/[^a-z]+/g, ' ').replace(/\bno (offer|interview|response|reply) yet\b/g, 'waiting').trim()
+  const said = text.toLowerCase().replace(/[^a-z]+/g, ' ').replace(/\bno (offers?|interviews?|responses?|reply|replies) yet\b/g, 'waiting').trim()
   if (!text.trim()) return 'applied'
   if (/reject|withdr|declin|archiv|closed|not (selected|interested|accepted|hired)|no (offer|interview)|no (response|reply|longer)|ghosted|unsuccessful|turned down|expired/.test(said)) return 'closed'
-  if (/\bsaved\b|wish ?list|bookmark|recently viewed|^viewed$|^interested$|(not|haven t|didn t|never) (yet )?(apply|applied|submit(ted)?)\b|\bunapplied\b|\b(to|will) (apply|submit)\b|^apply\b|applying|not started/.test(said)) return 'saved'
+  if (/\bsaved\b|wish ?list|bookmark|recently viewed|^viewed$|^interested$|(not|haven ?t|didn ?t|never) (yet )?(apply|applied)\b|^(did |have )?(not|haven ?t|didn ?t|never|to|will) (yet )?submit(ted)?\b|\bunapplied\b|\b(to|will) apply\b|^apply\b|applying|not started/.test(said)) return 'saved'
   if (/offer|negotiat|hired/.test(said)) return 'offer'
   if (/interview|phone screen|screening|on ?site|assessment/.test(said)) return 'interviewing'
   if (/accepted/.test(said)) return 'offer'

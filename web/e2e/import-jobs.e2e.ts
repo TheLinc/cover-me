@@ -107,6 +107,7 @@ test('rows pasted from a spreadsheet: columns can be corrected and the date ques
     await dialog(page).getByRole('combobox', { name: 'Stage' }).click()
     await page.getByRole('option', { name: 'Where it is', exact: true }).click()
     await dialog(page).getByRole('checkbox', { name: /^The first row/ }).click()
+    await expect(dialog(page).getByRole('checkbox', { name: /^The first row/ })).toBeChecked()
     for (const [field, name] of [['Job title', 'What'], ['Company', 'Where'], ['Date applied', 'When'], ['Stage', 'Where it is']]) {
       await expect(dialog(page).getByRole('combobox', { name: field })).toHaveText(name)
     }
@@ -118,6 +119,20 @@ test('rows pasted from a spreadsheet: columns can be corrected and the date ques
     await expect(dialog(page).getByRole('radio', { name: 'March 4, 2026' })).toBeChecked()
     await dialog(page).getByRole('radio', { name: 'April 3, 2026' }).click()
     await expect(dialog(page).getByRole('checkbox', { name: /Office Manager/ })).toHaveAccessibleName(/Apr 3, 2026/)
+  })
+
+  await test.step('A column left out stays out, and a date column chosen again asks again', async () => {
+    const choose = async (name: string) => {
+      await dialog(page).getByRole('combobox', { name: 'Date applied' }).click()
+      await page.getByRole('option', { name, exact: true }).click()
+    }
+    await choose('Not in my list')
+    await dialog(page).getByRole('checkbox', { name: /^The first row/ }).click()
+    await expect(dialog(page).getByRole('combobox', { name: 'Date applied' })).toHaveText('Not in my list')
+    await dialog(page).getByRole('checkbox', { name: /^The first row/ }).click()
+    await choose('When')
+    await expect(dialog(page).getByRole('radio', { name: 'March 4, 2026' })).toBeChecked()
+    await dialog(page).getByRole('radio', { name: 'April 3, 2026' }).click()
   })
 
   await test.step('An unticked row stays out', async () => {
