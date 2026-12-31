@@ -94,7 +94,7 @@ export async function editJob(supabase: SupabaseClient, userId: string, id: stri
     .update({
       title, company, url: url ?? null,
       created_at: appliedAt ?? new Date().toISOString(),
-      ...(description && { description_encrypted: await encrypt(description), description_saved_at: new Date().toISOString() }),
+      ...(description && { description_encrypted: await encrypt(description), description_saved_at: new Date().toISOString(), description_from_form: false }),
     })
     .eq('id', id)
     .eq('user_id', userId)

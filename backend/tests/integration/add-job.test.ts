@@ -222,6 +222,15 @@ describe('correcting a job added by hand (#690)', () => {
     expect(data!.description_encrypted).not.toContain('Harbor')
   })
 
+  it('pasted text over a posting read from an apply form counts as pasted, so a later letter keeps it', async () => {
+    const u = await user()
+    const job = await added(u, { ...JOB, description: 'Submit your application' })
+    await admin.from('job_applications').update({ description_from_form: true }).eq('id', job.id)
+    expect((await edit(u, job.id, { ...JOB, description: 'Harbor & Pine is hiring.' })).status).toBe(200)
+    const { data } = await admin.from('job_applications').select('description_from_form').eq('id', job.id).single()
+    expect(data!.description_from_form).toBe(false)
+  })
+
   it.each(BAD)('refuses %s and changes nothing', async (_, bad) => {
     const u = await user()
     const job = await added(u)

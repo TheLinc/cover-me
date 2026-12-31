@@ -175,7 +175,7 @@ function Draggable({ app, children }: { app: ApplicationSummary; children: React
   return (
     <div
       ref={setNodeRef}
-      // React bubbles presses in the drawer and delete dialog, both portals inside this card, up to here (#100).
+      // React bubbles presses in the drawer and dialogs, all portals inside this card, up to here (#100).
       onMouseDown={(e) => { if (e.currentTarget.contains(e.target as Node)) listeners?.onMouseDown?.(e) }}
       className={cn(isDragging && 'opacity-40')}
     >
