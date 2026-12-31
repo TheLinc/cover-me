@@ -1,7 +1,7 @@
 import { describe, expect, it, test } from 'vitest'
 import type { TailoredResume } from '../types'
 import type { Answer, Fact } from './experience'
-import { choices, isCredential, keepable, pickFacts } from './facts'
+import { choices, isCredential, keepable, lastFrom, pickFacts } from './facts'
 
 const RESUME = 'Dana Reyes\nOffice Manager, Harbor &\nPine\nReceptionist, Lakeside Dental'
 const PINE = { company: 'Harbor & Pine', title: 'Office Manager' }
@@ -42,6 +42,12 @@ describe('which facts go', () => {
     const last = { experience: [edited] } as TailoredResume
     expect(pick([yes('QuickBooks', at(edited, 'did billing'))], 'QuickBooks', { last }).notes).toContain('At Harbor & Pine, as Office Manager and Bookkeeper')
     expect(pick([yes('QuickBooks', at({ company: "Macy's", title: '' }, 'did billing'))], 'QuickBooks', { resumeText: 'Clerk, Macy’s' }).notes).toContain("At Macy's")
+  })
+  it('leaves out a job that was only on the file they replaced', () => {
+    const old = { company: 'Brightline', title: 'Clerk' }
+    const last = { experience: [old], source: { uploadedAt: 'May' } } as unknown as TailoredResume
+    const notes = (uploadedAt: string) => pick([yes('QuickBooks', at(old, 'did billing'))], 'QuickBooks', { last: lastFrom(last, uploadedAt) }).notes
+    expect([notes('May').includes('At Brightline'), notes('June')]).toEqual([true, SKILL_ONLY])
   })
   it('never sends a No', () => expect(pick([{ skill: 'SAP', have: false, jobs: [] }], 'SAP needed', { notes: 'Hi' })).toEqual({ notes: 'Hi', skills: [] }))
   it('sends 10 at most: must-haves, then facts with a job, then bare names', () => {

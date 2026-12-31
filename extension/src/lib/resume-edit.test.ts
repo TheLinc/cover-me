@@ -543,6 +543,9 @@ describe('answers from earlier jobs on a finished resume (#686)', () => {
   test('an entry with a detail in brackets is not listed twice', () =>
     expect(addSkill(finished('Office: Excel (pivot tables), Scheduling', ['Microsoft Excel']), 'Microsoft Excel').skills).toBe('Office: Excel (pivot tables), Scheduling'))
 
+  test.each([['CRM (HubSpot), Scheduling', 'HubSpot'], ['Microsoft Office (Word, Excel), Scheduling', 'Excel'], ['Word/Excel, Scheduling', 'Excel'], ['Scheduling | Excel | SAP', 'Excel'], ['PL/SQL, Scheduling', 'PL/SQL']])('%s already lists %s', (skills, skill) =>
+    expect(addSkill(finished(skills, [skill]), skill).skills).toBe(skills))
+
   test('lists C next to C++', () => expect(addSkill(finished('C++, C#', ['C']), 'C').skills).toBe('C++, C#, C'))
 
   test('a No keeps off the skill another tool would show', () => {

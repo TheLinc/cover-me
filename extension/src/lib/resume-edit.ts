@@ -181,7 +181,8 @@ export const showsSkill = (r: TailoredResume, skill: string) => namesSkill(resum
 
 const listsSkill = (r: TailoredResume, skill: string) => (r.skills ?? '').split(/\n+/)
   .flatMap((line) => splitSkills(line.replace(/^[^:,]{2,48}:\s*/, '')))
-  .some((item) => skillKey(item.replace(/\s*\(.*\)$/, '')) === skillKey(skill))
+  .flatMap((item) => [item.replace(/\s*\(.*\)$/, ''), ...item.split(/[(),;|/]/)])
+  .some((item) => skillKey(item) === skillKey(skill))
 
 // A posting keyword the user says they have goes in the skills list in the posting's own words, so a search for it finds them (R8, #455).
 export function addSkill(r: TailoredResume, skill: string, gap = skill, known = false): TailoredResume {

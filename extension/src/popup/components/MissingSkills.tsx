@@ -107,7 +107,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
 
   async function tap(skill: string) {
     const answer = findAnswer(answers, skill)
-    if (here.some(same(skill))) return takeOff(skill)
+    if (here.some(same(skill))) return !canAdd && answer?.jobs.some((j) => j.did) ? setActive(skill) : takeOff(skill)
     onAdd(skill, gaps.filter((gap) => choices(gap).some(same(skill))), !!answer)
     if (answer || !canKeep(skill) || !await keep({ type: 'answer', skill, have: true })) return
     setGiven((before) => [...before, skill])

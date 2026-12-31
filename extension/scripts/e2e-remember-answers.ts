@@ -240,6 +240,9 @@ try {
   await card.getByLabel(/What did you do there/).fill('Ran payroll for 12 staff')
   await button('Save').click()
   await button('Add what you did to this resume').waitFor()
+  await chip('Gusto').click()
+  check(await card.getByLabel(/What did you do there/).inputValue() === 'Ran payroll for 12 staff', 'a second tap opens the line to edit')
+  check((await answers()).Gusto === 'Lakeside Dental: Ran payroll for 12 staff', 'and forgets nothing')
 
   await step('The Resume tab lists everything, to change or remove')
   await popup.getByRole('button', { name: 'See all' }).click()

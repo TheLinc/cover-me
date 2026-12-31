@@ -30,6 +30,10 @@ const onResume = (resumeText: string, last: TailoredResume | undefined, { compan
   [company, title].every((name) => !name || mentions(flat(resumeText), flat(name)))
   || !!last?.experience?.some((e) => sameName(e.company, company) && sameName(e.title, title))
 
+// Its jobs came from a file they have since replaced, and a line under one of them would put that job on the new resume (#686).
+export const lastFrom = (last: TailoredResume | undefined, uploadedAt: string | undefined) =>
+  last && last.source?.uploadedAt !== uploadedAt ? { ...last, experience: [] } : last
+
 function factLine(skill: string, { company, title, did, outside }: Fact): string {
   const at = [company && `at ${company}`, title && `as ${title}`].filter(Boolean).join(', ')
   const where = outside ? `outside a job (${company || title})` : at
