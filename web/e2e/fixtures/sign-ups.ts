@@ -48,6 +48,7 @@ export async function fakeSignUps() {
   }
 
   const server = createServer(async (req, res) => {
+    res.setHeader('connection', 'close')
     const url = new URL(req.url!, FAKE_URL)
     let text = ''
     for await (const chunk of req) text += chunk

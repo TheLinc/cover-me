@@ -10,8 +10,6 @@ import { Toaster } from '@/components/ui/sonner'
 
 export const metadata: Metadata = { title: 'Your applications', robots: { index: false } }
 
-// Every account's jobs; letters and resumes too for Pro. An account that
-// only uses its own API key sends nothing here, so its board stays empty.
 export default async function ApplicationsPage() {
   const { supabase, user } = await getServerUser()
   if (!user) redirect('/auth?next=/dashboard/applications')
@@ -25,7 +23,7 @@ export default async function ApplicationsPage() {
         <div className="mx-auto flex max-w-[1040px] flex-col gap-5">
           <header className="flex flex-col gap-1.5">
             <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-ink">Applications</h1>
-            <p className="text-[14px] text-ink-2">{pro ? 'Every letter and tailored resume you’ve made, synced from the extension.' : 'Jobs you make a letter or resume for in the extension, tracked by stage.'}</p>
+            <p className="text-[14px] text-ink-2">{pro ? 'Every letter and tailored resume you’ve made, synced from the extension, and the jobs you add yourself.' : 'Jobs you apply to, tracked by stage. Jobs you make a letter or resume for in the extension are added for you.'}</p>
           </header>
           <ApplicationsBrowser pro={pro} />
         </div>

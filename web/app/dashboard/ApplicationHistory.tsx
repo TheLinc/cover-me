@@ -27,11 +27,9 @@ export function ApplicationHistory({ applications, pro }: { applications: Applic
     <section className="flex flex-col gap-4" aria-labelledby="recent-applications">
       <div className="flex items-baseline justify-between gap-4">
         <h2 id="recent-applications" className="text-[20px] font-semibold tracking-[-0.02em] text-ink">Recent applications</h2>
-        {applications.length > 0 && (
-          <Link href="/dashboard/applications" className="inline-flex items-center gap-1 text-[13.5px] font-medium text-brand-strong underline-offset-4 hover:underline">
-            See all <ArrowRightIcon size={13} aria-hidden />
-          </Link>
-        )}
+        <Link href="/dashboard/applications" className="inline-flex items-center gap-1 text-[13.5px] font-medium text-brand-strong underline-offset-4 hover:underline">
+          {applications.length > 0 ? 'See all' : 'Add a job'} <ArrowRightIcon size={13} aria-hidden />
+        </Link>
       </div>
       {applications.length === 0 ? (
         <EmptyApplications pro={pro} />
