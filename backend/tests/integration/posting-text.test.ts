@@ -15,8 +15,8 @@ describe('the posting text saved with a job (#546)', () => {
     return u
   }
 
-  const generate = async (u: TestUser, description: string) =>
-    expect(await (await callFunction('generate', { token: u.token, body: { job: { ...JOB, description } } })).json()).toHaveProperty('letter')
+  const generate = async (u: TestUser, description: string, url: string = JOB.url) =>
+    expect(await (await callFunction('generate', { token: u.token, body: { job: { ...JOB, url, description } } })).json()).toHaveProperty('letter')
   const summaries = async (u: TestUser) =>
     (await (await callFunction('applications', { token: u.token, query: { summary: '1' } })).json()).applications as { id: string; postingSavedAt?: string }[]
   const posting = (u: TestUser, id: string) => callFunction('applications', { token: u.token, query: { posting: id } })
@@ -47,6 +47,38 @@ describe('the posting text saved with a job (#546)', () => {
     const after = await summaries(u)
     expect(after).toEqual([before])
     expect(await (await posting(u, before.id)).json()).toEqual({ posting: FIRST })
+  })
+
+  it('text first read from an apply page gives way once to the posting, and the date with it (#670)', async () => {
+    const u = await user()
+    const url = 'https://apply.workable.com/harborpine/j/0A1B2C3D4E/'
+    const read = async () => {
+      const [app] = await summaries(u)
+      return { ...(await (await posting(u, app.id)).json()), savedAt: app.postingSavedAt }
+    }
+    await generate(u, 'First name. Last name. Upload your resume.', `${url}apply/`)
+    const form = await read()
+    expect(form.posting).toBe('First name. Last name. Upload your resume.')
+    await generate(u, 'First name. Last name. Phone.', `${url}apply/`)
+    expect(await read()).toEqual(form)
+    await generate(u, FIRST, url)
+    const first = await read()
+    expect(first.posting).toBe(FIRST)
+    expect(Date.parse(first.savedAt)).toBeGreaterThan(Date.parse(form.savedAt))
+    await generate(u, 'The employer rewrote this posting.', url)
+    expect(await read()).toEqual(first)
+    await generate(u, 'First name. Last name. Upload your resume.', `${url}apply/`)
+    expect(await read()).toEqual(first)
+  })
+
+  it("a description pasted with the apply page's link stays after a generation from the posting (#670)", async () => {
+    const u = await user()
+    const { title, company, url } = JOB
+    await callFunction('applications', { token: u.token, query: { add: '1' }, body: { title, company, url: `${url}/apply`, description: 'My own copy of the posting.' } })
+    await generate(u, FIRST)
+    const [app, ...more] = await summaries(u)
+    expect(more).toEqual([])
+    expect(await (await posting(u, app.id)).json()).toEqual({ posting: 'My own copy of the posting.' })
   })
 
   it('a description pasted when the job was added stays after a later generation (#661)', async () => {
