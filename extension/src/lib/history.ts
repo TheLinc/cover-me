@@ -1,6 +1,5 @@
 import type { ApplicationRecord, CoverLetter, CoverLetterEntry, JobData, ResumeData, ResumeSource, SavedJobRef, TailoredHistoryEntry, TailoredResumeEntry } from '../types'
 import { isFormPage, postingKey } from '../content/scrapers/posting-key'
-import { sourceResume } from './resumes'
 import { HISTORY_LIMIT, TAILORED_HISTORY_LIMIT } from './storage'
 import type { SavedJob, UploadResult } from './auth'
 
@@ -200,7 +199,9 @@ export function checkSavedJobs(entries: CheckedEntry[], jobs: SavedJob[], userId
   const byKey = new Map(jobs.map((j) => [jobKey(j), j.id]))
   const savedJobs: Record<string, SavedJobRef> = {}
   const own = resumes.filter((r) => r.accountId === userId && !r.signedOutUpload)
-  const mine = (e: CheckedEntry) => e.account === userId || e.saveTo === userId || !!sourceResume(own, e.source ?? e.resume?.source)
+  // Not by resumeId: a file someone puts in this one's place while signed out keeps its ID (#682).
+  const fromOwn = (s?: ResumeSource) => own.some((r) => r.filename === s?.filename && (r.uploadedAt ?? r.updatedAt) === s.uploadedAt)
+  const mine = (e: CheckedEntry) => e.account === userId || e.saveTo === userId || fromOwn(e.source ?? e.resume?.source)
   for (const e of entries) {
     const id = byKey.get(jobKey(e.job))
     if (!e.savedJob && id && mine(e)) savedJobs[e.id] = { id, account: userId }

@@ -525,6 +525,11 @@ describe('entries checked against the jobs in the account (#682)', () => {
     const entries = [{ ...entry('theirs', job('https://jobs.example/1')), source }]
     expect(checkSavedJobs(entries, jobs, 'u1', resumes.map((r) => ({ ...r, signedOutUpload: true })))).toEqual({ deleted: [], savedJobs: {} })
   })
+
+  test("nor is one made from a file that replaced this account's resume while signed out, though both have one ID", () => {
+    const entries = [{ ...entry('theirs', job('https://jobs.example/1')), source: { filename: 'Sam.pdf', uploadedAt: '2026-12-02', resumeId: 'r1' } }]
+    expect(checkSavedJobs(entries, jobs, 'u1', resumes.map((r) => ({ ...r, id: 'r1' })))).toEqual({ deleted: [], savedJobs: {} })
+  })
 })
 
 describe('recent jobs in the side panel (#522)', () => {

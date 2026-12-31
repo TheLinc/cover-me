@@ -20,7 +20,7 @@ interface DeleteTarget {
 export type DeletePortMessage = { schedule: DeleteTarget } | { cancel: string }
 export interface DeleteResult { key: string; error?: string }
 
-// The account can hold files this card doesn't show: made on another computer, finished since it was drawn,
+// The account can hold files this card doesn't show: made on another computer on Pro, finished since it was drawn,
 // or on the Pro card beside one for files only in this browser. They must not go with it (#682).
 async function jobsInAccount(t: DeleteTarget, accessToken: string): Promise<string[]> {
   const shown = new Set([...t.coverLetterIds, ...t.tailoredIds])
