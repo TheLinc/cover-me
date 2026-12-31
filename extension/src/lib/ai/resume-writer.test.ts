@@ -586,6 +586,62 @@ describe('how many bullets are kept (R7, #653)', () => {
     expect(await groups({ 0: 'Grill', 3: 'Prep and HACCP' }, 'Runs our HACCP plan.')).toEqual([{ heading: 'Grill', at: 0 }, { heading: 'Prep', at: 3 }])
   })
 
+  describe('a long job with lopsided headings is sorted again by the check (R22, #557)', () => {
+    const upload = { experience: jobs(12) }
+    const own = upload.experience[0].bullets
+    const draft = (sizes: number[]) => {
+      const heads = new Map(sizes.map((_, k) => [sizes.slice(0, k).reduce((n, x) => n + x, 0), `Duty ${'ABCDEF'[k]}`]))
+      return { experience: [{ bullets: own.map((text, i) => ({ text, from: [i], ...(heads.has(i) && { heading: heads.get(i) }) })) }] as never }
+    }
+    const sorted = (parts: number[][]) => ({ groups: parts.map((lines, k) => ({ job: 0, heading: `Sorted ${'ABCDEF'[k]}:`, lines: lines.map((n) => `e0b${n}`) })) })
+    const good = [[0, 1, 7], [2, 3, 4, 5], [6, 8, 9, 10, 11]]
+
+    test('the check is asked only when a job breaks the sizes', async () => {
+      for (const [sizes, asked] of [[[8, 4], true], [[6, 3, 3], true], [[1, 5, 5, 1], true], [[12], true], [[4, 4, 4], false], [[2, 5, 5], false]] as const) {
+        expect((await run(draft([...sizes]), { upload })).prompt.includes('SORT AGAIN')).toBe(asked)
+      }
+    })
+
+    test('its order and headings are used, with every bullet kept', async () => {
+      const [job] = (await run(draft([8, 4]), { upload, check: sorted(good) })).resume.experience
+      expect(job.bullets).toEqual(good.flat().map((n) => own[n]))
+      expect(job.groups).toEqual([{ heading: 'Sorted A', at: 0 }, { heading: 'Sorted B', at: 3 }, { heading: 'Sorted C', at: 7 }])
+    })
+
+    test('an answer that loses, repeats or crowds bullets is ignored', async () => {
+      const asWritten = (await run(draft([8, 4]), { upload })).resume.experience[0]
+      for (const bad of [[[0, 1], [2, 3], [4, 5]], [[0, 1, 1], [2, 3, 4, 5], [6, 7, 8, 9, 10]], [[0, 1, 2, 3, 4, 5], [6, 7, 8], [9, 10, 11]], [[0, 1, 99], [2, 3, 4, 5], [6, 7, 8, 9, 10]]]) {
+        expect((await run(draft([8, 4]), { upload, check: sorted(bad) })).resume.experience[0]).toEqual(asWritten)
+      }
+    })
+
+    test("a heading the resume doesn't back comes out before the sizes are counted, and can't come back", async () => {
+      const heads: Record<number, string> = { 0: 'HACCP', 2: 'Grill', 7: 'Stock' }
+      const written = { experience: [{ bullets: own.map((text, i) => ({ text, from: [i], ...(heads[i] && { heading: heads[i] }) })) }] as never }
+      const check = { groups: [{ job: 0, heading: 'HACCP', lines: ['e0b0', 'e0b1', 'e0b2', 'e0b3'] }, { job: 0, heading: 'Grill', lines: ['e0b4', 'e0b5', 'e0b6', 'e0b7'] }, { job: 0, heading: 'Stock', lines: ['e0b8', 'e0b9', 'e0b10', 'e0b11'] }] }
+      const { prompt, resume } = await run(written, { upload, posting: 'Runs our HACCP plan.', check })
+      expect(prompt).toContain('SORT AGAIN')
+      expect(resume.experience[0].groups!.map((g) => g.heading)).toEqual(['Grill', 'Stock'])
+    })
+
+    test("a resume they edited, and an extension that prints no headings, aren't touched", async () => {
+      expect((await run(draft([8, 4]), { upload, input: { mayHide: false } })).prompt).not.toContain('SORT AGAIN')
+      expect((await run(draft([8, 4]), { upload, input: { previous: { ...resumeOf(upload), hasEdits: true } as never } })).prompt).not.toContain('SORT AGAIN')
+    })
+  })
+
+  test('a semicolon the writer added and a heading of six words go to the check, their own semicolon does not (R16, R22, #557)', async () => {
+    const mine = 'Closed the line; logged waste'
+    const upload = { experience: [{ ...COOK, bullets: [...BULLETS.slice(0, 2), mine, 'Ordered stock', 'Ran expo', 'Set the rota'] }] }
+    const text = ['Ran the grill; trained cooks', BULLETS[1], mine, 'Ordered stock', 'Ran expo', 'Set the rota']
+    const heads: Record<number, string> = { 0: 'Grill, prep and closing the whole kitchen', 3: 'Stock' }
+    const { prompt } = await run({ experience: [{ bullets: text.map((t, i) => ({ text: t, from: [i], ...(heads[i] && { heading: heads[i] }) })) }] as never }, { upload })
+    const asks = prompt.split('ALSO FIX')[1]
+    expect(asks).toMatch(/e0b0: joins two points/)
+    expect(asks).toMatch(/e0b0h: is too long/)
+    expect(asks).not.toMatch(/e0b2: |e0b3h: /)
+  })
+
   test('a reply with no bullets at all is refused', async () => {
     await expect(run({ experience: [] })).rejects.toThrow('AI returned incomplete response')
   })
