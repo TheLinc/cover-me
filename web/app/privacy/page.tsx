@@ -330,8 +330,8 @@ export default function PrivacyPage() {
                 letters and tailored resumes are grouped by job application and saved locally in your
                 browser storage. In Hosted mode (Free and Pro), every job you generate a letter or
                 resume for is also saved to your account on our backend: its job title, company, posting
-                address, dates, application stage and the posting&apos;s description as it was the first time you generated for it,
-                or the one you pasted on the dashboard if you pasted one before that, so you can track it and reread the posting on the dashboard from any device. A job you add or import on the
+                address, dates, application stage and the posting&apos;s description,
+                or the one you pasted on the dashboard, so you can track it and reread the posting on the dashboard from any device. A job you add or import on the
                 dashboard is saved to your account on our backend too, with its job title, company, posting address if you give one,
                 the date you applied, its stage, and the job description if you paste one. A list you import is read in your browser. Only the jobs you tick are sent to us, without the list&apos;s other columns. The description of every saved job is encrypted.
                 When the posting showed the employer&apos;s logo, the logo&apos;s address is saved too, and your dashboard and the extension load the logo from that address. On Hosted Free the letters and resumes themselves are not stored on our backend;
