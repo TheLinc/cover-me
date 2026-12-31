@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
 import { bringAnswers, bringOffer } from '../../lib/answers-sync'
+import { getSession } from '../../lib/storage'
+import { andList } from './GapChips'
 
-export function useBringOffer(): number {
-  const [count, setCount] = useState(0)
+type Offer = { owner: string; skills: string[]; email: string }
+
+export function useBringOffer(): Offer | null {
+  const [offer, setOffer] = useState<Offer | null>(null)
   useEffect(() => {
-    const load = () => void bringOffer().then(setCount)
+    const load = () => void Promise.all([bringOffer(), getSession()]).then(([o, s]) => setOffer(o && { ...o, email: s?.user.email ?? 'your account' }))
     const onChange = (changes: Record<string, unknown>, area: string) => {
       if (area === 'local' && ['savedAnswers', 'settings', 'session'].some((k) => k in changes)) load()
     }
@@ -12,12 +16,15 @@ export function useBringOffer(): number {
     chrome.storage.onChanged.addListener(onChange)
     return () => chrome.storage.onChanged.removeListener(onChange)
   }, [])
-  return count
+  return offer
 }
 
-export default function BringAnswersNews({ count, onDone }: { count: number; onDone: () => void }) {
+export default function BringAnswersNews({ offer, onDone }: { offer: Offer; onDone: () => void }) {
+  const { owner, skills, email } = offer
+  const one = skills.length === 1
+
   async function answer(yes: boolean) {
-    await bringAnswers(yes)
+    await bringAnswers(owner, yes)
     if (yes) void chrome.runtime.sendMessage({ type: 'SYNC_ANSWERS' }).catch(() => {})
     onDone()
   }
@@ -31,11 +38,14 @@ export default function BringAnswersNews({ count, onDone }: { count: number; onD
       </span>
       <div className="news-card-text">
         <p id="bring-answers-title" className="news-card-title">
-          Bring your {count === 1 ? 'saved answer' : `${count} saved answers`} to your account?
+          Bring {one ? 'a saved answer' : `${skills.length} saved answers`} to your account?
         </p>
-        <p>You gave {count === 1 ? 'it' : 'them'} on this computer. Your account keeps {count === 1 ? 'it' : 'them'} for the website and your other computers.</p>
+        <p>
+          You told Cover Me about {andList(skills, 3)} on this computer.
+          Yes saves {one ? 'it' : 'them'} to {email}, so the website has {one ? 'it' : 'them'} too.
+        </p>
         <div className="news-card-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => void answer(true)}>Yes, bring {count === 1 ? 'it' : 'them'}</button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => void answer(true)}>Yes, bring {one ? 'it' : 'them'}</button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => void answer(false)}>No</button>
         </div>
       </div>

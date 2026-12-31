@@ -9,7 +9,7 @@ export const OWN_KEY = 'own-key'
 
 // Two people can use one browser, so each list is kept under its account, apart from own-key answers (#686).
 // An account's changes wait in unsent until the worker has sent them (#687).
-export interface Entry { list: Experience; unsent?: Change[]; held?: Answer[]; synced?: true; offered?: true }
+export interface Entry { list: Experience; unsent?: Change[]; held?: Answer[]; synced?: true; offered?: true; claimedBy?: string }
 export type Saved = Record<Owner, Entry>
 
 // An account's list from before #687 has no unsent. It was promised to stay on this computer, so it is held here, used but not sent (#687).

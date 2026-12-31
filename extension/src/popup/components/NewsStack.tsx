@@ -35,8 +35,8 @@ export default function NewsStack({ hosted, resumeCount, onAddResume }: { hosted
 
   return (
     <div className={`news-stack${shown.length > 1 ? ' news-stack-more' : ''}`}>
-      {shown[0] === 'bring'
-        ? <BringAnswersNews key="bring" count={bring} onDone={() => dismiss('bring')} />
+      {bring && shown[0] === 'bring'
+        ? <BringAnswersNews key="bring" offer={bring} onDone={() => dismiss('bring')} />
         : shown[0] === 'privacy'
           ? <PrivacyNews key="privacy" text="We now count copies, downloads and edits, never what you wrote." onDismiss={() => { void markPrivacyNewsSeen(); dismiss('privacy') }} />
           : shown[0] === 'posting'

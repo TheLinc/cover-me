@@ -194,40 +194,40 @@ test('answers an account kept here before this update are used, not sent until a
   await syncAnswers()
   expect(posts()).toEqual([])
   expect(skills(await getAnswers('user-1'))).toEqual(['SAP', 'QuickBooks'])
-  expect(await bringOffer()).toBe(1)
+  expect(await bringOffer()).toEqual({ owner: 'user-1', skills: ['QuickBooks'] })
   data.session = session('user-2')
   expect(skills(await getAnswers('user-2'))).toEqual([])
-  expect(await bringOffer()).toBe(0)
+  expect(await bringOffer()).toBeNull()
 })
 
 test('own-key answers are offered once to an account, counting only skills it lacks', async () => {
   data.savedAnswers = { 'own-key': { list: { answers: [answer('QuickBooks'), answer('SAP', false), answer('Gusto')], asked: [] } } }
   server['user-1'] = { answers: [answer('gusto', false)], asked: [] }
-  expect(await bringOffer()).toBe(0)
+  expect(await bringOffer()).toBeNull()
   await syncAnswers()
-  expect(await bringOffer()).toBe(2)
-  await bringAnswers(true)
+  expect(await bringOffer()).toEqual({ owner: 'user-1', skills: ['QuickBooks', 'SAP'] })
+  await bringAnswers('user-1', true)
   await syncAnswers()
   expect(posts().map((b) => (b as { skill: string }).skill)).toEqual(['QuickBooks', 'SAP'])
   expect(server['user-1'].answers.map((a) => [a.skill, a.have])).toEqual([['gusto', false], ['QuickBooks', true], ['SAP', false]])
   expect(server['user-1'].answers[1].jobs).toEqual(answer('QuickBooks').jobs)
-  expect(await bringOffer()).toBe(0)
+  expect(await bringOffer()).toBeNull()
   expect(skills(await getAnswers('own-key'))).toEqual(['QuickBooks', 'SAP', 'Gusto'])
 })
 
 test('a no sends nothing and is not asked again', async () => {
   data.savedAnswers = { 'own-key': { list: { answers: [answer('QuickBooks')], asked: [] } } }
   await syncAnswers()
-  await bringAnswers(false)
+  await bringAnswers('user-1', false)
   await syncAnswers()
   expect(posts()).toEqual([])
-  expect(await bringOffer()).toBe(0)
+  expect(await bringOffer()).toBeNull()
 })
 
 test('with an own key there is nothing to bring', async () => {
   data.settings = { mode: 'byok' }
   data.savedAnswers = { 'own-key': { list: { answers: [answer('QuickBooks')], asked: [] } } }
-  expect(await bringOffer()).toBe(0)
+  expect(await bringOffer()).toBeNull()
 })
 
 test('changing an answer kept here sends it whole, then the change', async () => {
@@ -243,4 +243,22 @@ test('signing out keeps answers an account kept here before this update', async 
   await clearSession()
   await saveSession(session('user-1'))
   expect(skills(await getAnswers('user-1'))).toEqual(['QuickBooks'])
+})
+
+test('a yes made for one account never brings answers to the account signed in since', async () => {
+  data.savedAnswers = { 'own-key': { list: { answers: [answer('QuickBooks')], asked: [] } } }
+  await syncAnswers()
+  data.session = session('user-2')
+  await bringAnswers('user-1', true)
+  await syncAnswers()
+  expect(posts()).toEqual([])
+})
+
+test('own-key answers one account brought along are not offered to the next', async () => {
+  data.savedAnswers = { 'own-key': { list: { answers: [answer('QuickBooks')], asked: [] } } }
+  await syncAnswers()
+  await bringAnswers('user-1', true)
+  data.session = session('user-2')
+  await syncAnswers()
+  expect(await bringOffer()).toBeNull()
 })

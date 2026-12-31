@@ -79,8 +79,10 @@ export async function askRepeated(userId: string): Promise<void> {
   await syncAnswers()
 }
 
+// Own-key answers belong to whoever used the key, so once one account takes them, the next one on this computer isn't offered them (#687).
 function toBring(saved: Saved, e: Entry): Answer[] {
-  const all = [...e.held ?? [], ...saved[OWN_KEY]?.list.answers ?? []].filter((a) => !hasSkill(e.list, a.skill))
+  const ownKey = saved[OWN_KEY]?.claimedBy ? [] : saved[OWN_KEY]?.list.answers ?? []
+  const all = [...e.held ?? [], ...ownKey].filter((a) => !hasSkill(e.list, a.skill))
   return all.filter((a, i) => all.findIndex((b) => skillKey(b.skill) === skillKey(a.skill)) === i)
 }
 
@@ -89,25 +91,26 @@ async function account(): Promise<string | null> {
   return owner && owner !== OWN_KEY ? owner : null
 }
 
-export async function bringOffer(): Promise<number> {
+export async function bringOffer(): Promise<{ owner: string; skills: string[] } | null> {
   const owner = await account()
-  if (!owner) return 0
+  if (!owner) return null
   const saved = await all()
   const e = entryOf(saved, owner)
-  return e.synced && !e.offered ? toBring(saved, e).length : 0
+  const skills = e.synced && !e.offered ? toBring(saved, e).map((a) => a.skill) : []
+  return skills.length ? { owner, skills } : null
 }
 
-// Own-key answers stay under own key either way; the account's own answers always win (#687).
-export async function bringAnswers(yes: boolean): Promise<void> {
-  const owner = await account()
-  if (!owner) return
-  await changeSaved((saved) => {
+// The account's own answers always win (#687).
+export async function bringAnswers(owner: string, yes: boolean): Promise<void> {
+  await changeSaved(async (saved) => {
+    if ((await account()) !== owner) return { result: undefined }
     const e = entryOf(saved, owner)
     let next: Entry = { ...e, offered: true, ...(yes && { held: [] }) }
     for (const a of yes ? toBring(saved, e) : []) {
       const added = withChanges(owner, next, [asChange(a)])
       if (added !== 'full') next = added
     }
-    return { saved: { ...saved, [owner]: next }, result: undefined }
+    const ownKey = saved[OWN_KEY]
+    return { saved: { ...saved, [owner]: next, ...(yes && ownKey && { [OWN_KEY]: { ...ownKey, claimedBy: owner } }) }, result: undefined }
   })
 }
