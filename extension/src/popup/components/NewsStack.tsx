@@ -4,7 +4,6 @@ import type { Question } from '../../lib/check-in'
 import { jobKey } from '../../lib/history'
 import { isAnswersNewsSeen, isPostingNewsPending, isPrivacyNewsPending, isResumesNewsPending, isSidePanelNewsPending, markPostingNewsSeen, markPrivacyNewsSeen } from '../../lib/storage'
 import type { CheckInState } from '../useCheckIn'
-import { useSmoothHeight } from '../useSmoothHeight'
 import AnswersNews from './AnswersNews'
 import CheckIn from './CheckIn'
 import PrivacyNews from './PrivacyNews'
@@ -22,7 +21,6 @@ export default function NewsStack({ hosted, resumeCount, checkIn, asksHere, onAd
   const last = useRef<{ question: Question; checkIn: CheckInState } | null>(null)
   if (question) last.current = { question, checkIn }
   const asked = last.current
-  const askedCard = useSmoothHeight<HTMLDivElement>()
 
   useEffect(() => {
     void Promise.all([isPrivacyNewsPending(), isPostingNewsPending(), isSidePanelNewsPending(), isResumesNewsPending(), isAnswersNewsSeen()]).then(([privacy, posting, sidePanel, resumes, answersSeen]) => {
@@ -32,14 +30,14 @@ export default function NewsStack({ hosted, resumeCount, checkIn, asksHere, onAd
 
   const news = cards.filter((c) => ((c !== 'privacy' && c !== 'posting') || hosted) && (c !== 'resumes' || resumeCount === 1))
 
-  // The closed card's buttons unmount, so keyboard focus goes to the next card's ×, or the page's first other control, not <body> (#242).
+  // The closed card's buttons unmount or go inert, so keyboard focus goes to the next card's ×, or the page's first other control, not <body> (#242).
   function dismiss(card: Card | 'checkIn') {
     flushSync(() => {
       if (card === 'checkIn') checkIn.close()
       else setCards((cs) => cs.filter((c) => c !== card))
     })
     const next = document.querySelector<HTMLElement>('.news-stack .news-dismiss:not([inert] *)')
-    if (next) return next.focus()
+    if (next) return next.focus({ preventScroll: true })
     const controls = document.querySelectorAll<HTMLElement>('.page button, .page a[href], .page input')
     Array.from(controls).find((el) => !el.closest('.news-stack, [inert]'))?.focus()
   }
@@ -51,7 +49,7 @@ export default function NewsStack({ hosted, resumeCount, checkIn, asksHere, onAd
     <>
       <Reveal shown={!!question}>
         {asked && (
-          <div ref={askedCard} className={stack(news.length)}>
+          <div className={stack(news.length)}>
             <CheckIn key={`${asked.question.kind} ${asked.question.account} ${jobKey(asked.question.job)}`} question={asked.question} checkIn={asked.checkIn} onDismiss={() => dismiss('checkIn')} />
             {more(news.length)}
           </div>

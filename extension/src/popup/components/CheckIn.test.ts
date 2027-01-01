@@ -14,6 +14,7 @@ const { default: AppliedRow } = await import('./AppliedRow')
 const { useCheckIn } = await import('../useCheckIn')
 type CheckInState = import('../useCheckIn').CheckInState
 
+class Observer { observe() {} disconnect() {} }
 const question: Question = { kind: 'reply', job: { title: 'Office Manager', company: 'Harbor & Pine', url: '' }, account: 'user-1', appliedAt: '2026-12-20T12:00:00Z', last: false }
 let card: HTMLElement
 let unmount: () => void
@@ -29,7 +30,7 @@ function Panel() {
 
 beforeEach(async () => {
   const { window, document } = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>')
-  Object.assign(globalThis, { window, document, IS_REACT_ACT_ENVIRONMENT: true })
+  Object.assign(globalThis, { window, document, IS_REACT_ACT_ENVIRONMENT: true, ResizeObserver: Observer, MutationObserver: Observer })
   nextQuestion.mockReset().mockResolvedValue(question)
   answerQuestion.mockReset().mockResolvedValue(true)
   undoAnswer.mockReset().mockResolvedValue(true)

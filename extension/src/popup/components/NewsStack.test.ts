@@ -7,7 +7,7 @@ import type { CheckInJob, Question } from '../../lib/check-in'
 const no = async () => false
 vi.mock('../../lib/storage', () => ({ isPrivacyNewsPending: no, isPostingNewsPending: no, isSidePanelNewsPending: no, isResumesNewsPending: no, isAnswersNewsSeen: async () => false, markAnswersNewsSeen: no }))
 const nextQuestion = vi.fn()
-vi.mock('../../lib/check-in', () => ({ nextQuestion, answerQuestion: async () => true }))
+vi.mock('../../lib/check-in', () => ({ nextQuestion, answerQuestion: async () => true, undoAnswer: async () => true }))
 const { useCheckIn } = await import('../useCheckIn')
 const { default: NewsStack } = await import('./NewsStack')
 
@@ -24,10 +24,10 @@ beforeEach(() => {
 })
 afterEach(() => { act(() => root.unmount()) })
 
-async function visit(company: string) {
+async function visit(company: string, site = company) {
   const job = { title: 'Office Manager', company, url: '' }
   nextQuestion.mockResolvedValueOnce({ kind: 'reply', job, appliedAt: '2026-12-20T12:00:00Z', last: false } satisfies Question)
-  const page = { title: 'Any page', company: '', url: `https://${company}.example/` }
+  const page = { title: 'Any page', company: '', url: `https://${site}.example/` }
   await act(async () => { root.render(createElement(Panel, { page })) })
 }
 const press = (label: string) => act(async () => { [...box.querySelectorAll('button')].find((b) => (b.textContent || b.getAttribute('aria-label')) === label && !b.closest('[inert]'))!.click() })
@@ -55,4 +55,19 @@ it('keeps the words on the card while it shrinks away, and the news opens in its
   expect(closing.closest('[inert]')).not.toBeNull()
   expect(open()).toContain('New: answers')
   expect(open()).not.toContain('Sorry to hear that')
+})
+
+it('does not take the keyboard when the same question comes back later', async () => {
+  await visit('Fern')
+  await press('Rejected')
+  const focused = vi.fn()
+  box.querySelector<HTMLElement>('.check-in')!.focus = focused
+  await press('Undo')
+  expect(focused).toHaveBeenCalledOnce()
+  await press('Rejected')
+  await press('Dismiss')
+  focused.mockClear()
+  await visit('Fern', 'another-page')
+  expect(open()).toContain('Did Fern get back to you?')
+  expect(focused).not.toHaveBeenCalled()
 })

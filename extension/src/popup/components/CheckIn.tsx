@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { Question, SentAnswer } from '../../lib/check-in'
 import { knownCompany } from '../../lib/history'
 import type { CheckInState } from '../useCheckIn'
+import { useSmoothHeight } from '../useSmoothHeight'
 import DashboardLink from './DashboardLink'
 import { AnswerIcon, type AnswerIconName } from './icons'
 import { CompanyLogo } from './PostingCard'
@@ -58,12 +59,13 @@ export function DismissIcon() {
 
 export default function CheckIn({ question, checkIn, onDismiss }: { question: Question; checkIn: CheckInState; onDismiss: () => void }) {
   const { said, saving, failed, answer, undo, stop } = checkIn
-  const card = useRef<HTMLElement>(null)
-  const before = useRef(said)
+  const card = useSmoothHeight<HTMLElement>()
+  const words = useRef<HTMLDivElement>(null)
+  const before = useRef({ question, said })
   useEffect(() => {
-    if (before.current !== said) card.current?.focus()
-    before.current = said
-  }, [said])
+    if (before.current.question === question && before.current.said !== said) words.current?.closest<HTMLElement>('.check-in')?.focus()
+    before.current = { question, said }
+  }, [question, said])
   const { title, text } = wordsFor(question, said)
   const last = question.kind === 'reply' && question.last
   const choices: [string, SentAnswer, AnswerIconName][] = question.kind === 'applied'
@@ -78,7 +80,7 @@ export default function CheckIn({ question, checkIn, onDismiss }: { question: Qu
     <section ref={card} tabIndex={-1} className="news-card check-in" aria-labelledby="check-in-title">
       <div className="check-in-head">
         <CompanyLogo className="posting-logo" logo={question.logo} name={knownCompany(question.job.company) ? question.job.company : question.job.title} />
-        <div role="status">
+        <div ref={words} role="status">
           <p key={title} id="check-in-title" className="check-in-title">{title}</p>
           <p key={text}>{text}</p>
         </div>

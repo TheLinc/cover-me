@@ -442,6 +442,7 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 .news-card .upload-link { margin: 0; }
 .check-in { display: block; padding: 12px; }
 .check-in:focus, .applied-pane:focus { outline: none; }
+.news-stack .check-in:focus-visible, .applied-row .applied-pane:focus-visible { outline-offset: -2px; }
 .check-in-head { display: flex; align-items: center; gap: 10px; }
 .check-in-head > div { flex: 1; min-width: 0; }
 .check-in-head .news-dismiss { align-self: flex-start; }
@@ -488,8 +489,8 @@ a[aria-busy='true'] { opacity: 0.6; cursor: progress; }
 .track-now .track-dot { border-color: var(--accent-h); background: #33305F; color: var(--accent-h); box-shadow: 0 0 0 4px rgba(170, 180, 255, 0.16); }
 .track-good .track-dot { border-color: var(--success); background: var(--success); color: #0B2A20; }
 .track-ended .track-dot { border-color: #5A5488; background: #5A5488; color: #fff; }
-/* A double click must not reach the button that takes the first one's place (#540). */
 .check-in-head p, .check-in-answers { animation: stage-in 0.26s var(--ease-out); }
+/* A double click must not reach the button that takes the first one's place (#540). */
 .just-shown button, .just-shown a { animation: not-yet-clickable 0.6s; }
 @keyframes not-yet-clickable { from, to { pointer-events: none; } }
 @keyframes track-grow { from { transform: scaleX(0); } }
