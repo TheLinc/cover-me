@@ -511,7 +511,7 @@ function ToFill({ job, id, onEdit }: { job: Listed; id: string; onEdit: (job: Li
   return (
     <li className={`flex flex-col gap-4 px-4 py-3.5 ${CARD}`}>
       <div className="flex flex-col gap-0.5">
-        <div className="flex min-h-6 items-start justify-between gap-3">
+        <div className="flex min-h-6 items-start justify-between gap-x-3 gap-y-1 max-[359px]:flex-wrap">
           <h3 className={`tracking-normal ${TITLE}`}>{name}</h3>
           <Warning fixes={(open.length > 0 ? open : job.asks).map((ask) => ask.fix)} hidden={open.length === 0} />
         </div>
@@ -542,7 +542,7 @@ function Needs({ job, onFill }: { job: Listed; onFill: (field: Field) => void })
   const Icon = missing ? PlusIcon : PencilSimpleIcon
   return (
     <li className={`flex flex-col px-4 py-3.5 ${CARD}`}>
-      <div className="flex min-h-6 items-start justify-between gap-3">
+      <div className="flex min-h-6 items-start justify-between gap-x-3 gap-y-1 max-[359px]:flex-wrap">
         <span className={TITLE}>{heading(job)}</span>
         <Warning fixes={fixes} />
       </div>
