@@ -7,6 +7,7 @@ const UNSAVABLE = /[\p{Cc}\p{Cs}]/u
 
 export const FIELDS = ['title', 'company', 'link', 'date', 'stage'] as const
 export type Field = typeof FIELDS[number]
+export const REQUIRED: Field[] = ['title', 'company']
 export type Columns = Record<Field, number | null>
 export type DayOrder = 'month' | 'day'
 
@@ -188,6 +189,12 @@ export function readStage(text: string): Stage | 'saved' | null {
   return /applied|submitted|application (sent|viewed)|review|pending|waiting|in progress/.test(said) ? 'applied' : null
 }
 
+export interface Fix {
+  field: Field
+  missing: boolean
+  hint: string
+}
+
 export interface ImportRow {
   row: string[]
   title: string
@@ -196,9 +203,9 @@ export interface ImportRow {
   day: string
   stage: Stage
   kind: 'ready' | 'saved' | 'problem'
+  saved: string
   notes: string[]
-  fix: Field[]
-  oddStage: boolean
+  fix: Fix[]
 }
 
 export function readJobs(rows: string[][], columns: Columns, usual: DayOrder, chosen: DayOrder | null = null, now = new Date()) {
@@ -212,29 +219,30 @@ export function readJobs(rows: string[][], columns: Columns, usual: DayOrder, ch
     const date = dates[i]
     const said = blankIfNone(cell(row, 'stage'))
     const read = readStage(said)
-    const checks: [Field, string | false | null][] = [
-      ['title', !title && 'No job title'],
-      ['company', !company && 'No company'],
-      ['title', title.length > MAX_NAME && `The job title is over ${MAX_NAME} characters`],
-      ['company', company.length > MAX_NAME && `The company is over ${MAX_NAME} characters`],
-      ['title', UNSAVABLE.test(title) && 'The job title has a character we can\'t save'],
-      ['company', UNSAVABLE.test(company) && 'The company has a character we can\'t save'],
-      ['link', url === null ? "The link isn't a web address" : url && new URL(url).href.length > MAX_LINK && 'The link is too long'],
-      ['date', 'problem' in date && (date.problem === 'future' ? 'The date is in the future' : `We can't read the date "${cell(row, 'date').slice(0, 40)}"`)],
+    const nameHint = (name: string) =>
+      !name ? 'Without one, this job is left out.'
+        : name.length > MAX_NAME ? `This is over ${MAX_NAME} characters. Shorten it, or this job is left out.`
+          : UNSAVABLE.test(name) && "This has a character we can't save. Type it again, or this job is left out."
+    const hints: [Field, string | false | null][] = [
+      ['title', nameHint(title)],
+      ['company', nameHint(company)],
+      ['link', url === null
+        ? "This isn't a web address. Without one, the job is added with no link."
+        : url && new URL(url).href.length > MAX_LINK && 'This link is too long to save. Without one, the job is added with no link.'],
+      ['date', 'problem' in date && `${date.problem === 'future' ? `"${cell(row, 'date').slice(0, 40)}" is in the future.` : `We can't read "${cell(row, 'date').slice(0, 40)}".`} Without a date, it will say applied today.`],
     ]
-    const problems = checks.flatMap(([field, why]) => (why ? [{ field, why }] : []))
+    const fix = hints.flatMap(([field, hint]): Fix[] => (hint ? [{ field, hint, missing: field === 'title' ? !title : field === 'company' && !company }] : []))
     const notes = [
-      read === 'saved' && `Marked "${said.slice(0, 40)}"`,
       read === null && `We don't know the stage "${said.slice(0, 40)}", so it goes under Applied`,
-      'day' in date && (!date.day ? 'No date, so it will say applied today' : date.noYear && `No year in the date, so we used ${date.day.slice(0, 4)}`),
+      'day' in date && date.noYear && `No year in the date, so we used ${date.day.slice(0, 4)}`,
     ].filter((n): n is string => Boolean(n))
     return {
-      row, title, company, url: url ?? '', day: 'day' in date ? date.day : '',
+      row, title, company, url: fix.some((f) => f.field === 'link') ? '' : url ?? '', day: 'day' in date ? date.day : '',
       stage: read === 'saved' || read === null ? 'applied' : read,
-      kind: problems.length ? 'problem' : read === 'saved' ? 'saved' : 'ready',
-      notes: problems.length ? problems.map((p) => p.why) : notes,
-      fix: problems.map((p) => p.field),
-      oddStage: read === null,
+      kind: fix.some((f) => REQUIRED.includes(f.field)) ? 'problem' : read === 'saved' ? 'saved' : 'ready',
+      saved: read === 'saved' ? said : '',
+      notes,
+      fix,
     }
   })
   return { jobs, order, settled, unsure }

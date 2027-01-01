@@ -337,7 +337,7 @@ export default function PrivacyPage() {
                 address, dates, application stage and the posting&apos;s description,
                 or the one you pasted on the dashboard, so you can track it and reread the posting on the dashboard from any device. A job you add or import on the
                 dashboard is saved to your account on our backend too, with its job title, company, posting address if you give one,
-                the date you applied, its stage, and the job description if you paste one. A list you import is read in your browser. Only the jobs you tick are sent to us, without the list&apos;s other columns. The description of every saved job is encrypted.
+                the date you applied, its stage, and the job description if you paste one. A list you import is read in your browser. Only the jobs you select are sent to us, without the list&apos;s other columns. The description of every saved job is encrypted.
                 When the posting showed the employer&apos;s logo, the logo&apos;s address is saved too, and your dashboard and the extension load the logo from that address. On Hosted Free the letters and resumes themselves are not stored on our backend;
                 they stay in your browser. On Hosted Pro they are also synced to our backend, encrypted,
                 for cross-device access, with each tailored resume&apos;s ATS match score and missing

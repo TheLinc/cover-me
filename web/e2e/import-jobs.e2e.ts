@@ -41,9 +41,20 @@ async function firstRowIs(page: Page, what: 'a job' | 'column names') {
 
 async function columnsAreRight(page: Page) {
   await expect(dialog(page).getByRole('heading', { name: 'Match your columns' })).toBeVisible()
-  await dialog(page).getByRole('button', { name: 'Continue' }).click()
-  await expect(dialog(page).getByRole('heading', { name: 'Check your jobs' })).toBeFocused()
+  await next(page, 'Check your jobs')
 }
+
+async function next(page: Page, heading: 'Check your jobs' | "Fill in what's missing") {
+  await dialog(page).getByRole('button', { name: 'Continue' }).click()
+  await expect(dialog(page).getByRole('heading', { name: heading })).toBeFocused()
+}
+
+async function toMissingDetails(page: Page) {
+  await expect(dialog(page).getByRole('heading', { name: 'Match your columns' })).toBeVisible()
+  await next(page, "Fill in what's missing")
+}
+
+const row = (page: Page, name: RegExp) => dialog(page).getByRole('checkbox', { name })
 
 async function choose(page: Page, text: string | Buffer, name = 'my-jobs.csv') {
   await dialog(page).getByLabel('CSV file', { exact: true }).setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(text) })
@@ -66,48 +77,63 @@ test('someone imports a CSV file, sees the jobs on the board and in the list, an
     await expect(dialog(page).getByRole('combobox', { name: 'Date applied' })).toHaveText('Date Applied')
     await expect(dialog(page).getByText('Not imported: Notes. Keep your own copy if you need it.')).toBeVisible()
     await expect(dialog(page).getByText('Driver')).toHaveCount(0)
-    await columnsAreRight(page)
+    await toMissingDetails(page)
   })
 
-  await test.step('The preview says what will be added and why the rest will not', async () => {
-    await expect(dialog(page).getByRole('checkbox', { name: /Manager, Office/ })).toBeChecked()
-    const problems = dialog(page).getByRole('region', { name: "2 jobs can't be added yet" })
-    await expect(problems.getByText('No company', { exact: true })).toBeVisible()
-    await expect(problems.getByText("The link isn't a web address")).toBeVisible()
-    await expect(problems.getByText('Cook', { exact: true })).toBeVisible()
-    await expect(problems.getByRole('checkbox')).toHaveCount(0)
-    await expect(dialog(page)).toHaveAccessibleDescription("4 jobs ready to add, 1 not applied to yet, 2 can't be added. Nothing is saved until you press Add.")
-    await expect(dialog(page).getByRole('region', { name: /not applied to/ }).getByRole('checkbox', { name: /Receptionist/ })).not.toBeChecked()
-    await expect(dialog(page).getByText('1 ticked job has no date, so it will say applied today.')).toBeVisible()
+  await test.step('Only the jobs that need a detail are shown, with what happens without it', async () => {
+    await expect(dialog(page)).toHaveAccessibleDescription('2 of your 7 jobs need a detail. You can skip either one.')
+    await expect(dialog(page).getByRole('listitem')).toHaveCount(2)
+    const driver = dialog(page).getByRole('listitem').filter({ hasText: 'Driver' })
+    await expect(driver.getByText('No company', { exact: true })).toBeVisible()
+    await expect(driver.getByRole('textbox', { name: 'Company for Driver' })).toHaveAccessibleDescription('Without one, this job is left out.')
+    const cook = dialog(page).getByRole('listitem').filter({ hasText: 'Cook' })
+    await expect(cook.getByText('Check link', { exact: true })).toBeVisible()
+    await expect(cook.getByRole('textbox', { name: 'Link for Cook' })).toHaveAccessibleDescription("This isn't a web address. Without one, the job is added with no link.")
+    await next(page, 'Check your jobs')
+  })
+
+  await test.step('The preview says what will be added, and a job with a warning has no box to select', async () => {
+    await expect(row(page, /Manager, Office/)).toBeChecked()
+    await expect(row(page, /Bookkeeper.*Fernhill · Applied · Today/)).toBeChecked()
+    await expect(row(page, /Cook/)).toBeChecked()
+    const needed = dialog(page).getByRole('region', { name: '1 job needs a company' })
+    await expect(needed.getByText('No company', { exact: true })).toBeVisible()
+    await expect(needed.getByRole('checkbox')).toHaveCount(0)
+    await expect(row(page, /Driver/)).toHaveCount(0)
+    const saved = dialog(page).getByRole('region', { name: 'Not applied to yet' })
+    await expect(saved.getByText('Wishlist', { exact: true })).toBeVisible()
+    await expect(saved.getByText('Fernhill · Select it to add it as Applied')).toBeVisible()
+    await expect(saved.getByRole('checkbox', { name: /Receptionist/ })).not.toBeChecked()
   })
 
   await test.step('Adding them says how it went and keeps the rows that failed', async () => {
-    await dialog(page).getByRole('button', { name: 'Add 4 jobs' }).click()
-    await expect(dialog(page).getByRole('heading', { name: 'Added 4 jobs' })).toBeFocused()
-    await expect(dialog(page).getByText("2 jobs couldn't be added. 1 job left unticked.")).toBeVisible()
-    await expect(dialog(page).getByText('Driver')).toBeVisible()
+    await dialog(page).getByRole('button', { name: 'Add 5 jobs' }).click()
+    await expect(dialog(page).getByRole('heading', { name: 'Added 5 jobs' })).toBeFocused()
+    await expect(dialog(page).getByText("1 job couldn't be added. 1 job left out.")).toBeVisible()
+    await expect(dialog(page).getByRole('region', { name: "Couldn't be added" })).toContainText('No company')
     await dialog(page).getByRole('button', { name: 'Done' }).click()
   })
 
   await test.step('They are on the board by stage, and in the list with their dates', async () => {
-    await expect(column(page, 'Applied')).toHaveCount(2)
+    await expect(column(page, 'Applied')).toHaveCount(3)
     await expect(column(page, 'Interviewing')).toContainText('Sales Assistant')
     await expect(column(page, 'Closed')).toContainText('Store Lead')
     await page.getByRole('radio', { name: 'List' }).click()
-    await expect(cards(page)).toHaveCount(4)
+    await expect(cards(page)).toHaveCount(5)
     await expect(cards(page).filter({ hasText: 'Manager, Office' })).toContainText('Applied Nov 3, 2026')
   })
 
   await test.step('The same file again adds nothing', async () => {
     await openImport(page)
     await choose(page, CSV)
-    await columnsAreRight(page)
-    await dialog(page).getByRole('button', { name: 'Add 4 jobs' }).click()
+    await toMissingDetails(page)
+    await next(page, 'Check your jobs')
+    await dialog(page).getByRole('button', { name: 'Add 5 jobs' }).click()
     await expect(dialog(page).getByRole('heading', { name: 'No new jobs added' })).toBeVisible()
-    await expect(dialog(page).getByRole('region', { name: 'Skipped' }).getByText(/already in Cover Me/i)).toHaveCount(4)
+    await expect(dialog(page).getByRole('region', { name: 'Skipped' }).getByText(/already in Cover Me/i)).toHaveCount(5)
     await dialog(page).getByRole('button', { name: 'Done' }).click()
     await page.reload()
-    await expect(cards(page)).toHaveCount(4)
+    await expect(cards(page)).toHaveCount(5)
   })
 })
 
@@ -169,41 +195,45 @@ test('a job title and a company have to be chosen before the jobs are shown', as
   await expect(dialog(page).getByRole('button', { name: 'Add 2 jobs' })).toBeVisible()
 })
 
-test('ticks are kept on the way back, except after a column that decides them changes', async ({ page }) => {
+test('what is selected is kept on the way back, except after a column that decides them changes', async ({ page }) => {
   await page.goto('/dashboard/applications')
   await openImport(page)
   await choose(page, 'Title,Company,Where it is\nOffice Manager,Harbor & Pine,Applied\nDriver,Fernhill,Wishlist\nCook,Fernhill,Applied\n')
   await columnsAreRight(page)
-  const row = (name: RegExp) => dialog(page).getByRole('checkbox', { name })
-  await dialog(page).getByRole('button', { name: 'Untick all' }).click()
-  await row(/Office Manager/).click()
-  await row(/Driver/).click()
+  await expect(dialog(page).getByText('3 of 3 selected')).toBeVisible()
+  await row(page, /^Select all/).click()
+  await expect(dialog(page).getByText('0 of 3 selected')).toBeVisible()
+  await dialog(page).getByRole('button', { name: 'Add jobs' }).click()
+  await expect(dialog(page).getByRole('alert')).toHaveText('Select at least one job to add.')
+  await row(page, /Office Manager/).click()
+  await expect(row(page, /^Select all/)).toHaveAttribute('aria-checked', 'mixed')
+  await row(page, /Driver/).click()
   await dialog(page).getByRole('button', { name: 'Back' }).click()
   await columnsAreRight(page)
-  await expect(row(/Driver/)).toBeChecked()
-  await expect(row(/Cook/)).not.toBeChecked()
+  await expect(row(page, /Driver/)).toBeChecked()
+  await expect(row(page, /Cook/)).not.toBeChecked()
 
   await dialog(page).getByRole('button', { name: 'Back' }).click()
   await expect(dialog(page).getByRole('radiogroup')).toHaveCount(0)
-  await expect(row(/^The first row/)).toBeChecked()
-  await row(/^The first row/).click()
+  await expect(row(page, /^The first row/)).toBeChecked()
+  await row(page, /^The first row/).click()
   await columnsAreRight(page)
-  await expect(row(/^Title/)).toBeChecked()
-  await expect(row(/Cook/)).not.toBeChecked()
+  await expect(row(page, /^Title/)).toBeChecked()
+  await expect(row(page, /Cook/)).not.toBeChecked()
   await dialog(page).getByRole('button', { name: 'Back' }).click()
-  await row(/^The first row/).click()
+  await row(page, /^The first row/).click()
   await columnsAreRight(page)
-  await expect(row(/^Title/)).toHaveCount(0)
-  await expect(row(/Office Manager/)).toBeChecked()
-  await expect(row(/Cook/)).not.toBeChecked()
+  await expect(row(page, /^Title/)).toHaveCount(0)
+  await expect(row(page, /Office Manager/)).toBeChecked()
+  await expect(row(page, /Cook/)).not.toBeChecked()
 
   await dialog(page).getByRole('button', { name: 'Back' }).click()
   await dialog(page).getByRole('combobox', { name: 'Stage' }).click()
   await page.getByRole('option', { name: 'Where it is', exact: true }).click()
   await columnsAreRight(page)
-  await expect(row(/Driver/)).not.toBeChecked()
-  await expect(row(/Office Manager/)).toBeChecked()
-  await expect(row(/Cook/)).not.toBeChecked()
+  await expect(row(page, /Driver/)).not.toBeChecked()
+  await expect(row(page, /Office Manager/)).toBeChecked()
+  await expect(row(page, /Cook/)).not.toBeChecked()
 })
 
 test('rows pasted from a spreadsheet: columns can be corrected and the date question answered', async ({ page }) => {
@@ -223,15 +253,15 @@ test('rows pasted from a spreadsheet: columns can be corrected and the date ques
     for (const [field, name] of [['Job title', 'What'], ['Company', 'Where'], ['Date applied', 'When'], ['Stage', 'Where it is']]) {
       await expect(dialog(page).getByRole('combobox', { name: field })).toHaveText(name)
     }
-    await columnsAreRight(page)
-    await expect(dialog(page).getByRole('checkbox', { name: /Office Manager/ })).toHaveAccessibleName(/Harbor & Pine/)
   })
 
-  await test.step('The day and month can be switched', async () => {
+  await test.step('It asks which way round the dates go, and the answer is used', async () => {
     await expect(dialog(page).getByText('Which date is 03/04/2026 in your list?')).toBeVisible()
     await expect(dialog(page).getByRole('radio', { name: 'March 4, 2026' })).toBeChecked()
     await dialog(page).getByRole('radio', { name: 'April 3, 2026' }).click()
-    await expect(dialog(page).getByRole('checkbox', { name: /Office Manager/ })).toHaveAccessibleName(/Apr 3, 2026/)
+    await columnsAreRight(page)
+    await expect(row(page, /Office Manager.*Harbor & Pine · Applied · Apr 3, 2026/)).toBeChecked()
+    await expect(row(page, /Office Manager/)).toHaveAccessibleName(/We don't know the stage "Phase 2", so it goes under Applied/)
   })
 
   await test.step('A column left out stays out, and a date column chosen again asks again', async () => {
@@ -240,17 +270,19 @@ test('rows pasted from a spreadsheet: columns can be corrected and the date ques
       await page.getByRole('option', { name, exact: true }).click()
     }
     await dialog(page).getByRole('button', { name: 'Back' }).click()
+    await expect(dialog(page).getByRole('radio', { name: 'April 3, 2026' })).toBeChecked()
     await choose('Not in my list')
+    await expect(dialog(page).getByText('Which date is')).toHaveCount(0)
     await firstRowIs(page, 'a job')
     await expect(dialog(page).getByRole('combobox', { name: 'Date applied' })).toHaveText('Not in my list')
     await firstRowIs(page, 'column names')
     await choose('When')
-    await columnsAreRight(page)
     await expect(dialog(page).getByRole('radio', { name: 'March 4, 2026' })).toBeChecked()
     await dialog(page).getByRole('radio', { name: 'April 3, 2026' }).click()
+    await columnsAreRight(page)
   })
 
-  await test.step('An unticked row stays out', async () => {
+  await test.step('A job not selected stays out', async () => {
     await dialog(page).getByRole('checkbox', { name: /Sales Assistant/ }).click()
     await dialog(page).getByRole('button', { name: 'Add 1 job' }).click()
     await dialog(page).getByRole('button', { name: 'Done' }).click()
@@ -259,51 +291,106 @@ test('rows pasted from a spreadsheet: columns can be corrected and the date ques
   })
 })
 
-test('rows with a problem are fixed in place, before or after adding the others', async ({ page }) => {
+const MISSING = [
+  ['Where', 'What', 'When', 'Web'],
+  ['Harbor & Pine', 'Office Manager', '25/11/2026', ''],
+  ['', 'Driver', '04/11/2026', ''],
+  ['Cedar Market', 'Cook', 'last week', 'LinkedIn'],
+]
+
+async function matchMissing(page: Page) {
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 12))
   await page.goto('/dashboard/applications')
   await openImport(page)
-  await paste(page, [
-    ['Where', 'What', 'When', 'Web'],
-    ['Harbor & Pine', 'Office Manager', '25/11/2026', ''],
-    ['', 'Driver', '04/11/2026', ''],
-    ['Cedar Market', 'Cook', 'last week', 'LinkedIn'],
-  ])
+  await paste(page, MISSING)
   await firstRowIs(page, 'column names')
   for (const [field, name] of [['Date applied', 'When'], ['Link', 'Web']]) {
     await dialog(page).getByRole('combobox', { name: field }).click()
     await page.getByRole('option', { name, exact: true }).click()
   }
-  await columnsAreRight(page)
+  await toMissingDetails(page)
+}
 
-  await test.step('A missing company typed in makes the row ready', async () => {
+test('missing details are filled in on their own step, and kept on the way back', async ({ page }) => {
+  await matchMissing(page)
+  const cook = dialog(page).getByRole('listitem').filter({ hasText: 'Cook' })
+
+  await test.step('A company is typed, a date is picked from a calendar, and each warning goes', async () => {
     await dialog(page).getByRole('textbox', { name: 'Company for Driver' }).fill('Fernhill')
-    await expect(dialog(page).getByText('Fixed. It will be added.')).toBeVisible()
-    await expect(dialog(page).getByRole('checkbox', { name: /Driver.*Fernhill.*Nov 4, 2026/ })).toBeChecked()
+    await expect(dialog(page).getByText('No company')).toBeHidden()
+    await expect(cook.getByText('2 details needed')).toBeVisible()
+    await expect(cook.getByText(`We can't read "last week". Without a date, it will say applied today.`)).toBeVisible()
+    await cook.getByRole('button', { name: 'Date applied for Cook: Pick a date' }).click()
+    await expect(page.getByRole('dialog', { name: 'Date applied for Cook' }).locator(':focus')).toHaveText('15')
+    await page.getByRole('button', { name: /December 7th, 2026/ }).click()
+    await expect(cook.getByRole('button', { name: 'Date applied for Cook: Dec 7, 2026' })).toBeFocused()
+    await expect(cook.getByText('Check link')).toBeVisible()
+    await cook.getByRole('textbox', { name: 'Link for Cook' }).fill('jobs.lever.co/cedar/1')
+    await expect(cook.getByText('Check link')).toBeHidden()
   })
 
-  await test.step('Back and Continue keep the columns and the fix', async () => {
+  await test.step('All three are ready, and going back keeps what was filled in', async () => {
+    await next(page, 'Check your jobs')
+    await expect(dialog(page).getByText('3 of 3 selected')).toBeVisible()
+    await dialog(page).getByRole('button', { name: 'Back' }).click()
+    await expect(dialog(page).getByRole('textbox', { name: 'Company for Driver' })).toHaveValue('Fernhill')
     await dialog(page).getByRole('button', { name: 'Back' }).click()
     await expect(dialog(page).getByRole('combobox', { name: 'Link' })).toHaveText('Web')
     await dialog(page).getByRole('button', { name: 'Back' }).click()
     await dialog(page).getByRole('button', { name: 'Continue' }).click()
-    await columnsAreRight(page)
-    await expect(dialog(page).getByRole('checkbox', { name: /Driver.*Fernhill/ })).toBeChecked()
-  })
-
-  await test.step('What is left can be fixed after the others are added, read the same way', async () => {
-    await dialog(page).getByRole('button', { name: 'Add 2 jobs' }).click()
-    await dialog(page).getByRole('button', { name: 'Fix these jobs' }).click()
-    await dialog(page).getByRole('textbox', { name: 'Link for Cook' }).fill('')
-    await dialog(page).getByRole('textbox', { name: 'Date applied for Cook' }).fill('05/11/2026')
-    await dialog(page).getByRole('button', { name: /^Add/ }).click()
-    await expect(dialog(page).getByRole('heading', { name: 'Added 1 job' })).toBeVisible()
-    await dialog(page).getByRole('button', { name: 'Done' }).click()
-    await expect(cards(page)).toHaveCount(3)
-    await expect(cards(page).filter({ hasText: 'Cook' })).toContainText('Applied Nov 5, 2026')
+    await toMissingDetails(page)
+    await next(page, 'Check your jobs')
+    await expect(row(page, /Driver.*Fernhill · Applied · Nov 4, 2026/)).toBeChecked()
+    await expect(row(page, /Cook.*Cedar Market · Applied · Dec 7, 2026/)).toBeChecked()
   })
 })
 
-test('in January the date question still offers two answers, and a later fix leaves the answer alone', async ({ page }) => {
+test('details can be skipped: a job with no company waits, and one with a bad date is added as today', async ({ page }) => {
+  await matchMissing(page)
+  await next(page, 'Check your jobs')
+  await expect(row(page, /Cook.*Cedar Market · Applied · Today/)).toBeChecked()
+
+  await test.step('Add company goes back to that box', async () => {
+    await dialog(page).getByRole('button', { name: 'Add company for Driver' }).click()
+    await expect(dialog(page).getByRole('textbox', { name: 'Company for Driver' })).toBeFocused()
+    await next(page, 'Check your jobs')
+    await dialog(page).getByRole('button', { name: 'Back' }).click()
+    await expect(dialog(page).getByRole('heading', { name: "Fill in what's missing" })).toBeFocused()
+    await next(page, 'Check your jobs')
+  })
+
+  await test.step('The job left out can still be finished after the others are added', async () => {
+    await dialog(page).getByRole('button', { name: 'Add 2 jobs' }).click()
+    await dialog(page).getByRole('button', { name: 'Fix these jobs' }).click()
+    await expect(dialog(page)).toHaveAccessibleDescription('This job needs a detail. You can skip it.')
+    await dialog(page).getByRole('textbox', { name: 'Company for Driver' }).fill('Fernhill')
+    await next(page, 'Check your jobs')
+    await expect(row(page, /Driver.*Fernhill · Applied · Nov 4, 2026/)).toBeChecked()
+    await dialog(page).getByRole('button', { name: 'Add 1 job' }).click()
+    await dialog(page).getByRole('button', { name: 'Done' }).click()
+    await expect(cards(page)).toHaveCount(3)
+    await page.getByRole('radio', { name: 'List' }).click()
+    await expect(cards(page).filter({ hasText: 'Cook' })).toContainText(`Applied ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`)
+  })
+})
+
+test('in a long list, Add company opens the right box even when it was not showing', async ({ page }) => {
+  await page.goto('/dashboard/applications')
+  await openImport(page)
+  await choose(page, ['Title,Company', 'Cook,Cedar Market', ...Array.from({ length: 15 }, (_, i) => `Clerk ${i + 1},`)].join('\n'))
+  await toMissingDetails(page)
+  await expect(dialog(page)).toHaveAccessibleDescription('15 of your 16 jobs need a detail. You can skip any of them.')
+  await expect(dialog(page).getByRole('textbox')).toHaveCount(10)
+  await next(page, 'Check your jobs')
+  const needed = dialog(page).getByRole('region', { name: '15 jobs need a company' })
+  await expect(needed.getByRole('listitem')).toHaveCount(3)
+  await needed.getByRole('button', { name: 'Show all 15' }).click()
+  await needed.getByRole('button', { name: 'Add company for Clerk 14' }).click()
+  await expect(dialog(page).getByRole('textbox', { name: 'Company for Clerk 14' })).toBeFocused()
+  await expect(dialog(page).getByRole('textbox', { name: 'Company for Clerk 14' })).toBeInViewport({ ratio: 1 })
+})
+
+test('in January the date question still offers two answers, and a date picked later leaves the answer alone', async ({ page }) => {
   await page.clock.setFixedTime(new Date(2027, 0, 8, 12))
   await page.goto('/dashboard/applications')
   await openImport(page)
@@ -313,15 +400,19 @@ test('in January the date question still offers two answers, and a later fix lea
     ['Sales Assistant', 'Fernhill', '05/12/2026'],
     ['Driver', 'Fernhill', 'last week'],
   ])
-  await columnsAreRight(page)
   await expect(dialog(page).getByRole('radio', { name: 'January 4, 2027' })).toBeChecked()
   await dialog(page).getByRole('radio', { name: 'Month first' }).click()
-  await expect(dialog(page).getByText('The date is in the future')).toBeVisible()
-  await expect(dialog(page).getByRole('checkbox', { name: /Sales Assistant/ })).toHaveAccessibleName(/May 12, 2026/)
-
-  await dialog(page).getByRole('textbox', { name: 'Date applied for Driver' }).fill('25/11/2026')
-  await expect(dialog(page).getByRole('checkbox', { name: /Driver/ })).toHaveAccessibleName(/Nov 25, 2026/)
-  await expect(dialog(page).getByRole('checkbox', { name: /Sales Assistant/ })).toHaveAccessibleName(/May 12, 2026/)
+  await toMissingDetails(page)
+  await expect(dialog(page).getByText('"04/01/2027" is in the future. Without a date, it will say applied today.')).toBeVisible()
+  await dialog(page).getByRole('button', { name: /^Date applied for Driver/ }).click()
+  await page.getByRole('button', { name: /January 5th, 2027/ }).click()
+  await next(page, 'Check your jobs')
+  await expect(row(page, /Driver.*Jan 5, 2027/)).toBeChecked()
+  await expect(row(page, /Sales Assistant.*May 12, 2026/)).toBeChecked()
+  for (const heading of ["Fill in what's missing", 'Match your columns']) {
+    await dialog(page).getByRole('button', { name: 'Back' }).click()
+    await expect(dialog(page).getByRole('heading', { name: heading })).toBeFocused()
+  }
   await expect(dialog(page).getByRole('radio', { name: 'Month first' })).toBeChecked()
 })
 
@@ -369,12 +460,13 @@ test('a failed save keeps everything, and trying again works', async ({ page }) 
   await page.goto('/dashboard/applications')
   await openImport(page)
   await choose(page, CSV)
-  await columnsAreRight(page)
+  await toMissingDetails(page)
+  await next(page, 'Check your jobs')
   applications.failNextImport()
-  await dialog(page).getByRole('button', { name: 'Add 4 jobs' }).click()
+  await dialog(page).getByRole('button', { name: 'Add 5 jobs' }).click()
   await expect(dialog(page).getByRole('alert')).toContainText("We couldn't confirm the jobs were saved")
-  await dialog(page).getByRole('button', { name: 'Add 4 jobs' }).click()
-  await expect(dialog(page).getByRole('heading', { name: 'Added 4 jobs' })).toBeVisible()
+  await dialog(page).getByRole('button', { name: 'Add 5 jobs' }).click()
+  await expect(dialog(page).getByRole('heading', { name: 'Added 5 jobs' })).toBeVisible()
 })
 
 test('500 imported jobs are all there, and the ones over the limit wait', async ({ page }) => {
@@ -382,10 +474,10 @@ test('500 imported jobs are all there, and the ones over the limit wait', async 
   await openImport(page)
   await choose(page, ['Title,Company,Date', ...Array.from({ length: 520 }, (_, i) => `Clerk ${i + 1},Harbor & Pine,2026-11-${String((i % 28) + 1).padStart(2, '0')}`)].join('\n'))
   await columnsAreRight(page)
-  await expect(dialog(page).getByText('only the first 500 are ticked')).toBeVisible()
-  await dialog(page).getByRole('button', { name: 'Tick all' }).click()
+  await expect(dialog(page).getByText('only the first 500 are selected')).toBeVisible()
+  await row(page, /^Select all/).click()
   await dialog(page).getByRole('button', { name: 'Add 520 jobs' }).click()
-  await expect(dialog(page).getByRole('alert')).toContainText('Untick 20 jobs')
+  await expect(dialog(page).getByRole('alert')).toContainText('Unselect 20 jobs')
   await dialog(page).getByRole('button', { name: 'Show all 520' }).click()
   for (let n = 501; n <= 520; n++) await dialog(page).getByRole('checkbox', { name: new RegExp(`^Clerk ${n} `) }).click()
   await dialog(page).getByRole('button', { name: 'Add 500 jobs' }).click()
@@ -465,7 +557,10 @@ for (const width of [390, 320]) {
       await choose(page, `Job title,Company,A very long column name that somebody typed into their own spreadsheet,Date\nSenior Regional Operations and Facilities Manager,Harbor & Pine Hospitality Group of New England,${long},03/04/2026\nClerk,,${long},05/06/2026`)
       await expect(dialog(page).getByRole('button', { name: 'Continue' })).toBeInViewport({ ratio: 1 })
       await fits()
-      await columnsAreRight(page)
+      await toMissingDetails(page)
+      await expect(dialog(page).getByRole('button', { name: 'Continue' })).toBeInViewport({ ratio: 1 })
+      await fits()
+      await next(page, 'Check your jobs')
       await expect(dialog(page).getByRole('button', { name: 'Add 1 job' })).toBeInViewport({ ratio: 1 })
       await fits()
       await dialog(page).getByRole('button', { name: 'Add 1 job' }).tap()

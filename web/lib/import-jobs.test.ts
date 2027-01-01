@@ -210,24 +210,29 @@ describe('readJobs', () => {
       .toMatchObject({ title: 'Office Manager (nights)', company: 'Harbor & Pine', url: LINK, day: '2026-12-01', stage: 'interviewing', kind: 'ready', notes: [] })
   })
 
-  it('only a title and company are needed, and a row with no date says it will be today', () => {
-    expect(one(['Clerk', 'Fernhill'], { ...NONE, title: 0, company: 1 })).toMatchObject({ kind: 'ready', url: '', day: '', stage: 'applied', notes: ['No date, so it will say applied today'] })
+  it('only a title and company are needed', () => {
+    expect(one(['Clerk', 'Fernhill'], { ...NONE, title: 0, company: 1 })).toMatchObject({ kind: 'ready', url: '', day: '', stage: 'applied', notes: [], fix: [] })
   })
 
   it.each([
-    [['', 'Fernhill', LINK, '', ''], 'No job title'],
-    [['Clerk', ' ', LINK, '', ''], 'No company'],
-    [['', '', LINK, '', ''], 'No job title', 'No company'],
-    [['Clerk', 'Fernhill', 'javascript:alert(1)', '', ''], "The link isn't a web address"],
-    [['Clerk', 'Fernhill', 'data:text/html,hi', '', ''], "The link isn't a web address"],
-    [['Clerk', 'Fernhill', `https://a.example/${'a'.repeat(2_048)}`, '', ''], 'The link is too long'],
-    [['Clerk', 'Fernhill', '', 'last week', ''], `We can't read the date "last week"`],
-    [['Clerk', 'Fernhill', '', '2027-02-01', ''], 'The date is in the future'],
-    [['a'.repeat(201), 'Fernhill', '', '', ''], 'The job title is over 200 characters'],
-    [['Clerk', 'a'.repeat(201), '', '', ''], 'The company is over 200 characters'],
-    [['Cl\u0081erk', 'Fernhill', '', '', ''], "The job title has a character we can't save"],
-  ])("%j can't be added: %s", (row, ...problems) => {
-    expect(one(row)).toMatchObject({ kind: 'problem', notes: problems, fix: problems.map((p) => FIELDS.find((f) => p.includes(f))) })
+    [['', 'Fernhill', LINK, '', ''], ['title', true, 'Without one, this job is left out.']],
+    [['Clerk', ' ', LINK, '', ''], ['company', true, 'Without one, this job is left out.']],
+    [['', '', LINK, '', ''], ['title', true, 'Without one, this job is left out.'], ['company', true, 'Without one, this job is left out.']],
+    [['a'.repeat(201), 'Fernhill', '', '', ''], ['title', false, 'This is over 200 characters. Shorten it, or this job is left out.']],
+    [['Clerk', 'a'.repeat(201), '', '', ''], ['company', false, 'This is over 200 characters. Shorten it, or this job is left out.']],
+    [['Cl\u0081erk', 'Fernhill', '', '', ''], ['title', false, "This has a character we can't save. Type it again, or this job is left out."]],
+  ])("%j can't be added: %j", (row, ...fix) => {
+    expect(one(row)).toMatchObject({ kind: 'problem', fix: fix.map(([field, missing, hint]) => ({ field, missing, hint })) })
+  })
+
+  it.each([
+    [['Clerk', 'Fernhill', 'javascript:alert(1)', '', ''], 'link', "This isn't a web address. Without one, the job is added with no link."],
+    [['Clerk', 'Fernhill', 'data:text/html,hi', '', ''], 'link', "This isn't a web address. Without one, the job is added with no link."],
+    [['Clerk', 'Fernhill', `https://a.example/${'a'.repeat(2_048)}`, '', ''], 'link', 'This link is too long to save. Without one, the job is added with no link.'],
+    [['Clerk', 'Fernhill', '', 'last week', ''], 'date', `We can't read "last week". Without a date, it will say applied today.`],
+    [['Clerk', 'Fernhill', '', '2027-02-01', ''], 'date', '"2027-02-01" is in the future. Without a date, it will say applied today.'],
+  ])('%j is added without the %s', (row, field, hint) => {
+    expect(one(row)).toMatchObject({ kind: 'ready', url: '', day: '', fix: [{ field, missing: false, hint }] })
   })
 
   it('the example file reads as it says, with every column found', () => {
@@ -239,8 +244,8 @@ describe('readJobs', () => {
     ])
   })
 
-  it('a saved job waits for a tick, and would go under Applied', () => {
-    expect(one(['Clerk', 'Fernhill', '', '2026-12-01', 'Wishlist'])).toMatchObject({ kind: 'saved', stage: 'applied', notes: ['Marked "Wishlist"'] })
+  it('a saved job waits to be selected, and would go under Applied', () => {
+    expect(one(['Clerk', 'Fernhill', '', '2026-12-01', 'Wishlist'])).toMatchObject({ kind: 'saved', stage: 'applied', saved: 'Wishlist', notes: [] })
   })
 
   it("a stage we don't know goes under Applied and says so", () => {
