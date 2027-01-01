@@ -110,6 +110,11 @@ test('someone imports a CSV file, sees the jobs on the board and in the list, an
     for (const job of [/Receptionist.*Fernhill · Select it to add it as Applied/, /Barista/, /Cashier.*Cedar Market/]) {
       await expect(saved.getByRole('checkbox', { name: job })).not.toBeChecked()
     }
+    await saved.getByRole('checkbox', { name: /Barista/ }).click()
+    await saved.getByRole('checkbox', { name: /^Select all/ }).click()
+    await expect(saved.getByText('3 of 3 selected')).toBeVisible()
+    await saved.getByRole('checkbox', { name: /^Select all/ }).click()
+    await expect(saved.getByText('0 of 3 selected')).toBeVisible()
   })
 
   await test.step('Adding them says how it went and keeps the rows that failed', async () => {
@@ -392,8 +397,12 @@ test('in a long list, Add company opens the right box even when it was not showi
   await expect(needed.getByRole('listitem')).toHaveCount(3)
   await needed.getByRole('button', { name: 'Show all 15' }).click()
   await needed.getByRole('button', { name: 'Add company for Clerk 14' }).click()
-  await expect(dialog(page).getByRole('textbox', { name: 'Company for Clerk 14' })).toBeFocused()
-  await expect(dialog(page).getByRole('textbox', { name: 'Company for Clerk 14' })).toBeInViewport({ ratio: 1 })
+  const box = dialog(page).getByRole('textbox', { name: 'Company for Clerk 14' })
+  await expect(box).toBeFocused()
+  await expect(box).toBeInViewport({ ratio: 1 })
+  await page.keyboard.type('Fernhill')
+  await expect(box).toBeFocused()
+  await expect(dialog(page).getByRole('listitem').first().getByRole('textbox')).toHaveValue('Fernhill')
 })
 
 test('in January the date question still offers two answers, and a date picked later leaves the answer alone', async ({ page }) => {
@@ -521,6 +530,8 @@ test('a list over the limit is finished by importing it again the next day', asy
   await columnsAreRight(page)
   await dialog(page).getByRole('button', { name: 'Add 500 jobs' }).click()
   await expect(dialog(page).getByText('500 jobs skipped. 3 jobs still to add.')).toBeVisible()
+  await dialog(page).getByRole('button', { name: 'Show all 500' }).click()
+  await expect(dialog(page).getByRole('listitem').nth(10)).toBeFocused()
   await dialog(page).getByRole('button', { name: 'Go on with 3 jobs' }).click()
   await dialog(page).getByRole('button', { name: 'Add 3 jobs' }).click()
   await dialog(page).getByRole('button', { name: 'Done' }).click()

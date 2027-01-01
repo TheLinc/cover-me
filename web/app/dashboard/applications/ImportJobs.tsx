@@ -501,7 +501,11 @@ function ShowSome({ list, most = PREVIEWED, before, className, children }: { lis
   function showAll() {
     const next = shownList.current!.childElementCount
     setAll(true)
-    requestAnimationFrame(() => shownList.current?.children[next]?.querySelector<HTMLElement>('button, input')?.focus())
+    requestAnimationFrame(() => {
+      const row = shownList.current?.children[next] as HTMLElement | undefined
+      const first = row?.querySelector<HTMLElement>('button, input') ?? row
+      first?.focus()
+    })
   }
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -573,7 +577,8 @@ const CHOICE = 'flex cursor-pointer items-start gap-3 px-4 py-3 font-normal norm
 function Choices({ list, selected, onSelect }: { list: Listed[]; selected: ReadonlySet<number>; onSelect: Select }) {
   const id = useId()
   const on = list.filter((job) => selected.has(job.id)).length
-  const full = on >= Math.min(list.length, MAX_IMPORT)
+  const ready = list[0].kind === 'ready'
+  const full = on >= (ready ? Math.min(list.length, MAX_IMPORT) : list.length)
   return (
     <ShowSome
       list={list}
@@ -581,7 +586,7 @@ function Choices({ list, selected, onSelect }: { list: Listed[]; selected: Reado
       before={list.length > 1 && (
         <li className="bg-paper">
           <Label htmlFor={id} className={CHOICE}>
-            <span className="flex h-5 items-center"><Checkbox id={id} className={CHECKBOX} checked={on === list.length ? true : on > 0 ? 'indeterminate' : false} onCheckedChange={() => onSelect(list.map((job) => job.id), full ? false : list[0].kind === 'ready' ? 'default' : true)} /></span>
+            <span className="flex h-5 items-center"><Checkbox id={id} className={CHECKBOX} checked={on === list.length ? true : on > 0 ? 'indeterminate' : false} onCheckedChange={() => onSelect(list.map((job) => job.id), full ? false : ready ? 'default' : true)} /></span>
             <span className="flex flex-1 flex-wrap justify-between gap-x-3 leading-5">
               <span className="text-[14px] font-semibold text-ink">Select all</span>
               <span className="text-[13px] text-ink-2">{on.toLocaleString('en-US')} of {list.length.toLocaleString('en-US')} selected</span>
@@ -621,7 +626,7 @@ function Result({ list, title }: { list: Listed[]; title: string }) {
     <Section title={title}>
       <ShowSome list={list} className={`divide-y divide-line ${CARD}`}>
         {(job) => (
-          <li key={job.id} className="flex flex-col gap-0.5 px-4 py-3">
+          <li key={job.id} tabIndex={-1} className="flex flex-col gap-0.5 px-4 py-3 focus:outline-none">
             <span className={TITLE}>{heading(job)}</span>
             <span className={DETAILS}>{details(job, '')}</span>
             {job.notes.map((note) => <span key={note} className={DETAILS}>{note}</span>)}
