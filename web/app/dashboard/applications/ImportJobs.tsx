@@ -84,10 +84,9 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
     ;(field ?? title.current)?.focus()
   }, [step, goTo, id])
 
+  const before = useMemo(() => readJobs(original.slice(header ? 1 : 0), columns, usual, dayOrder), [original, header, columns, usual, dayOrder])
   const read = useMemo(() => {
-    const from = header ? 1 : 0
-    const before = readJobs(original.slice(from), columns, usual, dayOrder)
-    const now = readJobs((rows ?? []).slice(from), columns, usual, before.order)
+    const now = readJobs((rows ?? []).slice(header ? 1 : 0), columns, usual, before.order)
     return {
       order: before.order,
       unsure: before.unsure,
@@ -103,11 +102,14 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
         return { ...job, id, was, asks }
       }),
     }
-  }, [rows, original, header, columns, usual, dayOrder])
+  }, [rows, before, header, columns, usual])
   const groups = useMemo(() => {
     const kind = (k: ImportRow['kind']) => read.list.filter((job) => job.kind === k)
-    return { ready: kind('ready'), saved: kind('saved'), problem: kind('problem'), toFill: read.list.filter((job) => job.asks.length > 0) }
-  }, [read])
+    const toFill = read.list.filter((job) => job.asks.length > 0)
+    const asked = toFill.findIndex((job) => job.id === goTo?.job)
+    if (asked >= PREVIEWED) toFill.unshift(...toFill.splice(asked, 1))
+    return { ready: kind('ready'), saved: kind('saved'), problem: kind('problem'), toFill }
+  }, [read, goTo])
   const selected = useMemo(() => {
     const first = new Set(groups.ready.slice(0, MAX_IMPORT).map((job) => job.id))
     return new Set(read.list.filter((job) => job.kind !== 'problem' && (choices.get(job.id) ?? first.has(job.id))).map((job) => job.id))
@@ -155,7 +157,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
   function goOn() {
     const table = [...(header ? [rows![0]] : []), ...outcome!.next.map((job) => job.row)]
     setDayOrder(read.order)
-    show(table, toTable(table), outcome!.next.some(needsDetail) ? 'fill' : 'check')
+    show(table, toTable(table), outcome!.next.some((job) => required(job).length > 0) ? 'fill' : 'check')
   }
 
   function reset() {
@@ -221,15 +223,19 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
     if (asksFirstRow && !firstRow) document.getElementById(`${id}-first-job`)?.focus()
   }
 
-  const select = useCallback((ids: number[], on: boolean) => {
+  const select = useCallback<Select>((ids, on) => {
     setError('')
-    setChoices((was) => new Map([...was, ...ids.map((n) => [n, on] as const)]))
+    setChoices((was) => {
+      const next = new Map(was)
+      for (const n of ids) if (on === 'default') next.delete(n); else next.set(n, on)
+      return next
+    })
   }, [])
 
   async function submit() {
     if (saving) return
     const chosen = read.list.filter((job) => selected.has(job.id))
-    if (chosen.length === 0) return setError('Select at least one job to add.')
+    if (chosen.length === 0) return setError(groups.ready.length + groups.saved.length > 0 ? 'Select at least one job to add.' : 'Fill in the missing details first.')
     if (chosen.length > MAX_IMPORT) return setError(`You can import ${MAX_IMPORT} jobs a day. Unselect ${jobs(chosen.length - MAX_IMPORT)}.`)
     setError('')
     setSaving(true)
@@ -302,7 +308,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
                     outcome!.skipped.length > 0 && `${jobs(outcome!.skipped.length)} skipped.`,
                     outcome!.failed.length > 0 && `${jobs(outcome!.failed.length)} couldn't be added.`,
                     outcome!.rest.length > 0 && (outcome!.limited ? `${jobs(outcome!.rest.length)} over today's limit. Import the same list tomorrow to add them.` : `${jobs(outcome!.rest.length)} still to add.`),
-                    outcome!.left > 0 && `${jobs(outcome!.left)} left out.`,
+                    outcome!.left > 0 && `${jobs(outcome!.left)} not selected.`,
                   ].filter(Boolean).join(' ') || "They're on your board and in your list."}
           </DialogDescription>
         </DialogHeader>
@@ -385,7 +391,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
 
         {step === 'fill' && (
           <div className="flex min-w-0 flex-col gap-5">
-            <ShowSome list={groups.toFill} first={goTo ? groups.toFill.findIndex((job) => job.id === goTo.job) + 1 : 0} className="flex flex-col gap-3">
+            <ShowSome list={groups.toFill} className="flex flex-col gap-3">
               {(job) => <ToFill key={job.id} job={job} id={id} onEdit={edit} />}
             </ShowSome>
             <Footer>
@@ -398,9 +404,9 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
         {step === 'check' && (
           <div className="flex min-w-0 flex-col gap-6">
             {groups.problem.length > 0 && (
-              <Section title={needs(groups.problem)}>
+              <Section title={needs(groups.problem)} note={`Until then, ${groups.problem.length === 1 ? "it's" : "they're"} left out.`}>
                 <ShowSome list={groups.problem} most={3} className="flex flex-col gap-3">
-                  {(job) => <Needs key={job.id} job={job} onFill={(field) => { setError(''); setGoTo({ job: job.id, field }); setAt('fill') }} />}
+                  {(job) => <Needs key={job.id} job={job} disabled={saving} onFill={(field) => { setError(''); setGoTo({ job: job.id, field }); setAt('fill') }} />}
                 </ShowSome>
               </Section>
             )}
@@ -427,7 +433,7 @@ export function ImportJobs({ onSaved }: { onSaved: (added: number) => void }) {
             <Footer>
               <DialogClose asChild><Button type="button" variant={outcome!.next.length > 0 ? 'outline' : 'default'}>Done</Button></DialogClose>
               {outcome!.next.length > 0 && (
-                <Button type="button" onClick={goOn}>{outcome!.next.some(needsDetail) ? 'Fix these jobs' : `Go on with ${jobs(outcome!.next.length)}`}</Button>
+                <Button type="button" onClick={goOn}>{outcome!.next.some((job) => required(job).length > 0) ? 'Fix these jobs' : `Go on with ${jobs(outcome!.next.length)}`}</Button>
               )}
             </Footer>
           </div>
@@ -463,11 +469,13 @@ function Footer({ children }: { children: ReactNode }) {
   return <DialogFooter className="sticky -bottom-6 z-10 -mx-6 -mb-6 flex-row justify-end gap-2 border-t border-line bg-background px-6 pb-6 pt-4 max-sm:-bottom-5 max-sm:-mx-5 max-sm:-mb-5 max-sm:px-5 max-sm:pb-5 sm:space-x-0">{children}</DialogFooter>
 }
 
+type Select = (ids: number[], on: boolean | 'default') => void
+
 const fieldId = (id: string, job: number, field: Field) => `${id}-fill-${job}-${field}`
-const said = (fixes: Fix[]) => (fixes.length > 1 ? `${fixes.length} details needed` : `${fixes[0].missing ? 'No' : 'Check'} ${FIELD_NAME[fixes[0].field]}`)
+const said = (fixes: Fix[]) => (fixes.length > 1 ? `Check ${fixes.length} details` : `${fixes[0].missing ? 'No' : 'Check'} ${FIELD_NAME[fixes[0].field]}`)
 const required = (job: ImportRow) => job.fix.filter((f) => REQUIRED.includes(f.field))
 const heading = (job: ImportRow) => job.title || job.company || 'Untitled job'
-const details = (job: ImportRow, day: string) => [job.title && job.company, job.saved || STAGE_LABEL[job.stage], job.day ? shownDay(job.day) : day].filter(Boolean).join(' · ')
+const details = (job: ImportRow, day: string) => !job.title && !job.company ? job.row.filter(Boolean).join(' · ').slice(0, 120) : [job.title && job.company, job.saved || STAGE_LABEL[job.stage], job.day ? shownDay(job.day) : day].filter(Boolean).join(' · ')
 
 function needs(list: ImportRow[]) {
   const kinds = new Set(list.map((job) => said(required(job))))
@@ -486,13 +494,19 @@ function Section({ title, note, children }: { title: string; note?: string | fal
   )
 }
 
-function ShowSome({ list, most = PREVIEWED, first = 0, before, className, children }: { list: Listed[]; most?: number; first?: number; before?: ReactNode; className: string; children: (job: Listed) => ReactNode }) {
-  const [all, setAll] = useState(first > most)
+function ShowSome({ list, most = PREVIEWED, before, className, children }: { list: Listed[]; most?: number; before?: ReactNode; className: string; children: (job: Listed) => ReactNode }) {
+  const [all, setAll] = useState(false)
+  const shownList = useRef<HTMLUListElement>(null)
   const shown = all || list.length <= most + 2 ? list : list.slice(0, most)
+  function showAll() {
+    const next = shownList.current!.childElementCount
+    setAll(true)
+    requestAnimationFrame(() => shownList.current?.children[next]?.querySelector<HTMLElement>('button, input')?.focus())
+  }
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <ul className={className}>{before}{shown.map(children)}</ul>
-      {shown.length < list.length && <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setAll(true)}>Show all {list.length.toLocaleString('en-US')}</Button>}
+      <ul ref={shownList} className={className}>{before}{shown.map(children)}</ul>
+      {shown.length < list.length && <Button type="button" variant="outline" size="sm" className="self-start" onClick={showAll}>Show all {list.length.toLocaleString('en-US')}</Button>}
     </div>
   )
 }
@@ -522,7 +536,7 @@ function ToFill({ job, id, onEdit }: { job: Listed; id: string; onEdit: (job: Li
         const label = `${FIELD_LABEL[field]}${name === 'Untitled job' ? '' : ` for ${name}`}`
         return (
           <div key={field} className="flex flex-col gap-1">
-            <Label htmlFor={box} className={LABEL}>{FIELD_LABEL[field]}</Label>
+            <Label htmlFor={box} className={LABEL}>{FIELD_LABEL[field]}{!REQUIRED.includes(field) && <span className="font-normal text-ink-2"> (optional)</span>}</Label>
             <p id={`${box}-hint`} className={`${DETAILS} ${open ? '' : 'invisible'}`}>{fix.hint}</p>
             <div className="mt-1 flex flex-col">
               {field === 'date'
@@ -536,7 +550,7 @@ function ToFill({ job, id, onEdit }: { job: Listed; id: string; onEdit: (job: Li
   )
 }
 
-function Needs({ job, onFill }: { job: Listed; onFill: (field: Field) => void }) {
+function Needs({ job, disabled, onFill }: { job: Listed; disabled: boolean; onFill: (field: Field) => void }) {
   const fixes = required(job)
   const missing = fixes.every((f) => f.missing)
   const Icon = missing ? PlusIcon : PencilSimpleIcon
@@ -547,7 +561,7 @@ function Needs({ job, onFill }: { job: Listed; onFill: (field: Field) => void })
         <Warning fixes={fixes} />
       </div>
       <span className={DETAILS}>{details(job, '')}</span>
-      <Button type="button" variant="outline" onClick={() => onFill(fixes[0].field)} className="mt-3 w-full border-brand bg-brand-tint font-semibold text-brand-ink hover:border-brand-strong">
+      <Button type="button" variant="outline" disabled={disabled} onClick={() => onFill(fixes[0].field)} className="mt-3 w-full border-brand bg-brand-tint font-semibold text-brand-ink hover:border-brand-strong">
         <Icon size={15} weight="bold" aria-hidden />{missing ? 'Add' : 'Fix'} {fixes.length > 1 ? 'details' : FIELD_NAME[fixes[0].field]}<span className="sr-only"> for {heading(job)}</span>
       </Button>
     </li>
@@ -556,9 +570,10 @@ function Needs({ job, onFill }: { job: Listed; onFill: (field: Field) => void })
 
 const CHOICE = 'flex cursor-pointer items-start gap-3 px-4 py-3 font-normal normal-case tracking-normal'
 
-function Choices({ list, selected, onSelect }: { list: Listed[]; selected: ReadonlySet<number>; onSelect: (ids: number[], on: boolean) => void }) {
+function Choices({ list, selected, onSelect }: { list: Listed[]; selected: ReadonlySet<number>; onSelect: Select }) {
   const id = useId()
   const on = list.filter((job) => selected.has(job.id)).length
+  const full = on >= Math.min(list.length, MAX_IMPORT)
   return (
     <ShowSome
       list={list}
@@ -566,7 +581,7 @@ function Choices({ list, selected, onSelect }: { list: Listed[]; selected: Reado
       before={list.length > 1 && (
         <li className="bg-paper">
           <Label htmlFor={id} className={CHOICE}>
-            <span className="flex h-5 items-center"><Checkbox id={id} className={CHECKBOX} checked={on === list.length ? true : on > 0 ? 'indeterminate' : false} onCheckedChange={() => onSelect(list.map((job) => job.id), on < list.length)} /></span>
+            <span className="flex h-5 items-center"><Checkbox id={id} className={CHECKBOX} checked={on === list.length ? true : on > 0 ? 'indeterminate' : false} onCheckedChange={() => onSelect(list.map((job) => job.id), full ? false : list[0].kind === 'ready' ? 'default' : true)} /></span>
             <span className="flex flex-1 flex-wrap justify-between gap-x-3 leading-5">
               <span className="text-[14px] font-semibold text-ink">Select all</span>
               <span className="text-[13px] text-ink-2">{on.toLocaleString('en-US')} of {list.length.toLocaleString('en-US')} selected</span>
@@ -580,7 +595,7 @@ function Choices({ list, selected, onSelect }: { list: Listed[]; selected: Reado
   )
 }
 
-const Choice = memo(function Choice({ job, selected, onSelect }: { job: Listed; selected: boolean; onSelect: (ids: number[], on: boolean) => void }) {
+const Choice = memo(function Choice({ job, selected, onSelect }: { job: Listed; selected: boolean; onSelect: Select }) {
   const id = useId()
   const waiting = job.saved !== '' && !selected
   return (
@@ -588,7 +603,7 @@ const Choice = memo(function Choice({ job, selected, onSelect }: { job: Listed; 
       <Label htmlFor={id} className={CHOICE}>
         <span className="flex h-5 items-center"><Checkbox id={id} className={CHECKBOX} checked={selected} onCheckedChange={(on) => onSelect([job.id], on === true)} /></span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-start justify-between gap-3">
+          <span className="flex items-start justify-between gap-x-3 gap-y-1 max-[359px]:flex-wrap">
             <span className={TITLE}>{job.title}</span>
             {job.saved && <Badge variant="secondary" className="max-w-[9rem] shrink-0 font-medium"><span className="truncate">{job.saved}</span></Badge>}
           </span>

@@ -14,6 +14,8 @@ const CSV = [
   'Receptionist,Fernhill,,2026-11-06,Wishlist,',
   'Driver,,,2026-11-06,Applied,',
   'Cook,Fernhill,javascript:alert(1),2026-11-06,Applied,',
+  'Barista,Fernhill,LinkedIn,,Wishlist,',
+  'Cashier,,,2026-11-06,Wishlist,',
 ].join('\r\n')
 
 let account: FakeAccount
@@ -81,8 +83,10 @@ test('someone imports a CSV file, sees the jobs on the board and in the list, an
   })
 
   await test.step('Only the jobs that need a detail are shown, with what happens without it', async () => {
-    await expect(dialog(page)).toHaveAccessibleDescription('2 of your 7 jobs need a detail. You can skip either one.')
-    await expect(dialog(page).getByRole('listitem')).toHaveCount(2)
+    await expect(dialog(page)).toHaveAccessibleDescription('3 of your 9 jobs need a detail. You can skip any of them.')
+    await expect(dialog(page).getByRole('listitem')).toHaveCount(3)
+    await expect(dialog(page).getByText('Barista')).toHaveCount(0)
+    await dialog(page).getByRole('textbox', { name: 'Company for Cashier' }).fill('Cedar Market')
     const driver = dialog(page).getByRole('listitem').filter({ hasText: 'Driver' })
     await expect(driver.getByText('No company', { exact: true })).toBeVisible()
     await expect(driver.getByRole('textbox', { name: 'Company for Driver' })).toHaveAccessibleDescription('Without one, this job is left out.')
@@ -95,21 +99,23 @@ test('someone imports a CSV file, sees the jobs on the board and in the list, an
   await test.step('The preview says what will be added, and a job with a warning has no box to select', async () => {
     await expect(row(page, /Manager, Office/)).toBeChecked()
     await expect(row(page, /Bookkeeper.*Fernhill · Applied · Today/)).toBeChecked()
-    await expect(row(page, /Cook/)).toBeChecked()
+    await expect(row(page, /Cook.*We can't use the link "javascript:alert\(1\)", so it has no link/)).toBeChecked()
     const needed = dialog(page).getByRole('region', { name: '1 job needs a company' })
     await expect(needed.getByText('No company', { exact: true })).toBeVisible()
+    await expect(needed.getByText("Until then, it's left out.")).toBeVisible()
     await expect(needed.getByRole('checkbox')).toHaveCount(0)
     await expect(row(page, /Driver/)).toHaveCount(0)
     const saved = dialog(page).getByRole('region', { name: 'Not applied to yet' })
-    await expect(saved.getByText('Wishlist', { exact: true })).toBeVisible()
-    await expect(saved.getByText('Fernhill · Select it to add it as Applied')).toBeVisible()
-    await expect(saved.getByRole('checkbox', { name: /Receptionist/ })).not.toBeChecked()
+    await expect(saved.getByText('Wishlist', { exact: true })).toHaveCount(3)
+    for (const job of [/Receptionist.*Fernhill · Select it to add it as Applied/, /Barista/, /Cashier.*Cedar Market/]) {
+      await expect(saved.getByRole('checkbox', { name: job })).not.toBeChecked()
+    }
   })
 
   await test.step('Adding them says how it went and keeps the rows that failed', async () => {
     await dialog(page).getByRole('button', { name: 'Add 5 jobs' }).click()
     await expect(dialog(page).getByRole('heading', { name: 'Added 5 jobs' })).toBeFocused()
-    await expect(dialog(page).getByText("1 job couldn't be added. 1 job left out.")).toBeVisible()
+    await expect(dialog(page).getByText("1 job couldn't be added. 3 jobs not selected.")).toBeVisible()
     await expect(dialog(page).getByRole('region', { name: "Couldn't be added" })).toContainText('No company')
     await dialog(page).getByRole('button', { name: 'Done' }).click()
   })
@@ -318,7 +324,7 @@ test('missing details are filled in on their own step, and kept on the way back'
   await test.step('A company is typed, a date is picked from a calendar, and each warning goes', async () => {
     await dialog(page).getByRole('textbox', { name: 'Company for Driver' }).fill('Fernhill')
     await expect(dialog(page).getByText('No company')).toBeHidden()
-    await expect(cook.getByText('2 details needed')).toBeVisible()
+    await expect(cook.getByText('Check 2 details')).toBeVisible()
     await expect(cook.getByText(`We can't read "last week". Without a date, it will say applied today.`)).toBeVisible()
     await cook.getByRole('button', { name: 'Date applied for Cook: Pick a date' }).click()
     await expect(page.getByRole('dialog', { name: 'Date applied for Cook' }).locator(':focus')).toHaveText('15')
@@ -465,7 +471,15 @@ test('a failed save keeps everything, and trying again works', async ({ page }) 
   applications.failNextImport()
   await dialog(page).getByRole('button', { name: 'Add 5 jobs' }).click()
   await expect(dialog(page).getByRole('alert')).toContainText("We couldn't confirm the jobs were saved")
+  let save = () => {}
+  const held = new Promise<void>((done) => { save = done })
+  await page.route('**/dashboard/applications', async (route) => {
+    if (route.request().method() === 'POST') await held
+    await route.continue()
+  })
   await dialog(page).getByRole('button', { name: 'Add 5 jobs' }).click()
+  await expect(dialog(page).getByRole('button', { name: 'Add company for Driver' })).toBeDisabled()
+  save()
   await expect(dialog(page).getByRole('heading', { name: 'Added 5 jobs' })).toBeVisible()
 })
 
@@ -476,9 +490,14 @@ test('500 imported jobs are all there, and the ones over the limit wait', async 
   await columnsAreRight(page)
   await expect(dialog(page).getByText('only the first 500 are selected')).toBeVisible()
   await row(page, /^Select all/).click()
+  await expect(dialog(page).getByText('0 of 520 selected')).toBeVisible()
+  await row(page, /^Select all/).click()
+  await expect(dialog(page).getByText('500 of 520 selected')).toBeVisible()
+  await dialog(page).getByRole('button', { name: 'Show all 520' }).click()
+  await expect(row(page, /^Clerk 11 /)).toBeFocused()
+  for (let n = 501; n <= 520; n++) await row(page, new RegExp(`^Clerk ${n} `)).click()
   await dialog(page).getByRole('button', { name: 'Add 520 jobs' }).click()
   await expect(dialog(page).getByRole('alert')).toContainText('Unselect 20 jobs')
-  await dialog(page).getByRole('button', { name: 'Show all 520' }).click()
   for (let n = 501; n <= 520; n++) await dialog(page).getByRole('checkbox', { name: new RegExp(`^Clerk ${n} `) }).click()
   await dialog(page).getByRole('button', { name: 'Add 500 jobs' }).click()
   await dialog(page).getByRole('button', { name: 'Done' }).click()
@@ -515,8 +534,8 @@ test('it works by keyboard alone', async ({ page }) => {
   const box = dialog(page).getByRole('textbox')
   await expect(dialog(page)).toBeVisible()
   await box.focus()
-  await page.keyboard.insertText('Office Manager\tHarbor & Pine\nDriver\tFernhill')
-  const tabTo = async (name: string | RegExp, role: 'button' | 'checkbox' | 'radio') => {
+  await page.keyboard.insertText('Office Manager\tHarbor & Pine\nDriver\tFernhill\nCook\t')
+  const tabTo = async (name: string | RegExp, role: 'button' | 'checkbox' | 'radio' | 'textbox') => {
     const target = dialog(page).getByRole(role, { name })
     for (let n = 0; n < 20 && !(await target.evaluate((el) => el === document.activeElement)); n++) await page.keyboard.press('Tab')
     await expect(target).toBeFocused()
@@ -528,9 +547,13 @@ test('it works by keyboard alone', async ({ page }) => {
   await page.keyboard.press('Space')
   await tabTo('Continue', 'button')
   await page.keyboard.press('Enter')
+  await tabTo('Company for Cook', 'textbox')
+  await page.keyboard.insertText('Cedar Market')
+  await tabTo('Continue', 'button')
+  await page.keyboard.press('Enter')
   await tabTo(/^Driver/, 'checkbox')
   await page.keyboard.press('Space')
-  await tabTo('Add 1 job', 'button')
+  await tabTo('Add 2 jobs', 'button')
   await page.keyboard.press('Enter')
   await tabTo('Done', 'button')
   await page.keyboard.press('Enter')

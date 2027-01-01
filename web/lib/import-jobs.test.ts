@@ -232,7 +232,7 @@ describe('readJobs', () => {
     [['Clerk', 'Fernhill', '', 'last week', ''], 'date', `We can't read "last week". Without a date, it will say applied today.`],
     [['Clerk', 'Fernhill', '', '2027-02-01', ''], 'date', '"2027-02-01" is in the future. Without a date, it will say applied today.'],
   ])('%j is added without the %s', (row, field, hint) => {
-    expect(one(row)).toMatchObject({ kind: 'ready', url: '', day: '', fix: [{ field, missing: false, hint }] })
+    expect(one(row)).toMatchObject({ kind: 'ready', url: '', day: '', fix: [{ field, missing: false, hint }], notes: [expect.stringMatching(`^We can't use the ${field} "`)] })
   })
 
   it('the example file reads as it says, with every column found', () => {

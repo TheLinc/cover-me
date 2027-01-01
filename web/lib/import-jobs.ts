@@ -223,18 +223,21 @@ export function readJobs(rows: string[][], columns: Columns, usual: DayOrder, ch
       !name ? 'Without one, this job is left out.'
         : name.length > MAX_NAME ? `This is over ${MAX_NAME} characters. Shorten it, or this job is left out.`
           : UNSAVABLE.test(name) && "This has a character we can't save. Type it again, or this job is left out."
+    const typed = (field: Field) => cell(row, field).slice(0, 40)
     const hints: [Field, string | false | null][] = [
       ['title', nameHint(title)],
       ['company', nameHint(company)],
       ['link', url === null
         ? "This isn't a web address. Without one, the job is added with no link."
         : url && new URL(url).href.length > MAX_LINK && 'This link is too long to save. Without one, the job is added with no link.'],
-      ['date', 'problem' in date && `${date.problem === 'future' ? `"${cell(row, 'date').slice(0, 40)}" is in the future.` : `We can't read "${cell(row, 'date').slice(0, 40)}".`} Without a date, it will say applied today.`],
+      ['date', 'problem' in date && `${date.problem === 'future' ? `"${typed('date')}" is in the future.` : `We can't read "${typed('date')}".`} Without a date, it will say applied today.`],
     ]
     const fix = hints.flatMap(([field, hint]): Fix[] => (hint ? [{ field, hint, missing: field === 'title' ? !title : field === 'company' && !company }] : []))
     const notes = [
       read === null && `We don't know the stage "${said.slice(0, 40)}", so it goes under Applied`,
       'day' in date && date.noYear && `No year in the date, so we used ${date.day.slice(0, 4)}`,
+      'problem' in date && `We can't use the date "${typed('date')}", so it will say applied today`,
+      fix.some((f) => f.field === 'link') && `We can't use the link "${typed('link')}", so it has no link`,
     ].filter((n): n is string => Boolean(n))
     return {
       row, title, company, url: fix.some((f) => f.field === 'link') ? '' : url ?? '', day: 'day' in date ? date.day : '',
