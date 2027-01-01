@@ -83,6 +83,7 @@ for (const [name, extPath, bePath] of [
   ['tool ties', 'extension/src/lib/ai/tool-ties.ts', 'backend/supabase/functions/_shared/tool-ties.ts'],
   ['ats-score', 'extension/src/lib/ai/ats-score.ts', 'backend/supabase/functions/_shared/ats-score.ts'],
   ['keyword rules', 'extension/src/lib/ai/keyword-rules.ts', 'backend/supabase/functions/_shared/keyword-rules.ts'],
+  ['skill answers', 'extension/src/lib/experience.ts', 'backend/supabase/functions/_shared/experience.ts'],
   ['answer prompt', 'extension/src/lib/ai/answer.ts', 'backend/supabase/functions/_shared/answer.ts'],
 ]) {
   const a = read(extPath)

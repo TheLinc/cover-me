@@ -2,6 +2,37 @@
 
 Newest first. Each entry says what was looked at, what was found, and what changed. Log a session even when nothing changed.
 
+## 2026-12-30: resumes, letters and answers use what people told us (R1, R3, R8, #686)
+
+When a posting asks for a skill the resume doesn't show, the person can now say they've used it, at which job, and what they did there. Later runs add the saved skills their posting asks for to the applicant's notes, 10 at most. The writer's prompt didn't change.
+
+Five made-up office workers were written with no saved skills and with 9 or 10, for postings that name those skills.
+
+**Wording of the notes.** Three versions were read by hand.
+
+| A saved skill with a job but no detail | What the writer did |
+|---|---|
+| "At X, as Y, I used SQL." | Filler lines: "Used SQL and Avalara", "Apply conflict resolution as HR coordinator" |
+| The same, with "fit it into a line about related work" | Made up a use: "Prepared monthly owner statements for property managers, with related work in SQL" |
+| Skills list only (kept) | In the skills list, nothing under the job |
+
+"I used mentoring" also led to "Coached a junior assistant for a year (mentoring)", so the notes now say "my work included mentoring".
+
+A code review then found two notes that claimed too much or too little, so two bare ones changed. A skill with no job now reaches letters and answers as "I have experience with Slack." (it was "My work has included Slack.", and nobody said it was at work). A certificate goes everywhere as "I have Notary license." instead of "For the skills list only". Three more resumes and three letters for the office manager: the license was in Skills and the summary of all three resumes, and no letter or resume stated anything the person had not said.
+
+**With saved skills against without.** Ten pairs, both orders, a win needs both orders, pass marks written first. The question was which resume makes a hiring manager more likely to invite the person.
+
+| Judge | With | Without | Unclear |
+|---|---|---|---|
+| Claude Opus 5.5 | 10 | 0 | 0 |
+| OpenAI gpt-6.1-sol | 9 | 0 | 1 |
+
+OpenAI also checked the ten resumes with saved skills line by line. It listed six claims, all of them years of experience it couldn't date, and all six are right for the day of the run. Four resumes written by gpt-6.1-sol with saved skills were read by hand, with nothing invented and nothing under the wrong job. So were three letters and three answers from Claude.
+
+**Time.** The median resume took 32 seconds with no saved skills (25 runs), 36 with three (10 runs) and 39.5 with 9 or 10 (10 runs). The mark was 20% at 10 skills and this is 23%, so it missed. The writer adds about 30 words and two job lines.
+
+Limits: the postings name the saved skills, so a win was likely. What it shows is that the added lines don't hurt the rest of the resume. The people are made up, and no employer has read any of these.
+
 ## 2026-12-29: the writer is frozen, after a model test and two summary changes that missed (R1, R2, R3, #653)
 
 The developer asked whether the work was still getting better or going back and forth, and agreed to one last change to the summary, then a freeze. From here a writer change ships only if it wins on the fixed set of 20 used jobs. Something seen on one resume goes on a list.
