@@ -79,8 +79,8 @@ export default function CheckIn({ question, checkIn, onDismiss }: { question: Qu
       <div className="check-in-head">
         <CompanyLogo className="posting-logo" logo={question.logo} name={knownCompany(question.job.company) ? question.job.company : question.job.title} />
         <div role="status">
-          <p id="check-in-title" className="check-in-title">{title}</p>
-          <p>{text}</p>
+          <p key={title} id="check-in-title" className="check-in-title">{title}</p>
+          <p key={text}>{text}</p>
         </div>
         <button
           className="news-dismiss"

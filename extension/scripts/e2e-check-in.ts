@@ -59,6 +59,20 @@ try {
   const tabId = await panel.evaluate(async (url) => (await chrome.tabs.query({ url }))[0].id, HARBOR.url)
   await panel.goto(`${x.popupUrl}?tab=${tabId}`)
 
+  await panel.addInitScript(() => {
+    const seen: number[] = []
+    Object.assign(window, { cardHeights: seen })
+    setInterval(() => {
+      const height = document.querySelector('.template-reveal:has(.check-in)')?.clientHeight ?? 0
+      if (height !== seen[seen.length - 1]) seen.push(height)
+    }, 16)
+  })
+  const glided = async (to: 'open' | 'shut', what: string) => {
+    await panel.waitForTimeout(500)
+    const heights = await panel.evaluate(() => (window as unknown as { cardHeights: number[] }).cardHeights.splice(0))
+    check(heights.length > 4 && (heights[heights.length - 1] === 0) === (to === 'shut'), `${what} (${heights.join(', ')} px)`)
+  }
+
   let now = Date.now()
   const openPanel = async (later: number, url = posting.url()) => {
     now += later
@@ -67,7 +81,7 @@ try {
     if (posting.url() !== url) await posting.goto(url)
     await panel.reload()
   }
-  const card = panel.locator('.check-in')
+  const card = panel.locator('.template-reveal.is-shown .check-in')
   const row = panel.locator('.applied-row .is-shown .applied-pane:not([inert])')
   const buttons = panel.locator('.letter-actions')
   const asks = (question: string) => card.getByText(question, { exact: true }).waitFor({ timeout: 20_000 })
@@ -160,12 +174,16 @@ try {
   await quiet('no question before the week is up')
   await openPanel(DAY, 'https://harborpine.example/')
   await asks('Did Harbor & Pine get back to you?')
+  await glided('open', 'the card grows in')
   await shot('4-did-they-reply')
 
   step('Interview moves the job to Interviewing on the board')
   await answer('Interview')
   await asks('You got an interview!')
   await shot('5-interview')
+  await panel.evaluate(() => { (window as unknown as { cardHeights: number[] }).cardHeights.length = 0 })
+  await card.getByRole('button', { name: 'Dismiss' }).click()
+  await glided('shut', 'the card shrinks away')
   await openBoard()
   check((await column('Interviewing').getByRole('article').textContent())!.includes('Office Manager'), 'Office Manager is in Interviewing')
 
