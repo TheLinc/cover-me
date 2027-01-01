@@ -513,6 +513,30 @@ describe('answers from earlier jobs on a finished resume (#686)', () => {
     expect(takeOffSkill(added, 'Excel')).toEqual({ ...r, addedSkills: [] })
   })
 
+  test.each([
+    ['CRM (Salesforce), Excel', 'CRM (Salesforce)'],
+    ['Excel', 'Kubernetes (K8s)'],
+    ['Excel', 'Planning, budgeting and forecasting'],
+    ['Planning, budgeting and forecasting, Excel', 'Planning, budgeting and forecasting'],
+    ['Excel,Word', 'SAP'],
+    ['Office: Excel\n\nFinance: QuickBooks', 'SAP'],
+    ['Excel (broken', 'SAP'],
+    ['', 'SAP'],
+  ])('%j is the same after %s is tapped on and off (#710)', (skills, skill) => {
+    const r = finished(skills, [skill])
+    const added = addSkill(r, skill)
+    expect(added.skills!.split(skill)).toHaveLength(2)
+    expect(addSkill(finished(added.skills, [skill]), skill).skills).toBe(added.skills)
+    expect(takeOffSkill(added, skill)).toEqual({ ...r, addedSkills: [] })
+  })
+
+  test('takes off only the copy it added, wherever the person moved it (#710)', () => {
+    const added = addSkill(finished('Excel, Word', ['SAP']), 'SAP')
+    expect(takeOffSkill({ ...added, skills: 'SAP, Excel, Word' }, 'SAP').skills).toBe('Excel, Word')
+    expect(takeOffSkill({ ...added, skills: 'Tools: SAP, Excel' }, 'SAP').skills).toBe('Tools: Excel')
+    expect(takeOffSkill({ ...added, skills: 'Excel, SAP, Word, sap' }, 'SAP').skills).toBe('Excel, SAP, Word')
+  })
+
   test('says how far a skill moved the match only while that is still the match (#710)', () => {
     const r = finished('Excel', ['Asana', 'Jira'])
     const one = addSkill(r, 'Asana')
@@ -521,6 +545,9 @@ describe('answers from earlier jobs on a finished resume (#686)', () => {
     expect(scoreMove(both, 'Jira')).toEqual({ from: one.atsScore, to: both.atsScore })
     expect(scoreMove(both, 'Asana')).toBeNull()
     expect(scoreMove(takeOffSkill(both, 'Asana'), 'Jira')).toBeNull()
+    expect(scoreMove({ ...one, addedSkills: [{ skill: 'Asana', points: one.atsScore! - 50 }] }, 'Asana')).toBeNull()
+    const two = addSkill(addSkill(finished('Excel', ['Asana', 'Asana or Trello']), 'Asana'), 'Asana', 'Asana or Trello')
+    expect(scoreMove(two, 'Asana')).toEqual({ from: 50, to: two.atsScore })
   })
 
   test('counts a skill the writer already listed without printing it twice', () => {

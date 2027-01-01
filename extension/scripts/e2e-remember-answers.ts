@@ -264,6 +264,15 @@ try {
   check(await status() === "Asana is now in this resume's Skills section.", `and an earlier skill claims no change to the match (${await status()})`)
   await shot()
 
+  await step('Tapping a skill on and off that Skills already had leaves it there')
+  await tailor({ ...clinic, company: 'Maple Clinic', missing: ['Excel'] })
+  const had = (await latest()).skills!
+  await chip('Excel').click()
+  await card.getByRole('heading', { name: /Which job was this at.*Excel/ }).waitFor()
+  await chip('Excel').click()
+  await until(async () => (await latest()).atsGaps!.includes('Excel'), 'taking it off makes it a missing skill again')
+  check(had.startsWith('Excel') && (await latest()).skills === had, `and Skills still has it (${(await latest()).skills})`)
+
   await step('A cover letter and a posting that asks for none of it')
   await make(clinic, 'Generate Cover Letter')
   await popup.locator('.letter-gap-notice').waitFor({ timeout: 15000 }).catch(() => {})

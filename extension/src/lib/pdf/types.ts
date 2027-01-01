@@ -86,7 +86,7 @@ export interface TailoredResume {
   atsMatch?: { tier1Covered: string[]; tier1Missing: string[]; tier2Covered: string[]; tier2Missing: string[]; gatingGaps: string[] }
   // gap is the requirement the skill cleared, when that has other words: "Tableau or Power BI".
   // known means they told us on another job, so taking it off here doesn't forget it (#686).
-  // from is the match before it was added. listed means Skills already had it, so taking it off leaves it there (#710).
+  // from is the match before it was added. listed means adding it left Skills as it was, so taking it off does too (#710).
   addedSkills?: Array<{ skill: string; points: number; from?: number; gap?: string; known?: boolean; listed?: boolean }>
   fromAnswers?: string[]
   // What tailoring changed (#461): bullets against the version it started from,

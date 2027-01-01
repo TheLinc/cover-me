@@ -1,5 +1,5 @@
 import { scoreFromMatch, strArr, type KeywordMatch } from './ai/ats-score'
-import { mapSkillLines, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
+import { escapeRe, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
 import { canPlace, clearsRequirement, coverTies, placeTie, tieLabel, unplaceTie, type ToolTie } from './ai/tool-ties'
 import { findAnswer, isCredential, namesSkill, usedChoice } from './facts'
 import { type Answer, skillKey } from './experience'
@@ -171,15 +171,23 @@ function skillPoints(r: TailoredResume, gap: string): number {
 }
 
 function lastLine(skills: string, skill: string): string {
-  if (!skills.trim()) return skill
-  const lines = skills.split(/\n+/).filter((l) => l.trim())
-  const end = mapSkillLines(lines[lines.length - 1], (items) => [...splitSkills(items), skill].join(', '))
-  return [...lines.slice(0, -1), end].join('\n')
+  const list = skills.replace(/[\s,]+$/, '')
+  return list ? `${list}${list.endsWith(':') ? ' ' : ', '}${skill}` : skill
+}
+
+const lastListed = (skills: string, skill: string) => [...skills.matchAll(new RegExp(`(^|[,\\n:])[ \\t]*${escapeRe(skill)}(?=[ \\t]*(?:[,\\n]|$))`, 'gi'))].pop()
+
+function cutLast(skills: string, skill: string): string {
+  const found = lastListed(skills, skill)
+  if (!found) return skills
+  const before = skills.slice(0, found.index)
+  const after = skills.slice(found.index + found[0].length)
+  return found[1] === ',' ? before + after : `${before}${found[1]}${after.replace(/^[ \t]*,/, '')}`.trim()
 }
 
 export const showsSkill = (r: TailoredResume, skill: string) => namesSkill(resumeText(r), skill)
 
-const listsSkill = (r: TailoredResume, skill: string) => (r.skills ?? '').split(/\n+/)
+const listsSkill = (r: TailoredResume, skill: string) => !!lastListed(r.skills ?? '', skill) || (r.skills ?? '').split(/\n+/)
   .flatMap((line) => splitSkills(line.replace(/^[^:,]{2,48}:\s*/, '')))
   .flatMap((item) => [item.replace(/\s*\(.*\)$/, ''), ...item.split(/[(),;|/]/)])
   .some((item) => skillKey(item) === skillKey(skill))
@@ -217,8 +225,7 @@ export function takeOffSkill(r: TailoredResume, skill: string): TailoredResume {
   const added = (r.addedSkills ?? []).filter((s) => sameText(skill)(s.skill))
   if (!added.length) return r
   const ours = !added[0].listed
-  const skills = r.skills && mapSkillLines(r.skills, (line) => splitSkills(line).filter((i) => !sameText(skill)(i)).join(', '))
-  const unlisted = { ...r, ...(ours && r.skills !== undefined && { skills }) }
+  const unlisted = { ...r, ...(ours && r.skills !== undefined && { skills: cutLast(r.skills, skill) }) }
   const gaps = !showsSkill({ ...unlisted, skills: undefined }, skill) ? added.map((s) => s.gap ?? skill) : []
   const listed = r.changes?.skills
   return {
