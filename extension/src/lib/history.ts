@@ -103,6 +103,10 @@ export function groupLocalHistory(letters: CoverLetter[], tailored: TailoredHist
 export const ownedBy = (userId?: string) => (e: { account?: string; saveTo?: string; savedJob?: SavedJobRef }) =>
   (!e.account || e.account === userId) && (!e.saveTo || e.saveTo === userId) && (!userId || !e.savedJob || e.savedJob.account === userId)
 
+// A Free account's entries name no account, so ownedBy alone would show them to the next person on this browser (#686).
+export const madeBy = (owner: string | null) => (e: TailoredHistoryEntry) =>
+  ownedBy(owner ?? undefined)(e) && (!e.madeBy || e.madeBy === owner)
+
 // The jobs a right-click answer can be written for when the page has no
 // posting (#232): one per posting, newest first. Leaves out jobs saved with
 // no posting text, which can't be answered from, and entries that belong to

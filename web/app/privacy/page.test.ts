@@ -41,4 +41,11 @@ describe('/privacy', () => {
     expect(sendSentences.length).toBeGreaterThanOrEqual(3)
     for (const s of sendSentences) expect(s).toMatch(/ask for an answer/)
   }, 20_000)
+
+  it('says where skill answers are kept and that only the ones a job asks for are sent (#686)', async () => {
+    const page = await text()
+    expect(page).toMatch(/Those answers are saved in your browser too, not in your account\. A request for a resume, letter or answer includes only the skills that job asks for/)
+    expect(page).toMatch(/Skills you say you haven't used are never sent/)
+    expect(page).toMatch(/also your answers about skills: whether you've used each one, at which job, and what you did there/)
+  }, 20_000)
 })
