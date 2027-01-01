@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { type Answer, type Change, skillKey } from '../../lib/experience'
 import { choices, findAnswer, isCredential, keepable, usedChoice } from '../../lib/facts'
 import { jobKey } from '../../lib/history'
-import { showsSkill } from '../../lib/resume-edit'
+import { scoreMove, showsSkill } from '../../lib/resume-edit'
 import type { JobData, TailoredHistoryEntry, TailoredResume } from '../../types'
 import { useFocusWhenOpened } from '../useFocusWhenOpened'
 import { useSmoothHeight } from '../useSmoothHeight'
@@ -153,8 +153,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   }
 
   const activeAnswer = active ? findAnswer(answers, active) : undefined
-  const added = resume.addedSkills ?? []
-  const gained = added[added.length - 1]?.skill === active ? added.filter((s) => s.skill === active).reduce((sum, s) => sum + s.points, 0) : 0
+  const move = active ? scoreMove(resume, active) : null
   return <>
     {remembered.length > 0 && (
       <section className="result-card remembered" aria-labelledby="remembered-head">
@@ -206,7 +205,7 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
         <AnswerSteps
           key={active}
           skill={active}
-          status={canAdd ? `${active} is now in this resume's Skills section.${gained ? ` Your match went from ${resume.atsScore! - gained} to ${resume.atsScore}.` : ''}` : 'Saved. This resume has no Skills section, so say which job and what you did to add it here.'}
+          status={canAdd ? `${active} is now in this resume's Skills section.${move ? ` Your match went from ${move.from} to ${move.to}.` : ''}` : 'Saved. This resume has no Skills section, so say which job and what you did to add it here.'}
           jobs={jobs}
           used={activeAnswer.jobs[0]}
           onSave={keep}

@@ -245,12 +245,13 @@ try {
   })
   await chip('Asana').click()
   await card.getByRole('heading', { name: /Which job was this at.*Asana/ }).waitFor()
+  const score = async () => (await popup.locator('.ats-result').innerText()).match(/(\d+) out of 100/)![1]
+  const before = await score()
   await chip('Jira').click()
   await card.getByRole('heading', { name: /Which job was this at.*Jira/ }).waitFor()
   await shot()
   const status = () => card.locator('.answer-status').innerText()
-  const score = (await popup.locator('.ats-result').innerText()).match(/(\d+) out of 100/)![1]
-  check(new RegExp(`^Jira is now in this resume's Skills section\\. Your match went from \\d+ to ${score}\\.$`).test(await status()), `the last skill says what it did to the match (${await status()})`)
+  check(await status() === `Jira is now in this resume's Skills section. Your match went from ${before} to ${await score()}.`, `the last skill says what it did to the match (${await status()})`)
   check((await chips()).join() === '✓ Asana,✓ Jira', `both skills stay on the card (${(await chips()).join()})`)
   const titles = await popup.evaluate(() => [...(window as unknown as { titles: Set<string> }).titles].join())
   check(titles === 'Have you used any of these?', `and it never says it is done while it asks (${titles})`)

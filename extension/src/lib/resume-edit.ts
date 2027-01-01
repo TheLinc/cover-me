@@ -202,15 +202,23 @@ export function addSkill(r: TailoredResume, skill: string, gap = skill, known = 
     atsGaps: drop(r.atsGaps ?? []),
     ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: drop(r.atsGapsBeforeEdits) }),
     ...(list && r.changes && { changes: { ...r.changes, skills: { ...listed, added: [...listed.added, skill] } } }),
-    addedSkills: [...(r.addedSkills ?? []), { skill, points: (atsScore ?? 0) - (r.atsScore ?? 0), ...(gap !== skill && { gap }), ...(known && { known }) }],
+    addedSkills: [...(r.addedSkills ?? []), { skill, points: (atsScore ?? 0) - (r.atsScore ?? 0), ...(r.atsScore !== undefined && { from: r.atsScore }), ...(gap !== skill && { gap }), ...(known && { known }), ...(!list && { listed: true }) }],
   }
+}
+
+export function scoreMove(r: TailoredResume, skill: string): { from: number; to: number } | null {
+  const added = (r.addedSkills ?? []).filter((s) => sameText(skill)(s.skill))
+  const from = added[0]?.from
+  const to = added.reduce((sum, s) => sum + s.points, from ?? 0)
+  return from !== undefined && to > from && to === r.atsScore ? { from, to } : null
 }
 
 export function takeOffSkill(r: TailoredResume, skill: string): TailoredResume {
   const added = (r.addedSkills ?? []).filter((s) => sameText(skill)(s.skill))
   if (!added.length) return r
+  const ours = !added[0].listed
   const skills = r.skills && mapSkillLines(r.skills, (line) => splitSkills(line).filter((i) => !sameText(skill)(i)).join(', '))
-  const unlisted = { ...r, ...(r.skills !== undefined && { skills }) }
+  const unlisted = { ...r, ...(ours && r.skills !== undefined && { skills }) }
   const gaps = !showsSkill({ ...unlisted, skills: undefined }, skill) ? added.map((s) => s.gap ?? skill) : []
   const listed = r.changes?.skills
   return {
@@ -218,7 +226,7 @@ export function takeOffSkill(r: TailoredResume, skill: string): TailoredResume {
     ...(r.atsScore !== undefined && gaps.length && { atsScore: Math.max(0, added.reduce((left, s) => left - s.points, r.atsScore)) }),
     atsGaps: [...(r.atsGaps ?? []), ...gaps],
     ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: [...r.atsGapsBeforeEdits, ...gaps] }),
-    ...(r.changes && listed && { changes: { ...r.changes, skills: { ...listed, added: listed.added.filter((s) => !sameText(skill)(s)) } } }),
+    ...(ours && r.changes && listed && { changes: { ...r.changes, skills: { ...listed, added: listed.added.filter((s) => !sameText(skill)(s)) } } }),
     addedSkills: r.addedSkills!.filter((s) => !added.includes(s)),
   }
 }
