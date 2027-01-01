@@ -248,6 +248,9 @@ try {
   await chip('Jira').click()
   await card.getByRole('heading', { name: /Which job was this at.*Jira/ }).waitFor()
   await shot()
+  const status = () => card.locator('.answer-status').innerText()
+  const score = (await popup.locator('.ats-result').innerText()).match(/(\d+) out of 100/)![1]
+  check(new RegExp(`^Jira is now in this resume's Skills section\\. Your match went from \\d+ to ${score}\\.$`).test(await status()), `the last skill says what it did to the match (${await status()})`)
   check((await chips()).join() === '✓ Asana,✓ Jira', `both skills stay on the card (${(await chips()).join()})`)
   const titles = await popup.evaluate(() => [...(window as unknown as { titles: Set<string> }).titles].join())
   check(titles === 'Have you used any of these?', `and it never says it is done while it asks (${titles})`)
@@ -257,6 +260,7 @@ try {
   await button(/^Add the job ?: Asana$/).click()
   await card.getByRole('heading', { name: /Which job was this at.*Asana/ }).waitFor()
   check(await done.isVisible(), 'adding a job later keeps the finished card')
+  check(await status() === "Asana is now in this resume's Skills section.", `and an earlier skill claims no change to the match (${await status()})`)
   await shot()
 
   await step('A cover letter and a posting that asks for none of it')

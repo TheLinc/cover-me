@@ -153,7 +153,8 @@ export default function MissingSkills({ gaps, resume, saved, seen, onAdd, onTake
   }
 
   const activeAnswer = active ? findAnswer(answers, active) : undefined
-  const gained = (resume.addedSkills ?? []).filter((s) => s.skill === active).reduce((sum, s) => sum + s.points, 0)
+  const added = resume.addedSkills ?? []
+  const gained = added[added.length - 1]?.skill === active ? added.filter((s) => s.skill === active).reduce((sum, s) => sum + s.points, 0) : 0
   return <>
     {remembered.length > 0 && (
       <section className="result-card remembered" aria-labelledby="remembered-head">
