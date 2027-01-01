@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { addSkill, addTie, addTies, applyAnswers, chosenOrder, draftToRevise, finishSkills, restoreBullet, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, scoreMove, shownSections, takeOffSkill, undoTie, withSections } from './resume-edit'
+import { addSkill, addTie, addTies, applyAnswers, chosenOrder, draftToRevise, finishSkills, restoreBullet, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, scoreMove, showsSkill, shownSections, takeOffSkill, undoTie, withSections } from './resume-edit'
 import { getTailoredHistory } from './storage'
 import { trustedNotes } from './ai/resume-grounding'
 import type { TailoredResume } from '../types'
@@ -528,6 +528,25 @@ describe('answers from earlier jobs on a finished resume (#686)', () => {
     expect(added.skills!.split(skill)).toHaveLength(2)
     expect(addSkill(finished(added.skills, [skill]), skill).skills).toBe(added.skills)
     expect(takeOffSkill(added, skill)).toEqual({ ...r, addedSkills: [] })
+  })
+
+  const orders = <T,>(items: T[]): T[][] => (items.length < 2 ? [items] : items.flatMap((x, i) => orders(items.filter((_, j) => j !== i)).map((rest) => [x, ...rest])))
+  test.each([
+    ['QuickBooks', ['Excel', 'Microsoft Office (Word, Excel, PowerPoint)', 'Word']],
+    ['Scheduling', ['forecasting', 'budgeting, forecasting', 'Planning, budgeting, forecasting']],
+    ['Tools: Jira', ['Salesforce', 'CRM (Salesforce)', 'CRM']],
+    ['Excel, Word', ['Excel', 'Word/Excel', 'SAP']],
+  ])('%s survives every order of tapping skills that share words on and off (#710)', (skills, names) => {
+    const r = finished(skills, names)
+    for (const on of orders(names)) for (const off of orders(names)) {
+      let now = on.reduce((acc, s) => addSkill(acc, s), r)
+      for (const [i, s] of off.entries()) {
+        now = takeOffSkill(now, s)
+        for (const kept of off.slice(i + 1)) expect(showsSkill({ ...now, summary: '', experience: [] }, kept)).toBe(true)
+        expect(now.atsGaps).toHaveLength(i + 1)
+      }
+      expect(now).toMatchObject({ skills, atsScore: 50, addedSkills: [] })
+    }
   })
 
   test('takes off only the copy it added, wherever the person moved it (#710)', () => {
