@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { addSkill, addTie, addTies, applyAnswers, chosenOrder, draftToRevise, finishSkills, restoreBullet, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, shownSections, takeOffSkill, undoTie, withSections } from './resume-edit'
+import { addSkill, addTie, addTies, applyAnswers, chosenOrder, draftToRevise, finishSkills, restoreBullet, editedResume, savedResume, openResumeEditor, postingTitleInSummary, remainingGaps, restoreSection, openPanelOn, returnToTab, saveResumeEdit, scoreMove, showsSkill, shownSections, takeOffSkill, undoTie, withSections } from './resume-edit'
 import { getTailoredHistory } from './storage'
 import { trustedNotes } from './ai/resume-grounding'
 import type { TailoredResume } from '../types'
@@ -461,7 +461,7 @@ describe('a skill the user says they have, from the posting (#455)', () => {
     expect(added.skills).toBe('TypeScript, Postgres, Kafka')
     expect(added.atsGaps).toEqual(['Go', 'Terraform'])
     expect(added.atsScore).toBe(90)
-    expect(added.addedSkills).toEqual([{ skill: 'Kafka', points: 18 }])
+    expect(added.addedSkills).toEqual([{ skill: 'Kafka', points: 18, from: scored.atsScore }])
   })
 
   test('joins the last group of a grouped list', () => {
@@ -471,7 +471,7 @@ describe('a skill the user says they have, from the posting (#455)', () => {
   test('counts the skills added before it, and stops the match at 100', () => {
     const both = addSkill(addSkill(scored, 'Kafka'), 'Go')
     expect(both.atsScore).toBe(100)
-    expect(both.addedSkills?.[1]).toEqual({ skill: 'Go', points: 10 })
+    expect(both.addedSkills?.[1]).toEqual({ skill: 'Go', points: 10, from: 90 })
   })
 
   test('comes off again with its gap and points, leaving the rest as it was', () => {
@@ -504,6 +504,69 @@ describe('answers from earlier jobs on a finished resume (#686)', () => {
     expect(added).toMatchObject({ skills: 'Excel, Tableau', atsGaps: [] })
     expect(added.atsScore).toBeGreaterThan(50)
     expect(takeOffSkill(added, 'Tableau')).toMatchObject({ skills: 'Excel', atsGaps: ['Tableau or Power BI'], atsScore: 50 })
+  })
+
+  test('taking off a skill Skills already had leaves it there (#710)', () => {
+    const r = finished('Word, Excel', ['Excel'])
+    const added = addSkill(r, 'Excel')
+    expect(added).toMatchObject({ skills: 'Word, Excel', atsGaps: [] })
+    expect(takeOffSkill(added, 'Excel')).toEqual({ ...r, addedSkills: [] })
+  })
+
+  test.each([
+    ['CRM (Salesforce), Excel', 'CRM (Salesforce)'],
+    ['Excel', 'Kubernetes (K8s)'],
+    ['Excel', 'Planning, budgeting and forecasting'],
+    ['Planning, budgeting and forecasting, Excel', 'Planning, budgeting and forecasting'],
+    ['Excel,Word', 'SAP'],
+    ['Office: Excel\n\nFinance: QuickBooks', 'SAP'],
+    ['Excel (broken', 'SAP'],
+    ['', 'SAP'],
+  ])('%j is the same after %s is tapped on and off (#710)', (skills, skill) => {
+    const r = finished(skills, [skill])
+    const added = addSkill(r, skill)
+    expect(added.skills!.split(skill)).toHaveLength(2)
+    expect(addSkill(finished(added.skills, [skill]), skill).skills).toBe(added.skills)
+    expect(takeOffSkill(added, skill)).toEqual({ ...r, addedSkills: [] })
+  })
+
+  const orders = <T,>(items: T[]): T[][] => (items.length < 2 ? [items] : items.flatMap((x, i) => orders(items.filter((_, j) => j !== i)).map((rest) => [x, ...rest])))
+  test.each([
+    ['QuickBooks', ['Excel', 'Microsoft Office (Word, Excel, PowerPoint)', 'Word']],
+    ['Scheduling', ['forecasting', 'budgeting, forecasting', 'Planning, budgeting, forecasting']],
+    ['Tools: Jira', ['Salesforce', 'CRM (Salesforce)', 'CRM']],
+    ['Excel, Word', ['Excel', 'Word/Excel', 'SAP']],
+  ])('%s survives every order of tapping skills that share words on and off (#710)', (skills, names) => {
+    const r = finished(skills, names)
+    for (const on of orders(names)) for (const off of orders(names)) {
+      let now = on.reduce((acc, s) => addSkill(acc, s), r)
+      for (const [i, s] of off.entries()) {
+        now = takeOffSkill(now, s)
+        for (const kept of off.slice(i + 1)) expect(showsSkill({ ...now, summary: '', experience: [] }, kept)).toBe(true)
+        expect(now.atsGaps).toHaveLength(i + 1)
+      }
+      expect(now).toMatchObject({ skills, atsScore: 50, addedSkills: [] })
+    }
+  })
+
+  test('takes off only the copy it added, wherever the person moved it (#710)', () => {
+    const added = addSkill(finished('Excel, Word', ['SAP']), 'SAP')
+    expect(takeOffSkill({ ...added, skills: 'SAP, Excel, Word' }, 'SAP').skills).toBe('Excel, Word')
+    expect(takeOffSkill({ ...added, skills: 'Tools: SAP, Excel' }, 'SAP').skills).toBe('Tools: Excel')
+    expect(takeOffSkill({ ...added, skills: 'Excel, SAP, Word, sap' }, 'SAP').skills).toBe('Excel, SAP, Word')
+  })
+
+  test('says how far a skill moved the match only while that is still the match (#710)', () => {
+    const r = finished('Excel', ['Asana', 'Jira'])
+    const one = addSkill(r, 'Asana')
+    const both = addSkill(one, 'Jira')
+    expect(scoreMove(one, 'Asana')).toEqual({ from: r.atsScore, to: one.atsScore })
+    expect(scoreMove(both, 'Jira')).toEqual({ from: one.atsScore, to: both.atsScore })
+    expect(scoreMove(both, 'Asana')).toBeNull()
+    expect(scoreMove(takeOffSkill(both, 'Asana'), 'Jira')).toBeNull()
+    expect(scoreMove({ ...one, addedSkills: [{ skill: 'Asana', points: one.atsScore! - 50 }] }, 'Asana')).toBeNull()
+    const two = addSkill(addSkill(finished('Excel', ['Asana', 'Asana or Trello']), 'Asana'), 'Asana', 'Asana or Trello')
+    expect(scoreMove(two, 'Asana')).toEqual({ from: 50, to: two.atsScore })
   })
 
   test('counts a skill the writer already listed without printing it twice', () => {

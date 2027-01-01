@@ -245,9 +245,13 @@ try {
   })
   await chip('Asana').click()
   await card.getByRole('heading', { name: /Which job was this at.*Asana/ }).waitFor()
+  const score = async () => (await popup.locator('.ats-result').innerText()).match(/(\d+) out of 100/)![1]
+  const before = await score()
   await chip('Jira').click()
   await card.getByRole('heading', { name: /Which job was this at.*Jira/ }).waitFor()
   await shot()
+  const status = () => card.locator('.answer-status').innerText()
+  check(await status() === `Jira is now in this resume's Skills section. Your match went from ${before} to ${await score()}.`, `the last skill says what it did to the match (${await status()})`)
   check((await chips()).join() === '✓ Asana,✓ Jira', `both skills stay on the card (${(await chips()).join()})`)
   const titles = await popup.evaluate(() => [...(window as unknown as { titles: Set<string> }).titles].join())
   check(titles === 'Have you used any of these?', `and it never says it is done while it asks (${titles})`)
@@ -257,7 +261,17 @@ try {
   await button(/^Add the job ?: Asana$/).click()
   await card.getByRole('heading', { name: /Which job was this at.*Asana/ }).waitFor()
   check(await done.isVisible(), 'adding a job later keeps the finished card')
+  check(await status() === "Asana is now in this resume's Skills section.", `and an earlier skill claims no change to the match (${await status()})`)
   await shot()
+
+  await step('Tapping a skill on and off that Skills already had leaves it there')
+  await tailor({ ...clinic, company: 'Maple Clinic', missing: ['Excel'] })
+  const had = (await latest()).skills!
+  await chip('Excel').click()
+  await card.getByRole('heading', { name: /Which job was this at.*Excel/ }).waitFor()
+  await chip('Excel').click()
+  await until(async () => (await latest()).atsGaps!.includes('Excel'), 'taking it off makes it a missing skill again')
+  check(had.startsWith('Excel') && (await latest()).skills === had, `and Skills still has it (${(await latest()).skills})`)
 
   await step('A cover letter and a posting that asks for none of it')
   await make(clinic, 'Generate Cover Letter')

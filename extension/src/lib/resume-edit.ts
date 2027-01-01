@@ -1,5 +1,5 @@
 import { scoreFromMatch, strArr, type KeywordMatch } from './ai/ats-score'
-import { mapSkillLines, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
+import { escapeRe, mentions, splitSkills, titleWithoutLevel } from './ai/resume-grounding'
 import { canPlace, clearsRequirement, coverTies, placeTie, tieLabel, unplaceTie, type ToolTie } from './ai/tool-ties'
 import { findAnswer, isCredential, namesSkill, usedChoice } from './facts'
 import { type Answer, skillKey } from './experience'
@@ -171,15 +171,26 @@ function skillPoints(r: TailoredResume, gap: string): number {
 }
 
 function lastLine(skills: string, skill: string): string {
-  if (!skills.trim()) return skill
-  const lines = skills.split(/\n+/).filter((l) => l.trim())
-  const end = mapSkillLines(lines[lines.length - 1], (items) => [...splitSkills(items), skill].join(', '))
-  return [...lines.slice(0, -1), end].join('\n')
+  const list = skills.replace(/[\s,]+$/, '')
+  return list ? `${list}${list.endsWith(':') ? ' ' : ', '}${skill}` : skill
+}
+
+const lastListed = (skills: string, skill: string) => [...skills.matchAll(new RegExp(`(^|[,\\n:])[ \\t]*${escapeRe(skill)}(?=[ \\t]*(?:[,\\n]|$))`, 'gi'))].pop()
+
+// Two skills can share words, such as Excel and "Office (Word, Excel)", so the others' text is hidden from the search (#710).
+function cutLast(skills: string, skill: string, others: string[]): string {
+  const hidden = others.filter((o) => o.length > skill.length)
+    .reduce((text, o) => text.replace(new RegExp(escapeRe(o), 'gi'), (m) => '_'.repeat(m.length)), skills)
+  const found = lastListed(hidden, skill)
+  if (!found) return skills
+  const before = skills.slice(0, found.index)
+  const after = skills.slice(found.index + found[0].length)
+  return found[1] === ',' ? before + after : `${before}${found[1]}${after.replace(/^[ \t]*,/, '')}`.trim()
 }
 
 export const showsSkill = (r: TailoredResume, skill: string) => namesSkill(resumeText(r), skill)
 
-const listsSkill = (r: TailoredResume, skill: string) => (r.skills ?? '').split(/\n+/)
+const listsSkill = (r: TailoredResume, skill: string) => !!lastListed(r.skills ?? '', skill) || (r.skills ?? '').split(/\n+/)
   .flatMap((line) => splitSkills(line.replace(/^[^:,]{2,48}:\s*/, '')))
   .flatMap((item) => [item.replace(/\s*\(.*\)$/, ''), ...item.split(/[(),;|/]/)])
   .some((item) => skillKey(item) === skillKey(skill))
@@ -202,15 +213,26 @@ export function addSkill(r: TailoredResume, skill: string, gap = skill, known = 
     atsGaps: drop(r.atsGaps ?? []),
     ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: drop(r.atsGapsBeforeEdits) }),
     ...(list && r.changes && { changes: { ...r.changes, skills: { ...listed, added: [...listed.added, skill] } } }),
-    addedSkills: [...(r.addedSkills ?? []), { skill, points: (atsScore ?? 0) - (r.atsScore ?? 0), ...(gap !== skill && { gap }), ...(known && { known }) }],
+    addedSkills: [...(r.addedSkills ?? []), { skill, points: (atsScore ?? 0) - (r.atsScore ?? 0), ...(r.atsScore !== undefined && { from: r.atsScore }), ...(gap !== skill && { gap }), ...(known && { known }), ...(!list && { listed: true }) }],
   }
+}
+
+export function scoreMove(r: TailoredResume, skill: string): { from: number; to: number } | null {
+  const added = (r.addedSkills ?? []).filter((s) => sameText(skill)(s.skill))
+  const from = added[0]?.from
+  const to = added.reduce((sum, s) => sum + s.points, from ?? 0)
+  return from !== undefined && to > from && to === r.atsScore ? { from, to } : null
 }
 
 export function takeOffSkill(r: TailoredResume, skill: string): TailoredResume {
   const added = (r.addedSkills ?? []).filter((s) => sameText(skill)(s.skill))
   if (!added.length) return r
-  const skills = r.skills && mapSkillLines(r.skills, (line) => splitSkills(line).filter((i) => !sameText(skill)(i)).join(', '))
-  const unlisted = { ...r, ...(r.skills !== undefined && { skills }) }
+  const ours = !added[0].listed
+  const others = r.addedSkills!.filter((s) => !added.includes(s))
+  const cut = { ...r, ...(ours && r.skills !== undefined && { skills: cutLast(r.skills, skill, others.map((s) => s.skill)) }) }
+  // One that counted as listed only inside the skill coming off still has to show (#710).
+  const bared = others.filter((s, i) => listsSkill(r, s.skill) && !listsSkill(cut, s.skill) && others.findIndex((o) => sameText(s.skill)(o.skill)) === i).map((s) => s.skill)
+  const unlisted = bared.length ? { ...cut, skills: bared.reduce(lastLine, cut.skills!) } : cut
   const gaps = !showsSkill({ ...unlisted, skills: undefined }, skill) ? added.map((s) => s.gap ?? skill) : []
   const listed = r.changes?.skills
   return {
@@ -218,8 +240,8 @@ export function takeOffSkill(r: TailoredResume, skill: string): TailoredResume {
     ...(r.atsScore !== undefined && gaps.length && { atsScore: Math.max(0, added.reduce((left, s) => left - s.points, r.atsScore)) }),
     atsGaps: [...(r.atsGaps ?? []), ...gaps],
     ...(r.atsGapsBeforeEdits && { atsGapsBeforeEdits: [...r.atsGapsBeforeEdits, ...gaps] }),
-    ...(r.changes && listed && { changes: { ...r.changes, skills: { ...listed, added: listed.added.filter((s) => !sameText(skill)(s)) } } }),
-    addedSkills: r.addedSkills!.filter((s) => !added.includes(s)),
+    ...(ours && r.changes && listed && { changes: { ...r.changes, skills: { ...listed, added: [...listed.added.filter((s) => !sameText(skill)(s)), ...bared] } } }),
+    addedSkills: others.map(({ listed: was, ...s }) => ({ ...s, ...(was && !bared.some(sameText(s.skill)) && { listed: was }) })),
   }
 }
 

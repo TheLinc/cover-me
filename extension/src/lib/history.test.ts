@@ -475,6 +475,12 @@ test('madeBy leaves out what a Free account or an own key made for someone else 
   expect(entries.filter(madeBy(null))).toEqual([{ id: 'old' }])
 })
 
+test('madeBy keeps an own-key entry with the own key after History links it to an account (#682)', () => {
+  const entry = { madeBy: 'own-key', savedJob: { id: 'j1', account: 'u1' } } as TailoredHistoryEntry
+  expect(madeBy('own-key')(entry)).toBe(true)
+  expect(madeBy('u1')(entry)).toBe(false)
+})
+
 // Another account's letters on a shared browser aren't this user's to send (#453).
 test('ownedBy keeps only entries no other account holds', () => {
   const entries = [{ account: 'u1' }, { account: 'other' }, {}, { saveTo: 'u2' }]
