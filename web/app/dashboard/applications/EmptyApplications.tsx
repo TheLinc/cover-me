@@ -10,6 +10,7 @@ export function EmptyApplications({ pro }: { pro: boolean }) {
           ? 'Jobs you add, and letters and tailored resumes you make in the extension, appear here on every device.'
           : 'Jobs you add, or make a letter or resume for in the extension, appear here.'}
       </p>
+      <p className="max-w-[46ch] text-[13.5px] text-ink-2">Already keep a list in a spreadsheet or another tracker? Bring it here with Import jobs.</p>
       <p className="max-w-[46ch] text-[13.5px] text-ink-2 [@media(pointer:fine)]:hidden">
         You can add and track jobs here. To write letters and resumes, add the Cover Me extension in Chrome on a computer at cover-me.dev/install.
       </p>

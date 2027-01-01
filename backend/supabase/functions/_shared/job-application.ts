@@ -17,6 +17,9 @@ const httpsUrl = (v: unknown) => (typeof v === 'string' && v.length <= 2_048 && 
 type Found = { id: string; title: string | null; company: string | null; logo: string | null; description_saved_at: string | null; description_from_form: boolean; url: string | null }
 const FOUND = 'id, title, company, logo, description_saved_at, description_from_form, url'
 
+export const jobKey = ({ title, company, url }: { title?: string | null; company?: string | null; url?: string | null }) =>
+  url ? `link:${postingKey(url)}` : `name:${JSON.stringify([company, title])}`
+
 export async function findJobApplication(
   supabase: SupabaseClient,
   userId: string,

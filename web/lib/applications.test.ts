@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { appliedAt, dayRange, fetchApplications, fromDay, newest, postingHost, queryFromParams, sortApplications, toDay, typedLink, type ApplicationSummary } from './applications'
+import { appliedAt, dayRange, fetchApplications, fetchList, fromDay, newest, postingHost, queryFromParams, sortApplications, toDay, typedLink, type ApplicationSummary } from './applications'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -24,6 +24,45 @@ describe('fetchApplications', () => {
     expect(await fetchApplications('https://x.supabase.co', 'at')).toBeNull()
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('fetch failed') }))
     expect(await fetchApplications('https://x.supabase.co', 'at')).toBeNull()
+  })
+})
+
+describe('fetchList', () => {
+  const server = (total: number, fails = -1) => {
+    const all = Array.from({ length: total }, (_, i) => ({ id: String(i), createdAt: new Date(Date.UTC(2026, 11, 31) - i).toISOString() }))
+    let calls = 0
+    const fetchMock = vi.fn(async (address: string) => {
+      if (calls++ === fails) return new Response('{}', { status: 500 })
+      const params = new URL(address).searchParams
+      const from = params.has('before') ? all.findIndex((a) => a.createdAt === params.get('before')) + 1 : 0
+      return new Response(JSON.stringify({ applications: all.slice(from, from + 200), hasMore: total > from + 200 }), { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+  const list = () => fetchList('https://x.supabase.co', 'at', { q: 'harbor', limit: 200 })
+
+  it('loads page after page, so 500 imported jobs all show, each once', async () => {
+    const fetchMock = server(700)
+    const page = await list()
+    expect(page?.hasMore).toBe(false)
+    expect(new Set(page?.applications.map((a) => a.id)).size).toBe(700)
+    expect(fetchMock.mock.calls.map(([address]) => new URL(address).searchParams.get('q'))).toEqual(Array(4).fill('harbor'))
+  })
+  it('stops at 1,000 and says there are more', async () => {
+    server(1_500)
+    const page = await list()
+    expect(page).toMatchObject({ hasMore: true })
+    expect(page?.applications).toHaveLength(1_000)
+  })
+  it('asks once for a short list', async () => {
+    const fetchMock = server(200)
+    expect((await list())?.applications).toHaveLength(200)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+  it('a page that fails fails the load, rather than showing a list with a hole in it', async () => {
+    server(700, 2)
+    expect(await list()).toBeNull()
   })
 })
 

@@ -365,6 +365,7 @@ test('a long title and job board address wrap on a small phone', async ({ page }
   const sheet = await openSheet(page, 'hosted_pro', { ...JOB, title: 'Office Manager, Telecommunicationsinfrastructure', url: 'https://harborpineholdings.wd5.myworkdayjobs.com/1', postingSavedAt: JOB.createdAt })
   await expect(sheet.getByRole('link', { name: /myworkdayjobs/ })).toBeVisible()
   expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
   const [title, menu] = [await sheet.getByRole('heading', { name: /^Office Manager/ }).boundingBox(), await sheet.getByRole('button', { name: 'Actions for Office Manager, Tele' }).boundingBox()]
   expect(title!.x + title!.width).toBeLessThanOrEqual(menu!.x)
 })

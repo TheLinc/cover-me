@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { handleCors, json } from '../_shared/cors.ts'
 import { addJob, parseNewJob } from '../_shared/add-job.ts'
 import { decrypt, encrypt } from '../_shared/encrypt.ts'
+import { importJobs, MAX_IMPORT, MAX_IMPORT_BYTES } from '../_shared/import-jobs.ts'
 import { findOrCreateJobApplication } from '../_shared/job-application.ts'
 import { pruneFiles } from '../_shared/resume-row.ts'
 import { isObject, isUuid, MAX_RESUME_JSON, MAX_UPLOAD_BYTES, parseUpload, resumeColumns } from '../_shared/history-upload.ts'
@@ -325,6 +326,22 @@ serveHosted('applications', async (req) => {
     } catch (error) {
       reportError('Add a job', error)
       return json({ error: 'Failed to add the job' }, 500)
+    }
+  }
+
+  if (req.method === 'POST' && params.get('import') !== null) {
+    let jobs: unknown
+    try {
+      jobs = (JSON.parse(await readBody(req, MAX_IMPORT_BYTES) ?? '') as { jobs?: unknown } | null)?.jobs
+    } catch {
+      return json({ error: 'Invalid request body' }, 400)
+    }
+    if (!Array.isArray(jobs) || jobs.length === 0 || jobs.length > MAX_IMPORT) return json({ error: 'Invalid jobs' }, 400)
+    try {
+      return json({ results: await importJobs(supabase, userId, jobs) })
+    } catch (error) {
+      reportError('Import jobs', error)
+      return json({ error: 'Failed to import the jobs' }, 500)
     }
   }
 

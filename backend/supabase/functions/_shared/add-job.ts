@@ -46,6 +46,11 @@ export function parseNewJob(v: unknown): NewJob | { error: string } {
   return { title, company, url, appliedAt, stage, description }
 }
 
+export async function accountCounter(name: string, userId: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${name}:${userId}`)))
+  return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
 export async function addJob(supabase: SupabaseClient, userId: string, { title, company, url, appliedAt, stage, description }: NewJob) {
   const existing = async () => {
     const found = await findJobApplication(supabase, userId, { title, company, url })
@@ -54,9 +59,8 @@ export async function addJob(supabase: SupabaseClient, userId: string, { title, 
   const already = await existing()
   if (already) return already
 
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`add-job:${userId}`)))
   const { data: allowed, error: limitError } = await supabase.rpc('check_scrape_rate_limit', {
-    p_ip_hash: Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join(''),
+    p_ip_hash: await accountCounter('add-job', userId),
     p_per_minute: PER_DAY,
     p_per_day: PER_DAY,
   })

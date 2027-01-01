@@ -15,7 +15,7 @@ export const PRO_LINE = 'Your letters and resumes on any device with Pro'
 
 export interface StageState {
   stage: Stage
-  stageChangedAt: string | null // null means never moved since it was applied (#99)
+  stageChangedAt: string | null // null means never moved here: imported jobs keep it, so they sort by the day applied (#99)
 }
 
 // IDs and dates only, with the ATS score and gaps from plain columns, so the
@@ -51,6 +51,7 @@ export interface ApplicationsQuery {
   q?: string
   from?: string
   to?: string
+  before?: string
   limit?: number
 }
 
@@ -59,11 +60,11 @@ export interface ApplicationsPage {
   hasMore: boolean
 }
 
-// The function's cap for summaries. The page loads every match at once and
-// sorts and filters by stage itself (#100).
-// ponytail: one load of the newest 200. If anyone reaches it, page per stage
-// on the server instead.
+// The function's cap for one page of summaries (#100).
 export const PAGE_LIMIT = 200
+// ponytail: the newest 1,000, all loaded at once so the page can sort them and filter by stage
+// itself. If anyone reaches it, page per stage on the server instead.
+export const LIST_LIMIT = 1_000
 
 export function queryFromParams(params: URLSearchParams): ApplicationsQuery {
   const query: ApplicationsQuery = { limit: PAGE_LIMIT }
@@ -122,6 +123,16 @@ export async function fetchApplications(
   } catch {
     return null
   }
+}
+
+export async function fetchList(supabaseUrl: string, accessToken: string, query: ApplicationsQuery, signal?: AbortSignal): Promise<ApplicationsPage | null> {
+  let list = await fetchApplications(supabaseUrl, accessToken, query, signal)
+  while (list?.hasMore && list.applications.length < LIST_LIMIT) {
+    const loaded = list.applications
+    const next = await fetchApplications(supabaseUrl, accessToken, { ...query, before: loaded[loaded.length - 1].createdAt }, signal)
+    list = next && { ...next, applications: [...loaded, ...next.applications] }
+  }
+  return list
 }
 
 // Only http(s): an entry pasted by hand has no URL, and any other scheme isn't

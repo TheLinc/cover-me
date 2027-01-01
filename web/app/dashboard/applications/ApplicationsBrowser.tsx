@@ -8,12 +8,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadio
 import { Input } from '@/components/ui/input'
 import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { dayRange, PAGE_LIMIT, SORT_LABEL, SORTS, sortApplications, STAGE_LABEL, STAGES, type ApplicationSummary, type ApplicationsPage, type ApplicationsQuery, type Sort, type Stage, type StageState } from '@/lib/applications'
+import { dayRange, LIST_LIMIT, SORT_LABEL, SORTS, sortApplications, STAGE_LABEL, STAGES, type ApplicationSummary, type ApplicationsPage, type ApplicationsQuery, type Sort, type Stage, type StageState } from '@/lib/applications'
 import { GONE, GONE_MESSAGE, setStage } from '@/lib/application-actions'
 import { createLatestSearch } from '@/lib/latest-search'
 import { AddJob } from './AddJob'
 import { ApplicationCard } from './ApplicationCard'
 import { ApplicationsBoard } from './ApplicationsBoard'
+import { ImportJobs } from './ImportJobs'
 import { TileSkeletons } from './TileSkeletons'
 import { EmptyApplications } from './EmptyApplications'
 import { DateField } from './DateField'
@@ -42,8 +43,6 @@ async function load(query: ApplicationsQuery, signal: AbortSignal): Promise<Appl
   return res.json()
 }
 
-// Every application matching the search and dates loads at once (up to
-// PAGE_LIMIT), so the page sorts them and filters by stage itself (#100).
 export function ApplicationsBrowser({ pro }: { pro: boolean }) {
   const [text, setText] = useState('')
   const [from, setFrom] = useState('')
@@ -112,7 +111,7 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
   }
 
   const sorted = useMemo(() => sortApplications(applications, sort), [applications, sort])
-  const listed = stageFiltered ? sorted.filter((a) => stages.includes(a.stage)) : sorted
+  const listed = useMemo(() => (stageFiltered ? sorted.filter((a) => stages.includes(a.stage)) : sorted), [sorted, stageFiltered, stages])
 
   function patch(id: string, state: StageState) {
     setApplications((list) => list.map((a) => (a.id === id ? { ...a, ...state } : a)))
@@ -153,7 +152,7 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
 
   const shownCount = view === 'list' ? listed.length : applications.length
   // The server caps after searching: with a search on, it's the newest matches (#100).
-  const pool = searched ? `the newest ${PAGE_LIMIT} matches` : `your newest ${PAGE_LIMIT}`
+  const pool = searched ? `the newest ${LIST_LIMIT.toLocaleString('en-US')} matches` : `your newest ${LIST_LIMIT.toLocaleString('en-US')}`
   const statusText = !range
     ? 'The From date is after the To date.'
     : status === 'error'
@@ -178,13 +177,28 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
     if (view === 'list') setStages([])
   }
 
-  function jobAdded() {
-    clearFilters()
-    setStages([])
+  function reload() {
+    deleted.current.clear()
+    staged.current.clear()
     setAdded((n) => n + 1)
   }
 
+  function jobAdded() {
+    clearFilters()
+    setStages([])
+    reload()
+  }
+
   const dimmed = status === 'loading'
+  const shown = useMemo(() => (view === 'board' ? (
+    <ApplicationsBoard applications={sorted} pro={pro} onMove={move} onDeleted={removed} onStageChange={stageSaved} />
+  ) : (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {listed.map((app) => (
+        <ApplicationCard key={app.id} app={app} pro={pro} onDeleted={removed} onStageChange={stageSaved} />
+      ))}
+    </div>
+  )), [view, sorted, listed, pro])
 
   return (
     <div className="flex flex-col gap-6">
@@ -206,7 +220,10 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
               className="h-14 rounded-full border-line bg-surface pl-14 pr-5 text-[16px] text-ink shadow-[0_1px_2px_rgba(30,27,75,0.05),0_10px_28px_-18px_rgba(30,27,75,0.25)] placeholder:text-subtle focus-visible:ring-brand"
             />
           </div>
-          <AddJob onAdded={jobAdded} />
+          <div className="flex gap-2 max-md:[&>button]:flex-1 max-md:[&>button]:px-3">
+            <AddJob onAdded={jobAdded} />
+            <ImportJobs onSaved={(count) => (count > 0 ? jobAdded() : reload())} />
+          </div>
         </div>
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
           {/* One line that scrolls sideways when it doesn't fit, out to the
@@ -301,15 +318,7 @@ export function ApplicationsBrowser({ pro }: { pro: boolean }) {
 
       {range && view && status !== 'error' && shownCount > 0 && (
         <div inert={dimmed} className={dimmed ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-          {view === 'board' ? (
-            <ApplicationsBoard applications={sorted} pro={pro} onMove={move} onDeleted={removed} onStageChange={stageSaved} />
-          ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {listed.map((app) => (
-                <ApplicationCard key={app.id} app={app} pro={pro} onDeleted={removed} onStageChange={stageSaved} />
-              ))}
-            </div>
-          )}
+          {shown}
         </div>
       )}
     </div>

@@ -23,6 +23,8 @@ const badgeVariants = cva(
           'border-transparent bg-brand-tint font-medium text-brand-ink',
         active:
           'border-transparent bg-offer-tint text-offer-ink',
+        warning:
+          'border-transparent bg-gap-tint text-gap-ink',
       },
     },
     defaultVariants: {

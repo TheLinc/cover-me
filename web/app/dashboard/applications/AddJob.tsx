@@ -1,19 +1,18 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
-import { CalendarBlankIcon, PlusIcon } from '@phosphor-icons/react/dist/ssr'
+import { PlusIcon } from '@phosphor-icons/react/dist/ssr'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Calendar } from '@/components/ui/calendar'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { appliedAt, MAX_DESCRIPTION, MAX_LINK, STAGE_LABEL, STAGES, toDay, typedLink, type Stage } from '@/lib/applications'
 import { addJob } from '@/lib/application-actions'
+import { AppliedDate } from './AppliedDate'
 
 const LABEL = 'text-[13px] font-medium normal-case tracking-normal text-ink'
 const BOX = 'rounded-xl border-line bg-surface px-3.5 placeholder:text-subtle aria-[invalid=true]:border-destructive [@media(pointer:coarse)]:text-base'
@@ -131,34 +130,11 @@ export function AddJob({ onAdded }: { onAdded: () => void }) {
 }
 
 function DateApplied({ id }: { id: string }) {
-  const [open, setOpen] = useState(false)
   const [date, setDate] = useState(() => new Date())
-  const today = new Date()
-  const shown = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   return (
-    <Popover modal open={open} onOpenChange={setOpen}>
+    <>
       <input type="hidden" name="date" value={toDay(date)} />
-      <PopoverTrigger asChild>
-        <Button id={id} variant="outline" aria-label={`Date applied: ${shown}`} className={`justify-between font-normal text-foreground ${FIELD}`}>
-          {shown}<CalendarBlankIcon size={16} className="text-subtle max-[389px]:hidden" aria-hidden />
-        </Button>
-      </PopoverTrigger>
-      {/* In a production build the dialog's focus trap undoes Calendar's own autoFocus.
-          The scroll waits a frame because the popover gets its height limit after it opens (#661). */}
-      <PopoverContent
-        aria-label="Date applied"
-        className="max-h-[--radix-popover-content-available-height] w-auto overflow-y-auto border-line p-0"
-        align="start"
-        collisionPadding={8}
-        onOpenAutoFocus={(e) => {
-          e.preventDefault()
-          const day = (e.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-selected-single="true"]')
-          day?.focus()
-          requestAnimationFrame(() => day?.scrollIntoView({ block: 'nearest' }))
-        }}
-      >
-        <Calendar className="bg-surface" classNames={{ today: 'rounded-full bg-accent' }} mode="single" required selected={date} defaultMonth={date} endMonth={today} disabled={{ after: today }} onSelect={(d: Date) => { setDate(d); setOpen(false) }} />
-      </PopoverContent>
-    </Popover>
+      <AppliedDate id={id} label="Date applied" date={date} onPick={setDate} />
+    </>
   )
 }
