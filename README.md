@@ -29,7 +29,7 @@ The extension reads the job description from the page and combines it with your 
 | API key required | Yes (yours) | No | No |
 | Generations | Unlimited | 10 to start, then 5/week | Up to 25/day |
 | Resume storage | Local only | Encrypted cloud | Encrypted cloud |
-| Application board (job title, company, link, posting text, stage) | None | On your account | On your account |
+| Application board (job title, company, link, posting text, stage, applied date, reason it was closed) | None | On your account | On your account |
 | Letters + tailored resumes | Kept in your browser | Kept in your browser | Synced across devices |
 | Privacy | Resume goes only to your AI provider | Resume encrypted at rest | Resume encrypted at rest |
 
@@ -115,7 +115,7 @@ The generic scraper tries these strategies in order: JSON-LD structured data, sc
 - API calls go directly from the extension to Anthropic or OpenAI using **your key**. Cover Me's servers never see your resume, letters, or key.
 - From 1.3.0, once you agree (a notice in the popup, or Settings), the extension sends the address and a copy of the job page you clicked on (most scripts, images, form fields and embedded data removed in the browser; the posting's JSON-LD is kept, and on Rippling the employer's name from the page data) to the `scrape` Edge Function, in every mode. It returns the title, company and description and keeps no copy. Until you agree, or if it can't be reached, the extension reads the page itself.
 - Your API key is encrypted at rest using the Web Crypto API (AES-GCM) before being written to `chrome.storage.local`. It is decrypted only at call time and immediately discarded from memory.
-- No analytics tools and no third-party SDKs in the extension. On a Cover Me account it tells the `applications` function when the user copies, downloads or edits a letter or tailored resume (which of the two, and the action, nothing else); the server records that as a usage count unless the account opted out. With the user's own key it sends none.
+- No analytics tools and no third-party SDKs in the extension. On a Cover Me account it tells the `applications` function when the user copies, downloads or edits a letter or tailored resume (which of the two, and the action, nothing else); the server records that as a usage count unless the account opted out. It also sends the same function a job's title, company and address, to check where the job stands before asking if they applied or heard back, and again with the answer (#540). With the user's own key it sends none.
 
 **Permissions used:**
 
@@ -584,7 +584,7 @@ Turn on the website's button only once users have an extension build with Google
 | `NUDGE_ENABLED` | `true` to let `nudge` send the next-day reminder; anything else sends nothing |
 | `PRO_THANKS_SECRET` | Shared with the web app's `PRO_THANKS_SECRET`; the Stripe webhook calls `pro-thanks` with it. Any long random string, e.g. `openssl rand -hex 32` |
 | `RESEND_API_KEY` | Resend API key, for the install link (`install-link`), the next-day reminder (`nudge`), the thank-you to new Pro subscribers (`pro-thanks`), the dashboard's support form (`support` answers 503 without it) and `site-watch`'s emails |
-| `POSTHOG_KEY` | PostHog project token for server-side counts (`tailor_run`, `letter_generated`, `output_used`, `rating_ask`, `resume_upload`, `scrape_failed`, `answer_generated`, `answer_limit_hit`) and the extension's site requests and bug reports. Optional: without it nothing is sent |
+| `POSTHOG_KEY` | PostHog project token for server-side counts (`tailor_run`, `letter_generated`, `output_used`, `rating_ask`, `resume_upload`, `scrape_failed`, `answer_generated`, `answer_limit_hit`, `checkin_answered`) and the extension's site requests and bug reports. Optional: without it nothing is sent |
 | `POSTHOG_SITE_SURVEY_ID` | ID of a PostHog survey in API mode with three open-text questions: type, site, page URL. `site-request` records the extension's "Request this site" and "Report bug" presses there; without it they're accepted and dropped |
 | `SENTRY_DSN` | DSN of the Sentry project for the functions' errors. Set it only in production: every event is tagged `production`. Reports carry the error with URLs, emails, quoted text and IDs removed, the function and the account ID. `scrape`, `site-request` and `ats-check` send none. Optional: without it errors are only logged |
 

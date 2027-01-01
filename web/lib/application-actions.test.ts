@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addJob, deleteApplication, deleteFile, downloadResume, GONE, loadDetail, loadPosting, withoutDeleted } from './application-actions'
+import { addJob, deleteApplication, deleteFile, downloadResume, GONE, loadDetail, setStage, loadPosting, withoutDeleted } from './application-actions'
 
 const docxMocks = vi.hoisted(() => ({ design: vi.fn(async () => true), coverMe: vi.fn(async () => {}) }))
 vi.mock('./pdf/docx-design', () => ({ downloadDesignDocx: docxMocks.design }))
@@ -37,6 +37,17 @@ describe('addJob', () => {
     answer(403, { error: 'Pro only' })
     await expect(Promise.race([addJob(job), new Promise((r) => setTimeout(r, 100))])).rejects.toThrow('403')
     expect(assign).not.toHaveBeenCalled()
+  })
+})
+
+describe('setStage', () => {
+  it('sends why a job was closed, and no reason with any other stage', async () => {
+    const saved = { stage: 'closed', closedReason: 'rejected', stageChangedAt: '2026-12-31T00:00:00Z' }
+    const fetchMock = vi.fn(async (_path: string, _init: RequestInit) => new Response(JSON.stringify(saved), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await setStage('a1', 'closed', 'rejected')).toEqual(saved)
+    await setStage('a1', 'offer')
+    expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body as string))).toEqual([{ stage: 'closed', closedReason: 'rejected' }, { stage: 'offer' }])
   })
 })
 

@@ -6,6 +6,11 @@ export const STAGES = ['applied', 'interviewing', 'offer', 'closed'] as const
 export type Stage = typeof STAGES[number]
 export const STAGE_LABEL: Record<Stage, string> = { applied: 'Applied', interviewing: 'Interviewing', offer: 'Offer', closed: 'Closed' }
 
+// Must match migration 048's CHECK and backend/supabase/functions/_shared/application-search.ts (#540).
+export const CLOSED_REASONS = ['rejected', 'withdrawn', 'no_reply'] as const
+export type ClosedReason = typeof CLOSED_REASONS[number]
+export const REASON_LABEL: Record<ClosedReason, string> = { rejected: 'Rejected', withdrawn: 'Withdrawn', no_reply: 'No reply' }
+
 // Must match backend/supabase/functions/_shared/job-input.ts (#661).
 export const MAX_DESCRIPTION = 15_000
 // Must match backend/supabase/functions/_shared/add-job.ts (#661).
@@ -16,6 +21,7 @@ export const PRO_LINE = 'Your letters and resumes on any device with Pro'
 export interface StageState {
   stage: Stage
   stageChangedAt: string | null // null means never moved since it was applied (#99)
+  closedReason?: ClosedReason | null
 }
 
 // IDs and dates only, with the ATS score and gaps from plain columns, so the
@@ -27,6 +33,7 @@ export interface ApplicationSummary extends StageState {
   url: string
   logo?: string
   createdAt: string
+  appliedAt?: string | null
   postingSavedAt?: string
   coverLetters: { id: string; createdAt: string }[]
   // editedAt: when the user last edited it in the extension's editor (#118),
@@ -152,11 +159,12 @@ const byCompany = new Intl.Collator(undefined, { sensitivity: 'base' })
 export function sortApplications(list: ApplicationSummary[], sort: Sort): ApplicationSummary[] {
   // The server's +00:00 and the browser's Z sort wrong as text (#100).
   const desc = (a: string, b: string) => Date.parse(b) - Date.parse(a)
+  const applied = (a: ApplicationSummary) => a.appliedAt ?? a.createdAt
   const compare: Record<Sort, (a: ApplicationSummary, b: ApplicationSummary) => number> = {
-    moved: (a, b) => desc(a.stageChangedAt ?? a.createdAt, b.stageChangedAt ?? b.createdAt),
-    newest: (a, b) => desc(a.createdAt, b.createdAt),
-    oldest: (a, b) => desc(b.createdAt, a.createdAt),
-    company: (a, b) => (!a.company !== !b.company ? (a.company ? -1 : 1) : byCompany.compare(a.company, b.company) || desc(a.createdAt, b.createdAt)),
+    moved: (a, b) => desc(a.stageChangedAt ?? applied(a), b.stageChangedAt ?? applied(b)),
+    newest: (a, b) => desc(applied(a), applied(b)),
+    oldest: (a, b) => desc(applied(b), applied(a)),
+    company: (a, b) => (!a.company !== !b.company ? (a.company ? -1 : 1) : byCompany.compare(a.company, b.company) || desc(applied(a), applied(b))),
   }
   return [...list].sort(compare[sort])
 }

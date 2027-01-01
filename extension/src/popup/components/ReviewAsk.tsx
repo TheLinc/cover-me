@@ -58,7 +58,7 @@ export default function ReviewAsk({ onClose }: { onClose: () => void }) {
             // Removing the card would otherwise drop keyboard focus to <body> (#266).
             const card = ref.current!
             const controls = 'button, a[href], textarea, input'
-            const near = [card.nextElementSibling, card.previousElementSibling].map((el) => el?.querySelector<HTMLElement>(controls)).find(Boolean)
+            const near = [card.nextElementSibling, card.previousElementSibling].flatMap((el) => [...el?.querySelectorAll<HTMLElement>(controls) ?? []]).find((el) => !el.closest('[inert]'))
               ?? [...document.querySelectorAll<HTMLElement>(controls)].find((el) => !card.contains(el) && card.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
             near?.focus()
             void recordRatingAsk('dismiss')

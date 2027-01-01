@@ -66,7 +66,7 @@ export async function addJob(supabase: SupabaseClient, userId: string, { title, 
   const { error } = await supabase
     .from('job_applications')
     .insert({
-      user_id: userId, title, company, url, stage,
+      user_id: userId, title, company, url, stage, applied_at: appliedAt ?? new Date().toISOString(),
       ...(appliedAt && { created_at: appliedAt }),
       ...(description && { description_encrypted: await encrypt(description), description_saved_at: new Date().toISOString() }),
       ...(stage !== 'applied' && { stage_changed_at: new Date().toISOString() }),

@@ -2,8 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { admin, callFunction, createUser, deleteUser, JOB, type TestUser } from './helpers'
 
-// Dashboard cards (spec 2026-10-13-application-cards-design.md): summaries,
-// one application in full, and its stage.
 const job = { title: JOB.title, company: JOB.company, url: JOB.url }
 const resume = { name: 'Pat', email: '', experience: [], education: [], atsScore: 81, atsGaps: ['Kafka'] }
 const day = (n: number) => new Date(Date.UTC(2026, 6, 1 + n, 12)).toISOString()
@@ -17,8 +15,6 @@ describe('application cards', () => {
     return u
   }
 
-  // One application with a letter and a tailored resume, saved the way the
-  // extension's upload saves them.
   async function seeded(u: TestUser, j = job) {
     const l = randomUUID()
     const t = randomUUID()
@@ -46,11 +42,10 @@ describe('application cards', () => {
 
     const { body } = await get(u, { summary: '1' })
     expect(body.applications).toEqual([{
-      id: appId, title: job.title, company: job.company, url: job.url, createdAt: expect.any(String), stage: 'applied', stageChangedAt: null,
+      id: appId, title: job.title, company: job.company, url: job.url, createdAt: expect.any(String), stage: 'applied', stageChangedAt: null, appliedAt: null, closedReason: null,
       coverLetters: [{ id: l, createdAt: expect.any(String) }],
       tailoredResumes: [{ id: t, createdAt: expect.any(String), atsScore: 81, atsGaps: ['Kafka'], editedAt: null }],
     }])
-    // The full list decrypts, so the corrupt letter drops out there.
     expect((await get(u, {})).body.applications[0].coverLetters).toEqual([])
   })
 
@@ -106,7 +101,6 @@ describe('application cards', () => {
     expect((await get(u, { summary: '1', stage: 'saved' })).status).toBe(400)
   })
 
-  // Free accounts track their jobs; letters and resumes on the server are Pro.
   it('free accounts list, move and delete their applications, but get no documents or upload', async () => {
     const u = await user('hosted_free')
     const { data } = await admin.from('job_applications').insert({ user_id: u.id, ...job }).select('id').single()
@@ -119,7 +113,6 @@ describe('application cards', () => {
     expect((await get(u, { summary: '1' })).body.applications[0].stage).toBe('interviewing')
 
     expect((await get(u, { detail: appId })).status).toBe(403)
-    // The extension's history reads the full list: still refused, as before.
     expect((await get(u, {})).status).toBe(403)
     expect((await callFunction('applications', { token: u.token, body: { letters: [], tailored: [] } })).status).toBe(403)
 

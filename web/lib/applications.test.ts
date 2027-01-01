@@ -115,6 +115,11 @@ describe('sortApplications', () => {
     expect(ids('company')).toEqual(['d', 'b', 'a', 'c'])
   })
 
+  it('goes by the date they said they applied, not when the card was made', () => {
+    const late = { ...app('e', 'Fern', '2026-10-02T00:00:00Z'), appliedAt: '2026-10-25T00:00:00Z' }
+    for (const sort of ['newest', 'moved'] as const) expect(sortApplications([...list, late], sort)[0].id).toBe('e')
+  })
+
   it('leaves the list it was given alone', () => {
     sortApplications(list, 'newest')
     expect(list.map((a) => a.id)).toEqual(['a', 'b', 'c', 'd'])

@@ -7,9 +7,9 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Spinner } from '@/components/ui/spinner'
-import { newest, postingHost, PRO_LINE, STAGE_LABEL, type ApplicationSummary, type Stage, type StageState } from '@/lib/applications'
+import { newest, postingHost, PRO_LINE, REASON_LABEL, STAGE_LABEL, type ApplicationSummary, type ClosedReason, type Stage, type StageState } from '@/lib/applications'
 import { deleteApplication, downloadLetter, downloadResume, GONE, GONE_MESSAGE, loadDetail, setStage, withoutDeleted } from '@/lib/application-actions'
-import { LocalDate } from '../LocalDate'
+import { AppliedDate } from '../LocalDate'
 import { ApplicationDetailsSheet } from './ApplicationDetailsSheet'
 import { AtsRing } from './AtsRing'
 import { CompanyLogo } from './CompanyLogo'
@@ -94,11 +94,11 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
     }
   }
 
-  async function changeStage(stage: Stage) {
+  async function changeStage(stage: Stage, reason?: ClosedReason) {
     if (busy) return
     setBusy('stage')
     try {
-      const saved = await setStage(app.id, stage)
+      const saved = await setStage(app.id, stage, reason)
       if (!onStageChange) staged.current = saved
       setApp((a) => ({ ...a, ...saved }))
       if (openNow.current) pendingStage.current = saved
@@ -183,7 +183,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
           </div>
           {score !== null && <AtsRing score={score} size={34} />}
         </div>
-        <p className="text-[12px] leading-snug text-subtle">Applied <LocalDate iso={app.createdAt} options={{ month: 'short', day: 'numeric', year: 'numeric' }} /></p>
+        <p className="text-[12px] leading-snug text-subtle">{app.closedReason && `${REASON_LABEL[app.closedReason]} · `}<AppliedDate app={app} /></p>
         {dialogs}
       </article>
     )
@@ -201,7 +201,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
           </h3>
           <p className="flex flex-wrap gap-x-1 text-[13px] leading-snug text-ink-2">
             <span className="min-w-0 max-w-full truncate">{company} ·</span>
-            <span className="whitespace-nowrap">Applied <LocalDate iso={app.createdAt} options={{ month: 'short', day: 'numeric', year: 'numeric' }} /></span>
+            <span className="whitespace-nowrap"><AppliedDate app={app} /></span>
           </p>
         </div>
         {score !== null && <div className="-mr-1 -mt-1.5"><AtsRing score={score} size={52} label /></div>}
@@ -222,7 +222,7 @@ export function ApplicationCard({ app: initial, pro, onDeleted, onStageChange, c
           </Button>
         )}
         <div className="ml-auto flex items-center gap-1">
-          <StageMenu title={title} stage={app.stage} onChange={changeStage} busy={busy !== null} saving={busy === 'stage'} />
+          <StageMenu title={title} stage={app.stage} reason={app.closedReason} onChange={changeStage} busy={busy !== null} saving={busy === 'stage'} />
           <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-ink-2 hover:text-ink" onClick={() => setDetailsOpen(true)}>
             <span className="cap-center max-sm:sr-only">Details</span> <CaretRightIcon size={12} aria-hidden />
           </Button>

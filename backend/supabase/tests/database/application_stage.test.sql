@@ -2,7 +2,7 @@
 -- interview" column being gone (029), and that a client can't change a stage (033).
 -- Run: pnpm db:test   (from backend/)
 begin;
-select plan(6);
+select plan(9);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'alice@cover-me.test'),
@@ -27,6 +27,19 @@ select throws_ok(
 
 select hasnt_column('public', 'job_applications', 'interview_at',
   'the old interview_at column is gone (029)');
+
+select is(
+  (select applied_at from public.job_applications where id = 'aaaaaaaa-0000-4000-8000-000000000001'),
+  null, 'applied_at stays null until the person says they applied (049)'
+);
+select lives_ok(
+  $$update public.job_applications set closed_reason = 'no_reply' where id = 'aaaaaaaa-0000-4000-8000-000000000001'$$,
+  'closed_reason takes a known reason (048)'
+);
+select throws_ok(
+  $$update public.job_applications set closed_reason = 'bored' where id = 'aaaaaaaa-0000-4000-8000-000000000001'$$,
+  '23514', null, 'the CHECK rejects an unknown closed_reason'
+);
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"authenticated"}', true);

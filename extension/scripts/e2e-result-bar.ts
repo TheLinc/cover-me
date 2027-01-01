@@ -40,7 +40,7 @@ try {
     el.style.paddingBottom = `${(1.5 - (height % 1)) % 1}px`
   })
   check(await page.evaluate((el) => el.firstElementChild!.getBoundingClientRect().height % 1) === 0.5, 'the result is a fractional number of pixels tall')
-  const bar = popup.locator('.letter-container > .letter-actions')
+  const bar = popup.locator('.letter-container > .result-bar')
   const at = async (scrollTop: number) => {
     await page.evaluate((el, top) => { el.scrollTop = top }, scrollTop)
     const top = await bar.evaluate((el) => el.getBoundingClientRect().top)

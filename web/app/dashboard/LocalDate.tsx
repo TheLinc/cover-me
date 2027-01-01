@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import type { ApplicationSummary } from '@/lib/applications'
 import { daysLeftLabel } from '@/lib/stripe-tier'
 
 const DAY: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric' }
@@ -13,6 +14,10 @@ export function LocalDate({ iso, options = DAY }: { iso: string; options?: Intl.
     setText(new Date(iso).toLocaleDateString('en-US', options))
   }, [iso])
   return <>{text}</>
+}
+
+export function AppliedDate({ app }: { app: ApplicationSummary }) {
+  return <>{app.appliedAt ? 'Applied' : 'Added'} <LocalDate iso={app.appliedAt ?? app.createdAt} options={{ month: 'short', day: 'numeric', year: 'numeric' }} /></>
 }
 
 // " · 5 days left" for a trial ending at iso. The count depends on the

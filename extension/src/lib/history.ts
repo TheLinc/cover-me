@@ -21,7 +21,7 @@ export interface JobGroup {
   localOnly?: boolean
 }
 
-const knownCompany = (company: string) => !!company && company !== 'Unknown Company'
+export const knownCompany = (company: string) => !!company && company !== 'Unknown Company'
 
 export const jobKey = (job: Pick<JobData, 'url' | 'company' | 'title'>) => job.url ? postingKey(job.url) : `${job.company}|||${job.title}`
 
@@ -34,7 +34,7 @@ export function jobMadeLine(group: JobGroup): string {
 
 // A job board's Apply often leads to the company's own site, a different address for
 // the same job, so the company and title match too (#522).
-export function madeForPosting(groups: JobGroup[], posting: JobData | null | undefined): JobGroup | null {
+export function madeForPosting(groups: JobGroup[], posting: Pick<JobData, 'title' | 'company' | 'url'> | null | undefined): JobGroup | null {
   if (!posting?.url) return null
   const company = plainName(posting.company)
   const title = plainName(posting.title)

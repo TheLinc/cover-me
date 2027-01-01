@@ -1,4 +1,5 @@
 import { deleteApplicationFromBackend, ensureValidSession, fetchSavedJobs, type SavedJob } from '../lib/auth'
+import { forgetCheckIns } from '../lib/check-in'
 import { delayedRuns } from '../lib/delayed-runs'
 import { jobKey } from '../lib/history'
 import { deleteFromHistory, deleteFromTailoredHistory, forgetSavedJobs } from '../lib/storage'
@@ -40,6 +41,7 @@ async function deleteTarget(t: DeleteTarget): Promise<void> {
   }
   for (const id of t.coverLetterIds) await deleteFromHistory(id)
   for (const id of t.tailoredIds) await deleteFromTailoredHistory(id)
+  await forgetCheckIns(jobKey(t.job))
 }
 
 // The worker runs History deletes, so one still finishes when the popup
