@@ -178,7 +178,7 @@ describe('internal links', () => {
     expect(broken).toEqual([])
   })
 
-  it.each(['aiapply-review', 'free-jobscan-alternatives', 'use-your-own-api-key-for-cover-letters', 'jobright-review', 'how-to-answer-job-application-questions', 'careerflow-review', 'teal-alternatives', 'simplify-copilot-alternatives', 'chatgpt-vs-claude-for-resume-tailoring', 'best-chrome-extensions-for-job-applications', 'best-ai-for-resume-tailoring', 'best-ai-cover-letter-generators', 'ai-cover-letter-tools-judged-by-ai', 'best-free-ats-resume-checkers', 'gemini-for-resume-tailoring', 'ai-cover-letter-sounds-robotic', 'best-tools-for-job-seekers-after-a-layoff'])(
+  it.each(['aiapply-review', 'free-jobscan-alternatives', 'use-your-own-api-key-for-cover-letters', 'jobright-review', 'how-to-answer-job-application-questions', 'careerflow-review', 'teal-alternatives', 'simplify-copilot-alternatives', 'chatgpt-vs-claude-for-resume-tailoring', 'best-chrome-extensions-for-job-applications', 'best-ai-for-resume-tailoring', 'best-ai-cover-letter-generators', 'ai-cover-letter-tools-judged-by-ai', 'best-free-ats-resume-checkers', 'gemini-for-resume-tailoring', 'ai-cover-letter-sounds-robotic', 'best-tools-for-job-seekers-after-a-layoff', 'jobwizard-shutting-down'])(
     '%s is linked from at least two other pages, besides the /guides index',
     (slug) => {
       const own = join('app', 'guides', slug, 'page.tsx')
@@ -363,6 +363,49 @@ describe('the Teal alternatives guide', () => {
   }, 20_000)
 })
 
+describe('the JobWizard shutdown guide', () => {
+  const slug = 'jobwizard-shutting-down'
+  const render = async (of = slug) => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { default: Page } = await import(`../app/guides/${of}/page.tsx`)
+    return renderToStaticMarkup(h(Page))
+  }
+
+  it('gives the last day to ask for your data, the address to email and the closing date', async () => {
+    const text = (await render()).replace(/<[^>]+>/g, '')
+    expect(text).toContain('January 9, 2027')
+    expect(text).toContain('10:59 a.m. Eastern, 7:59 a.m. Pacific')
+    expect(text).toContain('January 10, 2027')
+    expect(text).toContain('support@jobwizard.ai')
+    expect(text).toContain('@apply.jobwizard.ai')
+    expect(readFileSync('public/llms.txt', 'utf8')).toContain('January 9, 2027, at 10:59 a.m. Eastern')
+  }, 20_000)
+
+  it('says Cover Me does not fill in forms', async () => {
+    expect((await render()).replace(/<[^>]+>/g, '')).toMatch(/Cover Me (doesn(\u2019|&#x27;)t|does not) fill in/)
+  }, 20_000)
+
+  it.each([
+    ['best-chrome-extensions-for-job-applications', 'Eight', 8],
+    ['simplify-copilot-alternatives', 'Six', 7],
+  ])('%s counts its tools as %s, matching the %i rows in its table', async (of, count, rows) => {
+    const table = (await render(of)).match(/<tbody>(.*?)<\/tbody>/)![1]
+    expect(table.match(/<tr/g)).toHaveLength(rows)
+    expect(GUIDES.find((g) => g.slug === of)!.description).toContain(`${count} `)
+  }, 20_000)
+
+  it.each(['best-chrome-extensions-for-job-applications', 'simplify-copilot-alternatives', 'best-ai-cover-letter-generators', 'ai-cover-letter-tools-judged-by-ai'])(
+    '%s links to it and no longer sends readers to sign up for JobWizard',
+    async (of) => {
+      const html = await render(of)
+      expect(html).toContain('href="/guides/jobwizard-shutting-down"')
+      expect(html).not.toMatch(/href="https:\/\/(jobwizard\.ai|chromewebstore\.google\.com\/detail\/jobwizard)/)
+      expect(html).not.toMatch(/JobWizard[^.<]{0,60}\b30\b|JobWizard(['\u2019]s free plan| is the closest)/)
+    },
+    20_000,
+  )
+})
+
 describe('the AI cover letter generators guide', () => {
   const slug = 'best-ai-cover-letter-generators'
   const render = async () => {
@@ -407,10 +450,10 @@ describe('the AI cover letter generators guide', () => {
     expect(t.absolute.length).toBeLessThan(60)
   }, 20_000)
 
-  it('links every tool in the free table to an outside source, and covers 19 tools plus Cover Me', async () => {
+  it('links every tool in the free table to an outside source, and covers 18 tools plus Cover Me', async () => {
     const table = (await render()).match(/<table.*?<\/table>/g)!.find((t) => t.includes('Free AI cover letters'))!
     const rows = table.split('</tr>').filter((r) => r.includes('<td'))
-    expect(rows).toHaveLength(20)
+    expect(rows).toHaveLength(19)
     for (const row of rows) {
       expect(row.match(/<td/g)).toHaveLength(4)
       expect(row).toMatch(/<a href="https:\/\/(?!www\.cover-me\.dev)[^"]+"/)

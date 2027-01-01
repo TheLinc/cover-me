@@ -198,12 +198,12 @@ export const GUIDES: Guide[] = [
   {
     slug: 'best-chrome-extensions-for-job-applications',
     title: 'Best Chrome extensions for job applications, sorted by what they do',
-    description: 'Nine Chrome extensions for job applications: autofill, tracking, resume tailoring, cover letters and keyword checks. Free limits and prices, November 2026.',
+    description: 'Eight Chrome extensions for job applications: autofill, tracking, resume tailoring, cover letters and keyword checks. Free limits and prices, November 2026.',
     date: '2026-11-27',
-    updated: '2026-12-30',
+    updated: '2026-12-31',
     image: '/guides/best-chrome-extensions-for-job-applications.png',
     imageAlt:
-      "Chrome extensions for job applications sorted by job, from each maker's site on November 27, 2026. Autofill: Simplify Copilot, free with no limit, and JobWizard, 30 a week free. Job tracking: Huntr, 100 jobs free, and Teal, unlimited free. Tailoring and cover letters: Cover Me, 10 to start then 5 a week free. Keyword check: Jobalytics, free.",
+      "Chrome extensions for job applications sorted by job, from each maker's site in November 2026. Autofill: Simplify Copilot, free with no limit, and Jobright, 4 a day free. Job tracking: Huntr, 100 jobs free, and Teal, unlimited free. Tailoring and cover letters: Cover Me, 10 to start then 5 a week free. Keyword check: Jobalytics, free.",
   },
   {
     slug: 'best-ai-for-resume-tailoring',
@@ -218,9 +218,9 @@ export const GUIDES: Guide[] = [
   {
     slug: 'best-ai-cover-letter-generators',
     title: 'Best AI cover letter generators, compared on letters, free plans and price',
-    description: 'Two tests of AI cover letter generators: what each tool wrote, what it got wrong, how AI judges compared them, and which of 19 are really free.',
+    description: 'Two tests of AI cover letter generators: what each tool wrote, what it got wrong, how AI judges compared them, and which of 18 are really free.',
     date: '2026-11-28',
-    updated: '2026-12-22',
+    updated: '2026-12-31',
     image: '/guides/best-ai-cover-letter-generators.png',
     imageAlt:
       "Eight AI cover letter generators, given the same nurse's resume and ICU job posting in November 2026. No account needed: Gemini, ChatGPT, Grammarly and AIApply. Account needed: Claude, Cover Me, Teal and Jobscan. Years of experience right: Gemini, ChatGPT and Claude. Not stated: AIApply and Cover Me. Understated: Grammarly, Teal and Jobscan.",
@@ -255,13 +255,13 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'simplify-copilot-alternatives',
-    title: 'Simplify Copilot alternatives: 7 job application tools compared',
-    description: "Simplify's autofill is free, but AI answers, tailored resumes and cover letters need Simplify+ at $39.99 a month. Seven alternatives compared on which hiring sites they fill, free AI, price and whether they submit for you, checked December 11, 2026.",
+    title: 'Simplify Copilot alternatives: 6 job application tools compared',
+    description: "Simplify's autofill is free, but AI answers, tailored resumes and cover letters need Simplify+ at $39.99 a month. Six alternatives compared on which hiring sites they fill, free AI, price and whether they submit for you, checked December 11, 2026.",
     date: '2026-12-11',
-    updated: '2026-12-28',
+    updated: '2026-12-31',
     image: '/guides/simplify-copilot-alternatives.png',
     imageAlt:
-      "Simplify Copilot alternatives, from each company's own site on December 11, 2026. Simplify: unlimited free autofill, AI writing paid; submitting for you is an optional setting, and Autopilot is paid. JobWizard: 30 autofills and 30 letters a week free, never submits. Huntr: unlimited autofill and 100 tracked jobs free; whether it submits isn't stated. Cover Me: resume, letter and answers, no autofill, never submits. AIApply: no free Auto Apply, submits for you.",
+      "Simplify Copilot alternatives, from each company's own site in December 2026. Simplify: unlimited free autofill, AI writing paid; submitting for you is an optional setting, and Autopilot is paid. Jobright: 4 autofills, 2 resumes and 2 letters a day free, autofill never submits. Huntr: unlimited autofill and 100 tracked jobs free; whether it submits isn't stated. Cover Me: resume, letter and answers, no autofill, never submits. AIApply: no free Auto Apply, submits for you.",
   },
   {
     slug: 'chatgpt-vs-claude-for-resume-tailoring',
@@ -295,6 +295,7 @@ export const GUIDES: Guide[] = [
     title: 'Which AI writes the best cover letters? GPT, Claude and Gemini judged 8 tools',
     description: 'Eight AI tools wrote cover letters for the same four jobs, and three AI judges compared them blind. The results, made-up claims and all 34 letters.',
     date: '2026-12-16',
+    updated: '2026-12-31',
     image: '/guides/ai-cover-letter-tools-judged-by-ai.png',
     imageAlt:
       "How often each AI judge picked Cover Me's cover letter over another tool's, out of 26 comparisons, December 2026. Claude: 25 in round 1, 26 in round 2. GPT: 25, then 26. Gemini: 6, then 20. Cover Me ran the test and improved its letters between the rounds.",
@@ -316,6 +317,15 @@ export const GUIDES: Guide[] = [
     image: '/guides/unemployment-work-search-log.png',
     imageAlt:
       'Card listing how many work searches a week states require for unemployment: 8 states ask for 5, 6 ask for 4, 17 ask for 3, 9 states and DC ask for 2, 5 ask for 1, and 5 set no number. Checked December 30, 2026.',
+  },
+  {
+    slug: 'jobwizard-shutting-down',
+    title: 'JobWizard is shutting down: what to do and the best alternatives',
+    description: 'JobWizard plans to close on January 10, 2027. How to get your data before January 9, fix @apply.jobwizard.ai emails, check refunds and pick a replacement.',
+    date: '2026-12-31',
+    image: '/guides/jobwizard-shutting-down.png',
+    imageAlt:
+      "A card titled JobWizard is shutting down, with the dates from its email to users. December 31, 2026: paid features end. January 9, 2027: ask for your data by 10:59 a.m. Eastern. January 10, 2027: JobWizard plans to finish closing. What to use instead: Simplify Copilot for forms, Huntr for tracking, Cover Me for resumes and letters.",
   },
 ]
 

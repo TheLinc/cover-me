@@ -44,7 +44,7 @@ const faqJsonLd = {
       name: 'What is the best Chrome extension for tailoring a resume to a job posting?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Cover Me, which runs this site, is the one here built mainly for tailoring. It reads the posting you have open, rewrites your resume's bullets, summary and skills for it, scores the match out of 100 and writes a cover letter. It removes any skill your original resume doesn't support. The free plan gives 10 generations to start, then 5 a week. JobWizard also lists 30 resume retouches a week on its free plan.",
+        text: "Cover Me, which runs this site, is the one here built mainly for tailoring. It reads the posting you have open, rewrites your resume's bullets, summary and skills for it, scores the match out of 100 and writes a cover letter. It removes any skill your original resume doesn't support. The free plan gives 10 generations to start, then 5 a week.",
       },
     },
     {
@@ -52,7 +52,7 @@ const faqJsonLd = {
       name: 'Is there a free Chrome extension that autofills job applications?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Yes. Simplify Copilot and Huntr both say autofill is unlimited on their free plans. JobWizard's free plan autofills 30 jobs a week, and Jobright's 4 a day. Simplify, JobWizard and Jobright each say their autofill leaves the submit button to you.",
+        text: "Yes. Simplify Copilot and Huntr both say autofill is unlimited on their free plans, and Jobright's free plan autofills 4 a day. Simplify and Jobright both say their autofill leaves the submit button to you.",
       },
     },
     {
@@ -60,7 +60,7 @@ const faqJsonLd = {
       name: 'Which Chrome extension writes cover letters for free?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Cover Me writes a cover letter for the posting you have open within its free generations, 10 to start and then 5 a week. JobWizard's free plan lists 30 cover letters a week, Jobright's gives 2 a day, and Teal's free plan has 2 cover letter credits. Simplify, Careerflow and Jobscan keep AI cover letters on paid plans.",
+        text: "Cover Me writes a cover letter for the posting you have open within its free generations, 10 to start and then 5 a week. Jobright's free plan gives 2 a day, and Teal's free plan has 2 cover letter credits. Simplify, Careerflow and Jobscan keep AI cover letters on paid plans.",
       },
     },
     {
@@ -68,7 +68,7 @@ const faqJsonLd = {
       name: 'Which Chrome extension shows the keywords missing from my resume?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Jobalytics is free and shows a 0 to 100 match score with the missing keywords. Cover Me shows an ATS score out of 100 and every missing keyword after it tailors your resume. JobWizard's match score is always free, Teal's free plan shows the top 5 keywords, and Simplify's extension has a keyword panel, though Simplify doesn't say whether it's free.",
+        text: "Jobalytics is free and shows a 0 to 100 match score with the missing keywords. Cover Me shows an ATS score out of 100 and every missing keyword after it tailors your resume. Teal's free plan shows the top 5 keywords, and Simplify's extension has a keyword panel, though Simplify doesn't say whether it's free.",
       },
     },
     {
@@ -84,7 +84,7 @@ const faqJsonLd = {
       name: 'Do these extensions submit applications for me?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: "Their autofill doesn't, according to Simplify, JobWizard and Jobright: it fills the form and you press submit. Cover Me doesn't autofill or submit forms. Some makers sell submitting separately: Simplify's paid Autopilot fills and submits without a review step, Jobright's AI Agent can submit applications, with limited use on the free plan, and Jobscan's paid plans include 2 auto-apply credits a month.",
+        text: "Their autofill doesn't, according to Simplify and Jobright: it fills the form and you press submit. Cover Me doesn't autofill or submit forms. Some makers sell submitting separately: Simplify's paid Autopilot fills and submits without a review step, Jobright's AI Agent can submit applications, with limited use on the free plan, and Jobscan's paid plans include 2 auto-apply credits a month.",
       },
     },
   ],
@@ -107,17 +107,6 @@ const TOOLS: Tool[] = [
     users: '500,000 users, 4.8 from 3.9K ratings',
     source: 'https://simplify.jobs/copilot',
     sourceLabel: 'Copilot page',
-  },
-  {
-    name: 'JobWizard',
-    store: 'https://chromewebstore.google.com/detail/jobwizard-ai-job-applicat/kbhgdbfkbgkokgkkdhnnlmkhnokjmfib',
-    job: 'Autofill',
-    free: '30 autofills, 30 cover letters and 30 resume retouches a week; match score and tracker',
-    paid: '$6.99 for 7 days, or $17.99 a month',
-    sites: 'Workday, Greenhouse, Lever, Ashby, iCIMS, SmartRecruiters, Taleo, LinkedIn Easy Apply',
-    users: '10,000 users, 4.4 from 138 ratings',
-    source: 'https://jobwizard.ai/pricing',
-    sourceLabel: 'Pricing',
   },
   {
     name: 'Jobright Autofill',
@@ -215,7 +204,7 @@ export default function Page() {
         'Best for tailoring your resume and cover letter: Cover Me. It rewrites your resume for the posting you have open and writes the letter, 10 to start and then 5 a week free.',
         'Best for tracking every job you save: Huntr for a board with autofill, up to 100 jobs free, or Teal for unlimited free tracking. Cover Me tracks the jobs you tailor a resume or write a letter for, plus any you add by hand after applying.',
         'Best for a free keyword check: Jobalytics, which has no paid plan.',
-        'Most free cover letters: JobWizard, 30 a week, alongside 30 autofills.',
+        'Most free cover letters: Jobright, 2 a day, alongside 4 autofills.',
       ]}
       intro={
         <p>
@@ -277,20 +266,20 @@ export default function Page() {
           ),
         },
         {
-          title: 'Best for autofill: Simplify Copilot, JobWizard and Jobright',
+          title: 'Best for autofill: Simplify Copilot and Jobright',
           body: (
             <>
               <p>
                 Autofill extensions copy your profile into application forms on employer sites, so you don&rsquo;t type your work history into Workday again. They save the most time when you apply on company career pages. Their autofill fills the form and leaves the submit button to you.
               </p>
               <p>
-                <strong>Simplify Copilot</strong> is the most used extension here, with 500,000 users. Simplify says its free autofill has &ldquo;no limit on how many applications you can submit&rdquo; and works on &ldquo;over 100 job boards and application portals including Workday, Greenhouse, iCIMS, Taleo, Avature, Lever, and SmartRecruiters&rdquo; (<a href="https://simplify.jobs/copilot" {...ext}>Copilot page</a>). It also reads LinkedIn and Indeed postings to show keywords missing from your resume. Its store listing advertises AI tailored resumes and cover letters, but the <a href="https://help.simplify.jobs/articles/5623502-whats-included-in-simplify-features-and-pricing" {...ext}>help center</a> puts both behind Simplify+, at $19.99 a week, $39.99 a month or $89.99 for 3 months. Simplify+ also includes Autopilot, which fills and submits &ldquo;without a review step&rdquo;. The listing says &ldquo;thousands of job boards&rdquo;, so the two pages disagree on coverage. The <Link href="/guides/simplify-copilot-alternatives">Simplify Copilot alternatives</Link> guide compares it with seven other tools.
-              </p>
-              <p>
-                <strong>JobWizard</strong> has the most generous free AI quota of the autofill tools. Its <a href="https://jobwizard.ai/pricing" {...ext}>pricing page</a> lists 30 job autofills, 30 cover letters, 30 resume retouches and 30 keyword suggestions a week, with the match score and application tracker &ldquo;always free&rdquo;. Its store listing calls the allowance a &ldquo;free daily quota&rdquo;, but the pricing page counts it by the week. Its <a href="https://jobwizard.ai/features/smart-autofill" {...ext}>autofill page</a> names Workday, Greenhouse, Lever, Ashby, iCIMS, SmartRecruiters, Oracle Taleo and LinkedIn Easy Apply. Paid plans start at $6.99 for 7 days with no auto-renew, behind a toggle on the pricing page, or $17.99 a month. The store listing says JobWizard &ldquo;never submits an application for you&rdquo;. It&rsquo;s small, with 10,000 users, and its own site claims 30K+.
+                <strong>Simplify Copilot</strong> is the most used extension here, with 500,000 users. Simplify says its free autofill has &ldquo;no limit on how many applications you can submit&rdquo; and works on &ldquo;over 100 job boards and application portals including Workday, Greenhouse, iCIMS, Taleo, Avature, Lever, and SmartRecruiters&rdquo; (<a href="https://simplify.jobs/copilot" {...ext}>Copilot page</a>). It also reads LinkedIn and Indeed postings to show keywords missing from your resume. Its store listing advertises AI tailored resumes and cover letters, but the <a href="https://help.simplify.jobs/articles/5623502-whats-included-in-simplify-features-and-pricing" {...ext}>help center</a> puts both behind Simplify+, at $19.99 a week, $39.99 a month or $89.99 for 3 months. Simplify+ also includes Autopilot, which fills and submits &ldquo;without a review step&rdquo;. The listing says &ldquo;thousands of job boards&rdquo;, so the two pages disagree on coverage. The <Link href="/guides/simplify-copilot-alternatives">Simplify Copilot alternatives</Link> guide compares it with six other tools.
               </p>
               <p>
                 <strong>Jobright Autofill</strong> says it supports &ldquo;MyWorkdayJobs, Greenhouse, Lever, iCIMS, Ashby, Workable and more&rdquo;, and that with autofill you &ldquo;review, edit, and submit&rdquo; each form yourself (<a href="https://jobright.ai/job-autofill" {...ext}>autofill page</a>). Its separate AI Agent can submit applications for you, with limited use on the free plan. Jobright doesn&rsquo;t publish its free limits or prices before you sign in. Its upgrade page, checked for the <Link href="/guides/jobright-review">Jobright review</Link> on November 21, 2026, gave a free account 4 autofills, 2 AI resumes and 2 cover letters a day. On December 7, 2026, it listed Turbo at $17.99 a week or $49.99 a month. That review also compares it with Simplify.
+              </p>
+              <p>
+                JobWizard was on this list until December 31, 2026, when it told its users it was shutting down. Our guide on <Link href="/guides/jobwizard-shutting-down">what to do if you used JobWizard</Link> covers getting your data and what to use instead.
               </p>
             </>
           ),
@@ -347,7 +336,7 @@ export default function Page() {
                 <strong>Jobalytics</strong> does one thing. On a posting, click Analyze and it gives &ldquo;an instant match score from 0-100&rdquo; and lists the keywords missing from your resume. Its listing says it&rsquo;s &ldquo;100% free and works on every job board and any job listing online&rdquo;, and its <a href="https://www.jobalytics.co/" {...ext}>site</a> names LinkedIn and Indeed. It has 200,000 users and no paid plan. Its pages don&rsquo;t mention saving jobs, autofill or rewriting, and its website footer still reads &ldquo;© 2019-2021&rdquo;, though the extension was updated on November 16, 2026.
               </p>
               <p>
-                Several tools above also check keywords: JobWizard&rsquo;s match score is always free, Teal shows the top 5 keywords free, Simplify has a keyword panel, and Cover Me scores the tailored resume. Each counts keywords its own way, so the same resume gets a different number in each, and none is the score an employer&rsquo;s system shows a recruiter. For a check without installing anything, the <Link href="/ats-checker">free ATS resume checker</Link> takes a pasted posting and resume.
+                Several tools above also check keywords: Teal shows the top 5 keywords free, Simplify has a keyword panel, and Cover Me scores the tailored resume. Each counts keywords its own way, so the same resume gets a different number in each, and none is the score an employer&rsquo;s system shows a recruiter. For a check without installing anything, the <Link href="/ats-checker">free ATS resume checker</Link> takes a pasted posting and resume.
               </p>
             </>
           ),
@@ -368,7 +357,7 @@ export default function Page() {
                 <li><strong>You apply on Workday and other company sites.</strong> Simplify Copilot&rsquo;s free autofill saves the most typing.</li>
                 <li><strong>You want your resume rewritten for each job.</strong> Use Cover Me. It scores the result against the posting, removes any skill your resume doesn&rsquo;t support, and writes a matching letter.</li>
                 <li><strong>You want to track your applications.</strong> Cover Me&rsquo;s board holds the jobs you use it for, and you can add others by hand once you&rsquo;ve applied. To save jobs before you apply, or keep notes and contacts, use Huntr or Teal.</li>
-                <li><strong>You want the most free cover letters.</strong> JobWizard gives 30 a week.</li>
+                <li><strong>You want the most free cover letters.</strong> Jobright gives 2 a day, with 4 autofills.</li>
                 <li><strong>You only want to see missing keywords.</strong> Jobalytics is free.</li>
               </ul>
               <p>
@@ -381,7 +370,7 @@ export default function Page() {
           title: 'How these were checked',
           body: (
             <p>
-              On {CHECKED}, I read each extension&rsquo;s Chrome Web Store listing for its users, rating, update date and what it says it does, then its maker&rsquo;s pricing page and help articles for free limits, prices and supported job sites. On {STORE_CHECKED} I read the listings again for users and ratings. Pages that load their prices with JavaScript were opened in a browser. I didn&rsquo;t install the other extensions or create accounts for this page, so the job sites are the ones each maker names. Jobright shows its limits only after sign-in, so those come from the account made for the Jobright review on November 21. The extensions are the ones that pages AI tools cite for this question name most often, plus Jobright, JobWizard, Careerflow and Jobalytics. Grammar checkers and general AI sidebars are left out.
+              On {CHECKED}, I read each extension&rsquo;s Chrome Web Store listing for its users, rating, update date and what it says it does, then its maker&rsquo;s pricing page and help articles for free limits, prices and supported job sites. On {STORE_CHECKED} I read the listings again for users and ratings. Pages that load their prices with JavaScript were opened in a browser. I didn&rsquo;t install the other extensions or create accounts for this page, so the job sites are the ones each maker names. Jobright shows its limits only after sign-in, so those come from the account made for the Jobright review on November 21. The extensions are the ones that pages AI tools cite for this question name most often, plus Jobright, Careerflow and Jobalytics. Grammar checkers and general AI sidebars are left out.
             </p>
           ),
         },
